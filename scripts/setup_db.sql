@@ -1,0 +1,26 @@
+-- scripts/setup_db.sql
+CREATE TABLE IF NOT EXISTS lots (
+  id BIGINT PRIMARY KEY,
+  lot_number TEXT,
+  ref_lot_status_id INT,
+  last_update_date TIMESTAMP,
+  union_lots BOOLEAN,
+  count NUMERIC,
+  amount NUMERIC,
+  name_ru TEXT,
+  name_kz TEXT,
+  description_ru TEXT,
+  description_kz TEXT,
+  customer_id BIGINT,
+  customer_bin TEXT,
+  customer_name_ru TEXT,
+  customer_name_kz TEXT,
+  trd_buy_number_anno TEXT,
+  trd_buy_id BIGINT,
+  dumping BOOLEAN,
+  psd_sign INT,
+  consulting_services BOOLEAN,
+  point_list INT [],
+  index_date TIMESTAMP,
+  system_id INT
+);

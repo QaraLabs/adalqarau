@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run HTTP Server (API)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/api/main.go",
+      "env": {
+        "POSTGRES_USER": "daca-user",
+        "POSTGRES_PASSWORD": "REMOVED",
+        "POSTGRES_DB": "dacadb",
+        "DB_HOST": "romanv.dev",
+        "DB_PORT": "5432"
+      }
+    },
+    {
+      "name": "Run Cron Job",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/cron/main.go",
+      "env": {
+        "POSTGRES_USER": "daca-user",
+        "POSTGRES_PASSWORD": "REMOVED",
+        "POSTGRES_DB": "dacadb",
+        "DB_HOST": "romanv.dev",
+        "DB_PORT": "5432"
+      }
+    }
+  ]
+}
