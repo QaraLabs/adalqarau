@@ -29,8 +29,11 @@ func main() {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 
-	repo := db.NewLotRepository(dbConn)
-	service := handlers.NewLotService(repo)
+	lotRepo := db.NewLotRepository(dbConn)
+	lotService := handlers.NewLotService(lotRepo)
 
-	cron.StartCron(ctx, service, cfg.API)
+	contractRepo := db.NewContractRepository(dbConn)
+	contractService := handlers.NewContractService(contractRepo)
+
+	cron.StartCron(ctx, lotService, contractService, dbConn, cfg.API)
 }

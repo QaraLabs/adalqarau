@@ -1,4 +1,3 @@
--- scripts/setup_db.sql
 CREATE TABLE IF NOT EXISTS lots (
   id BIGINT PRIMARY KEY,
   lot_number TEXT,
@@ -23,4 +22,20 @@ CREATE TABLE IF NOT EXISTS lots (
   point_list INT [],
   index_date TIMESTAMP,
   system_id INT
+);
+
+CREATE TABLE IF NOT EXISTS contracts (
+  id BIGINT PRIMARY KEY,
+  contract_sum NUMERIC,
+  contract_sum_wnds NUMERIC,
+  fakt_sum NUMERIC,
+  fakt_sum_wnds NUMERIC,
+  root_id BIGINT,
+  parent_id BIGINT
+);
+
+CREATE TABLE IF NOT EXISTS cron_info (
+  id SERIAL PRIMARY KEY,
+  entity_type TEXT UNIQUE,
+  last_processed_id BIGINT
 );
