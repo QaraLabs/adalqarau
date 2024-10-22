@@ -6,13 +6,14 @@ import (
 )
 
 type Contract struct {
-	ID              int64   `json:"id" db:"id"`
-	ContractSum     float64 `json:"contract_sum" db:"contract_sum"`
-	ContractSumWnds float64 `json:"contract_sum_wnds" db:"contract_sum_wnds"`
-	FaktSum         float64 `json:"fakt_sum" db:"fakt_sum"`
-	FaktSumWnds     float64 `json:"fakt_sum_wnds" db:"fakt_sum_wnds"`
-	RootID          int64   `json:"rootId" db:"root_id"`
-	ParentID        int64   `json:"parentId" db:"parent_id"`
+	ID                    int64   `json:"id" db:"id"`
+	ContractSum           float64 `json:"contract_sum" db:"contract_sum"`
+	ContractSumWnds       float64 `json:"contract_sum_wnds" db:"contract_sum_wnds"`
+	FaktSum               float64 `json:"fakt_sum" db:"fakt_sum"`
+	FaktSumWnds           float64 `json:"fakt_sum_wnds" db:"fakt_sum_wnds"`
+	RootID                int64   `json:"rootId" db:"root_id"`
+	ParentID              int64   `json:"parentId" db:"parent_id"`
+	RefContractYearTypeID int64   `json:"refContractYearTypeId"`
 }
 
 // ContractDiff represents the differences between two contracts

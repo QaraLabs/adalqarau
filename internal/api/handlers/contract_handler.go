@@ -31,10 +31,10 @@ func (s *ContractService) SaveContracts(ctx context.Context, contracts []models.
 
 	// Filter contracts where any of the required fields is >= 10,000,000
 	for _, contract := range contracts {
-		if contract.ContractSum >= 10000000 ||
+		if (contract.ContractSum >= 10000000 ||
 			contract.ContractSumWnds >= 10000000 ||
 			contract.FaktSum >= 10000000 ||
-			contract.FaktSumWnds >= 10000000 {
+			contract.FaktSumWnds >= 10000000) && contract.RefContractYearTypeID == 1 {
 			filteredContracts = append(filteredContracts, contract)
 		}
 	}
