@@ -120,10 +120,11 @@ func fetchContracts(ctx context.Context, contractService *handlers.ContractServi
 		}
 
 		query := `
-        query Contract($limit: Int!, $after: Int!) {
+        query Contract($limit: Int!, $after: Int!, $refContractTypeId: Int!) {
             Contract(
-                limit: $limit
-                after: $after
+                limit: $limit,
+                after: $after,
+                filter: { refContractTypeId: $refContractTypeId }
             ) {
                 id
                 contractSum
@@ -136,8 +137,9 @@ func fetchContracts(ctx context.Context, contractService *handlers.ContractServi
         }`
 
 		variables := map[string]interface{}{
-			"limit": 200,
-			"after": after,
+			"limit":             200,
+			"after":             after,
+			"refContractTypeId": 1,
 		}
 
 		req := graphql.NewRequest(query)
