@@ -11,8 +11,8 @@ type Contract struct {
 	ContractSumWnds float64 `json:"contract_sum_wnds" db:"contract_sum_wnds"`
 	FaktSum         float64 `json:"fakt_sum" db:"fakt_sum"`
 	FaktSumWnds     float64 `json:"fakt_sum_wnds" db:"fakt_sum_wnds"`
-	RootID          int64   `json:"root_id" db:"root_id"`
-	ParentID        int64   `json:"parent_id" db:"parent_id"`
+	RootID          int64   `json:"rootId" db:"root_id"`
+	ParentID        int64   `json:"parentId" db:"parent_id"`
 }
 
 // ContractDiff represents the differences between two contracts
@@ -23,6 +23,7 @@ type ContractDiff struct {
 	ContractSumWndsDiffPercent *float64 `json:"contract_sum_wnds_diff_percent,omitempty"`
 	FaktSumDiffPercent         *float64 `json:"fakt_sum_diff_percent,omitempty"`
 	FaktSumWndsDiffPercent     *float64 `json:"fakt_sum_wnds_diff_percent,omitempty"`
+	MaxDiffPercent             *float64 `json:"max_diff_percent,omitempty"`
 	LastContractURL            string   `json:"last_contract_url,omitempty"`
 	FirstContractURL           string   `json:"first_contract_url,omitempty"`
 }
