@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/RomanVassilchenko/DACA/models"
 	"github.com/RomanVassilchenko/DACA/pkg/db"
@@ -66,31 +67,46 @@ func (s *ContractService) HandleContractRequest(w http.ResponseWriter, r *http.R
 	vars := mux.Vars(r)
 	pageStr := vars["page"]
 
-	// Parse the page number from the request
 	page, err := strconv.Atoi(pageStr)
 	if err != nil || page < 1 {
 		http.Error(w, "Invalid page number", http.StatusBadRequest)
 		return
 	}
 
-	// Calculate offset for pagination
 	limit := 20
 	offset := (page - 1) * limit
 
-	// Call the repository to get the contract diffs
-	contractDiffs, err := s.repo.FetchContractsWithDiffs(context.Background(), limit, offset)
+	sortCriteria := r.URL.Query()["sort"]
+	sortOrder := r.URL.Query()["order"]
+
+	var criteria []models.ContractSortCriteria
+	for _, sortField := range sortCriteria {
+		switch strings.ToLower(sortField) {
+		case "contract_sum_diff_percent":
+			criteria = append(criteria, models.ContractSumDiffPercent)
+		case "contract_sum_wnds_diff_percent":
+			criteria = append(criteria, models.ContractSumWndsDiffPercent)
+		case "fakt_sum_diff_percent":
+			criteria = append(criteria, models.FaktSumDiffPercent)
+		case "fakt_sum_wnds_diff_percent":
+			criteria = append(criteria, models.FaktSumWndsDiffPercent)
+		default:
+			http.Error(w, fmt.Sprintf("Invalid sort parameter: %s", sortField), http.StatusBadRequest)
+			return
+		}
+	}
+
+	contractDiffs, err := s.repo.FetchContractsWithDiffs(context.Background(), limit, offset, criteria, sortOrder)
 	if err != nil {
 		http.Error(w, "Failed to fetch contract diffs", http.StatusInternalServerError)
 		return
 	}
 
-	// If no results were found
 	if len(contractDiffs) == 0 {
 		http.Error(w, "No contracts found", http.StatusNotFound)
 		return
 	}
 
-	// Format the contract URLs and send the response
 	for i := range contractDiffs {
 		contractDiffs[i].LastContractURL = fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", contractDiffs[i].LastID)
 		contractDiffs[i].FirstContractURL = fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", contractDiffs[i].FirstID)
@@ -98,5 +114,7 @@ func (s *ContractService) HandleContractRequest(w http.ResponseWriter, r *http.R
 
 	// Send the response as JSON
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(contractDiffs)
+	if err := json.NewEncoder(w).Encode(contractDiffs); err != nil {
+		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
+	}
 }

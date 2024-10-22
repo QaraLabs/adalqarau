@@ -5,6 +5,24 @@ import (
 	"strconv"
 )
 
+type ContractSortCriteria int
+
+const (
+	ContractSumDiffPercent ContractSortCriteria = iota
+	ContractSumWndsDiffPercent
+	FaktSumDiffPercent
+	FaktSumWndsDiffPercent
+)
+
+func (c ContractSortCriteria) String() string {
+	return [...]string{
+		"contract_sum_diff_percent",
+		"contract_sum_wnds_diff_percent",
+		"fakt_sum_diff_percent",
+		"fakt_sum_wnds_diff_percent",
+	}[c]
+}
+
 type Contract struct {
 	ID                    int64   `json:"id" db:"id"`
 	ContractSum           float64 `json:"contract_sum" db:"contract_sum"`

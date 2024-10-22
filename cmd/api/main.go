@@ -14,7 +14,6 @@ import (
 )
 
 func main() {
-	// Initialize router
 	router := mux.NewRouter()
 
 	cfg, err := config.LoadConfig()
@@ -22,22 +21,19 @@ func main() {
 		log.Fatalf("Failed to load configuration: %v", err)
 	}
 
-	// Format the DSN with the correct port conversion
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, cfg.Database.Host, cfg.Database.Port, cfg.Database.DBName)
 	dbConn, err := sql.Open("postgres", dsn)
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
+	defer dbConn.Close()
 
-	// Initialize contract repository and service
 	contractRepo := db.NewContractRepository(dbConn)
 	contractService := handlers.NewContractService(contractRepo)
 
-	// Define route for handling contract requests
 	router.HandleFunc("/v1/contract/2.1/{page}", contractService.HandleContractRequest).Methods("GET")
 
-	// Start the server
 	log.Println("Starting HTTP server on :8080")
 	log.Fatal(http.ListenAndServe(":8080", router))
 }
