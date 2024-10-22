@@ -32,6 +32,11 @@ func main() {
 	contractRepo := db.NewContractRepository(dbConn)
 	contractService := handlers.NewContractService(contractRepo)
 
+	pairRepo := db.NewCustomerSupplierPairRepository(dbConn)
+	pairService := handlers.NewCustomerSupplierPairService(pairRepo)
+
+	router.HandleFunc("/v1/common_pairs", pairService.HandleGetCommonPairs).Methods("GET")
+
 	router.HandleFunc("/v1/contract/2.1/{page}", contractService.HandleContractRequest).Methods("GET")
 
 	log.Println("Starting HTTP server on :8080")

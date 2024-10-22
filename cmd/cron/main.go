@@ -35,5 +35,11 @@ func main() {
 	contractRepo := db.NewContractRepository(dbConn)
 	contractService := handlers.NewContractService(contractRepo)
 
-	cron.StartCron(ctx, lotService, contractService, dbConn, cfg.API)
+	subjectRepo := db.NewSubjectRepository(dbConn)
+	subjectService := handlers.NewSubjectService(subjectRepo)
+
+	pairRepo := db.NewCustomerSupplierPairRepository(dbConn)
+	pairService := handlers.NewCustomerSupplierPairService(pairRepo)
+
+	cron.StartCron(ctx, lotService, contractService, subjectService, pairService, dbConn, cfg.API)
 }

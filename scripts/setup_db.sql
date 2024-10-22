@@ -39,3 +39,17 @@ CREATE TABLE IF NOT EXISTS cron_info (
   entity_type TEXT UNIQUE,
   last_processed_id BIGINT
 );
+
+CREATE TABLE IF NOT EXISTS subjects (
+  id SERIAL PRIMARY KEY,
+  bin TEXT,
+  iin TEXT,
+  name_ru TEXT
+);
+
+CREATE TABLE IF NOT EXISTS customer_supplier_pairs (
+  customer_bin TEXT,
+  supplier_bin TEXT,
+  count INTEGER,
+  PRIMARY KEY (customer_bin, supplier_bin)
+);

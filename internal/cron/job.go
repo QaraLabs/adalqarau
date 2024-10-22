@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sync"
+	"time"
 
 	"github.com/RomanVassilchenko/DACA/config"
 	"github.com/RomanVassilchenko/DACA/internal/api/handlers"
@@ -14,20 +16,61 @@ import (
 	"github.com/machinebox/graphql"
 )
 
-const fetchLotsEnabled = false
+const (
+	fetchLotsEnabled                = true
+	fetchContractsEnabled           = true
+	fetchSubjectsEnabled            = true
+	processContractsForPairsEnabled = true
+)
 
-func StartCron(ctx context.Context, lotService *handlers.LotService, contractService *handlers.ContractService, db *sql.DB, cfg config.API) {
+func StartCron(ctx context.Context, lotService *handlers.LotService, contractService *handlers.ContractService, subjectService *handlers.SubjectService, pairService *handlers.CustomerSupplierPairService, db *sql.DB, cfg config.API) {
 	log.Println("Cron job started")
 
+	var wg sync.WaitGroup
+
 	if fetchLotsEnabled {
-		if err := fetchLots(ctx, lotService, db, cfg); err != nil {
-			log.Printf("Error fetching lots: %v", err)
-		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := fetchLots(ctx, lotService, db, cfg); err != nil {
+				log.Printf("Error fetching lots: %v", err)
+			}
+		}()
 	}
 
-	if err := fetchContracts(ctx, contractService, db, cfg); err != nil {
-		log.Printf("Error fetching contracts: %v", err)
+	if fetchContractsEnabled {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := fetchContracts(ctx, contractService, db, cfg); err != nil {
+				log.Printf("Error fetching contracts: %v", err)
+			}
+		}()
 	}
+
+	if fetchSubjectsEnabled {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := fetchSubjects(ctx, subjectService, db, cfg); err != nil {
+				log.Printf("Error fetching subjects: %v", err)
+			}
+		}()
+	}
+
+	if processContractsForPairsEnabled {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := processContractsForPairs(ctx, pairService, db, cfg); err != nil {
+				log.Printf("Error processing contracts for customer-supplier pairs: %v", err)
+			}
+		}()
+	}
+
+	wg.Wait()
+
+	log.Println("Cron job completed")
 }
 
 func fetchLots(ctx context.Context, lotService *handlers.LotService, db *sql.DB, cfg config.API) error {
@@ -204,4 +247,190 @@ func updateLastProcessedID(db *sql.DB, entityType string, lastID int64) error {
     `
 	_, err := db.Exec(query, entityType, lastID)
 	return err
+}
+
+func fetchSubjects(ctx context.Context, subjectService *handlers.SubjectService, db *sql.DB, cfg config.API) error {
+	log.Println("Fetching subjects data...")
+
+	after, err := getLastProcessedID(db, "subject")
+	if err != nil {
+		return err
+	}
+
+	client := graphql.NewClient(cfg.BaseURL + "/v3/graphql")
+
+	for {
+		select {
+		case <-ctx.Done():
+			log.Println("Cron job canceled")
+			return nil
+		default:
+		}
+
+		query := `
+            query Subjects($limit: Int!, $after: Int!) {
+                Subjects(
+                    limit: $limit
+                    after: $after
+                ) {
+                    bin
+                    iin
+                    nameRu
+                }
+            }
+        `
+
+		variables := map[string]interface{}{
+			"limit": 200,
+			"after": after,
+		}
+
+		req := graphql.NewRequest(query)
+		for key, value := range variables {
+			req.Var(key, value)
+		}
+
+		req.Header.Set("Authorization", "Bearer "+cfg.Token)
+		req.Header.Set("Content-Type", "application/json")
+
+		var respData struct {
+			Subjects []models.Subject `json:"Subjects"`
+		}
+
+		if err := client.Run(ctx, req, &respData); err != nil {
+			return fmt.Errorf("failed to fetch data: %v", err)
+		}
+
+		if len(respData.Subjects) == 0 {
+			log.Println("No more subjects to fetch.")
+			break
+		}
+
+		if err := subjectService.SaveSubjects(ctx, respData.Subjects); err != nil {
+			return fmt.Errorf("error saving subjects: %v", err)
+		}
+
+		log.Printf("Successfully saved %d subjects", len(respData.Subjects))
+
+		after += int64(len(respData.Subjects))
+		if err := updateLastProcessedID(db, "subject", after); err != nil {
+			return fmt.Errorf("failed to update last processed ID: %v", err)
+		}
+
+		if len(respData.Subjects) < 100 {
+			log.Println("Reached the last page of subjects.")
+			break
+		}
+
+		time.Sleep(1 * time.Second)
+	}
+
+	return nil
+}
+
+func processContractsForPairs(ctx context.Context, pairService *handlers.CustomerSupplierPairService, db *sql.DB, cfg config.API) error {
+	log.Println("Processing contracts for customer-supplier pairs...")
+
+	after, err := getLastProcessedID(db, "contract_pairs")
+	if err != nil {
+		return err
+	}
+
+	client := graphql.NewClient(cfg.BaseURL + "/v3/graphql")
+
+	for {
+		select {
+		case <-ctx.Done():
+			log.Println("Cron job canceled")
+			return nil
+		default:
+		}
+
+		query := `
+            query Contract($limit: Int!, $after: Int!) {
+                Contract(
+                    limit: $limit
+                    after: $after
+                    filter: { refContractTypeId: 1 }
+                ) {
+                    id
+                    customerBin
+                    supplierBiin
+                }
+            }
+        `
+
+		variables := map[string]interface{}{
+			"limit": 200,
+			"after": after,
+		}
+
+		req := graphql.NewRequest(query)
+		for key, value := range variables {
+			req.Var(key, value)
+		}
+
+		req.Header.Set("Authorization", "Bearer "+cfg.Token)
+		req.Header.Set("Content-Type", "application/json")
+
+		var respData struct {
+			Contract []struct {
+				ID          int64  `json:"id"`
+				CustomerBIN string `json:"customerBin"`
+				SupplierBIN string `json:"supplierBiin"`
+			} `json:"Contract"`
+		}
+
+		if err := client.Run(ctx, req, &respData); err != nil {
+			return fmt.Errorf("failed to fetch data: %v", err)
+		}
+
+		if len(respData.Contract) == 0 {
+			log.Println("No more contracts to fetch.")
+			break
+		}
+
+		pairCounts := make(map[string]*models.CustomerSupplierPair)
+
+		for _, contract := range respData.Contract {
+			if contract.CustomerBIN != "" && contract.SupplierBIN != "" {
+				key := contract.CustomerBIN + "_" + contract.SupplierBIN
+				if pairCounts[key] == nil {
+					pairCounts[key] = &models.CustomerSupplierPair{
+						CustomerBIN: contract.CustomerBIN,
+						SupplierBIN: contract.SupplierBIN,
+						Count:       1,
+					}
+				} else {
+					pairCounts[key].Count++
+				}
+			}
+		}
+
+		// Convert map to slice
+		pairs := make([]models.CustomerSupplierPair, 0, len(pairCounts))
+		for _, pair := range pairCounts {
+			pairs = append(pairs, *pair)
+		}
+
+		if err := pairService.UpdatePairCounts(ctx, pairs); err != nil {
+			return fmt.Errorf("error updating customer-supplier pairs: %v", err)
+		}
+
+		log.Printf("Successfully processed %d contracts", len(respData.Contract))
+
+		after += int64(len(respData.Contract))
+		if err := updateLastProcessedID(db, "contract_pairs", after); err != nil {
+			return fmt.Errorf("failed to update last processed ID: %v", err)
+		}
+
+		if len(respData.Contract) < 200 {
+			log.Println("Reached the last page of contracts.")
+			break
+		}
+
+		time.Sleep(1 * time.Second)
+	}
+
+	return nil
 }
