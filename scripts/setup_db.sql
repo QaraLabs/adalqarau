@@ -53,3 +53,7 @@ CREATE TABLE IF NOT EXISTS customer_supplier_pairs (
   count INTEGER,
   PRIMARY KEY (customer_bin, supplier_bin)
 );
+
+CREATE INDEX idx_contracts_parent_root ON contracts (root_id, parent_id);
+CREATE INDEX idx_contracts_id ON contracts (id);
+CREATE INDEX idx_contracts_parent_id ON contracts (parent_id);
