@@ -8,25 +8,37 @@
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/api/main.go",
       "env": {
-        "POSTGRES_USER": "daca-user",
-        "POSTGRES_PASSWORD": "REMOVED",
-        "POSTGRES_DB": "dacadb",
-        "DB_HOST": "romanv.dev",
-        "DB_PORT": "5432"
+        "CONFIG_PATH": "/Users/rovasilchenko/Development/Personal/DACA/config/config.yaml"
       }
     },
     {
-      "name": "Run Cron Job",
+      "name": "Run Cron Job (Sync Contracts)",
       "type": "go",
       "request": "launch",
       "mode": "auto",
-      "program": "${workspaceFolder}/cmd/cron/main.go",
+      "program": "${workspaceFolder}/cmd/cronjobs/sync_contracts/main.go",
       "env": {
-        "POSTGRES_USER": "daca-user",
-        "POSTGRES_PASSWORD": "REMOVED",
-        "POSTGRES_DB": "dacadb",
-        "DB_HOST": "romanv.dev",
-        "DB_PORT": "5432"
+        "CONFIG_PATH": "/Users/rovasilchenko/Development/Personal/DACA/config/config.yaml"
+      }
+    },
+    {
+      "name": "Run Cron Job (Process Pairs)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/cronjobs/process_pairs/main.go",
+      "env": {
+        "CONFIG_PATH": "/Users/rovasilchenko/Development/Personal/DACA/config/config.yaml"
+      }
+    },
+    {
+      "name": "Run Cron Job (Process Contracts Diff)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/cronjobs/process_contracts_diff/main.go",
+      "env": {
+        "CONFIG_PATH": "/Users/rovasilchenko/Development/Personal/DACA/config/config.yaml"
       }
     }
   ]

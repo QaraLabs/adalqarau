@@ -1,4 +1,3 @@
-// config/config.go
 package config
 
 import (
@@ -12,6 +11,13 @@ type API struct {
 	Token   string `yaml:"token"`
 }
 
+type CronSettings struct {
+	FetchContractsEnabled                    bool `yaml:"fetch_contracts_enabled"`
+	ProcessContractsForPairsEnabled          bool `yaml:"process_contracts_for_pairs_enabled"`
+	FetchContractsCustomerSupplierRawEnabled bool `yaml:"fetch_contracts_customer_supplier_raw_enabled"`
+	ProcessContractsDiffEnabled              bool `yaml:"process_contracts_diff_enabled"`
+}
+
 type Config struct {
 	Database struct {
 		User     string `yaml:"user"`
@@ -20,11 +26,17 @@ type Config struct {
 		Port     int    `yaml:"port"`
 		DBName   string `yaml:"dbname"`
 	} `yaml:"database"`
-	API API `yaml:"api"`
+	API  API          `yaml:"api"`
+	Cron CronSettings `yaml:"cron"`
 }
 
 func LoadConfig() (*Config, error) {
-	configFile, err := os.Open("../../config/config.yaml")
+	configPath := os.Getenv("CONFIG_PATH")
+	if configPath == "" {
+		configPath = "config/config.yaml"
+	}
+
+	configFile, err := os.Open(configPath)
 	if err != nil {
 		return nil, err
 	}

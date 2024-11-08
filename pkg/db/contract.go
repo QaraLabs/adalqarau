@@ -23,11 +23,20 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 	}
 
 	query := `
-		WITH new_contracts (id, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, root_id, parent_id) AS (
+		WITH new_contracts (
+			id, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, root_id, parent_id,
+			customer_bin, supplier_bin, crdate, last_update_date, fin_year, ref_contract_year_type_id
+		) AS (
 			VALUES %s
 		)
-		INSERT INTO contracts (id, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, root_id, parent_id)
-		SELECT id, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, root_id, parent_id
+		INSERT INTO contracts (
+			id, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, root_id, parent_id,
+			customer_bin, supplier_bin, crdate, last_update_date, fin_year, ref_contract_year_type_id
+		)
+		SELECT
+			id::BIGINT, contract_sum::NUMERIC, contract_sum_wnds::NUMERIC, fakt_sum::NUMERIC, fakt_sum_wnds::NUMERIC,
+			root_id::BIGINT, parent_id::BIGINT, customer_bin::TEXT, supplier_bin::TEXT,
+			crdate::TIMESTAMP, last_update_date::TIMESTAMP, fin_year::INTEGER, ref_contract_year_type_id::BIGINT
 		FROM new_contracts
 		ON CONFLICT (id) DO UPDATE SET
 			contract_sum = EXCLUDED.contract_sum,
@@ -35,14 +44,35 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 			fakt_sum = EXCLUDED.fakt_sum,
 			fakt_sum_wnds = EXCLUDED.fakt_sum_wnds,
 			root_id = EXCLUDED.root_id,
-			parent_id = EXCLUDED.parent_id;
+			parent_id = EXCLUDED.parent_id,
+			customer_bin = EXCLUDED.customer_bin,
+			supplier_bin = EXCLUDED.supplier_bin,
+			crdate = EXCLUDED.crdate,
+			last_update_date = EXCLUDED.last_update_date,
+			fin_year = EXCLUDED.fin_year,
+			ref_contract_year_type_id = EXCLUDED.ref_contract_year_type_id;
 	`
 
 	valueStrings := make([]string, 0, len(contracts))
-	valueArgs := make([]interface{}, 0, len(contracts)*7)
+	valueArgs := make([]interface{}, 0, len(contracts)*13)
 	for i, contract := range contracts {
-		valueStrings = append(valueStrings, fmt.Sprintf("($%d, $%d, $%d, $%d, $%d, $%d, $%d)", i*7+1, i*7+2, i*7+3, i*7+4, i*7+5, i*7+6, i*7+7))
-		valueArgs = append(valueArgs, contract.ID, contract.ContractSum, contract.ContractSumWnds, contract.FaktSum, contract.FaktSumWnds, contract.RootID, contract.ParentID)
+		valueStrings = append(valueStrings, fmt.Sprintf("($%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d)",
+			i*13+1, i*13+2, i*13+3, i*13+4, i*13+5, i*13+6, i*13+7, i*13+8, i*13+9, i*13+10, i*13+11, i*13+12, i*13+13))
+		valueArgs = append(valueArgs,
+			contract.ID,
+			contract.ContractSum,
+			contract.ContractSumWnds,
+			contract.FaktSum,
+			contract.FaktSumWnds,
+			contract.RootID,
+			contract.ParentID,
+			contract.CustomerBIN,
+			contract.SupplierBIN,
+			contract.CrDate,
+			contract.LastUpdateDate,
+			contract.FinYear,
+			contract.RefContractYearTypeID,
+		)
 	}
 
 	fullQuery := fmt.Sprintf(query, strings.Join(valueStrings, ", "))
@@ -50,7 +80,7 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 	return err
 }
 
-func (r *ContractRepository) FetchContractsWithDiffs(ctx context.Context, limit, offset int, sortCriteria []models.ContractSortCriteria, sortOrder []string) ([]models.ContractDiff, error) {
+func (r *ContractRepository) CalculateAndStoreContractDiffs(ctx context.Context) error {
 	query := `
 		WITH root_contracts AS (
 			SELECT id AS firstID, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds
@@ -63,18 +93,63 @@ func (r *ContractRepository) FetchContractsWithDiffs(ctx context.Context, limit,
 			WHERE lc.parent_id IS NOT NULL
 			  AND NOT EXISTS (SELECT 1 FROM contracts ic WHERE ic.parent_id = lc.id)
 		)
+		INSERT INTO contract_diffs (
+			last_id, first_id, contract_sum_diff_percent,
+			contract_sum_wnds_diff_percent, fakt_sum_diff_percent,
+			fakt_sum_wnds_diff_percent, calculated_at
+		)
 		SELECT
 			leaf.lastID,
 			root.firstID,
 			CASE WHEN root.contract_sum != 0 THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100 ELSE NULL END AS contract_sum_diff_percent,
 			CASE WHEN root.contract_sum_wnds != 0 THEN ((leaf.contract_sum_wnds - root.contract_sum_wnds) / root.contract_sum_wnds) * 100 ELSE NULL END AS contract_sum_wnds_diff_percent,
 			CASE WHEN root.fakt_sum != 0 THEN ((leaf.fakt_sum - root.fakt_sum) / root.fakt_sum) * 100 ELSE NULL END AS fakt_sum_diff_percent,
-			CASE WHEN root.fakt_sum_wnds != 0 THEN ((leaf.fakt_sum_wnds - root.fakt_sum_wnds) / root.fakt_sum_wnds) * 100 ELSE NULL END AS fakt_sum_wnds_diff_percent
+			CASE WHEN root.fakt_sum_wnds != 0 THEN ((leaf.fakt_sum_wnds - root.fakt_sum_wnds) / root.fakt_sum_wnds) * 100 ELSE NULL END AS fakt_sum_wnds_diff_percent,
+			NOW()
 		FROM leaf_contracts leaf
 		JOIN root_contracts root ON leaf.root_id = root.firstID
+		WHERE
+			-- Ensure at least one difference exceeds 15%
+			CASE WHEN root.contract_sum != 0 THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100 ELSE 0 END > 15 OR
+			CASE WHEN root.contract_sum_wnds != 0 THEN ((leaf.contract_sum_wnds - root.contract_sum_wnds) / root.contract_sum_wnds) * 100 ELSE 0 END > 15 OR
+			CASE WHEN root.fakt_sum != 0 THEN ((leaf.fakt_sum - root.fakt_sum) / root.fakt_sum) * 100 ELSE 0 END > 15 OR
+			CASE WHEN root.fakt_sum_wnds != 0 THEN ((leaf.fakt_sum_wnds - root.fakt_sum_wnds) / root.fakt_sum_wnds) * 100 ELSE 0 END > 15
+		ON CONFLICT (last_id, first_id) DO UPDATE SET
+			contract_sum_diff_percent = EXCLUDED.contract_sum_diff_percent,
+			contract_sum_wnds_diff_percent = EXCLUDED.contract_sum_wnds_diff_percent,
+			fakt_sum_diff_percent = EXCLUDED.fakt_sum_diff_percent,
+			fakt_sum_wnds_diff_percent = EXCLUDED.fakt_sum_wnds_diff_percent,
+			calculated_at = EXCLUDED.calculated_at
+		WHERE
+			(contract_diffs.contract_sum_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_diff_percent OR
+			 contract_diffs.contract_sum_wnds_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_wnds_diff_percent OR
+			 contract_diffs.fakt_sum_diff_percent IS DISTINCT FROM EXCLUDED.fakt_sum_diff_percent OR
+			 contract_diffs.fakt_sum_wnds_diff_percent IS DISTINCT FROM EXCLUDED.fakt_sum_wnds_diff_percent)
+			AND
+			-- Ensure at least one of the updated values exceeds 15%
+			(EXCLUDED.contract_sum_diff_percent > 15 OR
+			 EXCLUDED.contract_sum_wnds_diff_percent > 15 OR
+			 EXCLUDED.fakt_sum_diff_percent > 15 OR
+			 EXCLUDED.fakt_sum_wnds_diff_percent > 15);
 	`
 
-	// Build ORDER BY clause dynamically based on provided criteria and order
+	_, err := r.db.ExecContext(ctx, query)
+	return err
+}
+
+func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []models.ContractSortCriteria, sortOrder []string) ([]models.ContractDiff, error) {
+	query := `
+		SELECT
+			last_id,
+			first_id,
+			contract_sum_diff_percent,
+			contract_sum_wnds_diff_percent,
+			fakt_sum_diff_percent,
+			fakt_sum_wnds_diff_percent,
+			calculated_at
+		FROM contract_diffs
+	`
+
 	var orderByClauses []string
 	for i, criterion := range sortCriteria {
 		order := "DESC"
@@ -103,6 +178,7 @@ func (r *ContractRepository) FetchContractsWithDiffs(ctx context.Context, limit,
 			&contractDiff.ContractSumWndsDiffPercent,
 			&contractDiff.FaktSumDiffPercent,
 			&contractDiff.FaktSumWndsDiffPercent,
+			&contractDiff.CalculatedAt,
 		)
 		if err != nil {
 			return nil, err

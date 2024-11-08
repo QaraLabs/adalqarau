@@ -11,7 +11,6 @@ import (
 
 	"github.com/RomanVassilchenko/DACA/models"
 	"github.com/RomanVassilchenko/DACA/pkg/db"
-	"github.com/gorilla/mux"
 )
 
 type ContractService struct {
@@ -22,7 +21,6 @@ func NewContractService(repo *db.ContractRepository) *ContractService {
 	return &ContractService{repo: repo}
 }
 
-// SaveContracts filters and saves contracts to the database in batches of 200.
 func (s *ContractService) SaveContracts(ctx context.Context, contracts []models.Contract) error {
 	const batchSize = 200
 	totalContracts := len(contracts)
@@ -30,7 +28,6 @@ func (s *ContractService) SaveContracts(ctx context.Context, contracts []models.
 
 	var filteredContracts []models.Contract
 
-	// Filter contracts where any of the required fields is >= 10,000,000
 	for _, contract := range contracts {
 		if (contract.ContractSum >= 10000000 ||
 			contract.ContractSumWnds >= 10000000 ||
@@ -42,8 +39,6 @@ func (s *ContractService) SaveContracts(ctx context.Context, contracts []models.
 
 	totalFilteredContracts := len(filteredContracts)
 	log.Printf("Filtered contracts to save: %d", totalFilteredContracts)
-
-	// Process filtered contracts in batches
 	for start := 0; start < totalFilteredContracts; start += batchSize {
 		end := start + batchSize
 		if end > totalFilteredContracts {
@@ -62,10 +57,9 @@ func (s *ContractService) SaveContracts(ctx context.Context, contracts []models.
 	return nil
 }
 
-// HandleContractRequest processes the request and returns contract details with multipliers
 func (s *ContractService) HandleContractRequest(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	pageStr := vars["page"]
+
+	pageStr := r.URL.Query().Get("page")
 
 	page, err := strconv.Atoi(pageStr)
 	if err != nil || page < 1 {
@@ -96,7 +90,7 @@ func (s *ContractService) HandleContractRequest(w http.ResponseWriter, r *http.R
 		}
 	}
 
-	contractDiffs, err := s.repo.FetchContractsWithDiffs(context.Background(), limit, offset, criteria, sortOrder)
+	contractDiffs, err := s.repo.FetchStoredContractDiffs(context.Background(), limit, offset, criteria, sortOrder)
 	if err != nil {
 		http.Error(w, "Failed to fetch contract diffs", http.StatusInternalServerError)
 		return
@@ -112,9 +106,12 @@ func (s *ContractService) HandleContractRequest(w http.ResponseWriter, r *http.R
 		contractDiffs[i].FirstContractURL = fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", contractDiffs[i].FirstID)
 	}
 
-	// Send the response as JSON
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(contractDiffs); err != nil {
 		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
 	}
+}
+
+func (s *ContractService) CalculateAndStoreContractDiffs(ctx context.Context) error {
+	return s.repo.CalculateAndStoreContractDiffs(ctx)
 }

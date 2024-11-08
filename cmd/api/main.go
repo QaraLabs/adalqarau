@@ -1,4 +1,3 @@
-// cmd/api/main.go
 package main
 
 import (
@@ -11,6 +10,7 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/api/handlers"
 	"github.com/RomanVassilchenko/DACA/pkg/db"
 	"github.com/gorilla/mux"
+	_ "github.com/lib/pq"
 )
 
 func main() {
@@ -37,7 +37,7 @@ func main() {
 
 	router.HandleFunc("/v1/common_pairs", pairService.HandleGetCommonPairs).Methods("GET")
 
-	router.HandleFunc("/v1/contract/2.1/{page}", contractService.HandleContractRequest).Methods("GET")
+	router.HandleFunc("/v1/contract", contractService.HandleContractRequest).Methods("GET")
 
 	log.Println("Starting HTTP server on :8080")
 	log.Fatal(http.ListenAndServe(":8080", router))

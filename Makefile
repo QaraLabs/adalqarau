@@ -1,30 +1,16 @@
-# Makefile
+CONFIG_PATH := $(CURDIR)/config/config.yaml
 
-# Variables
-BINARY_API=bin/api
-BINARY_CRON=bin/cron
+run:
+	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/api/main.go
 
-# Default build rule
-all: build-api build-cron
+process-pairs:
+	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/cronjobs/process_pairs/main.go
 
-# Build the HTTP server
-build-api:
-	mkdir -p bin
-	go build -o $(BINARY_API) ./cmd/api/main.go
+sync-contracts:
+	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/cronjobs/sync_contracts/main.go
 
-# Build the cron job
-build-cron:
-	mkdir -p bin
-	go build -o $(BINARY_CRON) ./cmd/cron/main.go
+sync-contracts-customer-supplier-raw:
+	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/cronjobs/sync_contracts_customer_supplier_raw/main.go
 
-# Clean up binaries
-clean:
-	rm -rf bin/
-
-# Run the HTTP server
-run-api:
-	$(BINARY_API)
-
-# Run the cron job
-run-cron:
-	$(BINARY_CRON)
+process-contracts-diff:
+	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/cronjobs/process_contracts_diff/main.go

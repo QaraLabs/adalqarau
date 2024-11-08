@@ -32,9 +32,12 @@ type Contract struct {
 	RootID                int64   `json:"rootId" db:"root_id"`
 	ParentID              int64   `json:"parentId" db:"parent_id"`
 	RefContractYearTypeID int64   `json:"refContractYearTypeId"`
+	CustomerBIN           string  `json:"customerBin"`
+	SupplierBIN           string  `json:"supplierBiin"`
+	CrDate                string  `json:"crdate"`
+	LastUpdateDate        string  `json:"lastUpdateDate"`
+	FinYear               int     `json:"finYear"`
 }
-
-// ContractDiff represents the differences between two contracts
 type ContractDiff struct {
 	LastID                     int64    `json:"last_id"`
 	FirstID                    int64    `json:"first_id"`
@@ -45,6 +48,7 @@ type ContractDiff struct {
 	MaxDiffPercent             *float64 `json:"max_diff_percent,omitempty"`
 	LastContractURL            string   `json:"last_contract_url,omitempty"`
 	FirstContractURL           string   `json:"first_contract_url,omitempty"`
+	CalculatedAt               string   `json:"calculated_at,omitempty"`
 }
 
 func (c *Contract) UnmarshalJSON(data []byte) error {
@@ -63,7 +67,6 @@ func (c *Contract) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	// Convert string numbers to float64
 	var err error
 	if c.ContractSum, err = strconv.ParseFloat(aux.ContractSum, 64); err != nil {
 		return err
