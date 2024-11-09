@@ -11,6 +11,7 @@ import (
 
 	"github.com/RomanVassilchenko/DACA/models"
 	"github.com/RomanVassilchenko/DACA/pkg/db"
+	"github.com/gorilla/mux"
 )
 
 type ContractService struct {
@@ -57,7 +58,7 @@ func (s *ContractService) SaveContracts(ctx context.Context, contracts []models.
 	return nil
 }
 
-func (s *ContractService) HandleContractRequest(w http.ResponseWriter, r *http.Request) {
+func (s *ContractService) HandleContractDiffRequest(w http.ResponseWriter, r *http.Request) {
 
 	pageStr := r.URL.Query().Get("page")
 
@@ -114,4 +115,22 @@ func (s *ContractService) HandleContractRequest(w http.ResponseWriter, r *http.R
 
 func (s *ContractService) CalculateAndStoreContractDiffs(ctx context.Context) error {
 	return s.repo.CalculateAndStoreContractDiffs(ctx)
+}
+
+func (s *ContractService) HandleDeleteContract(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	idStr := vars["id"]
+
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, "Invalid ID", http.StatusBadRequest)
+		return
+	}
+
+	if err := s.repo.DeleteContractDiff(r.Context(), id); err != nil {
+		http.Error(w, "Failed to delete contract diff", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
