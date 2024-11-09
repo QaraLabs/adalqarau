@@ -42,3 +42,10 @@ CREATE TABLE IF NOT EXISTS contract_diffs (
   is_deleted BOOLEAN DEFAULT false,
   UNIQUE(last_id, first_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_contracts_customer_bin ON contracts(customer_bin);
+CREATE INDEX IF NOT EXISTS idx_contracts_supplier_bin ON contracts(supplier_bin);
+CREATE INDEX IF NOT EXISTS idx_contracts_root_id ON contracts(root_id);
+CREATE INDEX IF NOT EXISTS idx_contracts_parent_id ON contracts(parent_id);
+CREATE INDEX IF NOT EXISTS idx_customer_supplier_pairs_is_deleted ON customer_supplier_pairs(is_deleted);
+CREATE INDEX IF NOT EXISTS idx_contract_diffs_is_deleted ON contract_diffs(is_deleted);

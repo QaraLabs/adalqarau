@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"github.com/RomanVassilchenko/DACA/cmd/cronjobs"
 	"github.com/RomanVassilchenko/DACA/internal/repository"
 	"github.com/RomanVassilchenko/DACA/internal/service"
 	_ "github.com/lib/pq"
+	log "github.com/sirupsen/logrus"
 )
 
 func main() {
@@ -17,7 +17,7 @@ func main() {
 
 	cfg, dbConn, err := cronjobs.Init(ctx)
 	if err != nil {
-		log.Fatalf("Failed to initialize: %v", err)
+		log.WithError(err).Fatal("Failed to initialize")
 	}
 
 	contractRepo := repository.NewContractRepository(dbConn)
@@ -31,7 +31,7 @@ func main() {
 	log.Println("Cron job started: processing contracts diff")
 
 	log.Println("Processing contracts diff...")
-	if err := contractService.CalculateAndStoreContractDiffs(ctx); err != nil {
+	if err := contractService.CalculateAndStoreContractDiffs(ctx, *cfg); err != nil {
 		log.Printf("Error processing contracts diff: %v", err)
 	}
 

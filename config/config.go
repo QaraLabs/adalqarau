@@ -12,10 +12,14 @@ type API struct {
 }
 
 type CronSettings struct {
-	FetchContractsEnabled                    bool `yaml:"fetch_contracts_enabled"`
-	ProcessContractsForPairsEnabled          bool `yaml:"process_contracts_for_pairs_enabled"`
-	FetchContractsCustomerSupplierRawEnabled bool `yaml:"fetch_contracts_customer_supplier_raw_enabled"`
-	ProcessContractsDiffEnabled              bool `yaml:"process_contracts_diff_enabled"`
+	FetchContractsEnabled                    bool    `yaml:"fetch_contracts_enabled"`
+	ProcessContractsForPairsEnabled          bool    `yaml:"process_contracts_for_pairs_enabled"`
+	FetchContractsCustomerSupplierRawEnabled bool    `yaml:"fetch_contracts_customer_supplier_raw_enabled"`
+	ProcessContractsDiffEnabled              bool    `yaml:"process_contracts_diff_enabled"`
+	FetchContractsBatchSize                  int     `yaml:"fetch_contracts_batch_size"`
+	SaveContractsBatchSize                   int     `yaml:"save_contracts_batch_size"`
+	ContractSumThreshold                     float64 `yaml:"contract_sum_threshold"`
+	ContractDiffPercentageThreshold          float64 `yaml:"contract_diff_percentage_threshold"`
 }
 
 type Config struct {

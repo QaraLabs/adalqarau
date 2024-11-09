@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
+
+	log "github.com/sirupsen/logrus"
 
 	"github.com/RomanVassilchenko/DACA/config"
 	"github.com/RomanVassilchenko/DACA/internal/models"
@@ -18,7 +19,7 @@ import (
 type ContractRepository interface {
 	InsertContracts(ctx context.Context, contracts []models.Contract) error
 	FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []models.ContractSortCriteria, sortOrder []string) ([]models.ContractDiff, error)
-	CalculateAndStoreContractDiffs(ctx context.Context) error
+	CalculateAndStoreContractDiffs(ctx context.Context, threshold float64) error
 	DeleteContractDiff(ctx context.Context, id int64) error
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
@@ -32,18 +33,19 @@ func NewContractService(repo ContractRepository) *ContractService {
 	return &ContractService{repo: repo}
 }
 
-func (s *ContractService) SaveContracts(ctx context.Context, contracts []models.Contract) error {
-	const batchSize = 200
+func (s *ContractService) SaveContracts(ctx context.Context, cfg config.Config, contracts []models.Contract) error {
+	batchSize := cfg.Cron.SaveContractsBatchSize
+	threshold := cfg.Cron.ContractSumThreshold
 	totalContracts := len(contracts)
 	log.Printf("Total contracts to process: %d", totalContracts)
 
 	var filteredContracts []models.Contract
 
 	for _, contract := range contracts {
-		if (contract.ContractSum >= 10000000 ||
-			contract.ContractSumWnds >= 10000000 ||
-			contract.FaktSum >= 10000000 ||
-			contract.FaktSumWnds >= 10000000) && contract.RefContractYearTypeID == 1 {
+		if (contract.ContractSum >= threshold ||
+			contract.ContractSumWnds >= threshold ||
+			contract.FaktSum >= threshold ||
+			contract.FaktSumWnds >= threshold) && contract.RefContractYearTypeID == 1 {
 			filteredContracts = append(filteredContracts, contract)
 		}
 	}
@@ -59,10 +61,13 @@ func (s *ContractService) SaveContracts(ctx context.Context, contracts []models.
 		batch := filteredContracts[start:end]
 
 		if err := s.repo.InsertContracts(ctx, batch); err != nil {
-			return err
+			return fmt.Errorf("failed to insert contracts batch: %w", err)
 		}
 
-		log.Printf("Saved batch of %d contracts (%d/%d)", len(batch), end, totalFilteredContracts)
+		log.WithFields(log.Fields{
+			"batch_size": len(batch),
+			"progress":   fmt.Sprintf("%d/%d", end, totalFilteredContracts),
+		}).Info("Saved batch of contracts")
 	}
 
 	return nil
@@ -85,24 +90,26 @@ func (s *ContractService) HandleContractDiffRequest(w http.ResponseWriter, r *ht
 	sortOrder := r.URL.Query()["order"]
 
 	var criteria []models.ContractSortCriteria
+	validSortFields := map[string]models.ContractSortCriteria{
+		"contract_sum_diff_percent":      models.ContractSumDiffPercent,
+		"contract_sum_wnds_diff_percent": models.ContractSumWndsDiffPercent,
+		"fakt_sum_diff_percent":          models.FaktSumDiffPercent,
+		"fakt_sum_wnds_diff_percent":     models.FaktSumWndsDiffPercent,
+	}
+
 	for _, sortField := range sortCriteria {
-		switch strings.ToLower(sortField) {
-		case "contract_sum_diff_percent":
-			criteria = append(criteria, models.ContractSumDiffPercent)
-		case "contract_sum_wnds_diff_percent":
-			criteria = append(criteria, models.ContractSumWndsDiffPercent)
-		case "fakt_sum_diff_percent":
-			criteria = append(criteria, models.FaktSumDiffPercent)
-		case "fakt_sum_wnds_diff_percent":
-			criteria = append(criteria, models.FaktSumWndsDiffPercent)
-		default:
+		if criterion, ok := validSortFields[strings.ToLower(sortField)]; ok {
+			criteria = append(criteria, criterion)
+		} else {
 			http.Error(w, fmt.Sprintf("Invalid sort parameter: %s", sortField), http.StatusBadRequest)
 			return
 		}
 	}
 
-	contractDiffs, err := s.repo.FetchStoredContractDiffs(context.Background(), limit, offset, criteria, sortOrder)
+	ctx := r.Context()
+	contractDiffs, err := s.repo.FetchStoredContractDiffs(ctx, limit, offset, criteria, sortOrder)
 	if err != nil {
+		log.WithError(err).Error("Failed to fetch contract diffs")
 		http.Error(w, "Failed to fetch contract diffs", http.StatusInternalServerError)
 		return
 	}
@@ -119,12 +126,14 @@ func (s *ContractService) HandleContractDiffRequest(w http.ResponseWriter, r *ht
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(contractDiffs); err != nil {
+		log.WithError(err).Error("Failed to encode response")
 		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
 	}
 }
 
-func (s *ContractService) CalculateAndStoreContractDiffs(ctx context.Context) error {
-	return s.repo.CalculateAndStoreContractDiffs(ctx)
+func (s *ContractService) CalculateAndStoreContractDiffs(ctx context.Context, cfg config.Config) error {
+	threshold := cfg.Cron.ContractDiffPercentageThreshold
+	return s.repo.CalculateAndStoreContractDiffs(ctx, threshold)
 }
 
 func (s *ContractService) HandleDeleteContract(w http.ResponseWriter, r *http.Request) {
@@ -145,7 +154,7 @@ func (s *ContractService) HandleDeleteContract(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s *ContractService) FetchContracts(ctx context.Context, cfg config.API) error {
+func (s *ContractService) FetchContracts(ctx context.Context, cfg config.Config) error {
 	log.Println("Fetching contracts data...")
 
 	after, err := s.repo.GetLastProcessedID(ctx, "contract")
@@ -153,7 +162,7 @@ func (s *ContractService) FetchContracts(ctx context.Context, cfg config.API) er
 		return err
 	}
 
-	client := graphql.NewClient(cfg.BaseURL + "/v3/graphql")
+	client := graphql.NewClient(cfg.API.BaseURL + "/v3/graphql")
 
 	for {
 		select {
@@ -186,8 +195,9 @@ func (s *ContractService) FetchContracts(ctx context.Context, cfg config.API) er
             }
         }`
 
+		batchSize := cfg.Cron.FetchContractsBatchSize
 		variables := map[string]interface{}{
-			"limit": 200,
+			"limit": batchSize,
 			"after": after,
 		}
 
@@ -196,7 +206,7 @@ func (s *ContractService) FetchContracts(ctx context.Context, cfg config.API) er
 			req.Var(key, value)
 		}
 
-		req.Header.Set("Authorization", "Bearer "+cfg.Token)
+		req.Header.Set("Authorization", "Bearer "+cfg.API.Token)
 		req.Header.Set("Content-Type", "application/json")
 
 		var respData struct {
@@ -212,7 +222,7 @@ func (s *ContractService) FetchContracts(ctx context.Context, cfg config.API) er
 			break
 		}
 
-		if err := s.SaveContracts(ctx, respData.Contract); err != nil {
+		if err := s.SaveContracts(ctx, cfg, respData.Contract); err != nil {
 			return fmt.Errorf("error saving contracts: %v", err)
 		}
 

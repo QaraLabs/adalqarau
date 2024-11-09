@@ -8,7 +8,7 @@
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/api/main.go",
       "env": {
-        "CONFIG_PATH": "/Users/rovasilchenko/Development/Personal/DACA/config/config.yaml"
+        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
       }
     },
     {
@@ -18,7 +18,7 @@
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/cronjobs/sync_contracts/main.go",
       "env": {
-        "CONFIG_PATH": "/Users/rovasilchenko/Development/Personal/DACA/config/config.yaml"
+        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
       }
     },
     {
@@ -28,7 +28,7 @@
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/cronjobs/process_pairs/main.go",
       "env": {
-        "CONFIG_PATH": "/Users/rovasilchenko/Development/Personal/DACA/config/config.yaml"
+        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
       }
     },
     {
@@ -38,7 +38,7 @@
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/cronjobs/process_contracts_diff/main.go",
       "env": {
-        "CONFIG_PATH": "/Users/rovasilchenko/Development/Personal/DACA/config/config.yaml"
+        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
       }
     }
   ]

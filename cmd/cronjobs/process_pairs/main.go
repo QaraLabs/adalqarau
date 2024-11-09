@@ -2,8 +2,9 @@ package main
 
 import (
 	"context"
-	"log"
 	"time"
+
+	log "github.com/sirupsen/logrus"
 
 	"github.com/RomanVassilchenko/DACA/cmd/cronjobs"
 	"github.com/RomanVassilchenko/DACA/internal/repository"
@@ -17,7 +18,7 @@ func main() {
 
 	cfg, dbConn, err := cronjobs.Init(ctx)
 	if err != nil {
-		log.Fatalf("Failed to initialize: %v", err)
+		log.WithError(err).Fatal("Failed to initialize")
 	}
 
 	pairRepo := repository.NewCustomerSupplierPairRepository(dbConn)
