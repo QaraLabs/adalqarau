@@ -8,7 +8,10 @@ import (
 	"strconv"
 	"strings"
 
+	pb "github.com/RomanVassilchenko/DACA/internal/api/contract"
 	log "github.com/sirupsen/logrus"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/RomanVassilchenko/DACA/config"
 	"github.com/RomanVassilchenko/DACA/internal/models"
@@ -23,6 +26,93 @@ type ContractRepository interface {
 	DeleteContractDiff(ctx context.Context, id int64) error
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
+}
+
+type ContractServiceServer struct {
+	pb.UnimplementedContractServiceServer
+	repo ContractRepository
+}
+
+func NewContractServiceServer(repo ContractRepository) *ContractServiceServer {
+	return &ContractServiceServer{repo: repo}
+}
+
+func (s *ContractServiceServer) GetContractDiffs(ctx context.Context, req *pb.GetContractDiffsRequest) (*pb.GetContractDiffsResponse, error) {
+	page := int(req.Page)
+	if page < 1 {
+		page = 1
+	}
+
+	limit := 20
+	offset := (page - 1) * limit
+
+	sortCriteria := req.Sort
+	sortOrder := req.Order
+
+	var criteria []models.ContractSortCriteria
+	validSortFields := map[string]models.ContractSortCriteria{
+		"contract_sum_diff_percent":      models.ContractSumDiffPercent,
+		"contract_sum_wnds_diff_percent": models.ContractSumWndsDiffPercent,
+		"fakt_sum_diff_percent":          models.FaktSumDiffPercent,
+		"fakt_sum_wnds_diff_percent":     models.FaktSumWndsDiffPercent,
+	}
+
+	for _, sortField := range sortCriteria {
+		if criterion, ok := validSortFields[sortField]; ok {
+			criteria = append(criteria, criterion)
+		} else {
+			return nil, status.Errorf(codes.InvalidArgument, "Invalid sort parameter: %s", sortField)
+		}
+	}
+
+	contractDiffs, err := s.repo.FetchStoredContractDiffs(ctx, limit, offset, criteria, sortOrder)
+	if err != nil {
+		log.WithError(err).Error("Failed to fetch contract diffs")
+		return nil, status.Errorf(codes.Internal, "Failed to fetch contract diffs")
+	}
+
+	if len(contractDiffs) == 0 {
+		return nil, status.Errorf(codes.NotFound, "No contracts found")
+	}
+
+	var pbContractDiffs []*pb.ContractDiff
+	for _, diff := range contractDiffs {
+		pbDiff := &pb.ContractDiff{
+			Id:                         diff.ID,
+			LastId:                     diff.LastID,
+			FirstId:                    diff.FirstID,
+			ContractSumDiffPercent:     float64Value(diff.ContractSumDiffPercent),
+			ContractSumWndsDiffPercent: float64Value(diff.ContractSumWndsDiffPercent),
+			FaktSumDiffPercent:         float64Value(diff.FaktSumDiffPercent),
+			FaktSumWndsDiffPercent:     float64Value(diff.FaktSumWndsDiffPercent),
+			CalculatedAt:               diff.CalculatedAt,
+			LastContractUrl:            "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.LastID, 10),
+			FirstContractUrl:           "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.FirstID, 10),
+		}
+		pbContractDiffs = append(pbContractDiffs, pbDiff)
+	}
+
+	return &pb.GetContractDiffsResponse{
+		ContractDiffs: pbContractDiffs,
+	}, nil
+}
+
+func (s *ContractServiceServer) DeleteContractDiff(ctx context.Context, req *pb.DeleteContractDiffRequest) (*pb.DeleteContractDiffResponse, error) {
+	if err := s.repo.DeleteContractDiff(ctx, req.Id); err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to delete contract diff")
+	}
+
+	return &pb.DeleteContractDiffResponse{
+		Message: "Contract diff deleted successfully",
+	}, nil
+}
+
+// Helper function to handle nil pointers for float64 values
+func float64Value(f *float64) float64 {
+	if f != nil {
+		return float64(*f)
+	}
+	return 0
 }
 
 type ContractService struct {

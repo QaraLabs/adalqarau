@@ -1,16 +1,26 @@
+// Filename: ./cmd/api/main.go
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
+	"net"
 	"net/http"
+	"os"
+	"os/signal"
+	"time"
 
 	"github.com/RomanVassilchenko/DACA/config"
+	pbContract "github.com/RomanVassilchenko/DACA/internal/api/contract"
+	pbPair "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
 	"github.com/RomanVassilchenko/DACA/internal/repository"
 	"github.com/RomanVassilchenko/DACA/internal/service"
-	"github.com/gorilla/mux"
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func init() {
@@ -19,10 +29,6 @@ func init() {
 }
 
 func main() {
-	router := mux.NewRouter()
-
-	router.Use(loggingMiddleware)
-
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		log.WithError(err).Fatal("Failed to load configuration")
@@ -37,32 +43,68 @@ func main() {
 	defer dbConn.Close()
 
 	contractRepo := repository.NewContractRepository(dbConn)
-	contractService := service.NewContractService(contractRepo)
-
 	pairRepo := repository.NewCustomerSupplierPairRepository(dbConn)
-	pairService := service.NewCustomerSupplierPairService(pairRepo)
 
-	router.HandleFunc("/v1/contract_diff", contractService.HandleContractDiffRequest).Methods("GET")
+	contractServiceServer := service.NewContractServiceServer(contractRepo)
+	pairServiceServer := service.NewCustomerSupplierPairServiceServer(pairRepo)
 
-	router.HandleFunc("/v1/contract_diff/{id}", contractService.HandleDeleteContract).Methods("DELETE")
+	grpcServer := grpc.NewServer()
+	pbContract.RegisterContractServiceServer(grpcServer, contractServiceServer)
+	pbPair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
 
-	router.HandleFunc("/v1/customer_supplier_pair", pairService.HandleCustomerSupplierPairRequest).Methods("GET")
-
-	router.HandleFunc("/v1/customer_supplier_pair/{id}", pairService.HandleDeleteCustomerSupplierPair).Methods("DELETE")
-
-	log.Info("Starting HTTP server on :8080")
-	if err := http.ListenAndServe(":8080", router); err != nil {
-		log.WithError(err).Fatal("HTTP server terminated")
+	lis, err := net.Listen("tcp", ":9090")
+	if err != nil {
+		log.WithError(err).Fatal("Failed to listen on port 9090")
 	}
-}
 
-func loggingMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		log.WithFields(log.Fields{
-			"method": r.Method,
-			"url":    r.URL.String(),
-			"remote": r.RemoteAddr,
-		}).Info("Received request")
-		next.ServeHTTP(w, r)
-	})
+	go func() {
+		log.Info("Starting gRPC server on :9090")
+		if err := grpcServer.Serve(lis); err != nil {
+			log.WithError(err).Fatal("Failed to serve gRPC server")
+		}
+	}()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	mux := runtime.NewServeMux()
+	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+
+	err = pbContract.RegisterContractServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
+	if err != nil {
+		log.WithError(err).Fatal("Failed to register ContractService handler")
+	}
+
+	err = pbPair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
+	if err != nil {
+		log.WithError(err).Fatal("Failed to register CustomerSupplierPairService handler")
+	}
+
+	httpServer := &http.Server{
+		Addr:    ":8080",
+		Handler: mux,
+	}
+
+	go func() {
+		log.Info("Starting HTTP server on :8080")
+		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.WithError(err).Fatal("Failed to start HTTP server")
+		}
+	}()
+
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, os.Interrupt)
+	<-c
+
+	log.Info("Shutting down servers...")
+
+	grpcServer.GracefulStop()
+	ctxShutdown, cancelShutdown := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelShutdown()
+
+	if err := httpServer.Shutdown(ctxShutdown); err != nil {
+		log.WithError(err).Error("HTTP server Shutdown:")
+	}
+
+	log.Info("Servers exited properly")
 }

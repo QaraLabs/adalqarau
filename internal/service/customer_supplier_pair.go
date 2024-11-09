@@ -6,8 +6,12 @@ import (
 	"net/http"
 	"strconv"
 
+	pb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
 	"github.com/RomanVassilchenko/DACA/internal/models"
 	"github.com/gorilla/mux"
+	log "github.com/sirupsen/logrus"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type CustomerSupplierPairRepository interface {
@@ -15,6 +19,48 @@ type CustomerSupplierPairRepository interface {
 	SaveContractsCustomerSupplierRaw(ctx context.Context, contracts models.ContractsCustomerSupplierRaw) error
 	GetCommonPairs(ctx context.Context) ([]models.CustomerSupplierPair, error)
 	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
+}
+
+type CustomerSupplierPairServiceServer struct {
+	pb.UnimplementedCustomerSupplierPairServiceServer
+	repo CustomerSupplierPairRepository
+}
+
+func NewCustomerSupplierPairServiceServer(repo CustomerSupplierPairRepository) *CustomerSupplierPairServiceServer {
+	return &CustomerSupplierPairServiceServer{repo: repo}
+}
+
+func (s *CustomerSupplierPairServiceServer) GetCommonPairs(ctx context.Context, req *pb.GetCommonPairsRequest) (*pb.GetCommonPairsResponse, error) {
+	pairs, err := s.repo.GetCommonPairs(ctx)
+	if err != nil {
+		log.WithError(err).Error("Failed to fetch common pairs")
+		return nil, status.Errorf(codes.Internal, "Failed to fetch common pairs")
+	}
+
+	var pbPairs []*pb.CustomerSupplierPair
+	for _, pair := range pairs {
+		pbPair := &pb.CustomerSupplierPair{
+			Id:          pair.ID,
+			CustomerBin: pair.CustomerBIN,
+			SupplierBin: pair.SupplierBIN,
+			Count:       int32(pair.Count),
+		}
+		pbPairs = append(pbPairs, pbPair)
+	}
+
+	return &pb.GetCommonPairsResponse{
+		Pairs: pbPairs,
+	}, nil
+}
+
+func (s *CustomerSupplierPairServiceServer) DeleteCustomerSupplierPair(ctx context.Context, req *pb.DeleteCustomerSupplierPairRequest) (*pb.DeleteCustomerSupplierPairResponse, error) {
+	if err := s.repo.DeleteCustomerSupplierPair(ctx, req.Id); err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to delete customer-supplier pair")
+	}
+
+	return &pb.DeleteCustomerSupplierPairResponse{
+		Message: "Customer-supplier pair deleted successfully",
+	}, nil
 }
 
 type CustomerSupplierPairService struct {

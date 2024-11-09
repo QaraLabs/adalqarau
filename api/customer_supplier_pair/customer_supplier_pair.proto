@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package customer_supplier_pair;
+
+option go_package = "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair";
+
+import "google/api/annotations.proto";
+
+service CustomerSupplierPairService {
+  rpc GetCommonPairs (GetCommonPairsRequest) returns (GetCommonPairsResponse) {
+    option (google.api.http) = {
+      get: "/v1/customer_supplier_pair"
+    };
+  }
+
+  rpc DeleteCustomerSupplierPair (DeleteCustomerSupplierPairRequest) returns (DeleteCustomerSupplierPairResponse) {
+    option (google.api.http) = {
+      post: "/v1/customer_supplier_pair"
+      body: "*"
+    };
+  }
+}
+
+message GetCommonPairsRequest {}
+
+message GetCommonPairsResponse {
+  repeated CustomerSupplierPair pairs = 1;
+}
+
+message DeleteCustomerSupplierPairRequest {
+  int64 id = 1;
+}
+
+message DeleteCustomerSupplierPairResponse {
+  string message = 1;
+}
+
+message CustomerSupplierPair {
+  int64 id = 1;
+  string customer_bin = 2;
+  string supplier_bin = 3;
+  int32 count = 4;
+}

@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package contract;
+
+option go_package = "github.com/RomanVassilchenko/DACA/internal/api/contract";
+
+import "google/api/annotations.proto";
+
+service ContractService {
+  rpc GetContractDiffs (GetContractDiffsRequest) returns (GetContractDiffsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_diff"
+    };
+  }
+
+  rpc DeleteContractDiff (DeleteContractDiffRequest) returns (DeleteContractDiffResponse) {
+    option (google.api.http) = {
+      post: "/v1/contract_diff"
+      body: "*"
+    };
+  }
+}
+
+message GetContractDiffsRequest {
+  int32 page = 1;
+  repeated string sort = 2;
+  repeated string order = 3;
+}
+
+message GetContractDiffsResponse {
+  repeated ContractDiff contract_diffs = 1;
+}
+
+message DeleteContractDiffRequest {
+  int64 id = 1;
+}
+
+message DeleteContractDiffResponse {
+  string message = 1;
+}
+
+message ContractDiff {
+  int64 id = 1;
+  int64 last_id = 2;
+  int64 first_id = 3;
+  double contract_sum_diff_percent = 4;
+  double contract_sum_wnds_diff_percent = 5;
+  double fakt_sum_diff_percent = 6;
+  double fakt_sum_wnds_diff_percent = 7;
+  string calculated_at = 8;
+  string last_contract_url = 9;
+  string first_contract_url = 10;
+}
