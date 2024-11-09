@@ -94,7 +94,8 @@ func (r *CustomerSupplierPairRepository) GetCommonPairs(ctx context.Context) ([]
 
 func (r *CustomerSupplierPairRepository) DeleteCustomerSupplierPair(ctx context.Context, id int64) error {
 	query := `
-        DELETE FROM customer_supplier_pairs
+        UPDATE customer_supplier_pairs
+				SET is_deleted = true
         WHERE id = $1
     `
 	_, err := r.db.ExecContext(ctx, query, id)

@@ -194,7 +194,8 @@ func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit
 
 func (r *ContractRepository) DeleteContractDiff(ctx context.Context, id int64) error {
 	query := `
-        DELETE FROM contract_diffs
+        UPDATE contract_diffs
+				SET is_deleted = true
         WHERE id = $1
     `
 	_, err := r.db.ExecContext(ctx, query, id)
