@@ -7,8 +7,8 @@ import (
 	"net/http"
 
 	"github.com/RomanVassilchenko/DACA/config"
-	"github.com/RomanVassilchenko/DACA/internal/api/handlers"
-	"github.com/RomanVassilchenko/DACA/pkg/db"
+	"github.com/RomanVassilchenko/DACA/internal/repository"
+	"github.com/RomanVassilchenko/DACA/internal/service"
 	"github.com/gorilla/mux"
 	_ "github.com/lib/pq"
 )
@@ -29,11 +29,11 @@ func main() {
 	}
 	defer dbConn.Close()
 
-	contractRepo := db.NewContractRepository(dbConn)
-	contractService := handlers.NewContractService(contractRepo)
+	contractRepo := repository.NewContractRepository(dbConn)
+	contractService := service.NewContractService(contractRepo)
 
-	pairRepo := db.NewCustomerSupplierPairRepository(dbConn)
-	pairService := handlers.NewCustomerSupplierPairService(pairRepo)
+	pairRepo := repository.NewCustomerSupplierPairRepository(dbConn)
+	pairService := service.NewCustomerSupplierPairService(pairRepo)
 
 	router.HandleFunc("/v1/contract_diff", contractService.HandleContractDiffRequest).Methods("GET")
 

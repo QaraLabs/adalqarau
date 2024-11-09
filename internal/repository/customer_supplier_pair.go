@@ -1,11 +1,11 @@
-package db
+package repository
 
 import (
 	"context"
 	"database/sql"
 
 	"github.com/Masterminds/squirrel"
-	"github.com/RomanVassilchenko/DACA/models"
+	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
 type CustomerSupplierPairRepository struct {

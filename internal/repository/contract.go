@@ -1,12 +1,12 @@
-package db
+package repository
 
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"strings"
 
-	"github.com/RomanVassilchenko/DACA/models"
+	sq "github.com/Masterminds/squirrel"
+	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
 type ContractRepository struct {
@@ -22,43 +22,24 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 		return nil
 	}
 
-	query := `
-		WITH new_contracts (
-			id, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, root_id, parent_id,
-			customer_bin, supplier_bin, crdate, last_update_date, fin_year, ref_contract_year_type_id
-		) AS (
-			VALUES %s
-		)
-		INSERT INTO contracts (
-			id, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, root_id, parent_id,
-			customer_bin, supplier_bin, crdate, last_update_date, fin_year, ref_contract_year_type_id
-		)
-		SELECT
-			id::BIGINT, contract_sum::NUMERIC, contract_sum_wnds::NUMERIC, fakt_sum::NUMERIC, fakt_sum_wnds::NUMERIC,
-			root_id::BIGINT, parent_id::BIGINT, customer_bin::TEXT, supplier_bin::TEXT,
-			crdate::TIMESTAMP, last_update_date::TIMESTAMP, fin_year::INTEGER, ref_contract_year_type_id::BIGINT
-		FROM new_contracts
-		ON CONFLICT (id) DO UPDATE SET
-			contract_sum = EXCLUDED.contract_sum,
-			contract_sum_wnds = EXCLUDED.contract_sum_wnds,
-			fakt_sum = EXCLUDED.fakt_sum,
-			fakt_sum_wnds = EXCLUDED.fakt_sum_wnds,
-			root_id = EXCLUDED.root_id,
-			parent_id = EXCLUDED.parent_id,
-			customer_bin = EXCLUDED.customer_bin,
-			supplier_bin = EXCLUDED.supplier_bin,
-			crdate = EXCLUDED.crdate,
-			last_update_date = EXCLUDED.last_update_date,
-			fin_year = EXCLUDED.fin_year,
-			ref_contract_year_type_id = EXCLUDED.ref_contract_year_type_id;
-	`
+	insertBuilder := sq.Insert("contracts").Columns(
+		"id",
+		"contract_sum",
+		"contract_sum_wnds",
+		"fakt_sum",
+		"fakt_sum_wnds",
+		"root_id",
+		"parent_id",
+		"customer_bin",
+		"supplier_bin",
+		"crdate",
+		"last_update_date",
+		"fin_year",
+		"ref_contract_year_type_id",
+	)
 
-	valueStrings := make([]string, 0, len(contracts))
-	valueArgs := make([]interface{}, 0, len(contracts)*13)
-	for i, contract := range contracts {
-		valueStrings = append(valueStrings, fmt.Sprintf("($%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d)",
-			i*13+1, i*13+2, i*13+3, i*13+4, i*13+5, i*13+6, i*13+7, i*13+8, i*13+9, i*13+10, i*13+11, i*13+12, i*13+13))
-		valueArgs = append(valueArgs,
+	for _, contract := range contracts {
+		insertBuilder = insertBuilder.Values(
 			contract.ID,
 			contract.ContractSum,
 			contract.ContractSumWnds,
@@ -75,8 +56,28 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 		)
 	}
 
-	fullQuery := fmt.Sprintf(query, strings.Join(valueStrings, ", "))
-	_, err := r.db.ExecContext(ctx, fullQuery, valueArgs...)
+	insertBuilder = insertBuilder.Suffix(`
+        ON CONFLICT (id) DO UPDATE SET
+            contract_sum = EXCLUDED.contract_sum,
+            contract_sum_wnds = EXCLUDED.contract_sum_wnds,
+            fakt_sum = EXCLUDED.fakt_sum,
+            fakt_sum_wnds = EXCLUDED.fakt_sum_wnds,
+            root_id = EXCLUDED.root_id,
+            parent_id = EXCLUDED.parent_id,
+            customer_bin = EXCLUDED.customer_bin,
+            supplier_bin = EXCLUDED.supplier_bin,
+            crdate = EXCLUDED.crdate,
+            last_update_date = EXCLUDED.last_update_date,
+            fin_year = EXCLUDED.fin_year,
+            ref_contract_year_type_id = EXCLUDED.ref_contract_year_type_id;
+    `)
+
+	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return err
+	}
+
+	_, err = r.db.ExecContext(ctx, query, args...)
 	return err
 }
 
@@ -138,33 +139,33 @@ func (r *ContractRepository) CalculateAndStoreContractDiffs(ctx context.Context)
 }
 
 func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []models.ContractSortCriteria, sortOrder []string) ([]models.ContractDiff, error) {
-	query := `
-		SELECT
-			id,
-			last_id,
-			first_id,
-			contract_sum_diff_percent,
-			contract_sum_wnds_diff_percent,
-			fakt_sum_diff_percent,
-			fakt_sum_wnds_diff_percent,
-			calculated_at
-		FROM contract_diffs
-		WHERE is_deleted = false
-	`
+	queryBuilder := sq.Select(
+		"id",
+		"last_id",
+		"first_id",
+		"contract_sum_diff_percent",
+		"contract_sum_wnds_diff_percent",
+		"fakt_sum_diff_percent",
+		"fakt_sum_wnds_diff_percent",
+		"calculated_at",
+	).From("contract_diffs").Where("is_deleted = false")
 
-	var orderByClauses []string
 	for i, criterion := range sortCriteria {
 		order := "DESC"
-		if i < len(sortOrder) && sortOrder[i] == "ASC" {
+		if i < len(sortOrder) && strings.ToUpper(sortOrder[i]) == "ASC" {
 			order = "ASC"
 		}
-		orderByClauses = append(orderByClauses, fmt.Sprintf("%s %s", criterion.String(), order))
+		queryBuilder = queryBuilder.OrderBy(criterion.String() + " " + order)
 	}
-	orderByClause := strings.Join(orderByClauses, ", ")
 
-	fullQuery := fmt.Sprintf("%s ORDER BY %s LIMIT $1 OFFSET $2", query, orderByClause)
+	queryBuilder = queryBuilder.Limit(uint64(limit)).Offset(uint64(offset))
 
-	rows, err := r.db.QueryContext(ctx, fullQuery, limit, offset)
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -197,5 +198,29 @@ func (r *ContractRepository) DeleteContractDiff(ctx context.Context, id int64) e
         WHERE id = $1
     `
 	_, err := r.db.ExecContext(ctx, query, id)
+	return err
+}
+
+func (r *ContractRepository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
+	var lastID int64
+	query := `SELECT last_processed_id FROM cron_info WHERE entity_type = $1`
+	err := r.db.QueryRowContext(ctx, query, entityType).Scan(&lastID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return 0, nil
+		}
+		return 0, err
+	}
+	return lastID, nil
+}
+
+func (r *ContractRepository) UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error {
+	query := `
+        INSERT INTO cron_info (entity_type, last_processed_id)
+        VALUES ($1, $2)
+        ON CONFLICT (entity_type) DO UPDATE
+        SET last_processed_id = $2
+    `
+	_, err := r.db.ExecContext(ctx, query, entityType, lastID)
 	return err
 }

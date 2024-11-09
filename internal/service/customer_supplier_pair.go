@@ -1,4 +1,4 @@
-package handlers
+package service
 
 import (
 	"context"
@@ -6,16 +6,22 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/RomanVassilchenko/DACA/models"
-	"github.com/RomanVassilchenko/DACA/pkg/db"
+	"github.com/RomanVassilchenko/DACA/internal/models"
 	"github.com/gorilla/mux"
 )
 
-type CustomerSupplierPairService struct {
-	repo *db.CustomerSupplierPairRepository
+type CustomerSupplierPairRepository interface {
+	ProcessContractsForPairs(ctx context.Context) error
+	SaveContractsCustomerSupplierRaw(ctx context.Context, contracts models.ContractsCustomerSupplierRaw) error
+	GetCommonPairs(ctx context.Context) ([]models.CustomerSupplierPair, error)
+	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
 }
 
-func NewCustomerSupplierPairService(repo *db.CustomerSupplierPairRepository) *CustomerSupplierPairService {
+type CustomerSupplierPairService struct {
+	repo CustomerSupplierPairRepository
+}
+
+func NewCustomerSupplierPairService(repo CustomerSupplierPairRepository) *CustomerSupplierPairService {
 	return &CustomerSupplierPairService{repo: repo}
 }
 

@@ -1,4 +1,4 @@
-package handlers
+package service
 
 import (
 	"context"
@@ -9,16 +9,26 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/RomanVassilchenko/DACA/models"
-	"github.com/RomanVassilchenko/DACA/pkg/db"
+	"github.com/RomanVassilchenko/DACA/config"
+	"github.com/RomanVassilchenko/DACA/internal/models"
 	"github.com/gorilla/mux"
+	"github.com/machinebox/graphql"
 )
 
-type ContractService struct {
-	repo *db.ContractRepository
+type ContractRepository interface {
+	InsertContracts(ctx context.Context, contracts []models.Contract) error
+	FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []models.ContractSortCriteria, sortOrder []string) ([]models.ContractDiff, error)
+	CalculateAndStoreContractDiffs(ctx context.Context) error
+	DeleteContractDiff(ctx context.Context, id int64) error
+	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
+	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
 }
 
-func NewContractService(repo *db.ContractRepository) *ContractService {
+type ContractService struct {
+	repo ContractRepository
+}
+
+func NewContractService(repo ContractRepository) *ContractService {
 	return &ContractService{repo: repo}
 }
 
@@ -133,4 +143,91 @@ func (s *ContractService) HandleDeleteContract(w http.ResponseWriter, r *http.Re
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *ContractService) FetchContracts(ctx context.Context, cfg config.API) error {
+	log.Println("Fetching contracts data...")
+
+	after, err := s.repo.GetLastProcessedID(ctx, "contract")
+	if err != nil {
+		return err
+	}
+
+	client := graphql.NewClient(cfg.BaseURL + "/v3/graphql")
+
+	for {
+		select {
+		case <-ctx.Done():
+			log.Println("Cron job canceled")
+			return nil
+		default:
+		}
+
+		query := `
+        query Contract($limit: Int!, $after: Int!) {
+            Contract(
+                limit: $limit
+                after: $after
+            ) {
+                id
+                contractSum
+                contractSumWnds
+                faktSum
+                faktSumWnds
+                rootId
+                parentId
+								refContractYearTypeId
+
+                customerBin
+                supplierBiin
+                crdate
+                lastUpdateDate
+                finYear
+            }
+        }`
+
+		variables := map[string]interface{}{
+			"limit": 200,
+			"after": after,
+		}
+
+		req := graphql.NewRequest(query)
+		for key, value := range variables {
+			req.Var(key, value)
+		}
+
+		req.Header.Set("Authorization", "Bearer "+cfg.Token)
+		req.Header.Set("Content-Type", "application/json")
+
+		var respData struct {
+			Contract []models.Contract `json:"Contract"`
+		}
+
+		if err := client.Run(ctx, req, &respData); err != nil {
+			return fmt.Errorf("failed to fetch data: %v", err)
+		}
+
+		if len(respData.Contract) == 0 {
+			log.Println("No more contracts to fetch.")
+			break
+		}
+
+		if err := s.SaveContracts(ctx, respData.Contract); err != nil {
+			return fmt.Errorf("error saving contracts: %v", err)
+		}
+
+		log.Printf("Successfully saved %d contracts", len(respData.Contract))
+
+		after = respData.Contract[len(respData.Contract)-1].ID
+		if err := s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
+			return fmt.Errorf("failed to update last processed ID: %v", err)
+		}
+
+		if len(respData.Contract) < 200 {
+			log.Println("Reached the last page of contracts.")
+			break
+		}
+	}
+
+	return nil
 }
