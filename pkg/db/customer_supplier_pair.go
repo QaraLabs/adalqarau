@@ -3,42 +3,42 @@ package db
 import (
 	"context"
 	"database/sql"
-	"fmt"
-	"strings"
 
+	"github.com/Masterminds/squirrel"
 	"github.com/RomanVassilchenko/DACA/models"
 )
 
 type CustomerSupplierPairRepository struct {
 	db *sql.DB
+	sb squirrel.StatementBuilderType
 }
 
 func NewCustomerSupplierPairRepository(db *sql.DB) *CustomerSupplierPairRepository {
-	return &CustomerSupplierPairRepository{db: db}
+	return &CustomerSupplierPairRepository{
+		db: db,
+		sb: squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar).RunWith(db),
+	}
 }
 
 func (r *CustomerSupplierPairRepository) ProcessContractsForPairs(ctx context.Context) error {
-	query := `
-        INSERT INTO customer_supplier_pairs (
-            customer_bin, supplier_bin, count, is_deleted
-        )
-        SELECT customer_bin, supplier_bin, COUNT(*) AS count, false AS is_deleted
-        FROM contracts AS c
-        WHERE
-            customer_bin IS NOT NULL
-            AND supplier_bin IS NOT NULL
-            AND ref_contract_year_type_id = 1
-            AND root_id = id
-        GROUP BY customer_bin, supplier_bin
-        HAVING
-            COUNT(*) >= 5
-            AND COUNT(*) >= 0.7 * (SELECT COUNT(*) FROM contracts AS c_total WHERE c_total.customer_bin = c.customer_bin)
-        ON CONFLICT (customer_bin, supplier_bin) DO UPDATE
-        SET count = EXCLUDED.count
-        WHERE customer_supplier_pairs.count <> EXCLUDED.count;
-    `
+	insert := r.sb.Insert("customer_supplier_pairs").
+		Columns("customer_bin", "supplier_bin", "count", "is_deleted").
+		Select(
+			squirrel.Select("customer_bin", "supplier_bin", "COUNT(*)", "false").
+				From("contracts AS c").
+				Where(squirrel.And{
+					squirrel.Expr("customer_bin IS NOT NULL"),
+					squirrel.Expr("supplier_bin IS NOT NULL"),
+					squirrel.Eq{"ref_contract_year_type_id": 1},
+					squirrel.Expr("root_id = id"),
+				}).
+				GroupBy("customer_bin", "supplier_bin").
+				Having("COUNT(*) >= ?", 5).
+				Having("COUNT(*) >= 0.7 * (SELECT COUNT(*) FROM contracts AS c_total WHERE c_total.customer_bin = c.customer_bin)"),
+		).
+		Suffix("ON CONFLICT (customer_bin, supplier_bin) DO UPDATE SET count = EXCLUDED.count WHERE customer_supplier_pairs.count <> EXCLUDED.count")
 
-	_, err := r.db.ExecContext(ctx, query)
+	_, err := insert.ExecContext(ctx)
 	return err
 }
 
@@ -47,22 +47,12 @@ func (r *CustomerSupplierPairRepository) SaveContractsCustomerSupplierRaw(ctx co
 		return nil
 	}
 
-	query := `
-        INSERT INTO contracts_customer_supplier_raw (
-            contract_id, customer_bin, supplier_bin, crdate, last_update_date, fin_year, ref_contract_type_id, root_id
-        )
-        VALUES %s
-        ON CONFLICT (contract_id, customer_bin, supplier_bin, ref_contract_type_id, root_id) DO NOTHING;
-    `
+	insert := r.sb.Insert("contracts_customer_supplier_raw").
+		Columns("contract_id", "customer_bin", "supplier_bin", "crdate", "last_update_date", "fin_year", "ref_contract_type_id", "root_id").
+		Suffix("ON CONFLICT (contract_id, customer_bin, supplier_bin, ref_contract_type_id, root_id) DO NOTHING")
 
-	valueStrings := make([]string, 0, len(contracts.Contract))
-	valueArgs := make([]interface{}, 0, len(contracts.Contract)*8)
-
-	for i, contract := range contracts.Contract {
-		valueStrings = append(valueStrings, fmt.Sprintf("($%d, $%d, $%d, $%d, $%d, $%d, $%d, $%d)",
-			i*8+1, i*8+2, i*8+3, i*8+4, i*8+5, i*8+6, i*8+7, i*8+8))
-
-		valueArgs = append(valueArgs,
+	for _, contract := range contracts.Contract {
+		insert = insert.Values(
 			contract.ContractID,
 			contract.CustomerBIN,
 			contract.SupplierBIN,
@@ -70,23 +60,21 @@ func (r *CustomerSupplierPairRepository) SaveContractsCustomerSupplierRaw(ctx co
 			contract.LastUpdateDate,
 			contract.FinYear,
 			contract.RefContractTypeId,
-			contract.RootID)
+			contract.RootID,
+		)
 	}
 
-	fullQuery := fmt.Sprintf(query, strings.Join(valueStrings, ", "))
-
-	_, err := r.db.ExecContext(ctx, fullQuery, valueArgs...)
+	_, err := insert.ExecContext(ctx)
 	return err
 }
 
 func (r *CustomerSupplierPairRepository) GetCommonPairs(ctx context.Context) ([]models.CustomerSupplierPair, error) {
-	query := `
-        SELECT customer_bin, supplier_bin, count
-        FROM customer_supplier_pairs
-        WHERE is_deleted = false
-        ORDER BY count DESC;
-    `
-	rows, err := r.db.QueryContext(ctx, query)
+	query := r.sb.Select("id", "customer_bin", "supplier_bin", "count").
+		From("customer_supplier_pairs").
+		Where(squirrel.Eq{"is_deleted": false}).
+		OrderBy("count DESC")
+
+	rows, err := query.QueryContext(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +83,7 @@ func (r *CustomerSupplierPairRepository) GetCommonPairs(ctx context.Context) ([]
 	var pairs []models.CustomerSupplierPair
 	for rows.Next() {
 		var pair models.CustomerSupplierPair
-		err := rows.Scan(&pair.CustomerBIN, &pair.SupplierBIN, &pair.Count)
+		err := rows.Scan(&pair.ID, &pair.CustomerBIN, &pair.SupplierBIN, &pair.Count)
 		if err != nil {
 			return nil, err
 		}

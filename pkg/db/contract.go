@@ -140,6 +140,7 @@ func (r *ContractRepository) CalculateAndStoreContractDiffs(ctx context.Context)
 func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []models.ContractSortCriteria, sortOrder []string) ([]models.ContractDiff, error) {
 	query := `
 		SELECT
+			id,
 			last_id,
 			first_id,
 			contract_sum_diff_percent,
@@ -148,6 +149,7 @@ func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit
 			fakt_sum_wnds_diff_percent,
 			calculated_at
 		FROM contract_diffs
+		WHERE is_deleted = false
 	`
 
 	var orderByClauses []string
@@ -172,6 +174,7 @@ func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit
 	for rows.Next() {
 		var contractDiff models.ContractDiff
 		err := rows.Scan(
+			&contractDiff.ID,
 			&contractDiff.LastID,
 			&contractDiff.FirstID,
 			&contractDiff.ContractSumDiffPercent,

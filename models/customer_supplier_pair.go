@@ -1,6 +1,7 @@
 package models
 
 type CustomerSupplierPair struct {
+	ID          int64  `json:"id" db:"id"`
 	CustomerBIN string `json:"customer_bin" db:"customer_bin"`
 	SupplierBIN string `json:"supplier_bin" db:"supplier_bin"`
 	Count       int    `json:"count" db:"count"`

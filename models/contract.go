@@ -39,6 +39,7 @@ type Contract struct {
 	FinYear               int     `json:"finYear"`
 }
 type ContractDiff struct {
+	ID                         int64    `json:"id"`
 	LastID                     int64    `json:"last_id"`
 	FirstID                    int64    `json:"first_id"`
 	ContractSumDiffPercent     *float64 `json:"contract_sum_diff_percent,omitempty"`
@@ -49,6 +50,7 @@ type ContractDiff struct {
 	LastContractURL            string   `json:"last_contract_url,omitempty"`
 	FirstContractURL           string   `json:"first_contract_url,omitempty"`
 	CalculatedAt               string   `json:"calculated_at,omitempty"`
+	IsDeleted                  bool     `json:"is_deleted,omitempty"`
 }
 
 func (c *Contract) UnmarshalJSON(data []byte) error {
