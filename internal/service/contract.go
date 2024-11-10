@@ -132,10 +132,10 @@ func (s *ContractService) SaveContracts(ctx context.Context, cfg config.Config, 
 	var filteredContracts []models.Contract
 
 	for _, contract := range contracts {
-		if (contract.ContractSum >= threshold ||
+		if contract.ContractSum >= threshold ||
 			contract.ContractSumWnds >= threshold ||
 			contract.FaktSum >= threshold ||
-			contract.FaktSumWnds >= threshold) && contract.RefContractYearTypeID == 1 {
+			contract.FaktSumWnds >= threshold {
 			filteredContracts = append(filteredContracts, contract)
 		}
 	}
@@ -269,19 +269,18 @@ func (s *ContractService) FetchContracts(ctx context.Context, cfg config.Config)
                 after: $after
             ) {
                 id
-                contractSum
-                contractSumWnds
-                faktSum
-                faktSumWnds
-                rootId
-                parentId
+								contractSum
+								contractSumWnds
+								faktSum
+								faktSumWnds
+								rootId
+								parentId
 								refContractYearTypeId
-
-                customerBin
-                supplierBiin
-                crdate
-                lastUpdateDate
-                finYear
+								customerBin
+								supplierBiin
+								crdate
+								lastUpdateDate
+								finYear
             }
         }`
 
