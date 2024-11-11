@@ -26,7 +26,10 @@ CREATE TABLE IF NOT EXISTS customer_supplier_pairs (
   customer_bin TEXT,
   supplier_bin TEXT,
   count INTEGER,
+  supplier_percentage NUMERIC,
+  customer_percentage NUMERIC,
   is_deleted BOOLEAN DEFAULT false,
+  hidden BOOLEAN DEFAULT false,
   UNIQUE(customer_bin, supplier_bin)
 );
 

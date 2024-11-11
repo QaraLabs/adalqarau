@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ import (
 type ContractRepository interface {
 	InsertContracts(ctx context.Context, contracts []models.Contract) error
 	FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []models.ContractSortCriteria, sortOrder []string) ([]models.ContractDiff, error)
+	GetTotalContractDiffsCount(ctx context.Context) (int64, error)
 	CalculateAndStoreContractDiffs(ctx context.Context, threshold float64) error
 	DeleteContractDiff(ctx context.Context, id int64) error
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
@@ -43,7 +45,10 @@ func (s *ContractServiceServer) GetContractDiffs(ctx context.Context, req *pb.Ge
 		page = 1
 	}
 
-	limit := 20
+	limit := int(req.Limit)
+	if limit < 1 {
+		limit = 20
+	}
 	offset := (page - 1) * limit
 
 	sortCriteria := req.Sort
@@ -75,6 +80,14 @@ func (s *ContractServiceServer) GetContractDiffs(ctx context.Context, req *pb.Ge
 		return nil, status.Errorf(codes.NotFound, "No contracts found")
 	}
 
+	totalCount, err := s.repo.GetTotalContractDiffsCount(ctx)
+	if err != nil {
+		log.WithError(err).Error("Failed to get total contract diffs count")
+		return nil, status.Errorf(codes.Internal, "Failed to get total contract diffs count")
+	}
+
+	totalPages := int(math.Ceil(float64(totalCount) / float64(limit)))
+
 	var pbContractDiffs []*pb.ContractDiff
 	for _, diff := range contractDiffs {
 		pbDiff := &pb.ContractDiff{
@@ -94,6 +107,12 @@ func (s *ContractServiceServer) GetContractDiffs(ctx context.Context, req *pb.Ge
 
 	return &pb.GetContractDiffsResponse{
 		ContractDiffs: pbContractDiffs,
+		Page: &pb.PageDescriptor{
+			CurrentPage:  int32(page),
+			TotalPages:   int32(totalPages),
+			TotalCount:   int32(totalCount),
+			CurrentLimit: int32(limit),
+		},
 	}, nil
 }
 
@@ -107,7 +126,6 @@ func (s *ContractServiceServer) DeleteContractDiff(ctx context.Context, req *pb.
 	}, nil
 }
 
-// Helper function to handle nil pointers for float64 values
 func float64Value(f *float64) float64 {
 	if f != nil {
 		return float64(*f)

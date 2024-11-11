@@ -192,6 +192,15 @@ func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit
 	return contractDiffs, nil
 }
 
+func (r *ContractRepository) GetTotalContractDiffsCount(ctx context.Context) (int64, error) {
+	query := `
+        SELECT COUNT(*) FROM contract_diffs
+    `
+	var count int64
+	err := r.db.QueryRowContext(ctx, query).Scan(&count)
+	return count, err
+}
+
 func (r *ContractRepository) DeleteContractDiff(ctx context.Context, id int64) error {
 	query := `
         UPDATE contract_diffs

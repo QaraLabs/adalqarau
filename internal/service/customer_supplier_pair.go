@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"encoding/json"
+	"math"
 	"net/http"
 	"strconv"
 
@@ -17,7 +17,8 @@ import (
 type CustomerSupplierPairRepository interface {
 	ProcessContractsForPairs(ctx context.Context) error
 	SaveContractsCustomerSupplierRaw(ctx context.Context, contracts models.ContractsCustomerSupplierRaw) error
-	GetCommonPairs(ctx context.Context) ([]models.CustomerSupplierPair, error)
+	GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []models.CustomerSupplierPairSortCriteria, sortOrder []string) ([]models.CustomerSupplierPair, error)
+	GetTotalCommonPairsCount(ctx context.Context) (int64, error)
 	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
 }
 
@@ -31,25 +32,70 @@ func NewCustomerSupplierPairServiceServer(repo CustomerSupplierPairRepository) *
 }
 
 func (s *CustomerSupplierPairServiceServer) GetCommonPairs(ctx context.Context, req *pb.GetCommonPairsRequest) (*pb.GetCommonPairsResponse, error) {
-	pairs, err := s.repo.GetCommonPairs(ctx)
+
+	page := int(req.Page)
+	if page < 1 {
+		page = 1
+	}
+
+	limit := int(req.Limit)
+	if limit < 1 {
+		limit = 20
+	}
+	offset := (page - 1) * limit
+
+	sortCriteria := req.Sort
+	sortOrder := req.Order
+
+	var criteria []models.CustomerSupplierPairSortCriteria
+	validSortFields := map[string]models.CustomerSupplierPairSortCriteria{
+		"count":               models.CustomerSupplierPairCount,
+		"supplier_percentage": models.CustomerSupplierSupplierPercentage,
+		"customer_percentage": models.CustomerSupplierCustomerPercentage,
+	}
+
+	for _, sortField := range sortCriteria {
+		if criterion, ok := validSortFields[sortField]; ok {
+			criteria = append(criteria, criterion)
+		} else {
+			return nil, status.Errorf(codes.InvalidArgument, "Invalid sort parameter: %s", sortField)
+		}
+	}
+
+	pairs, err := s.repo.GetCommonPairs(ctx, limit, offset, criteria, sortOrder)
 	if err != nil {
 		log.WithError(err).Error("Failed to fetch common pairs")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch common pairs")
 	}
 
+	totalCount, err := s.repo.GetTotalCommonPairsCount(ctx)
+	if err != nil {
+		log.WithError(err).Error("Failed to get total common pairs count")
+		return nil, status.Errorf(codes.Internal, "Failed to get total common pairs count")
+	}
+	totalPages := int(math.Ceil(float64(totalCount) / float64(limit)))
+
 	var pbPairs []*pb.CustomerSupplierPair
 	for _, pair := range pairs {
 		pbPair := &pb.CustomerSupplierPair{
-			Id:          pair.ID,
-			CustomerBin: pair.CustomerBIN,
-			SupplierBin: pair.SupplierBIN,
-			Count:       int32(pair.Count),
+			Id:                 pair.ID,
+			CustomerBin:        pair.CustomerBIN,
+			SupplierBin:        pair.SupplierBIN,
+			Count:              int32(pair.Count),
+			CustomerPercentage: pair.CustomerPercentage,
+			SupplierPercentage: pair.SupplierPercentage,
 		}
 		pbPairs = append(pbPairs, pbPair)
 	}
 
 	return &pb.GetCommonPairsResponse{
 		Pairs: pbPairs,
+		Page: &pb.PageDescriptor{
+			CurrentPage:  int32(page),
+			TotalPages:   int32(totalPages),
+			TotalCount:   int32(totalCount),
+			CurrentLimit: int32(limit),
+		},
 	}, nil
 }
 
@@ -77,23 +123,6 @@ func (s *CustomerSupplierPairService) ProcessContractsForPairs(ctx context.Conte
 
 func (s *CustomerSupplierPairService) SaveContractsCustomerSupplierRaw(ctx context.Context, contracts models.ContractsCustomerSupplierRaw) error {
 	return s.repo.SaveContractsCustomerSupplierRaw(ctx, contracts)
-}
-
-func (s *CustomerSupplierPairService) GetCommonPairs(ctx context.Context) ([]models.CustomerSupplierPair, error) {
-	return s.repo.GetCommonPairs(ctx)
-}
-
-func (s *CustomerSupplierPairService) HandleCustomerSupplierPairRequest(w http.ResponseWriter, r *http.Request) {
-	pairs, err := s.GetCommonPairs(r.Context())
-	if err != nil {
-		http.Error(w, "Failed to fetch common pairs", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(pairs); err != nil {
-		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
-	}
 }
 
 func (s *CustomerSupplierPairService) HandleDeleteCustomerSupplierPair(w http.ResponseWriter, r *http.Request) {

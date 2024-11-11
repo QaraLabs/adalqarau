@@ -60,6 +60,13 @@
               "type": "string"
             },
             "collectionFormat": "multi"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
           }
         ],
         "tags": [
@@ -167,6 +174,30 @@
             "type": "object",
             "$ref": "#/definitions/contractContractDiff"
           }
+        },
+        "page": {
+          "$ref": "#/definitions/contractPageDescriptor"
+        }
+      }
+    },
+    "contractPageDescriptor": {
+      "type": "object",
+      "properties": {
+        "currentPage": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "currentLimit": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },

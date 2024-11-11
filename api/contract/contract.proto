@@ -25,10 +25,19 @@ message GetContractDiffsRequest {
   int32 page = 1;
   repeated string sort = 2;
   repeated string order = 3;
+  int32 limit = 4;
 }
 
 message GetContractDiffsResponse {
   repeated ContractDiff contract_diffs = 1;
+  PageDescriptor page = 2;
+}
+
+message PageDescriptor {
+  int32 currentPage = 1;
+  int32 totalPages = 2;
+  int32 totalCount = 3;
+  int32 currentLimit = 4;
 }
 
 message DeleteContractDiffRequest {
