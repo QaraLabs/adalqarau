@@ -1,14 +1,25 @@
-version: '3.8'
-
 services:
   api:
     build:
       context: .
       dockerfile: Dockerfile.api
     ports:
-      - "8080:8080"
+      - "7000:7000"
+    restart: always
 
   cron:
     build:
       context: .
       dockerfile: Dockerfile.cron
+    restart: always
+
+  swagger:
+    image: swaggerapi/swagger-ui
+    environment:
+      - SWAGGER_JSON=/swagger/contract.swagger.json
+    volumes:
+      - ./api/swagger:/swagger
+      - ./swagger-initializer.js:/usr/share/nginx/html/swagger-initializer.js
+    ports:
+      - "7003:8080"
+    restart: always

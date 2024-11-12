@@ -89,12 +89,12 @@ func main() {
 	}
 
 	httpServer := &http.Server{
-		Addr:    ":8080",
+		Addr:    ":7000",
 		Handler: enableCORS(mux),
 	}
 
 	go func() {
-		log.Info("Starting HTTP server on :8080")
+		log.Info("Starting HTTP server on :7000")
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.WithError(err).Fatal("Failed to start HTTP server")
 		}
