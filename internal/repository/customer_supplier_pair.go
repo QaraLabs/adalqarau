@@ -44,6 +44,7 @@ func (r *CustomerSupplierPairRepository) ProcessContractsForPairs(ctx context.Co
 			WHERE id = root_id
 				AND parent_id = 0
 				AND ref_contract_year_type_id = 1
+				AND ref_contract_type_id = 1
 				AND supplier_bin IS NOT NULL
 				AND customer_bin IS NOT NULL
 			GROUP BY supplier_bin
@@ -54,6 +55,7 @@ func (r *CustomerSupplierPairRepository) ProcessContractsForPairs(ctx context.Co
 			WHERE id = root_id
 				AND parent_id = 0
 				AND ref_contract_year_type_id = 1
+				AND ref_contract_type_id = 1
 				AND customer_bin IS NOT NULL
 				AND supplier_bin IS NOT NULL
 			GROUP BY customer_bin
@@ -76,6 +78,7 @@ func (r *CustomerSupplierPairRepository) ProcessContractsForPairs(ctx context.Co
 		WHERE c.customer_bin IS NOT NULL
 			AND c.supplier_bin IS NOT NULL
 			AND c.ref_contract_year_type_id = 1
+			AND c.ref_contract_type_id = 1
 			AND c.root_id = c.id
 			AND c.parent_id = 0
 		GROUP BY c.customer_bin, c.supplier_bin, st.total_supplier_count, ct.total_customer_count

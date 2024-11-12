@@ -280,7 +280,6 @@ func (s *ContractService) FetchContracts(ctx context.Context, cfg config.Config)
         Contract(
             limit: $limit
             after: $after
-            filter: { refContractTypeId: 1 }
         ) {
             id
             contractSum
@@ -297,6 +296,7 @@ func (s *ContractService) FetchContracts(ctx context.Context, cfg config.Config)
             finYear
             refContractStatusId
             refSubjectTypeId
+						refContractTypeId
             Supplier {
                 organizer
                 markNationalCompany

@@ -38,6 +38,7 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 		"ref_contract_year_type_id",
 		"ref_contract_status_id",
 		"ref_subject_type_id",
+		"ref_contract_type_id",
 		"organizer",
 		"mark_national_company",
 		"contract_number_sys",
@@ -60,6 +61,7 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 			contract.RefContractYearTypeID,
 			contract.RefContractStatusID,
 			contract.RefSubjectTypeID,
+			contract.RefContractTypeID,
 			contract.Supplier.Organizer,
 			contract.Supplier.MarkNationalCompany,
 			contract.ContractNumberSys,
@@ -82,6 +84,7 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
             ref_contract_year_type_id = EXCLUDED.ref_contract_year_type_id,
             ref_contract_status_id = EXCLUDED.ref_contract_status_id,
             ref_subject_type_id = EXCLUDED.ref_subject_type_id,
+						ref_contract_type_id = EXCLUDED.ref_contract_type_id,
             organizer = EXCLUDED.organizer,
             mark_national_company = EXCLUDED.mark_national_company,
             contract_number_sys = EXCLUDED.contract_number_sys;
@@ -119,12 +122,12 @@ func (r *ContractRepository) CalculateAndStoreContractDiffs(ctx context.Context,
 		WITH root_contracts AS (
 			SELECT id AS firstID, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds
 			FROM contracts
-			WHERE parent_id = 0
+			WHERE parent_id = 0 and ref_contract_year_type_id = 1
 		),
 		leaf_contracts AS (
 			SELECT lc.id AS lastID, lc.root_id, lc.contract_sum, lc.contract_sum_wnds, lc.fakt_sum, lc.fakt_sum_wnds
 			FROM contracts lc
-			WHERE lc.parent_id IS NOT NULL
+			WHERE lc.parent_id IS NOT NULL and ref_contract_year_type_id = 1
 			  AND NOT EXISTS (SELECT 1 FROM contracts ic WHERE ic.parent_id = lc.id)
 		)
 		INSERT INTO contract_diffs (

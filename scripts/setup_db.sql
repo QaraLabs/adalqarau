@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS contracts (
   ref_contract_year_type_id BIGINT,
   ref_contract_status_id BIGINT,
   ref_subject_type_id BIGINT,
+  ref_contract_type_id BIGINT,
   organizer BOOLEAN,
   mark_national_company BOOLEAN,
   contract_number_sys TEXT

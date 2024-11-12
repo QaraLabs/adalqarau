@@ -33,6 +33,8 @@ func (r *ProblematicContractRepository) FetchContracts(ctx context.Context) ([]m
         WHERE
             c.ref_contract_status_id = 390
             AND c.ref_subject_type_id IN (2, 3)
+						AND c.ref_contract_year_type_id = 1
+						AND c.ref_contract_type_id = 1
             AND (c.mark_national_company = FALSE OR c.organizer = FALSE)
             AND EXISTS (
                 SELECT 1
