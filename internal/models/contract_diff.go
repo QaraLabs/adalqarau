@@ -1,5 +1,23 @@
 package models
 
+type ContractSortCriteria int
+
+const (
+	ContractSumDiffPercent ContractSortCriteria = iota
+	ContractSumWndsDiffPercent
+	FaktSumDiffPercent
+	FaktSumWndsDiffPercent
+)
+
+func (c ContractSortCriteria) String() string {
+	return [...]string{
+		"contract_sum_diff_percent",
+		"contract_sum_wnds_diff_percent",
+		"fakt_sum_diff_percent",
+		"fakt_sum_wnds_diff_percent",
+	}[c]
+}
+
 type ContractDiff struct {
 	ID                         int64    `json:"id"`
 	LastID                     int64    `json:"last_id"`

@@ -11,9 +11,25 @@ CREATE TABLE IF NOT EXISTS contracts (
   crdate TIMESTAMP,
   last_update_date TIMESTAMP,
   fin_year INTEGER,
-  ref_contract_year_type_id BIGINT
+  ref_contract_year_type_id BIGINT,
+  ref_contract_status_id BIGINT,
+  ref_subject_type_id BIGINT,
+  organizer BOOLEAN,
+  mark_national_company BOOLEAN,
+  contract_number_sys TEXT
 );
 
+CREATE TABLE IF NOT EXISTS acts (
+  id SERIAL PRIMARY KEY,
+  contract_id BIGINT REFERENCES contracts(id),
+  type_act TEXT
+);
+
+CREATE TABLE IF NOT EXISTS contract_payments (
+  id SERIAL PRIMARY KEY,
+  contract_id BIGINT REFERENCES contracts(id),
+  pay_date TIMESTAMP
+);
 
 CREATE TABLE IF NOT EXISTS cron_info (
   id SERIAL PRIMARY KEY,

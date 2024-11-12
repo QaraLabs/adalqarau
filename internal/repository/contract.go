@@ -81,6 +81,22 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 	return err
 }
 
+func (r *ContractRepository) InsertAct(ctx context.Context, contractID int64, act models.Act) error {
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO acts (contract_id, type_act)
+		VALUES ($1, $2)
+	`, contractID, act.TypeAct)
+	return err
+}
+
+func (r *ContractRepository) InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error {
+	_, err := r.db.ExecContext(ctx, `
+		INSERT INTO contract_payments (contract_id, pay_date)
+		VALUES ($1, $2)
+	`, contractID, payment.PayDate)
+	return err
+}
+
 func (r *ContractRepository) CalculateAndStoreContractDiffs(ctx context.Context, threshold float64) error {
 	query := `
 		WITH root_contracts AS (

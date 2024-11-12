@@ -28,6 +28,8 @@ type ContractRepository interface {
 	DeleteContractDiff(ctx context.Context, id int64) error
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
+	InsertAct(ctx context.Context, contractID int64, act models.Act) error
+	InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error
 }
 
 type ContractServiceServer struct {
@@ -143,39 +145,33 @@ func NewContractService(repo ContractRepository) *ContractService {
 
 func (s *ContractService) SaveContracts(ctx context.Context, cfg config.Config, contracts []models.Contract) error {
 	batchSize := cfg.Cron.SaveContractsBatchSize
-	threshold := cfg.Cron.ContractSumThreshold
 	totalContracts := len(contracts)
-	log.Printf("Total contracts to process: %d", totalContracts)
 
-	var filteredContracts []models.Contract
-
-	for _, contract := range contracts {
-		if contract.ContractSum >= threshold ||
-			contract.ContractSumWnds >= threshold ||
-			contract.FaktSum >= threshold ||
-			contract.FaktSumWnds >= threshold {
-			filteredContracts = append(filteredContracts, contract)
-		}
-	}
-
-	totalFilteredContracts := len(filteredContracts)
-	log.Printf("Filtered contracts to save: %d", totalFilteredContracts)
-	for start := 0; start < totalFilteredContracts; start += batchSize {
+	var contractBatch []models.Contract
+	for start := 0; start < totalContracts; start += batchSize {
 		end := start + batchSize
-		if end > totalFilteredContracts {
-			end = totalFilteredContracts
+		if end > totalContracts {
+			end = totalContracts
 		}
+		contractBatch = contracts[start:end]
 
-		batch := filteredContracts[start:end]
-
-		if err := s.repo.InsertContracts(ctx, batch); err != nil {
+		if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
 			return fmt.Errorf("failed to insert contracts batch: %w", err)
 		}
 
-		log.WithFields(log.Fields{
-			"batch_size": len(batch),
-			"progress":   fmt.Sprintf("%d/%d", end, totalFilteredContracts),
-		}).Info("Saved batch of contracts")
+		for _, contract := range contractBatch {
+			for _, act := range contract.Acts {
+				if err := s.repo.InsertAct(ctx, contract.ID, act); err != nil {
+					return fmt.Errorf("failed to insert act: %w", err)
+				}
+			}
+
+			for _, payment := range contract.ContractPayments {
+				if err := s.repo.InsertContractPayment(ctx, contract.ID, payment); err != nil {
+					return fmt.Errorf("failed to insert contract payment: %w", err)
+				}
+			}
+		}
 	}
 
 	return nil
@@ -281,26 +277,40 @@ func (s *ContractService) FetchContracts(ctx context.Context, cfg config.Config)
 		}
 
 		query := `
-        query Contract($limit: Int!, $after: Int!) {
-            Contract(
-                limit: $limit
-                after: $after
-            ) {
-                id
-								contractSum
-								contractSumWnds
-								faktSum
-								faktSumWnds
-								rootId
-								parentId
-								refContractYearTypeId
-								customerBin
-								supplierBiin
-								crdate
-								lastUpdateDate
-								finYear
+    query Contract($limit: Int!, $after: Int!) {
+        Contract(
+            limit: $limit
+            after: $after
+            filter: { refContractTypeId: 1 }
+        ) {
+            id
+            contractSum
+            contractSumWnds
+            faktSum
+            faktSumWnds
+            rootId
+            parentId
+            refContractYearTypeId
+            customerBin
+            supplierBiin
+            crdate
+            lastUpdateDate
+            finYear
+            refContractStatusId
+            refSubjectTypeId
+            Supplier {
+                organizer
+                markNationalCompany
             }
-        }`
+            Acts {
+                typeAct
+            }
+            contractNumberSys
+            ContractPayment {
+                payDate
+            }
+        }
+    }`
 
 		batchSize := cfg.Cron.FetchContractsBatchSize
 		variables := map[string]interface{}{
