@@ -12,6 +12,13 @@ service ProblematicContractService {
       get: "/v1/problematic_contracts"
     };
   }
+
+  rpc DeleteProblematicContract (DeleteProblematicContractRequest) returns (DeleteProblematicContractResponse) {
+    option (google.api.http) = {
+      post: "/v1/problematic_contract"
+      body: "*"
+    };
+  }
 }
 
 message GetProblematicContractsRequest {
@@ -37,4 +44,12 @@ message ProblematicContract {
   string crdate = 3;
   string pay_date = 4;
   repeated string act_types = 5;
+}
+
+message DeleteProblematicContractRequest {
+  int64 id = 1;
+}
+
+message DeleteProblematicContractResponse {
+  string message = 1;
 }

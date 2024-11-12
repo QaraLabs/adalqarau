@@ -16,6 +16,38 @@
     "application/json"
   ],
   "paths": {
+    "/v1/problematic_contract": {
+      "post": {
+        "operationId": "ProblematicContractService_DeleteProblematicContract",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/problematic_contractDeleteProblematicContractResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/problematic_contractDeleteProblematicContractRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ProblematicContractService"
+        ]
+      }
+    },
     "/v1/problematic_contracts": {
       "get": {
         "operationId": "ProblematicContractService_GetProblematicContracts",
@@ -56,6 +88,23 @@
     }
   },
   "definitions": {
+    "problematic_contractDeleteProblematicContractRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "problematic_contractDeleteProblematicContractResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      }
+    },
     "problematic_contractGetProblematicContractsResponse": {
       "type": "object",
       "properties": {

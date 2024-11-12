@@ -15,6 +15,7 @@ type ProblematicContractRepository interface {
 	InsertProblematicContract(ctx context.Context, contract models.ProblematicContract) error
 	FetchProblematicContracts(ctx context.Context, limit, offset int) ([]models.ProblematicContract, error)
 	GetTotalProblematicContractsCount(ctx context.Context) (int64, error)
+	DeleteProblematicContract(ctx context.Context, id int64) error
 }
 
 type ProblematicContractService struct {
@@ -36,7 +37,14 @@ func NewProblematicContractServiceServer(repo ProblematicContractRepository) *Pr
 
 func (s *ProblematicContractServiceServer) GetProblematicContracts(ctx context.Context, req *pb.GetProblematicContractsRequest) (*pb.GetProblematicContractsResponse, error) {
 	page := int(req.Page)
+	if page < 1 {
+		page = 1
+	}
+
 	limit := int(req.Limit)
+	if limit < 1 {
+		limit = 20
+	}
 	offset := (page - 1) * limit
 
 	contracts, err := s.repo.FetchProblematicContracts(ctx, limit, offset)
@@ -70,6 +78,14 @@ func (s *ProblematicContractServiceServer) GetProblematicContracts(ctx context.C
 			CurrentLimit: int32(limit),
 		},
 	}, nil
+}
+
+func (s *ProblematicContractServiceServer) DeleteProblematicContract(ctx context.Context, req *pb.DeleteProblematicContractRequest) (*pb.DeleteProblematicContractResponse, error) {
+	err := s.repo.DeleteProblematicContract(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.DeleteProblematicContractResponse{Message: "ok"}, nil
 }
 
 func (s *ProblematicContractService) IdentifyAndStoreProblematicContracts(ctx context.Context) error {
