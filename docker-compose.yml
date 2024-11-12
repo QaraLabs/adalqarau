@@ -16,9 +16,9 @@ services:
   swagger:
     image: swaggerapi/swagger-ui
     environment:
-      - SWAGGER_JSON=/swagger/contract.swagger.json
+      - SWAGGER_JSON=/swagger/api/contract/contract.swagger.json
     volumes:
-      - ./api/swagger:/swagger
+      - ./api/swagger/api:/swagger/api
       - ./swagger-initializer.js:/usr/share/nginx/html/swagger-initializer.js
     ports:
       - "7003:8080"
