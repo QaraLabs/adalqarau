@@ -12,14 +12,3 @@ services:
       context: .
       dockerfile: Dockerfile.cron
     restart: always
-
-  swagger:
-    image: swaggerapi/swagger-ui
-    environment:
-      - SWAGGER_JSON=/swagger/api/contract/contract.swagger.json
-    volumes:
-      - ./api/swagger/api:/swagger/api
-      - ./swagger-initializer.js:/usr/share/nginx/html/swagger-initializer.js
-    ports:
-      - "7003:8080"
-    restart: always
