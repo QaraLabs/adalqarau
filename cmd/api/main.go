@@ -13,6 +13,7 @@ import (
 	"github.com/RomanVassilchenko/DACA/config"
 	pbContract "github.com/RomanVassilchenko/DACA/internal/api/contract"
 	pbPair "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
+	pbProblematicContract "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
 	"github.com/RomanVassilchenko/DACA/internal/repository"
 	"github.com/RomanVassilchenko/DACA/internal/service"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -43,13 +44,16 @@ func main() {
 
 	contractRepo := repository.NewContractRepository(dbConn)
 	pairRepo := repository.NewCustomerSupplierPairRepository(dbConn)
+	problematicContractRepo := repository.NewProblematicContractRepository(dbConn)
 
 	contractServiceServer := service.NewContractServiceServer(contractRepo)
 	pairServiceServer := service.NewCustomerSupplierPairServiceServer(pairRepo)
+	problematicContractServiceServer := service.NewProblematicContractServiceServer(problematicContractRepo)
 
 	grpcServer := grpc.NewServer()
 	pbContract.RegisterContractServiceServer(grpcServer, contractServiceServer)
 	pbPair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
+	pbProblematicContract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
 
 	lis, err := net.Listen("tcp", ":9090")
 	if err != nil {
@@ -77,6 +81,11 @@ func main() {
 	err = pbPair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to register CustomerSupplierPairService handler")
+	}
+
+	err = pbProblematicContract.RegisterProblematicContractServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
+	if err != nil {
+		log.WithError(err).Fatal("Failed to register ProblematicContractService handler")
 	}
 
 	httpServer := &http.Server{
@@ -110,7 +119,7 @@ func main() {
 
 func enableCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*") // Change "*" to a specific domain for stricter security
+		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 		if r.Method == http.MethodOptions {

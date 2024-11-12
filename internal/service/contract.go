@@ -147,13 +147,12 @@ func (s *ContractService) SaveContracts(ctx context.Context, cfg config.Config, 
 	batchSize := cfg.Cron.SaveContractsBatchSize
 	totalContracts := len(contracts)
 
-	var contractBatch []models.Contract
 	for start := 0; start < totalContracts; start += batchSize {
 		end := start + batchSize
 		if end > totalContracts {
 			end = totalContracts
 		}
-		contractBatch = contracts[start:end]
+		contractBatch := contracts[start:end]
 
 		if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
 			return fmt.Errorf("failed to insert contracts batch: %w", err)
@@ -162,13 +161,13 @@ func (s *ContractService) SaveContracts(ctx context.Context, cfg config.Config, 
 		for _, contract := range contractBatch {
 			for _, act := range contract.Acts {
 				if err := s.repo.InsertAct(ctx, contract.ID, act); err != nil {
-					return fmt.Errorf("failed to insert act: %w", err)
+					return fmt.Errorf("failed to insert act for contract %d: %w", contract.ID, err)
 				}
 			}
 
 			for _, payment := range contract.ContractPayments {
 				if err := s.repo.InsertContractPayment(ctx, contract.ID, payment); err != nil {
-					return fmt.Errorf("failed to insert contract payment: %w", err)
+					return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
 				}
 			}
 		}

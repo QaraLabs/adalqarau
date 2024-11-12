@@ -1,0 +1,89 @@
+package service
+
+import (
+	"context"
+	"math"
+
+	pb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
+	"github.com/RomanVassilchenko/DACA/internal/models"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+type ProblematicContractRepository interface {
+	FetchContracts(ctx context.Context) ([]models.ProblematicContract, error)
+	InsertProblematicContract(ctx context.Context, contract models.ProblematicContract) error
+	FetchProblematicContracts(ctx context.Context, limit, offset int) ([]models.ProblematicContract, error)
+	GetTotalProblematicContractsCount(ctx context.Context) (int64, error)
+}
+
+type ProblematicContractService struct {
+	repo ProblematicContractRepository
+}
+
+func NewProblematicContractService(repo ProblematicContractRepository) *ProblematicContractService {
+	return &ProblematicContractService{repo: repo}
+}
+
+type ProblematicContractServiceServer struct {
+	pb.UnimplementedProblematicContractServiceServer
+	repo ProblematicContractRepository
+}
+
+func NewProblematicContractServiceServer(repo ProblematicContractRepository) *ProblematicContractServiceServer {
+	return &ProblematicContractServiceServer{repo: repo}
+}
+
+func (s *ProblematicContractServiceServer) GetProblematicContracts(ctx context.Context, req *pb.GetProblematicContractsRequest) (*pb.GetProblematicContractsResponse, error) {
+	page := int(req.Page)
+	limit := int(req.Limit)
+	offset := (page - 1) * limit
+
+	contracts, err := s.repo.FetchProblematicContracts(ctx, limit, offset)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to fetch problematic contracts")
+	}
+
+	totalCount, err := s.repo.GetTotalProblematicContractsCount(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to get total problematic contracts count")
+	}
+
+	var pbContracts []*pb.ProblematicContract
+	for _, contract := range contracts {
+		pbContract := &pb.ProblematicContract{
+			Id:                contract.ID,
+			ContractNumberSys: contract.ContractNumberSys,
+			Crdate:            contract.CrDate,
+			PayDate:           contract.PayDate,
+			ActTypes:          contract.ActTypes,
+		}
+		pbContracts = append(pbContracts, pbContract)
+	}
+
+	return &pb.GetProblematicContractsResponse{
+		Contracts: pbContracts,
+		Page: &pb.PageDescriptor{
+			CurrentPage:  req.Page,
+			TotalPages:   int32(math.Ceil(float64(totalCount) / float64(limit))),
+			TotalCount:   int32(totalCount),
+			CurrentLimit: int32(limit),
+		},
+	}, nil
+}
+
+func (s *ProblematicContractService) IdentifyAndStoreProblematicContracts(ctx context.Context) error {
+	contracts, err := s.repo.FetchContracts(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, contract := range contracts {
+		err := s.repo.InsertProblematicContract(ctx, contract)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

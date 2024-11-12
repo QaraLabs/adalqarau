@@ -36,6 +36,11 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 		"last_update_date",
 		"fin_year",
 		"ref_contract_year_type_id",
+		"ref_contract_status_id",
+		"ref_subject_type_id",
+		"organizer",
+		"mark_national_company",
+		"contract_number_sys",
 	)
 
 	for _, contract := range contracts {
@@ -53,6 +58,11 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
 			contract.LastUpdateDate,
 			contract.FinYear,
 			contract.RefContractYearTypeID,
+			contract.RefContractStatusID,
+			contract.RefSubjectTypeID,
+			contract.Supplier.Organizer,
+			contract.Supplier.MarkNationalCompany,
+			contract.ContractNumberSys,
 		)
 	}
 
@@ -69,7 +79,12 @@ func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []mo
             crdate = EXCLUDED.crdate,
             last_update_date = EXCLUDED.last_update_date,
             fin_year = EXCLUDED.fin_year,
-            ref_contract_year_type_id = EXCLUDED.ref_contract_year_type_id;
+            ref_contract_year_type_id = EXCLUDED.ref_contract_year_type_id,
+            ref_contract_status_id = EXCLUDED.ref_contract_status_id,
+            ref_subject_type_id = EXCLUDED.ref_subject_type_id,
+            organizer = EXCLUDED.organizer,
+            mark_national_company = EXCLUDED.mark_national_company,
+            contract_number_sys = EXCLUDED.contract_number_sys;
     `)
 
 	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
@@ -85,6 +100,7 @@ func (r *ContractRepository) InsertAct(ctx context.Context, contractID int64, ac
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO acts (contract_id, type_act)
 		VALUES ($1, $2)
+		ON CONFLICT (contract_id, type_act) DO NOTHING
 	`, contractID, act.TypeAct)
 	return err
 }
@@ -93,6 +109,7 @@ func (r *ContractRepository) InsertContractPayment(ctx context.Context, contract
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO contract_payments (contract_id, pay_date)
 		VALUES ($1, $2)
+		ON CONFLICT (contract_id, pay_date) DO NOTHING
 	`, contractID, payment.PayDate)
 	return err
 }

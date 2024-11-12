@@ -40,6 +40,16 @@
       "env": {
         "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
       }
+    },
+    {
+      "name": "Run Cron Job (Process Problematic Contracts)",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/cronjobs/process_problematic_contracts/main.go",
+      "env": {
+        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
+      }
     }
   ]
 }

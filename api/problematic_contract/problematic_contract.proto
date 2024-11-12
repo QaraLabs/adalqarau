@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package problematic_contract;
+
+option go_package = "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract";
+
+import "google/api/annotations.proto";
+
+service ProblematicContractService {
+  rpc GetProblematicContracts (GetProblematicContractsRequest) returns (GetProblematicContractsResponse) {
+    option (google.api.http) = {
+      get: "/v1/problematic_contracts"
+    };
+  }
+}
+
+message GetProblematicContractsRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+
+message GetProblematicContractsResponse {
+  repeated ProblematicContract contracts = 1;
+  PageDescriptor page = 2;
+}
+
+message PageDescriptor {
+  int32 currentPage = 1;
+  int32 totalPages = 2;
+  int32 totalCount = 3;
+  int32 currentLimit = 4;
+}
+
+message ProblematicContract {
+  int64 id = 1;
+  string contract_number_sys = 2;
+  string crdate = 3;
+  string pay_date = 4;
+  repeated string act_types = 5;
+}

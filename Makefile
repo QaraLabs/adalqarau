@@ -15,6 +15,9 @@ sync-contracts-customer-supplier-raw:
 process-contracts-diff:
 	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/cronjobs/process_contracts_diff/main.go
 
+process-problematic-contracts:
+	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/cronjobs/process_problematic_contracts/main.go
+
 PROTO_DIR := ./api
 PROTO_FILES := $(shell find $(PROTO_DIR) -path $(PROTO_DIR)/third_party -prune -o -name '*.proto' -print)
 PROTO_OUT_DIR := ./internal
@@ -30,4 +33,5 @@ generate:
 clean:
 	rm -rf internal/api/contract/*.pb.go
 	rm -rf internal/api/customer_supplier_pair/*.pb.go
+	rm -rf internal/api/problematic_contract/*.pb.go
 	rm -rf api/swagger/*

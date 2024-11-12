@@ -10,6 +10,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o /process-pairs ./cmd/cronjobs/process_pairs/main.go
 RUN CGO_ENABLED=0 GOOS=linux go build -o /process-contracts-diff ./cmd/cronjobs/process_contracts_diff/main.go
 RUN CGO_ENABLED=0 GOOS=linux go build -o /sync-contracts ./cmd/cronjobs/sync_contracts/main.go
+RUN CGO_ENABLED=0 GOOS=linux go build -o /process-problematic-contracts ./cmd/cronjobs/process_problematic_contracts/main.go
 
 FROM alpine:latest
 
@@ -22,6 +23,7 @@ WORKDIR /app
 COPY --from=builder /process-pairs .
 COPY --from=builder /process-contracts-diff .
 COPY --from=builder /sync-contracts .
+COPY --from=builder /process-problematic-contracts .
 
 COPY config/config.yaml ./config/config.yaml
 
