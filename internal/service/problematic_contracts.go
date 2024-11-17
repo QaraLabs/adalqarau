@@ -16,6 +16,8 @@ type ProblematicContractRepository interface {
 	FetchProblematicContracts(ctx context.Context, limit, offset int) ([]models.ProblematicContract, error)
 	GetTotalProblematicContractsCount(ctx context.Context) (int64, error)
 	DeleteProblematicContract(ctx context.Context, id int64) error
+	FetchProblematicContractsBySupplier(ctx context.Context, supplierBIN string) ([]models.ProblematicContract, error)
+	FetchProblematicContractsByCustomer(ctx context.Context, customerBIN string) ([]models.ProblematicContract, error)
 }
 
 type ProblematicContractService struct {

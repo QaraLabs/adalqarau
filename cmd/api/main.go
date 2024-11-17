@@ -14,6 +14,7 @@ import (
 	pbContract "github.com/RomanVassilchenko/DACA/internal/api/contract"
 	pbPair "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
 	pbProblematicContract "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
+	pbSupplierCustomer "github.com/RomanVassilchenko/DACA/internal/api/supplier_customer"
 	"github.com/RomanVassilchenko/DACA/internal/repository"
 	"github.com/RomanVassilchenko/DACA/internal/service"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -49,11 +50,17 @@ func main() {
 	contractServiceServer := service.NewContractServiceServer(contractRepo)
 	pairServiceServer := service.NewCustomerSupplierPairServiceServer(pairRepo)
 	problematicContractServiceServer := service.NewProblematicContractServiceServer(problematicContractRepo)
+	supplierCustomerServiceServer := service.NewSupplierCustomerServiceServer(contractRepo, pairRepo, problematicContractRepo)
 
 	grpcServer := grpc.NewServer()
 	pbContract.RegisterContractServiceServer(grpcServer, contractServiceServer)
 	pbPair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
 	pbProblematicContract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
+	pbSupplierCustomer.RegisterSupplierCustomerServiceServer(grpcServer, supplierCustomerServiceServer)
+
+	if err != nil {
+		log.WithError(err).Fatal("Failed to register SupplierCustomerService handler")
+	}
 
 	lis, err := net.Listen("tcp", ":9090")
 	if err != nil {
@@ -86,6 +93,11 @@ func main() {
 	err = pbProblematicContract.RegisterProblematicContractServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to register ProblematicContractService handler")
+	}
+
+	err = pbSupplierCustomer.RegisterSupplierCustomerServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
+	if err != nil {
+		log.WithError(err).Fatal("Failed to register SupplierCustomerService handler")
 	}
 
 	httpServer := &http.Server{

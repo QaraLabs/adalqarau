@@ -34,4 +34,5 @@ clean:
 	rm -rf internal/api/contract/*.pb.go
 	rm -rf internal/api/customer_supplier_pair/*.pb.go
 	rm -rf internal/api/problematic_contract/*.pb.go
+	rm -rf internal/api/supplier_customer/*.pb.go
 	rm -rf api/swagger/*

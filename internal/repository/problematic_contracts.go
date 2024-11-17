@@ -169,3 +169,79 @@ func (r *ProblematicContractRepository) GetTotalProblematicContractsCount(ctx co
 	err := r.db.QueryRowContext(ctx, query).Scan(&count)
 	return count, err
 }
+
+func (r *ProblematicContractRepository) FetchProblematicContractsBySupplier(ctx context.Context, supplierBIN string) ([]models.ProblematicContract, error) {
+	query := `
+        SELECT pc.id, pc.contract_number_sys, pc.crdate, pc.pay_date, COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types
+        FROM problematic_contracts pc
+        JOIN contracts c ON c.id = pc.id
+        WHERE c.supplier_bin = $1
+        AND pc.is_deleted = false;
+    `
+
+	rows, err := r.db.QueryContext(ctx, query, supplierBIN)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var contracts []models.ProblematicContract
+	for rows.Next() {
+		var contract models.ProblematicContract
+		err := rows.Scan(
+			&contract.ID,
+			&contract.ContractNumberSys,
+			&contract.CrDate,
+			&contract.PayDate,
+			pq.Array(&contract.ActTypes),
+		)
+		if err != nil {
+			return nil, err
+		}
+		contracts = append(contracts, contract)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return contracts, nil
+}
+
+func (r *ProblematicContractRepository) FetchProblematicContractsByCustomer(ctx context.Context, customerBIN string) ([]models.ProblematicContract, error) {
+	query := `
+        SELECT pc.id, pc.contract_number_sys, pc.crdate, pc.pay_date, COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types
+        FROM problematic_contracts pc
+        JOIN contracts c ON c.id = pc.id
+        WHERE c.customer_bin = $1
+        AND pc.is_deleted = false;
+    `
+
+	rows, err := r.db.QueryContext(ctx, query, customerBIN)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var contracts []models.ProblematicContract
+	for rows.Next() {
+		var contract models.ProblematicContract
+		err := rows.Scan(
+			&contract.ID,
+			&contract.ContractNumberSys,
+			&contract.CrDate,
+			&contract.PayDate,
+			pq.Array(&contract.ActTypes),
+		)
+		if err != nil {
+			return nil, err
+		}
+		contracts = append(contracts, contract)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return contracts, nil
+}

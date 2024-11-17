@@ -1,0 +1,277 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "api/supplier_customer/supplier_customer.proto",
+    "version": "version not set"
+  },
+  "tags": [
+    {
+      "name": "SupplierCustomerService"
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/v1/customer_data/{customerBin}": {
+      "get": {
+        "operationId": "SupplierCustomerService_GetCustomerData",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/supplier_customerGetCustomerDataResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "customerBin",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "SupplierCustomerService"
+        ]
+      }
+    },
+    "/v1/supplier_data/{supplierBin}": {
+      "get": {
+        "operationId": "SupplierCustomerService_GetSupplierData",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/supplier_customerGetSupplierDataResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "supplierBin",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "SupplierCustomerService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "contractContractDiff": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "lastId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "firstId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "contractSumDiffPercent": {
+          "type": "number",
+          "format": "double"
+        },
+        "contractSumWndsDiffPercent": {
+          "type": "number",
+          "format": "double"
+        },
+        "faktSumDiffPercent": {
+          "type": "number",
+          "format": "double"
+        },
+        "faktSumWndsDiffPercent": {
+          "type": "number",
+          "format": "double"
+        },
+        "calculatedAt": {
+          "type": "string"
+        },
+        "lastContractUrl": {
+          "type": "string"
+        },
+        "firstContractUrl": {
+          "type": "string"
+        }
+      }
+    },
+    "customer_supplier_pairCustomerSupplierPair": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "customerBin": {
+          "type": "string"
+        },
+        "supplierBin": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "customerPercentage": {
+          "type": "number",
+          "format": "double"
+        },
+        "supplierPercentage": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "problematic_contractProblematicContract": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "contractNumberSys": {
+          "type": "string"
+        },
+        "crdate": {
+          "type": "string"
+        },
+        "payDate": {
+          "type": "string"
+        },
+        "actTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "supplier_customerCustomerData": {
+      "type": "object",
+      "properties": {
+        "customerBin": {
+          "type": "string"
+        },
+        "contractDiffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/contractContractDiff"
+          }
+        },
+        "customerSupplierPairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/customer_supplier_pairCustomerSupplierPair"
+          }
+        },
+        "problematicContracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/problematic_contractProblematicContract"
+          }
+        }
+      }
+    },
+    "supplier_customerGetCustomerDataResponse": {
+      "type": "object",
+      "properties": {
+        "customerData": {
+          "$ref": "#/definitions/supplier_customerCustomerData"
+        }
+      }
+    },
+    "supplier_customerGetSupplierDataResponse": {
+      "type": "object",
+      "properties": {
+        "supplierData": {
+          "$ref": "#/definitions/supplier_customerSupplierData"
+        }
+      }
+    },
+    "supplier_customerSupplierData": {
+      "type": "object",
+      "properties": {
+        "supplierBin": {
+          "type": "string"
+        },
+        "contractDiffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/contractContractDiff"
+          }
+        },
+        "customerSupplierPairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/customer_supplier_pairCustomerSupplierPair"
+          }
+        },
+        "problematicContracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/problematic_contractProblematicContract"
+          }
+        }
+      }
+    }
+  }
+}

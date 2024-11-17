@@ -30,6 +30,8 @@ type ContractRepository interface {
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
 	InsertAct(ctx context.Context, contractID int64, act models.Act) error
 	InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error
+	FetchContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error)
+	FetchContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error)
 }
 
 type ContractServiceServer struct {
