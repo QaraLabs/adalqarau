@@ -14,6 +14,7 @@ type Repository interface {
 	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
 	GetPairsBySupplier(ctx context.Context, supplierBIN string) ([]models.CustomerSupplierPair, error)
 	GetPairsByCustomer(ctx context.Context, customerBIN string) ([]models.CustomerSupplierPair, error)
+	GetPairByID(ctx context.Context, id int64) (models.CustomerSupplierPair, error)
 }
 
 type Service struct {

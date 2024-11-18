@@ -180,7 +180,7 @@
     },
     "/v1/contract_diff/{id}": {
       "get": {
-        "operationId": "ContractService_GetComtractDiffByID",
+        "operationId": "ContractService_GetContractDiffByID",
         "responses": {
           "200": {
             "description": "A successful response.",

@@ -19,3 +19,27 @@ func (s *Service) GetCommonPairs(ctx context.Context, limit, offset int, sortCri
 
 	return commonPairs, int(totalCount), nil
 }
+
+func (s *Service) GetCommonPairsBySupplier(ctx context.Context, bin string) ([]models.CustomerSupplierPair, error) {
+	commonPairs, err := s.repo.GetPairsBySupplier(ctx, bin)
+	if err != nil {
+		return nil, err
+	}
+	return commonPairs, nil
+}
+
+func (s *Service) GetCommonPairsByCustomer(ctx context.Context, bin string) ([]models.CustomerSupplierPair, error) {
+	commonPairs, err := s.repo.GetPairsByCustomer(ctx, bin)
+	if err != nil {
+		return nil, err
+	}
+	return commonPairs, nil
+}
+
+func (s *Service) GetCommonPairByID(ctx context.Context, id int64) (models.CustomerSupplierPair, error) {
+	pair, err := s.repo.GetPairByID(ctx, id)
+	if err != nil {
+		return models.CustomerSupplierPair{}, err
+	}
+	return pair, nil
+}

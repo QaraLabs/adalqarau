@@ -10,6 +10,9 @@ import (
 type Service interface {
 	GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, int, error)
 	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
+	GetCommonPairsBySupplier(ctx context.Context, bin string) ([]models.CustomerSupplierPair, error)
+	GetCommonPairsByCustomer(ctx context.Context, bin string) ([]models.CustomerSupplierPair, error)
+	GetCommonPairByID(ctx context.Context, id int64) (models.CustomerSupplierPair, error)
 }
 
 type Implementation struct {

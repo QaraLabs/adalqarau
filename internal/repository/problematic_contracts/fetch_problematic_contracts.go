@@ -25,6 +25,40 @@ func (r *Repository) FetchProblematicContracts(ctx context.Context, limit, offse
 
 	queryBuilder = queryBuilder.Limit(uint64(limit)).Offset(uint64(offset))
 
+	return r.fetchProblematicContracts(ctx, queryBuilder)
+}
+
+func (r *Repository) FetchProblematicContractsByCustomer(ctx context.Context, customerBIN string) ([]models.ProblematicContract, error) {
+	queryBuilder := sq.Select(
+		"pc.id",
+		"pc.contract_number_sys",
+		"pc.crdate",
+		"pc.pay_date",
+		"COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types",
+	).
+		From("problematic_contracts pc").
+		Join("contracts c ON c.id = pc.id").
+		Where(sq.Eq{"c.customer_bin": customerBIN, "pc.is_deleted": false})
+
+	return r.fetchProblematicContracts(ctx, queryBuilder)
+}
+
+func (r *Repository) FetchProblematicContractsBySupplier(ctx context.Context, supplierBIN string) ([]models.ProblematicContract, error) {
+	queryBuilder := sq.Select(
+		"pc.id",
+		"pc.contract_number_sys",
+		"pc.crdate",
+		"pc.pay_date",
+		"COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types",
+	).
+		From("problematic_contracts pc").
+		Join("contracts c ON c.id = pc.id").
+		Where(sq.Eq{"c.supplier_bin": supplierBIN, "pc.is_deleted": false})
+
+	return r.fetchProblematicContracts(ctx, queryBuilder)
+}
+
+func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder sq.SelectBuilder) ([]models.ProblematicContract, error) {
 	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
 		return nil, err
@@ -52,40 +86,6 @@ func (r *Repository) FetchProblematicContracts(ctx context.Context, limit, offse
 		contracts = append(contracts, contract)
 	}
 
-	return contracts, nil
-}
-
-func (r *Repository) FetchProblematicContractsByCustomer(ctx context.Context, customerBIN string) ([]models.ProblematicContract, error) {
-	query := `
-        SELECT pc.id, pc.contract_number_sys, pc.crdate, pc.pay_date, COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types
-        FROM problematic_contracts pc
-        JOIN contracts c ON c.id = pc.id
-        WHERE c.customer_bin = $1
-        AND pc.is_deleted = false;
-    `
-
-	rows, err := r.db.QueryContext(ctx, query, customerBIN)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var contracts []models.ProblematicContract
-	for rows.Next() {
-		var contract models.ProblematicContract
-		err := rows.Scan(
-			&contract.ID,
-			&contract.ContractNumberSys,
-			&contract.CrDate,
-			&contract.PayDate,
-			pq.Array(&contract.ActTypes),
-		)
-		if err != nil {
-			return nil, err
-		}
-		contracts = append(contracts, contract)
-	}
-
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
@@ -93,40 +93,29 @@ func (r *Repository) FetchProblematicContractsByCustomer(ctx context.Context, cu
 	return contracts, nil
 }
 
-func (r *Repository) FetchProblematicContractsBySupplier(ctx context.Context, supplierBIN string) ([]models.ProblematicContract, error) {
-	query := `
-        SELECT pc.id, pc.contract_number_sys, pc.crdate, pc.pay_date, COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types
-        FROM problematic_contracts pc
-        JOIN contracts c ON c.id = pc.id
-        WHERE c.supplier_bin = $1
-        AND pc.is_deleted = false;
-    `
+func (r *Repository) FetchProblematicContractByID(ctx context.Context, id int64) (models.ProblematicContract, error) {
+	var contract models.ProblematicContract
 
-	rows, err := r.db.QueryContext(ctx, query, supplierBIN)
+	err := r.db.QueryRowContext(ctx, `
+		SELECT
+			id,
+			contract_number_sys,
+			crdate,
+			pay_date,
+			act_types
+		FROM problematic_contracts
+		WHERE id = $1
+	`, id).Scan(
+		&contract.ID,
+		&contract.ContractNumberSys,
+		&contract.CrDate,
+		&contract.PayDate,
+		&contract.ActTypes,
+	)
+
 	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var contracts []models.ProblematicContract
-	for rows.Next() {
-		var contract models.ProblematicContract
-		err := rows.Scan(
-			&contract.ID,
-			&contract.ContractNumberSys,
-			&contract.CrDate,
-			&contract.PayDate,
-			pq.Array(&contract.ActTypes),
-		)
-		if err != nil {
-			return nil, err
-		}
-		contracts = append(contracts, contract)
+		return models.ProblematicContract{}, err
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
-	return contracts, nil
+	return contract, nil
 }
