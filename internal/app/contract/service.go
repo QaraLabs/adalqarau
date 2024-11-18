@@ -1,0 +1,26 @@
+package contract
+
+import (
+	"context"
+
+	pb "github.com/RomanVassilchenko/DACA/internal/api/contract"
+
+	"github.com/RomanVassilchenko/DACA/internal/models"
+)
+
+type Service interface {
+	FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ContractDiff, int, error)
+	DeleteContractDiff(ctx context.Context, id int64) error
+	GetContractDiffByID(ctx context.Context, id int64) (models.ContractDiff, error)
+	GetContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error)
+	GetContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error)
+}
+
+type Implementation struct {
+	pb.UnimplementedContractServiceServer
+	svc Service
+}
+
+func NewContractServiceServer(svc Service) *Implementation {
+	return &Implementation{svc: svc}
+}

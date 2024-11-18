@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/RomanVassilchenko/DACA/cmd/cronjobs"
-	"github.com/RomanVassilchenko/DACA/internal/repository"
-	"github.com/RomanVassilchenko/DACA/internal/service"
+	contract_repo "github.com/RomanVassilchenko/DACA/internal/repository/contract"
+	"github.com/RomanVassilchenko/DACA/internal/service/contract"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
 )
@@ -20,8 +20,8 @@ func main() {
 		log.WithError(err).Fatal("Failed to initialize")
 	}
 
-	contractRepo := repository.NewContractRepository(dbConn)
-	contractService := service.NewContractService(contractRepo)
+	contractRepo := contract_repo.NewContractRepository(dbConn)
+	contractService := contract.NewContractService(contractRepo)
 
 	if !cfg.Cron.ProcessContractsDiffEnabled {
 		log.Println("Cron job disabled: processing contracts diff")

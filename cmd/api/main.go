@@ -15,8 +15,14 @@ import (
 	pbPair "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
 	pbProblematicContract "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
 	pbSupplierCustomer "github.com/RomanVassilchenko/DACA/internal/api/supplier_customer"
+	contract_impl "github.com/RomanVassilchenko/DACA/internal/app/contract"
+	pair_impl "github.com/RomanVassilchenko/DACA/internal/app/customer_supplier_pair"
 	"github.com/RomanVassilchenko/DACA/internal/repository"
+	contract_repo "github.com/RomanVassilchenko/DACA/internal/repository/contract"
+	pair_repo "github.com/RomanVassilchenko/DACA/internal/repository/customer_supplier_pair"
 	"github.com/RomanVassilchenko/DACA/internal/service"
+	"github.com/RomanVassilchenko/DACA/internal/service/contract"
+	pair "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
@@ -43,12 +49,15 @@ func main() {
 	}
 	defer dbConn.Close()
 
-	contractRepo := repository.NewContractRepository(dbConn)
-	pairRepo := repository.NewCustomerSupplierPairRepository(dbConn)
+	contractRepo := contract_repo.NewContractRepository(dbConn)
+	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
 	problematicContractRepo := repository.NewProblematicContractRepository(dbConn)
 
-	contractServiceServer := service.NewContractServiceServer(contractRepo)
-	pairServiceServer := service.NewCustomerSupplierPairServiceServer(pairRepo)
+	contractSvc := contract.NewContractService(contractRepo)
+	pairSvc := pair.NewCustomerSupplierPairService(pairRepo)
+
+	contractServiceServer := contract_impl.NewContractServiceServer(contractSvc)
+	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
 	problematicContractServiceServer := service.NewProblematicContractServiceServer(problematicContractRepo)
 	supplierCustomerServiceServer := service.NewSupplierCustomerServiceServer(contractRepo, pairRepo, problematicContractRepo)
 

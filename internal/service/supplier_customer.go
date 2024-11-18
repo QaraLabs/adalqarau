@@ -7,12 +7,13 @@ import (
 	"strconv"
 
 	contractpb "github.com/RomanVassilchenko/DACA/internal/api/contract"
-	customer_supplier_pairpb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
 	pairpb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
-	problematic_contractpb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
 	problematicpb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
 	pb_shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
 	pb "github.com/RomanVassilchenko/DACA/internal/api/supplier_customer"
+	"github.com/RomanVassilchenko/DACA/internal/service/contract"
+	customer_supplier_pair_svc "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
+	"github.com/RomanVassilchenko/DACA/internal/tools"
 	log "github.com/sirupsen/logrus"
 
 	"github.com/RomanVassilchenko/DACA/internal/models"
@@ -22,14 +23,14 @@ import (
 
 type SupplierCustomerServiceServer struct {
 	pb.UnimplementedSupplierCustomerServiceServer
-	contractRepo            ContractRepository
-	pairRepo                CustomerSupplierPairRepository
+	contractRepo            contract.Repository
+	pairRepo                customer_supplier_pair_svc.Repository
 	problematicContractRepo ProblematicContractRepository
 }
 
 func NewSupplierCustomerServiceServer(
-	contractRepo ContractRepository,
-	pairRepo CustomerSupplierPairRepository,
+	contractRepo contract.Repository,
+	pairRepo customer_supplier_pair_svc.Repository,
 	problematicContractRepo ProblematicContractRepository,
 ) *SupplierCustomerServiceServer {
 	return &SupplierCustomerServiceServer{
@@ -115,10 +116,10 @@ func mapContractDiffs(diffs []models.ContractDiff) []*contractpb.ContractDiff {
 			Id:                         diff.ID,
 			LastId:                     diff.LastID,
 			FirstId:                    diff.FirstID,
-			ContractSumDiffPercent:     float64Value(diff.ContractSumDiffPercent),
-			ContractSumWndsDiffPercent: float64Value(diff.ContractSumWndsDiffPercent),
-			FaktSumDiffPercent:         float64Value(diff.FaktSumDiffPercent),
-			FaktSumWndsDiffPercent:     float64Value(diff.FaktSumWndsDiffPercent),
+			ContractSumDiffPercent:     tools.Float64Value(diff.ContractSumDiffPercent),
+			ContractSumWndsDiffPercent: tools.Float64Value(diff.ContractSumWndsDiffPercent),
+			FaktSumDiffPercent:         tools.Float64Value(diff.FaktSumDiffPercent),
+			FaktSumWndsDiffPercent:     tools.Float64Value(diff.FaktSumWndsDiffPercent),
 			CalculatedAt:               diff.CalculatedAt,
 			LastContractUrl:            "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.LastID, 10),
 			FirstContractUrl:           "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.FirstID, 10),
@@ -202,14 +203,14 @@ func (s *SupplierCustomerServiceServer) ListSuppliers(ctx context.Context, req *
 					Id:                         supplier.ContractDiff.ID,
 					LastId:                     supplier.ContractDiff.LastID,
 					FirstId:                    supplier.ContractDiff.FirstID,
-					ContractSumDiffPercent:     float64Value(supplier.ContractDiff.ContractSumDiffPercent),
-					ContractSumWndsDiffPercent: float64Value(supplier.ContractDiff.ContractSumWndsDiffPercent),
-					FaktSumDiffPercent:         float64Value(supplier.ContractDiff.FaktSumDiffPercent),
-					FaktSumWndsDiffPercent:     float64Value(supplier.ContractDiff.FaktSumWndsDiffPercent),
+					ContractSumDiffPercent:     tools.Float64Value(supplier.ContractDiff.ContractSumDiffPercent),
+					ContractSumWndsDiffPercent: tools.Float64Value(supplier.ContractDiff.ContractSumWndsDiffPercent),
+					FaktSumDiffPercent:         tools.Float64Value(supplier.ContractDiff.FaktSumDiffPercent),
+					FaktSumWndsDiffPercent:     tools.Float64Value(supplier.ContractDiff.FaktSumWndsDiffPercent),
 					CalculatedAt:               supplier.ContractDiff.CalculatedAt,
 				},
 			},
-			CustomerSupplierPairs: []*customer_supplier_pairpb.CustomerSupplierPair{
+			CustomerSupplierPairs: []*pairpb.CustomerSupplierPair{
 				{
 					Id:                 supplier.CustomerSupplierPair.ID,
 					CustomerBin:        supplier.CustomerSupplierPair.CustomerBIN,
@@ -219,7 +220,7 @@ func (s *SupplierCustomerServiceServer) ListSuppliers(ctx context.Context, req *
 					CustomerPercentage: supplier.CustomerSupplierPair.CustomerPercentage,
 				},
 			},
-			ProblematicContracts: []*problematic_contractpb.ProblematicContract{
+			ProblematicContracts: []*problematicpb.ProblematicContract{
 				{
 					Id:                supplier.ProblematicContract.ID,
 					ContractNumberSys: supplier.ProblematicContract.ContractNumberSys,
@@ -287,14 +288,14 @@ func (s *SupplierCustomerServiceServer) ListCustomers(ctx context.Context, req *
 					Id:                         customer.ContractDiff.ID,
 					LastId:                     customer.ContractDiff.LastID,
 					FirstId:                    customer.ContractDiff.FirstID,
-					ContractSumDiffPercent:     float64Value(customer.ContractDiff.ContractSumDiffPercent),
-					ContractSumWndsDiffPercent: float64Value(customer.ContractDiff.ContractSumWndsDiffPercent),
-					FaktSumDiffPercent:         float64Value(customer.ContractDiff.FaktSumDiffPercent),
-					FaktSumWndsDiffPercent:     float64Value(customer.ContractDiff.FaktSumWndsDiffPercent),
+					ContractSumDiffPercent:     tools.Float64Value(customer.ContractDiff.ContractSumDiffPercent),
+					ContractSumWndsDiffPercent: tools.Float64Value(customer.ContractDiff.ContractSumWndsDiffPercent),
+					FaktSumDiffPercent:         tools.Float64Value(customer.ContractDiff.FaktSumDiffPercent),
+					FaktSumWndsDiffPercent:     tools.Float64Value(customer.ContractDiff.FaktSumWndsDiffPercent),
 					CalculatedAt:               customer.ContractDiff.CalculatedAt,
 				},
 			},
-			CustomerSupplierPairs: []*customer_supplier_pairpb.CustomerSupplierPair{
+			CustomerSupplierPairs: []*pairpb.CustomerSupplierPair{
 				{
 					Id:                 customer.CustomerSupplierPair.ID,
 					CustomerBin:        customer.CustomerSupplierPair.CustomerBIN,
@@ -304,7 +305,7 @@ func (s *SupplierCustomerServiceServer) ListCustomers(ctx context.Context, req *
 					CustomerPercentage: customer.CustomerSupplierPair.CustomerPercentage,
 				},
 			},
-			ProblematicContracts: []*problematic_contractpb.ProblematicContract{
+			ProblematicContracts: []*problematicpb.ProblematicContract{
 				{
 					Id:                customer.ProblematicContract.ID,
 					ContractNumberSys: customer.ProblematicContract.ContractNumberSys,
