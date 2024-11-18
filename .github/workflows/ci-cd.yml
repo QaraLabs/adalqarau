@@ -24,7 +24,7 @@ jobs:
       - name: Build Cron Docker image
         run: docker build -t cron-image -f Dockerfile.cron .
 
-      - name: Copy files to server
+      - name: Copy files to temporary server directory
         uses: appleboy/scp-action@v0.1.5
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -32,7 +32,7 @@ jobs:
           port: ${{ secrets.SERVER_PORT }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           source: "."
-          target: "~/DACA"
+          target: "~/DACA-new"
 
       - name: Deploy on server
         uses: appleboy/ssh-action@v0.1.8
@@ -42,6 +42,22 @@ jobs:
           port: ${{ secrets.SERVER_PORT }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
+            if [ -d ~/DACA-new ]; then
+              rm -rf ~/DACA-new
+            fi
+
+            cd ~/DACA-new
+            docker compose build
+
+            if [ -d ~/DACA ]; then
+              cd ~/DACA
+              docker compose down
+
+              cd ~
+              rm -rf ~/DACA
+            fi
+
+            mv ~/DACA-new ~/DACA
+
             cd ~/DACA
-            docker compose down
-            docker compose up -d --build
+            docker compose up -d
