@@ -14,6 +14,24 @@ service ContractService {
     };
   }
 
+  rpc GetContractDiffsBySupplier (GetContractDiffsBySupplierRequest) returns (GetContractDiffsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_diff/supplier/{supplier_bin}"
+    };
+  }
+
+  rpc GetContractDiffsByCustomer (GetContractDiffsByCustomerRequest) returns (GetContractDiffsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_diff/customer/{customer_bin}"
+    };
+  }
+
+  rpc GetComtractDiffByID (GetContractDiffByIDRequest) returns (GetContractDiffResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_diff/{id}"
+    };
+  }
+
   rpc DeleteContractDiff (DeleteContractDiffRequest) returns (DeleteContractDiffResponse) {
     option (google.api.http) = {
       post: "/v1/contract_diff"
@@ -29,9 +47,25 @@ message GetContractDiffsRequest {
   int32 limit = 4;
 }
 
+message GetContractDiffsBySupplierRequest {
+  string supplier_bin = 1;
+}
+
+message GetContractDiffsByCustomerRequest {
+  string customer_bin = 1;
+}
+
+message GetContractDiffByIDRequest {
+  int64 id = 1;
+}
+
 message GetContractDiffsResponse {
   repeated ContractDiff contract_diffs = 1;
   shared.PageDescriptor page = 2;
+}
+
+message GetContractDiffResponse {
+  ContractDiff contract_diff = 1;
 }
 
 message DeleteContractDiffRequest {
@@ -53,6 +87,8 @@ message ContractDiff {
   string calculated_at = 8;
   string last_contract_url = 9;
   string first_contract_url = 10;
+  string customer_bin = 11;
+  string supplier_bin = 12;
 }
 
 enum SortField {

@@ -101,6 +101,39 @@ func (s *ProblematicContractServiceServer) GetProblematicContracts(ctx context.C
 	}, nil
 }
 
+// func (s *ProblematicContractServiceServer) GetProblematicContractByID(ctx context.Context, req *pb.GetProblematicContractByIDRequest) (*pb.GetProblematicContractResponse, error) {
+// 	contract, err := s.repo.GetProblematicContractByID(ctx, req.Id)
+// 	if err != nil {
+// 		return nil, status.Errorf(codes.Internal, "Failed to get problematic contract")
+// 	}
+
+// 	return &pb.GetProblematicContractResponse{
+// 		Contract: contract,
+// 	}, nil
+// }
+
+// func (s *ProblematicContractServiceServer) GetProblematicContractsBySupplier(ctx context.Context, req *pb.GetProblematicContractsBySupplierRequest) (*pb.GetProblematicContractsResponse, error) {
+// 	contracts, err := s.repo.GetProblematicContractsBySupplier(ctx, req.SupplierBin)
+// 	if err != nil {
+// 		return nil, status.Errorf(codes.Internal, "Failed to get problematic contracts")
+// 	}
+
+// 	return &pb.GetProblematicContractsResponse{
+// 		Contracts: contracts,
+// 	}, nil
+// }
+
+// func (s *ProblematicContractServiceServer) GetProblematicContractsByCustomer(ctx context.Context, req *pb.GetProblematicContractsByCustomerRequest) (*pb.GetProblematicContractsResponse, error) {
+// 	contracts, err := s.repo.GetProblematicContractsByCustomer(ctx, req.CustomerBin)
+// 	if err != nil {
+// 		return nil, status.Errorf(codes.Internal, "Failed to get problematic contracts")
+// 	}
+
+// 	return &pb.GetProblematicContractsResponse{
+// 		Contracts: contracts,
+// 	}, nil
+// }
+
 func (s *ProblematicContractServiceServer) DeleteProblematicContract(ctx context.Context, req *pb.DeleteProblematicContractRequest) (*pb.DeleteProblematicContractResponse, error) {
 	err := s.repo.DeleteProblematicContract(ctx, req.Id)
 	if err != nil {

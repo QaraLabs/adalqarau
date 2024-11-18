@@ -12,5 +12,7 @@ type ContractDiff struct {
 	LastContractURL            string   `json:"last_contract_url,omitempty"`
 	FirstContractURL           string   `json:"first_contract_url,omitempty"`
 	CalculatedAt               string   `json:"calculated_at,omitempty"`
+	CustomerBIN                string   `json:"customer_bin,omitempty"`
+	SupplierBIN                string   `json:"supplier_bin,omitempty"`
 	IsDeleted                  bool     `json:"is_deleted,omitempty"`
 }

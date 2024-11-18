@@ -33,6 +33,9 @@ type ContractRepository interface {
 	FetchContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error)
 	ListSuppliersWithSummary(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.SupplierSummary, int64, error)
 	ListCustomersWithSummary(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSummary, int64, error)
+	GetContractDiffByID(ctx context.Context, id int64) (models.ContractDiff, error)
+	GetContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error)
+	GetContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error)
 }
 
 type ContractServiceServer struct {
@@ -103,6 +106,8 @@ func (s *ContractServiceServer) GetContractDiffs(ctx context.Context, req *pb.Ge
 			CalculatedAt:               diff.CalculatedAt,
 			LastContractUrl:            "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.LastID, 10),
 			FirstContractUrl:           "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.FirstID, 10),
+			CustomerBin:                diff.CustomerBIN,
+			SupplierBin:                diff.SupplierBIN,
 		}
 		pbContractDiffs = append(pbContractDiffs, pbDiff)
 	}
@@ -115,6 +120,90 @@ func (s *ContractServiceServer) GetContractDiffs(ctx context.Context, req *pb.Ge
 			TotalCount:   int32(totalCount),
 			CurrentLimit: int32(limit),
 		},
+	}, nil
+}
+
+func (s *ContractServiceServer) GetContractDiffByID(ctx context.Context, req *pb.GetContractDiffByIDRequest) (*pb.GetContractDiffResponse, error) {
+	diff, err := s.repo.GetContractDiffByID(ctx, req.Id)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to get contract diff")
+	}
+
+	return &pb.GetContractDiffResponse{
+		ContractDiff: &pb.ContractDiff{
+			Id:                         diff.ID,
+			LastId:                     diff.LastID,
+			FirstId:                    diff.FirstID,
+			ContractSumDiffPercent:     float64Value(diff.ContractSumDiffPercent),
+			ContractSumWndsDiffPercent: float64Value(diff.ContractSumWndsDiffPercent),
+			FaktSumDiffPercent:         float64Value(diff.FaktSumDiffPercent),
+			FaktSumWndsDiffPercent:     float64Value(diff.FaktSumWndsDiffPercent),
+			CalculatedAt:               diff.CalculatedAt,
+			LastContractUrl:            "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.LastID, 10),
+			FirstContractUrl:           "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.FirstID, 10),
+			CustomerBin:                diff.CustomerBIN,
+			SupplierBin:                diff.SupplierBIN,
+		},
+	}, nil
+}
+
+func (s *ContractServiceServer) GetContractDiffsBySupplier(ctx context.Context, req *pb.GetContractDiffsBySupplierRequest) (*pb.GetContractDiffsResponse, error) {
+	diffs, err := s.repo.GetContractDiffsBySupplier(ctx, req.SupplierBin)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to get contract diffs")
+	}
+
+	var pbContractDiffs []*pb.ContractDiff
+	for _, diff := range diffs {
+		pbDiff := &pb.ContractDiff{
+			Id:                         diff.ID,
+			LastId:                     diff.LastID,
+			FirstId:                    diff.FirstID,
+			ContractSumDiffPercent:     float64Value(diff.ContractSumDiffPercent),
+			ContractSumWndsDiffPercent: float64Value(diff.ContractSumWndsDiffPercent),
+			FaktSumDiffPercent:         float64Value(diff.FaktSumDiffPercent),
+			FaktSumWndsDiffPercent:     float64Value(diff.FaktSumWndsDiffPercent),
+			CalculatedAt:               diff.CalculatedAt,
+			LastContractUrl:            "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.LastID, 10),
+			FirstContractUrl:           "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.FirstID, 10),
+			CustomerBin:                diff.CustomerBIN,
+			SupplierBin:                diff.SupplierBIN,
+		}
+		pbContractDiffs = append(pbContractDiffs, pbDiff)
+	}
+
+	return &pb.GetContractDiffsResponse{
+		ContractDiffs: pbContractDiffs,
+	}, nil
+}
+
+func (s *ContractServiceServer) GetContractDiffsByCustomer(ctx context.Context, req *pb.GetContractDiffsByCustomerRequest) (*pb.GetContractDiffsResponse, error) {
+	diffs, err := s.repo.GetContractDiffsByCustomer(ctx, req.CustomerBin)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to get contract diffs")
+	}
+
+	var pbContractDiffs []*pb.ContractDiff
+	for _, diff := range diffs {
+		pbDiff := &pb.ContractDiff{
+			Id:                         diff.ID,
+			LastId:                     diff.LastID,
+			FirstId:                    diff.FirstID,
+			ContractSumDiffPercent:     float64Value(diff.ContractSumDiffPercent),
+			ContractSumWndsDiffPercent: float64Value(diff.ContractSumWndsDiffPercent),
+			FaktSumDiffPercent:         float64Value(diff.FaktSumDiffPercent),
+			FaktSumWndsDiffPercent:     float64Value(diff.FaktSumWndsDiffPercent),
+			CalculatedAt:               diff.CalculatedAt,
+			LastContractUrl:            "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.LastID, 10),
+			FirstContractUrl:           "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.FirstID, 10),
+			CustomerBin:                diff.CustomerBIN,
+			SupplierBin:                diff.SupplierBIN,
+		}
+		pbContractDiffs = append(pbContractDiffs, pbDiff)
+	}
+
+	return &pb.GetContractDiffsResponse{
+		ContractDiffs: pbContractDiffs,
 	}, nil
 }
 

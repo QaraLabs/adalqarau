@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS contract_diffs (
   fakt_sum_diff_percent NUMERIC,
   fakt_sum_wnds_diff_percent NUMERIC,
   calculated_at TIMESTAMP DEFAULT NOW(),
+  customer_bin TEXT,
+  supplier_bin TEXT,
   is_deleted BOOLEAN DEFAULT false,
   UNIQUE(last_id, first_id)
 );

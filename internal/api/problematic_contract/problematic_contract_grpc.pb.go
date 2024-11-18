@@ -19,8 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ProblematicContractService_GetProblematicContracts_FullMethodName   = "/problematic_contract.ProblematicContractService/GetProblematicContracts"
-	ProblematicContractService_DeleteProblematicContract_FullMethodName = "/problematic_contract.ProblematicContractService/DeleteProblematicContract"
+	ProblematicContractService_GetProblematicContracts_FullMethodName           = "/problematic_contract.ProblematicContractService/GetProblematicContracts"
+	ProblematicContractService_GetProblematicContractsBySupplier_FullMethodName = "/problematic_contract.ProblematicContractService/GetProblematicContractsBySupplier"
+	ProblematicContractService_GetProblematicContractsByCustomer_FullMethodName = "/problematic_contract.ProblematicContractService/GetProblematicContractsByCustomer"
+	ProblematicContractService_GetProblematicContractByID_FullMethodName        = "/problematic_contract.ProblematicContractService/GetProblematicContractByID"
+	ProblematicContractService_DeleteProblematicContract_FullMethodName         = "/problematic_contract.ProblematicContractService/DeleteProblematicContract"
 )
 
 // ProblematicContractServiceClient is the client API for ProblematicContractService service.
@@ -28,6 +31,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ProblematicContractServiceClient interface {
 	GetProblematicContracts(ctx context.Context, in *GetProblematicContractsRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error)
+	GetProblematicContractsBySupplier(ctx context.Context, in *GetProblematicContractsBySupplierRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error)
+	GetProblematicContractsByCustomer(ctx context.Context, in *GetProblematicContractsByCustomerRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error)
+	GetProblematicContractByID(ctx context.Context, in *GetProblematicContractByIDRequest, opts ...grpc.CallOption) (*GetProblematicContractResponse, error)
 	DeleteProblematicContract(ctx context.Context, in *DeleteProblematicContractRequest, opts ...grpc.CallOption) (*DeleteProblematicContractResponse, error)
 }
 
@@ -49,6 +55,36 @@ func (c *problematicContractServiceClient) GetProblematicContracts(ctx context.C
 	return out, nil
 }
 
+func (c *problematicContractServiceClient) GetProblematicContractsBySupplier(ctx context.Context, in *GetProblematicContractsBySupplierRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProblematicContractsResponse)
+	err := c.cc.Invoke(ctx, ProblematicContractService_GetProblematicContractsBySupplier_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *problematicContractServiceClient) GetProblematicContractsByCustomer(ctx context.Context, in *GetProblematicContractsByCustomerRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProblematicContractsResponse)
+	err := c.cc.Invoke(ctx, ProblematicContractService_GetProblematicContractsByCustomer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *problematicContractServiceClient) GetProblematicContractByID(ctx context.Context, in *GetProblematicContractByIDRequest, opts ...grpc.CallOption) (*GetProblematicContractResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProblematicContractResponse)
+	err := c.cc.Invoke(ctx, ProblematicContractService_GetProblematicContractByID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *problematicContractServiceClient) DeleteProblematicContract(ctx context.Context, in *DeleteProblematicContractRequest, opts ...grpc.CallOption) (*DeleteProblematicContractResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteProblematicContractResponse)
@@ -64,6 +100,9 @@ func (c *problematicContractServiceClient) DeleteProblematicContract(ctx context
 // for forward compatibility.
 type ProblematicContractServiceServer interface {
 	GetProblematicContracts(context.Context, *GetProblematicContractsRequest) (*GetProblematicContractsResponse, error)
+	GetProblematicContractsBySupplier(context.Context, *GetProblematicContractsBySupplierRequest) (*GetProblematicContractsResponse, error)
+	GetProblematicContractsByCustomer(context.Context, *GetProblematicContractsByCustomerRequest) (*GetProblematicContractsResponse, error)
+	GetProblematicContractByID(context.Context, *GetProblematicContractByIDRequest) (*GetProblematicContractResponse, error)
 	DeleteProblematicContract(context.Context, *DeleteProblematicContractRequest) (*DeleteProblematicContractResponse, error)
 	mustEmbedUnimplementedProblematicContractServiceServer()
 }
@@ -77,6 +116,15 @@ type UnimplementedProblematicContractServiceServer struct{}
 
 func (UnimplementedProblematicContractServiceServer) GetProblematicContracts(context.Context, *GetProblematicContractsRequest) (*GetProblematicContractsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetProblematicContracts not implemented")
+}
+func (UnimplementedProblematicContractServiceServer) GetProblematicContractsBySupplier(context.Context, *GetProblematicContractsBySupplierRequest) (*GetProblematicContractsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProblematicContractsBySupplier not implemented")
+}
+func (UnimplementedProblematicContractServiceServer) GetProblematicContractsByCustomer(context.Context, *GetProblematicContractsByCustomerRequest) (*GetProblematicContractsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProblematicContractsByCustomer not implemented")
+}
+func (UnimplementedProblematicContractServiceServer) GetProblematicContractByID(context.Context, *GetProblematicContractByIDRequest) (*GetProblematicContractResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProblematicContractByID not implemented")
 }
 func (UnimplementedProblematicContractServiceServer) DeleteProblematicContract(context.Context, *DeleteProblematicContractRequest) (*DeleteProblematicContractResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteProblematicContract not implemented")
@@ -121,6 +169,60 @@ func _ProblematicContractService_GetProblematicContracts_Handler(srv interface{}
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ProblematicContractService_GetProblematicContractsBySupplier_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProblematicContractsBySupplierRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractsBySupplier(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProblematicContractService_GetProblematicContractsBySupplier_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractsBySupplier(ctx, req.(*GetProblematicContractsBySupplierRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProblematicContractService_GetProblematicContractsByCustomer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProblematicContractsByCustomerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractsByCustomer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProblematicContractService_GetProblematicContractsByCustomer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractsByCustomer(ctx, req.(*GetProblematicContractsByCustomerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProblematicContractService_GetProblematicContractByID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProblematicContractByIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractByID(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProblematicContractService_GetProblematicContractByID_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractByID(ctx, req.(*GetProblematicContractByIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ProblematicContractService_DeleteProblematicContract_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteProblematicContractRequest)
 	if err := dec(in); err != nil {
@@ -149,6 +251,18 @@ var ProblematicContractService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetProblematicContracts",
 			Handler:    _ProblematicContractService_GetProblematicContracts_Handler,
+		},
+		{
+			MethodName: "GetProblematicContractsBySupplier",
+			Handler:    _ProblematicContractService_GetProblematicContractsBySupplier_Handler,
+		},
+		{
+			MethodName: "GetProblematicContractsByCustomer",
+			Handler:    _ProblematicContractService_GetProblematicContractsByCustomer_Handler,
+		},
+		{
+			MethodName: "GetProblematicContractByID",
+			Handler:    _ProblematicContractService_GetProblematicContractByID_Handler,
 		},
 		{
 			MethodName: "DeleteProblematicContract",

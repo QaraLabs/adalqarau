@@ -14,6 +14,24 @@ service ProblematicContractService {
     };
   }
 
+  rpc GetProblematicContractsBySupplier (GetProblematicContractsBySupplierRequest) returns (GetProblematicContractsResponse) {
+    option (google.api.http) = {
+      get: "/v1/problematic_contracts/supplier/{supplier_bin}"
+    };
+  }
+
+  rpc GetProblematicContractsByCustomer (GetProblematicContractsByCustomerRequest) returns (GetProblematicContractsResponse) {
+    option (google.api.http) = {
+      get: "/v1/problematic_contracts/customer/{customer_bin}"
+    };
+  }
+
+  rpc GetProblematicContractByID (GetProblematicContractByIDRequest) returns (GetProblematicContractResponse) {
+    option (google.api.http) = {
+      get: "/v1/problematic_contracts/{id}"
+    };
+  }
+
   rpc DeleteProblematicContract (DeleteProblematicContractRequest) returns (DeleteProblematicContractResponse) {
     option (google.api.http) = {
       post: "/v1/problematic_contract"
@@ -29,9 +47,25 @@ message GetProblematicContractsRequest {
   repeated shared.SortOrder sort_order = 4;
 }
 
+message GetProblematicContractsBySupplierRequest {
+  string supplier_bin = 1;
+}
+
+message GetProblematicContractsByCustomerRequest {
+  string customer_bin = 1;
+}
+
+message GetProblematicContractByIDRequest {
+  int64 id = 1;
+}
+
 message GetProblematicContractsResponse {
   repeated ProblematicContract contracts = 1;
   shared.PageDescriptor page = 2;
+}
+
+message GetProblematicContractResponse {
+  ProblematicContract contract = 1;
 }
 
 message ProblematicContract {

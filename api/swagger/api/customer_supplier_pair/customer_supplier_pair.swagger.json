@@ -115,6 +115,97 @@
           "CustomerSupplierPairService"
         ]
       }
+    },
+    "/v1/customer_supplier_pair/customer/{customerBin}": {
+      "get": {
+        "operationId": "CustomerSupplierPairService_GetCommonPairsByCustomer",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/customer_supplier_pairGetCommonPairsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "customerBin",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "CustomerSupplierPairService"
+        ]
+      }
+    },
+    "/v1/customer_supplier_pair/supplier/{supplierBin}": {
+      "get": {
+        "operationId": "CustomerSupplierPairService_GetCommonPairsBySupplier",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/customer_supplier_pairGetCommonPairsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "supplierBin",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "CustomerSupplierPairService"
+        ]
+      }
+    },
+    "/v1/customer_supplier_pair/{id}": {
+      "get": {
+        "operationId": "CustomerSupplierPairService_GetCommonPairByID",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/customer_supplier_pairGetCommonPairResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "CustomerSupplierPairService"
+        ]
+      }
     }
   },
   "definitions": {
@@ -159,6 +250,14 @@
       "properties": {
         "message": {
           "type": "string"
+        }
+      }
+    },
+    "customer_supplier_pairGetCommonPairResponse": {
+      "type": "object",
+      "properties": {
+        "pair": {
+          "$ref": "#/definitions/customer_supplier_pairCustomerSupplierPair"
         }
       }
     },

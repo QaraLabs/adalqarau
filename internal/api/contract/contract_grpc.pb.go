@@ -19,8 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ContractService_GetContractDiffs_FullMethodName   = "/contract.ContractService/GetContractDiffs"
-	ContractService_DeleteContractDiff_FullMethodName = "/contract.ContractService/DeleteContractDiff"
+	ContractService_GetContractDiffs_FullMethodName           = "/contract.ContractService/GetContractDiffs"
+	ContractService_GetContractDiffsBySupplier_FullMethodName = "/contract.ContractService/GetContractDiffsBySupplier"
+	ContractService_GetContractDiffsByCustomer_FullMethodName = "/contract.ContractService/GetContractDiffsByCustomer"
+	ContractService_GetComtractDiffByID_FullMethodName        = "/contract.ContractService/GetComtractDiffByID"
+	ContractService_DeleteContractDiff_FullMethodName         = "/contract.ContractService/DeleteContractDiff"
 )
 
 // ContractServiceClient is the client API for ContractService service.
@@ -28,6 +31,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ContractServiceClient interface {
 	GetContractDiffs(ctx context.Context, in *GetContractDiffsRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error)
+	GetContractDiffsBySupplier(ctx context.Context, in *GetContractDiffsBySupplierRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error)
+	GetContractDiffsByCustomer(ctx context.Context, in *GetContractDiffsByCustomerRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error)
+	GetComtractDiffByID(ctx context.Context, in *GetContractDiffByIDRequest, opts ...grpc.CallOption) (*GetContractDiffResponse, error)
 	DeleteContractDiff(ctx context.Context, in *DeleteContractDiffRequest, opts ...grpc.CallOption) (*DeleteContractDiffResponse, error)
 }
 
@@ -49,6 +55,36 @@ func (c *contractServiceClient) GetContractDiffs(ctx context.Context, in *GetCon
 	return out, nil
 }
 
+func (c *contractServiceClient) GetContractDiffsBySupplier(ctx context.Context, in *GetContractDiffsBySupplierRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetContractDiffsResponse)
+	err := c.cc.Invoke(ctx, ContractService_GetContractDiffsBySupplier_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *contractServiceClient) GetContractDiffsByCustomer(ctx context.Context, in *GetContractDiffsByCustomerRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetContractDiffsResponse)
+	err := c.cc.Invoke(ctx, ContractService_GetContractDiffsByCustomer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *contractServiceClient) GetComtractDiffByID(ctx context.Context, in *GetContractDiffByIDRequest, opts ...grpc.CallOption) (*GetContractDiffResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetContractDiffResponse)
+	err := c.cc.Invoke(ctx, ContractService_GetComtractDiffByID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *contractServiceClient) DeleteContractDiff(ctx context.Context, in *DeleteContractDiffRequest, opts ...grpc.CallOption) (*DeleteContractDiffResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteContractDiffResponse)
@@ -64,6 +100,9 @@ func (c *contractServiceClient) DeleteContractDiff(ctx context.Context, in *Dele
 // for forward compatibility.
 type ContractServiceServer interface {
 	GetContractDiffs(context.Context, *GetContractDiffsRequest) (*GetContractDiffsResponse, error)
+	GetContractDiffsBySupplier(context.Context, *GetContractDiffsBySupplierRequest) (*GetContractDiffsResponse, error)
+	GetContractDiffsByCustomer(context.Context, *GetContractDiffsByCustomerRequest) (*GetContractDiffsResponse, error)
+	GetComtractDiffByID(context.Context, *GetContractDiffByIDRequest) (*GetContractDiffResponse, error)
 	DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error)
 	mustEmbedUnimplementedContractServiceServer()
 }
@@ -77,6 +116,15 @@ type UnimplementedContractServiceServer struct{}
 
 func (UnimplementedContractServiceServer) GetContractDiffs(context.Context, *GetContractDiffsRequest) (*GetContractDiffsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffs not implemented")
+}
+func (UnimplementedContractServiceServer) GetContractDiffsBySupplier(context.Context, *GetContractDiffsBySupplierRequest) (*GetContractDiffsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffsBySupplier not implemented")
+}
+func (UnimplementedContractServiceServer) GetContractDiffsByCustomer(context.Context, *GetContractDiffsByCustomerRequest) (*GetContractDiffsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffsByCustomer not implemented")
+}
+func (UnimplementedContractServiceServer) GetComtractDiffByID(context.Context, *GetContractDiffByIDRequest) (*GetContractDiffResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetComtractDiffByID not implemented")
 }
 func (UnimplementedContractServiceServer) DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteContractDiff not implemented")
@@ -120,6 +168,60 @@ func _ContractService_GetContractDiffs_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ContractService_GetContractDiffsBySupplier_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetContractDiffsBySupplierRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContractServiceServer).GetContractDiffsBySupplier(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContractService_GetContractDiffsBySupplier_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContractServiceServer).GetContractDiffsBySupplier(ctx, req.(*GetContractDiffsBySupplierRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContractService_GetContractDiffsByCustomer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetContractDiffsByCustomerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContractServiceServer).GetContractDiffsByCustomer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContractService_GetContractDiffsByCustomer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContractServiceServer).GetContractDiffsByCustomer(ctx, req.(*GetContractDiffsByCustomerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContractService_GetComtractDiffByID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetContractDiffByIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContractServiceServer).GetComtractDiffByID(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContractService_GetComtractDiffByID_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContractServiceServer).GetComtractDiffByID(ctx, req.(*GetContractDiffByIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ContractService_DeleteContractDiff_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteContractDiffRequest)
 	if err := dec(in); err != nil {
@@ -148,6 +250,18 @@ var ContractService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetContractDiffs",
 			Handler:    _ContractService_GetContractDiffs_Handler,
+		},
+		{
+			MethodName: "GetContractDiffsBySupplier",
+			Handler:    _ContractService_GetContractDiffsBySupplier_Handler,
+		},
+		{
+			MethodName: "GetContractDiffsByCustomer",
+			Handler:    _ContractService_GetContractDiffsByCustomer_Handler,
+		},
+		{
+			MethodName: "GetComtractDiffByID",
+			Handler:    _ContractService_GetComtractDiffByID_Handler,
 		},
 		{
 			MethodName: "DeleteContractDiff",

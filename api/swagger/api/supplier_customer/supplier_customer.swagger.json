@@ -253,6 +253,12 @@
         },
         "firstContractUrl": {
           "type": "string"
+        },
+        "customerBin": {
+          "type": "string"
+        },
+        "supplierBin": {
+          "type": "string"
         }
       }
     },

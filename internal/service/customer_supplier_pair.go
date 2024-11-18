@@ -101,6 +101,39 @@ func (s *CustomerSupplierPairServiceServer) GetCommonPairs(ctx context.Context, 
 	}, nil
 }
 
+// func (s *CustomerSupplierPairServiceServer) GetCommonPairByID(ctx context.Context, req *pb.GetCommonPairByIDRequest) (*pb.GetCommonPairResponse, error) {
+// 	pair, err := s.repo.GetCommonPairByID(ctx, req.Id)
+// 	if err != nil {
+// 		return nil, status.Errorf(codes.Internal, "Failed to get common pair")
+// 	}
+
+// 	return &pb.GetCommonPairResponse{
+// 		Pair: pair,
+// 	}, nil
+// }
+
+// func (s *CustomerSupplierPairServiceServer) GetCommonPairsBySupplier(ctx context.Context, req *pb.GetCommonPairsBySupplierRequest) (*pb.GetCommonPairsResponse, error) {
+// 	pairs, err := s.repo.GetCommonPairsBySupplier(ctx, req.SupplierBin)
+// 	if err != nil {
+// 		return nil, status.Errorf(codes.Internal, "Failed to get common pairs")
+// 	}
+
+// 	return &pb.GetCommonPairsResponse{
+// 		Pairs: pairs,
+// 	}, nil
+// }
+
+// func (s *CustomerSupplierPairServiceServer) GetCommonPairsByCustomer(ctx context.Context, req *pb.GetCommonPairsByCustomerRequest) (*pb.GetCommonPairsResponse, error) {
+// 	pairs, err := s.repo.GetCommonPairsByCustomer(ctx, req.CustomerBin)
+// 	if err != nil {
+// 		return nil, status.Errorf(codes.Internal, "Failed to get common pairs")
+// 	}
+
+// 	return &pb.GetCommonPairsResponse{
+// 		Pairs: pairs,
+// 	}, nil
+// }
+
 func (s *CustomerSupplierPairServiceServer) DeleteCustomerSupplierPair(ctx context.Context, req *pb.DeleteCustomerSupplierPairRequest) (*pb.DeleteCustomerSupplierPairResponse, error) {
 	if err := s.repo.DeleteCustomerSupplierPair(ctx, req.Id); err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to delete customer-supplier pair")

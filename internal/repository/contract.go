@@ -122,7 +122,7 @@ func (r *ContractRepository) InsertContractPayment(ctx context.Context, contract
 func (r *ContractRepository) CalculateAndStoreContractDiffs(ctx context.Context, threshold float64) error {
 	query := `
 		WITH root_contracts AS (
-			SELECT id AS firstID, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds
+			SELECT id AS firstID, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, customer_bin, supplier_bin
 			FROM contracts
 			WHERE parent_id = 0 and ref_contract_year_type_id = 1
 		),
@@ -135,7 +135,7 @@ func (r *ContractRepository) CalculateAndStoreContractDiffs(ctx context.Context,
 		INSERT INTO contract_diffs (
 			last_id, first_id, contract_sum_diff_percent,
 			contract_sum_wnds_diff_percent, fakt_sum_diff_percent,
-			fakt_sum_wnds_diff_percent, calculated_at
+			fakt_sum_wnds_diff_percent, calculated_at, customer_bin, supplier_bin
 		)
 		SELECT
 			leaf.lastID,
@@ -144,7 +144,9 @@ func (r *ContractRepository) CalculateAndStoreContractDiffs(ctx context.Context,
 			CASE WHEN root.contract_sum_wnds != 0 THEN ((leaf.contract_sum_wnds - root.contract_sum_wnds) / root.contract_sum_wnds) * 100 ELSE NULL END AS contract_sum_wnds_diff_percent,
 			CASE WHEN root.fakt_sum != 0 THEN ((leaf.fakt_sum - root.fakt_sum) / root.fakt_sum) * 100 ELSE NULL END AS fakt_sum_diff_percent,
 			CASE WHEN root.fakt_sum_wnds != 0 THEN ((leaf.fakt_sum_wnds - root.fakt_sum_wnds) / root.fakt_sum_wnds) * 100 ELSE NULL END AS fakt_sum_wnds_diff_percent,
-			NOW()
+			NOW(),
+			root.customer_bin,
+			root.supplier_bin
 		FROM leaf_contracts leaf
 		JOIN root_contracts root ON leaf.root_id = root.firstID
 		WHERE
@@ -186,6 +188,8 @@ func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit
 		"fakt_sum_diff_percent",
 		"fakt_sum_wnds_diff_percent",
 		"calculated_at",
+		"customer_bin",
+		"supplier_bin",
 	).From("contract_diffs").Where("is_deleted = false")
 
 	for _, criterion := range sortCriteria {
@@ -217,6 +221,8 @@ func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit
 			&contractDiff.FaktSumDiffPercent,
 			&contractDiff.FaktSumWndsDiffPercent,
 			&contractDiff.CalculatedAt,
+			&contractDiff.CustomerBIN,
+			&contractDiff.SupplierBIN,
 		)
 		if err != nil {
 			return nil, err
@@ -491,6 +497,8 @@ func (r *ContractRepository) ListCustomersWithSummary(ctx context.Context, limit
 
 	baseQuery += fmt.Sprintf(" LIMIT %d OFFSET %d", limit, offset)
 
+	fmt.Println(baseQuery)
+
 	rows, err := r.db.QueryContext(ctx, baseQuery)
 	if err != nil {
 		return nil, 0, err
@@ -500,31 +508,49 @@ func (r *ContractRepository) ListCustomersWithSummary(ctx context.Context, limit
 	var customers []models.CustomerSummary
 	for rows.Next() {
 		var c models.CustomerSummary
+		var contractDiffID, contractDiffLastID, contractDiffFirstID, customerSupplierPairID, problematicContractID sql.NullInt64
+		var contractDiffSum, contractDiffWndsSum, faktDiffSum, faktWndsDiffSum sql.NullFloat64
+		var calculatedAt, crDate, payDate sql.NullTime
+		var customerBin, supplierBin, contractNumSys sql.NullString
+		var count sql.NullInt64
+		var supplierPercentage, customerPercentage sql.NullFloat64
+		var actTypes pq.StringArray
+
 		err := rows.Scan(
 			&c.CustomerBIN,
-			&c.ContractDiff.ID,
-			&c.ContractDiff.LastID,
-			&c.ContractDiff.FirstID,
-			&c.ContractDiff.ContractSumDiffPercent,
-			&c.ContractDiff.ContractSumWndsDiffPercent,
-			&c.ContractDiff.FaktSumDiffPercent,
-			&c.ContractDiff.FaktSumWndsDiffPercent,
-			&c.ContractDiff.CalculatedAt,
-			&c.CustomerSupplierPair.ID,
-			&c.CustomerSupplierPair.CustomerBIN,
-			&c.CustomerSupplierPair.SupplierBIN,
-			&c.CustomerSupplierPair.Count,
-			&c.CustomerSupplierPair.SupplierPercentage,
-			&c.CustomerSupplierPair.CustomerPercentage,
-			&c.ProblematicContract.ID,
-			&c.ProblematicContract.ContractNumberSys,
-			&c.ProblematicContract.CrDate,
-			&c.ProblematicContract.PayDate,
-			pq.Array(&c.ProblematicContract.ActTypes),
+			&contractDiffID, &contractDiffLastID, &contractDiffFirstID,
+			&contractDiffSum, &contractDiffWndsSum, &faktDiffSum, &faktWndsDiffSum,
+			&calculatedAt,
+			&customerSupplierPairID, &customerBin, &supplierBin, &count,
+			&supplierPercentage, &customerPercentage,
+			&problematicContractID, &contractNumSys, &crDate, &payDate, pq.Array(&actTypes),
 		)
 		if err != nil {
 			return nil, 0, err
 		}
+
+		c.ContractDiff.ID = getInt64FromNull(contractDiffID)
+		c.ContractDiff.LastID = getInt64FromNull(contractDiffLastID)
+		c.ContractDiff.FirstID = getInt64FromNull(contractDiffFirstID)
+		c.ContractDiff.ContractSumDiffPercent = getFloat64FromNull(contractDiffSum)
+		c.ContractDiff.ContractSumWndsDiffPercent = getFloat64FromNull(contractDiffWndsSum)
+		c.ContractDiff.FaktSumDiffPercent = getFloat64FromNull(faktDiffSum)
+		c.ContractDiff.FaktSumWndsDiffPercent = getFloat64FromNull(faktWndsDiffSum)
+		c.ContractDiff.CalculatedAt = getTimeFromNull(calculatedAt)
+
+		c.CustomerSupplierPair.ID = getInt64FromNull(customerSupplierPairID)
+		c.CustomerSupplierPair.CustomerBIN = getStringFromNull(customerBin)
+		c.CustomerSupplierPair.SupplierBIN = getStringFromNull(supplierBin)
+		c.CustomerSupplierPair.Count = getIntFromNull(count)
+		c.CustomerSupplierPair.SupplierPercentage = getFloat64FromNullFloat(supplierPercentage)
+		c.CustomerSupplierPair.CustomerPercentage = getFloat64FromNullFloat(customerPercentage)
+
+		c.ProblematicContract.ID = getInt64FromNull(problematicContractID)
+		c.ProblematicContract.ContractNumberSys = getStringFromNull(contractNumSys)
+		c.ProblematicContract.CrDate = getTimeFromNull(crDate)
+		c.ProblematicContract.PayDate = getTimeFromNull(payDate)
+		c.ProblematicContract.ActTypes = actTypes
+
 		customers = append(customers, c)
 	}
 
@@ -536,4 +562,144 @@ func (r *ContractRepository) ListCustomersWithSummary(ctx context.Context, limit
 	}
 
 	return customers, totalCount, nil
+}
+func (r *ContractRepository) GetContractDiffByID(ctx context.Context, id int64) (models.ContractDiff, error) {
+	query := `
+        SELECT
+            id,
+            last_id,
+            first_id,
+            contract_sum_diff_percent,
+            contract_sum_wnds_diff_percent,
+            fakt_sum_diff_percent,
+            fakt_sum_wnds_diff_percent,
+            calculated_at,
+            customer_bin,
+            supplier_bin
+        FROM contract_diffs
+        WHERE id = $1
+    `
+
+	var diff models.ContractDiff
+	err := r.db.QueryRowContext(ctx, query, id).Scan(
+		&diff.ID,
+		&diff.LastID,
+		&diff.FirstID,
+		&diff.ContractSumDiffPercent,
+		&diff.ContractSumWndsDiffPercent,
+		&diff.FaktSumDiffPercent,
+		&diff.FaktSumWndsDiffPercent,
+		&diff.CalculatedAt,
+		&diff.CustomerBIN,
+		&diff.SupplierBIN,
+	)
+	if err != nil {
+		return diff, err
+	}
+
+	return diff, nil
+}
+
+func (r *ContractRepository) GetContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error) {
+	query := `
+        SELECT
+            id,
+            last_id,
+            first_id,
+            contract_sum_diff_percent,
+            contract_sum_wnds_diff_percent,
+            fakt_sum_diff_percent,
+            fakt_sum_wnds_diff_percent,
+            calculated_at,
+            customer_bin,
+            supplier_bin
+        FROM contract_diffs
+        WHERE supplier_bin = $1 AND is_deleted = false
+        ORDER BY calculated_at DESC
+    `
+
+	rows, err := r.db.QueryContext(ctx, query, supplierBIN)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var contractDiffs []models.ContractDiff
+	for rows.Next() {
+		var diff models.ContractDiff
+		err := rows.Scan(
+			&diff.ID,
+			&diff.LastID,
+			&diff.FirstID,
+			&diff.ContractSumDiffPercent,
+			&diff.ContractSumWndsDiffPercent,
+			&diff.FaktSumDiffPercent,
+			&diff.FaktSumWndsDiffPercent,
+			&diff.CalculatedAt,
+			&diff.CustomerBIN,
+			&diff.SupplierBIN,
+		)
+		if err != nil {
+			return nil, err
+		}
+		contractDiffs = append(contractDiffs, diff)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return contractDiffs, nil
+}
+
+func (r *ContractRepository) GetContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error) {
+	query := `
+        SELECT
+            id,
+            last_id,
+            first_id,
+            contract_sum_diff_percent,
+            contract_sum_wnds_diff_percent,
+            fakt_sum_diff_percent,
+            fakt_sum_wnds_diff_percent,
+            calculated_at,
+            customer_bin,
+            supplier_bin
+        FROM contract_diffs
+        WHERE customer_bin = $1 AND is_deleted = false
+        ORDER BY calculated_at DESC
+    `
+
+	rows, err := r.db.QueryContext(ctx, query, customerBIN)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var contractDiffs []models.ContractDiff
+	for rows.Next() {
+		var diff models.ContractDiff
+		err := rows.Scan(
+			&diff.ID,
+			&diff.LastID,
+			&diff.FirstID,
+			&diff.ContractSumDiffPercent,
+			&diff.ContractSumWndsDiffPercent,
+			&diff.FaktSumDiffPercent,
+			&diff.FaktSumWndsDiffPercent,
+			&diff.CalculatedAt,
+			&diff.CustomerBIN,
+			&diff.SupplierBIN,
+		)
+		if err != nil {
+			return nil, err
+		}
+		contractDiffs = append(contractDiffs, diff)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return contractDiffs, nil
 }

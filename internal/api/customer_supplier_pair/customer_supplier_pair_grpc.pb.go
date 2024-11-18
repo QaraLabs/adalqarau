@@ -20,6 +20,9 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	CustomerSupplierPairService_GetCommonPairs_FullMethodName             = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairs"
+	CustomerSupplierPairService_GetCommonPairsBySupplier_FullMethodName   = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsBySupplier"
+	CustomerSupplierPairService_GetCommonPairsByCustomer_FullMethodName   = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsByCustomer"
+	CustomerSupplierPairService_GetCommonPairByID_FullMethodName          = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairByID"
 	CustomerSupplierPairService_DeleteCustomerSupplierPair_FullMethodName = "/customer_supplier_pair.CustomerSupplierPairService/DeleteCustomerSupplierPair"
 )
 
@@ -28,6 +31,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CustomerSupplierPairServiceClient interface {
 	GetCommonPairs(ctx context.Context, in *GetCommonPairsRequest, opts ...grpc.CallOption) (*GetCommonPairsResponse, error)
+	GetCommonPairsBySupplier(ctx context.Context, in *GetCommonPairsBySupplierRequest, opts ...grpc.CallOption) (*GetCommonPairsResponse, error)
+	GetCommonPairsByCustomer(ctx context.Context, in *GetCommonPairsByCustomerRequest, opts ...grpc.CallOption) (*GetCommonPairsResponse, error)
+	GetCommonPairByID(ctx context.Context, in *GetCommonPairByIDRequest, opts ...grpc.CallOption) (*GetCommonPairResponse, error)
 	DeleteCustomerSupplierPair(ctx context.Context, in *DeleteCustomerSupplierPairRequest, opts ...grpc.CallOption) (*DeleteCustomerSupplierPairResponse, error)
 }
 
@@ -49,6 +55,36 @@ func (c *customerSupplierPairServiceClient) GetCommonPairs(ctx context.Context, 
 	return out, nil
 }
 
+func (c *customerSupplierPairServiceClient) GetCommonPairsBySupplier(ctx context.Context, in *GetCommonPairsBySupplierRequest, opts ...grpc.CallOption) (*GetCommonPairsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCommonPairsResponse)
+	err := c.cc.Invoke(ctx, CustomerSupplierPairService_GetCommonPairsBySupplier_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *customerSupplierPairServiceClient) GetCommonPairsByCustomer(ctx context.Context, in *GetCommonPairsByCustomerRequest, opts ...grpc.CallOption) (*GetCommonPairsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCommonPairsResponse)
+	err := c.cc.Invoke(ctx, CustomerSupplierPairService_GetCommonPairsByCustomer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *customerSupplierPairServiceClient) GetCommonPairByID(ctx context.Context, in *GetCommonPairByIDRequest, opts ...grpc.CallOption) (*GetCommonPairResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCommonPairResponse)
+	err := c.cc.Invoke(ctx, CustomerSupplierPairService_GetCommonPairByID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *customerSupplierPairServiceClient) DeleteCustomerSupplierPair(ctx context.Context, in *DeleteCustomerSupplierPairRequest, opts ...grpc.CallOption) (*DeleteCustomerSupplierPairResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteCustomerSupplierPairResponse)
@@ -64,6 +100,9 @@ func (c *customerSupplierPairServiceClient) DeleteCustomerSupplierPair(ctx conte
 // for forward compatibility.
 type CustomerSupplierPairServiceServer interface {
 	GetCommonPairs(context.Context, *GetCommonPairsRequest) (*GetCommonPairsResponse, error)
+	GetCommonPairsBySupplier(context.Context, *GetCommonPairsBySupplierRequest) (*GetCommonPairsResponse, error)
+	GetCommonPairsByCustomer(context.Context, *GetCommonPairsByCustomerRequest) (*GetCommonPairsResponse, error)
+	GetCommonPairByID(context.Context, *GetCommonPairByIDRequest) (*GetCommonPairResponse, error)
 	DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error)
 	mustEmbedUnimplementedCustomerSupplierPairServiceServer()
 }
@@ -77,6 +116,15 @@ type UnimplementedCustomerSupplierPairServiceServer struct{}
 
 func (UnimplementedCustomerSupplierPairServiceServer) GetCommonPairs(context.Context, *GetCommonPairsRequest) (*GetCommonPairsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetCommonPairs not implemented")
+}
+func (UnimplementedCustomerSupplierPairServiceServer) GetCommonPairsBySupplier(context.Context, *GetCommonPairsBySupplierRequest) (*GetCommonPairsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCommonPairsBySupplier not implemented")
+}
+func (UnimplementedCustomerSupplierPairServiceServer) GetCommonPairsByCustomer(context.Context, *GetCommonPairsByCustomerRequest) (*GetCommonPairsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCommonPairsByCustomer not implemented")
+}
+func (UnimplementedCustomerSupplierPairServiceServer) GetCommonPairByID(context.Context, *GetCommonPairByIDRequest) (*GetCommonPairResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCommonPairByID not implemented")
 }
 func (UnimplementedCustomerSupplierPairServiceServer) DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteCustomerSupplierPair not implemented")
@@ -121,6 +169,60 @@ func _CustomerSupplierPairService_GetCommonPairs_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CustomerSupplierPairService_GetCommonPairsBySupplier_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCommonPairsBySupplierRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CustomerSupplierPairServiceServer).GetCommonPairsBySupplier(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CustomerSupplierPairService_GetCommonPairsBySupplier_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CustomerSupplierPairServiceServer).GetCommonPairsBySupplier(ctx, req.(*GetCommonPairsBySupplierRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CustomerSupplierPairService_GetCommonPairsByCustomer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCommonPairsByCustomerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CustomerSupplierPairServiceServer).GetCommonPairsByCustomer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CustomerSupplierPairService_GetCommonPairsByCustomer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CustomerSupplierPairServiceServer).GetCommonPairsByCustomer(ctx, req.(*GetCommonPairsByCustomerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CustomerSupplierPairService_GetCommonPairByID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCommonPairByIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CustomerSupplierPairServiceServer).GetCommonPairByID(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CustomerSupplierPairService_GetCommonPairByID_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CustomerSupplierPairServiceServer).GetCommonPairByID(ctx, req.(*GetCommonPairByIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CustomerSupplierPairService_DeleteCustomerSupplierPair_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteCustomerSupplierPairRequest)
 	if err := dec(in); err != nil {
@@ -149,6 +251,18 @@ var CustomerSupplierPairService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCommonPairs",
 			Handler:    _CustomerSupplierPairService_GetCommonPairs_Handler,
+		},
+		{
+			MethodName: "GetCommonPairsBySupplier",
+			Handler:    _CustomerSupplierPairService_GetCommonPairsBySupplier_Handler,
+		},
+		{
+			MethodName: "GetCommonPairsByCustomer",
+			Handler:    _CustomerSupplierPairService_GetCommonPairsByCustomer_Handler,
+		},
+		{
+			MethodName: "GetCommonPairByID",
+			Handler:    _CustomerSupplierPairService_GetCommonPairByID_Handler,
 		},
 		{
 			MethodName: "DeleteCustomerSupplierPair",

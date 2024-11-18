@@ -14,6 +14,24 @@ service CustomerSupplierPairService {
     };
   }
 
+  rpc GetCommonPairsBySupplier (GetCommonPairsBySupplierRequest) returns (GetCommonPairsResponse) {
+    option (google.api.http) = {
+      get: "/v1/customer_supplier_pair/supplier/{supplier_bin}"
+    };
+  }
+
+  rpc GetCommonPairsByCustomer (GetCommonPairsByCustomerRequest) returns (GetCommonPairsResponse) {
+    option (google.api.http) = {
+      get: "/v1/customer_supplier_pair/customer/{customer_bin}"
+    };
+  }
+
+  rpc GetCommonPairByID (GetCommonPairByIDRequest) returns (GetCommonPairResponse) {
+    option (google.api.http) = {
+      get: "/v1/customer_supplier_pair/{id}"
+    };
+  }
+
   rpc DeleteCustomerSupplierPair (DeleteCustomerSupplierPairRequest) returns (DeleteCustomerSupplierPairResponse) {
     option (google.api.http) = {
       post: "/v1/customer_supplier_pair"
@@ -29,9 +47,25 @@ message GetCommonPairsRequest {
   repeated shared.SortOrder sort_order = 4;
 }
 
+message GetCommonPairsBySupplierRequest {
+  string supplier_bin = 1;
+}
+
+message GetCommonPairsByCustomerRequest {
+  string customer_bin = 1;
+}
+
+message GetCommonPairByIDRequest {
+  int64 id = 1;
+}
+
 message GetCommonPairsResponse {
   repeated CustomerSupplierPair pairs = 1;
   shared.PageDescriptor page = 2;
+}
+
+message GetCommonPairResponse {
+  CustomerSupplierPair pair = 1;
 }
 
 message DeleteCustomerSupplierPairRequest {

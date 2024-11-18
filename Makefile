@@ -22,7 +22,7 @@ PROTO_DIR := ./api
 PROTO_FILES := $(shell find $(PROTO_DIR) -path $(PROTO_DIR)/third_party -prune -o -name '*.proto' -print)
 PROTO_OUT_DIR := ./internal
 
-generate:
+generate : clean
 	protoc -I. -I$(PROTO_DIR) -I$(PROTO_DIR)/third_party \
 		--go_out=paths=source_relative:$(PROTO_OUT_DIR) \
 		--go-grpc_out=paths=source_relative:$(PROTO_OUT_DIR) \
