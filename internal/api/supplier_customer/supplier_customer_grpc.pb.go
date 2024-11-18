@@ -19,10 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SupplierCustomerService_GetSupplierData_FullMethodName = "/supplier_customer.SupplierCustomerService/GetSupplierData"
-	SupplierCustomerService_GetCustomerData_FullMethodName = "/supplier_customer.SupplierCustomerService/GetCustomerData"
-	SupplierCustomerService_ListSuppliers_FullMethodName   = "/supplier_customer.SupplierCustomerService/ListSuppliers"
-	SupplierCustomerService_ListCustomers_FullMethodName   = "/supplier_customer.SupplierCustomerService/ListCustomers"
+	SupplierCustomerService_GetSupplierData_FullMethodName        = "/supplier_customer.SupplierCustomerService/GetSupplierData"
+	SupplierCustomerService_GetCustomerData_FullMethodName        = "/supplier_customer.SupplierCustomerService/GetCustomerData"
+	SupplierCustomerService_ListCustomersSuppliers_FullMethodName = "/supplier_customer.SupplierCustomerService/ListCustomersSuppliers"
+	SupplierCustomerService_ListSuppliers_FullMethodName          = "/supplier_customer.SupplierCustomerService/ListSuppliers"
+	SupplierCustomerService_ListCustomers_FullMethodName          = "/supplier_customer.SupplierCustomerService/ListCustomers"
 )
 
 // SupplierCustomerServiceClient is the client API for SupplierCustomerService service.
@@ -31,6 +32,7 @@ const (
 type SupplierCustomerServiceClient interface {
 	GetSupplierData(ctx context.Context, in *GetSupplierDataRequest, opts ...grpc.CallOption) (*GetSupplierDataResponse, error)
 	GetCustomerData(ctx context.Context, in *GetCustomerDataRequest, opts ...grpc.CallOption) (*GetCustomerDataResponse, error)
+	ListCustomersSuppliers(ctx context.Context, in *ListCustomersSuppliersRequest, opts ...grpc.CallOption) (*ListCustomersSuppliersResponse, error)
 	ListSuppliers(ctx context.Context, in *ListSuppliersRequest, opts ...grpc.CallOption) (*ListSuppliersResponse, error)
 	ListCustomers(ctx context.Context, in *ListCustomersRequest, opts ...grpc.CallOption) (*ListCustomersResponse, error)
 }
@@ -63,6 +65,16 @@ func (c *supplierCustomerServiceClient) GetCustomerData(ctx context.Context, in 
 	return out, nil
 }
 
+func (c *supplierCustomerServiceClient) ListCustomersSuppliers(ctx context.Context, in *ListCustomersSuppliersRequest, opts ...grpc.CallOption) (*ListCustomersSuppliersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCustomersSuppliersResponse)
+	err := c.cc.Invoke(ctx, SupplierCustomerService_ListCustomersSuppliers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *supplierCustomerServiceClient) ListSuppliers(ctx context.Context, in *ListSuppliersRequest, opts ...grpc.CallOption) (*ListSuppliersResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListSuppliersResponse)
@@ -89,6 +101,7 @@ func (c *supplierCustomerServiceClient) ListCustomers(ctx context.Context, in *L
 type SupplierCustomerServiceServer interface {
 	GetSupplierData(context.Context, *GetSupplierDataRequest) (*GetSupplierDataResponse, error)
 	GetCustomerData(context.Context, *GetCustomerDataRequest) (*GetCustomerDataResponse, error)
+	ListCustomersSuppliers(context.Context, *ListCustomersSuppliersRequest) (*ListCustomersSuppliersResponse, error)
 	ListSuppliers(context.Context, *ListSuppliersRequest) (*ListSuppliersResponse, error)
 	ListCustomers(context.Context, *ListCustomersRequest) (*ListCustomersResponse, error)
 	mustEmbedUnimplementedSupplierCustomerServiceServer()
@@ -106,6 +119,9 @@ func (UnimplementedSupplierCustomerServiceServer) GetSupplierData(context.Contex
 }
 func (UnimplementedSupplierCustomerServiceServer) GetCustomerData(context.Context, *GetCustomerDataRequest) (*GetCustomerDataResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetCustomerData not implemented")
+}
+func (UnimplementedSupplierCustomerServiceServer) ListCustomersSuppliers(context.Context, *ListCustomersSuppliersRequest) (*ListCustomersSuppliersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListCustomersSuppliers not implemented")
 }
 func (UnimplementedSupplierCustomerServiceServer) ListSuppliers(context.Context, *ListSuppliersRequest) (*ListSuppliersResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListSuppliers not implemented")
@@ -171,6 +187,24 @@ func _SupplierCustomerService_GetCustomerData_Handler(srv interface{}, ctx conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SupplierCustomerService_ListCustomersSuppliers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCustomersSuppliersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupplierCustomerServiceServer).ListCustomersSuppliers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupplierCustomerService_ListCustomersSuppliers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupplierCustomerServiceServer).ListCustomersSuppliers(ctx, req.(*ListCustomersSuppliersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SupplierCustomerService_ListSuppliers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListSuppliersRequest)
 	if err := dec(in); err != nil {
@@ -221,6 +255,10 @@ var SupplierCustomerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCustomerData",
 			Handler:    _SupplierCustomerService_GetCustomerData_Handler,
+		},
+		{
+			MethodName: "ListCustomersSuppliers",
+			Handler:    _SupplierCustomerService_ListCustomersSuppliers_Handler,
 		},
 		{
 			MethodName: "ListSuppliers",

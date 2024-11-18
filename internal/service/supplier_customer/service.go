@@ -44,7 +44,6 @@ func NewSupplierCustomerServiceServer(
 func (s *SupplierCustomerServiceServer) GetSupplierData(ctx context.Context, req *pb.GetSupplierDataRequest) (*pb.GetSupplierDataResponse, error) {
 	supplierBIN := req.SupplierBin
 
-	// Fetch data
 	contractDiffs, err := s.contractRepo.FetchContractDiffsBySupplier(ctx, supplierBIN)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to fetch contract diffs: %v", err)

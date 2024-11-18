@@ -23,6 +23,7 @@ type Repository interface {
 	GetContractDiffByID(ctx context.Context, id int64) (models.ContractDiff, error)
 	GetContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error)
 	GetContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error)
+	ListCustomersSuppliersWithSummary(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplier, int64, error)
 }
 
 type Service struct {

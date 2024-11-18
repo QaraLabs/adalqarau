@@ -114,6 +114,74 @@
         ]
       }
     },
+    "/v1/customer_supplier_data": {
+      "get": {
+        "operationId": "SupplierCustomerService_ListCustomersSuppliers",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/supplier_customerListCustomersSuppliersResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sortField",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "BIN",
+                "CONTRACT_DIFF",
+                "CUSTOMER_SUPPLIER_PAIR",
+                "PROBLEMATIC_CONTRACT"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "SupplierCustomerService"
+        ]
+      }
+    },
     "/v1/supplier_data": {
       "get": {
         "operationId": "SupplierCustomerService_ListSuppliers",
@@ -399,6 +467,38 @@
         }
       }
     },
+    "supplier_customerCustomerSupplierData": {
+      "type": "object",
+      "properties": {
+        "customerBin": {
+          "type": "string"
+        },
+        "supplierBin": {
+          "type": "string"
+        },
+        "contractDiffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/contractContractDiff"
+          }
+        },
+        "customerSupplierPairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/customer_supplier_pairCustomerSupplierPair"
+          }
+        },
+        "problematicContracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/problematic_contractProblematicContract"
+          }
+        }
+      }
+    },
     "supplier_customerGetCustomerDataResponse": {
       "type": "object",
       "properties": {
@@ -423,6 +523,21 @@
           "items": {
             "type": "object",
             "$ref": "#/definitions/supplier_customerCustomerData"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/sharedPageDescriptor"
+        }
+      }
+    },
+    "supplier_customerListCustomersSuppliersResponse": {
+      "type": "object",
+      "properties": {
+        "customerSupplierData": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/supplier_customerCustomerSupplierData"
           }
         },
         "page": {

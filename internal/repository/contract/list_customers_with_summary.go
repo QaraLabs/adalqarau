@@ -47,8 +47,6 @@ func (r *ContractRepository) ListCustomersWithSummary(ctx context.Context, limit
 
 	baseQuery += fmt.Sprintf(" LIMIT %d OFFSET %d", limit, offset)
 
-	fmt.Println(baseQuery)
-
 	rows, err := r.db.QueryContext(ctx, baseQuery)
 	if err != nil {
 		return nil, 0, err

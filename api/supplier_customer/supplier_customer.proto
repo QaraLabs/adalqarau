@@ -23,6 +23,12 @@ service SupplierCustomerService {
     };
   }
 
+  rpc ListCustomersSuppliers (ListCustomersSuppliersRequest) returns (ListCustomersSuppliersResponse) {
+    option (google.api.http) = {
+      get: "/v1/customer_supplier_data"
+    };
+  }
+
   rpc ListSuppliers (ListSuppliersRequest) returns (ListSuppliersResponse) {
     option (google.api.http) = {
       get: "/v1/supplier_data"
@@ -50,6 +56,26 @@ message GetCustomerDataRequest {
 
 message GetCustomerDataResponse {
   CustomerData customer_data = 1;
+}
+
+message ListCustomersSuppliersRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  repeated SortField sort_field = 3;
+  repeated shared.SortOrder sort_order = 4;
+}
+
+message ListCustomersSuppliersResponse {
+  repeated CustomerSupplierData customer_supplier_data = 1;
+  shared.PageDescriptor page = 2;
+}
+
+message CustomerSupplierData {
+  string customer_bin = 1;
+  string supplier_bin = 2;
+  repeated contract.ContractDiff contract_diffs = 3;
+  repeated customer_supplier_pair.CustomerSupplierPair customer_supplier_pairs = 4;
+  repeated problematic_contract.ProblematicContract problematic_contracts = 5;
 }
 
 message SupplierData {
