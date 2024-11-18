@@ -5,6 +5,7 @@ package contract;
 option go_package = "github.com/RomanVassilchenko/DACA/internal/api/contract";
 
 import "google/api/annotations.proto";
+import "api/shared/shared.proto";
 
 service ContractService {
   rpc GetContractDiffs (GetContractDiffsRequest) returns (GetContractDiffsResponse) {
@@ -23,21 +24,14 @@ service ContractService {
 
 message GetContractDiffsRequest {
   int32 page = 1;
-  repeated string sort = 2;
-  repeated string order = 3;
+  repeated SortField sort_field = 2;
+  repeated shared.SortOrder sort_order = 3;
   int32 limit = 4;
 }
 
 message GetContractDiffsResponse {
   repeated ContractDiff contract_diffs = 1;
-  PageDescriptor page = 2;
-}
-
-message PageDescriptor {
-  int32 currentPage = 1;
-  int32 totalPages = 2;
-  int32 totalCount = 3;
-  int32 currentLimit = 4;
+  shared.PageDescriptor page = 2;
 }
 
 message DeleteContractDiffRequest {
@@ -59,4 +53,15 @@ message ContractDiff {
   string calculated_at = 8;
   string last_contract_url = 9;
   string first_contract_url = 10;
+}
+
+enum SortField {
+  ID = 0;
+  LAST_ID = 1;
+  FIRST_ID = 2;
+  CONTRACT_SUM_DIFF_PERCENT = 3;
+  CONTRACT_SUM_WNDS_DIFF_PERCENT = 4;
+  FAKT_SUM_DIFF_PERCENT = 5;
+  FAKT_SUM_WNDS_DIFF_PERCENT = 6;
+  CALCULATED_AT = 7;
 }

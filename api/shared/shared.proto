@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package shared;
+
+option go_package = "github.com/RomanVassilchenko/DACA/internal/api/shared";
+
+enum SortOrder {
+  ASCENDING = 0;
+  DESCENDING = 1;
+}
+
+message PageDescriptor {
+  int32 current_page = 1;
+  int32 total_pages = 2;
+  int32 total_count = 3;
+  int32 current_limit = 4;
+}

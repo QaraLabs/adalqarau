@@ -2,14 +2,13 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"math"
 	"net/http"
 	"strconv"
-	"strings"
 
 	pb "github.com/RomanVassilchenko/DACA/internal/api/contract"
+	pb_shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -22,7 +21,7 @@ import (
 
 type ContractRepository interface {
 	InsertContracts(ctx context.Context, contracts []models.Contract) error
-	FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []models.ContractSortCriteria, sortOrder []string) ([]models.ContractDiff, error)
+	FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ContractDiff, error)
 	GetTotalContractDiffsCount(ctx context.Context) (int64, error)
 	CalculateAndStoreContractDiffs(ctx context.Context, threshold float64) error
 	DeleteContractDiff(ctx context.Context, id int64) error
@@ -32,6 +31,8 @@ type ContractRepository interface {
 	InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error
 	FetchContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error)
 	FetchContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error)
+	ListSuppliersWithSummary(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.SupplierSummary, int64, error)
+	ListCustomersWithSummary(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSummary, int64, error)
 }
 
 type ContractServiceServer struct {
@@ -55,26 +56,23 @@ func (s *ContractServiceServer) GetContractDiffs(ctx context.Context, req *pb.Ge
 	}
 	offset := (page - 1) * limit
 
-	sortCriteria := req.Sort
-	sortOrder := req.Order
-
-	var criteria []models.ContractSortCriteria
-	validSortFields := map[string]models.ContractSortCriteria{
-		"contract_sum_diff_percent":      models.ContractSumDiffPercent,
-		"contract_sum_wnds_diff_percent": models.ContractSumWndsDiffPercent,
-		"fakt_sum_diff_percent":          models.FaktSumDiffPercent,
-		"fakt_sum_wnds_diff_percent":     models.FaktSumWndsDiffPercent,
+	sortFields := req.SortField
+	sortOrders := req.SortOrder
+	if len(sortFields) != len(sortOrders) {
+		log.Error("Mismatch between sort fields and sort orders count")
+		return nil, status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
 	}
 
-	for _, sortField := range sortCriteria {
-		if criterion, ok := validSortFields[sortField]; ok {
-			criteria = append(criteria, criterion)
-		} else {
-			return nil, status.Errorf(codes.InvalidArgument, "Invalid sort parameter: %s", sortField)
+	var sortCriteria []string
+	for i, field := range sortFields {
+		order := "ASC"
+		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
+			order = "DESC"
 		}
+		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
 	}
 
-	contractDiffs, err := s.repo.FetchStoredContractDiffs(ctx, limit, offset, criteria, sortOrder)
+	contractDiffs, err := s.repo.FetchStoredContractDiffs(ctx, limit, offset, sortCriteria)
 	if err != nil {
 		log.WithError(err).Error("Failed to fetch contract diffs")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch contract diffs")
@@ -111,7 +109,7 @@ func (s *ContractServiceServer) GetContractDiffs(ctx context.Context, req *pb.Ge
 
 	return &pb.GetContractDiffsResponse{
 		ContractDiffs: pbContractDiffs,
-		Page: &pb.PageDescriptor{
+		Page: &pb_shared.PageDescriptor{
 			CurrentPage:  int32(page),
 			TotalPages:   int32(totalPages),
 			TotalCount:   int32(totalCount),
@@ -128,13 +126,6 @@ func (s *ContractServiceServer) DeleteContractDiff(ctx context.Context, req *pb.
 	return &pb.DeleteContractDiffResponse{
 		Message: "Contract diff deleted successfully",
 	}, nil
-}
-
-func float64Value(f *float64) float64 {
-	if f != nil {
-		return float64(*f)
-	}
-	return 0
 }
 
 type ContractService struct {
@@ -176,64 +167,6 @@ func (s *ContractService) SaveContracts(ctx context.Context, cfg config.Config, 
 	}
 
 	return nil
-}
-
-func (s *ContractService) HandleContractDiffRequest(w http.ResponseWriter, r *http.Request) {
-
-	pageStr := r.URL.Query().Get("page")
-
-	page, err := strconv.Atoi(pageStr)
-	if err != nil || page < 1 {
-		http.Error(w, "Invalid page number", http.StatusBadRequest)
-		return
-	}
-
-	limit := 20
-	offset := (page - 1) * limit
-
-	sortCriteria := r.URL.Query()["sort"]
-	sortOrder := r.URL.Query()["order"]
-
-	var criteria []models.ContractSortCriteria
-	validSortFields := map[string]models.ContractSortCriteria{
-		"contract_sum_diff_percent":      models.ContractSumDiffPercent,
-		"contract_sum_wnds_diff_percent": models.ContractSumWndsDiffPercent,
-		"fakt_sum_diff_percent":          models.FaktSumDiffPercent,
-		"fakt_sum_wnds_diff_percent":     models.FaktSumWndsDiffPercent,
-	}
-
-	for _, sortField := range sortCriteria {
-		if criterion, ok := validSortFields[strings.ToLower(sortField)]; ok {
-			criteria = append(criteria, criterion)
-		} else {
-			http.Error(w, fmt.Sprintf("Invalid sort parameter: %s", sortField), http.StatusBadRequest)
-			return
-		}
-	}
-
-	ctx := r.Context()
-	contractDiffs, err := s.repo.FetchStoredContractDiffs(ctx, limit, offset, criteria, sortOrder)
-	if err != nil {
-		log.WithError(err).Error("Failed to fetch contract diffs")
-		http.Error(w, "Failed to fetch contract diffs", http.StatusInternalServerError)
-		return
-	}
-
-	if len(contractDiffs) == 0 {
-		http.Error(w, "No contracts found", http.StatusNotFound)
-		return
-	}
-
-	for i := range contractDiffs {
-		contractDiffs[i].LastContractURL = fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", contractDiffs[i].LastID)
-		contractDiffs[i].FirstContractURL = fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", contractDiffs[i].FirstID)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(contractDiffs); err != nil {
-		log.WithError(err).Error("Failed to encode response")
-		http.Error(w, "Failed to encode response", http.StatusInternalServerError)
-	}
 }
 
 func (s *ContractService) CalculateAndStoreContractDiffs(ctx context.Context, cfg config.Config) error {

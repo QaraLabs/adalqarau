@@ -2,11 +2,13 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"net/http"
 	"strconv"
 
 	pb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
+	pb_shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
 	"github.com/RomanVassilchenko/DACA/internal/models"
 	"github.com/gorilla/mux"
 	log "github.com/sirupsen/logrus"
@@ -17,7 +19,7 @@ import (
 type CustomerSupplierPairRepository interface {
 	ProcessContractsForPairs(ctx context.Context) error
 	SaveContractsCustomerSupplierRaw(ctx context.Context, contracts models.ContractsCustomerSupplierRaw) error
-	GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []models.CustomerSupplierPairSortCriteria, sortOrder []string) ([]models.CustomerSupplierPair, error)
+	GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, error)
 	GetTotalCommonPairsCount(ctx context.Context) (int64, error)
 	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
 	GetPairsBySupplier(ctx context.Context, supplierBIN string) ([]models.CustomerSupplierPair, error)
@@ -46,25 +48,23 @@ func (s *CustomerSupplierPairServiceServer) GetCommonPairs(ctx context.Context, 
 	}
 	offset := (page - 1) * limit
 
-	sortCriteria := req.Sort
-	sortOrder := req.Order
-
-	var criteria []models.CustomerSupplierPairSortCriteria
-	validSortFields := map[string]models.CustomerSupplierPairSortCriteria{
-		"count":               models.CustomerSupplierPairCount,
-		"supplier_percentage": models.CustomerSupplierSupplierPercentage,
-		"customer_percentage": models.CustomerSupplierCustomerPercentage,
+	sortFields := req.SortField
+	sortOrders := req.SortOrder
+	if len(sortFields) != len(sortOrders) {
+		log.Error("Mismatch between sort fields and sort orders count")
+		return nil, status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
 	}
 
-	for _, sortField := range sortCriteria {
-		if criterion, ok := validSortFields[sortField]; ok {
-			criteria = append(criteria, criterion)
-		} else {
-			return nil, status.Errorf(codes.InvalidArgument, "Invalid sort parameter: %s", sortField)
+	var sortCriteria []string
+	for i, field := range sortFields {
+		order := "ASC"
+		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
+			order = "DESC"
 		}
+		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
 	}
 
-	pairs, err := s.repo.GetCommonPairs(ctx, limit, offset, criteria, sortOrder)
+	pairs, err := s.repo.GetCommonPairs(ctx, limit, offset, sortCriteria)
 	if err != nil {
 		log.WithError(err).Error("Failed to fetch common pairs")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch common pairs")
@@ -92,7 +92,7 @@ func (s *CustomerSupplierPairServiceServer) GetCommonPairs(ctx context.Context, 
 
 	return &pb.GetCommonPairsResponse{
 		Pairs: pbPairs,
-		Page: &pb.PageDescriptor{
+		Page: &pb_shared.PageDescriptor{
 			CurrentPage:  int32(page),
 			TotalPages:   int32(totalPages),
 			TotalCount:   int32(totalCount),

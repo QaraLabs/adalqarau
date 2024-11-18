@@ -5,6 +5,7 @@ package customer_supplier_pair;
 option go_package = "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair";
 
 import "google/api/annotations.proto";
+import "api/shared/shared.proto";
 
 service CustomerSupplierPairService {
   rpc GetCommonPairs (GetCommonPairsRequest) returns (GetCommonPairsResponse) {
@@ -24,20 +25,13 @@ service CustomerSupplierPairService {
 message GetCommonPairsRequest {
   int32 page = 1;
   int32 limit = 2;
-  repeated string sort = 3;
-  repeated string order = 4;
+  repeated SortField sort_field = 3;
+  repeated shared.SortOrder sort_order = 4;
 }
 
 message GetCommonPairsResponse {
   repeated CustomerSupplierPair pairs = 1;
-  PageDescriptor page = 2;
-}
-
-message PageDescriptor {
-  int32 currentPage = 1;
-  int32 totalPages = 2;
-  int32 totalCount = 3;
-  int32 currentLimit = 4;
+  shared.PageDescriptor page = 2;
 }
 
 message DeleteCustomerSupplierPairRequest {
@@ -55,4 +49,13 @@ message CustomerSupplierPair {
   int32 count = 4;
   double customer_percentage = 5;
   double supplier_percentage = 6;
+}
+
+enum SortField {
+  ID = 0;
+  CUSTOMER_BIN = 1;
+  SUPPLIER_BIN = 2;
+  COUNT = 3;
+  CUSTOMER_PERCENTAGE = 4;
+  SUPPLIER_PERCENTAGE = 5;
 }

@@ -79,6 +79,36 @@
             "required": false,
             "type": "integer",
             "format": "int32"
+          },
+          {
+            "name": "sortField",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ID",
+                "CONTRACT_NUMBER_SYS",
+                "CRDATE",
+                "PAY_DATE"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
+            },
+            "collectionFormat": "multi"
           }
         ],
         "tags": [
@@ -116,28 +146,7 @@
           }
         },
         "page": {
-          "$ref": "#/definitions/problematic_contractPageDescriptor"
-        }
-      }
-    },
-    "problematic_contractPageDescriptor": {
-      "type": "object",
-      "properties": {
-        "currentPage": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "totalPages": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "totalCount": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "currentLimit": {
-          "type": "integer",
-          "format": "int32"
+          "$ref": "#/definitions/sharedPageDescriptor"
         }
       }
     },
@@ -164,6 +173,16 @@
           }
         }
       }
+    },
+    "problematic_contractSortField": {
+      "type": "string",
+      "enum": [
+        "ID",
+        "CONTRACT_NUMBER_SYS",
+        "CRDATE",
+        "PAY_DATE"
+      ],
+      "default": "ID"
     },
     "protobufAny": {
       "type": "object",
@@ -192,6 +211,35 @@
           }
         }
       }
+    },
+    "sharedPageDescriptor": {
+      "type": "object",
+      "properties": {
+        "currentPage": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "currentLimit": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "sharedSortOrder": {
+      "type": "string",
+      "enum": [
+        "ASCENDING",
+        "DESCENDING"
+      ],
+      "default": "ASCENDING"
     }
   }
 }

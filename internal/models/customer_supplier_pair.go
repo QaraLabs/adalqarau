@@ -1,21 +1,5 @@
 package models
 
-type CustomerSupplierPairSortCriteria int
-
-const (
-	CustomerSupplierPairCount CustomerSupplierPairSortCriteria = iota
-	CustomerSupplierSupplierPercentage
-	CustomerSupplierCustomerPercentage
-)
-
-func (c CustomerSupplierPairSortCriteria) String() string {
-	return [...]string{
-		"count",
-		"supplier_percentage",
-		"customer_percentage",
-	}[c]
-}
-
 type CustomerSupplierPair struct {
 	ID                 int64   `json:"id" db:"id"`
 	CustomerBIN        string  `json:"customer_bin" db:"customer_bin"`

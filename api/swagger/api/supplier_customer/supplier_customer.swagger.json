@@ -16,6 +16,74 @@
     "application/json"
   ],
   "paths": {
+    "/v1/customer_data": {
+      "get": {
+        "operationId": "SupplierCustomerService_ListCustomers",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/supplier_customerListCustomersResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sortField",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "BIN",
+                "CONTRACT_DIFF",
+                "CUSTOMER_SUPPLIER_PAIR",
+                "PROBLEMATIC_CONTRACT"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "SupplierCustomerService"
+        ]
+      }
+    },
     "/v1/customer_data/{customerBin}": {
       "get": {
         "operationId": "SupplierCustomerService_GetCustomerData",
@@ -39,6 +107,74 @@
             "in": "path",
             "required": true,
             "type": "string"
+          }
+        ],
+        "tags": [
+          "SupplierCustomerService"
+        ]
+      }
+    },
+    "/v1/supplier_data": {
+      "get": {
+        "operationId": "SupplierCustomerService_ListSuppliers",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/supplier_customerListSuppliersResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sortField",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "BIN",
+                "CONTRACT_DIFF",
+                "CUSTOMER_SUPPLIER_PAIR",
+                "PROBLEMATIC_CONTRACT"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
+            },
+            "collectionFormat": "multi"
           }
         ],
         "tags": [
@@ -199,6 +335,35 @@
         }
       }
     },
+    "sharedPageDescriptor": {
+      "type": "object",
+      "properties": {
+        "currentPage": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "currentLimit": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "sharedSortOrder": {
+      "type": "string",
+      "enum": [
+        "ASCENDING",
+        "DESCENDING"
+      ],
+      "default": "ASCENDING"
+    },
     "supplier_customerCustomerData": {
       "type": "object",
       "properties": {
@@ -243,6 +408,46 @@
           "$ref": "#/definitions/supplier_customerSupplierData"
         }
       }
+    },
+    "supplier_customerListCustomersResponse": {
+      "type": "object",
+      "properties": {
+        "customers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/supplier_customerCustomerData"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/sharedPageDescriptor"
+        }
+      }
+    },
+    "supplier_customerListSuppliersResponse": {
+      "type": "object",
+      "properties": {
+        "suppliers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/supplier_customerSupplierData"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/sharedPageDescriptor"
+        }
+      }
+    },
+    "supplier_customerSortField": {
+      "type": "string",
+      "enum": [
+        "BIN",
+        "CONTRACT_DIFF",
+        "CUSTOMER_SUPPLIER_PAIR",
+        "PROBLEMATIC_CONTRACT"
+      ],
+      "default": "BIN"
     },
     "supplier_customerSupplierData": {
       "type": "object",

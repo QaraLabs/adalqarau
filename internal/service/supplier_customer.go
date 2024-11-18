@@ -2,12 +2,18 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"math"
 	"strconv"
 
 	contractpb "github.com/RomanVassilchenko/DACA/internal/api/contract"
+	customer_supplier_pairpb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
 	pairpb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
+	problematic_contractpb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
 	problematicpb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
+	pb_shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
 	pb "github.com/RomanVassilchenko/DACA/internal/api/supplier_customer"
+	log "github.com/sirupsen/logrus"
 
 	"github.com/RomanVassilchenko/DACA/internal/models"
 	"google.golang.org/grpc/codes"
@@ -151,4 +157,174 @@ func mapProblematicContracts(contracts []models.ProblematicContract) []*problema
 		pbContracts = append(pbContracts, pbPC)
 	}
 	return pbContracts
+}
+
+func (s *SupplierCustomerServiceServer) ListSuppliers(ctx context.Context, req *pb.ListSuppliersRequest) (*pb.ListSuppliersResponse, error) {
+	page := int(req.Page)
+	if page < 1 {
+		page = 1
+	}
+	limit := int(req.Limit)
+	if limit < 1 {
+		limit = 20
+	}
+	offset := (page - 1) * limit
+
+	sortFields := req.SortField
+	sortOrders := req.SortOrder
+	if len(sortFields) != len(sortOrders) {
+		log.Error("Mismatch between sort fields and sort orders count")
+		return nil, status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
+	}
+
+	var sortCriteria []string
+	for i, field := range sortFields {
+		order := "ASC"
+		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
+			order = "DESC"
+		}
+		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
+	}
+
+	suppliers, totalCount, err := s.contractRepo.ListSuppliersWithSummary(ctx, limit, offset, sortCriteria)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to list suppliers: %v", err)
+	}
+
+	totalPages := int(math.Ceil(float64(totalCount) / float64(limit)))
+
+	var pbSuppliers []*pb.SupplierData
+	for _, supplier := range suppliers {
+		pbSuppliers = append(pbSuppliers, &pb.SupplierData{
+			SupplierBin: supplier.SupplierBIN,
+			ContractDiffs: []*contractpb.ContractDiff{
+				{
+					Id:                         supplier.ContractDiff.ID,
+					LastId:                     supplier.ContractDiff.LastID,
+					FirstId:                    supplier.ContractDiff.FirstID,
+					ContractSumDiffPercent:     float64Value(supplier.ContractDiff.ContractSumDiffPercent),
+					ContractSumWndsDiffPercent: float64Value(supplier.ContractDiff.ContractSumWndsDiffPercent),
+					FaktSumDiffPercent:         float64Value(supplier.ContractDiff.FaktSumDiffPercent),
+					FaktSumWndsDiffPercent:     float64Value(supplier.ContractDiff.FaktSumWndsDiffPercent),
+					CalculatedAt:               supplier.ContractDiff.CalculatedAt,
+				},
+			},
+			CustomerSupplierPairs: []*customer_supplier_pairpb.CustomerSupplierPair{
+				{
+					Id:                 supplier.CustomerSupplierPair.ID,
+					CustomerBin:        supplier.CustomerSupplierPair.CustomerBIN,
+					SupplierBin:        supplier.CustomerSupplierPair.SupplierBIN,
+					Count:              int32(supplier.CustomerSupplierPair.Count),
+					SupplierPercentage: supplier.CustomerSupplierPair.SupplierPercentage,
+					CustomerPercentage: supplier.CustomerSupplierPair.CustomerPercentage,
+				},
+			},
+			ProblematicContracts: []*problematic_contractpb.ProblematicContract{
+				{
+					Id:                supplier.ProblematicContract.ID,
+					ContractNumberSys: supplier.ProblematicContract.ContractNumberSys,
+					Crdate:            supplier.ProblematicContract.CrDate,
+					PayDate:           supplier.ProblematicContract.PayDate,
+					ActTypes:          supplier.ProblematicContract.ActTypes,
+				},
+			},
+		})
+	}
+
+	response := &pb.ListSuppliersResponse{
+		Suppliers: pbSuppliers,
+		Page: &pb_shared.PageDescriptor{
+			CurrentPage:  int32(page),
+			TotalPages:   int32(totalPages),
+			TotalCount:   int32(totalCount),
+			CurrentLimit: int32(limit),
+		},
+	}
+
+	return response, nil
+}
+
+func (s *SupplierCustomerServiceServer) ListCustomers(ctx context.Context, req *pb.ListCustomersRequest) (*pb.ListCustomersResponse, error) {
+	page := int(req.Page)
+	if page < 1 {
+		page = 1
+	}
+	limit := int(req.Limit)
+	if limit < 1 {
+		limit = 20
+	}
+	offset := (page - 1) * limit
+
+	sortFields := req.SortField
+	sortOrders := req.SortOrder
+	if len(sortFields) != len(sortOrders) {
+		log.Error("Mismatch between sort fields and sort orders count")
+		return nil, status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
+	}
+
+	var sortCriteria []string
+	for i, field := range sortFields {
+		order := "ASC"
+		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
+			order = "DESC"
+		}
+		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
+	}
+
+	customers, totalCount, err := s.contractRepo.ListCustomersWithSummary(ctx, limit, offset, sortCriteria)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "Failed to list customers: %v", err)
+	}
+
+	totalPages := int(math.Ceil(float64(totalCount) / float64(limit)))
+
+	var pbCustomers []*pb.CustomerData
+	for _, customer := range customers {
+		pbCustomers = append(pbCustomers, &pb.CustomerData{
+			CustomerBin: customer.CustomerBIN,
+			ContractDiffs: []*contractpb.ContractDiff{
+				{
+					Id:                         customer.ContractDiff.ID,
+					LastId:                     customer.ContractDiff.LastID,
+					FirstId:                    customer.ContractDiff.FirstID,
+					ContractSumDiffPercent:     float64Value(customer.ContractDiff.ContractSumDiffPercent),
+					ContractSumWndsDiffPercent: float64Value(customer.ContractDiff.ContractSumWndsDiffPercent),
+					FaktSumDiffPercent:         float64Value(customer.ContractDiff.FaktSumDiffPercent),
+					FaktSumWndsDiffPercent:     float64Value(customer.ContractDiff.FaktSumWndsDiffPercent),
+					CalculatedAt:               customer.ContractDiff.CalculatedAt,
+				},
+			},
+			CustomerSupplierPairs: []*customer_supplier_pairpb.CustomerSupplierPair{
+				{
+					Id:                 customer.CustomerSupplierPair.ID,
+					CustomerBin:        customer.CustomerSupplierPair.CustomerBIN,
+					SupplierBin:        customer.CustomerSupplierPair.SupplierBIN,
+					Count:              int32(customer.CustomerSupplierPair.Count),
+					SupplierPercentage: customer.CustomerSupplierPair.SupplierPercentage,
+					CustomerPercentage: customer.CustomerSupplierPair.CustomerPercentage,
+				},
+			},
+			ProblematicContracts: []*problematic_contractpb.ProblematicContract{
+				{
+					Id:                customer.ProblematicContract.ID,
+					ContractNumberSys: customer.ProblematicContract.ContractNumberSys,
+					Crdate:            customer.ProblematicContract.CrDate,
+					PayDate:           customer.ProblematicContract.PayDate,
+					ActTypes:          customer.ProblematicContract.ActTypes,
+				},
+			},
+		})
+	}
+
+	response := &pb.ListCustomersResponse{
+		Customers: pbCustomers,
+		Page: &pb_shared.PageDescriptor{
+			CurrentPage:  int32(page),
+			TotalPages:   int32(totalPages),
+			TotalCount:   int32(totalCount),
+			CurrentLimit: int32(limit),
+		},
+	}
+
+	return response, nil
 }

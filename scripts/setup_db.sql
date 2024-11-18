@@ -74,12 +74,25 @@ CREATE TABLE IF NOT EXISTS problematic_contracts (
   is_deleted BOOLEAN DEFAULT false
 );
 
-
-CREATE INDEX IF NOT EXISTS idx_contracts_customer_bin ON contracts(customer_bin);
-CREATE INDEX IF NOT EXISTS idx_contracts_supplier_bin ON contracts(supplier_bin);
-CREATE INDEX IF NOT EXISTS idx_contracts_root_id ON contracts(root_id);
-CREATE INDEX IF NOT EXISTS idx_contracts_parent_id ON contracts(parent_id);
-CREATE INDEX IF NOT EXISTS idx_customer_supplier_pairs_is_deleted ON customer_supplier_pairs(is_deleted);
-CREATE INDEX IF NOT EXISTS idx_contract_diffs_is_deleted ON contract_diffs(is_deleted);
-CREATE INDEX IF NOT EXISTS idx_contract_payments_contract_id ON contract_payments(contract_id);
-CREATE INDEX IF NOT EXISTS idx_acts_contract_id ON acts(contract_id);
+CREATE INDEX idx_contracts_supplier_bin ON contracts(supplier_bin);
+CREATE INDEX idx_contracts_customer_bin ON contracts(customer_bin);
+CREATE INDEX idx_contracts_root_id ON contracts(root_id);
+CREATE INDEX idx_contracts_parent_id ON contracts(parent_id);
+CREATE INDEX idx_contracts_ref_contract_year_type_id ON contracts(ref_contract_year_type_id);
+CREATE INDEX idx_contracts_ref_contract_type_id ON contracts(ref_contract_type_id);
+CREATE INDEX idx_contracts_crdate ON contracts(crdate);
+CREATE UNIQUE INDEX idx_customer_supplier_pairs_unique ON customer_supplier_pairs(customer_bin, supplier_bin);
+CREATE INDEX idx_customer_supplier_pairs_is_deleted_hidden ON customer_supplier_pairs(is_deleted, hidden);
+CREATE INDEX idx_problematic_contracts_is_deleted ON problematic_contracts(is_deleted);
+CREATE INDEX idx_problematic_contracts_supplier_bin ON problematic_contracts(id);
+CREATE UNIQUE INDEX idx_contract_diffs_unique ON contract_diffs(last_id, first_id);
+CREATE INDEX idx_contract_diffs_is_deleted ON contract_diffs(is_deleted);
+CREATE INDEX idx_contract_diffs_calculated_at ON contract_diffs(calculated_at);
+CREATE UNIQUE INDEX idx_contract_payments_unique ON contract_payments(contract_id, pay_date);
+CREATE UNIQUE INDEX idx_acts_unique ON acts(contract_id, type_act);
+CREATE UNIQUE INDEX idx_cron_info_unique ON cron_info(entity_type);
+CREATE INDEX idx_common_pairs ON customer_supplier_pairs(customer_bin, supplier_bin, is_deleted, hidden);
+CREATE INDEX idx_contracts_ref_contract_status_id ON contracts(ref_contract_status_id);
+CREATE INDEX idx_contracts_ref_subject_type_id ON contracts(ref_subject_type_id);
+CREATE INDEX idx_contract_totals ON contracts(supplier_bin, customer_bin, ref_contract_year_type_id, ref_contract_type_id, root_id);
+CREATE INDEX idx_problematic_filter ON contracts(ref_contract_status_id, ref_subject_type_id, mark_national_company, organizer);

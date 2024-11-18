@@ -2,10 +2,13 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"math"
 
 	pb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
+	pb_shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
 	"github.com/RomanVassilchenko/DACA/internal/models"
+	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -13,7 +16,7 @@ import (
 type ProblematicContractRepository interface {
 	FetchContracts(ctx context.Context) ([]models.ProblematicContract, error)
 	InsertProblematicContract(ctx context.Context, contract models.ProblematicContract) error
-	FetchProblematicContracts(ctx context.Context, limit, offset int) ([]models.ProblematicContract, error)
+	FetchProblematicContracts(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ProblematicContract, error)
 	GetTotalProblematicContractsCount(ctx context.Context) (int64, error)
 	DeleteProblematicContract(ctx context.Context, id int64) error
 	FetchProblematicContractsBySupplier(ctx context.Context, supplierBIN string) ([]models.ProblematicContract, error)
@@ -49,7 +52,23 @@ func (s *ProblematicContractServiceServer) GetProblematicContracts(ctx context.C
 	}
 	offset := (page - 1) * limit
 
-	contracts, err := s.repo.FetchProblematicContracts(ctx, limit, offset)
+	sortFields := req.SortField
+	sortOrders := req.SortOrder
+	if len(sortFields) != len(sortOrders) {
+		log.Error("Mismatch between sort fields and sort orders count")
+		return nil, status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
+	}
+
+	var sortCriteria []string
+	for i, field := range sortFields {
+		order := "ASC"
+		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
+			order = "DESC"
+		}
+		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
+	}
+
+	contracts, err := s.repo.FetchProblematicContracts(ctx, limit, offset, sortCriteria)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to fetch problematic contracts")
 	}
@@ -73,7 +92,7 @@ func (s *ProblematicContractServiceServer) GetProblematicContracts(ctx context.C
 
 	return &pb.GetProblematicContractsResponse{
 		Contracts: pbContracts,
-		Page: &pb.PageDescriptor{
+		Page: &pb_shared.PageDescriptor{
 			CurrentPage:  req.Page,
 			TotalPages:   int32(math.Ceil(float64(totalCount) / float64(limit))),
 			TotalCount:   int32(totalCount),

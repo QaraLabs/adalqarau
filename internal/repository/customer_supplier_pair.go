@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	"database/sql"
-	"strings"
 
 	"github.com/Masterminds/squirrel"
 	"github.com/RomanVassilchenko/DACA/internal/models"
@@ -124,18 +123,20 @@ func (r *CustomerSupplierPairRepository) SaveContractsCustomerSupplierRaw(ctx co
 	return err
 }
 
-func (r *CustomerSupplierPairRepository) GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []models.CustomerSupplierPairSortCriteria, sortOrder []string) ([]models.CustomerSupplierPair, error) {
-	queryBuilder := r.sb.Select("id", "customer_bin", "supplier_bin", "count", "customer_percentage", "supplier_percentage").
+func (r *CustomerSupplierPairRepository) GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, error) {
+	queryBuilder := r.sb.Select(
+		"id",
+		"customer_bin",
+		"supplier_bin",
+		"count",
+		"customer_percentage",
+		"supplier_percentage",
+	).
 		From("customer_supplier_pairs").
 		Where(squirrel.Eq{"is_deleted": false, "hidden": false})
 
-	for i, criterion := range sortCriteria {
-		order := "DESC"
-		if i < len(sortOrder) && strings.ToUpper(sortOrder[i]) == "ASC" {
-			order = "ASC"
-		}
-
-		queryBuilder = queryBuilder.OrderBy(criterion.String() + " " + order)
+	for _, criterion := range sortCriteria {
+		queryBuilder = queryBuilder.OrderBy(criterion)
 	}
 
 	queryBuilder = queryBuilder.Limit(uint64(limit)).Offset(uint64(offset))
@@ -154,7 +155,14 @@ func (r *CustomerSupplierPairRepository) GetCommonPairs(ctx context.Context, lim
 	var pairs []models.CustomerSupplierPair
 	for rows.Next() {
 		var pair models.CustomerSupplierPair
-		err := rows.Scan(&pair.ID, &pair.CustomerBIN, &pair.SupplierBIN, &pair.Count, &pair.CustomerPercentage, &pair.SupplierPercentage)
+		err := rows.Scan(
+			&pair.ID,
+			&pair.CustomerBIN,
+			&pair.SupplierBIN,
+			&pair.Count,
+			&pair.CustomerPercentage,
+			&pair.SupplierPercentage,
+		)
 		if err != nil {
 			return nil, err
 		}

@@ -42,22 +42,36 @@
             "format": "int32"
           },
           {
-            "name": "sort",
+            "name": "sortField",
             "in": "query",
             "required": false,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ID",
+                "LAST_ID",
+                "FIRST_ID",
+                "CONTRACT_SUM_DIFF_PERCENT",
+                "CONTRACT_SUM_WNDS_DIFF_PERCENT",
+                "FAKT_SUM_DIFF_PERCENT",
+                "FAKT_SUM_WNDS_DIFF_PERCENT",
+                "CALCULATED_AT"
+              ]
             },
             "collectionFormat": "multi"
           },
           {
-            "name": "order",
+            "name": "sortOrder",
             "in": "query",
             "required": false,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
             },
             "collectionFormat": "multi"
           },
@@ -176,30 +190,23 @@
           }
         },
         "page": {
-          "$ref": "#/definitions/contractPageDescriptor"
+          "$ref": "#/definitions/sharedPageDescriptor"
         }
       }
     },
-    "contractPageDescriptor": {
-      "type": "object",
-      "properties": {
-        "currentPage": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "totalPages": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "totalCount": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "currentLimit": {
-          "type": "integer",
-          "format": "int32"
-        }
-      }
+    "contractSortField": {
+      "type": "string",
+      "enum": [
+        "ID",
+        "LAST_ID",
+        "FIRST_ID",
+        "CONTRACT_SUM_DIFF_PERCENT",
+        "CONTRACT_SUM_WNDS_DIFF_PERCENT",
+        "FAKT_SUM_DIFF_PERCENT",
+        "FAKT_SUM_WNDS_DIFF_PERCENT",
+        "CALCULATED_AT"
+      ],
+      "default": "ID"
     },
     "protobufAny": {
       "type": "object",
@@ -228,6 +235,35 @@
           }
         }
       }
+    },
+    "sharedPageDescriptor": {
+      "type": "object",
+      "properties": {
+        "currentPage": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "currentLimit": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "sharedSortOrder": {
+      "type": "string",
+      "enum": [
+        "ASCENDING",
+        "DESCENDING"
+      ],
+      "default": "ASCENDING"
     }
   }
 }

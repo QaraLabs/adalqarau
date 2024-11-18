@@ -62,13 +62,13 @@ func main() {
 		log.WithError(err).Fatal("Failed to register SupplierCustomerService handler")
 	}
 
-	lis, err := net.Listen("tcp", ":9090")
+	lis, err := net.Listen("tcp", ":7002")
 	if err != nil {
-		log.WithError(err).Fatal("Failed to listen on port 9090")
+		log.WithError(err).Fatal("Failed to listen on port 7002")
 	}
 
 	go func() {
-		log.Info("Starting gRPC server on :9090")
+		log.Info("Starting gRPC server on :7002")
 		if err := grpcServer.Serve(lis); err != nil {
 			log.WithError(err).Fatal("Failed to serve gRPC server")
 		}
@@ -80,22 +80,22 @@ func main() {
 	mux := runtime.NewServeMux()
 	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
 
-	err = pbContract.RegisterContractServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
+	err = pbContract.RegisterContractServiceHandlerFromEndpoint(ctx, mux, ":7002", opts)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to register ContractService handler")
 	}
 
-	err = pbPair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
+	err = pbPair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint(ctx, mux, ":7002", opts)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to register CustomerSupplierPairService handler")
 	}
 
-	err = pbProblematicContract.RegisterProblematicContractServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
+	err = pbProblematicContract.RegisterProblematicContractServiceHandlerFromEndpoint(ctx, mux, ":7002", opts)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to register ProblematicContractService handler")
 	}
 
-	err = pbSupplierCustomer.RegisterSupplierCustomerServiceHandlerFromEndpoint(ctx, mux, ":9090", opts)
+	err = pbSupplierCustomer.RegisterSupplierCustomerServiceHandlerFromEndpoint(ctx, mux, ":7002", opts)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to register SupplierCustomerService handler")
 	}

@@ -5,6 +5,7 @@ package problematic_contract;
 option go_package = "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract";
 
 import "google/api/annotations.proto";
+import "api/shared/shared.proto";
 
 service ProblematicContractService {
   rpc GetProblematicContracts (GetProblematicContractsRequest) returns (GetProblematicContractsResponse) {
@@ -24,18 +25,13 @@ service ProblematicContractService {
 message GetProblematicContractsRequest {
   int32 page = 1;
   int32 limit = 2;
+  repeated SortField sort_field = 3;
+  repeated shared.SortOrder sort_order = 4;
 }
 
 message GetProblematicContractsResponse {
   repeated ProblematicContract contracts = 1;
-  PageDescriptor page = 2;
-}
-
-message PageDescriptor {
-  int32 currentPage = 1;
-  int32 totalPages = 2;
-  int32 totalCount = 3;
-  int32 currentLimit = 4;
+  shared.PageDescriptor page = 2;
 }
 
 message ProblematicContract {
@@ -52,4 +48,11 @@ message DeleteProblematicContractRequest {
 
 message DeleteProblematicContractResponse {
   string message = 1;
+}
+
+enum SortField {
+  ID = 0;
+  CONTRACT_NUMBER_SYS = 1;
+  CRDATE = 2;
+  PAY_DATE = 3;
 }

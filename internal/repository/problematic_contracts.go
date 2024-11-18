@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/RomanVassilchenko/DACA/internal/models"
 	"github.com/lib/pq"
 )
@@ -115,24 +116,29 @@ func (r *ProblematicContractRepository) DeleteProblematicContract(ctx context.Co
 	return err
 }
 
-func (r *ProblematicContractRepository) FetchProblematicContracts(ctx context.Context, limit, offset int) ([]models.ProblematicContract, error) {
-	query := `
-        SELECT
-            id,
-            contract_number_sys,
-            crdate,
-            pay_date,
-            COALESCE(act_types, ARRAY[]::text[]) AS act_types
-        FROM
-            problematic_contracts
-        WHERE
-            is_deleted = false
-        ORDER BY
-            crdate DESC
-        LIMIT $1 OFFSET $2
-    `
+func (r *ProblematicContractRepository) FetchProblematicContracts(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ProblematicContract, error) {
+	queryBuilder := sq.Select(
+		"id",
+		"contract_number_sys",
+		"crdate",
+		"pay_date",
+		"COALESCE(act_types, ARRAY[]::text[]) AS act_types",
+	).
+		From("problematic_contracts").
+		Where(sq.Eq{"is_deleted": false})
 
-	rows, err := r.db.QueryContext(ctx, query, limit, offset)
+	for _, criterion := range sortCriteria {
+		queryBuilder = queryBuilder.OrderBy(criterion)
+	}
+
+	queryBuilder = queryBuilder.Limit(uint64(limit)).Offset(uint64(offset))
+
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +157,6 @@ func (r *ProblematicContractRepository) FetchProblematicContracts(ctx context.Co
 		if err != nil {
 			return nil, err
 		}
-
 		contracts = append(contracts, contract)
 	}
 

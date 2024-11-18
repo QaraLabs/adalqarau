@@ -49,22 +49,34 @@
             "format": "int32"
           },
           {
-            "name": "sort",
+            "name": "sortField",
             "in": "query",
             "required": false,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ID",
+                "CUSTOMER_BIN",
+                "SUPPLIER_BIN",
+                "COUNT",
+                "CUSTOMER_PERCENTAGE",
+                "SUPPLIER_PERCENTAGE"
+              ]
             },
             "collectionFormat": "multi"
           },
           {
-            "name": "order",
+            "name": "sortOrder",
             "in": "query",
             "required": false,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
             },
             "collectionFormat": "multi"
           }
@@ -161,30 +173,21 @@
           }
         },
         "page": {
-          "$ref": "#/definitions/customer_supplier_pairPageDescriptor"
+          "$ref": "#/definitions/sharedPageDescriptor"
         }
       }
     },
-    "customer_supplier_pairPageDescriptor": {
-      "type": "object",
-      "properties": {
-        "currentPage": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "totalPages": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "totalCount": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "currentLimit": {
-          "type": "integer",
-          "format": "int32"
-        }
-      }
+    "customer_supplier_pairSortField": {
+      "type": "string",
+      "enum": [
+        "ID",
+        "CUSTOMER_BIN",
+        "SUPPLIER_BIN",
+        "COUNT",
+        "CUSTOMER_PERCENTAGE",
+        "SUPPLIER_PERCENTAGE"
+      ],
+      "default": "ID"
     },
     "protobufAny": {
       "type": "object",
@@ -213,6 +216,35 @@
           }
         }
       }
+    },
+    "sharedPageDescriptor": {
+      "type": "object",
+      "properties": {
+        "currentPage": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "currentLimit": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "sharedSortOrder": {
+      "type": "string",
+      "enum": [
+        "ASCENDING",
+        "DESCENDING"
+      ],
+      "default": "ASCENDING"
     }
   }
 }
