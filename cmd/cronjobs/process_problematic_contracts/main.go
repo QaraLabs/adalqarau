@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/RomanVassilchenko/DACA/cmd/cronjobs"
-	"github.com/RomanVassilchenko/DACA/internal/repository"
-	"github.com/RomanVassilchenko/DACA/internal/service"
+	problematic_repo "github.com/RomanVassilchenko/DACA/internal/repository/problematic_contracts"
+	problematic "github.com/RomanVassilchenko/DACA/internal/service/problematic_contracts"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
 )
@@ -20,8 +20,8 @@ func main() {
 		log.WithError(err).Fatal("Failed to initialize")
 	}
 
-	contractRepo := repository.NewProblematicContractRepository(dbConn)
-	contractService := service.NewProblematicContractService(contractRepo)
+	contractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
+	contractService := problematic.NewProblematicContractService(contractRepo)
 
 	if !cfg.Cron.ProcessProblematicContractsEnabled {
 		log.Println("Cron job disabled: processing problematic contracts")

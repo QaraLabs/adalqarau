@@ -13,6 +13,7 @@ import (
 	pb "github.com/RomanVassilchenko/DACA/internal/api/supplier_customer"
 	"github.com/RomanVassilchenko/DACA/internal/service/contract"
 	customer_supplier_pair_svc "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
+	problematic_contract_svc "github.com/RomanVassilchenko/DACA/internal/service/problematic_contracts"
 	"github.com/RomanVassilchenko/DACA/internal/tools"
 	log "github.com/sirupsen/logrus"
 
@@ -25,13 +26,13 @@ type SupplierCustomerServiceServer struct {
 	pb.UnimplementedSupplierCustomerServiceServer
 	contractRepo            contract.Repository
 	pairRepo                customer_supplier_pair_svc.Repository
-	problematicContractRepo ProblematicContractRepository
+	problematicContractRepo problematic_contract_svc.Repository
 }
 
 func NewSupplierCustomerServiceServer(
 	contractRepo contract.Repository,
 	pairRepo customer_supplier_pair_svc.Repository,
-	problematicContractRepo ProblematicContractRepository,
+	problematicContractRepo problematic_contract_svc.Repository,
 ) *SupplierCustomerServiceServer {
 	return &SupplierCustomerServiceServer{
 		contractRepo:            contractRepo,

@@ -17,12 +17,14 @@ import (
 	pbSupplierCustomer "github.com/RomanVassilchenko/DACA/internal/api/supplier_customer"
 	contract_impl "github.com/RomanVassilchenko/DACA/internal/app/contract"
 	pair_impl "github.com/RomanVassilchenko/DACA/internal/app/customer_supplier_pair"
-	"github.com/RomanVassilchenko/DACA/internal/repository"
+	problematic_impl "github.com/RomanVassilchenko/DACA/internal/app/problematic_contracts"
+	supplier_customer_impl "github.com/RomanVassilchenko/DACA/internal/app/supplier_customer"
 	contract_repo "github.com/RomanVassilchenko/DACA/internal/repository/contract"
 	pair_repo "github.com/RomanVassilchenko/DACA/internal/repository/customer_supplier_pair"
-	"github.com/RomanVassilchenko/DACA/internal/service"
+	problematic_repo "github.com/RomanVassilchenko/DACA/internal/repository/problematic_contracts"
 	"github.com/RomanVassilchenko/DACA/internal/service/contract"
 	pair "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
+	problematic "github.com/RomanVassilchenko/DACA/internal/service/problematic_contracts"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
@@ -51,15 +53,16 @@ func main() {
 
 	contractRepo := contract_repo.NewContractRepository(dbConn)
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
-	problematicContractRepo := repository.NewProblematicContractRepository(dbConn)
+	problematicContractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
 
 	contractSvc := contract.NewContractService(contractRepo)
 	pairSvc := pair.NewCustomerSupplierPairService(pairRepo)
+	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo)
 
 	contractServiceServer := contract_impl.NewContractServiceServer(contractSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
-	problematicContractServiceServer := service.NewProblematicContractServiceServer(problematicContractRepo)
-	supplierCustomerServiceServer := service.NewSupplierCustomerServiceServer(contractRepo, pairRepo, problematicContractRepo)
+	problematicContractServiceServer := problematic_impl.NewProblematicContractServiceServer(problematicSvc)
+	supplierCustomerServiceServer := supplier_customer_impl.NewSupplierCustomerServiceServer(contractSvc, pairSvc, problematicSvc)
 
 	grpcServer := grpc.NewServer()
 	pbContract.RegisterContractServiceServer(grpcServer, contractServiceServer)
