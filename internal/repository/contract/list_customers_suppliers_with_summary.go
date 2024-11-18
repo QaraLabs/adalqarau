@@ -11,7 +11,7 @@ import (
 	"github.com/lib/pq"
 )
 
-func (r *ContractRepository) ListCustomersSuppliersWithSummary(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplier, int64, error) {
+func (r *Repository) ListCustomersSuppliersWithSummary(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplier, int64, error) {
 	baseQuery := `
         SELECT
             c.customer_bin,

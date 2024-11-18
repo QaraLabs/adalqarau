@@ -7,7 +7,7 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
-func (r *ContractRepository) FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ContractDiff, error) {
+func (r *Repository) FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ContractDiff, error) {
 	queryBuilder := sq.Select(
 		"id",
 		"last_id",

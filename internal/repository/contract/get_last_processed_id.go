@@ -5,7 +5,7 @@ import (
 	"database/sql"
 )
 
-func (r *ContractRepository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
+func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
 	var lastID int64
 	query := `SELECT last_processed_id FROM cron_info WHERE entity_type = $1`
 	err := r.db.QueryRowContext(ctx, query, entityType).Scan(&lastID)

@@ -4,10 +4,10 @@ import (
 	"database/sql"
 )
 
-type ContractRepository struct {
+type Repository struct {
 	db *sql.DB
 }
 
-func NewContractRepository(db *sql.DB) *ContractRepository {
-	return &ContractRepository{db: db}
+func NewContractRepository(db *sql.DB) *Repository {
+	return &Repository{db: db}
 }

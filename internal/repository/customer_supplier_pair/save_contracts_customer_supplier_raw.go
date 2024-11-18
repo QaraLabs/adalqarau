@@ -6,7 +6,7 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
-func (r *CustomerSupplierPairRepository) SaveContractsCustomerSupplierRaw(ctx context.Context, contracts models.ContractsCustomerSupplierRaw) error {
+func (r *Repository) SaveContractsCustomerSupplierRaw(ctx context.Context, contracts models.ContractsCustomerSupplierRaw) error {
 	if len(contracts.Contract) == 0 {
 		return nil
 	}

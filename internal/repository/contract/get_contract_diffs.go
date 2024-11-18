@@ -6,15 +6,15 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
-func (r *ContractRepository) GetContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error) {
+func (r *Repository) GetContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error) {
 	return r.getContractDiffs(ctx, "customer_bin", customerBIN)
 }
 
-func (r *ContractRepository) GetContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error) {
+func (r *Repository) GetContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error) {
 	return r.getContractDiffs(ctx, "supplier_bin", supplierBIN)
 }
 
-func (r *ContractRepository) getContractDiffs(ctx context.Context, binType, binValue string) ([]models.ContractDiff, error) {
+func (r *Repository) getContractDiffs(ctx context.Context, binType, binValue string) ([]models.ContractDiff, error) {
 	query := `
         SELECT
             id,

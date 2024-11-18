@@ -2,7 +2,7 @@ package contract
 
 import "context"
 
-func (r *ContractRepository) DeleteContractDiff(ctx context.Context, id int64) error {
+func (r *Repository) DeleteContractDiff(ctx context.Context, id int64) error {
 	query := `
         UPDATE contract_diffs
 				SET is_deleted = true

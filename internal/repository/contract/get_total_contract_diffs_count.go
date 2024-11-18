@@ -2,7 +2,7 @@ package contract
 
 import "context"
 
-func (r *ContractRepository) GetTotalContractDiffsCount(ctx context.Context) (int64, error) {
+func (r *Repository) GetTotalContractDiffsCount(ctx context.Context) (int64, error) {
 	query := `
         SELECT COUNT(*) FROM contract_diffs WHERE is_deleted = false
     `

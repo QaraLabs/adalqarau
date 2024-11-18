@@ -2,7 +2,7 @@ package repository
 
 import "context"
 
-func (r *CustomerSupplierPairRepository) ProcessContractsForPairs(ctx context.Context) error {
+func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

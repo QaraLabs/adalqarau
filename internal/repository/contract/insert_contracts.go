@@ -7,7 +7,7 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
-func (r *ContractRepository) InsertContracts(ctx context.Context, contracts []models.Contract) error {
+func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Contract) error {
 	if len(contracts) == 0 {
 		return nil
 	}

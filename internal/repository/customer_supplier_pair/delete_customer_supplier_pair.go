@@ -2,7 +2,7 @@ package repository
 
 import "context"
 
-func (r *CustomerSupplierPairRepository) DeleteCustomerSupplierPair(ctx context.Context, id int64) error {
+func (r *Repository) DeleteCustomerSupplierPair(ctx context.Context, id int64) error {
 	query := `
         UPDATE customer_supplier_pairs
 				SET is_deleted = true

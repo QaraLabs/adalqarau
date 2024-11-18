@@ -6,7 +6,7 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
-func (r *ContractRepository) GetContractDiffByID(ctx context.Context, id int64) (models.ContractDiff, error) {
+func (r *Repository) GetContractDiffByID(ctx context.Context, id int64) (models.ContractDiff, error) {
 	query := `
         SELECT
             id,

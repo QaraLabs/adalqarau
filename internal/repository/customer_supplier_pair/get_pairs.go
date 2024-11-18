@@ -6,15 +6,15 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
-func (r *CustomerSupplierPairRepository) GetPairsByCustomer(ctx context.Context, customerBIN string) ([]models.CustomerSupplierPair, error) {
+func (r *Repository) GetPairsByCustomer(ctx context.Context, customerBIN string) ([]models.CustomerSupplierPair, error) {
 	return r.getPairs(ctx, "customer_bin", customerBIN)
 }
 
-func (r *CustomerSupplierPairRepository) GetPairsBySupplier(ctx context.Context, supplierBIN string) ([]models.CustomerSupplierPair, error) {
+func (r *Repository) GetPairsBySupplier(ctx context.Context, supplierBIN string) ([]models.CustomerSupplierPair, error) {
 	return r.getPairs(ctx, "supplier_bin", supplierBIN)
 }
 
-func (r *CustomerSupplierPairRepository) getPairs(ctx context.Context, column, value string) ([]models.CustomerSupplierPair, error) {
+func (r *Repository) getPairs(ctx context.Context, column, value string) ([]models.CustomerSupplierPair, error) {
 	query := `
         SELECT id, customer_bin, supplier_bin, count, customer_percentage, supplier_percentage
         FROM customer_supplier_pairs
@@ -53,7 +53,7 @@ func (r *CustomerSupplierPairRepository) getPairs(ctx context.Context, column, v
 	return pairs, nil
 }
 
-func (r *CustomerSupplierPairRepository) GetPairByID(ctx context.Context, id int64) (models.CustomerSupplierPair, error) {
+func (r *Repository) GetPairByID(ctx context.Context, id int64) (models.CustomerSupplierPair, error) {
 	query := `
         SELECT id, customer_bin, supplier_bin, count, customer_percentage, supplier_percentage
         FROM customer_supplier_pairs

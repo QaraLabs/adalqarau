@@ -6,15 +6,15 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
-func (r *ContractRepository) FetchContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error) {
+func (r *Repository) FetchContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error) {
 	return r.FetchContractDiffs(ctx, "customer_bin", customerBIN)
 }
 
-func (r *ContractRepository) FetchContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error) {
+func (r *Repository) FetchContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error) {
 	return r.FetchContractDiffs(ctx, "supplier_bin", supplierBIN)
 }
 
-func (r *ContractRepository) FetchContractDiffs(ctx context.Context, binColumn, binValue string) ([]models.ContractDiff, error) {
+func (r *Repository) FetchContractDiffs(ctx context.Context, binColumn, binValue string) ([]models.ContractDiff, error) {
 	query := `
         SELECT cd.id, cd.last_id, cd.first_id, cd.contract_sum_diff_percent, cd.contract_sum_wnds_diff_percent,
                cd.fakt_sum_diff_percent, cd.fakt_sum_wnds_diff_percent, cd.calculated_at

@@ -7,7 +7,7 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
-func (r *CustomerSupplierPairRepository) GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, error) {
+func (r *Repository) GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, error) {
 	queryBuilder := r.sb.Select(
 		"id",
 		"customer_bin",
