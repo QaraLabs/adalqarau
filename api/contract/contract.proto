@@ -85,10 +85,8 @@ message ContractDiff {
   double fakt_sum_diff_percent = 6;
   double fakt_sum_wnds_diff_percent = 7;
   string calculated_at = 8;
-  string last_contract_url = 9;
-  string first_contract_url = 10;
-  string customer_bin = 11;
-  string supplier_bin = 12;
+  string customer_bin = 9;
+  string supplier_bin = 10;
 }
 
 enum SortField {

@@ -7,6 +7,14 @@ services:
       - "7000:7000"
     restart: always
 
+  fe:
+    build:
+      context: .
+      dockerfile: Dockerfile.fe
+    ports:
+      - "7001:7001"
+    restart: always
+
   cron:
     build:
       context: .

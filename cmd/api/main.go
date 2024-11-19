@@ -114,12 +114,11 @@ func main() {
 	}
 
 	corsOptions := []handlers.CORSOption{
-		handlers.AllowedOrigins([]string{"*"}),
-		handlers.AllowedMethods([]string{"GET", "POST", "OPTIONS", "PUT", "DELETE"}),
+		handlers.AllowedOrigins([]string{"http://localhost:5173", "http://localhost:7001", "https://daca.romanv.dev"}),
+		handlers.AllowedMethods([]string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}),
 		handlers.AllowedHeaders([]string{"Content-Type", "Authorization"}),
+		handlers.MaxAge(86400),
 	}
-
-	corsOptions = append(corsOptions, handlers.MaxAge(86400))
 
 	corsHandler := handlers.CORS(corsOptions...)(mux)
 

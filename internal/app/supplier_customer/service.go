@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"strconv"
 
 	contractpb "github.com/RomanVassilchenko/DACA/internal/api/contract"
 	pairpb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
@@ -136,8 +135,6 @@ func mapContractDiffs(diffs []models.ContractDiff) []*contractpb.ContractDiff {
 			FaktSumDiffPercent:         tools.Float64Value(diff.FaktSumDiffPercent),
 			FaktSumWndsDiffPercent:     tools.Float64Value(diff.FaktSumWndsDiffPercent),
 			CalculatedAt:               diff.CalculatedAt,
-			LastContractUrl:            "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.LastID, 10),
-			FirstContractUrl:           "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.FirstID, 10),
 		}
 		pbDiffs = append(pbDiffs, pbDiff)
 	}

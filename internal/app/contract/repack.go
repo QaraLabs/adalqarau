@@ -1,8 +1,6 @@
 package contract
 
 import (
-	"strconv"
-
 	pb "github.com/RomanVassilchenko/DACA/internal/api/contract"
 	"github.com/RomanVassilchenko/DACA/internal/tools"
 
@@ -19,8 +17,6 @@ func repack(diff models.ContractDiff) *pb.ContractDiff {
 		FaktSumDiffPercent:         tools.Float64Value(diff.FaktSumDiffPercent),
 		FaktSumWndsDiffPercent:     tools.Float64Value(diff.FaktSumWndsDiffPercent),
 		CalculatedAt:               diff.CalculatedAt,
-		LastContractUrl:            "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.LastID, 10),
-		FirstContractUrl:           "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(diff.FirstID, 10),
 		CustomerBin:                diff.CustomerBIN,
 		SupplierBin:                diff.SupplierBIN,
 	}

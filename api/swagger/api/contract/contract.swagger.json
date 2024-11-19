@@ -245,12 +245,6 @@
         "calculatedAt": {
           "type": "string"
         },
-        "lastContractUrl": {
-          "type": "string"
-        },
-        "firstContractUrl": {
-          "type": "string"
-        },
         "customerBin": {
           "type": "string"
         },
