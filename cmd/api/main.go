@@ -25,6 +25,7 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/service/contract"
 	pair "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
 	problematic "github.com/RomanVassilchenko/DACA/internal/service/problematic_contracts"
+	"github.com/gorilla/handlers"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
@@ -112,9 +113,19 @@ func main() {
 		log.WithError(err).Fatal("Failed to register SupplierCustomerService handler")
 	}
 
+	corsOptions := []handlers.CORSOption{
+		handlers.AllowedOrigins([]string{"*"}),
+		handlers.AllowedMethods([]string{"GET", "POST", "OPTIONS", "PUT", "DELETE"}),
+		handlers.AllowedHeaders([]string{"Content-Type", "Authorization"}),
+	}
+
+	corsOptions = append(corsOptions, handlers.MaxAge(86400))
+
+	corsHandler := handlers.CORS(corsOptions...)(mux)
+
 	httpServer := &http.Server{
 		Addr:    ":7000",
-		Handler: enableCORS(mux),
+		Handler: corsHandler,
 	}
 
 	go func() {
@@ -139,18 +150,4 @@ func main() {
 	}
 
 	log.Info("Servers exited properly")
-}
-
-func enableCORS(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-
-		next.ServeHTTP(w, r)
-	})
 }
