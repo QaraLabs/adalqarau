@@ -25,7 +25,6 @@ import (
 	"github.com/RomanVassilchenko/DACA/internal/service/contract"
 	pair "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
 	problematic "github.com/RomanVassilchenko/DACA/internal/service/problematic_contracts"
-	"github.com/gorilla/handlers"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
@@ -71,10 +70,6 @@ func main() {
 	pbProblematicContract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
 	pbSupplierCustomer.RegisterSupplierCustomerServiceServer(grpcServer, supplierCustomerServiceServer)
 
-	if err != nil {
-		log.WithError(err).Fatal("Failed to register SupplierCustomerService handler")
-	}
-
 	lis, err := net.Listen("tcp", ":7002")
 	if err != nil {
 		log.WithError(err).Fatal("Failed to listen on port 7002")
@@ -93,38 +88,52 @@ func main() {
 	mux := runtime.NewServeMux()
 	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
 
-	err = pbContract.RegisterContractServiceHandlerFromEndpoint(ctx, mux, ":7002", opts)
-	if err != nil {
-		log.WithError(err).Fatal("Failed to register ContractService handler")
+	services := []func(context.Context, *runtime.ServeMux, string, []grpc.DialOption) error{
+		pbContract.RegisterContractServiceHandlerFromEndpoint,
+		pbPair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
+		pbProblematicContract.RegisterProblematicContractServiceHandlerFromEndpoint,
+		pbSupplierCustomer.RegisterSupplierCustomerServiceHandlerFromEndpoint,
 	}
 
-	err = pbPair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint(ctx, mux, ":7002", opts)
-	if err != nil {
-		log.WithError(err).Fatal("Failed to register CustomerSupplierPairService handler")
+	for _, register := range services {
+		if err := register(ctx, mux, ":7002", opts); err != nil {
+			log.WithError(err).Fatal("Failed to register gRPC Gateway handler")
+		}
 	}
 
-	err = pbProblematicContract.RegisterProblematicContractServiceHandlerFromEndpoint(ctx, mux, ":7002", opts)
-	if err != nil {
-		log.WithError(err).Fatal("Failed to register ProblematicContractService handler")
+	// Define allowed origins
+	allowedOrigins := map[string]bool{
+		"http://localhost:5173":        true,
+		"http://localhost:7001":        true,
+		"https://daca.romanv.dev":      true,
+		"https://daca-api.romanv.dev/": true,
 	}
 
-	err = pbSupplierCustomer.RegisterSupplierCustomerServiceHandlerFromEndpoint(ctx, mux, ":7002", opts)
-	if err != nil {
-		log.WithError(err).Fatal("Failed to register SupplierCustomerService handler")
+	corsMiddleware := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			origin := r.Header.Get("Origin")
+			if allowedOrigins[origin] {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+				w.Header().Set("Access-Control-Expose-Headers", "Content-Length")
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+			}
+
+			// Handle preflight requests
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
 	}
 
-	corsOptions := []handlers.CORSOption{
-		handlers.AllowedOrigins([]string{"http://localhost:5173", "http://localhost:7001", "https://daca.romanv.dev"}),
-		handlers.AllowedMethods([]string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}),
-		handlers.AllowedHeaders([]string{"Content-Type", "Authorization"}),
-		handlers.MaxAge(86400),
-	}
-
-	corsHandler := handlers.CORS(corsOptions...)(mux)
-
+	// HTTP Server with CORS Middleware
 	httpServer := &http.Server{
 		Addr:    ":7000",
-		Handler: corsHandler,
+		Handler: corsMiddleware(mux),
 	}
 
 	go func() {
@@ -134,6 +143,7 @@ func main() {
 		}
 	}()
 
+	// Graceful Shutdown
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt)
 	<-c
