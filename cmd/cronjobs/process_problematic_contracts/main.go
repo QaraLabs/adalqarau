@@ -1,27 +1,23 @@
-package main
+package process_problematic_contracts
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
-	"github.com/RomanVassilchenko/DACA/cmd/cronjobs"
+	"github.com/RomanVassilchenko/DACA/config"
 	problematic_repo "github.com/RomanVassilchenko/DACA/internal/repository/problematic_contracts"
-	problematic "github.com/RomanVassilchenko/DACA/internal/service/problematic_contracts"
+	problematic_service "github.com/RomanVassilchenko/DACA/internal/service/problematic_contracts"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
 )
 
-func main() {
+func RunProblematicContractsCron(cfg *config.Config, dbConn *sql.DB) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
-	cfg, dbConn, err := cronjobs.Init(ctx)
-	if err != nil {
-		log.WithError(err).Fatal("Failed to initialize")
-	}
-
 	contractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
-	contractService := problematic.NewProblematicContractService(contractRepo)
+	contractService := problematic_service.NewProblematicContractService(contractRepo)
 
 	if !cfg.Cron.ProcessProblematicContractsEnabled {
 		log.Println("Cron job disabled: processing problematic contracts")

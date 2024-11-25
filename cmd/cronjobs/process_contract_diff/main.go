@@ -1,24 +1,20 @@
-package main
+package process_contract_diff
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
-	"github.com/RomanVassilchenko/DACA/cmd/cronjobs"
+	"github.com/RomanVassilchenko/DACA/config"
 	contract_repo "github.com/RomanVassilchenko/DACA/internal/repository/contract"
 	"github.com/RomanVassilchenko/DACA/internal/service/contract"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
 )
 
-func main() {
+func RunContractDiffCron(cfg *config.Config, dbConn *sql.DB) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-
-	cfg, dbConn, err := cronjobs.Init(ctx)
-	if err != nil {
-		log.WithError(err).Fatal("Failed to initialize")
-	}
 
 	contractRepo := contract_repo.NewContractRepository(dbConn)
 	contractService := contract.NewContractService(contractRepo)

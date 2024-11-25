@@ -1,4 +1,0 @@
-*/10 * * * * /usr/bin/flock /tmp/process_pairs.lock /app/process-pairs
-*/10 * * * * /usr/bin/flock /tmp/sync_contracts.lock /app/sync-contracts
-*/10 * * * * /usr/bin/flock /tmp/process_contracts_diff.lock /app/process-contracts-diff
-*/10 * * * * /usr/bin/flock /tmp/process_problematic_contracts.lock /app/process-problematic-contracts

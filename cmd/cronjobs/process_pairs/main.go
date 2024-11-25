@@ -1,28 +1,23 @@
-package main
+package process_pairs
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
-	log "github.com/sirupsen/logrus"
-
-	"github.com/RomanVassilchenko/DACA/cmd/cronjobs"
+	"github.com/RomanVassilchenko/DACA/config"
 	pair_repo "github.com/RomanVassilchenko/DACA/internal/repository/customer_supplier_pair"
-	pair "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
+	pair_service "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
 	_ "github.com/lib/pq"
+	log "github.com/sirupsen/logrus"
 )
 
-func main() {
+func RunProcessPairsCron(cfg *config.Config, dbConn *sql.DB) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
-	cfg, dbConn, err := cronjobs.Init(ctx)
-	if err != nil {
-		log.WithError(err).Fatal("Failed to initialize")
-	}
-
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
-	pairService := pair.NewCustomerSupplierPairService(pairRepo)
+	pairService := pair_service.NewCustomerSupplierPairService(pairRepo)
 
 	if !cfg.Cron.ProcessContractsForPairsEnabled {
 		log.Println("Cron job disabled: processing contracts for customer-supplier pairs")

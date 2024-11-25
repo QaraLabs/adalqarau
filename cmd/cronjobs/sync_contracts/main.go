@@ -1,27 +1,23 @@
-package main
+package sync_contracts
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
-	log "github.com/sirupsen/logrus"
-
-	"github.com/RomanVassilchenko/DACA/cmd/cronjobs"
+	"github.com/RomanVassilchenko/DACA/config"
 	contract_repo "github.com/RomanVassilchenko/DACA/internal/repository/contract"
-	"github.com/RomanVassilchenko/DACA/internal/service/contract"
+	contract_service "github.com/RomanVassilchenko/DACA/internal/service/contract"
 	_ "github.com/lib/pq"
+	log "github.com/sirupsen/logrus"
 )
 
-func main() {
+func RunSyncContractsCron(cfg *config.Config, dbConn *sql.DB) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	cfg, dbConn, err := cronjobs.Init(ctx)
-	if err != nil {
-		log.WithError(err).Fatal("Failed to initialize")
-	}
 
 	contractRepo := contract_repo.NewContractRepository(dbConn)
-	contractService := contract.NewContractService(contractRepo)
+	contractService := contract_service.NewContractService(contractRepo)
 
 	if !cfg.Cron.FetchContractsEnabled {
 		log.Println("Cron job disabled: fetching contracts")
