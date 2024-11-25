@@ -102,7 +102,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 			return fmt.Errorf("failed to update last processed ID: %v", err)
 		}
 
-		if len(respData.Contract) < 200 {
+		if len(respData.Contract) < cfg.Cron.FetchContractsBatchSize {
 			log.Println("Reached the last page of contracts.")
 			break
 		}
