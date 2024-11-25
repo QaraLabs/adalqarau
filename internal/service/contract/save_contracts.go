@@ -10,6 +10,15 @@ import (
 
 func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contracts []models.Contract) error {
 	batchSize := cfg.Cron.SaveContractsBatchSize
+
+	sum := cfg.Cron.ContractSumThreshold
+	var filteredContracts []models.Contract
+	for _, contract := range contracts {
+		if contract.ContractSum >= sum || contract.FaktSum >= sum || contract.ContractSumWnds >= sum || contract.FaktSumWnds >= sum {
+			filteredContracts = append(filteredContracts, contract)
+		}
+	}
+	contracts = filteredContracts
 	totalContracts := len(contracts)
 
 	for start := 0; start < totalContracts; start += batchSize {
