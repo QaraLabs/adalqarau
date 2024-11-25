@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS contracts (
   ref_subject_type_id BIGINT,
   ref_contract_type_id BIGINT,
   organizer BOOLEAN,
-  mark_national_company BOOLEAN,
   contract_number_sys TEXT
 );
 
@@ -97,4 +96,4 @@ CREATE INDEX idx_common_pairs ON customer_supplier_pairs(customer_bin, supplier_
 CREATE INDEX idx_contracts_ref_contract_status_id ON contracts(ref_contract_status_id);
 CREATE INDEX idx_contracts_ref_subject_type_id ON contracts(ref_subject_type_id);
 CREATE INDEX idx_contract_totals ON contracts(supplier_bin, customer_bin, ref_contract_year_type_id, ref_contract_type_id, root_id);
-CREATE INDEX idx_problematic_filter ON contracts(ref_contract_status_id, ref_subject_type_id, mark_national_company, organizer);
+CREATE INDEX idx_problematic_filter ON contracts(ref_contract_status_id, ref_subject_type_id, organizer);

@@ -52,7 +52,6 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 						refContractTypeId
             Supplier {
                 organizer
-                markNationalCompany
             }
             Acts {
                 typeAct

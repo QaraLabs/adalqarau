@@ -26,7 +26,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
             AND c.ref_subject_type_id IN (2, 3)
 						AND c.ref_contract_year_type_id = 1
 						AND c.ref_contract_type_id = 1
-            AND (c.mark_national_company = FALSE OR c.organizer = FALSE)
+            AND c.organizer = FALSE
             AND EXISTS (
                 SELECT 1
                 FROM contract_payments cp

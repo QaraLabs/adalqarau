@@ -30,7 +30,6 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 		"ref_subject_type_id",
 		"ref_contract_type_id",
 		"organizer",
-		"mark_national_company",
 		"contract_number_sys",
 	)
 
@@ -53,7 +52,6 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 			contract.RefSubjectTypeID,
 			contract.RefContractTypeID,
 			contract.Supplier.Organizer,
-			contract.Supplier.MarkNationalCompany,
 			contract.ContractNumberSys,
 		)
 	}
@@ -76,7 +74,6 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
             ref_subject_type_id = EXCLUDED.ref_subject_type_id,
 						ref_contract_type_id = EXCLUDED.ref_contract_type_id,
             organizer = EXCLUDED.organizer,
-            mark_national_company = EXCLUDED.mark_national_company,
             contract_number_sys = EXCLUDED.contract_number_sys;
     `)
 

@@ -29,8 +29,7 @@ type Contract struct {
 }
 
 type Supplier struct {
-	Organizer           int64 `json:"organizer" db:"organizer"`
-	MarkNationalCompany int64 `json:"markNationalCompany" db:"mark_national_company"`
+	Organizer int64 `json:"organizer" db:"organizer"`
 }
 
 type Act struct {
