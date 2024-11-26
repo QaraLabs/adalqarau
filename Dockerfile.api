@@ -16,6 +16,7 @@ WORKDIR /app
 COPY --from=builder /api .
 
 COPY config/config.yaml ./config/config.yaml
+COPY migrations ./migrations
 
 EXPOSE 7000
 

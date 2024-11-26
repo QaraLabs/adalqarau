@@ -33,13 +33,18 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+const (
+	httpPort = 7000
+	grpcPort = 7002
+)
+
 func init() {
 	log.SetFormatter(&log.JSONFormatter{})
 	log.SetLevel(log.InfoLevel)
 }
 
 func runMigrations(dbConn *sql.DB) {
-	migrationsDir := "../../migrations"
+	migrationsDir := "./migrations"
 	if err := goose.Up(dbConn, migrationsDir); err != nil {
 		log.WithError(err).Fatal("Failed to run migrations")
 	}
@@ -81,13 +86,13 @@ func main() {
 	pbProblematicContract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
 	pbSupplierCustomer.RegisterSupplierCustomerServiceServer(grpcServer, supplierCustomerServiceServer)
 
-	lis, err := net.Listen("tcp", ":7002")
+	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", grpcPort))
 	if err != nil {
-		log.WithError(err).Fatal("Failed to listen on port 7002")
+		log.WithError(err).Fatal("Failed to listen on port")
 	}
 
 	go func() {
-		log.Info("Starting gRPC server on :7002")
+		log.Infof("Starting gRPC server on :%d", grpcPort)
 		if err := grpcServer.Serve(lis); err != nil {
 			log.WithError(err).Fatal("Failed to serve gRPC server")
 		}
@@ -107,7 +112,7 @@ func main() {
 	}
 
 	for _, register := range services {
-		if err := register(ctx, mux, ":7002", opts); err != nil {
+		if err := register(ctx, mux, fmt.Sprintf(":%d", grpcPort), opts); err != nil {
 			log.WithError(err).Fatal("Failed to register gRPC Gateway handler")
 		}
 	}
@@ -143,12 +148,12 @@ func main() {
 
 	// HTTP Server with CORS Middleware
 	httpServer := &http.Server{
-		Addr:    ":7000",
+		Addr:    fmt.Sprintf(":%d", httpPort),
 		Handler: corsMiddleware(mux),
 	}
 
 	go func() {
-		log.Info("Starting HTTP server on :7000")
+		log.Infof("Starting HTTP server on :%d", httpPort)
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.WithError(err).Fatal("Failed to start HTTP server")
 		}
