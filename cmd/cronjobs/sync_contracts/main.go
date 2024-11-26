@@ -3,7 +3,6 @@ package sync_contracts
 import (
 	"context"
 	"database/sql"
-	"time"
 
 	"github.com/RomanVassilchenko/DACA/config"
 	contract_repo "github.com/RomanVassilchenko/DACA/internal/repository/contract"
@@ -13,8 +12,7 @@ import (
 )
 
 func RunSyncContractsCron(cfg *config.Config, dbConn *sql.DB) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
+	ctx := context.Background()
 
 	contractRepo := contract_repo.NewContractRepository(dbConn)
 	contractService := contract_service.NewContractService(contractRepo)
