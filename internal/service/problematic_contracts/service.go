@@ -3,7 +3,7 @@ package problematic_contracts
 import (
 	"context"
 
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 type Repository interface {

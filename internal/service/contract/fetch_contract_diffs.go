@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 func (s *Service) FetchContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error) {

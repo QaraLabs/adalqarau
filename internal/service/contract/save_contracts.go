@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/RomanVassilchenko/DACA/config"
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contracts []models.Contract) error {

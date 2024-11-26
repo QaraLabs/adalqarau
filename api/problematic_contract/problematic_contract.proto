@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package problematic_contract;
 
-option go_package = "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract";
+option go_package = "github.com/DACA-Project/daca-api/internal/api/problematic_contract";
 
 import "google/api/annotations.proto";
 import "api/shared/shared.proto";

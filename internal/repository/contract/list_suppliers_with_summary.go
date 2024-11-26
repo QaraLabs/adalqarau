@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/RomanVassilchenko/DACA/internal/models"
-	"github.com/RomanVassilchenko/DACA/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/lib/pq"
 )
 

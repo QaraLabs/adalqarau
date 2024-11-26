@@ -7,10 +7,10 @@
 package supplier_customer
 
 import (
-	contract "github.com/RomanVassilchenko/DACA/internal/api/contract"
-	customer_supplier_pair "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
-	problematic_contract "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
-	shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
+	contract "github.com/DACA-Project/daca-api/internal/api/contract"
+	customer_supplier_pair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
+	problematic_contract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
+	shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"

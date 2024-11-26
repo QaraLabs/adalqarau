@@ -7,7 +7,7 @@
 package problematic_contract
 
 import (
-	shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
+	shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"

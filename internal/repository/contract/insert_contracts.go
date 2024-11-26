@@ -3,8 +3,8 @@ package contract
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/models"
 	sq "github.com/Masterminds/squirrel"
-	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
 func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Contract) error {

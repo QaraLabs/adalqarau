@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 func (r *Repository) InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error {

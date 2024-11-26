@@ -3,8 +3,8 @@ package problematic_contracts
 import (
 	"context"
 
-	pb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 type Service interface {

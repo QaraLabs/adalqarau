@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 func (s *Service) GetPairsBySupplier(ctx context.Context, supplierBIN string) ([]models.CustomerSupplierPair, error) {

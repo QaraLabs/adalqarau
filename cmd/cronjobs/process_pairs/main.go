@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/RomanVassilchenko/DACA/config"
-	pair_repo "github.com/RomanVassilchenko/DACA/internal/repository/customer_supplier_pair"
-	pair_service "github.com/RomanVassilchenko/DACA/internal/service/customer_supplier_pair"
+	"github.com/DACA-Project/daca-api/config"
+	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
+	pair_service "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
 )

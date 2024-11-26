@@ -6,11 +6,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/RomanVassilchenko/DACA/cmd/cronjobs/process_contract_diff"
-	"github.com/RomanVassilchenko/DACA/cmd/cronjobs/process_pairs"
-	"github.com/RomanVassilchenko/DACA/cmd/cronjobs/process_problematic_contracts"
-	"github.com/RomanVassilchenko/DACA/cmd/cronjobs/sync_contracts"
-	"github.com/RomanVassilchenko/DACA/config"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_pairs"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_problematic_contracts"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
+	"github.com/DACA-Project/daca-api/config"
 	log "github.com/sirupsen/logrus"
 )
 

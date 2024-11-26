@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/RomanVassilchenko/DACA/config"
+	"github.com/DACA-Project/daca-api/config"
 )
 
 func (s *Service) CalculateAndStoreContractDiffs(ctx context.Context, cfg config.Config) error {

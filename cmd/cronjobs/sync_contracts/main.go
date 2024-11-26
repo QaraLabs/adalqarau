@@ -4,9 +4,9 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/RomanVassilchenko/DACA/config"
-	contract_repo "github.com/RomanVassilchenko/DACA/internal/repository/contract"
-	contract_service "github.com/RomanVassilchenko/DACA/internal/service/contract"
+	"github.com/DACA-Project/daca-api/config"
+	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
+	contract_service "github.com/DACA-Project/daca-api/internal/service/contract"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
 )

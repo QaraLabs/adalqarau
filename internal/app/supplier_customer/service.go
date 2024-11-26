@@ -5,15 +5,15 @@ import (
 	"fmt"
 	"math"
 
-	contractpb "github.com/RomanVassilchenko/DACA/internal/api/contract"
-	pairpb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
-	problematicpb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
-	pb_shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
-	pb "github.com/RomanVassilchenko/DACA/internal/api/supplier_customer"
-	"github.com/RomanVassilchenko/DACA/internal/tools"
+	contractpb "github.com/DACA-Project/daca-api/internal/api/contract"
+	pairpb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
+	problematicpb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
+	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	pb "github.com/DACA-Project/daca-api/internal/api/supplier_customer"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/internal/models"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

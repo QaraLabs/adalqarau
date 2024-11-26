@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/RomanVassilchenko/DACA/config"
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/machinebox/graphql"
 )
 

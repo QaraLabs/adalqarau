@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/RomanVassilchenko/DACA/config"
-	problematic_repo "github.com/RomanVassilchenko/DACA/internal/repository/problematic_contracts"
-	problematic_service "github.com/RomanVassilchenko/DACA/internal/service/problematic_contracts"
+	"github.com/DACA-Project/daca-api/config"
+	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
+	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	_ "github.com/lib/pq"
 	log "github.com/sirupsen/logrus"
 )

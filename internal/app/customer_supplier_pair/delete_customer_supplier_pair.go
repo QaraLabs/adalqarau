@@ -3,7 +3,7 @@ package customer_supplier_pair
 import (
 	"context"
 
-	pb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
+	pb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

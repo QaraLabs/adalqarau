@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"math"
 
-	pb "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair"
-	pb_shared "github.com/RomanVassilchenko/DACA/internal/api/shared"
+	pb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
+	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

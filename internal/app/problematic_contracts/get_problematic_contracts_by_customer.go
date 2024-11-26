@@ -3,7 +3,7 @@ package problematic_contracts
 import (
 	"context"
 
-	pb "github.com/RomanVassilchenko/DACA/internal/api/problematic_contract"
+	pb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

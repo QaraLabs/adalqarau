@@ -3,8 +3,8 @@ package repository
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/Masterminds/squirrel"
-	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
 func (r *Repository) GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, error) {

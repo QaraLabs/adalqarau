@@ -1,4 +1,4 @@
-module github.com/RomanVassilchenko/DACA
+module github.com/DACA-Project/daca-api
 
 go 1.22.7
 

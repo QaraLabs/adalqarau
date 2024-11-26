@@ -3,8 +3,8 @@ package contract
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/models"
 	sq "github.com/Masterminds/squirrel"
-	"github.com/RomanVassilchenko/DACA/internal/models"
 )
 
 func (r *Repository) FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ContractDiff, error) {

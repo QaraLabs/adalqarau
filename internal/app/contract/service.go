@@ -3,9 +3,9 @@ package contract
 import (
 	"context"
 
-	pb "github.com/RomanVassilchenko/DACA/internal/api/contract"
+	pb "github.com/DACA-Project/daca-api/internal/api/contract"
 
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 type Service interface {

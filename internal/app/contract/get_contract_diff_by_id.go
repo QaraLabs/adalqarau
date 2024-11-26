@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	pb "github.com/RomanVassilchenko/DACA/internal/api/contract"
+	pb "github.com/DACA-Project/daca-api/internal/api/contract"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

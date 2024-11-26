@@ -1,10 +1,10 @@
 package contract
 
 import (
-	pb "github.com/RomanVassilchenko/DACA/internal/api/contract"
-	"github.com/RomanVassilchenko/DACA/internal/tools"
+	pb "github.com/DACA-Project/daca-api/internal/api/contract"
+	"github.com/DACA-Project/daca-api/internal/tools"
 
-	"github.com/RomanVassilchenko/DACA/internal/models"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 func repack(diff models.ContractDiff) *pb.ContractDiff {

@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package customer_supplier_pair;
 
-option go_package = "github.com/RomanVassilchenko/DACA/internal/api/customer_supplier_pair";
+option go_package = "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair";
 
 import "google/api/annotations.proto";
 import "api/shared/shared.proto";
