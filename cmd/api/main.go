@@ -27,6 +27,7 @@ import (
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
+	"github.com/pressly/goose/v3"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -35,6 +36,14 @@ import (
 func init() {
 	log.SetFormatter(&log.JSONFormatter{})
 	log.SetLevel(log.InfoLevel)
+}
+
+func runMigrations(dbConn *sql.DB) {
+	migrationsDir := "../../migrations"
+	if err := goose.Up(dbConn, migrationsDir); err != nil {
+		log.WithError(err).Fatal("Failed to run migrations")
+	}
+	log.Info("Database migrations applied successfully")
 }
 
 func main() {
@@ -50,6 +59,8 @@ func main() {
 		log.WithError(err).Fatal("Failed to connect to database")
 	}
 	defer dbConn.Close()
+
+	runMigrations(dbConn)
 
 	contractRepo := contract_repo.NewContractRepository(dbConn)
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
