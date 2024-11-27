@@ -254,7 +254,7 @@ var (
 )
 
 func request_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (CustomerSupplierPairService_DownloadCustomerSupplierPairsClient, runtime.ServerMetadata, error) {
-	var protoReq DownloadRequest
+	var protoReq DownloadCustomerSupplierPairsRequest
 	var metadata runtime.ServerMetadata
 
 	if err := req.ParseForm(); err != nil {

@@ -36,7 +36,7 @@ type CustomerSupplierPairServiceClient interface {
 	GetCommonPairsByCustomer(ctx context.Context, in *GetCommonPairsByCustomerRequest, opts ...grpc.CallOption) (*GetCommonPairsResponse, error)
 	GetCommonPairByID(ctx context.Context, in *GetCommonPairByIDRequest, opts ...grpc.CallOption) (*GetCommonPairResponse, error)
 	DeleteCustomerSupplierPair(ctx context.Context, in *DeleteCustomerSupplierPairRequest, opts ...grpc.CallOption) (*DeleteCustomerSupplierPairResponse, error)
-	DownloadCustomerSupplierPairs(ctx context.Context, in *DownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadResponse], error)
+	DownloadCustomerSupplierPairs(ctx context.Context, in *DownloadCustomerSupplierPairsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadCustomerSupplierPairsResponse], error)
 }
 
 type customerSupplierPairServiceClient struct {
@@ -97,13 +97,13 @@ func (c *customerSupplierPairServiceClient) DeleteCustomerSupplierPair(ctx conte
 	return out, nil
 }
 
-func (c *customerSupplierPairServiceClient) DownloadCustomerSupplierPairs(ctx context.Context, in *DownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadResponse], error) {
+func (c *customerSupplierPairServiceClient) DownloadCustomerSupplierPairs(ctx context.Context, in *DownloadCustomerSupplierPairsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadCustomerSupplierPairsResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &CustomerSupplierPairService_ServiceDesc.Streams[0], CustomerSupplierPairService_DownloadCustomerSupplierPairs_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[DownloadRequest, DownloadResponse]{ClientStream: stream}
+	x := &grpc.GenericClientStream[DownloadCustomerSupplierPairsRequest, DownloadCustomerSupplierPairsResponse]{ClientStream: stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -114,7 +114,7 @@ func (c *customerSupplierPairServiceClient) DownloadCustomerSupplierPairs(ctx co
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type CustomerSupplierPairService_DownloadCustomerSupplierPairsClient = grpc.ServerStreamingClient[DownloadResponse]
+type CustomerSupplierPairService_DownloadCustomerSupplierPairsClient = grpc.ServerStreamingClient[DownloadCustomerSupplierPairsResponse]
 
 // CustomerSupplierPairServiceServer is the server API for CustomerSupplierPairService service.
 // All implementations must embed UnimplementedCustomerSupplierPairServiceServer
@@ -125,7 +125,7 @@ type CustomerSupplierPairServiceServer interface {
 	GetCommonPairsByCustomer(context.Context, *GetCommonPairsByCustomerRequest) (*GetCommonPairsResponse, error)
 	GetCommonPairByID(context.Context, *GetCommonPairByIDRequest) (*GetCommonPairResponse, error)
 	DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error)
-	DownloadCustomerSupplierPairs(*DownloadRequest, grpc.ServerStreamingServer[DownloadResponse]) error
+	DownloadCustomerSupplierPairs(*DownloadCustomerSupplierPairsRequest, grpc.ServerStreamingServer[DownloadCustomerSupplierPairsResponse]) error
 	mustEmbedUnimplementedCustomerSupplierPairServiceServer()
 }
 
@@ -151,7 +151,7 @@ func (UnimplementedCustomerSupplierPairServiceServer) GetCommonPairByID(context.
 func (UnimplementedCustomerSupplierPairServiceServer) DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteCustomerSupplierPair not implemented")
 }
-func (UnimplementedCustomerSupplierPairServiceServer) DownloadCustomerSupplierPairs(*DownloadRequest, grpc.ServerStreamingServer[DownloadResponse]) error {
+func (UnimplementedCustomerSupplierPairServiceServer) DownloadCustomerSupplierPairs(*DownloadCustomerSupplierPairsRequest, grpc.ServerStreamingServer[DownloadCustomerSupplierPairsResponse]) error {
 	return status.Errorf(codes.Unimplemented, "method DownloadCustomerSupplierPairs not implemented")
 }
 func (UnimplementedCustomerSupplierPairServiceServer) mustEmbedUnimplementedCustomerSupplierPairServiceServer() {
@@ -267,15 +267,15 @@ func _CustomerSupplierPairService_DeleteCustomerSupplierPair_Handler(srv interfa
 }
 
 func _CustomerSupplierPairService_DownloadCustomerSupplierPairs_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(DownloadRequest)
+	m := new(DownloadCustomerSupplierPairsRequest)
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(CustomerSupplierPairServiceServer).DownloadCustomerSupplierPairs(m, &grpc.GenericServerStream[DownloadRequest, DownloadResponse]{ServerStream: stream})
+	return srv.(CustomerSupplierPairServiceServer).DownloadCustomerSupplierPairs(m, &grpc.GenericServerStream[DownloadCustomerSupplierPairsRequest, DownloadCustomerSupplierPairsResponse]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type CustomerSupplierPairService_DownloadCustomerSupplierPairsServer = grpc.ServerStreamingServer[DownloadResponse]
+type CustomerSupplierPairService_DownloadCustomerSupplierPairsServer = grpc.ServerStreamingServer[DownloadCustomerSupplierPairsResponse]
 
 // CustomerSupplierPairService_ServiceDesc is the grpc.ServiceDesc for CustomerSupplierPairService service.
 // It's only intended for direct use with grpc.RegisterService,

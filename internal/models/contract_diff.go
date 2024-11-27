@@ -13,4 +13,8 @@ type ContractDiff struct {
 	CustomerBIN                string   `json:"customer_bin,omitempty"`
 	SupplierBIN                string   `json:"supplier_bin,omitempty"`
 	IsDeleted                  bool     `json:"is_deleted,omitempty"`
+	FirstContractSum           *float64 `json:"first_contract_sum,omitempty"`
+	LastContractSum            *float64 `json:"last_contract_sum,omitempty"`
+	FirstFaktSum               *float64 `json:"first_fakt_sum,omitempty"`
+	LastFaktSum                *float64 `json:"last_fakt_sum,omitempty"`
 }

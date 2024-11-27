@@ -24,6 +24,7 @@ const (
 	ContractService_GetContractDiffsByCustomer_FullMethodName = "/contract.ContractService/GetContractDiffsByCustomer"
 	ContractService_GetContractDiffByID_FullMethodName        = "/contract.ContractService/GetContractDiffByID"
 	ContractService_DeleteContractDiff_FullMethodName         = "/contract.ContractService/DeleteContractDiff"
+	ContractService_DownloadContractDiffs_FullMethodName      = "/contract.ContractService/DownloadContractDiffs"
 )
 
 // ContractServiceClient is the client API for ContractService service.
@@ -35,6 +36,7 @@ type ContractServiceClient interface {
 	GetContractDiffsByCustomer(ctx context.Context, in *GetContractDiffsByCustomerRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error)
 	GetContractDiffByID(ctx context.Context, in *GetContractDiffByIDRequest, opts ...grpc.CallOption) (*GetContractDiffResponse, error)
 	DeleteContractDiff(ctx context.Context, in *DeleteContractDiffRequest, opts ...grpc.CallOption) (*DeleteContractDiffResponse, error)
+	DownloadContractDiffs(ctx context.Context, in *DownloadContractDiffsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadContractDiffsResponse], error)
 }
 
 type contractServiceClient struct {
@@ -95,6 +97,25 @@ func (c *contractServiceClient) DeleteContractDiff(ctx context.Context, in *Dele
 	return out, nil
 }
 
+func (c *contractServiceClient) DownloadContractDiffs(ctx context.Context, in *DownloadContractDiffsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadContractDiffsResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ContractService_ServiceDesc.Streams[0], ContractService_DownloadContractDiffs_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[DownloadContractDiffsRequest, DownloadContractDiffsResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContractService_DownloadContractDiffsClient = grpc.ServerStreamingClient[DownloadContractDiffsResponse]
+
 // ContractServiceServer is the server API for ContractService service.
 // All implementations must embed UnimplementedContractServiceServer
 // for forward compatibility.
@@ -104,6 +125,7 @@ type ContractServiceServer interface {
 	GetContractDiffsByCustomer(context.Context, *GetContractDiffsByCustomerRequest) (*GetContractDiffsResponse, error)
 	GetContractDiffByID(context.Context, *GetContractDiffByIDRequest) (*GetContractDiffResponse, error)
 	DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error)
+	DownloadContractDiffs(*DownloadContractDiffsRequest, grpc.ServerStreamingServer[DownloadContractDiffsResponse]) error
 	mustEmbedUnimplementedContractServiceServer()
 }
 
@@ -128,6 +150,9 @@ func (UnimplementedContractServiceServer) GetContractDiffByID(context.Context, *
 }
 func (UnimplementedContractServiceServer) DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteContractDiff not implemented")
+}
+func (UnimplementedContractServiceServer) DownloadContractDiffs(*DownloadContractDiffsRequest, grpc.ServerStreamingServer[DownloadContractDiffsResponse]) error {
+	return status.Errorf(codes.Unimplemented, "method DownloadContractDiffs not implemented")
 }
 func (UnimplementedContractServiceServer) mustEmbedUnimplementedContractServiceServer() {}
 func (UnimplementedContractServiceServer) testEmbeddedByValue()                         {}
@@ -240,6 +265,17 @@ func _ContractService_DeleteContractDiff_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ContractService_DownloadContractDiffs_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(DownloadContractDiffsRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ContractServiceServer).DownloadContractDiffs(m, &grpc.GenericServerStream[DownloadContractDiffsRequest, DownloadContractDiffsResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ContractService_DownloadContractDiffsServer = grpc.ServerStreamingServer[DownloadContractDiffsResponse]
+
 // ContractService_ServiceDesc is the grpc.ServiceDesc for ContractService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -268,6 +304,12 @@ var ContractService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ContractService_DeleteContractDiff_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "DownloadContractDiffs",
+			Handler:       _ContractService_DownloadContractDiffs_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "api/contract/contract.proto",
 }

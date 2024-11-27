@@ -18,7 +18,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) DownloadCustomerSupplierPairs(req *pb.DownloadRequest, stream pb.CustomerSupplierPairService_DownloadCustomerSupplierPairsServer) error {
+func (s *Implementation) DownloadCustomerSupplierPairs(req *pb.DownloadCustomerSupplierPairsRequest, stream pb.CustomerSupplierPairService_DownloadCustomerSupplierPairsServer) error {
 	var (
 		pairs []models.CustomerSupplierPair
 		err   error
@@ -80,7 +80,7 @@ func (s *Implementation) DownloadCustomerSupplierPairs(req *pb.DownloadRequest, 
 			break
 		}
 
-		if err := stream.Send(&pb.DownloadResponse{
+		if err := stream.Send(&pb.DownloadCustomerSupplierPairsResponse{
 			Data: buffer[:n],
 		}); err != nil {
 			return status.Errorf(codes.Internal, "failed to send data: %v", err)
@@ -95,12 +95,10 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 	sheet := "Sheet1"
 	f.NewSheet(sheet)
 
-	// Set headers
 	f.SetSheetRow(sheet, "A1", &[]string{"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок", "Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %"})
 
-	// Define styles for text and numbers
 	textStyle, err := f.NewStyle(&excelize.Style{
-		NumFmt: 49, // Text format
+		NumFmt: 49,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create text style: %w", err)
@@ -109,6 +107,10 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 	numberStyle, err := f.NewStyle(&excelize.Style{
 		NumFmt: 1,
 	})
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to create number style: %w", err)
+	}
 
 	floatStyle, err := f.NewStyle(&excelize.Style{
 		NumFmt: 2,
@@ -130,7 +132,6 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		f.SetSheetRow(sheet, cell, &row)
 
-		// Apply styles to each cell
 		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), textStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("B%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), textStyle)
@@ -161,7 +162,7 @@ func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request,
 	defer conn.Close()
 
 	client := pb.NewCustomerSupplierPairServiceClient(conn)
-	req := &pb.DownloadRequest{}
+	req := &pb.DownloadCustomerSupplierPairsRequest{}
 	stream, err := client.DownloadCustomerSupplierPairs(context.Background(), req)
 	if err != nil {
 		http.Error(w, "Failed to start download stream", http.StatusInternalServerError)

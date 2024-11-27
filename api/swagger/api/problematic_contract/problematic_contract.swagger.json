@@ -48,6 +48,83 @@
         ]
       }
     },
+    "/v1/problematic_contract/download": {
+      "get": {
+        "operationId": "ProblematicContractService_DownloadProblematicContract",
+        "responses": {
+          "200": {
+            "description": "A successful response.(streaming responses)",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "result": {
+                  "$ref": "#/definitions/problematic_contractDownloadProblematicContractResponse"
+                },
+                "error": {
+                  "$ref": "#/definitions/rpcStatus"
+                }
+              },
+              "title": "Stream result of problematic_contractDownloadProblematicContractResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "problematicContractsRequest.page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "problematicContractsRequest.limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "problematicContractsRequest.sortField",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ID",
+                "CONTRACT_NUMBER_SYS",
+                "CRDATE",
+                "PAY_DATE"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "problematicContractsRequest.sortOrder",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "ProblematicContractService"
+        ]
+      }
+    },
     "/v1/problematic_contracts": {
       "get": {
         "operationId": "ProblematicContractService_GetProblematicContracts",
@@ -226,11 +303,45 @@
         }
       }
     },
+    "problematic_contractDownloadProblematicContractResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string",
+          "format": "byte"
+        }
+      }
+    },
     "problematic_contractGetProblematicContractResponse": {
       "type": "object",
       "properties": {
         "contract": {
           "$ref": "#/definitions/problematic_contractProblematicContract"
+        }
+      }
+    },
+    "problematic_contractGetProblematicContractsRequest": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "sortField": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/problematic_contractSortField"
+          }
+        },
+        "sortOrder": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/sharedSortOrder"
+          }
         }
       }
     },

@@ -10,6 +10,7 @@ import (
 
 type Service interface {
 	FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ContractDiff, int, error)
+	GetAllContractDiffs(ctx context.Context) ([]models.ContractDiff, error)
 	DeleteContractDiff(ctx context.Context, id int64) error
 	GetContractDiffByID(ctx context.Context, id int64) (models.ContractDiff, error)
 	GetContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error)

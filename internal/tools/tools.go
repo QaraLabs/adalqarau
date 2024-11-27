@@ -2,6 +2,7 @@ package tools
 
 import (
 	"database/sql"
+	"fmt"
 	"time"
 )
 
@@ -52,4 +53,11 @@ func GetTimeFromNull(v sql.NullTime) string {
 		return v.Time.Format(time.RFC3339)
 	}
 	return ""
+}
+
+func FloatValueOrDash(f *float64) string {
+	if f != nil {
+		return fmt.Sprintf("%g", *f)
+	}
+	return "-"
 }

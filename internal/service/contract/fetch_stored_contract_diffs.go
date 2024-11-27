@@ -19,3 +19,12 @@ func (s *Service) FetchStoredContractDiffs(ctx context.Context, limit, offset in
 
 	return contractDiffs, int(totalCount), nil
 }
+
+func (s *Service) GetAllContractDiffs(ctx context.Context) ([]models.ContractDiff, error) {
+	contractDiffs, err := s.repo.GetAllContractDiffs(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return contractDiffs, nil
+}

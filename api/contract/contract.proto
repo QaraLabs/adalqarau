@@ -38,6 +38,12 @@ service ContractService {
       body: "*"
     };
   }
+
+  rpc DownloadContractDiffs (DownloadContractDiffsRequest) returns (stream DownloadContractDiffsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_diff/download"
+    };
+  }
 }
 
 message GetContractDiffsRequest {
@@ -98,4 +104,12 @@ enum SortField {
   FAKT_SUM_DIFF_PERCENT = 5;
   FAKT_SUM_WNDS_DIFF_PERCENT = 6;
   CALCULATED_AT = 7;
+}
+
+message DownloadContractDiffsRequest {
+  optional GetContractDiffsRequest contract_diffs_request = 1;
+}
+
+message DownloadContractDiffsResponse {
+  bytes data = 1;
 }

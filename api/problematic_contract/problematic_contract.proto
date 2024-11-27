@@ -38,6 +38,12 @@ service ProblematicContractService {
       body: "*"
     };
   }
+
+  rpc DownloadProblematicContract (DownloadProblematicContractRequest) returns (stream DownloadProblematicContractResponse) {
+    option (google.api.http) = {
+      get: "/v1/problematic_contract/download"
+    };
+  }
 }
 
 message GetProblematicContractsRequest {
@@ -89,4 +95,11 @@ enum SortField {
   CONTRACT_NUMBER_SYS = 1;
   CRDATE = 2;
   PAY_DATE = 3;
+}
+message DownloadProblematicContractRequest {
+  optional GetProblematicContractsRequest problematic_contracts_request = 1;
+}
+
+message DownloadProblematicContractResponse {
+  bytes data = 1;
 }

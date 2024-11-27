@@ -185,19 +185,17 @@ func main() {
 
 	go func() {
 		log.Infof("Starting HTTP server on :%d", httpPort)
-
-		// Define a new multiplexer to handle both gRPC Gateway and custom routes
 		muxWithCustomHandlers := http.NewServeMux()
 
-		// Add the gRPC Gateway handler
 		muxWithCustomHandlers.Handle("/", corsMiddleware(mux))
 
-		// Add your custom handler
 		muxWithCustomHandlers.HandleFunc("/v1/customer_supplier_pair/download", func(w http.ResponseWriter, r *http.Request) {
 			pair_impl.HandleDownloadCustomerSupplierPairs(w, r, grpcPort)
 		})
+		muxWithCustomHandlers.HandleFunc("/v1/contract_diff/download", func(w http.ResponseWriter, r *http.Request) {
+			contract_impl.HandleDownloadContractDiffs(w, r, grpcPort)
+		})
 
-		// Start the HTTP server with the combined multiplexer
 		httpServer := &http.Server{
 			Addr:    fmt.Sprintf(":%d", httpPort),
 			Handler: muxWithCustomHandlers,

@@ -156,13 +156,13 @@
               "type": "object",
               "properties": {
                 "result": {
-                  "$ref": "#/definitions/customer_supplier_pairDownloadResponse"
+                  "$ref": "#/definitions/customer_supplier_pairDownloadCustomerSupplierPairsResponse"
                 },
                 "error": {
                   "$ref": "#/definitions/rpcStatus"
                 }
               },
-              "title": "Stream result of customer_supplier_pairDownloadResponse"
+              "title": "Stream result of customer_supplier_pairDownloadCustomerSupplierPairsResponse"
             }
           },
           "default": {
@@ -332,7 +332,7 @@
         }
       }
     },
-    "customer_supplier_pairDownloadResponse": {
+    "customer_supplier_pairDownloadCustomerSupplierPairsResponse": {
       "type": "object",
       "properties": {
         "data": {
