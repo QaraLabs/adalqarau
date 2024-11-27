@@ -15,6 +15,7 @@ type Repository interface {
 	GetPairsBySupplier(ctx context.Context, supplierBIN string) ([]models.CustomerSupplierPair, error)
 	GetPairsByCustomer(ctx context.Context, customerBIN string) ([]models.CustomerSupplierPair, error)
 	GetPairByID(ctx context.Context, id int64) (models.CustomerSupplierPair, error)
+	GetAllPairs(ctx context.Context) ([]models.CustomerSupplierPair, error)
 }
 
 type Service struct {

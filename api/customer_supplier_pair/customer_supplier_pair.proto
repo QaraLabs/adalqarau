@@ -38,6 +38,12 @@ service CustomerSupplierPairService {
       body: "*"
     };
   }
+
+  rpc DownloadCustomerSupplierPairs (DownloadRequest) returns (stream DownloadResponse) {
+    option (google.api.http) = {
+      get: "/v1/customer_supplier_pair/download"
+    };
+  }
 }
 
 message GetCommonPairsRequest {
@@ -92,4 +98,12 @@ enum SortField {
   COUNT = 3;
   CUSTOMER_PERCENTAGE = 4;
   SUPPLIER_PERCENTAGE = 5;
+}
+
+message DownloadRequest {
+  optional GetCommonPairsRequest common_pairs_request = 1;
+}
+
+message DownloadResponse {
+  bytes data = 1;
 }

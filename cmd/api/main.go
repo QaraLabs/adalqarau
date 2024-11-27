@@ -150,7 +150,6 @@ func main() {
 		}
 	}
 
-	// Define allowed origins
 	allowedOrigins := map[string]bool{
 		"http://localhost:5173":           true,
 		"http://localhost:7001":           true,
@@ -170,7 +169,6 @@ func main() {
 				w.Header().Set("Access-Control-Allow-Credentials", "true")
 			}
 
-			// Handle preflight requests
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)
 				return
@@ -180,7 +178,6 @@ func main() {
 		})
 	}
 
-	// HTTP Server with CORS Middleware
 	httpServer := &http.Server{
 		Addr:    fmt.Sprintf(":%d", httpPort),
 		Handler: corsMiddleware(mux),
@@ -188,12 +185,15 @@ func main() {
 
 	go func() {
 		log.Infof("Starting HTTP server on :%d", httpPort)
-		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		http.HandleFunc("/v1/customer_supplier_pair/download", func(w http.ResponseWriter, r *http.Request) {
+			pair_impl.HandleDownloadCustomerSupplierPairs(w, r, grpcPort)
+		})
+
+		if err := http.ListenAndServe(fmt.Sprintf(":%d", httpPort), nil); err != nil && err != http.ErrServerClosed {
 			log.WithError(err).Fatal("Failed to start HTTP server")
 		}
 	}()
 
-	// Graceful Shutdown
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt)
 	<-c

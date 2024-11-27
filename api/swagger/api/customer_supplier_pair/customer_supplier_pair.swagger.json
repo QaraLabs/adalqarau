@@ -146,6 +146,85 @@
         ]
       }
     },
+    "/v1/customer_supplier_pair/download": {
+      "get": {
+        "operationId": "CustomerSupplierPairService_DownloadCustomerSupplierPairs",
+        "responses": {
+          "200": {
+            "description": "A successful response.(streaming responses)",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "result": {
+                  "$ref": "#/definitions/customer_supplier_pairDownloadResponse"
+                },
+                "error": {
+                  "$ref": "#/definitions/rpcStatus"
+                }
+              },
+              "title": "Stream result of customer_supplier_pairDownloadResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "commonPairsRequest.page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "commonPairsRequest.limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "commonPairsRequest.sortField",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ID",
+                "CUSTOMER_BIN",
+                "SUPPLIER_BIN",
+                "COUNT",
+                "CUSTOMER_PERCENTAGE",
+                "SUPPLIER_PERCENTAGE"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "commonPairsRequest.sortOrder",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "CustomerSupplierPairService"
+        ]
+      }
+    },
     "/v1/customer_supplier_pair/supplier/{supplierBin}": {
       "get": {
         "operationId": "CustomerSupplierPairService_GetCommonPairsBySupplier",
@@ -253,11 +332,45 @@
         }
       }
     },
+    "customer_supplier_pairDownloadResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string",
+          "format": "byte"
+        }
+      }
+    },
     "customer_supplier_pairGetCommonPairResponse": {
       "type": "object",
       "properties": {
         "pair": {
           "$ref": "#/definitions/customer_supplier_pairCustomerSupplierPair"
+        }
+      }
+    },
+    "customer_supplier_pairGetCommonPairsRequest": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "sortField": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/customer_supplier_pairSortField"
+          }
+        },
+        "sortOrder": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/sharedSortOrder"
+          }
         }
       }
     },

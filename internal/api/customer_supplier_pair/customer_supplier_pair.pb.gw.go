@@ -249,6 +249,34 @@ func local_request_CustomerSupplierPairService_DeleteCustomerSupplierPair_0(ctx 
 
 }
 
+var (
+	filter_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
+)
+
+func request_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (CustomerSupplierPairService_DownloadCustomerSupplierPairsClient, runtime.ServerMetadata, error) {
+	var protoReq DownloadRequest
+	var metadata runtime.ServerMetadata
+
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+
+	stream, err := client.DownloadCustomerSupplierPairs(ctx, &protoReq)
+	if err != nil {
+		return nil, metadata, err
+	}
+	header, err := stream.Header()
+	if err != nil {
+		return nil, metadata, err
+	}
+	metadata.HeaderMD = header
+	return stream, metadata, nil
+
+}
+
 // RegisterCustomerSupplierPairServiceHandlerServer registers the http handlers for service CustomerSupplierPairService to "mux".
 // UnaryRPC     :call CustomerSupplierPairServiceServer directly.
 // StreamingRPC :currently unsupported pending https://github.com/grpc/grpc-go/issues/906.
@@ -379,6 +407,13 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 
 		forward_CustomerSupplierPairService_DeleteCustomerSupplierPair_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
+	})
+
+	mux.Handle("GET", pattern_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		err := status.Error(codes.Unimplemented, "streaming calls are not yet supported in the in-process transport")
+		_, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+		return
 	})
 
 	return nil
@@ -532,6 +567,28 @@ func RegisterCustomerSupplierPairServiceHandlerClient(ctx context.Context, mux *
 
 	})
 
+	mux.Handle("GET", pattern_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		var err error
+		var annotatedContext context.Context
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/DownloadCustomerSupplierPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/download"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+
+		forward_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(annotatedContext, mux, outboundMarshaler, w, req, func() (proto.Message, error) { return resp.Recv() }, mux.GetForwardResponseOptions()...)
+
+	})
+
 	return nil
 }
 
@@ -545,6 +602,8 @@ var (
 	pattern_CustomerSupplierPairService_GetCommonPairByID_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2}, []string{"v1", "customer_supplier_pair", "id"}, ""))
 
 	pattern_CustomerSupplierPairService_DeleteCustomerSupplierPair_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "customer_supplier_pair"}, ""))
+
+	pattern_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "customer_supplier_pair", "download"}, ""))
 )
 
 var (
@@ -557,4 +616,6 @@ var (
 	forward_CustomerSupplierPairService_GetCommonPairByID_0 = runtime.ForwardResponseMessage
 
 	forward_CustomerSupplierPairService_DeleteCustomerSupplierPair_0 = runtime.ForwardResponseMessage
+
+	forward_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0 = runtime.ForwardResponseStream
 )

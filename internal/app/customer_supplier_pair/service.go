@@ -13,6 +13,7 @@ type Service interface {
 	GetCommonPairsBySupplier(ctx context.Context, bin string) ([]models.CustomerSupplierPair, error)
 	GetCommonPairsByCustomer(ctx context.Context, bin string) ([]models.CustomerSupplierPair, error)
 	GetCommonPairByID(ctx context.Context, id int64) (models.CustomerSupplierPair, error)
+	GetAllCommonPairs(ctx context.Context) ([]models.CustomerSupplierPair, error)
 }
 
 type Implementation struct {

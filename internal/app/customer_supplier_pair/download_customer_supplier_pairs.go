@@ -1,0 +1,186 @@
+package customer_supplier_pair
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"io"
+
+	pb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
+	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	"github.com/DACA-Project/daca-api/internal/models"
+	log "github.com/sirupsen/logrus"
+	"github.com/xuri/excelize/v2"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
+)
+
+func (s *Implementation) DownloadCustomerSupplierPairs(req *pb.DownloadRequest, stream pb.CustomerSupplierPairService_DownloadCustomerSupplierPairsServer) error {
+	var (
+		pairs []models.CustomerSupplierPair
+		err   error
+	)
+	if req.CommonPairsRequest == nil {
+		pairs, err = s.svc.GetAllCommonPairs(context.Background())
+		if err != nil {
+			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
+		}
+	}
+
+	if req.CommonPairsRequest != nil {
+		page := int(req.CommonPairsRequest.Page)
+		if page < 1 {
+			page = 1
+		}
+
+		limit := int(req.CommonPairsRequest.Limit)
+		if limit < 1 {
+			limit = 20
+		}
+		offset := (page - 1) * limit
+
+		sortFields := req.CommonPairsRequest.SortField
+		sortOrders := req.CommonPairsRequest.SortOrder
+		if len(sortFields) != len(sortOrders) {
+			log.Error("Mismatch between sort fields and sort orders count")
+			return status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
+		}
+
+		var sortCriteria []string
+		for i, field := range sortFields {
+			order := "ASC"
+			if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
+				order = "DESC"
+			}
+			sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
+		}
+
+		pairs, _, err = s.svc.GetCommonPairs(context.Background(), limit, offset, sortCriteria)
+		if err != nil {
+			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
+		}
+	}
+
+	reader, err := generateExcelStream(pairs)
+	if err != nil {
+		return status.Errorf(codes.Internal, "failed to generate excel file: %v", err)
+	}
+	defer reader.Close()
+
+	buffer := make([]byte, 1024)
+	for {
+		n, err := reader.Read(buffer)
+		if err != nil && err != io.EOF {
+			return status.Errorf(codes.Internal, "failed to read excel data: %v", err)
+		}
+		if n == 0 {
+			break
+		}
+
+		if err := stream.Send(&pb.DownloadResponse{
+			Data: buffer[:n],
+		}); err != nil {
+			return status.Errorf(codes.Internal, "failed to send data: %v", err)
+		}
+	}
+
+	return nil
+}
+
+func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, error) {
+	f := excelize.NewFile()
+	sheet := "Sheet1"
+	f.NewSheet(sheet)
+
+	// Set headers
+	f.SetSheetRow(sheet, "A1", &[]string{"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок", "Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %"})
+
+	// Define styles for text and numbers
+	textStyle, err := f.NewStyle(&excelize.Style{
+		NumFmt: 49, // Text format
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create text style: %w", err)
+	}
+
+	numberStyle, err := f.NewStyle(&excelize.Style{
+		NumFmt: 1,
+	})
+
+	floatStyle, err := f.NewStyle(&excelize.Style{
+		NumFmt: 2,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create number style: %w", err)
+	}
+
+	for i, pair := range pairs {
+		rowIndex := i + 2
+		row := []interface{}{
+			pair.ID,
+			pair.CustomerBIN,
+			pair.SupplierBIN,
+			pair.Count,
+			pair.CustomerPercentage,
+			pair.SupplierPercentage,
+		}
+		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
+		f.SetSheetRow(sheet, cell, &row)
+
+		// Apply styles to each cell
+		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), textStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("B%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), textStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("D%d", rowIndex), numberStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), floatStyle)
+	}
+
+	reader, writer := io.Pipe()
+	go func() {
+		defer writer.Close()
+		if err := f.Write(writer); err != nil {
+			writer.CloseWithError(fmt.Errorf("failed to write excel data: %w", err))
+		}
+	}()
+	return reader, nil
+}
+
+func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request, grpcPort int) {
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"customer_supplier_pairs.xlsx\"")
+
+	conn, err := grpc.Dial(fmt.Sprintf(":%d", grpcPort), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		http.Error(w, "Failed to connect to gRPC server", http.StatusInternalServerError)
+		return
+	}
+	defer conn.Close()
+
+	client := pb.NewCustomerSupplierPairServiceClient(conn)
+	req := &pb.DownloadRequest{}
+	stream, err := client.DownloadCustomerSupplierPairs(context.Background(), req)
+	if err != nil {
+		http.Error(w, "Failed to start download stream", http.StatusInternalServerError)
+		return
+	}
+
+	for {
+		resp, err := stream.Recv()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			http.Error(w, "Error during streaming", http.StatusInternalServerError)
+			return
+		}
+		_, err = w.Write(resp.Data)
+		if err != nil {
+			http.Error(w, "Error writing response", http.StatusInternalServerError)
+			return
+		}
+	}
+}

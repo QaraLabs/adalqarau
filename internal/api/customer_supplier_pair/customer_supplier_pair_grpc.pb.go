@@ -19,11 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CustomerSupplierPairService_GetCommonPairs_FullMethodName             = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairs"
-	CustomerSupplierPairService_GetCommonPairsBySupplier_FullMethodName   = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsBySupplier"
-	CustomerSupplierPairService_GetCommonPairsByCustomer_FullMethodName   = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsByCustomer"
-	CustomerSupplierPairService_GetCommonPairByID_FullMethodName          = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairByID"
-	CustomerSupplierPairService_DeleteCustomerSupplierPair_FullMethodName = "/customer_supplier_pair.CustomerSupplierPairService/DeleteCustomerSupplierPair"
+	CustomerSupplierPairService_GetCommonPairs_FullMethodName                = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairs"
+	CustomerSupplierPairService_GetCommonPairsBySupplier_FullMethodName      = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsBySupplier"
+	CustomerSupplierPairService_GetCommonPairsByCustomer_FullMethodName      = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsByCustomer"
+	CustomerSupplierPairService_GetCommonPairByID_FullMethodName             = "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairByID"
+	CustomerSupplierPairService_DeleteCustomerSupplierPair_FullMethodName    = "/customer_supplier_pair.CustomerSupplierPairService/DeleteCustomerSupplierPair"
+	CustomerSupplierPairService_DownloadCustomerSupplierPairs_FullMethodName = "/customer_supplier_pair.CustomerSupplierPairService/DownloadCustomerSupplierPairs"
 )
 
 // CustomerSupplierPairServiceClient is the client API for CustomerSupplierPairService service.
@@ -35,6 +36,7 @@ type CustomerSupplierPairServiceClient interface {
 	GetCommonPairsByCustomer(ctx context.Context, in *GetCommonPairsByCustomerRequest, opts ...grpc.CallOption) (*GetCommonPairsResponse, error)
 	GetCommonPairByID(ctx context.Context, in *GetCommonPairByIDRequest, opts ...grpc.CallOption) (*GetCommonPairResponse, error)
 	DeleteCustomerSupplierPair(ctx context.Context, in *DeleteCustomerSupplierPairRequest, opts ...grpc.CallOption) (*DeleteCustomerSupplierPairResponse, error)
+	DownloadCustomerSupplierPairs(ctx context.Context, in *DownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadResponse], error)
 }
 
 type customerSupplierPairServiceClient struct {
@@ -95,6 +97,25 @@ func (c *customerSupplierPairServiceClient) DeleteCustomerSupplierPair(ctx conte
 	return out, nil
 }
 
+func (c *customerSupplierPairServiceClient) DownloadCustomerSupplierPairs(ctx context.Context, in *DownloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &CustomerSupplierPairService_ServiceDesc.Streams[0], CustomerSupplierPairService_DownloadCustomerSupplierPairs_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[DownloadRequest, DownloadResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CustomerSupplierPairService_DownloadCustomerSupplierPairsClient = grpc.ServerStreamingClient[DownloadResponse]
+
 // CustomerSupplierPairServiceServer is the server API for CustomerSupplierPairService service.
 // All implementations must embed UnimplementedCustomerSupplierPairServiceServer
 // for forward compatibility.
@@ -104,6 +125,7 @@ type CustomerSupplierPairServiceServer interface {
 	GetCommonPairsByCustomer(context.Context, *GetCommonPairsByCustomerRequest) (*GetCommonPairsResponse, error)
 	GetCommonPairByID(context.Context, *GetCommonPairByIDRequest) (*GetCommonPairResponse, error)
 	DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error)
+	DownloadCustomerSupplierPairs(*DownloadRequest, grpc.ServerStreamingServer[DownloadResponse]) error
 	mustEmbedUnimplementedCustomerSupplierPairServiceServer()
 }
 
@@ -128,6 +150,9 @@ func (UnimplementedCustomerSupplierPairServiceServer) GetCommonPairByID(context.
 }
 func (UnimplementedCustomerSupplierPairServiceServer) DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteCustomerSupplierPair not implemented")
+}
+func (UnimplementedCustomerSupplierPairServiceServer) DownloadCustomerSupplierPairs(*DownloadRequest, grpc.ServerStreamingServer[DownloadResponse]) error {
+	return status.Errorf(codes.Unimplemented, "method DownloadCustomerSupplierPairs not implemented")
 }
 func (UnimplementedCustomerSupplierPairServiceServer) mustEmbedUnimplementedCustomerSupplierPairServiceServer() {
 }
@@ -241,6 +266,17 @@ func _CustomerSupplierPairService_DeleteCustomerSupplierPair_Handler(srv interfa
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CustomerSupplierPairService_DownloadCustomerSupplierPairs_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(DownloadRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(CustomerSupplierPairServiceServer).DownloadCustomerSupplierPairs(m, &grpc.GenericServerStream[DownloadRequest, DownloadResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CustomerSupplierPairService_DownloadCustomerSupplierPairsServer = grpc.ServerStreamingServer[DownloadResponse]
+
 // CustomerSupplierPairService_ServiceDesc is the grpc.ServiceDesc for CustomerSupplierPairService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -269,6 +305,12 @@ var CustomerSupplierPairService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _CustomerSupplierPairService_DeleteCustomerSupplierPair_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "DownloadCustomerSupplierPairs",
+			Handler:       _CustomerSupplierPairService_DownloadCustomerSupplierPairs_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "api/customer_supplier_pair/customer_supplier_pair.proto",
 }

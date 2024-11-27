@@ -43,3 +43,11 @@ func (s *Service) GetCommonPairByID(ctx context.Context, id int64) (models.Custo
 	}
 	return pair, nil
 }
+
+func (s *Service) GetAllCommonPairs(ctx context.Context) ([]models.CustomerSupplierPair, error) {
+	commonPairs, err := s.repo.GetAllPairs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return commonPairs, nil
+}
