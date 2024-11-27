@@ -1,0 +1,93 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "api/monitoring/monitoring.proto",
+    "version": "version not set"
+  },
+  "tags": [
+    {
+      "name": "MonitoringService"
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/monitoring": {
+      "get": {
+        "operationId": "MonitoringService_GetMonitoringInfo",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/monitoringGetMonitoringInfoResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "MonitoringService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "monitoringGetMonitoringInfoResponse": {
+      "type": "object",
+      "properties": {
+        "contracts": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "contractDiffs": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "customerSupplierPairs": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "problematicContracts": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    }
+  }
+}

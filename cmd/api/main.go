@@ -8,22 +8,29 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"time"
+
+	"google.golang.org/grpc/reflection"
 
 	"github.com/DACA-Project/daca-api/config"
 	pbContract "github.com/DACA-Project/daca-api/internal/api/contract"
 	pbPair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
+	pbMonitoring "github.com/DACA-Project/daca-api/internal/api/monitoring"
 	pbProblematicContract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	pbSupplierCustomer "github.com/DACA-Project/daca-api/internal/api/supplier_customer"
 	contract_impl "github.com/DACA-Project/daca-api/internal/app/contract"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
+	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	supplier_customer_impl "github.com/DACA-Project/daca-api/internal/app/supplier_customer"
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
+	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
+	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
@@ -34,8 +41,9 @@ import (
 )
 
 const (
-	httpPort = 7000
-	grpcPort = 7002
+	httpPort    = 7000
+	grpcPort    = 7002
+	swaggerPort = 7003
 )
 
 func init() {
@@ -49,6 +57,19 @@ func runMigrations(dbConn *sql.DB) {
 		log.WithError(err).Fatal("Failed to run migrations")
 	}
 	log.Info("Database migrations applied successfully")
+}
+
+func serveSwaggerUI() {
+	swaggerDir := "./api/swagger"
+
+	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "api")))))
+
+	http.Handle("/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "ui"))))
+
+	log.Infof("Swagger server running on :%d", swaggerPort)
+	if err := http.ListenAndServe(fmt.Sprintf(":%d", swaggerPort), nil); err != nil {
+		log.WithError(err).Fatal("Failed to start Swagger server")
+	}
 }
 
 func main() {
@@ -67,24 +88,32 @@ func main() {
 
 	runMigrations(dbConn)
 
+	go serveSwaggerUI()
+
 	contractRepo := contract_repo.NewContractRepository(dbConn)
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
 	problematicContractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
+	monitoringRepo := monitoring_repo.NewMonitoringRepository(dbConn)
 
 	contractSvc := contract.NewContractService(contractRepo)
 	pairSvc := pair.NewCustomerSupplierPairService(pairRepo)
 	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo)
+	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 
 	contractServiceServer := contract_impl.NewContractServiceServer(contractSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
 	problematicContractServiceServer := problematic_impl.NewProblematicContractServiceServer(problematicSvc)
 	supplierCustomerServiceServer := supplier_customer_impl.NewSupplierCustomerServiceServer(contractSvc, pairSvc, problematicSvc)
+	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
 
 	grpcServer := grpc.NewServer()
 	pbContract.RegisterContractServiceServer(grpcServer, contractServiceServer)
 	pbPair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
 	pbProblematicContract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
 	pbSupplierCustomer.RegisterSupplierCustomerServiceServer(grpcServer, supplierCustomerServiceServer)
+	pbMonitoring.RegisterMonitoringServiceServer(grpcServer, monitoringServiceServer)
+
+	reflection.Register(grpcServer)
 
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", grpcPort))
 	if err != nil {

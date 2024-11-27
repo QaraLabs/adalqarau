@@ -7,17 +7,19 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /api ./cmd/api/main.go
+RUN CGO_ENABLED=0 GOOS=linux go build -o /daca-api ./cmd/api/main.go
 
 FROM alpine:latest
 
 WORKDIR /app
 
-COPY --from=builder /api .
+COPY --from=builder /daca-api .
 
 COPY config/config.yaml ./config/config.yaml
 COPY migrations ./migrations
+COPY api/swagger ./api/swagger
 
 EXPOSE 7000
+EXPOSE 7003
 
-CMD ["./api"]
+CMD ["./daca-api"]

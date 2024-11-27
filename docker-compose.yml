@@ -5,6 +5,7 @@ services:
       dockerfile: Dockerfile.api
     ports:
       - "7000:7000"
+      - "7003:7003"
     restart: always
 
   cron:

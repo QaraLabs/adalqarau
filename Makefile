@@ -17,6 +17,7 @@ generate : clean
 		--grpc-gateway_out=paths=source_relative:$(PROTO_OUT_DIR) \
 		--openapiv2_out=./api/swagger \
 		$(PROTO_FILES)
+	go run ./scripts/generate-swagger-initializer.go
 
 clean:
 	rm -rf internal/api/contract/*.pb.go
@@ -24,4 +25,6 @@ clean:
 	rm -rf internal/api/problematic_contract/*.pb.go
 	rm -rf internal/api/supplier_customer/*.pb.go
 	rm -rf internal/api/shared/*.pb.go
-	rm -rf api/swagger/*
+	rm -rf internal/api/monitoring/*.pb.gw.go
+	rm -rf api/swagger/api/*
+	rm -f api/swagger/ui/swagger-initializer.js
