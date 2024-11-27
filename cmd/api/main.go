@@ -52,7 +52,10 @@ func init() {
 }
 
 func runMigrations(dbConn *sql.DB) {
-	migrationsDir := "./migrations"
+	migrationsDir := os.Getenv("MIGRATION_PATH")
+	if migrationsDir == "" {
+		migrationsDir = "./migrations"
+	}
 	if err := goose.Up(dbConn, migrationsDir); err != nil {
 		log.WithError(err).Fatal("Failed to run migrations")
 	}

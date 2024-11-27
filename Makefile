@@ -1,10 +1,11 @@
 CONFIG_PATH := $(CURDIR)/config/config.yaml
+MIGRATION_PATH := ./migrations
 
 run:
-	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/api/main.go
+	CONFIG_PATH=$(CONFIG_PATH) MIGRATION_PATH=$(MIGRATION_PATH) go run ./cmd/api/main.go
 
 run-cronjobs:
-	CONFIG_PATH=$(CONFIG_PATH) go run ./cmd/cronjobs/main.go
+	CONFIG_PATH=$(CONFIG_PATH) MIGRATION_PATH=$(MIGRATION_PATH) go run ./cmd/cronjobs/main.go
 
 PROTO_DIR := ./api
 PROTO_FILES := $(shell find $(PROTO_DIR) -path $(PROTO_DIR)/third_party -prune -o -name '*.proto' -print)

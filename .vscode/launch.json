@@ -8,47 +8,8 @@
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/api/main.go",
       "env": {
-        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
-      }
-    },
-    {
-      "name": "Run Cron Job (Sync Contracts)",
-      "type": "go",
-      "request": "launch",
-      "mode": "auto",
-      "program": "${workspaceFolder}/cmd/cronjobs/sync_contracts/main.go",
-      "env": {
-        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
-      }
-    },
-    {
-      "name": "Run Cron Job (Process Pairs)",
-      "type": "go",
-      "request": "launch",
-      "mode": "auto",
-      "program": "${workspaceFolder}/cmd/cronjobs/process_pairs/main.go",
-      "env": {
-        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
-      }
-    },
-    {
-      "name": "Run Cron Job (Process Contracts Diff)",
-      "type": "go",
-      "request": "launch",
-      "mode": "auto",
-      "program": "${workspaceFolder}/cmd/cronjobs/process_contracts_diff/main.go",
-      "env": {
-        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
-      }
-    },
-    {
-      "name": "Run Cron Job (Process Problematic Contracts)",
-      "type": "go",
-      "request": "launch",
-      "mode": "auto",
-      "program": "${workspaceFolder}/cmd/cronjobs/process_problematic_contracts/main.go",
-      "env": {
-        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
+        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml",
+        "MIGRATION_PATH": "${workspaceFolder}/migrations"
       }
     },
     {
@@ -58,7 +19,8 @@
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/cronjobs/main.go",
       "env": {
-        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml"
+        "CONFIG_PATH": "${workspaceFolder}/config/config.yaml",
+        "MIGRATION_PATH": "${workspaceFolder}/migrations"
       }
     }
   ]
