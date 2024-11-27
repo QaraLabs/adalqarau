@@ -185,11 +185,25 @@ func main() {
 
 	go func() {
 		log.Infof("Starting HTTP server on :%d", httpPort)
-		http.HandleFunc("/v1/customer_supplier_pair/download", func(w http.ResponseWriter, r *http.Request) {
+
+		// Define a new multiplexer to handle both gRPC Gateway and custom routes
+		muxWithCustomHandlers := http.NewServeMux()
+
+		// Add the gRPC Gateway handler
+		muxWithCustomHandlers.Handle("/", corsMiddleware(mux))
+
+		// Add your custom handler
+		muxWithCustomHandlers.HandleFunc("/v1/customer_supplier_pair/download", func(w http.ResponseWriter, r *http.Request) {
 			pair_impl.HandleDownloadCustomerSupplierPairs(w, r, grpcPort)
 		})
 
-		if err := http.ListenAndServe(fmt.Sprintf(":%d", httpPort), nil); err != nil && err != http.ErrServerClosed {
+		// Start the HTTP server with the combined multiplexer
+		httpServer := &http.Server{
+			Addr:    fmt.Sprintf(":%d", httpPort),
+			Handler: muxWithCustomHandlers,
+		}
+
+		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.WithError(err).Fatal("Failed to start HTTP server")
 		}
 	}()
