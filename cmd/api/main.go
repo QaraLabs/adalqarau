@@ -138,6 +138,7 @@ func main() {
 		pbPair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
 		pbProblematicContract.RegisterProblematicContractServiceHandlerFromEndpoint,
 		pbSupplierCustomer.RegisterSupplierCustomerServiceHandlerFromEndpoint,
+		pbMonitoring.RegisterMonitoringServiceHandlerFromEndpoint,
 	}
 
 	for _, register := range services {
@@ -148,10 +149,11 @@ func main() {
 
 	// Define allowed origins
 	allowedOrigins := map[string]bool{
-		"http://localhost:5173":        true,
-		"http://localhost:7001":        true,
-		"https://daca.romanv.dev":      true,
-		"https://daca-api.romanv.dev/": true,
+		"http://localhost:5173":           true,
+		"http://localhost:7001":           true,
+		"https://daca.romanv.dev":         true,
+		"https://daca-api.romanv.dev/":    true,
+		"https://swagger.daca.romanv.dev": true,
 	}
 
 	corsMiddleware := func(next http.Handler) http.Handler {
