@@ -150,7 +150,7 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 			return fmt.Errorf("error saving resynced contracts: %v", err)
 		}
 
-		log.Printf("Successfully resynced %d contracts", len(contracts))
+		log.Printf("Successfully resynced %d contracts (%d/%d)", len(contracts), i+batchSize, len(ids))
 	}
 
 	return nil
