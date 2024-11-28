@@ -119,3 +119,17 @@ func (r *Repository) FetchProblematicContractByID(ctx context.Context, id int64)
 
 	return contract, nil
 }
+
+func (r *Repository) GetAllProblematicContracts(ctx context.Context) ([]models.ProblematicContract, error) {
+	queryBuilder := sq.Select(
+		"id",
+		"contract_number_sys",
+		"crdate",
+		"pay_date",
+		"COALESCE(act_types, ARRAY[]::text[]) AS act_types",
+	).
+		From("problematic_contracts").
+		Where(sq.Eq{"is_deleted": false})
+
+	return r.fetchProblematicContracts(ctx, queryBuilder)
+}

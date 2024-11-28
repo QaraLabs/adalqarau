@@ -171,7 +171,7 @@ func generateExcelStream(contractDiffs []models.ContractDiff) (*io.PipeReader, e
 
 func HandleDownloadContractDiffs(w http.ResponseWriter, r *http.Request, grpcPort int) {
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", "attachment; filename=\"contract_diffs.xlsx\"")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"Индикатор №1: Разница основного и доп соглашения.xlsx\"")
 
 	conn, err := grpc.Dial(fmt.Sprintf(":%d", grpcPort), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

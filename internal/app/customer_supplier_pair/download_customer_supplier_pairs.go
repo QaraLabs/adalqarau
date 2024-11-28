@@ -152,7 +152,7 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 
 func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request, grpcPort int) {
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", "attachment; filename=\"customer_supplier_pairs.xlsx\"")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"Индикатор №2: Общие договоры заказчика и исполнителя.xlsx\"")
 
 	conn, err := grpc.Dial(fmt.Sprintf(":%d", grpcPort), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

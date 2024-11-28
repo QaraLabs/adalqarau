@@ -13,6 +13,7 @@ type Service interface {
 	FetchProblematicContractsBySupplier(ctx context.Context, supplierBIN string) ([]models.ProblematicContract, error)
 	FetchProblematicContractsByCustomer(ctx context.Context, customerBIN string) ([]models.ProblematicContract, error)
 	FetchProblematicContractByID(ctx context.Context, id int64) (models.ProblematicContract, error)
+	GetAllProblematicContracts(ctx context.Context) ([]models.ProblematicContract, error)
 }
 
 type Implementation struct {

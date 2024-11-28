@@ -31,3 +31,7 @@ func (s *Service) FetchProblematicContractsByCustomer(ctx context.Context, custo
 func (s *Service) FetchProblematicContractByID(ctx context.Context, id int64) (models.ProblematicContract, error) {
 	return s.repo.FetchProblematicContractByID(ctx, id)
 }
+
+func (s *Service) GetAllProblematicContracts(ctx context.Context) ([]models.ProblematicContract, error) {
+	return s.repo.GetAllProblematicContracts(ctx)
+}

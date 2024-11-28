@@ -196,6 +196,10 @@ func main() {
 			contract_impl.HandleDownloadContractDiffs(w, r, grpcPort)
 		})
 
+		muxWithCustomHandlers.HandleFunc("/v1/problematic_contract/download", func(w http.ResponseWriter, r *http.Request) {
+			problematic_impl.HandleDownloadProblematicContract(w, r, grpcPort)
+		})
+
 		httpServer := &http.Server{
 			Addr:    fmt.Sprintf(":%d", httpPort),
 			Handler: muxWithCustomHandlers,
