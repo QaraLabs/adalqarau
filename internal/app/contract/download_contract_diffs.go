@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 
 	pb "github.com/DACA-Project/daca-api/internal/api/contract"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
@@ -181,7 +182,10 @@ func HandleDownloadContractDiffs(w http.ResponseWriter, r *http.Request, grpcPor
 	defer conn.Close()
 
 	client := pb.NewContractServiceClient(conn)
-	req := &pb.DownloadContractDiffsRequest{}
+	req := &pb.DownloadContractDiffsRequest{
+		ContractDiffsRequest: buildContractDiffsRequest(r),
+	}
+
 	stream, err := client.DownloadContractDiffs(context.Background(), req)
 	if err != nil {
 		http.Error(w, "Failed to start download stream", http.StatusInternalServerError)
@@ -203,4 +207,45 @@ func HandleDownloadContractDiffs(w http.ResponseWriter, r *http.Request, grpcPor
 			return
 		}
 	}
+}
+
+func buildContractDiffsRequest(r *http.Request) *pb.GetContractDiffsRequest {
+	var contractDiffsRequest pb.GetContractDiffsRequest
+
+	if pageStr := r.URL.Query().Get("page"); pageStr != "" {
+		page, err := strconv.Atoi(pageStr)
+		if err == nil && page > 0 {
+			contractDiffsRequest.Page = int32(page)
+		}
+	}
+
+	if limitStr := r.URL.Query().Get("limit"); limitStr != "" {
+		limit, err := strconv.Atoi(limitStr)
+		if err == nil && limit > 0 {
+			contractDiffsRequest.Limit = int32(limit)
+		}
+	}
+
+	if sortFields := r.URL.Query()["sort_field"]; len(sortFields) > 0 {
+		for _, field := range sortFields {
+			if sortField, ok := pb.SortField_value[field]; ok {
+				contractDiffsRequest.SortField = append(contractDiffsRequest.SortField, pb.SortField(sortField))
+			}
+		}
+	}
+
+	if sortOrders := r.URL.Query()["sort_order"]; len(sortOrders) > 0 {
+		for _, order := range sortOrders {
+			if sortOrder, ok := pb_shared.SortOrder_value[order]; ok {
+				contractDiffsRequest.SortOrder = append(contractDiffsRequest.SortOrder, pb_shared.SortOrder(sortOrder))
+			}
+		}
+	}
+
+	if contractDiffsRequest.Page == 0 && contractDiffsRequest.Limit == 0 &&
+		len(contractDiffsRequest.SortField) == 0 && len(contractDiffsRequest.SortOrder) == 0 {
+		return nil
+	}
+
+	return &contractDiffsRequest
 }

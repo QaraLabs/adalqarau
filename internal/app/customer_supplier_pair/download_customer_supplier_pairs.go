@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"io"
 
@@ -162,7 +163,9 @@ func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request,
 	defer conn.Close()
 
 	client := pb.NewCustomerSupplierPairServiceClient(conn)
-	req := &pb.DownloadCustomerSupplierPairsRequest{}
+	req := &pb.DownloadCustomerSupplierPairsRequest{
+		CommonPairsRequest: buildCommonPairsRequest(r),
+	}
 	stream, err := client.DownloadCustomerSupplierPairs(context.Background(), req)
 	if err != nil {
 		http.Error(w, "Failed to start download stream", http.StatusInternalServerError)
@@ -184,4 +187,45 @@ func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request,
 			return
 		}
 	}
+}
+
+func buildCommonPairsRequest(r *http.Request) *pb.GetCommonPairsRequest {
+	var contractDiffsRequest pb.GetCommonPairsRequest
+
+	if pageStr := r.URL.Query().Get("page"); pageStr != "" {
+		page, err := strconv.Atoi(pageStr)
+		if err == nil && page > 0 {
+			contractDiffsRequest.Page = int32(page)
+		}
+	}
+
+	if limitStr := r.URL.Query().Get("limit"); limitStr != "" {
+		limit, err := strconv.Atoi(limitStr)
+		if err == nil && limit > 0 {
+			contractDiffsRequest.Limit = int32(limit)
+		}
+	}
+
+	if sortFields := r.URL.Query()["sort_field"]; len(sortFields) > 0 {
+		for _, field := range sortFields {
+			if sortField, ok := pb.SortField_value[field]; ok {
+				contractDiffsRequest.SortField = append(contractDiffsRequest.SortField, pb.SortField(sortField))
+			}
+		}
+	}
+
+	if sortOrders := r.URL.Query()["sort_order"]; len(sortOrders) > 0 {
+		for _, order := range sortOrders {
+			if sortOrder, ok := pb_shared.SortOrder_value[order]; ok {
+				contractDiffsRequest.SortOrder = append(contractDiffsRequest.SortOrder, pb_shared.SortOrder(sortOrder))
+			}
+		}
+	}
+
+	if contractDiffsRequest.Page == 0 && contractDiffsRequest.Limit == 0 &&
+		len(contractDiffsRequest.SortField) == 0 && len(contractDiffsRequest.SortOrder) == 0 {
+		return nil
+	}
+
+	return &contractDiffsRequest
 }
