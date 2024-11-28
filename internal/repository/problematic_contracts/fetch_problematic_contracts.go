@@ -14,6 +14,7 @@ func (r *Repository) FetchProblematicContracts(ctx context.Context, limit, offse
 		"contract_number_sys",
 		"crdate",
 		"pay_date",
+		"pay_sum",
 		"COALESCE(act_types, ARRAY[]::text[]) AS act_types",
 	).
 		From("problematic_contracts").
@@ -34,6 +35,7 @@ func (r *Repository) FetchProblematicContractsByCustomer(ctx context.Context, cu
 		"pc.contract_number_sys",
 		"pc.crdate",
 		"pc.pay_date",
+		"pay_sum",
 		"COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types",
 	).
 		From("problematic_contracts pc").
@@ -49,6 +51,7 @@ func (r *Repository) FetchProblematicContractsBySupplier(ctx context.Context, su
 		"pc.contract_number_sys",
 		"pc.crdate",
 		"pc.pay_date",
+		"pay_sum",
 		"COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types",
 	).
 		From("problematic_contracts pc").
@@ -78,6 +81,7 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 			&contract.ContractNumberSys,
 			&contract.CrDate,
 			&contract.PayDate,
+			&contract.PaySum,
 			pq.Array(&contract.ActTypes),
 		)
 		if err != nil {
@@ -102,6 +106,7 @@ func (r *Repository) FetchProblematicContractByID(ctx context.Context, id int64)
 			contract_number_sys,
 			crdate,
 			pay_date,
+			pay_sum,
 			act_types
 		FROM problematic_contracts
 		WHERE id = $1
@@ -110,6 +115,7 @@ func (r *Repository) FetchProblematicContractByID(ctx context.Context, id int64)
 		&contract.ContractNumberSys,
 		&contract.CrDate,
 		&contract.PayDate,
+		&contract.PaySum,
 		&contract.ActTypes,
 	)
 
@@ -126,6 +132,7 @@ func (r *Repository) GetAllProblematicContracts(ctx context.Context) ([]models.P
 		"contract_number_sys",
 		"crdate",
 		"pay_date",
+		"pay_sum",
 		"COALESCE(act_types, ARRAY[]::text[]) AS act_types",
 	).
 		From("problematic_contracts").

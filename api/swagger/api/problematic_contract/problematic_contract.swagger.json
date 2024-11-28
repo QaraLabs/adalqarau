@@ -100,7 +100,8 @@
                 "ID",
                 "CONTRACT_NUMBER_SYS",
                 "CRDATE",
-                "PAY_DATE"
+                "PAY_DATE",
+                "PAY_SUM"
               ]
             },
             "collectionFormat": "multi"
@@ -168,7 +169,8 @@
                 "ID",
                 "CONTRACT_NUMBER_SYS",
                 "CRDATE",
-                "PAY_DATE"
+                "PAY_DATE",
+                "PAY_SUM"
               ]
             },
             "collectionFormat": "multi"
@@ -381,6 +383,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "paySum": {
+          "type": "number",
+          "format": "double"
         }
       }
     },
@@ -390,7 +396,8 @@
         "ID",
         "CONTRACT_NUMBER_SYS",
         "CRDATE",
-        "PAY_DATE"
+        "PAY_DATE",
+        "PAY_SUM"
       ],
       "default": "ID"
     },

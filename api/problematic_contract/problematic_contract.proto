@@ -80,6 +80,7 @@ message ProblematicContract {
   string crdate = 3;
   string pay_date = 4;
   repeated string act_types = 5;
+  double pay_sum = 6;
 }
 
 message DeleteProblematicContractRequest {
@@ -95,6 +96,7 @@ enum SortField {
   CONTRACT_NUMBER_SYS = 1;
   CRDATE = 2;
   PAY_DATE = 3;
+  PAY_SUM = 4;
 }
 message DownloadProblematicContractRequest {
   optional GetProblematicContractsRequest problematic_contracts_request = 1;

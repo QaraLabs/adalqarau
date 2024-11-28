@@ -95,7 +95,7 @@ func generateExcelStreamForContracts(contracts []models.ProblematicContract) (*i
 	f.NewSheet(sheet)
 
 	headers := []string{
-		"ID", "Contract Number", "Creation Date", "Payment Date", "Contract Sum", "Act Types",
+		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов",
 	}
 	f.SetSheetRow(sheet, "A1", &headers)
 
@@ -120,7 +120,7 @@ func generateExcelStreamForContracts(contracts []models.ProblematicContract) (*i
 			contract.ContractNumberSys,
 			contract.CrDate,
 			contract.PayDate,
-			contract.ContractSum,
+			contract.PaySum,
 			fmt.Sprintf("%v", contract.ActTypes),
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)

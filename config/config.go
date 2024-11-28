@@ -17,6 +17,7 @@ type CronSettings struct {
 	FetchContractsCustomerSupplierRawEnabled bool    `yaml:"fetch_contracts_customer_supplier_raw_enabled"`
 	ProcessContractsDiffEnabled              bool    `yaml:"process_contracts_diff_enabled"`
 	ProcessProblematicContractsEnabled       bool    `yaml:"process_problematic_contracts_enabled"`
+	ResyncContractEnabled                    bool    `yaml:"resync_contract_enabled"`
 	FetchContractsBatchSize                  int     `yaml:"fetch_contracts_batch_size"`
 	SaveContractsBatchSize                   int     `yaml:"save_contracts_batch_size"`
 	ContractSumThreshold                     float64 `yaml:"contract_sum_threshold"`

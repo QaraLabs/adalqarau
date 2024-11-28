@@ -7,17 +7,15 @@ import (
 )
 
 func (r *Repository) InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error {
-	var payDate *string
-	if payment.PayDate == "" {
-		payDate = nil
-	} else {
-		payDate = &payment.PayDate
+	if payment.PayDate == "" || payment.PaySum == 0 {
+		return nil
 	}
 
 	_, err := r.db.ExecContext(ctx, `
-		INSERT INTO contract_payments (contract_id, pay_date)
-		VALUES ($1, $2)
-		ON CONFLICT (contract_id, pay_date) DO NOTHING
-	`, contractID, payDate)
+		INSERT INTO contract_payments (contract_id, pay_date, pay_sum)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (contract_id, pay_date)
+		DO UPDATE SET pay_sum = EXCLUDED.pay_sum
+	`, contractID, payment.PayDate, payment.PaySum)
 	return err
 }

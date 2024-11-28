@@ -24,6 +24,7 @@ func (s *Implementation) GetProblematicContractsBySupplier(ctx context.Context, 
 			Crdate:            contract.CrDate,
 			PayDate:           contract.PayDate,
 			ActTypes:          contract.ActTypes,
+			PaySum:            contract.PaySum,
 		}
 		pbContracts = append(pbContracts, pbContract)
 	}

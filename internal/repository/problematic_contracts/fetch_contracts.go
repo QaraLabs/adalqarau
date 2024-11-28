@@ -14,6 +14,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
             c.contract_number_sys,
             c.crdate,
             cp.pay_date,
+						cp.pay_sum,
             COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types
         FROM
             contracts c
@@ -34,7 +35,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
                 AND cp.pay_date - c.crdate < INTERVAL '5 days'
             )
         GROUP BY
-            c.id, c.contract_number_sys, c.crdate, cp.pay_date
+            c.id, c.contract_number_sys, c.crdate, cp.pay_date, cp.pay_sum
         ORDER BY
             c.crdate DESC
     `
@@ -53,6 +54,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 			&contract.ContractNumberSys,
 			&contract.CrDate,
 			&contract.PayDate,
+			&contract.PaySum,
 			pq.Array(&contract.ActTypes),
 		)
 		if err != nil {

@@ -10,6 +10,63 @@ import (
 	"github.com/machinebox/graphql"
 )
 
+func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter map[string]interface{}) ([]models.Contract, error) {
+	client := graphql.NewClient(cfg.API.BaseURL + "/v3/graphql")
+
+	query := `
+	query Contract($ids: [Int!], $limit: Int, $after: Int) {
+		Contract(filter: { id: $ids }, limit: $limit, after: $after) {
+			id
+			contractSum
+			contractSumWnds
+			faktSum
+			faktSumWnds
+			rootId
+			parentId
+			refContractYearTypeId
+			customerBin
+			supplierBiin
+			crdate
+			lastUpdateDate
+			finYear
+			refContractStatusId
+			refSubjectTypeId
+			refContractTypeId
+			Supplier {
+				organizer
+			}
+			Acts {
+				typeAct
+			}
+			contractNumberSys
+			ContractPayment {
+				payDate
+				paySum
+			}
+		}
+	}`
+
+	variables := filter
+
+	req := graphql.NewRequest(query)
+	for key, value := range variables {
+		req.Var(key, value)
+	}
+
+	req.Header.Set("Authorization", "Bearer "+cfg.API.Token)
+	req.Header.Set("Content-Type", "application/json")
+
+	var respData struct {
+		Contract []models.Contract `json:"Contract"`
+	}
+
+	if err := client.Run(ctx, req, &respData); err != nil {
+		return nil, fmt.Errorf("failed to fetch data: %v", err)
+	}
+
+	return respData.Contract, nil
+}
+
 func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	log.Println("Fetching contracts data...")
 
@@ -17,8 +74,6 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return err
 	}
-
-	client := graphql.NewClient(cfg.API.BaseURL + "/v3/graphql")
 
 	for {
 		select {
@@ -28,83 +83,74 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 		default:
 		}
 
-		query := `
-    query Contract($limit: Int!, $after: Int!) {
-        Contract(
-            limit: $limit
-            after: $after
-        ) {
-            id
-            contractSum
-            contractSumWnds
-            faktSum
-            faktSumWnds
-            rootId
-            parentId
-            refContractYearTypeId
-            customerBin
-            supplierBiin
-            crdate
-            lastUpdateDate
-            finYear
-            refContractStatusId
-            refSubjectTypeId
-						refContractTypeId
-            Supplier {
-                organizer
-            }
-            Acts {
-                typeAct
-            }
-            contractNumberSys
-            ContractPayment {
-                payDate
-            }
-        }
-    }`
-
-		batchSize := cfg.Cron.FetchContractsBatchSize
-		variables := map[string]interface{}{
-			"limit": batchSize,
+		contracts, err := s.queryContracts(ctx, cfg, map[string]interface{}{
+			"limit": cfg.Cron.FetchContractsBatchSize,
 			"after": after,
+		})
+		if err != nil {
+			return err
 		}
 
-		req := graphql.NewRequest(query)
-		for key, value := range variables {
-			req.Var(key, value)
-		}
-
-		req.Header.Set("Authorization", "Bearer "+cfg.API.Token)
-		req.Header.Set("Content-Type", "application/json")
-
-		var respData struct {
-			Contract []models.Contract `json:"Contract"`
-		}
-
-		if err := client.Run(ctx, req, &respData); err != nil {
-			return fmt.Errorf("failed to fetch data: %v", err)
-		}
-
-		if len(respData.Contract) == 0 {
+		if len(contracts) == 0 {
 			log.Println("No more contracts to fetch.")
 			break
 		}
 
-		if err := s.SaveContracts(ctx, cfg, respData.Contract); err != nil {
+		if err := s.SaveContracts(ctx, cfg, contracts); err != nil {
 			return fmt.Errorf("error saving contracts: %v", err)
 		}
 
-		log.Printf("Successfully saved %d contracts", len(respData.Contract))
+		log.Printf("Successfully saved %d contracts", len(contracts))
 
-		after = respData.Contract[len(respData.Contract)-1].ID
+		after = contracts[len(contracts)-1].ID
 		if err := s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
 			return fmt.Errorf("failed to update last processed ID: %v", err)
 		}
 
-		if len(respData.Contract) < cfg.Cron.FetchContractsBatchSize {
+		if len(contracts) < cfg.Cron.FetchContractsBatchSize {
 			log.Println("Reached the last page of contracts.")
 			break
 		}
+	}
+
+	return nil
+}
+
+func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error {
+	log.Println("Resyncing contracts data...")
+
+	ids, err := s.repo.GetAllContractIDs(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to fetch contract IDs: %v", err)
+	}
+
+	if len(ids) == 0 {
+		log.Println("No contracts found for resync.")
+		return nil
+	}
+
+	const batchSize = 50
+	for i := 0; i < len(ids); i += batchSize {
+		end := i + batchSize
+		if end > len(ids) {
+			end = len(ids)
+		}
+
+		batchIDs := ids[i:end]
+		contracts, err := s.queryContracts(ctx, cfg, map[string]interface{}{
+			"filter": map[string]interface{}{
+				"id": batchIDs,
+			},
+		})
+		if err != nil {
+			return err
+		}
+
+		if err := s.SaveContracts(ctx, cfg, contracts); err != nil {
+			return fmt.Errorf("error saving resynced contracts: %v", err)
+		}
+
+		log.Printf("Successfully resynced %d contracts", len(contracts))
 	}
 
 	return nil

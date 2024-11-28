@@ -53,6 +53,7 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 			Crdate:            contract.CrDate,
 			PayDate:           contract.PayDate,
 			ActTypes:          contract.ActTypes,
+			PaySum:            contract.PaySum,
 		}
 		pbContracts = append(pbContracts, pbContract)
 	}

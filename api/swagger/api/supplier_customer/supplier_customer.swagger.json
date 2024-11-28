@@ -372,6 +372,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "paySum": {
+          "type": "number",
+          "format": "double"
         }
       }
     },

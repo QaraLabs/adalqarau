@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_pairs"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_problematic_contracts"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/resync_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
 	"github.com/DACA-Project/daca-api/config"
 	log "github.com/sirupsen/logrus"
@@ -31,6 +32,7 @@ func main() {
 		{"process_pairs", process_pairs.RunProcessPairsCron},
 		{"process_problematic_contracts", process_problematic_contracts.RunProblematicContractsCron},
 		{"sync_contracts", sync_contracts.RunSyncContractsCron},
+		{"resync_contracts", resync_contracts.RunResyncContractsCron},
 	}
 
 	for _, job := range cronJobs {

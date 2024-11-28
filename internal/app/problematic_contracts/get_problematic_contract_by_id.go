@@ -23,6 +23,7 @@ func (s *Implementation) GetProblematicContractByID(ctx context.Context, req *pb
 			Crdate:            contract.CrDate,
 			PayDate:           contract.PayDate,
 			ActTypes:          contract.ActTypes,
+			PaySum:            contract.PaySum,
 		},
 	}, nil
 }
