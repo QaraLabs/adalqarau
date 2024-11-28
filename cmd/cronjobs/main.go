@@ -24,6 +24,9 @@ func main() {
 
 	var wg sync.WaitGroup
 
+	resyncCompleted := make(chan struct{})
+	var resyncOnce sync.Once
+
 	cronJobs := []struct {
 		name string
 		run  func(cfg *config.Config, dbConn *sql.DB)
@@ -32,7 +35,6 @@ func main() {
 		{"process_pairs", process_pairs.RunProcessPairsCron},
 		{"process_problematic_contracts", process_problematic_contracts.RunProblematicContractsCron},
 		{"sync_contracts", sync_contracts.RunSyncContractsCron},
-		{"resync_contracts", resync_contracts.RunResyncContractsCron},
 	}
 
 	for _, job := range cronJobs {
@@ -46,6 +48,16 @@ func main() {
 			}
 		}(job.name, job.run)
 	}
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		resyncOnce.Do(func() {
+			log.Printf("Starting one-time cron job: resync_contracts")
+			resync_contracts.RunResyncContractsCron(cfg, dbConn)
+			close(resyncCompleted)
+		})
+	}()
 
 	wg.Wait()
 }
