@@ -57,7 +57,7 @@ func GetTimeFromNull(v sql.NullTime) string {
 
 func FloatValueOrDash(f *float64) string {
 	if f != nil {
-		return fmt.Sprintf("%g", *f)
+		return fmt.Sprintf("%.2f", *f)
 	}
 	return "-"
 }

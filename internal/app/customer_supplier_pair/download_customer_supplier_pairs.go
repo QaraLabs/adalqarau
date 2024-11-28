@@ -96,7 +96,11 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 	sheet := "Sheet1"
 	f.NewSheet(sheet)
 
-	f.SetSheetRow(sheet, "A1", &[]string{"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок", "Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %"})
+	headers := []string{
+		"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок",
+		"Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %",
+	}
+	f.SetSheetRow(sheet, "A1", &headers)
 
 	textStyle, err := f.NewStyle(&excelize.Style{
 		NumFmt: 49,
@@ -108,7 +112,6 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 	numberStyle, err := f.NewStyle(&excelize.Style{
 		NumFmt: 1,
 	})
-
 	if err != nil {
 		return nil, fmt.Errorf("failed to create number style: %w", err)
 	}
@@ -117,7 +120,7 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 		NumFmt: 2,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to create number style: %w", err)
+		return nil, fmt.Errorf("failed to create float style: %w", err)
 	}
 
 	for i, pair := range pairs {
@@ -127,8 +130,8 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 			pair.CustomerBIN,
 			pair.SupplierBIN,
 			pair.Count,
-			pair.CustomerPercentage,
-			pair.SupplierPercentage,
+			fmt.Sprintf("%.2f", pair.CustomerPercentage),
+			fmt.Sprintf("%.2f", pair.SupplierPercentage),
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		f.SetSheetRow(sheet, cell, &row)
@@ -139,6 +142,15 @@ func generateExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, e
 		f.SetCellStyle(sheet, fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("D%d", rowIndex), numberStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), floatStyle)
+	}
+
+	for colIndex, header := range headers {
+		column, _ := excelize.ColumnNumberToName(colIndex + 1)
+		width := float64(len(header) + 2)
+		if width < 9 {
+			width = 9
+		}
+		f.SetColWidth(sheet, column, column, width)
 	}
 
 	reader, writer := io.Pipe()

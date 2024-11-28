@@ -94,7 +94,10 @@ func generateExcelStreamForContracts(contracts []models.ProblematicContract) (*i
 	sheet := "Sheet1"
 	f.NewSheet(sheet)
 
-	f.SetSheetRow(sheet, "A1", &[]string{"ID", "Contract Number", "Creation Date", "Payment Date", "Contract Sum", "Act Types"})
+	headers := []string{
+		"ID", "Contract Number", "Creation Date", "Payment Date", "Contract Sum", "Act Types",
+	}
+	f.SetSheetRow(sheet, "A1", &headers)
 
 	textStyle, err := f.NewStyle(&excelize.Style{
 		NumFmt: 49,
@@ -103,11 +106,11 @@ func generateExcelStreamForContracts(contracts []models.ProblematicContract) (*i
 		return nil, fmt.Errorf("failed to create text style: %w", err)
 	}
 
-	numberStyle, err := f.NewStyle(&excelize.Style{
-		NumFmt: 1,
+	floatStyle, err := f.NewStyle(&excelize.Style{
+		NumFmt: 2,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to create number style: %w", err)
+		return nil, fmt.Errorf("failed to create float style: %w", err)
 	}
 
 	for i, contract := range contracts {
@@ -123,10 +126,19 @@ func generateExcelStreamForContracts(contracts []models.ProblematicContract) (*i
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		f.SetSheetRow(sheet, cell, &row)
 
-		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), numberStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), textStyle)
+	}
 
+	for colIndex, header := range headers {
+		column, _ := excelize.ColumnNumberToName(colIndex + 1)
+		width := float64(len(header) + 2)
+		if width < 9 {
+			width = 9
+		}
+		f.SetColWidth(sheet, column, column, width)
 	}
 
 	reader, writer := io.Pipe()
