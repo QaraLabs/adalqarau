@@ -1,9 +1,9 @@
-import { createHC } from "@remoodle/utils";
-import type { AppType } from "@remoodle/backend";
+// import { createHC } from "@remoodle/utils";
+// import type { AppType } from "@remoodle/backend";
 
 import { useUserStore } from "@/shared/stores/user";
 
-const { request } = createHC<AppType>(import.meta.env.VITE_SERVER_URL);
+// const { request } = createHC<AppType>(import.meta.env.VITE_SERVER_URL);
 
 const getAuthHeaders = () => {
   const userStore = useUserStore();
@@ -13,4 +13,6 @@ const getAuthHeaders = () => {
   };
 };
 
-export { request, getAuthHeaders };
+export {
+  //  request,
+    getAuthHeaders };

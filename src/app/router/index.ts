@@ -56,18 +56,18 @@ const router = createRouter({
   },
 });
 
-router.beforeEach((to) => {
-  const userStore = useUserStore();
+// router.beforeEach((to) => {
+//   const userStore = useUserStore();
 
-  const authorized = userStore.authorized;
+//   // const authorized = userStore.authorized;
 
-  if (to.meta.auth === "required" && !authorized) {
-    return { name: RouteName.Login, query: { next: to.fullPath } };
-  }
+//   if (to.meta.auth === "required" && !authorized) {
+//     return { name: RouteName.Login, query: { next: to.fullPath } };
+//   }
 
-  if (to.meta.auth === "forbidden" && authorized) {
-    return { name: RouteName.Home };
-  }
-});
+//   if (to.meta.auth === "forbidden" && authorized) {
+//     return { name: RouteName.Home };
+//   }
+// });
 
 export default router;

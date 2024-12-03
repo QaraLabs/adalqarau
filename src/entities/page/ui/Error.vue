@@ -2,7 +2,6 @@
 import { Icon } from "@/shared/ui/icon";
 import { Link } from "@/shared/ui/link";
 import { Button } from "@/shared/ui/button";
-import { org } from "@/shared/config";
 
 withDefaults(
   defineProps<{
@@ -23,8 +22,7 @@ const emit = defineEmits(["retry"]);
       <div class="flex flex-col" v-if="!compact">
         <span class="text-lg font-bold leading-6"> An error occurred </span>
         <p class="text-base-content/80 text-sm">
-          Try again or
-          <Link :to="org.chat" underline hover> contact us </Link>
+          Try again
         </p>
       </div>
       <Button class="w-fit px-4" @click="emit('retry')"> Try again </Button>

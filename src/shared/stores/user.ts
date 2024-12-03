@@ -3,32 +3,32 @@ import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
 import { getStorageKey } from "@/shared/lib/helpers";
-import type { IUser } from "@remoodle/db";
+// import type { IUser } from "@remoodle/db";
 
 export const useUserStore = defineStore("user", () => {
   const accessToken = useStorage(getStorageKey("accessToken"), "");
   const refreshToken = useStorage(getStorageKey("refreshToken"), "");
 
-  const user: RemovableRef<IUser | undefined> = useStorage(
-    getStorageKey("user"),
-    null,
-    undefined,
-    { serializer: StorageSerializers.object },
-  );
+  // const user: RemovableRef<IUser | undefined> = useStorage(
+  //   getStorageKey("user"),
+  //   null,
+  //   undefined,
+  //   { serializer: StorageSerializers.object },
+  // );
 
-  const authorized = computed(() => {
-    return !!user.value && !!accessToken.value && !!refreshToken.value;
-  });
+  // const authorized = computed(() => {
+  //   return !!user.value && !!accessToken.value && !!refreshToken.value;
+  // });
 
-  const login = (
-    accessTokenData: string,
-    refreshTokenData: string,
-    userData: IUser,
-  ) => {
-    accessToken.value = accessTokenData;
-    refreshToken.value = refreshTokenData;
-    user.value = userData;
-  };
+  // const login = (
+  //   accessTokenData: string,
+  //   refreshTokenData: string,
+  //   userData: IUser,
+  // ) => {
+  //   accessToken.value = accessTokenData;
+  //   refreshToken.value = refreshTokenData;
+  //   user.value = userData;
+  // };
 
   const defaultPreferences = Object.freeze({
     toggledCourseCategories: [] as string[],
@@ -52,24 +52,24 @@ export const useUserStore = defineStore("user", () => {
     showTelegramBanner.value = false;
   };
 
-  const logout = () => {
-    user.value = null;
-    accessToken.value = "";
-    refreshToken.value = "";
+  // const logout = () => {
+  //   user.value = null;
+  //   accessToken.value = "";
+  //   refreshToken.value = "";
 
-    preferences.value = getDefaultPreferences();
+  //   preferences.value = getDefaultPreferences();
 
-    showTelegramBanner.value = true;
-  };
+  //   showTelegramBanner.value = true;
+  // };
 
   return {
-    user,
+    // user,
     preferences,
     accessToken,
     refreshToken,
-    authorized,
-    login,
-    logout,
+    // authorized,
+    // login,
+    // logout,
     showTelegramBanner,
     closeTelegramBanner,
   };

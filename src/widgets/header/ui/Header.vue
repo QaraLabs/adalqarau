@@ -41,19 +41,13 @@ function getInitials(name: string) {
         <!-- <MagicSearch /> -->
       </div>
       <div class="ml-auto inline-flex w-1/2 items-center justify-end">
-        <DropdownMenu v-if="userStore.user" :modal="false">
-          <DropdownMenuTrigger>
-            <Picture :name="userStore.user.moodleId" :size="36" />
-          </DropdownMenuTrigger>
+        <DropdownMenu :modal="false">
           <DropdownMenuContent>
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <RouterLink :to="{ name: RouteName.Account }">
               <DropdownMenuItem> Account </DropdownMenuItem>
             </RouterLink>
-            <DropdownMenuItem @click="userStore.logout">
-              Logout
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
