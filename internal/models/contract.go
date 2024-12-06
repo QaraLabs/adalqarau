@@ -22,15 +22,54 @@ type Contract struct {
 	FinYear               int               `json:"finYear" db:"fin_year"`
 	RefContractStatusID   int64             `json:"refContractStatusId" db:"ref_contract_status_id"`
 	RefSubjectTypeID      int64             `json:"refSubjectTypeId" db:"ref_subject_type_id"`
-	RefContractTypeID     int64             `json:"refContractTypeId" db:"ref_contract_type_id"`
+	RefContractTypeID     int64             `json:"ref_contract_type_id"`
 	Supplier              Supplier          `json:"Supplier" db:"-"`
+	Customer              Customer          `json:"Customer" db:"-"`
 	Acts                  []Act             `json:"Acts" db:"-"`
 	ContractNumberSys     string            `json:"contractNumberSys" db:"contract_number_sys"`
 	ContractPayments      []ContractPayment `json:"ContractPayment" db:"-"`
 }
 
 type Supplier struct {
-	Organizer int64 `json:"organizer" db:"organizer"`
+	PID                 int64  `json:"pid" db:"pid"`
+	BIN                 string `json:"bin" db:"bin"`
+	IIN                 string `json:"iin" db:"iin"`
+	INN                 string `json:"inn" db:"inn"`
+	UNP                 string `json:"unp" db:"unp"`
+	NameRu              string `json:"nameRu" db:"name_ru"`
+	FullNameRu          string `json:"fullNameRu" db:"full_name_ru"`
+	Email               string `json:"email" db:"email"`
+	Phone               string `json:"phone" db:"phone"`
+	Website             string `json:"website" db:"website"`
+	CountryCode         string `json:"countryCode" db:"country_code"`
+	Qvazi               int    `json:"qvazi" db:"qvazi"`
+	Customer            int    `json:"customer" db:"customer"`
+	Organizer           int    `json:"organizer" db:"organizer"`
+	MarkNationalCompany int    `json:"markNationalCompany" db:"mark_national_company"`
+	Year                int    `json:"year" db:"year"`
+	Supplier            int    `json:"supplier" db:"supplier"`
+	TypeSupplier        int    `json:"typeSupplier" db:"type_supplier"`
+}
+
+type Customer struct {
+	PID                 int64  `json:"pid" db:"pid"`
+	BIN                 string `json:"bin" db:"bin"`
+	IIN                 string `json:"iin" db:"iin"`
+	INN                 string `json:"inn" db:"inn"`
+	UNP                 string `json:"unp" db:"unp"`
+	NameRu              string `json:"nameRu" db:"name_ru"`
+	FullNameRu          string `json:"fullNameRu" db:"full_name_ru"`
+	Email               string `json:"email" db:"email"`
+	Phone               string `json:"phone" db:"phone"`
+	Website             string `json:"website" db:"website"`
+	CountryCode         string `json:"countryCode" db:"country_code"`
+	Qvazi               int    `json:"qvazi" db:"qvazi"`
+	Customer            int    `json:"customer" db:"customer"`
+	Organizer           int    `json:"organizer" db:"organizer"`
+	MarkNationalCompany int    `json:"markNationalCompany" db:"mark_national_company"`
+	Year                int    `json:"year" db:"year"`
+	Supplier            int    `json:"supplier" db:"supplier"`
+	TypeSupplier        int    `json:"typeSupplier" db:"type_supplier"`
 }
 
 type Act struct {

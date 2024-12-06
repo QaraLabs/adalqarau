@@ -33,7 +33,44 @@ func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter 
 			refSubjectTypeId
 			refContractTypeId
 			Supplier {
+				pid
+				bin
+				iin
+				inn
+				unp
+				nameRu
+				fullNameRu
+				email
+				phone
+				website
+				countryCode
+				qvazi
+				customer
 				organizer
+				markNationalCompany
+				year
+				supplier
+				typeSupplier
+			}
+			Customer {
+				pid
+				bin
+				iin
+				inn
+				unp
+				nameRu
+				fullNameRu
+				email
+				phone
+				website
+				countryCode
+				qvazi
+				customer
+				organizer
+				markNationalCompany
+				year
+				supplier
+				typeSupplier
 			}
 			Acts {
 				typeAct

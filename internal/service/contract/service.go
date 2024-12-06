@@ -16,6 +16,8 @@ type Repository interface {
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
 	InsertAct(ctx context.Context, contractID int64, act models.Act) error
+	InsertSuppliers(ctx context.Context, suppliers []models.Supplier) error
+	InsertCustomers(ctx context.Context, customers []models.Customer) error
 	InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error
 	FetchContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error)
 	FetchContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error)

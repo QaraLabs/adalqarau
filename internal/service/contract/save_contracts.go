@@ -14,7 +14,7 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 	sum := cfg.Cron.ContractSumThreshold
 	var filteredContracts []models.Contract
 	for _, contract := range contracts {
-		if contract.ContractSum >= sum || contract.FaktSum >= sum || contract.ContractSumWnds >= sum || contract.FaktSumWnds >= sum {
+		if (contract.ContractSum >= sum || contract.FaktSum >= sum || contract.ContractSumWnds >= sum || contract.FaktSumWnds >= sum) && (contract.Supplier.MarkNationalCompany == 0 && contract.Supplier.Qvazi == 0 && contract.Supplier.Organizer == 0) {
 			filteredContracts = append(filteredContracts, contract)
 		}
 	}
@@ -32,6 +32,9 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 			return fmt.Errorf("failed to insert contracts batch: %w", err)
 		}
 
+		var suppliers []models.Supplier
+		var customers []models.Customer
+
 		for _, contract := range contractBatch {
 			for _, act := range contract.Acts {
 				if err := s.repo.InsertAct(ctx, contract.ID, act); err != nil {
@@ -44,6 +47,18 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 					return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
 				}
 			}
+			customers = append(customers, contract.Customer)
+			suppliers = append(suppliers, contract.Supplier)
+		}
+
+		err := s.repo.InsertSuppliers(ctx, suppliers)
+		if err != nil {
+			return fmt.Errorf("failed to insert suppliers: %w", err)
+		}
+
+		err = s.repo.InsertCustomers(ctx, customers)
+		if err != nil {
+			return fmt.Errorf("failed to insert customers: %w", err)
 		}
 	}
 
