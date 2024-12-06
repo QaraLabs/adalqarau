@@ -25,6 +25,7 @@ import (
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	supplier_customer_impl "github.com/DACA-Project/daca-api/internal/app/supplier_customer"
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
+	"github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
@@ -98,9 +99,10 @@ func main() {
 	problematicContractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
 	monitoringRepo := monitoring_repo.NewMonitoringRepository(dbConn)
 
-	contractSvc := contract.NewContractService(contractRepo)
-	pairSvc := pair.NewCustomerSupplierPairService(pairRepo)
-	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo)
+	customerSupplierRepo := customer_supplier.NewCustomerSupplierRepository(dbConn)
+	contractSvc := contract.NewContractService(contractRepo, customerSupplierRepo)
+	pairSvc := pair.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)
+	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 
 	contractServiceServer := contract_impl.NewContractServiceServer(contractSvc)

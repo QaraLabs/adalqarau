@@ -15,3 +15,17 @@ message PageDescriptor {
   int32 total_count = 3;
   int32 current_limit = 4;
 }
+
+message Supplier {
+  int64 pid = 1;
+  string bin = 2;
+  string name = 3;
+  string full_name = 4;
+}
+
+message Customer {
+  int64 pid = 1;
+  string bin = 2;
+  string name = 3;
+  string full_name = 4;
+}

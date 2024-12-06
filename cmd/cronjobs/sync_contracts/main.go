@@ -15,7 +15,7 @@ func RunSyncContractsCron(cfg *config.Config, dbConn *sql.DB) {
 	ctx := context.Background()
 
 	contractRepo := contract_repo.NewContractRepository(dbConn)
-	contractService := contract_service.NewContractService(contractRepo)
+	contractService := contract_service.NewContractService(contractRepo, nil)
 
 	if !cfg.Cron.FetchContractsEnabled {
 		log.Println("Cron job disabled: fetching contracts")

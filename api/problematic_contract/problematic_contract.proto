@@ -81,6 +81,8 @@ message ProblematicContract {
   string pay_date = 4;
   repeated string act_types = 5;
   double pay_sum = 6;
+  shared.Customer customer = 7;
+  shared.Supplier supplier = 8;
 }
 
 message DeleteProblematicContractRequest {

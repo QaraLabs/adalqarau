@@ -89,6 +89,8 @@ message CustomerSupplierPair {
   int32 count = 4;
   double customer_percentage = 5;
   double supplier_percentage = 6;
+  shared.Customer customer = 7;
+  shared.Supplier supplier = 8;
 }
 
 enum SortField {

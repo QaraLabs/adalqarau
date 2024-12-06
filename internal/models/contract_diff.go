@@ -17,4 +17,6 @@ type ContractDiff struct {
 	LastContractSum            *float64 `json:"last_contract_sum,omitempty"`
 	FirstFaktSum               *float64 `json:"first_fakt_sum,omitempty"`
 	LastFaktSum                *float64 `json:"last_fakt_sum,omitempty"`
+	Customer                   Customer `json:"customer"`
+	Supplier                   Supplier `json:"supplier"`
 }

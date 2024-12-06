@@ -17,7 +17,7 @@ func RunProblematicContractsCron(cfg *config.Config, dbConn *sql.DB) {
 	defer cancel()
 
 	contractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
-	contractService := problematic_service.NewProblematicContractService(contractRepo)
+	contractService := problematic_service.NewProblematicContractService(contractRepo, nil)
 
 	if !cfg.Cron.ProcessProblematicContractsEnabled {
 		log.Println("Cron job disabled: processing problematic contracts")

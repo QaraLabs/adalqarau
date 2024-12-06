@@ -93,6 +93,8 @@ message ContractDiff {
   string calculated_at = 8;
   string customer_bin = 9;
   string supplier_bin = 10;
+  shared.Customer customer = 11;
+  shared.Supplier supplier = 12;
 }
 
 enum SortField {

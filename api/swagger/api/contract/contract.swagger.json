@@ -331,6 +331,12 @@
         },
         "supplierBin": {
           "type": "string"
+        },
+        "customer": {
+          "$ref": "#/definitions/sharedCustomer"
+        },
+        "supplier": {
+          "$ref": "#/definitions/sharedSupplier"
         }
       }
     },
@@ -450,6 +456,24 @@
         }
       }
     },
+    "sharedCustomer": {
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "bin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        }
+      }
+    },
     "sharedPageDescriptor": {
       "type": "object",
       "properties": {
@@ -478,6 +502,24 @@
         "DESCENDING"
       ],
       "default": "ASCENDING"
+    },
+    "sharedSupplier": {
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "bin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        }
+      }
     }
   }
 }

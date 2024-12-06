@@ -12,12 +12,12 @@ CREATE TABLE IF NOT EXISTS suppliers (
     phone TEXT,
     website TEXT,
     country_code TEXT,
-    qvazi BOOLEAN DEFAULT FALSE,
-    customer BOOLEAN DEFAULT FALSE,
-    organizer BOOLEAN DEFAULT FALSE,
-    mark_national_company BOOLEAN DEFAULT FALSE,
+    qvazi INT DEFAULT 0,
+    customer INT DEFAULT 0,
+    organizer INT DEFAULT 0,
+    mark_national_company INT DEFAULT 0,
     year INT NOT NULL,
-    supplier BOOLEAN DEFAULT FALSE,
+    supplier INT DEFAULT 0,
     type_supplier TEXT
 );
 -- +goose StatementEnd
@@ -35,12 +35,12 @@ CREATE TABLE IF NOT EXISTS customers (
     phone TEXT,
     website TEXT,
     country_code TEXT,
-    qvazi BOOLEAN DEFAULT FALSE,
-    customer BOOLEAN DEFAULT FALSE,
-    organizer BOOLEAN DEFAULT FALSE,
-    mark_national_company BOOLEAN DEFAULT FALSE,
+    qvazi INT DEFAULT 0,
+    customer INT DEFAULT 0,
+    organizer INT DEFAULT 0,
+    mark_national_company INT DEFAULT 0,
     year INT NOT NULL,
-    supplier BOOLEAN DEFAULT FALSE,
+    supplier INT DEFAULT 0,
     type_supplier TEXT
 );
 -- +goose StatementEnd

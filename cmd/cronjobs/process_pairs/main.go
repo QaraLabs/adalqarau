@@ -17,7 +17,7 @@ func RunProcessPairsCron(cfg *config.Config, dbConn *sql.DB) {
 	defer cancel()
 
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
-	pairService := pair_service.NewCustomerSupplierPairService(pairRepo)
+	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, nil)
 
 	if !cfg.Cron.ProcessContractsForPairsEnabled {
 		log.Println("Cron job disabled: processing contracts for customer-supplier pairs")

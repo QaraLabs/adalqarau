@@ -17,7 +17,7 @@ func RunContractDiffCron(cfg *config.Config, dbConn *sql.DB) {
 	defer cancel()
 
 	contractRepo := contract_repo.NewContractRepository(dbConn)
-	contractService := contract.NewContractService(contractRepo)
+	contractService := contract.NewContractService(contractRepo, nil)
 
 	if !cfg.Cron.ProcessContractsDiffEnabled {
 		log.Println("Cron job disabled: processing contracts diff")

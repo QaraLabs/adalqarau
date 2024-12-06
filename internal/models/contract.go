@@ -2,7 +2,6 @@ package models
 
 import (
 	"encoding/json"
-	"fmt"
 	"strconv"
 )
 
@@ -30,76 +29,8 @@ type Contract struct {
 	ContractPayments      []ContractPayment `json:"ContractPayment" db:"-"`
 }
 
-type Supplier struct {
-	PID                 int64  `json:"pid" db:"pid"`
-	BIN                 string `json:"bin" db:"bin"`
-	IIN                 string `json:"iin" db:"iin"`
-	INN                 string `json:"inn" db:"inn"`
-	UNP                 string `json:"unp" db:"unp"`
-	NameRu              string `json:"nameRu" db:"name_ru"`
-	FullNameRu          string `json:"fullNameRu" db:"full_name_ru"`
-	Email               string `json:"email" db:"email"`
-	Phone               string `json:"phone" db:"phone"`
-	Website             string `json:"website" db:"website"`
-	CountryCode         string `json:"countryCode" db:"country_code"`
-	Qvazi               int    `json:"qvazi" db:"qvazi"`
-	Customer            int    `json:"customer" db:"customer"`
-	Organizer           int    `json:"organizer" db:"organizer"`
-	MarkNationalCompany int    `json:"markNationalCompany" db:"mark_national_company"`
-	Year                int    `json:"year" db:"year"`
-	Supplier            int    `json:"supplier" db:"supplier"`
-	TypeSupplier        int    `json:"typeSupplier" db:"type_supplier"`
-}
-
-type Customer struct {
-	PID                 int64  `json:"pid" db:"pid"`
-	BIN                 string `json:"bin" db:"bin"`
-	IIN                 string `json:"iin" db:"iin"`
-	INN                 string `json:"inn" db:"inn"`
-	UNP                 string `json:"unp" db:"unp"`
-	NameRu              string `json:"nameRu" db:"name_ru"`
-	FullNameRu          string `json:"fullNameRu" db:"full_name_ru"`
-	Email               string `json:"email" db:"email"`
-	Phone               string `json:"phone" db:"phone"`
-	Website             string `json:"website" db:"website"`
-	CountryCode         string `json:"countryCode" db:"country_code"`
-	Qvazi               int    `json:"qvazi" db:"qvazi"`
-	Customer            int    `json:"customer" db:"customer"`
-	Organizer           int    `json:"organizer" db:"organizer"`
-	MarkNationalCompany int    `json:"markNationalCompany" db:"mark_national_company"`
-	Year                int    `json:"year" db:"year"`
-	Supplier            int    `json:"supplier" db:"supplier"`
-	TypeSupplier        int    `json:"typeSupplier" db:"type_supplier"`
-}
-
 type Act struct {
 	TypeAct int64 `json:"typeAct" db:"type_act"`
-}
-
-type ContractPayment struct {
-	PayDate string  `json:"payDate" db:"pay_date"`
-	PaySum  float64 `json:"paySum" db:"pay_sum"`
-}
-
-func (cp *ContractPayment) UnmarshalJSON(data []byte) error {
-	type Alias ContractPayment
-	aux := &struct {
-		PaySum string `json:"paySum"`
-		*Alias
-	}{
-		Alias: (*Alias)(cp),
-	}
-
-	if err := json.Unmarshal(data, &aux); err != nil {
-		return err
-	}
-
-	var err error
-	if cp.PaySum, err = strconv.ParseFloat(aux.PaySum, 64); err != nil {
-		return fmt.Errorf("failed to parse PaySum: %v", err)
-	}
-
-	return nil
 }
 
 func (c *Contract) UnmarshalJSON(data []byte) error {
