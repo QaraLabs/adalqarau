@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/contract"
+	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"

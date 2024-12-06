@@ -7,7 +7,7 @@ import (
 	"github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) GetCommonPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, error) {
+func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, error) {
 	queryBuilder := r.sb.Select(
 		"id",
 		"customer_bin",

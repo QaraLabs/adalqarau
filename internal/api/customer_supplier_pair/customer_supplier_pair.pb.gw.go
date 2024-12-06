@@ -32,43 +32,43 @@ var _ = utilities.NewDoubleArray
 var _ = metadata.Join
 
 var (
-	filter_CustomerSupplierPairService_GetCommonPairs_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
+	filter_CustomerSupplierPairService_GetCustomerSupplierPairs_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
 )
 
-func request_CustomerSupplierPairService_GetCommonPairs_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCommonPairsRequest
+func request_CustomerSupplierPairService_GetCustomerSupplierPairs_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetCustomerSupplierPairsRequest
 	var metadata runtime.ServerMetadata
 
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CustomerSupplierPairService_GetCommonPairs_0); err != nil {
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CustomerSupplierPairService_GetCustomerSupplierPairs_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
-	msg, err := client.GetCommonPairs(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	msg, err := client.GetCustomerSupplierPairs(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
 
 }
 
-func local_request_CustomerSupplierPairService_GetCommonPairs_0(ctx context.Context, marshaler runtime.Marshaler, server CustomerSupplierPairServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCommonPairsRequest
+func local_request_CustomerSupplierPairService_GetCustomerSupplierPairs_0(ctx context.Context, marshaler runtime.Marshaler, server CustomerSupplierPairServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetCustomerSupplierPairsRequest
 	var metadata runtime.ServerMetadata
 
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CustomerSupplierPairService_GetCommonPairs_0); err != nil {
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CustomerSupplierPairService_GetCustomerSupplierPairs_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
-	msg, err := server.GetCommonPairs(ctx, &protoReq)
+	msg, err := server.GetCustomerSupplierPairs(ctx, &protoReq)
 	return msg, metadata, err
 
 }
 
-func request_CustomerSupplierPairService_GetCommonPairsBySupplier_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCommonPairsBySupplierRequest
+func request_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetCustomerSupplierPairsBySupplierRequest
 	var metadata runtime.ServerMetadata
 
 	var (
@@ -88,13 +88,13 @@ func request_CustomerSupplierPairService_GetCommonPairsBySupplier_0(ctx context.
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "supplier_bin", err)
 	}
 
-	msg, err := client.GetCommonPairsBySupplier(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	msg, err := client.GetCustomerSupplierPairsBySupplier(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
 
 }
 
-func local_request_CustomerSupplierPairService_GetCommonPairsBySupplier_0(ctx context.Context, marshaler runtime.Marshaler, server CustomerSupplierPairServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCommonPairsBySupplierRequest
+func local_request_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0(ctx context.Context, marshaler runtime.Marshaler, server CustomerSupplierPairServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetCustomerSupplierPairsBySupplierRequest
 	var metadata runtime.ServerMetadata
 
 	var (
@@ -114,13 +114,13 @@ func local_request_CustomerSupplierPairService_GetCommonPairsBySupplier_0(ctx co
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "supplier_bin", err)
 	}
 
-	msg, err := server.GetCommonPairsBySupplier(ctx, &protoReq)
+	msg, err := server.GetCustomerSupplierPairsBySupplier(ctx, &protoReq)
 	return msg, metadata, err
 
 }
 
-func request_CustomerSupplierPairService_GetCommonPairsByCustomer_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCommonPairsByCustomerRequest
+func request_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetCustomerSupplierPairsByCustomerRequest
 	var metadata runtime.ServerMetadata
 
 	var (
@@ -140,13 +140,13 @@ func request_CustomerSupplierPairService_GetCommonPairsByCustomer_0(ctx context.
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "customer_bin", err)
 	}
 
-	msg, err := client.GetCommonPairsByCustomer(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	msg, err := client.GetCustomerSupplierPairsByCustomer(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
 
 }
 
-func local_request_CustomerSupplierPairService_GetCommonPairsByCustomer_0(ctx context.Context, marshaler runtime.Marshaler, server CustomerSupplierPairServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCommonPairsByCustomerRequest
+func local_request_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0(ctx context.Context, marshaler runtime.Marshaler, server CustomerSupplierPairServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetCustomerSupplierPairsByCustomerRequest
 	var metadata runtime.ServerMetadata
 
 	var (
@@ -166,13 +166,13 @@ func local_request_CustomerSupplierPairService_GetCommonPairsByCustomer_0(ctx co
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "customer_bin", err)
 	}
 
-	msg, err := server.GetCommonPairsByCustomer(ctx, &protoReq)
+	msg, err := server.GetCustomerSupplierPairsByCustomer(ctx, &protoReq)
 	return msg, metadata, err
 
 }
 
-func request_CustomerSupplierPairService_GetCommonPairByID_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCommonPairByIDRequest
+func request_CustomerSupplierPairService_GetCustomerSupplierPairByID_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetCustomerSupplierPairByIDRequest
 	var metadata runtime.ServerMetadata
 
 	var (
@@ -192,13 +192,13 @@ func request_CustomerSupplierPairService_GetCommonPairByID_0(ctx context.Context
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "id", err)
 	}
 
-	msg, err := client.GetCommonPairByID(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	msg, err := client.GetCustomerSupplierPairByID(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
 
 }
 
-func local_request_CustomerSupplierPairService_GetCommonPairByID_0(ctx context.Context, marshaler runtime.Marshaler, server CustomerSupplierPairServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCommonPairByIDRequest
+func local_request_CustomerSupplierPairService_GetCustomerSupplierPairByID_0(ctx context.Context, marshaler runtime.Marshaler, server CustomerSupplierPairServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetCustomerSupplierPairByIDRequest
 	var metadata runtime.ServerMetadata
 
 	var (
@@ -218,7 +218,7 @@ func local_request_CustomerSupplierPairService_GetCommonPairByID_0(ctx context.C
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "id", err)
 	}
 
-	msg, err := server.GetCommonPairByID(ctx, &protoReq)
+	msg, err := server.GetCustomerSupplierPairByID(ctx, &protoReq)
 	return msg, metadata, err
 
 }
@@ -284,7 +284,7 @@ func request_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(ctx con
 // GRPC interceptors will not work for this type of registration. To use interceptors, you must use the "runtime.WithMiddlewares" option in the "runtime.NewServeMux" call.
 func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *runtime.ServeMux, server CustomerSupplierPairServiceServer) error {
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCommonPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
@@ -292,12 +292,12 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := local_request_CustomerSupplierPairService_GetCommonPairs_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		resp, md, err := local_request_CustomerSupplierPairService_GetCustomerSupplierPairs_0(annotatedContext, inboundMarshaler, server, req, pathParams)
 		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
@@ -305,11 +305,11 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 			return
 		}
 
-		forward_CustomerSupplierPairService_GetCommonPairs_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_CustomerSupplierPairService_GetCustomerSupplierPairs_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCommonPairsBySupplier_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
@@ -317,12 +317,12 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsBySupplier", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/supplier/{supplier_bin}"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairsBySupplier", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/supplier/{supplier_bin}"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := local_request_CustomerSupplierPairService_GetCommonPairsBySupplier_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		resp, md, err := local_request_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0(annotatedContext, inboundMarshaler, server, req, pathParams)
 		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
@@ -330,11 +330,11 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 			return
 		}
 
-		forward_CustomerSupplierPairService_GetCommonPairsBySupplier_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCommonPairsByCustomer_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
@@ -342,12 +342,12 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsByCustomer", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/customer/{customer_bin}"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairsByCustomer", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/customer/{customer_bin}"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := local_request_CustomerSupplierPairService_GetCommonPairsByCustomer_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		resp, md, err := local_request_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0(annotatedContext, inboundMarshaler, server, req, pathParams)
 		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
@@ -355,11 +355,11 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 			return
 		}
 
-		forward_CustomerSupplierPairService_GetCommonPairsByCustomer_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCommonPairByID_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairByID_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
@@ -367,12 +367,12 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairByID", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/{id}"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairByID", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/{id}"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := local_request_CustomerSupplierPairService_GetCommonPairByID_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		resp, md, err := local_request_CustomerSupplierPairService_GetCustomerSupplierPairByID_0(annotatedContext, inboundMarshaler, server, req, pathParams)
 		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
@@ -380,7 +380,7 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 			return
 		}
 
-		forward_CustomerSupplierPairService_GetCommonPairByID_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_CustomerSupplierPairService_GetCustomerSupplierPairByID_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
@@ -457,91 +457,91 @@ func RegisterCustomerSupplierPairServiceHandler(ctx context.Context, mux *runtim
 // "CustomerSupplierPairServiceClient" to call the correct interceptors. This client ignores the HTTP middlewares.
 func RegisterCustomerSupplierPairServiceHandlerClient(ctx context.Context, mux *runtime.ServeMux, client CustomerSupplierPairServiceClient) error {
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCommonPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := request_CustomerSupplierPairService_GetCommonPairs_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		resp, md, err := request_CustomerSupplierPairService_GetCustomerSupplierPairs_0(annotatedContext, inboundMarshaler, client, req, pathParams)
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
 
-		forward_CustomerSupplierPairService_GetCommonPairs_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_CustomerSupplierPairService_GetCustomerSupplierPairs_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCommonPairsBySupplier_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsBySupplier", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/supplier/{supplier_bin}"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairsBySupplier", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/supplier/{supplier_bin}"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := request_CustomerSupplierPairService_GetCommonPairsBySupplier_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		resp, md, err := request_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0(annotatedContext, inboundMarshaler, client, req, pathParams)
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
 
-		forward_CustomerSupplierPairService_GetCommonPairsBySupplier_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCommonPairsByCustomer_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairsByCustomer", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/customer/{customer_bin}"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairsByCustomer", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/customer/{customer_bin}"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := request_CustomerSupplierPairService_GetCommonPairsByCustomer_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		resp, md, err := request_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0(annotatedContext, inboundMarshaler, client, req, pathParams)
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
 
-		forward_CustomerSupplierPairService_GetCommonPairsByCustomer_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCommonPairByID_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairByID_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCommonPairByID", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/{id}"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairByID", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/{id}"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := request_CustomerSupplierPairService_GetCommonPairByID_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		resp, md, err := request_CustomerSupplierPairService_GetCustomerSupplierPairByID_0(annotatedContext, inboundMarshaler, client, req, pathParams)
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
 
-		forward_CustomerSupplierPairService_GetCommonPairByID_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_CustomerSupplierPairService_GetCustomerSupplierPairByID_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
@@ -593,13 +593,13 @@ func RegisterCustomerSupplierPairServiceHandlerClient(ctx context.Context, mux *
 }
 
 var (
-	pattern_CustomerSupplierPairService_GetCommonPairs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "customer_supplier_pair"}, ""))
+	pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "customer_supplier_pair"}, ""))
 
-	pattern_CustomerSupplierPairService_GetCommonPairsBySupplier_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3}, []string{"v1", "customer_supplier_pair", "supplier", "supplier_bin"}, ""))
+	pattern_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3}, []string{"v1", "customer_supplier_pair", "supplier", "supplier_bin"}, ""))
 
-	pattern_CustomerSupplierPairService_GetCommonPairsByCustomer_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3}, []string{"v1", "customer_supplier_pair", "customer", "customer_bin"}, ""))
+	pattern_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3}, []string{"v1", "customer_supplier_pair", "customer", "customer_bin"}, ""))
 
-	pattern_CustomerSupplierPairService_GetCommonPairByID_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2}, []string{"v1", "customer_supplier_pair", "id"}, ""))
+	pattern_CustomerSupplierPairService_GetCustomerSupplierPairByID_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2}, []string{"v1", "customer_supplier_pair", "id"}, ""))
 
 	pattern_CustomerSupplierPairService_DeleteCustomerSupplierPair_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "customer_supplier_pair"}, ""))
 
@@ -607,13 +607,13 @@ var (
 )
 
 var (
-	forward_CustomerSupplierPairService_GetCommonPairs_0 = runtime.ForwardResponseMessage
+	forward_CustomerSupplierPairService_GetCustomerSupplierPairs_0 = runtime.ForwardResponseMessage
 
-	forward_CustomerSupplierPairService_GetCommonPairsBySupplier_0 = runtime.ForwardResponseMessage
+	forward_CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_0 = runtime.ForwardResponseMessage
 
-	forward_CustomerSupplierPairService_GetCommonPairsByCustomer_0 = runtime.ForwardResponseMessage
+	forward_CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_0 = runtime.ForwardResponseMessage
 
-	forward_CustomerSupplierPairService_GetCommonPairByID_0 = runtime.ForwardResponseMessage
+	forward_CustomerSupplierPairService_GetCustomerSupplierPairByID_0 = runtime.ForwardResponseMessage
 
 	forward_CustomerSupplierPairService_DeleteCustomerSupplierPair_0 = runtime.ForwardResponseMessage
 

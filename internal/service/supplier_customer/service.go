@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math"
 
-	contractpb "github.com/DACA-Project/daca-api/internal/api/contract"
+	contractpb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pairpb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	problematicpb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"

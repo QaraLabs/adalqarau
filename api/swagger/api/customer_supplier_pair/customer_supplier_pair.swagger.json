@@ -18,12 +18,12 @@
   "paths": {
     "/v1/customer_supplier_pair": {
       "get": {
-        "operationId": "CustomerSupplierPairService_GetCommonPairs",
+        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairs",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/customer_supplier_pairGetCommonPairsResponse"
+              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairsResponse"
             }
           },
           "default": {
@@ -118,12 +118,12 @@
     },
     "/v1/customer_supplier_pair/customer/{customerBin}": {
       "get": {
-        "operationId": "CustomerSupplierPairService_GetCommonPairsByCustomer",
+        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/customer_supplier_pairGetCommonPairsResponse"
+              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairsResponse"
             }
           },
           "default": {
@@ -174,21 +174,21 @@
         },
         "parameters": [
           {
-            "name": "commonPairsRequest.page",
+            "name": "customerSupplierPairsRequest.page",
             "in": "query",
             "required": false,
             "type": "integer",
             "format": "int32"
           },
           {
-            "name": "commonPairsRequest.limit",
+            "name": "customerSupplierPairsRequest.limit",
             "in": "query",
             "required": false,
             "type": "integer",
             "format": "int32"
           },
           {
-            "name": "commonPairsRequest.sortField",
+            "name": "customerSupplierPairsRequest.sortField",
             "in": "query",
             "required": false,
             "type": "array",
@@ -206,7 +206,7 @@
             "collectionFormat": "multi"
           },
           {
-            "name": "commonPairsRequest.sortOrder",
+            "name": "customerSupplierPairsRequest.sortOrder",
             "in": "query",
             "required": false,
             "type": "array",
@@ -227,12 +227,12 @@
     },
     "/v1/customer_supplier_pair/supplier/{supplierBin}": {
       "get": {
-        "operationId": "CustomerSupplierPairService_GetCommonPairsBySupplier",
+        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/customer_supplier_pairGetCommonPairsResponse"
+              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairsResponse"
             }
           },
           "default": {
@@ -257,12 +257,12 @@
     },
     "/v1/customer_supplier_pair/{id}": {
       "get": {
-        "operationId": "CustomerSupplierPairService_GetCommonPairByID",
+        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairByID",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/customer_supplier_pairGetCommonPairResponse"
+              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairResponse"
             }
           },
           "default": {
@@ -347,7 +347,7 @@
         }
       }
     },
-    "customer_supplier_pairGetCommonPairResponse": {
+    "customer_supplier_pairGetCustomerSupplierPairResponse": {
       "type": "object",
       "properties": {
         "pair": {
@@ -355,7 +355,7 @@
         }
       }
     },
-    "customer_supplier_pairGetCommonPairsRequest": {
+    "customer_supplier_pairGetCustomerSupplierPairsRequest": {
       "type": "object",
       "properties": {
         "page": {
@@ -380,7 +380,7 @@
         }
       }
     },
-    "customer_supplier_pairGetCommonPairsResponse": {
+    "customer_supplier_pairGetCustomerSupplierPairsResponse": {
       "type": "object",
       "properties": {
         "pairs": {

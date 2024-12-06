@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/contract"
+	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 )
@@ -18,7 +18,7 @@ type Service interface {
 }
 
 type Implementation struct {
-	pb.UnimplementedContractServiceServer
+	pb.UnimplementedContractDiffServiceServer
 	svc Service
 }
 

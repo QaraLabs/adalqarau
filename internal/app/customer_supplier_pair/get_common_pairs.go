@@ -12,7 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetCommonPairs(ctx context.Context, req *pb.GetCommonPairsRequest) (*pb.GetCommonPairsResponse, error) {
+func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.GetCustomerSupplierPairsRequest) (*pb.GetCustomerSupplierPairsResponse, error) {
 
 	page := int(req.Page)
 	if page < 1 {
@@ -41,10 +41,10 @@ func (s *Implementation) GetCommonPairs(ctx context.Context, req *pb.GetCommonPa
 		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
 	}
 
-	pairs, totalCount, err := s.svc.GetCommonPairs(ctx, limit, offset, sortCriteria)
+	pairs, totalCount, err := s.svc.GetCustomerSupplierPairs(ctx, limit, offset, sortCriteria)
 	if err != nil {
-		log.WithError(err).Error("Failed to fetch common pairs")
-		return nil, status.Errorf(codes.Internal, "Failed to fetch common pairs")
+		log.WithError(err).Error("Failed to fetch customer supplier pairs")
+		return nil, status.Errorf(codes.Internal, "Failed to fetch customer supplier pairs")
 	}
 
 	totalPages := int(math.Ceil(float64(totalCount) / float64(limit)))
@@ -62,7 +62,7 @@ func (s *Implementation) GetCommonPairs(ctx context.Context, req *pb.GetCommonPa
 		pbPairs = append(pbPairs, pbPair)
 	}
 
-	return &pb.GetCommonPairsResponse{
+	return &pb.GetCustomerSupplierPairsResponse{
 		Pairs: pbPairs,
 		Page: &pb_shared.PageDescriptor{
 			CurrentPage:  int32(page),

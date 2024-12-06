@@ -5,7 +5,7 @@ package supplier_customer;
 option go_package = "github.com/DACA-Project/daca-api/internal/api/supplier_customer";
 
 import "google/api/annotations.proto";
-import "api/contract/contract.proto";
+import "api/contract_diff/contract_diff.proto";
 import "api/customer_supplier_pair/customer_supplier_pair.proto";
 import "api/problematic_contract/problematic_contract.proto";
 import "api/shared/shared.proto";
@@ -73,21 +73,21 @@ message ListCustomersSuppliersResponse {
 message CustomerSupplierData {
   string customer_bin = 1;
   string supplier_bin = 2;
-  repeated contract.ContractDiff contract_diffs = 3;
+  repeated contract_diff.ContractDiff contract_diffs = 3;
   repeated customer_supplier_pair.CustomerSupplierPair customer_supplier_pairs = 4;
   repeated problematic_contract.ProblematicContract problematic_contracts = 5;
 }
 
 message SupplierData {
   string supplier_bin = 1;
-  repeated contract.ContractDiff contract_diffs = 2;
+  repeated contract_diff.ContractDiff contract_diffs = 2;
   repeated customer_supplier_pair.CustomerSupplierPair customer_supplier_pairs = 3;
   repeated problematic_contract.ProblematicContract problematic_contracts = 4;
 }
 
 message CustomerData {
   string customer_bin = 1;
-  repeated contract.ContractDiff contract_diffs = 2;
+  repeated contract_diff.ContractDiff contract_diffs = 2;
   repeated customer_supplier_pair.CustomerSupplierPair customer_supplier_pairs = 3;
   repeated problematic_contract.ProblematicContract problematic_contracts = 4;
 }

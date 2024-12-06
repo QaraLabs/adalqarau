@@ -282,7 +282,7 @@
     }
   },
   "definitions": {
-    "contractContractDiff": {
+    "contract_diffContractDiff": {
       "type": "object",
       "properties": {
         "id": {
@@ -500,7 +500,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/contractContractDiff"
+            "$ref": "#/definitions/contract_diffContractDiff"
           }
         },
         "customerSupplierPairs": {
@@ -532,7 +532,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/contractContractDiff"
+            "$ref": "#/definitions/contract_diffContractDiff"
           }
         },
         "customerSupplierPairs": {
@@ -632,7 +632,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/contractContractDiff"
+            "$ref": "#/definitions/contract_diffContractDiff"
           }
         },
         "customerSupplierPairs": {

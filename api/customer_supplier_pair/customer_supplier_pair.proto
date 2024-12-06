@@ -8,25 +8,25 @@ import "google/api/annotations.proto";
 import "api/shared/shared.proto";
 
 service CustomerSupplierPairService {
-  rpc GetCommonPairs (GetCommonPairsRequest) returns (GetCommonPairsResponse) {
+  rpc GetCustomerSupplierPairs (GetCustomerSupplierPairsRequest) returns (GetCustomerSupplierPairsResponse) {
     option (google.api.http) = {
       get: "/v1/customer_supplier_pair"
     };
   }
 
-  rpc GetCommonPairsBySupplier (GetCommonPairsBySupplierRequest) returns (GetCommonPairsResponse) {
+  rpc GetCustomerSupplierPairsBySupplier (GetCustomerSupplierPairsBySupplierRequest) returns (GetCustomerSupplierPairsResponse) {
     option (google.api.http) = {
       get: "/v1/customer_supplier_pair/supplier/{supplier_bin}"
     };
   }
 
-  rpc GetCommonPairsByCustomer (GetCommonPairsByCustomerRequest) returns (GetCommonPairsResponse) {
+  rpc GetCustomerSupplierPairsByCustomer (GetCustomerSupplierPairsByCustomerRequest) returns (GetCustomerSupplierPairsResponse) {
     option (google.api.http) = {
       get: "/v1/customer_supplier_pair/customer/{customer_bin}"
     };
   }
 
-  rpc GetCommonPairByID (GetCommonPairByIDRequest) returns (GetCommonPairResponse) {
+  rpc GetCustomerSupplierPairByID (GetCustomerSupplierPairByIDRequest) returns (GetCustomerSupplierPairResponse) {
     option (google.api.http) = {
       get: "/v1/customer_supplier_pair/{id}"
     };
@@ -46,31 +46,31 @@ service CustomerSupplierPairService {
   }
 }
 
-message GetCommonPairsRequest {
+message GetCustomerSupplierPairsRequest {
   int32 page = 1;
   int32 limit = 2;
   repeated SortField sort_field = 3;
   repeated shared.SortOrder sort_order = 4;
 }
 
-message GetCommonPairsBySupplierRequest {
+message GetCustomerSupplierPairsBySupplierRequest {
   string supplier_bin = 1;
 }
 
-message GetCommonPairsByCustomerRequest {
+message GetCustomerSupplierPairsByCustomerRequest {
   string customer_bin = 1;
 }
 
-message GetCommonPairByIDRequest {
+message GetCustomerSupplierPairByIDRequest {
   int64 id = 1;
 }
 
-message GetCommonPairsResponse {
+message GetCustomerSupplierPairsResponse {
   repeated CustomerSupplierPair pairs = 1;
   shared.PageDescriptor page = 2;
 }
 
-message GetCommonPairResponse {
+message GetCustomerSupplierPairResponse {
   CustomerSupplierPair pair = 1;
 }
 
@@ -103,7 +103,7 @@ enum SortField {
 }
 
 message DownloadCustomerSupplierPairsRequest {
-  optional GetCommonPairsRequest common_pairs_request = 1;
+  optional GetCustomerSupplierPairsRequest customer_supplier_pairs_request = 1;
 }
 
 message DownloadCustomerSupplierPairsResponse {

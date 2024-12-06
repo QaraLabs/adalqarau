@@ -9,11 +9,11 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetCommonPairsBySupplier(ctx context.Context, req *pb.GetCommonPairsBySupplierRequest) (*pb.GetCommonPairsResponse, error) {
-	pairs, err := s.svc.GetCommonPairsBySupplier(ctx, req.SupplierBin)
+func (s *Implementation) GetCustomerSupplierPairsBySupplier(ctx context.Context, req *pb.GetCustomerSupplierPairsBySupplierRequest) (*pb.GetCustomerSupplierPairsResponse, error) {
+	pairs, err := s.svc.GetCustomerSupplierPairsBySupplier(ctx, req.SupplierBin)
 	if err != nil {
-		log.WithError(err).Error("Failed to fetch common pairs by supplier")
-		return nil, status.Errorf(codes.Internal, "Failed to fetch common pairs by supplier")
+		log.WithError(err).Error("Failed to fetch customer supplier pairs by supplier")
+		return nil, status.Errorf(codes.Internal, "Failed to fetch customer supplier pairs by supplier")
 	}
 
 	var pbPairs []*pb.CustomerSupplierPair
@@ -29,7 +29,7 @@ func (s *Implementation) GetCommonPairsBySupplier(ctx context.Context, req *pb.G
 		pbPairs = append(pbPairs, pbPair)
 	}
 
-	return &pb.GetCommonPairsResponse{
+	return &pb.GetCustomerSupplierPairsResponse{
 		Pairs: pbPairs,
 	}, nil
 }

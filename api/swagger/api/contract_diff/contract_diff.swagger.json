@@ -1,12 +1,12 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "api/contract/contract.proto",
+    "title": "api/contract_diff/contract_diff.proto",
     "version": "version not set"
   },
   "tags": [
     {
-      "name": "ContractService"
+      "name": "ContractDiffService"
     }
   ],
   "consumes": [
@@ -18,12 +18,12 @@
   "paths": {
     "/v1/contract_diff": {
       "get": {
-        "operationId": "ContractService_GetContractDiffs",
+        "operationId": "ContractDiffService_GetContractDiffs",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/contractGetContractDiffsResponse"
+              "$ref": "#/definitions/contract_diffGetContractDiffsResponse"
             }
           },
           "default": {
@@ -84,16 +84,16 @@
           }
         ],
         "tags": [
-          "ContractService"
+          "ContractDiffService"
         ]
       },
       "post": {
-        "operationId": "ContractService_DeleteContractDiff",
+        "operationId": "ContractDiffService_DeleteContractDiff",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/contractDeleteContractDiffResponse"
+              "$ref": "#/definitions/contract_diffDeleteContractDiffResponse"
             }
           },
           "default": {
@@ -109,23 +109,23 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/contractDeleteContractDiffRequest"
+              "$ref": "#/definitions/contract_diffDeleteContractDiffRequest"
             }
           }
         ],
         "tags": [
-          "ContractService"
+          "ContractDiffService"
         ]
       }
     },
     "/v1/contract_diff/customer/{customerBin}": {
       "get": {
-        "operationId": "ContractService_GetContractDiffsByCustomer",
+        "operationId": "ContractDiffService_GetContractDiffsByCustomer",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/contractGetContractDiffsResponse"
+              "$ref": "#/definitions/contract_diffGetContractDiffsResponse"
             }
           },
           "default": {
@@ -144,13 +144,13 @@
           }
         ],
         "tags": [
-          "ContractService"
+          "ContractDiffService"
         ]
       }
     },
     "/v1/contract_diff/download": {
       "get": {
-        "operationId": "ContractService_DownloadContractDiffs",
+        "operationId": "ContractDiffService_DownloadContractDiffs",
         "responses": {
           "200": {
             "description": "A successful response.(streaming responses)",
@@ -158,13 +158,13 @@
               "type": "object",
               "properties": {
                 "result": {
-                  "$ref": "#/definitions/contractDownloadContractDiffsResponse"
+                  "$ref": "#/definitions/contract_diffDownloadContractDiffsResponse"
                 },
                 "error": {
                   "$ref": "#/definitions/rpcStatus"
                 }
               },
-              "title": "Stream result of contractDownloadContractDiffsResponse"
+              "title": "Stream result of contract_diffDownloadContractDiffsResponse"
             }
           },
           "default": {
@@ -225,18 +225,18 @@
           }
         ],
         "tags": [
-          "ContractService"
+          "ContractDiffService"
         ]
       }
     },
     "/v1/contract_diff/supplier/{supplierBin}": {
       "get": {
-        "operationId": "ContractService_GetContractDiffsBySupplier",
+        "operationId": "ContractDiffService_GetContractDiffsBySupplier",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/contractGetContractDiffsResponse"
+              "$ref": "#/definitions/contract_diffGetContractDiffsResponse"
             }
           },
           "default": {
@@ -255,18 +255,18 @@
           }
         ],
         "tags": [
-          "ContractService"
+          "ContractDiffService"
         ]
       }
     },
     "/v1/contract_diff/{id}": {
       "get": {
-        "operationId": "ContractService_GetContractDiffByID",
+        "operationId": "ContractDiffService_GetContractDiffByID",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/contractGetContractDiffResponse"
+              "$ref": "#/definitions/contract_diffGetContractDiffResponse"
             }
           },
           "default": {
@@ -286,13 +286,13 @@
           }
         ],
         "tags": [
-          "ContractService"
+          "ContractDiffService"
         ]
       }
     }
   },
   "definitions": {
-    "contractContractDiff": {
+    "contract_diffContractDiff": {
       "type": "object",
       "properties": {
         "id": {
@@ -340,7 +340,7 @@
         }
       }
     },
-    "contractDeleteContractDiffRequest": {
+    "contract_diffDeleteContractDiffRequest": {
       "type": "object",
       "properties": {
         "id": {
@@ -349,7 +349,7 @@
         }
       }
     },
-    "contractDeleteContractDiffResponse": {
+    "contract_diffDeleteContractDiffResponse": {
       "type": "object",
       "properties": {
         "message": {
@@ -357,7 +357,7 @@
         }
       }
     },
-    "contractDownloadContractDiffsResponse": {
+    "contract_diffDownloadContractDiffsResponse": {
       "type": "object",
       "properties": {
         "data": {
@@ -366,15 +366,15 @@
         }
       }
     },
-    "contractGetContractDiffResponse": {
+    "contract_diffGetContractDiffResponse": {
       "type": "object",
       "properties": {
         "contractDiff": {
-          "$ref": "#/definitions/contractContractDiff"
+          "$ref": "#/definitions/contract_diffContractDiff"
         }
       }
     },
-    "contractGetContractDiffsRequest": {
+    "contract_diffGetContractDiffsRequest": {
       "type": "object",
       "properties": {
         "page": {
@@ -384,7 +384,7 @@
         "sortField": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/contractSortField"
+            "$ref": "#/definitions/contract_diffSortField"
           }
         },
         "sortOrder": {
@@ -399,14 +399,14 @@
         }
       }
     },
-    "contractGetContractDiffsResponse": {
+    "contract_diffGetContractDiffsResponse": {
       "type": "object",
       "properties": {
         "contractDiffs": {
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/contractContractDiff"
+            "$ref": "#/definitions/contract_diffContractDiff"
           }
         },
         "page": {
@@ -414,7 +414,7 @@
         }
       }
     },
-    "contractSortField": {
+    "contract_diffSortField": {
       "type": "string",
       "enum": [
         "ID",

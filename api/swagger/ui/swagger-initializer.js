@@ -2,7 +2,7 @@ window.onload = function() {
   window.ui = SwaggerUIBundle({
     urls: [
 
-      { url: "/swagger/contract/contract.swagger.json", name: "contract.swagger.json" },
+      { url: "/swagger/contract_diff/contract_diff.swagger.json", name: "contract_diff.swagger.json" },
       { url: "/swagger/customer_supplier_pair/customer_supplier_pair.swagger.json", name: "customer_supplier_pair.swagger.json" },
       { url: "/swagger/monitoring/monitoring.swagger.json", name: "monitoring.swagger.json" },
       { url: "/swagger/problematic_contract/problematic_contract.swagger.json", name: "problematic_contract.swagger.json" },

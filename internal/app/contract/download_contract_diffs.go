@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/contract"
+	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
@@ -19,7 +19,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) DownloadContractDiffs(req *pb.DownloadContractDiffsRequest, stream pb.ContractService_DownloadContractDiffsServer) error {
+func (s *Implementation) DownloadContractDiffs(req *pb.DownloadContractDiffsRequest, stream pb.ContractDiffService_DownloadContractDiffsServer) error {
 	var (
 		contractDiffs []models.ContractDiff
 		err           error
@@ -183,7 +183,7 @@ func HandleDownloadContractDiffs(w http.ResponseWriter, r *http.Request, grpcPor
 	}
 	defer conn.Close()
 
-	client := pb.NewContractServiceClient(conn)
+	client := pb.NewContractDiffServiceClient(conn)
 	req := &pb.DownloadContractDiffsRequest{
 		ContractDiffsRequest: buildContractDiffsRequest(r),
 	}

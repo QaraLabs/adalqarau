@@ -24,27 +24,27 @@ func (s *Implementation) DownloadCustomerSupplierPairs(req *pb.DownloadCustomerS
 		pairs []models.CustomerSupplierPair
 		err   error
 	)
-	if req.CommonPairsRequest == nil {
-		pairs, err = s.svc.GetAllCommonPairs(context.Background())
+	if req.CustomerSupplierPairsRequest == nil {
+		pairs, err = s.svc.GetAllCustomerSupplierPairs(context.Background())
 		if err != nil {
 			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
 		}
 	}
 
-	if req.CommonPairsRequest != nil {
-		page := int(req.CommonPairsRequest.Page)
+	if req.CustomerSupplierPairsRequest != nil {
+		page := int(req.CustomerSupplierPairsRequest.Page)
 		if page < 1 {
 			page = 1
 		}
 
-		limit := int(req.CommonPairsRequest.Limit)
+		limit := int(req.CustomerSupplierPairsRequest.Limit)
 		if limit < 1 {
 			limit = 20
 		}
 		offset := (page - 1) * limit
 
-		sortFields := req.CommonPairsRequest.SortField
-		sortOrders := req.CommonPairsRequest.SortOrder
+		sortFields := req.CustomerSupplierPairsRequest.SortField
+		sortOrders := req.CustomerSupplierPairsRequest.SortOrder
 		if len(sortFields) != len(sortOrders) {
 			log.Error("Mismatch between sort fields and sort orders count")
 			return status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
@@ -59,7 +59,7 @@ func (s *Implementation) DownloadCustomerSupplierPairs(req *pb.DownloadCustomerS
 			sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
 		}
 
-		pairs, _, err = s.svc.GetCommonPairs(context.Background(), limit, offset, sortCriteria)
+		pairs, _, err = s.svc.GetCustomerSupplierPairs(context.Background(), limit, offset, sortCriteria)
 		if err != nil {
 			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
 		}
@@ -176,7 +176,7 @@ func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request,
 
 	client := pb.NewCustomerSupplierPairServiceClient(conn)
 	req := &pb.DownloadCustomerSupplierPairsRequest{
-		CommonPairsRequest: buildCommonPairsRequest(r),
+		CustomerSupplierPairsRequest: buildCustomerSupplierPairsRequest(r),
 	}
 	stream, err := client.DownloadCustomerSupplierPairs(context.Background(), req)
 	if err != nil {
@@ -201,8 +201,8 @@ func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request,
 	}
 }
 
-func buildCommonPairsRequest(r *http.Request) *pb.GetCommonPairsRequest {
-	var contractDiffsRequest pb.GetCommonPairsRequest
+func buildCustomerSupplierPairsRequest(r *http.Request) *pb.GetCustomerSupplierPairsRequest {
+	var contractDiffsRequest pb.GetCustomerSupplierPairsRequest
 
 	if pageStr := r.URL.Query().Get("page"); pageStr != "" {
 		page, err := strconv.Atoi(pageStr)

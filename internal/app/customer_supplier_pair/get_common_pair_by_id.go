@@ -9,14 +9,14 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetCommonPairsByID(ctx context.Context, req *pb.GetCommonPairByIDRequest) (*pb.GetCommonPairResponse, error) {
-	pair, err := s.svc.GetCommonPairByID(ctx, req.Id)
+func (s *Implementation) GetCustomerSupplierPairsByID(ctx context.Context, req *pb.GetCustomerSupplierPairByIDRequest) (*pb.GetCustomerSupplierPairResponse, error) {
+	pair, err := s.svc.GetCustomerSupplierPairByID(ctx, req.Id)
 	if err != nil {
-		log.WithError(err).Error("Failed to fetch common pair by id")
-		return nil, status.Errorf(codes.Internal, "Failed to fetch common pair by id")
+		log.WithError(err).Error("Failed to fetch customer supplier pair by id")
+		return nil, status.Errorf(codes.Internal, "Failed to fetch customer supplier pair by id")
 	}
 
-	return &pb.GetCommonPairResponse{
+	return &pb.GetCustomerSupplierPairResponse{
 		Pair: &pb.CustomerSupplierPair{
 			Id:                 pair.ID,
 			CustomerBin:        pair.CustomerBIN,

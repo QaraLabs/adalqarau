@@ -14,22 +14,22 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	"github.com/DACA-Project/daca-api/config"
-	pbContract "github.com/DACA-Project/daca-api/internal/api/contract"
-	pbPair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
-	pbMonitoring "github.com/DACA-Project/daca-api/internal/api/monitoring"
-	pbProblematicContract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
-	pbSupplierCustomer "github.com/DACA-Project/daca-api/internal/api/supplier_customer"
+	pb_contract "github.com/DACA-Project/daca-api/internal/api/contract_diff"
+	pb_pair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
+	pb_monitoring "github.com/DACA-Project/daca-api/internal/api/monitoring"
+	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
+	pb_supplier_customer "github.com/DACA-Project/daca-api/internal/api/supplier_customer"
 	contract_impl "github.com/DACA-Project/daca-api/internal/app/contract"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	supplier_customer_impl "github.com/DACA-Project/daca-api/internal/app/supplier_customer"
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
-	"github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
+	customer_supplier "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
-	"github.com/DACA-Project/daca-api/internal/service/contract"
+	contract "github.com/DACA-Project/daca-api/internal/service/contract"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
@@ -112,11 +112,11 @@ func main() {
 	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
 
 	grpcServer := grpc.NewServer()
-	pbContract.RegisterContractServiceServer(grpcServer, contractServiceServer)
-	pbPair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
-	pbProblematicContract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
-	pbSupplierCustomer.RegisterSupplierCustomerServiceServer(grpcServer, supplierCustomerServiceServer)
-	pbMonitoring.RegisterMonitoringServiceServer(grpcServer, monitoringServiceServer)
+	pb_contract.RegisterContractDiffServiceServer(grpcServer, contractServiceServer)
+	pb_pair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
+	pb_problematic_contract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
+	pb_supplier_customer.RegisterSupplierCustomerServiceServer(grpcServer, supplierCustomerServiceServer)
+	pb_monitoring.RegisterMonitoringServiceServer(grpcServer, monitoringServiceServer)
 
 	reflection.Register(grpcServer)
 
@@ -139,11 +139,11 @@ func main() {
 	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
 
 	services := []func(context.Context, *runtime.ServeMux, string, []grpc.DialOption) error{
-		pbContract.RegisterContractServiceHandlerFromEndpoint,
-		pbPair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
-		pbProblematicContract.RegisterProblematicContractServiceHandlerFromEndpoint,
-		pbSupplierCustomer.RegisterSupplierCustomerServiceHandlerFromEndpoint,
-		pbMonitoring.RegisterMonitoringServiceHandlerFromEndpoint,
+		pb_contract.RegisterContractDiffServiceHandlerFromEndpoint,
+		pb_pair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
+		pb_problematic_contract.RegisterProblematicContractServiceHandlerFromEndpoint,
+		pb_supplier_customer.RegisterSupplierCustomerServiceHandlerFromEndpoint,
+		pb_monitoring.RegisterMonitoringServiceHandlerFromEndpoint,
 	}
 
 	for _, register := range services {

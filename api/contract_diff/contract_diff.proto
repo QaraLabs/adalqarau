@@ -1,13 +1,13 @@
 syntax = "proto3";
 
-package contract;
+package contract_diff;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/api/contract";
+option go_package = "github.com/DACA-Project/daca-api/internal/api/contract_diff";
 
 import "google/api/annotations.proto";
 import "api/shared/shared.proto";
 
-service ContractService {
+service ContractDiffService {
   rpc GetContractDiffs (GetContractDiffsRequest) returns (GetContractDiffsResponse) {
     option (google.api.http) = {
       get: "/v1/contract_diff"
