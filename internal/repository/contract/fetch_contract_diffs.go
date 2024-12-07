@@ -17,7 +17,7 @@ func (r *Repository) FetchContractDiffsBySupplier(ctx context.Context, supplierB
 func (r *Repository) FetchContractDiffs(ctx context.Context, binColumn, binValue string) ([]models.ContractDiff, error) {
 	query := `
         SELECT cd.id, cd.last_id, cd.first_id, cd.contract_sum_diff_percent, cd.contract_sum_wnds_diff_percent,
-               cd.fakt_sum_diff_percent, cd.fakt_sum_wnds_diff_percent, cd.calculated_at
+               cd.fakt_sum_diff_percent, cd.fakt_sum_wnds_diff_percent, cd.calculated_at, customer_bin, supplier_bin,
         FROM contract_diffs cd
         JOIN contracts c_last ON c_last.id = cd.last_id
         WHERE c_last.` + binColumn + ` = $1
@@ -42,6 +42,8 @@ func (r *Repository) FetchContractDiffs(ctx context.Context, binColumn, binValue
 			&diff.FaktSumDiffPercent,
 			&diff.FaktSumWndsDiffPercent,
 			&diff.CalculatedAt,
+			&diff.CustomerBIN,
+			&diff.SupplierBIN,
 		)
 		if err != nil {
 			return nil, err

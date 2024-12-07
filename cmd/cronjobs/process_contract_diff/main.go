@@ -31,5 +31,5 @@ func RunContractDiffCron(cfg *config.Config, dbConn *sql.DB) {
 		log.Printf("Error processing contracts diff: %v", err)
 	}
 
-	log.Println("Cron job completed")
+	log.Println("Cron job completed: Processing contracts diff")
 }

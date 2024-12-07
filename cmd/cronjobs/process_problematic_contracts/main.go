@@ -30,5 +30,5 @@ func RunProblematicContractsCron(cfg *config.Config, dbConn *sql.DB) {
 		log.Printf("Error processing problematic contracts: %v", err)
 	}
 
-	log.Println("Cron job completed")
+	log.Println("Cron job completed: Processing problematic contracts")
 }

@@ -1,4 +1,4 @@
-package contract
+package contract_diff
 
 import (
 	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"

@@ -11,5 +11,11 @@ func (s *Service) GetContractDiffByID(ctx context.Context, id int64) (models.Con
 	if err != nil {
 		return models.ContractDiff{}, err
 	}
-	return diff, nil
+
+	enrichedDiffs, err := s.EnrichContractDiffs(ctx, []models.ContractDiff{diff})
+	if err != nil {
+		return models.ContractDiff{}, err
+	}
+
+	return enrichedDiffs[0], nil
 }

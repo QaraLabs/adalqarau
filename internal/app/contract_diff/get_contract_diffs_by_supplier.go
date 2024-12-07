@@ -1,4 +1,4 @@
-package contract
+package contract_diff
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetContractDiffsByCustomer(ctx context.Context, req *pb.GetContractDiffsByCustomerRequest) (*pb.GetContractDiffsResponse, error) {
-	diffs, err := s.svc.GetContractDiffsByCustomer(ctx, req.CustomerBin)
+func (s *Implementation) GetContractDiffsBySupplier(ctx context.Context, req *pb.GetContractDiffsBySupplierRequest) (*pb.GetContractDiffsResponse, error) {
+	diffs, err := s.svc.GetContractDiffsBySupplier(ctx, req.SupplierBin)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to get contract diffs")
 	}

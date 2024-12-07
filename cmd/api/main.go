@@ -19,7 +19,7 @@ import (
 	pb_monitoring "github.com/DACA-Project/daca-api/internal/api/monitoring"
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	pb_supplier_customer "github.com/DACA-Project/daca-api/internal/api/supplier_customer"
-	contract_impl "github.com/DACA-Project/daca-api/internal/app/contract"
+	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
@@ -105,14 +105,14 @@ func main() {
 	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 
-	contractServiceServer := contract_impl.NewContractServiceServer(contractSvc)
+	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
 	problematicContractServiceServer := problematic_impl.NewProblematicContractServiceServer(problematicSvc)
 	supplierCustomerServiceServer := supplier_customer_impl.NewSupplierCustomerServiceServer(contractSvc, pairSvc, problematicSvc)
 	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
 
 	grpcServer := grpc.NewServer()
-	pb_contract.RegisterContractDiffServiceServer(grpcServer, contractServiceServer)
+	pb_contract.RegisterContractDiffServiceServer(grpcServer, contractDiffServiceServer)
 	pb_pair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
 	pb_problematic_contract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
 	pb_supplier_customer.RegisterSupplierCustomerServiceServer(grpcServer, supplierCustomerServiceServer)
@@ -196,7 +196,7 @@ func main() {
 			pair_impl.HandleDownloadCustomerSupplierPairs(w, r, grpcPort)
 		})
 		muxWithCustomHandlers.HandleFunc("/v1/contract_diff/download", func(w http.ResponseWriter, r *http.Request) {
-			contract_impl.HandleDownloadContractDiffs(w, r, grpcPort)
+			contract_diff_impl.HandleDownloadContractDiffs(w, r, grpcPort)
 		})
 
 		muxWithCustomHandlers.HandleFunc("/v1/problematic_contract/download", func(w http.ResponseWriter, r *http.Request) {

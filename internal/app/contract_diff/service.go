@@ -1,4 +1,4 @@
-package contract
+package contract_diff
 
 import (
 	"context"
@@ -22,6 +22,6 @@ type Implementation struct {
 	svc Service
 }
 
-func NewContractServiceServer(svc Service) *Implementation {
+func NewContractDiffServiceServer(svc Service) *Implementation {
 	return &Implementation{svc: svc}
 }
