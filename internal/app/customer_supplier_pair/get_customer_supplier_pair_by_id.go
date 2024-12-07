@@ -24,6 +24,8 @@ func (s *Implementation) GetCustomerSupplierPairsByID(ctx context.Context, req *
 			Count:              int32(pair.Count),
 			SupplierPercentage: pair.SupplierPercentage,
 			CustomerPercentage: pair.CustomerPercentage,
+			Supplier:           repackSupplier(pair.Supplier),
+			Customer:           repackCustomer(pair.Customer),
 		},
 	}, nil
 }

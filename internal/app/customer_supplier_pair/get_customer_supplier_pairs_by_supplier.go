@@ -9,11 +9,11 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetCustomerSupplierPairsByCustomer(ctx context.Context, req *pb.GetCustomerSupplierPairsByCustomerRequest) (*pb.GetCustomerSupplierPairsResponse, error) {
-	pairs, err := s.svc.GetCustomerSupplierPairsByCustomer(ctx, req.CustomerBin)
+func (s *Implementation) GetCustomerSupplierPairsBySupplier(ctx context.Context, req *pb.GetCustomerSupplierPairsBySupplierRequest) (*pb.GetCustomerSupplierPairsResponse, error) {
+	pairs, err := s.svc.GetCustomerSupplierPairsBySupplier(ctx, req.SupplierBin)
 	if err != nil {
-		log.WithError(err).Error("Failed to fetch customer supplier pairs by customer")
-		return nil, status.Errorf(codes.Internal, "Failed to fetch customer supplier pairs by customer")
+		log.WithError(err).Error("Failed to fetch customer supplier pairs by supplier")
+		return nil, status.Errorf(codes.Internal, "Failed to fetch customer supplier pairs by supplier")
 	}
 
 	var pbPairs []*pb.CustomerSupplierPair
@@ -25,6 +25,8 @@ func (s *Implementation) GetCustomerSupplierPairsByCustomer(ctx context.Context,
 			Count:              int32(pair.Count),
 			CustomerPercentage: pair.CustomerPercentage,
 			SupplierPercentage: pair.SupplierPercentage,
+			Supplier:           repackSupplier(pair.Supplier),
+			Customer:           repackCustomer(pair.Customer),
 		}
 		pbPairs = append(pbPairs, pbPair)
 	}

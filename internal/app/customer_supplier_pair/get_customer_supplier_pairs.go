@@ -7,6 +7,7 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	"github.com/DACA-Project/daca-api/internal/models"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -58,6 +59,8 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 			Count:              int32(pair.Count),
 			CustomerPercentage: pair.CustomerPercentage,
 			SupplierPercentage: pair.SupplierPercentage,
+			Supplier:           repackSupplier(pair.Supplier),
+			Customer:           repackCustomer(pair.Customer),
 		}
 		pbPairs = append(pbPairs, pbPair)
 	}
@@ -71,4 +74,22 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 			CurrentLimit: int32(limit),
 		},
 	}, nil
+}
+
+func repackSupplier(s models.Supplier) *pb_shared.Supplier {
+	return &pb_shared.Supplier{
+		Pid:      s.PID,
+		Bin:      s.BIN,
+		Name:     s.NameRu,
+		FullName: s.FullNameRu,
+	}
+}
+
+func repackCustomer(c models.Customer) *pb_shared.Customer {
+	return &pb_shared.Customer{
+		Pid:      c.PID,
+		Bin:      c.BIN,
+		Name:     c.NameRu,
+		FullName: c.FullNameRu,
+	}
 }
