@@ -14,24 +14,6 @@ service ContractDiffService {
     };
   }
 
-  rpc GetContractDiffsBySupplier (GetContractDiffsBySupplierRequest) returns (GetContractDiffsResponse) {
-    option (google.api.http) = {
-      get: "/v1/contract_diff/supplier/{supplier_bin}"
-    };
-  }
-
-  rpc GetContractDiffsByCustomer (GetContractDiffsByCustomerRequest) returns (GetContractDiffsResponse) {
-    option (google.api.http) = {
-      get: "/v1/contract_diff/customer/{customer_bin}"
-    };
-  }
-
-  rpc GetContractDiffByID (GetContractDiffByIDRequest) returns (GetContractDiffResponse) {
-    option (google.api.http) = {
-      get: "/v1/contract_diff/{id}"
-    };
-  }
-
   rpc DeleteContractDiff (DeleteContractDiffRequest) returns (DeleteContractDiffResponse) {
     option (google.api.http) = {
       post: "/v1/contract_diff"
@@ -51,18 +33,6 @@ message GetContractDiffsRequest {
   repeated SortField sort_field = 2;
   repeated shared.SortOrder sort_order = 3;
   int32 limit = 4;
-}
-
-message GetContractDiffsBySupplierRequest {
-  string supplier_bin = 1;
-}
-
-message GetContractDiffsByCustomerRequest {
-  string customer_bin = 1;
-}
-
-message GetContractDiffByIDRequest {
-  int64 id = 1;
 }
 
 message GetContractDiffsResponse {

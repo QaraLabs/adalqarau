@@ -18,12 +18,10 @@ import (
 	pb_pair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	pb_monitoring "github.com/DACA-Project/daca-api/internal/api/monitoring"
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
-	pb_supplier_customer "github.com/DACA-Project/daca-api/internal/api/supplier_customer"
 	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
-	supplier_customer_impl "github.com/DACA-Project/daca-api/internal/app/supplier_customer"
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	customer_supplier "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
@@ -108,14 +106,12 @@ func main() {
 	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
 	problematicContractServiceServer := problematic_impl.NewProblematicContractServiceServer(problematicSvc)
-	supplierCustomerServiceServer := supplier_customer_impl.NewSupplierCustomerServiceServer(contractSvc, pairSvc, problematicSvc)
 	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
 
 	grpcServer := grpc.NewServer()
 	pb_contract.RegisterContractDiffServiceServer(grpcServer, contractDiffServiceServer)
 	pb_pair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
 	pb_problematic_contract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
-	pb_supplier_customer.RegisterSupplierCustomerServiceServer(grpcServer, supplierCustomerServiceServer)
 	pb_monitoring.RegisterMonitoringServiceServer(grpcServer, monitoringServiceServer)
 
 	reflection.Register(grpcServer)
@@ -142,7 +138,6 @@ func main() {
 		pb_contract.RegisterContractDiffServiceHandlerFromEndpoint,
 		pb_pair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
 		pb_problematic_contract.RegisterProblematicContractServiceHandlerFromEndpoint,
-		pb_supplier_customer.RegisterSupplierCustomerServiceHandlerFromEndpoint,
 		pb_monitoring.RegisterMonitoringServiceHandlerFromEndpoint,
 	}
 

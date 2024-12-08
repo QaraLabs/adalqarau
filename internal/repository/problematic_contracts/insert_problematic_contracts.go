@@ -7,7 +7,7 @@ import (
 	"github.com/lib/pq"
 )
 
-func (r *Repository) InsertProblematicContract(ctx context.Context, contract models.ProblematicContract) error {
+func (r *Repository) ProcessProblematicContracts(ctx context.Context, contract models.ProblematicContract) error {
 	query := `
         INSERT INTO problematic_contracts (
             id,

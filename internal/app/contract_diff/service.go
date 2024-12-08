@@ -9,12 +9,8 @@ import (
 )
 
 type Service interface {
-	FetchStoredContractDiffs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.ContractDiff, int, error)
-	GetAllContractDiffs(ctx context.Context) ([]models.ContractDiff, error)
+	GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, int, error)
 	DeleteContractDiff(ctx context.Context, id int64) error
-	GetContractDiffByID(ctx context.Context, id int64) (models.ContractDiff, error)
-	GetContractDiffsBySupplier(ctx context.Context, supplierBIN string) ([]models.ContractDiff, error)
-	GetContractDiffsByCustomer(ctx context.Context, customerBIN string) ([]models.ContractDiff, error)
 }
 
 type Implementation struct {

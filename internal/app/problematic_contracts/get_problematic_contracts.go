@@ -2,45 +2,35 @@ package problematic_contracts
 
 import (
 	"context"
-	"fmt"
 	"math"
 
 	pb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.GetProblematicContractsRequest) (*pb.GetProblematicContractsResponse, error) {
-	page := int(req.Page)
-	if page < 1 {
-		page = 1
+	sortFieldInt32 := make([]int32, len(req.SortField))
+	for i, field := range req.SortField {
+		sortFieldInt32[i] = int32(field)
 	}
 
-	limit := int(req.Limit)
-	if limit < 1 {
-		limit = 20
-	}
-	offset := (page - 1) * limit
-
-	sortFields := req.SortField
-	sortOrders := req.SortOrder
-	if len(sortFields) != len(sortOrders) {
-		log.Error("Mismatch between sort fields and sort orders count")
-		return nil, status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
-	}
-
-	var sortCriteria []string
-	for i, field := range sortFields {
-		order := "ASC"
-		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
-			order = "DESC"
-		}
-		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
+	filter, err := tools.RepackGetIndicatorFilter(
+		req.Page,
+		req.Limit,
+		sortFieldInt32,
+		req.SortOrder,
+		pb.SortField_name,
+	)
+	if err != nil {
+		log.WithError(err).Error("Failed to parse request into filter")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
 
-	contracts, totalCount, err := s.svc.FetchProblematicContracts(ctx, limit, offset, sortCriteria)
+	contracts, totalCount, err := s.svc.GetProblematicContracts(ctx, filter)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to fetch problematic contracts")
 	}
@@ -62,9 +52,9 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 		Contracts: pbContracts,
 		Page: &pb_shared.PageDescriptor{
 			CurrentPage:  req.Page,
-			TotalPages:   int32(math.Ceil(float64(totalCount) / float64(limit))),
+			TotalPages:   int32(math.Ceil(float64(totalCount) / float64(filter.Limit))),
 			TotalCount:   int32(totalCount),
-			CurrentLimit: int32(limit),
+			CurrentLimit: int32(filter.Limit),
 		},
 	}, nil
 }

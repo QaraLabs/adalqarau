@@ -4,6 +4,9 @@ import (
 	"database/sql"
 	"fmt"
 	"time"
+
+	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 func Float64Value(f *float64) float64 {
@@ -60,4 +63,49 @@ func FloatValueOrDash(f *float64) string {
 		return fmt.Sprintf("%.2f", *f)
 	}
 	return "-"
+}
+
+func RepackGetIndicatorFilter(
+	page int32,
+	limit int32,
+	sortFields []int32,
+	sortOrders []pb_shared.SortOrder,
+	sortFieldNameMap map[int32]string,
+) (models.GetIndicatorFilter, error) {
+	if page < 1 {
+		page = 1
+	}
+
+	if limit < 1 {
+		limit = 20
+	}
+
+	offset := (page - 1) * limit
+
+	if len(sortFields) != len(sortOrders) {
+		return models.GetIndicatorFilter{}, fmt.Errorf("sort fields and orders must have the same length")
+	}
+
+	var sortCriteria []string
+	for i, field := range sortFields {
+		order := "ASC"
+		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
+			order = "DESC"
+		}
+
+		fieldName, ok := sortFieldNameMap[field]
+		if !ok {
+			return models.GetIndicatorFilter{}, fmt.Errorf("invalid sort field: %v", field)
+		}
+
+		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", fieldName, order))
+	}
+
+	return models.GetIndicatorFilter{
+		Page:         page,
+		Limit:        limit,
+		Offset:       offset,
+		SortCriteria: sortCriteria,
+		IsFetchAll:   false,
+	}, nil
 }

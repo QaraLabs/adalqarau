@@ -25,40 +25,35 @@ func (s *Implementation) DownloadContractDiffs(req *pb.DownloadContractDiffsRequ
 		err           error
 	)
 
+	ctx := context.Background()
+
 	if req.ContractDiffsRequest == nil {
-		contractDiffs, err = s.svc.GetAllContractDiffs(context.Background())
+		filter := models.GetIndicatorFilter{
+			IsFetchAll: true,
+		}
+		contractDiffs, _, err = s.svc.GetContractDiffs(ctx, filter)
 		if err != nil {
 			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
 		}
 	} else {
-		page := int(req.ContractDiffsRequest.Page)
-		if page < 1 {
-			page = 1
+		sortFieldInt32 := make([]int32, len(req.ContractDiffsRequest.SortField))
+		for i, field := range req.ContractDiffsRequest.SortField {
+			sortFieldInt32[i] = int32(field)
 		}
 
-		limit := int(req.ContractDiffsRequest.Limit)
-		if limit < 1 {
-			limit = 20
-		}
-		offset := (page - 1) * limit
-
-		sortFields := req.ContractDiffsRequest.SortField
-		sortOrders := req.ContractDiffsRequest.SortOrder
-		if len(sortFields) != len(sortOrders) {
-			log.Error("Mismatch between sort fields and sort orders count")
-			return status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
-		}
-
-		var sortCriteria []string
-		for i, field := range sortFields {
-			order := "ASC"
-			if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
-				order = "DESC"
-			}
-			sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
+		filter, err := tools.RepackGetIndicatorFilter(
+			req.ContractDiffsRequest.Page,
+			req.ContractDiffsRequest.Limit,
+			sortFieldInt32,
+			req.ContractDiffsRequest.SortOrder,
+			pb.SortField_name,
+		)
+		if err != nil {
+			log.WithError(err).Error("Failed to parse request into filter")
+			return status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 		}
 
-		contractDiffs, _, err = s.svc.FetchStoredContractDiffs(context.Background(), limit, offset, sortCriteria)
+		contractDiffs, _, err = s.svc.GetContractDiffs(ctx, filter)
 		if err != nil {
 			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
 		}
@@ -173,6 +168,8 @@ func generateExcelStream(contractDiffs []models.ContractDiff) (*io.PipeReader, e
 }
 
 func HandleDownloadContractDiffs(w http.ResponseWriter, r *http.Request, grpcPort int) {
+	ctx := context.Background()
+
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", "attachment; filename=\"Индикатор №1: Разница основного и доп соглашения.xlsx\"")
 
@@ -188,7 +185,7 @@ func HandleDownloadContractDiffs(w http.ResponseWriter, r *http.Request, grpcPor
 		ContractDiffsRequest: buildContractDiffsRequest(r),
 	}
 
-	stream, err := client.DownloadContractDiffs(context.Background(), req)
+	stream, err := client.DownloadContractDiffs(ctx, req)
 	if err != nil {
 		http.Error(w, "Failed to start download stream", http.StatusInternalServerError)
 		return

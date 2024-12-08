@@ -26,7 +26,7 @@ func RunProblematicContractsCron(cfg *config.Config, dbConn *sql.DB) {
 
 	log.Println("Cron job started: processing problematic contracts")
 
-	if err := contractService.IdentifyAndStoreProblematicContracts(ctx); err != nil {
+	if err := contractService.ProcessProblematicContracts(ctx); err != nil {
 		log.Printf("Error processing problematic contracts: %v", err)
 	}
 

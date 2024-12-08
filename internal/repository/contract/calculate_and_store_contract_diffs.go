@@ -2,7 +2,7 @@ package contract
 
 import "context"
 
-func (r *Repository) CalculateAndStoreContractDiffs(ctx context.Context, threshold float64) error {
+func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64) error {
 	query := `
 		WITH root_contracts AS (
 			SELECT id AS firstID, contract_sum, contract_sum_wnds, fakt_sum, fakt_sum_wnds, customer_bin, supplier_bin

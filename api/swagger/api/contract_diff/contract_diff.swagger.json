@@ -118,36 +118,6 @@
         ]
       }
     },
-    "/v1/contract_diff/customer/{customerBin}": {
-      "get": {
-        "operationId": "ContractDiffService_GetContractDiffsByCustomer",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/contract_diffGetContractDiffsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "customerBin",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "tags": [
-          "ContractDiffService"
-        ]
-      }
-    },
     "/v1/contract_diff/download": {
       "get": {
         "operationId": "ContractDiffService_DownloadContractDiffs",
@@ -228,67 +198,6 @@
           "ContractDiffService"
         ]
       }
-    },
-    "/v1/contract_diff/supplier/{supplierBin}": {
-      "get": {
-        "operationId": "ContractDiffService_GetContractDiffsBySupplier",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/contract_diffGetContractDiffsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "supplierBin",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "tags": [
-          "ContractDiffService"
-        ]
-      }
-    },
-    "/v1/contract_diff/{id}": {
-      "get": {
-        "operationId": "ContractDiffService_GetContractDiffByID",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/contract_diffGetContractDiffResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "format": "int64"
-          }
-        ],
-        "tags": [
-          "ContractDiffService"
-        ]
-      }
     }
   },
   "definitions": {
@@ -363,14 +272,6 @@
         "data": {
           "type": "string",
           "format": "byte"
-        }
-      }
-    },
-    "contract_diffGetContractDiffResponse": {
-      "type": "object",
-      "properties": {
-        "contractDiff": {
-          "$ref": "#/definitions/contract_diffContractDiff"
         }
       }
     },

@@ -116,36 +116,6 @@
         ]
       }
     },
-    "/v1/customer_supplier_pair/customer/{customerBin}": {
-      "get": {
-        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "customerBin",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "tags": [
-          "CustomerSupplierPairService"
-        ]
-      }
-    },
     "/v1/customer_supplier_pair/download": {
       "get": {
         "operationId": "CustomerSupplierPairService_DownloadCustomerSupplierPairs",
@@ -224,67 +194,6 @@
           "CustomerSupplierPairService"
         ]
       }
-    },
-    "/v1/customer_supplier_pair/supplier/{supplierBin}": {
-      "get": {
-        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "supplierBin",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "tags": [
-          "CustomerSupplierPairService"
-        ]
-      }
-    },
-    "/v1/customer_supplier_pair/{id}": {
-      "get": {
-        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairByID",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "format": "int64"
-          }
-        ],
-        "tags": [
-          "CustomerSupplierPairService"
-        ]
-      }
     }
   },
   "definitions": {
@@ -344,14 +253,6 @@
         "data": {
           "type": "string",
           "format": "byte"
-        }
-      }
-    },
-    "customer_supplier_pairGetCustomerSupplierPairResponse": {
-      "type": "object",
-      "properties": {
-        "pair": {
-          "$ref": "#/definitions/customer_supplier_pairCustomerSupplierPair"
         }
       }
     },

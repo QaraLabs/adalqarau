@@ -10,6 +10,7 @@ import (
 	pb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	log "github.com/sirupsen/logrus"
 	"github.com/xuri/excelize/v2"
 	"google.golang.org/grpc"
@@ -24,40 +25,35 @@ func (s *Implementation) DownloadProblematicContract(req *pb.DownloadProblematic
 		err       error
 	)
 
+	ctx := context.Background()
+
 	if req.ProblematicContractsRequest == nil {
-		contracts, err = s.svc.GetAllProblematicContracts(context.Background())
+		filter := models.GetIndicatorFilter{
+			IsFetchAll: true,
+		}
+		contracts, _, err = s.svc.GetProblematicContracts(ctx, filter)
 		if err != nil {
 			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
 		}
 	} else {
-		page := int(req.ProblematicContractsRequest.Page)
-		if page < 1 {
-			page = 1
+		sortFieldInt32 := make([]int32, len(req.ProblematicContractsRequest.SortField))
+		for i, field := range req.ProblematicContractsRequest.SortField {
+			sortFieldInt32[i] = int32(field)
 		}
 
-		limit := int(req.ProblematicContractsRequest.Limit)
-		if limit < 1 {
-			limit = 20
-		}
-		offset := (page - 1) * limit
-
-		sortFields := req.ProblematicContractsRequest.SortField
-		sortOrders := req.ProblematicContractsRequest.SortOrder
-		if len(sortFields) != len(sortOrders) {
-			log.Error("Mismatch between sort fields and sort orders count")
-			return status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
-		}
-
-		var sortCriteria []string
-		for i, field := range sortFields {
-			order := "ASC"
-			if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
-				order = "DESC"
-			}
-			sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
+		filter, err := tools.RepackGetIndicatorFilter(
+			req.ProblematicContractsRequest.Page,
+			req.ProblematicContractsRequest.Limit,
+			sortFieldInt32,
+			req.ProblematicContractsRequest.SortOrder,
+			pb.SortField_name,
+		)
+		if err != nil {
+			log.WithError(err).Error("Failed to parse request into filter")
+			return status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 		}
 
-		contracts, _, err = s.svc.FetchProblematicContracts(context.Background(), limit, offset, sortCriteria)
+		contracts, _, err = s.svc.GetProblematicContracts(ctx, filter)
 		if err != nil {
 			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
 		}
@@ -155,6 +151,8 @@ func HandleDownloadProblematicContract(w http.ResponseWriter, r *http.Request, g
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", "attachment; filename=\"Индикатор №3: Быстрооплаченные контракты.xlsx\"")
 
+	ctx := context.Background()
+
 	conn, err := grpc.Dial(fmt.Sprintf(":%d", grpcPort), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		http.Error(w, "Failed to connect to gRPC server", http.StatusInternalServerError)
@@ -166,7 +164,7 @@ func HandleDownloadProblematicContract(w http.ResponseWriter, r *http.Request, g
 	req := &pb.DownloadProblematicContractRequest{
 		ProblematicContractsRequest: buildProblematicContractsRequest(r),
 	}
-	stream, err := client.DownloadProblematicContract(context.Background(), req)
+	stream, err := client.DownloadProblematicContract(ctx, req)
 	if err != nil {
 		http.Error(w, "Failed to start download stream", http.StatusInternalServerError)
 		return

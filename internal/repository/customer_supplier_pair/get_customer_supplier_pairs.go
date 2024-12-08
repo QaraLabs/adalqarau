@@ -7,7 +7,7 @@ import (
 	"github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, error) {
+func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error) {
 	queryBuilder := r.sb.Select(
 		"id",
 		"customer_bin",
@@ -19,12 +19,13 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, limit, offset
 		From("customer_supplier_pairs").
 		Where(squirrel.Eq{"is_deleted": false, "hidden": false})
 
-	for _, criterion := range sortCriteria {
-		queryBuilder = queryBuilder.OrderBy(criterion)
+	if !filter.IsFetchAll {
+		for _, criterion := range filter.SortCriteria {
+			queryBuilder = queryBuilder.OrderBy(criterion)
+		}
+
+		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
 	}
-
-	queryBuilder = queryBuilder.Limit(uint64(limit)).Offset(uint64(offset))
-
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
 		return nil, err

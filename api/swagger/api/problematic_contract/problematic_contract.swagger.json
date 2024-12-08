@@ -194,97 +194,6 @@
           "ProblematicContractService"
         ]
       }
-    },
-    "/v1/problematic_contracts/customer/{customerBin}": {
-      "get": {
-        "operationId": "ProblematicContractService_GetProblematicContractsByCustomer",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/problematic_contractGetProblematicContractsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "customerBin",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "tags": [
-          "ProblematicContractService"
-        ]
-      }
-    },
-    "/v1/problematic_contracts/supplier/{supplierBin}": {
-      "get": {
-        "operationId": "ProblematicContractService_GetProblematicContractsBySupplier",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/problematic_contractGetProblematicContractsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "supplierBin",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "tags": [
-          "ProblematicContractService"
-        ]
-      }
-    },
-    "/v1/problematic_contracts/{id}": {
-      "get": {
-        "operationId": "ProblematicContractService_GetProblematicContractByID",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/problematic_contractGetProblematicContractResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "format": "int64"
-          }
-        ],
-        "tags": [
-          "ProblematicContractService"
-        ]
-      }
     }
   },
   "definitions": {
@@ -311,14 +220,6 @@
         "data": {
           "type": "string",
           "format": "byte"
-        }
-      }
-    },
-    "problematic_contractGetProblematicContractResponse": {
-      "type": "object",
-      "properties": {
-        "contract": {
-          "$ref": "#/definitions/problematic_contractProblematicContract"
         }
       }
     },

@@ -1,0 +1,9 @@
+package models
+
+type GetIndicatorFilter struct {
+	Page         int32
+	Limit        int32
+	Offset       int32
+	SortCriteria []string
+	IsFetchAll   bool // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
+}

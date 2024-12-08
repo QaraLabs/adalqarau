@@ -11,6 +11,7 @@ import (
 	pb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	log "github.com/sirupsen/logrus"
 	"github.com/xuri/excelize/v2"
 	"google.golang.org/grpc"
@@ -24,42 +25,39 @@ func (s *Implementation) DownloadCustomerSupplierPairs(req *pb.DownloadCustomerS
 		pairs []models.CustomerSupplierPair
 		err   error
 	)
+
+	ctx := context.Background()
+
 	if req.CustomerSupplierPairsRequest == nil {
-		pairs, err = s.svc.GetAllCustomerSupplierPairs(context.Background())
+		filter := models.GetIndicatorFilter{
+			IsFetchAll: true,
+		}
+		pairs, _, err = s.svc.GetCustomerSupplierPairs(ctx, filter)
 		if err != nil {
 			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
 		}
 	}
 
 	if req.CustomerSupplierPairsRequest != nil {
-		page := int(req.CustomerSupplierPairsRequest.Page)
-		if page < 1 {
-			page = 1
+
+		sortFieldInt32 := make([]int32, len(req.CustomerSupplierPairsRequest.SortField))
+		for i, field := range req.CustomerSupplierPairsRequest.SortField {
+			sortFieldInt32[i] = int32(field)
 		}
 
-		limit := int(req.CustomerSupplierPairsRequest.Limit)
-		if limit < 1 {
-			limit = 20
-		}
-		offset := (page - 1) * limit
-
-		sortFields := req.CustomerSupplierPairsRequest.SortField
-		sortOrders := req.CustomerSupplierPairsRequest.SortOrder
-		if len(sortFields) != len(sortOrders) {
-			log.Error("Mismatch between sort fields and sort orders count")
-			return status.Errorf(codes.InvalidArgument, "Sort fields and orders must have the same length")
-		}
-
-		var sortCriteria []string
-		for i, field := range sortFields {
-			order := "ASC"
-			if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
-				order = "DESC"
-			}
-			sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", field.String(), order))
+		filter, err := tools.RepackGetIndicatorFilter(
+			req.CustomerSupplierPairsRequest.Page,
+			req.CustomerSupplierPairsRequest.Limit,
+			sortFieldInt32,
+			req.CustomerSupplierPairsRequest.SortOrder,
+			pb.SortField_name,
+		)
+		if err != nil {
+			log.WithError(err).Error("Failed to parse request into filter")
+			return status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 		}
 
-		pairs, _, err = s.svc.GetCustomerSupplierPairs(context.Background(), limit, offset, sortCriteria)
+		pairs, _, err = s.svc.GetCustomerSupplierPairs(ctx, filter)
 		if err != nil {
 			return status.Errorf(codes.Internal, "failed to fetch data: %v", err)
 		}
@@ -167,6 +165,8 @@ func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request,
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", "attachment; filename=\"Индикатор №2: Общие договоры заказчика и исполнителя.xlsx\"")
 
+	ctx := context.Background()
+
 	conn, err := grpc.Dial(fmt.Sprintf(":%d", grpcPort), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		http.Error(w, "Failed to connect to gRPC server", http.StatusInternalServerError)
@@ -178,7 +178,7 @@ func HandleDownloadCustomerSupplierPairs(w http.ResponseWriter, r *http.Request,
 	req := &pb.DownloadCustomerSupplierPairsRequest{
 		CustomerSupplierPairsRequest: buildCustomerSupplierPairsRequest(r),
 	}
-	stream, err := client.DownloadCustomerSupplierPairs(context.Background(), req)
+	stream, err := client.DownloadCustomerSupplierPairs(ctx, req)
 	if err != nil {
 		http.Error(w, "Failed to start download stream", http.StatusInternalServerError)
 		return

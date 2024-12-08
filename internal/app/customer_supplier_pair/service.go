@@ -8,12 +8,8 @@ import (
 )
 
 type Service interface {
-	GetCustomerSupplierPairs(ctx context.Context, limit, offset int, sortCriteria []string) ([]models.CustomerSupplierPair, int, error)
+	GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, int, error)
 	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
-	GetCustomerSupplierPairsBySupplier(ctx context.Context, bin string) ([]models.CustomerSupplierPair, error)
-	GetCustomerSupplierPairsByCustomer(ctx context.Context, bin string) ([]models.CustomerSupplierPair, error)
-	GetCustomerSupplierPairByID(ctx context.Context, id int64) (models.CustomerSupplierPair, error)
-	GetAllCustomerSupplierPairs(ctx context.Context) ([]models.CustomerSupplierPair, error)
 }
 
 type Implementation struct {

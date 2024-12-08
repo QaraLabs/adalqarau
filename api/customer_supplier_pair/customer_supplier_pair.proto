@@ -14,24 +14,6 @@ service CustomerSupplierPairService {
     };
   }
 
-  rpc GetCustomerSupplierPairsBySupplier (GetCustomerSupplierPairsBySupplierRequest) returns (GetCustomerSupplierPairsResponse) {
-    option (google.api.http) = {
-      get: "/v1/customer_supplier_pair/supplier/{supplier_bin}"
-    };
-  }
-
-  rpc GetCustomerSupplierPairsByCustomer (GetCustomerSupplierPairsByCustomerRequest) returns (GetCustomerSupplierPairsResponse) {
-    option (google.api.http) = {
-      get: "/v1/customer_supplier_pair/customer/{customer_bin}"
-    };
-  }
-
-  rpc GetCustomerSupplierPairByID (GetCustomerSupplierPairByIDRequest) returns (GetCustomerSupplierPairResponse) {
-    option (google.api.http) = {
-      get: "/v1/customer_supplier_pair/{id}"
-    };
-  }
-
   rpc DeleteCustomerSupplierPair (DeleteCustomerSupplierPairRequest) returns (DeleteCustomerSupplierPairResponse) {
     option (google.api.http) = {
       post: "/v1/customer_supplier_pair"
@@ -51,18 +33,6 @@ message GetCustomerSupplierPairsRequest {
   int32 limit = 2;
   repeated SortField sort_field = 3;
   repeated shared.SortOrder sort_order = 4;
-}
-
-message GetCustomerSupplierPairsBySupplierRequest {
-  string supplier_bin = 1;
-}
-
-message GetCustomerSupplierPairsByCustomerRequest {
-  string customer_bin = 1;
-}
-
-message GetCustomerSupplierPairByIDRequest {
-  int64 id = 1;
 }
 
 message GetCustomerSupplierPairsResponse {

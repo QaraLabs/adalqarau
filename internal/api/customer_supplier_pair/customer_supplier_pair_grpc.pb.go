@@ -19,12 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CustomerSupplierPairService_GetCustomerSupplierPairs_FullMethodName           = "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs"
-	CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_FullMethodName = "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairsBySupplier"
-	CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_FullMethodName = "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairsByCustomer"
-	CustomerSupplierPairService_GetCustomerSupplierPairByID_FullMethodName        = "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairByID"
-	CustomerSupplierPairService_DeleteCustomerSupplierPair_FullMethodName         = "/customer_supplier_pair.CustomerSupplierPairService/DeleteCustomerSupplierPair"
-	CustomerSupplierPairService_DownloadCustomerSupplierPairs_FullMethodName      = "/customer_supplier_pair.CustomerSupplierPairService/DownloadCustomerSupplierPairs"
+	CustomerSupplierPairService_GetCustomerSupplierPairs_FullMethodName      = "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs"
+	CustomerSupplierPairService_DeleteCustomerSupplierPair_FullMethodName    = "/customer_supplier_pair.CustomerSupplierPairService/DeleteCustomerSupplierPair"
+	CustomerSupplierPairService_DownloadCustomerSupplierPairs_FullMethodName = "/customer_supplier_pair.CustomerSupplierPairService/DownloadCustomerSupplierPairs"
 )
 
 // CustomerSupplierPairServiceClient is the client API for CustomerSupplierPairService service.
@@ -32,9 +29,6 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CustomerSupplierPairServiceClient interface {
 	GetCustomerSupplierPairs(ctx context.Context, in *GetCustomerSupplierPairsRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairsResponse, error)
-	GetCustomerSupplierPairsBySupplier(ctx context.Context, in *GetCustomerSupplierPairsBySupplierRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairsResponse, error)
-	GetCustomerSupplierPairsByCustomer(ctx context.Context, in *GetCustomerSupplierPairsByCustomerRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairsResponse, error)
-	GetCustomerSupplierPairByID(ctx context.Context, in *GetCustomerSupplierPairByIDRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairResponse, error)
 	DeleteCustomerSupplierPair(ctx context.Context, in *DeleteCustomerSupplierPairRequest, opts ...grpc.CallOption) (*DeleteCustomerSupplierPairResponse, error)
 	DownloadCustomerSupplierPairs(ctx context.Context, in *DownloadCustomerSupplierPairsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadCustomerSupplierPairsResponse], error)
 }
@@ -51,36 +45,6 @@ func (c *customerSupplierPairServiceClient) GetCustomerSupplierPairs(ctx context
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetCustomerSupplierPairsResponse)
 	err := c.cc.Invoke(ctx, CustomerSupplierPairService_GetCustomerSupplierPairs_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *customerSupplierPairServiceClient) GetCustomerSupplierPairsBySupplier(ctx context.Context, in *GetCustomerSupplierPairsBySupplierRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetCustomerSupplierPairsResponse)
-	err := c.cc.Invoke(ctx, CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *customerSupplierPairServiceClient) GetCustomerSupplierPairsByCustomer(ctx context.Context, in *GetCustomerSupplierPairsByCustomerRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetCustomerSupplierPairsResponse)
-	err := c.cc.Invoke(ctx, CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *customerSupplierPairServiceClient) GetCustomerSupplierPairByID(ctx context.Context, in *GetCustomerSupplierPairByIDRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetCustomerSupplierPairResponse)
-	err := c.cc.Invoke(ctx, CustomerSupplierPairService_GetCustomerSupplierPairByID_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -121,9 +85,6 @@ type CustomerSupplierPairService_DownloadCustomerSupplierPairsClient = grpc.Serv
 // for forward compatibility.
 type CustomerSupplierPairServiceServer interface {
 	GetCustomerSupplierPairs(context.Context, *GetCustomerSupplierPairsRequest) (*GetCustomerSupplierPairsResponse, error)
-	GetCustomerSupplierPairsBySupplier(context.Context, *GetCustomerSupplierPairsBySupplierRequest) (*GetCustomerSupplierPairsResponse, error)
-	GetCustomerSupplierPairsByCustomer(context.Context, *GetCustomerSupplierPairsByCustomerRequest) (*GetCustomerSupplierPairsResponse, error)
-	GetCustomerSupplierPairByID(context.Context, *GetCustomerSupplierPairByIDRequest) (*GetCustomerSupplierPairResponse, error)
 	DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error)
 	DownloadCustomerSupplierPairs(*DownloadCustomerSupplierPairsRequest, grpc.ServerStreamingServer[DownloadCustomerSupplierPairsResponse]) error
 	mustEmbedUnimplementedCustomerSupplierPairServiceServer()
@@ -138,15 +99,6 @@ type UnimplementedCustomerSupplierPairServiceServer struct{}
 
 func (UnimplementedCustomerSupplierPairServiceServer) GetCustomerSupplierPairs(context.Context, *GetCustomerSupplierPairsRequest) (*GetCustomerSupplierPairsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetCustomerSupplierPairs not implemented")
-}
-func (UnimplementedCustomerSupplierPairServiceServer) GetCustomerSupplierPairsBySupplier(context.Context, *GetCustomerSupplierPairsBySupplierRequest) (*GetCustomerSupplierPairsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetCustomerSupplierPairsBySupplier not implemented")
-}
-func (UnimplementedCustomerSupplierPairServiceServer) GetCustomerSupplierPairsByCustomer(context.Context, *GetCustomerSupplierPairsByCustomerRequest) (*GetCustomerSupplierPairsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetCustomerSupplierPairsByCustomer not implemented")
-}
-func (UnimplementedCustomerSupplierPairServiceServer) GetCustomerSupplierPairByID(context.Context, *GetCustomerSupplierPairByIDRequest) (*GetCustomerSupplierPairResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetCustomerSupplierPairByID not implemented")
 }
 func (UnimplementedCustomerSupplierPairServiceServer) DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteCustomerSupplierPair not implemented")
@@ -194,60 +146,6 @@ func _CustomerSupplierPairService_GetCustomerSupplierPairs_Handler(srv interface
 	return interceptor(ctx, in, info, handler)
 }
 
-func _CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetCustomerSupplierPairsBySupplierRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CustomerSupplierPairServiceServer).GetCustomerSupplierPairsBySupplier(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CustomerSupplierPairServiceServer).GetCustomerSupplierPairsBySupplier(ctx, req.(*GetCustomerSupplierPairsBySupplierRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetCustomerSupplierPairsByCustomerRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CustomerSupplierPairServiceServer).GetCustomerSupplierPairsByCustomer(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CustomerSupplierPairServiceServer).GetCustomerSupplierPairsByCustomer(ctx, req.(*GetCustomerSupplierPairsByCustomerRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _CustomerSupplierPairService_GetCustomerSupplierPairByID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetCustomerSupplierPairByIDRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(CustomerSupplierPairServiceServer).GetCustomerSupplierPairByID(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: CustomerSupplierPairService_GetCustomerSupplierPairByID_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CustomerSupplierPairServiceServer).GetCustomerSupplierPairByID(ctx, req.(*GetCustomerSupplierPairByIDRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _CustomerSupplierPairService_DeleteCustomerSupplierPair_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteCustomerSupplierPairRequest)
 	if err := dec(in); err != nil {
@@ -287,18 +185,6 @@ var CustomerSupplierPairService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCustomerSupplierPairs",
 			Handler:    _CustomerSupplierPairService_GetCustomerSupplierPairs_Handler,
-		},
-		{
-			MethodName: "GetCustomerSupplierPairsBySupplier",
-			Handler:    _CustomerSupplierPairService_GetCustomerSupplierPairsBySupplier_Handler,
-		},
-		{
-			MethodName: "GetCustomerSupplierPairsByCustomer",
-			Handler:    _CustomerSupplierPairService_GetCustomerSupplierPairsByCustomer_Handler,
-		},
-		{
-			MethodName: "GetCustomerSupplierPairByID",
-			Handler:    _CustomerSupplierPairService_GetCustomerSupplierPairByID_Handler,
 		},
 		{
 			MethodName: "DeleteCustomerSupplierPair",
