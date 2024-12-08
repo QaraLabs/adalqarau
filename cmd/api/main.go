@@ -14,20 +14,24 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	"github.com/DACA-Project/daca-api/config"
+	pb_auth "github.com/DACA-Project/daca-api/internal/api/auth"
 	pb_contract "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_pair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	pb_monitoring "github.com/DACA-Project/daca-api/internal/api/monitoring"
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
+	auth_impl "github.com/DACA-Project/daca-api/internal/app/auth"
 	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
-	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
-	customer_supplier "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
+	auth_repo "github.com/DACA-Project/daca-api/internal/repository/auth"
+	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
+	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
-	contract "github.com/DACA-Project/daca-api/internal/service/contract"
+	"github.com/DACA-Project/daca-api/internal/service/auth"
+	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
@@ -92,27 +96,31 @@ func main() {
 
 	go serveSwaggerUI()
 
-	contractRepo := contract_repo.NewContractRepository(dbConn)
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
 	problematicContractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
 	monitoringRepo := monitoring_repo.NewMonitoringRepository(dbConn)
+	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(dbConn)
+	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(dbConn)
+	authRepo := auth_repo.NewAuthRepository(dbConn)
 
-	customerSupplierRepo := customer_supplier.NewCustomerSupplierRepository(dbConn)
-	contractSvc := contract.NewContractService(contractRepo, customerSupplierRepo)
+	contractDiffSvc := contract_diff.NewContractDiffService(contractDiffRepo, customerSupplierRepo)
 	pairSvc := pair.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)
 	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
+	authSvc := auth.NewAuthService(authRepo, cfg.AuthSecretKey)
 
-	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractSvc)
+	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractDiffSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
 	problematicContractServiceServer := problematic_impl.NewProblematicContractServiceServer(problematicSvc)
 	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
+	authServiceServer := auth_impl.NewAuthServiceServer(authSvc)
 
 	grpcServer := grpc.NewServer()
 	pb_contract.RegisterContractDiffServiceServer(grpcServer, contractDiffServiceServer)
 	pb_pair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
 	pb_problematic_contract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
 	pb_monitoring.RegisterMonitoringServiceServer(grpcServer, monitoringServiceServer)
+	pb_auth.RegisterAuthServiceServer(grpcServer, authServiceServer)
 
 	reflection.Register(grpcServer)
 
@@ -139,6 +147,7 @@ func main() {
 		pb_pair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
 		pb_problematic_contract.RegisterProblematicContractServiceHandlerFromEndpoint,
 		pb_monitoring.RegisterMonitoringServiceHandlerFromEndpoint,
+		pb_auth.RegisterAuthServiceHandlerFromEndpoint,
 	}
 
 	for _, register := range services {

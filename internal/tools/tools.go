@@ -2,11 +2,13 @@ package tools
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func Float64Value(f *float64) float64 {
@@ -108,4 +110,17 @@ func RepackGetIndicatorFilter(
 		SortCriteria: sortCriteria,
 		IsFetchAll:   false,
 	}, nil
+}
+
+func GetPasswordHash(password string) (string, error) {
+	if password == "" {
+		return "", errors.New("password cannot be empty")
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return "", err
+	}
+
+	return string(hashedPassword), nil
 }

@@ -12,16 +12,15 @@ type API struct {
 }
 
 type CronSettings struct {
-	FetchContractsEnabled                    bool    `yaml:"fetch_contracts_enabled"`
-	ProcessContractsForPairsEnabled          bool    `yaml:"process_contracts_for_pairs_enabled"`
-	FetchContractsCustomerSupplierRawEnabled bool    `yaml:"fetch_contracts_customer_supplier_raw_enabled"`
-	ProcessContractsDiffEnabled              bool    `yaml:"process_contracts_diff_enabled"`
-	ProcessProblematicContractsEnabled       bool    `yaml:"process_problematic_contracts_enabled"`
-	ResyncContractEnabled                    bool    `yaml:"resync_contract_enabled"`
-	FetchContractsBatchSize                  int     `yaml:"fetch_contracts_batch_size"`
-	SaveContractsBatchSize                   int     `yaml:"save_contracts_batch_size"`
-	ContractSumThreshold                     float64 `yaml:"contract_sum_threshold"`
-	ContractDiffPercentageThreshold          float64 `yaml:"contract_diff_percentage_threshold"`
+	SyncContractsEnabled               bool    `yaml:"sync_contracts_enabled"`
+	ResyncContractEnabled              bool    `yaml:"resync_contract_enabled"`
+	ProcessContractsDiffEnabled        bool    `yaml:"process_contracts_diff_enabled"`
+	ProcessContractsForPairsEnabled    bool    `yaml:"process_contracts_for_pairs_enabled"`
+	ProcessProblematicContractsEnabled bool    `yaml:"process_problematic_contracts_enabled"`
+	FetchContractsBatchSize            int     `yaml:"fetch_contracts_batch_size"`
+	SaveContractsBatchSize             int     `yaml:"save_contracts_batch_size"`
+	ContractSumThreshold               float64 `yaml:"contract_sum_threshold"`
+	ContractDiffPercentageThreshold    float64 `yaml:"contract_diff_percentage_threshold"`
 }
 
 type Config struct {
@@ -32,8 +31,9 @@ type Config struct {
 		Port     int    `yaml:"port"`
 		DBName   string `yaml:"dbname"`
 	} `yaml:"database"`
-	API  API          `yaml:"api"`
-	Cron CronSettings `yaml:"cron"`
+	API           API          `yaml:"api"`
+	Cron          CronSettings `yaml:"cron"`
+	AuthSecretKey string       `yaml:"auth_secret_key"`
 }
 
 func LoadConfig() (*Config, error) {
