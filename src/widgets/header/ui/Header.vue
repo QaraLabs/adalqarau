@@ -37,19 +37,8 @@ function getInitials(name: string) {
       <div class="inline-flex w-1/2 items-center justify-between">
         <Link :to="{ name: RouteName.Home }"> DACA </Link>
       </div>
-      <div class="flex-shrink-1 hidden h-full w-full justify-center lg:flex">
-        <!-- <MagicSearch /> -->
-      </div>
-      <div class="ml-auto inline-flex w-1/2 items-center justify-end">
-        <DropdownMenu :modal="false">
-          <DropdownMenuContent>
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <RouterLink :to="{ name: RouteName.Account }">
-              <DropdownMenuItem> Account </DropdownMenuItem>
-            </RouterLink>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div class="flex-shrink-1 justify-end lg:flex">
+        <ThemeSwitcher />
       </div>
     </div>
   </header>
