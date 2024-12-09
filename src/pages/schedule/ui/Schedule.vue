@@ -162,41 +162,41 @@ function formatPercentage(value: number) {
             </Button>
           </div>
 
-          <table v-if="pairs" class="w-full border-2 border-black">
+          <table v-if="pairs" class="w-full border-2 border-foreground">
             <thead>
               <tr class="bg-background">
                 <th
-                  class="cursor-pointer border border-black p-2"
+                  class="w-[6vw] cursor-pointer border border-foreground p-2"
                   @click="setSort('ID')"
                 >
                   ID
                 </th>
                 <th
-                  class="cursor-pointer border border-black p-2"
+                  class="w-[15vw] cursor-pointer border border-foreground p-2"
                   @click="setSort('CUSTOMER_BIN')"
                 >
                   BIN Заказчика
                 </th>
                 <th
-                  class="cursor-pointer border border-black p-2"
+                  class="w-[17vw] cursor-pointer border border-foreground p-2"
                   @click="setSort('SUPPLIER_BIN')"
                 >
                   BIN Исполнителя
                 </th>
                 <th
-                  class="cursor-pointer border border-black p-2"
+                  class="w-[10vw] cursor-pointer border border-foreground p-2"
                   @click="setSort('COUNT')"
                 >
                   Количество
                 </th>
                 <th
-                  class="cursor-pointer border border-black p-2"
+                  class="w-[20vw] cursor-pointer border border-foreground p-2"
                   @click="setSort('CUSTOMER_PERCENTAGE')"
                 >
                   Заказчик (%)
                 </th>
                 <th
-                  class="cursor-pointer border border-black p-2"
+                  class="w-[20vw] cursor-pointer border border-foreground p-2"
                   @click="setSort('SUPPLIER_PERCENTAGE')"
                 >
                   Исполнитель (%)
@@ -223,13 +223,13 @@ function formatPercentage(value: number) {
             </tbody>
           </table>
 
-          <table v-if="contractDiffs" class="w-full border-2 border-black">
+          <table v-if="contractDiffs" class="w-full border-2 border-foreground">
             <thead>
               <tr class="bg-background">
-                <th class="border border-black p-2">ID</th>
-                <th class="border border-black p-2">First Contract</th>
-                <th class="border border-black p-2">Last Contract</th>
-                <th class="border border-black p-2">Sum Diff %</th>
+                <th class="border border-foreground p-2">ID</th>
+                <th class="border border-foreground p-2">First Contract</th>
+                <th class="border border-foreground p-2">Last Contract</th>
+                <th class="border border-foreground p-2">Sum Diff %</th>
               </tr>
             </thead>
             <tbody>
