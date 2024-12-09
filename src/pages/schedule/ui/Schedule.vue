@@ -145,10 +145,11 @@ function formatPercentage(value: number) {
   <div class="container">
     <h1 class="my-4 text-5xl">DACA</h1>
     <hr />
-    <div class="my-20 block text-5xl md:hidden">
-      Не доступно на мобильном устройстве.
+    <div class="my-20 block text-4xl lg:hidden">
+      Недоступно на мобильном устройстве. <br /><br />
+      Попробуйте повернуть устройство или воспользуйтесь компьютером
     </div>
-    <div class="hidden flex-col-reverse justify-between md:flex">
+    <div class="hidden flex-col-reverse justify-between lg:flex">
       <div class="mt-10 w-full">
         <div class="flex gap-2">
           <div class="h-full w-[16vw] space-y-2">
