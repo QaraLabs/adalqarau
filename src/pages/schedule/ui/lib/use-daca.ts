@@ -1,0 +1,86 @@
+import { ref } from "vue";
+
+const pairs = ref<CustomerSupplierPair[] | null>(null);
+const totalPages = ref<number>(1);
+const contractDiffs = ref<ContractDiff[] | null>(null);
+
+type CustomerSupplierPair = {
+  id: string;
+  customerBin: string;
+  supplierBin: string;
+  count: number;
+  customerPercentage: number;
+  supplierPercentage: number;
+};
+
+type ContractDiff = {
+  id: string;
+  lastId: string;
+  firstId: string;
+  contractSumDiffPercent: number;
+  contractSumWndsDiffPercent: number;
+  faktSumDiffPercent: number;
+  faktSumWndsDiffPercent: number;
+  calculatedAt: string;
+  lastContractUrl: string;
+  firstContractUrl: string;
+  customerBin: string;
+  supplierBin: string;
+};
+
+const isFetching = ref(false);
+
+export function usePairs() {
+  async function fetchPairs(
+    page: number = 1,
+    sortField: string = "ID",
+    sortOrder: string = "ASCENDING",
+  ) {
+    if (isFetching.value) return;
+
+    isFetching.value = true;
+    try {
+      const response = await fetch(
+        `https://daca-api.romanv.dev/v1/customer_supplier_pair?page=${page}&sortField=${sortField}&sortOrder=${sortOrder}`,
+      );
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      pairs.value = data.pairs || null;
+      totalPages.value = data.page?.totalPages || 1;
+      contractDiffs.value = null;
+    } catch (error) {
+      console.error("Fetch error:", error);
+    } finally {
+      isFetching.value = false; // Сбрасываем флаг
+    }
+  }
+
+  async function fetchContractDiff() {
+    try {
+      const response = await fetch(
+        "https://daca-api.romanv.dev/v1/contract_diff",
+      );
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      contractDiffs.value = data.contractDiffs;
+      pairs.value = null;
+    } catch (error) {
+      console.error("Fetch error:", error);
+    }
+  }
+
+  return {
+    pairs,
+    totalPages,
+    contractDiffs,
+    fetchPairs,
+    fetchContractDiff,
+  };
+}
