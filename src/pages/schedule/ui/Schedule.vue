@@ -150,15 +150,31 @@ function formatPercentage(value: number) {
     </div>
     <div class="hidden flex-col-reverse justify-between md:flex">
       <div class="mt-10 w-full">
-        <div class="flex">
-          <div
-            class="h-full w-64 border-b-2 border-l-2 border-t-2 border-black"
-          >
-            <Button variant="outline" class="w-full" @click="fetchContractDiff">
-              1 индикатор
-            </Button>
-            <Button variant="outline" class="w-full" @click="fetchPairs(1)">
-              2 индикатор
+        <div class="flex gap-2">
+          <div class="h-full w-[16vw] space-y-2">
+            <div class="rounded-sm border-2 border-foreground">
+              <Button
+                variant="ghost"
+                class="w-full"
+                :disabled="contractDiffs"
+                @click="fetchContractDiff"
+              >
+                1 индикатор
+              </Button>
+              <Button
+                variant="ghost"
+                class="w-full"
+                :disabled="pairs"
+                @click="fetchPairs(1)"
+              >
+                2 индикатор
+              </Button>
+            </div>
+            <Button
+              class="rounded-sm border-2 border-foreground text-lg"
+              variant="ghost"
+            >
+              ←
             </Button>
           </div>
 
