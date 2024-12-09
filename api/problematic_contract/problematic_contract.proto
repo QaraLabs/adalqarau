@@ -10,7 +10,7 @@ import "api/shared/shared.proto";
 service ProblematicContractService {
   rpc GetProblematicContracts (GetProblematicContractsRequest) returns (GetProblematicContractsResponse) {
     option (google.api.http) = {
-      get: "/v1/problematic_contracts"
+      get: "/v1/problematic_contract"
     };
   }
 

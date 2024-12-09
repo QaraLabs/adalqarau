@@ -136,7 +136,7 @@ func RegisterProblematicContractServiceHandlerServer(ctx context.Context, mux *r
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/problematic_contract.ProblematicContractService/GetProblematicContracts", runtime.WithHTTPPathPattern("/v1/problematic_contracts"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/problematic_contract.ProblematicContractService/GetProblematicContracts", runtime.WithHTTPPathPattern("/v1/problematic_contract"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -232,7 +232,7 @@ func RegisterProblematicContractServiceHandlerClient(ctx context.Context, mux *r
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/problematic_contract.ProblematicContractService/GetProblematicContracts", runtime.WithHTTPPathPattern("/v1/problematic_contracts"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/problematic_contract.ProblematicContractService/GetProblematicContracts", runtime.WithHTTPPathPattern("/v1/problematic_contract"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -296,7 +296,7 @@ func RegisterProblematicContractServiceHandlerClient(ctx context.Context, mux *r
 }
 
 var (
-	pattern_ProblematicContractService_GetProblematicContracts_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "problematic_contracts"}, ""))
+	pattern_ProblematicContractService_GetProblematicContracts_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "problematic_contract"}, ""))
 
 	pattern_ProblematicContractService_DeleteProblematicContract_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "problematic_contract"}, ""))
 

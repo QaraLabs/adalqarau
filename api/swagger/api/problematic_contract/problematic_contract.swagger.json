@@ -17,6 +17,73 @@
   ],
   "paths": {
     "/v1/problematic_contract": {
+      "get": {
+        "operationId": "ProblematicContractService_GetProblematicContracts",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/problematic_contractGetProblematicContractsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "sortField",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ID",
+                "CONTRACT_NUMBER_SYS",
+                "CRDATE",
+                "PAY_DATE",
+                "PAY_SUM"
+              ]
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ASCENDING",
+                "DESCENDING"
+              ]
+            },
+            "collectionFormat": "multi"
+          }
+        ],
+        "tags": [
+          "ProblematicContractService"
+        ]
+      },
       "post": {
         "operationId": "ProblematicContractService_DeleteProblematicContract",
         "responses": {
@@ -108,75 +175,6 @@
           },
           {
             "name": "problematicContractsRequest.sortOrder",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ASCENDING",
-                "DESCENDING"
-              ]
-            },
-            "collectionFormat": "multi"
-          }
-        ],
-        "tags": [
-          "ProblematicContractService"
-        ]
-      }
-    },
-    "/v1/problematic_contracts": {
-      "get": {
-        "operationId": "ProblematicContractService_GetProblematicContracts",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/problematic_contractGetProblematicContractsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "sortField",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ID",
-                "CONTRACT_NUMBER_SYS",
-                "CRDATE",
-                "PAY_DATE",
-                "PAY_SUM"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "sortOrder",
             "in": "query",
             "required": false,
             "type": "array",
