@@ -10,22 +10,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          node-version: "21"
-
-      - name: Install Dependencies
-        run: npm install
-
-      - name: Ensure npm-run-all is Installed
-        run: npm install -g npm-run-all
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
       - name: Build Application
-        run: npm run build
+        run: pnpm run build
 
       - name: Copy files to server
         uses: appleboy/scp-action@v0.1.5
@@ -34,7 +28,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           port: ${{ secrets.SERVER_PORT }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: "."
+          source: "dist/"
           target: "~/DACA-FE"
 
       - name: Deploy on server

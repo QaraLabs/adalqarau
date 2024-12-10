@@ -2,9 +2,6 @@ services:
   app:
     build: .
     ports:
-      - "7001:4173"
+      - "7001:3000"
     volumes:
       - .:/app
-      - /app/node_modules
-    environment:
-      - CHOKIDAR_USEPOLLING=true

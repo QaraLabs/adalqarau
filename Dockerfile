@@ -1,15 +1,11 @@
-FROM node:21
+FROM node:20-alpine
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY dist/ ./dist/
 
-RUN npm install
+RUN npm install -g serve
 
-COPY . .
+EXPOSE 3000
 
-RUN npm run build
-
-EXPOSE 4173
-
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0"]
+CMD ["serve", "-s", "dist", "-l", "3000"]
