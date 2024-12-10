@@ -31,7 +31,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           port: ${{ secrets.SERVER_PORT }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: "dist/"
+          source: "."
           target: "~/DACA-FE"
 
       - name: Deploy on server
