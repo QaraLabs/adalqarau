@@ -2,9 +2,9 @@
 import { ref, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/shared/ui/button";
-import { useDaca } from "../lib/use-daca";
+import { usePairs } from "../lib/use-daca";
 
-const { pairs, fetchPairs, totalPages } = useDaca();
+const { pairs, fetchPairs, totalPages } = usePairs();
 
 const currentPage = ref<number>(1);
 const currentSort = ref<string | null>(null);
