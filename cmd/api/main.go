@@ -24,6 +24,7 @@ import (
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
+	"github.com/DACA-Project/daca-api/internal/middleware"
 	auth_repo "github.com/DACA-Project/daca-api/internal/repository/auth"
 	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
@@ -115,7 +116,10 @@ func main() {
 	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
 	authServiceServer := auth_impl.NewAuthServiceServer(authSvc)
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(middleware.AuthInterceptor(authSvc.ValidateToken)),
+	)
+
 	pb_contract.RegisterContractDiffServiceServer(grpcServer, contractDiffServiceServer)
 	pb_pair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
 	pb_problematic_contract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
@@ -185,9 +189,10 @@ func main() {
 		})
 	}
 
+	authMiddleware := middleware.AuthHTTPInterceptor(corsMiddleware(mux), authSvc)
 	httpServer := &http.Server{
 		Addr:    fmt.Sprintf(":%d", httpPort),
-		Handler: corsMiddleware(mux),
+		Handler: authMiddleware,
 	}
 
 	go func() {

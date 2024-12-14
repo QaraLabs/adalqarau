@@ -1,4 +1,4 @@
-package contract_diff
+package auth
 
 import (
 	"context"

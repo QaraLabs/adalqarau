@@ -1,14 +1,16 @@
 package tools
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
-	"golang.org/x/crypto/bcrypt"
 )
 
 func Float64Value(f *float64) float64 {
@@ -112,15 +114,17 @@ func RepackGetIndicatorFilter(
 	}, nil
 }
 
-func GetPasswordHash(password string) (string, error) {
+func GetPasswordHash(password, secretKey string) (string, error) {
 	if password == "" {
 		return "", errors.New("password cannot be empty")
 	}
-
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return "", err
+	if secretKey == "" {
+		return "", errors.New("secret key cannot be empty")
 	}
 
-	return string(hashedPassword), nil
+	h := hmac.New(sha256.New, []byte(secretKey))
+	h.Write([]byte(password))
+	hash := h.Sum(nil)
+
+	return hex.EncodeToString(hash), nil
 }

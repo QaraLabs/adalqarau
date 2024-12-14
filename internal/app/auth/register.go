@@ -1,0 +1,28 @@
+package auth
+
+import (
+	"context"
+
+	pb "github.com/DACA-Project/daca-api/internal/api/auth"
+	"github.com/DACA-Project/daca-api/internal/models"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+func (s *Implementation) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
+	if req.Username == "" || req.Password == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "Username and password are required")
+	}
+
+	token, err := s.svc.Register(req.Username, req.Password)
+	if err != nil {
+		if err == models.ErrUserAlreadyExists {
+			return nil, status.Errorf(codes.AlreadyExists, "User already exists")
+		}
+		return nil, status.Errorf(codes.Internal, "Failed to register user")
+	}
+
+	return &pb.RegisterResponse{
+		Token: token,
+	}, nil
+}
