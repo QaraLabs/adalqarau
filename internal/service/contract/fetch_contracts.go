@@ -32,6 +32,7 @@ func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter 
 			refContractStatusId
 			refSubjectTypeId
 			refContractTypeId
+			supplierLegalAddress
 			Supplier {
 				pid
 				bin

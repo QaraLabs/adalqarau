@@ -31,6 +31,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 		"ref_contract_type_id",
 		"organizer",
 		"contract_number_sys",
+		"supplier_legal_address",
 	)
 
 	for _, contract := range contracts {
@@ -53,6 +54,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 			contract.RefContractTypeID,
 			contract.Supplier.Organizer,
 			contract.ContractNumberSys,
+			contract.SupplierLegalAddress,
 		)
 	}
 
@@ -74,7 +76,8 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
             ref_subject_type_id = EXCLUDED.ref_subject_type_id,
 						ref_contract_type_id = EXCLUDED.ref_contract_type_id,
             organizer = EXCLUDED.organizer,
-            contract_number_sys = EXCLUDED.contract_number_sys;
+            contract_number_sys = EXCLUDED.contract_number_sys,
+						supplier_legal_address = EXCLUDED.supplier_legal_address;
     `)
 
 	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
