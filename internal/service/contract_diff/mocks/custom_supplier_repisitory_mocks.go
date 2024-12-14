@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/contract_diff.CustomerSupplierRepository -o customer_supplier_repository_mock_test.go -n CustomerSupplierRepositoryMock -p mocks
+//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/contract_diff.CustomerSupplierRepository -o custom_supplier_repisitory_mocks.go -n CustomerSupplierRepositoryMock -p mocks
 
 import (
 	"context"

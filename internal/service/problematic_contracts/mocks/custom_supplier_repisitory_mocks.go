@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair.CustomerSupplierRepository -o customer_supplier_repository_mock_test.go -n CustomerSupplierRepositoryMock -p mocks
+//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/problematic_contracts.CustomerSupplierRepository -o custom_supplier_repisitory_mocks.go -n CustomerSupplierRepositoryMock -p mocks
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	"github.com/gojuno/minimock/v3"
 )
 
-// CustomerSupplierRepositoryMock implements service.CustomerSupplierRepository
+// CustomerSupplierRepositoryMock implements problematic_contracts.CustomerSupplierRepository
 type CustomerSupplierRepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
@@ -44,7 +44,7 @@ type CustomerSupplierRepositoryMock struct {
 	GetSuppliersByBINsMock          mCustomerSupplierRepositoryMockGetSuppliersByBINs
 }
 
-// NewCustomerSupplierRepositoryMock returns a mock for service.CustomerSupplierRepository
+// NewCustomerSupplierRepositoryMock returns a mock for problematic_contracts.CustomerSupplierRepository
 func NewCustomerSupplierRepositoryMock(t minimock.Tester) *CustomerSupplierRepositoryMock {
 	m := &CustomerSupplierRepositoryMock{t: t}
 
@@ -177,7 +177,7 @@ func (e *CustomerSupplierRepositoryMockGetCustomerByBINExpectation) Then(cp1 *mo
 	return e.mock
 }
 
-// GetCustomerByBIN implements service.CustomerSupplierRepository
+// GetCustomerByBIN implements problematic_contracts.CustomerSupplierRepository
 func (mmGetCustomerByBIN *CustomerSupplierRepositoryMock) GetCustomerByBIN(ctx context.Context, identifier string) (cp1 *models.Customer, err error) {
 	mm_atomic.AddUint64(&mmGetCustomerByBIN.beforeGetCustomerByBINCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetCustomerByBIN.afterGetCustomerByBINCounter, 1)
@@ -394,7 +394,7 @@ func (e *CustomerSupplierRepositoryMockGetCustomersByBINsExpectation) Then(m1 ma
 	return e.mock
 }
 
-// GetCustomersByBINs implements service.CustomerSupplierRepository
+// GetCustomersByBINs implements problematic_contracts.CustomerSupplierRepository
 func (mmGetCustomersByBINs *CustomerSupplierRepositoryMock) GetCustomersByBINs(ctx context.Context, bins []string) (m1 map[string]*models.Customer, err error) {
 	mm_atomic.AddUint64(&mmGetCustomersByBINs.beforeGetCustomersByBINsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetCustomersByBINs.afterGetCustomersByBINsCounter, 1)
@@ -611,7 +611,7 @@ func (e *CustomerSupplierRepositoryMockGetSupplierByBINExpectation) Then(sp1 *mo
 	return e.mock
 }
 
-// GetSupplierByBIN implements service.CustomerSupplierRepository
+// GetSupplierByBIN implements problematic_contracts.CustomerSupplierRepository
 func (mmGetSupplierByBIN *CustomerSupplierRepositoryMock) GetSupplierByBIN(ctx context.Context, identifier string) (sp1 *models.Supplier, err error) {
 	mm_atomic.AddUint64(&mmGetSupplierByBIN.beforeGetSupplierByBINCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetSupplierByBIN.afterGetSupplierByBINCounter, 1)
@@ -828,7 +828,7 @@ func (e *CustomerSupplierRepositoryMockGetSuppliersByBINsExpectation) Then(m1 ma
 	return e.mock
 }
 
-// GetSuppliersByBINs implements service.CustomerSupplierRepository
+// GetSuppliersByBINs implements problematic_contracts.CustomerSupplierRepository
 func (mmGetSuppliersByBINs *CustomerSupplierRepositoryMock) GetSuppliersByBINs(ctx context.Context, bins []string) (m1 map[string]*models.Supplier, err error) {
 	mm_atomic.AddUint64(&mmGetSuppliersByBINs.beforeGetSuppliersByBINsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetSuppliersByBINs.afterGetSuppliersByBINsCounter, 1)
