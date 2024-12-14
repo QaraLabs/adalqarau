@@ -65,6 +65,7 @@ message ContractDiff {
   string supplier_bin = 10;
   shared.Customer customer = 11;
   shared.Supplier supplier = 12;
+  int32 contractCount = 13;
 }
 
 enum SortField {

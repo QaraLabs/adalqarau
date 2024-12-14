@@ -246,6 +246,10 @@
         },
         "supplier": {
           "$ref": "#/definitions/sharedSupplier"
+        },
+        "contractCount": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },

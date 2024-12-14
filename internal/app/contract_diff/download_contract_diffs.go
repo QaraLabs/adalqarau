@@ -93,7 +93,7 @@ func generateExcelStream(contractDiffs []models.ContractDiff) (*io.PipeReader, e
 	headers := []string{
 		"ID", "Первый договор", "Финальный договор", "Начальная сумма", "Финальная сумма",
 		"Разница суммы контракта в %", "Фактическая начальная сумма", "Фактическая финальная сумма",
-		"Фактическая разница суммы в %", "БИН Заказчика", "БИН Исполнителя",
+		"Фактическая разница суммы в %", "БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
 	}
 	f.SetSheetRow(sheet, "A1", &headers)
 
@@ -102,6 +102,13 @@ func generateExcelStream(contractDiffs []models.ContractDiff) (*io.PipeReader, e
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create text style: %w", err)
+	}
+
+	numberStyle, err := f.NewStyle(&excelize.Style{
+		NumFmt: 1,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create number style: %w", err)
 	}
 
 	currencyStyle, err := f.NewStyle(&excelize.Style{
@@ -132,6 +139,7 @@ func generateExcelStream(contractDiffs []models.ContractDiff) (*io.PipeReader, e
 			tools.FloatValueOrDash(diff.FaktSumDiffPercent),
 			diff.CustomerBIN,
 			diff.SupplierBIN,
+			diff.ContractCount - 1,
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		f.SetSheetRow(sheet, cell, &row)
@@ -141,6 +149,7 @@ func generateExcelStream(contractDiffs []models.ContractDiff) (*io.PipeReader, e
 		f.SetCellStyle(sheet, fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("E%d", rowIndex), currencyStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("H%d", rowIndex), currencyStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), floatStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), numberStyle)
 
 		f.SetCellHyperLink(sheet, fmt.Sprintf("B%d", rowIndex),
 			fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.FirstID), "External")

@@ -19,4 +19,5 @@ type ContractDiff struct {
 	LastFaktSum                *float64 `json:"last_fakt_sum,omitempty"`
 	Customer                   Customer `json:"customer"`
 	Supplier                   Supplier `json:"supplier"`
+	ContractCount              int      `json:"contract_count"`
 }
