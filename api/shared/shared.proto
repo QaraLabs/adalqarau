@@ -29,3 +29,16 @@ message Customer {
   string name = 3;
   string full_name = 4;
 }
+
+message Contract {
+  int64 id = 1;
+  double contract_sum = 2;
+  double fakt_sum = 3;
+  int64 root_id = 4;
+  int64 parent_id = 5;
+  string customer_bin = 6;
+  string supplier_bin = 7;
+  string crdate = 8;
+  string last_update_date = 9;
+  int32 fin_year = 10;
+}

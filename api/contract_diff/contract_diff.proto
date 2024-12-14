@@ -14,6 +14,12 @@ service ContractDiffService {
     };
   }
 
+  rpc GetContractDiffsByRootContractId (GetContractDiffsByRootContractIdRequest) returns (GetContractDiffsByRootContractIdResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_diff/root_contract_id"
+    };
+  }
+
   rpc DeleteContractDiff (DeleteContractDiffRequest) returns (DeleteContractDiffResponse) {
     option (google.api.http) = {
       post: "/v1/contract_diff"
@@ -85,4 +91,13 @@ message DownloadContractDiffsRequest {
 
 message DownloadContractDiffsResponse {
   bytes data = 1;
+}
+
+message GetContractDiffsByRootContractIdRequest {
+  int64 root_contract_id = 1;
+}
+
+message GetContractDiffsByRootContractIdResponse {
+  ContractDiff contract_diff = 1;
+  repeated shared.Contract contracts = 2;
 }

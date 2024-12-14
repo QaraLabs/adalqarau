@@ -198,6 +198,37 @@
           "ContractDiffService"
         ]
       }
+    },
+    "/v1/contract_diff/root_contract_id": {
+      "get": {
+        "operationId": "ContractDiffService_GetContractDiffsByRootContractId",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/contract_diffGetContractDiffsByRootContractIdResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "rootContractId",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "ContractDiffService"
+        ]
+      }
     }
   },
   "definitions": {
@@ -276,6 +307,21 @@
         "data": {
           "type": "string",
           "format": "byte"
+        }
+      }
+    },
+    "contract_diffGetContractDiffsByRootContractIdResponse": {
+      "type": "object",
+      "properties": {
+        "contractDiff": {
+          "$ref": "#/definitions/contract_diffContractDiff"
+        },
+        "contracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/sharedContract"
+          }
         }
       }
     },
@@ -358,6 +404,47 @@
             "type": "object",
             "$ref": "#/definitions/protobufAny"
           }
+        }
+      }
+    },
+    "sharedContract": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "contractSum": {
+          "type": "number",
+          "format": "double"
+        },
+        "faktSum": {
+          "type": "number",
+          "format": "double"
+        },
+        "rootId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "parentId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "customerBin": {
+          "type": "string"
+        },
+        "supplierBin": {
+          "type": "string"
+        },
+        "crdate": {
+          "type": "string"
+        },
+        "lastUpdateDate": {
+          "type": "string"
+        },
+        "finYear": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },

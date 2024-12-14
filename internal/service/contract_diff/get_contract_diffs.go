@@ -68,3 +68,59 @@ func (s *Service) EnrichContractDiffs(ctx context.Context, contractDiffs []model
 
 	return contractDiffs, nil
 }
+
+func (s *Service) GetContractDiffsByRootContractId(ctx context.Context, rootContractId int64) (*models.ContractDiff, []models.Contract, error) {
+	contractDiff, err := s.repo.GetContractDiffByRootId(ctx, rootContractId)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if contractDiff == nil {
+		return nil, nil, nil
+	}
+
+	contracts, err := s.repo.GetContractsByRootId(ctx, rootContractId)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	enrichedContractDiff, err := s.EnrichSingleContractDiff(ctx, *contractDiff)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return &enrichedContractDiff, contracts, nil
+}
+
+func (s *Service) EnrichSingleContractDiff(ctx context.Context, contractDiff models.ContractDiff) (models.ContractDiff, error) {
+	var supplier *models.Supplier
+	if contractDiff.SupplierBIN != "" {
+		supplierData, err := s.customerSupplierRepository.GetSupplierByBIN(ctx, contractDiff.SupplierBIN)
+		if err != nil {
+			return contractDiff, err
+		}
+		if supplierData != nil {
+			supplier = supplierData
+		}
+	}
+
+	var customer *models.Customer
+	if contractDiff.CustomerBIN != "" {
+		customerData, err := s.customerSupplierRepository.GetCustomerByBIN(ctx, contractDiff.CustomerBIN)
+		if err != nil {
+			return contractDiff, err
+		}
+		if customerData != nil {
+			customer = customerData
+		}
+	}
+
+	if supplier != nil {
+		contractDiff.Supplier = *supplier
+	}
+	if customer != nil {
+		contractDiff.Customer = *customer
+	}
+
+	return contractDiff, nil
+}

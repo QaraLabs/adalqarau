@@ -10,6 +10,7 @@ import (
 
 type Service interface {
 	GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, int, error)
+	GetContractDiffsByRootContractId(ctx context.Context, rootContractId int64) (*models.ContractDiff, []models.Contract, error)
 	DeleteContractDiff(ctx context.Context, id int64) error
 }
 

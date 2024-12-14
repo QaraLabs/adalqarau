@@ -11,6 +11,8 @@ type Repository interface {
 	GetTotalContractDiffsCount(ctx context.Context) (int64, error)
 	ProcessContractDiffs(ctx context.Context, threshold float64) error
 	DeleteContractDiff(ctx context.Context, id int64) error
+	GetContractDiffByRootId(ctx context.Context, rootContractId int64) (*models.ContractDiff, error)
+	GetContractsByRootId(ctx context.Context, rootContractId int64) ([]models.Contract, error)
 }
 
 type CustomerSupplierRepository interface {

@@ -80,3 +80,98 @@ func (r *Repository) fetchContractDiffs(ctx context.Context, queryBuilder sq.Sel
 
 	return contractDiffs, nil
 }
+
+func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId int64) (*models.ContractDiff, error) {
+	queryBuilder := sq.Select(
+		"cd.id",
+		"cd.last_id",
+		"cd.first_id",
+		"cd.contract_sum_diff_percent",
+		"cd.contract_sum_wnds_diff_percent",
+		"cd.fakt_sum_diff_percent",
+		"cd.fakt_sum_wnds_diff_percent",
+		"cd.calculated_at",
+		"cd.customer_bin",
+		"cd.supplier_bin",
+		"cd.contract_count",
+	).From("contract_diffs AS cd").
+		Where(sq.Eq{"cd.first_id": rootContractId, "cd.is_deleted": false}).
+		Limit(1)
+
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	row := r.db.QueryRowContext(ctx, query, args...)
+	var contractDiff models.ContractDiff
+	err = row.Scan(
+		&contractDiff.ID,
+		&contractDiff.LastID,
+		&contractDiff.FirstID,
+		&contractDiff.ContractSumDiffPercent,
+		&contractDiff.ContractSumWndsDiffPercent,
+		&contractDiff.FaktSumDiffPercent,
+		&contractDiff.FaktSumWndsDiffPercent,
+		&contractDiff.CalculatedAt,
+		&contractDiff.CustomerBIN,
+		&contractDiff.SupplierBIN,
+		&contractDiff.ContractCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &contractDiff, nil
+}
+
+func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId int64) ([]models.Contract, error) {
+	queryBuilder := sq.Select(
+		"c.id",
+		"c.contract_sum",
+		"c.fakt_sum",
+		"c.root_id",
+		"c.parent_id",
+		"c.customer_bin",
+		"c.supplier_bin",
+		"c.crdate",
+		"c.last_update_date",
+		"c.fin_year",
+	).From("contracts AS c").
+		Where(sq.Eq{"c.root_id": rootContractId}).
+		OrderBy("c.id")
+
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var contracts []models.Contract
+	for rows.Next() {
+		var contract models.Contract
+		err := rows.Scan(
+			&contract.ID,
+			&contract.ContractSum,
+			&contract.FaktSum,
+			&contract.RootID,
+			&contract.ParentID,
+			&contract.CustomerBIN,
+			&contract.SupplierBIN,
+			&contract.CrDate,
+			&contract.LastUpdateDate,
+			&contract.FinYear,
+		)
+		if err != nil {
+			return nil, err
+		}
+		contracts = append(contracts, contract)
+	}
+
+	return contracts, nil
+}
