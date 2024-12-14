@@ -39,6 +39,7 @@ message GetContractDiffsRequest {
   repeated SortField sort_field = 2;
   repeated shared.SortOrder sort_order = 3;
   int32 limit = 4;
+  string searchText = 5;
 }
 
 message GetContractDiffsResponse {
