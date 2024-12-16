@@ -21,7 +21,7 @@ type Contract struct {
 	FinYear               int               `json:"finYear" db:"fin_year"`
 	RefContractStatusID   int64             `json:"refContractStatusId" db:"ref_contract_status_id"`
 	RefSubjectTypeID      int64             `json:"refSubjectTypeId" db:"ref_subject_type_id"`
-	RefContractTypeID     int64             `json:"ref_contract_type_id"`
+	RefContractTypeID     int64             `json:"refContractTypeId" db:"ref_contract_type_id"`
 	SupplierLegalAddress  string            `json:"supplierLegalAddress" db:"supplier_legal_address"`
 	Supplier              Supplier          `json:"Supplier" db:"-"`
 	Customer              Customer          `json:"Customer" db:"-"`
