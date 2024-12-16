@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import { useUserStore } from "@/shared/stores/user";
 
 const pairs = ref<CustomerSupplierPair[] | null>(null);
 const totalPages = ref<number>(1);
@@ -30,7 +31,9 @@ type ContractDiff = {
 
 const isFetching = ref(false);
 
-export function usePairs() {
+export function useDaca() {
+  const userStore = useUserStore();
+
   async function fetchPairs(
     page: number = 1,
     sortField: string = "ID",
@@ -42,6 +45,13 @@ export function usePairs() {
     try {
       const response = await fetch(
         `https://daca-api.romanv.dev/v1/customer_supplier_pair?page=${page}&sortField=${sortField}&sortOrder=${sortOrder}`,
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${userStore.token}`,
+          },
+        },
       );
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -55,7 +65,7 @@ export function usePairs() {
     } catch (error) {
       console.error("Fetch error:", error);
     } finally {
-      isFetching.value = false; // Сбрасываем флаг
+      isFetching.value = false;
     }
   }
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Button } from "@/shared/ui/button";
 import PairsTable from "./tables/PairsTable.vue";
-import { usePairs } from "./lib/use-daca";
+import { useDaca } from "./lib/use-daca";
 
-const { pairs, contractDiffs, fetchPairs, fetchContractDiff } = usePairs();
+const { pairs, contractDiffs, fetchPairs, fetchContractDiff } = useDaca();
 
 fetchContractDiff();
 

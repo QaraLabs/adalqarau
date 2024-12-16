@@ -1,12 +1,13 @@
 import {
   createRouter,
-  createWebHashHistory,
+  createWebHistory,
   type RouteRecordRaw,
 } from "vue-router";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
 import NotFoundPage from "@/pages/404/Page.vue";
 import Schedule from "@/pages/schedule/Page.vue";
+import Login from "@/pages/login/Page.vue";
 
 declare module "vue-router" {
   interface RouteMeta {
@@ -19,8 +20,14 @@ const routes: RouteRecordRaw[] = [
   {
     path: "/",
     name: RouteName.Home,
-    meta: { auth: "none" },
+    meta: { auth: "required" },
     component: Schedule,
+  },
+  {
+    path: "/login",
+    name: RouteName.Login,
+    meta: { auth: "forbidden" },
+    component: Login,
   },
   {
     path: "/:pathMatch(.*)*",
@@ -30,7 +37,7 @@ const routes: RouteRecordRaw[] = [
 ];
 
 const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(),
   routes,
   scrollBehavior(to, from, savedPosition) {
     if (to.hash) {
@@ -56,18 +63,18 @@ const router = createRouter({
   },
 });
 
-// router.beforeEach((to) => {
-//   const userStore = useUserStore();
+router.beforeEach((to) => {
+  const userStore = useUserStore();
 
-//   // const authorized = userStore.authorized;
+  const authorized = userStore.authorized;
 
-//   if (to.meta.auth === "required" && !authorized) {
-//     return { name: RouteName.Login, query: { next: to.fullPath } };
-//   }
+  if (to.meta.auth === "required" && !authorized) {
+    return { name: RouteName.Login, query: { next: to.fullPath } };
+  }
 
-//   if (to.meta.auth === "forbidden" && authorized) {
-//     return { name: RouteName.Home };
-//   }
-// });
+  if (to.meta.auth === "forbidden" && authorized) {
+    return { name: RouteName.Home };
+  }
+});
 
 export default router;

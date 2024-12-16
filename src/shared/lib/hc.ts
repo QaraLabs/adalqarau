@@ -9,10 +9,11 @@ const getAuthHeaders = () => {
   const userStore = useUserStore();
 
   return {
-    Authorization: `Bearer ${userStore.accessToken}`,
+    Authorization: `Bearer ${userStore.token}`,
   };
 };
 
 export {
   //  request,
-    getAuthHeaders };
+  getAuthHeaders,
+};
