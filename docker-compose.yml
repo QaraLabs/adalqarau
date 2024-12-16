@@ -7,9 +7,17 @@ services:
       - "7000:7000"
       - "7003:7003"
     restart: always
+    networks:
+      - daca_network
 
   cron:
     build:
       context: .
       dockerfile: Dockerfile.cron
     restart: always
+    networks:
+      - daca_network
+
+networks:
+  daca_network:
+    external: true

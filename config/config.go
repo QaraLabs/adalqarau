@@ -37,9 +37,12 @@ type Config struct {
 }
 
 func LoadConfig() (*Config, error) {
-	configPath := os.Getenv("CONFIG_PATH")
-	if configPath == "" {
-		configPath = "config/config.yaml"
+	localConfigPath := "config/config_local.yaml"
+	defaultConfigPath := "config/config.yaml"
+
+	configPath := defaultConfigPath
+	if _, err := os.Stat(localConfigPath); err == nil {
+		configPath = localConfigPath
 	}
 
 	configFile, err := os.Open(configPath)
