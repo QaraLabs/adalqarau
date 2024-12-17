@@ -18,9 +18,7 @@ func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter 
 		Contract(filter: { id: $ids }, limit: $limit, after: $after) {
 			id
 			contractSum
-			contractSumWnds
 			faktSum
-			faktSumWnds
 			rootId
 			parentId
 			refContractYearTypeId
