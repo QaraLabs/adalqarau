@@ -4,6 +4,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
+const jwtAliveTime = 60 * 60 * 24 * 7
+
 type Repository interface {
 	GetUser(username, passwordHash string) (models.User, error)
 	UserExists(username string) (bool, error)

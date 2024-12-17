@@ -33,7 +33,7 @@ func (s *Service) Register(username, password string) (string, error) {
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"username": username,
-		"exp":      jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+		"exp":      jwt.NewNumericDate(time.Now().Add(jwtAliveTime)),
 	})
 
 	tokenString, err := token.SignedString([]byte(s.secretKey))
