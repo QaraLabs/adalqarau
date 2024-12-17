@@ -2,30 +2,14 @@
 import { useRoute } from "vue-router";
 import { ThemeSwitcher } from "@/features/theme-switcher";
 import { Link } from "@/shared/ui/link";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
-import { Picture } from "@/shared/ui/picture";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
-import MagicSearch from "./MagicSearch.vue";
+import { Icon } from "@/shared/ui/icon";
+import { Button } from "@/shared/ui/button";
 
 const route = useRoute();
 
 const userStore = useUserStore();
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("");
-}
 </script>
 
 <template>
@@ -37,8 +21,11 @@ function getInitials(name: string) {
       <div class="inline-flex w-1/2 items-center justify-between">
         <Link :to="{ name: RouteName.Home }"> DACA </Link>
       </div>
-      <div class="flex-shrink-1 justify-end lg:flex">
+      <div class="flex-shrink-1 justify-end gap-2 lg:flex">
         <ThemeSwitcher />
+        <Button variant="secondary" size="icon" @click="userStore.logout()">
+          <Icon class="h-6 w-6" name="close" />
+        </Button>
       </div>
     </div>
   </header>

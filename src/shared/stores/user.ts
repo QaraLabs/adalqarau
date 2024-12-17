@@ -1,4 +1,5 @@
 import { ref, computed } from "vue";
+import { useRouter, useRoute } from "vue-router";
 import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
@@ -6,10 +7,12 @@ import { getStorageKey } from "@/shared/lib/helpers";
 
 type IUser = {
   login: string;
-  password: string;
 };
 
 export const useUserStore = defineStore("user", () => {
+  const router = useRouter();
+  const route = useRoute();
+
   const token = useStorage(getStorageKey("token"), "");
 
   const user: RemovableRef<IUser | undefined> = useStorage(
@@ -26,6 +29,9 @@ export const useUserStore = defineStore("user", () => {
   const login = (newToken: string, userData: IUser) => {
     token.value = newToken;
     user.value = userData;
+
+    const nextPath = route.query.next?.toString() || "/";
+    router.push(nextPath);
   };
 
   const defaultPreferences = Object.freeze({
@@ -55,6 +61,7 @@ export const useUserStore = defineStore("user", () => {
     token.value = "";
 
     preferences.value = getDefaultPreferences();
+    router.push("/login");
   };
 
   return {

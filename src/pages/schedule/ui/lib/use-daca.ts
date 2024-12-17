@@ -40,7 +40,6 @@ export function useDaca() {
     sortOrder: string = "ASCENDING",
   ) {
     if (isFetching.value) return;
-
     isFetching.value = true;
     try {
       const response = await fetch(
@@ -49,7 +48,7 @@ export function useDaca() {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${userStore.token}`,
+            Authorization: `Bearer ${userStore.token.trim()}`,
           },
         },
       );
@@ -73,6 +72,13 @@ export function useDaca() {
     try {
       const response = await fetch(
         "https://daca-api.romanv.dev/v1/contract_diff",
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${userStore.token.trim()}`,
+          },
+        },
       );
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
