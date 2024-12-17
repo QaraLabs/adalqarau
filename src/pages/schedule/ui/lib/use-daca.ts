@@ -24,9 +24,7 @@ type ContractDiff = {
   lastId: string;
   firstId: string;
   contractSumDiffPercent: number;
-  contractSumWndsDiffPercent: number;
   faktSumDiffPercent: number;
-  faktSumWndsDiffPercent: number;
   calculatedAt: string;
   customerBin: string;
   supplierBin: string;

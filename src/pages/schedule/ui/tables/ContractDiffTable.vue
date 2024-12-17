@@ -120,21 +120,9 @@ onUnmounted(() => {
           </th>
           <th
             class="w-[10vw] cursor-pointer border border-foreground p-2"
-            @click="setSort('CONTRACT_SUM_WNDS_DIFF_PERCENT')"
-          >
-            Сумма контрактов с НДС (%)
-          </th>
-          <th
-            class="w-[10vw] cursor-pointer border border-foreground p-2"
             @click="setSort('FAKT_SUM_DIFF_PERCENT')"
           >
             Фактическая сумма (%)
-          </th>
-          <th
-            class="w-[10vw] cursor-pointer border border-foreground p-2"
-            @click="setSort('FAKT_SUM_WNDS_DIFF_PERCENT')"
-          >
-            Фактическая сумма с НДС (%)
           </th>
           <th
             class="w-[8vw] cursor-pointer border border-foreground p-2"
@@ -167,13 +155,7 @@ onUnmounted(() => {
             {{ formatPercentage(diff.contractSumDiffPercent) }}
           </td>
           <td class="border p-2">
-            {{ formatPercentage(diff.contractSumWndsDiffPercent) }}
-          </td>
-          <td class="border p-2">
             {{ formatPercentage(diff.faktSumDiffPercent) }}
-          </td>
-          <td class="border p-2">
-            {{ formatPercentage(diff.faktSumWndsDiffPercent) }}
           </td>
           <td class="border p-2">
             {{ formatDate(diff.calculatedAt, "extraShortDate") }}
