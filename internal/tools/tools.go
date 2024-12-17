@@ -92,9 +92,9 @@ func RepackGetIndicatorFilter(
 
 	var sortCriteria []string
 	for i, field := range sortFields {
-		order := "ASC"
+		order := "ASC NULLS LAST"
 		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
-			order = "DESC"
+			order = "DESC NULLS LAST"
 		}
 
 		fieldName, ok := sortFieldNameMap[field]
