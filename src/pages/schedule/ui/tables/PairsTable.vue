@@ -84,7 +84,7 @@ onUnmounted(() => {
 
 <template>
   <div>
-    <table v-if="pairs" class="w-[70vw] border-2 border-foreground">
+    <table v-if="pairs" class="w-[67.85vw] border-2 border-foreground">
       <thead>
         <tr class="bg-background">
           <th

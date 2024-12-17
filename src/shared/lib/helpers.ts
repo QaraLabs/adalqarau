@@ -160,6 +160,10 @@ export function handleCompanyLink(pid: string): string {
   return `https://goszakup.gov.kz/ru/registry/show_supplier/${pid}`;
 }
 
+export function handleContractLink(id: string): string {
+  return `https://goszakup.gov.kz/ru/egzcontract/cpublic/show/${id}`;
+}
+
 export const vFocus = {
   mounted: (el: HTMLInputElement) => el.focus(),
 };

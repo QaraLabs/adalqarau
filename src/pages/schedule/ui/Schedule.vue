@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { Button } from "@/shared/ui/button";
 import PairsTable from "./tables/PairsTable.vue";
+import ContractDiffTable from "./tables/ContractDiffTable.vue";
+import ProblematicContractTable from "./tables/ProblematicContractTable.vue";
 import { useDaca } from "./lib/use-daca";
 
-const { pairs, contractDiffs, fetchPairs, fetchContractDiff } = useDaca();
+const {
+  pairs,
+  contractDiffs,
+  problematicContracts,
+  fetchPairs,
+  fetchContractDiff,
+  fetchProblematicContracts,
+} = useDaca();
 
 fetchContractDiff();
 
@@ -23,7 +32,7 @@ defineOptions({
     <div class="hidden flex-col-reverse justify-between lg:flex">
       <div class="mt-10 w-full">
         <div class="flex gap-2">
-          <div class="h-full space-y-2">
+          <div class="h-full w-[15.75vw] space-y-2">
             <div class="flex justify-between">
               <Button
                 class="rounded-sm border-2 border-foreground text-lg"
@@ -43,7 +52,7 @@ defineOptions({
                 variant="ghost"
                 class="w-full"
                 :disabled="contractDiffs"
-                @click="fetchContractDiff"
+                @click="fetchContractDiff(1)"
               >
                 1 индикатор
               </Button>
@@ -55,47 +64,26 @@ defineOptions({
               >
                 2 индикатор
               </Button>
+              <Button
+                variant="ghost"
+                class="w-full"
+                :disabled="problematicContracts"
+                @click="fetchProblematicContracts(1)"
+              >
+                3 индикатор
+              </Button>
             </div>
           </div>
 
           <template v-if="pairs">
-            <PairsTable :pairs />
+            <PairsTable />
           </template>
-          <table
-            v-if="contractDiffs"
-            class="w-[70vw] border-2 border-foreground"
-          >
-            <thead>
-              <tr class="bg-background">
-                <th class="border border-foreground p-2">ID</th>
-                <th class="border border-foreground p-2">First Contract</th>
-                <th class="border border-foreground p-2">Last Contract</th>
-                <th class="border border-foreground p-2">Sum Diff %</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="diff in contractDiffs"
-                :key="diff.id"
-                class="even:bg-background"
-              >
-                <td class="border p-2">{{ diff.id }}</td>
-                <td class="border p-2">
-                  <a :href="diff.firstContractUrl" target="_blank">
-                    {{ diff.firstId }}
-                  </a>
-                </td>
-                <td class="border p-2">
-                  <a :href="diff.lastContractUrl" target="_blank">
-                    {{ diff.lastId }}
-                  </a>
-                </td>
-                <td class="border p-2">
-                  {{ diff.contractSumDiffPercent.toFixed(2) }}%
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <template v-if="contractDiffs">
+            <ContractDiffTable />
+          </template>
+          <template v-if="problematicContracts">
+            <ProblematicContractTable />
+          </template>
         </div>
       </div>
     </div>
