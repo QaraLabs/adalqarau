@@ -14,7 +14,7 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 	sum := cfg.Cron.ContractSumThreshold
 	var filteredContracts []models.Contract
 	for _, contract := range contracts {
-		if (contract.ContractSum >= sum || contract.FaktSum >= sum || contract.ContractSumWnds >= sum || contract.FaktSumWnds >= sum) && (contract.Supplier.MarkNationalCompany == 0 && contract.Supplier.Qvazi == 0 && contract.Supplier.Organizer == 0) {
+		if (contract.ContractSum >= sum || contract.FaktSum >= sum) && (contract.Supplier.MarkNationalCompany == 0 && contract.Supplier.Qvazi == 0 && contract.Supplier.Organizer == 0) {
 			filteredContracts = append(filteredContracts, contract)
 		}
 	}

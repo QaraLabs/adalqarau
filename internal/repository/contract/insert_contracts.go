@@ -15,9 +15,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 	insertBuilder := sq.Insert("contracts").Columns(
 		"id",
 		"contract_sum",
-		"contract_sum_wnds",
 		"fakt_sum",
-		"fakt_sum_wnds",
 		"root_id",
 		"parent_id",
 		"customer_bin",
@@ -38,9 +36,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 		insertBuilder = insertBuilder.Values(
 			contract.ID,
 			contract.ContractSum,
-			contract.ContractSumWnds,
 			contract.FaktSum,
-			contract.FaktSumWnds,
 			contract.RootID,
 			contract.ParentID,
 			contract.CustomerBIN,
@@ -61,9 +57,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 	insertBuilder = insertBuilder.Suffix(`
         ON CONFLICT (id) DO UPDATE SET
             contract_sum = EXCLUDED.contract_sum,
-            contract_sum_wnds = EXCLUDED.contract_sum_wnds,
             fakt_sum = EXCLUDED.fakt_sum,
-            fakt_sum_wnds = EXCLUDED.fakt_sum_wnds,
             root_id = EXCLUDED.root_id,
             parent_id = EXCLUDED.parent_id,
             customer_bin = EXCLUDED.customer_bin,
