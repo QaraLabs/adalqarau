@@ -5,6 +5,13 @@ const pairs = ref<CustomerSupplierPair[] | null>(null);
 const totalPages = ref<number>(1);
 const contractDiffs = ref<ContractDiff[] | null>(null);
 
+type Company = {
+  pid: string;
+  bin: string;
+  name: string;
+  fullName: string;
+};
+
 type CustomerSupplierPair = {
   id: string;
   customerBin: string;
@@ -12,6 +19,8 @@ type CustomerSupplierPair = {
   count: number;
   customerPercentage: number;
   supplierPercentage: number;
+  customer: Company;
+  supplier: Company;
 };
 
 type ContractDiff = {
@@ -31,6 +40,7 @@ type ContractDiff = {
 
 const isFetching = ref(false);
 
+// createasyncprocess
 export function useDaca() {
   const userStore = useUserStore();
 
@@ -68,6 +78,7 @@ export function useDaca() {
     }
   }
 
+  // createasyncprocess
   async function fetchContractDiff() {
     try {
       const response = await fetch(

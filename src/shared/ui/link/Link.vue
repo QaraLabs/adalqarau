@@ -28,7 +28,7 @@ const isExternal = computed(
 
 const classes = computed(() => [
   [props.underline ? "underline underline-offset-4" : "no-underline"],
-  { "link-hover hover:text-primary": props.hover },
+  { "link-hover hover:underline": props.hover },
   { "hover:opacity-80": props.decreaseOpacity },
   { "min-w-max": isExternal.value && !props.multiline },
   { "router-link-exact-active": props.forceExactActive },

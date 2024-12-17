@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from "vue";
+import { ref, watch, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { Link } from "@/shared/ui/link";
 import { Button } from "@/shared/ui/button";
+import { handleCompanyLink } from "@/shared/lib/helpers";
 import { useDaca } from "../lib/use-daca";
 
 const { pairs, fetchPairs, totalPages } = useDaca();
@@ -74,6 +76,10 @@ watch(
 onMounted(() => {
   fetchPairs(1);
 });
+
+onUnmounted(() => {
+  router.push({ query: { undefined } });
+});
 </script>
 
 <template>
@@ -122,8 +128,16 @@ onMounted(() => {
       <tbody>
         <tr v-for="pair in pairs" :key="pair.id" class="even:bg-background">
           <td class="border p-2">{{ pair.id }}</td>
-          <td class="border p-2">{{ pair.customerBin }}</td>
-          <td class="border p-2">{{ pair.supplierBin }}</td>
+          <td class="border p-2">
+            <Link :to="handleCompanyLink(pair.customer.pid)" hover>
+              {{ pair.customer.bin }}
+            </Link>
+          </td>
+          <td class="border p-2">
+            <Link :to="handleCompanyLink(pair.supplier.pid)" hover>
+              {{ pair.supplier.bin }}
+            </Link>
+          </td>
           <td class="border p-2">{{ pair.count }}</td>
           <td class="border p-2">
             {{ formatPercentage(pair.customerPercentage) }}

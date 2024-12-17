@@ -40,7 +40,7 @@ withDefaults(
         class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t py-4"
       >
         <div class="flex flex-wrap gap-2 text-muted-foreground">
-          Version 0.0.1
+          Version 1.0.2
         </div>
       </div>
     </footer>
