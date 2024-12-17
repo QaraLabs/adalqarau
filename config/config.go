@@ -11,6 +11,13 @@ type API struct {
 	Token   string `yaml:"token"`
 }
 
+type Minio struct {
+	Endpoint  string `yaml:"endpoint"`
+	AccessKey string `yaml:"access_key"`
+	SecretKey string `yaml:"secret_key`
+	Bucket    string `yaml:"bucket"`
+}
+
 type CronSettings struct {
 	SyncContractsEnabled               bool    `yaml:"sync_contracts_enabled"`
 	ResyncContractEnabled              bool    `yaml:"resync_contract_enabled"`
