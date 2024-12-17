@@ -12,18 +12,18 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func AuthInterceptor(validateTokenFunc func(token string) (bool, string, error)) grpc.UnaryServerInterceptor {
+type contextKey string
+
+const usernameContextKey contextKey = "username"
+
+func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, error)) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
-		"/auth.AuthService/Login":    true,
-		"/auth.AuthService/Register": true,
+		"/auth.AuthService/Login":        true,
+		"/auth.AuthService/Register":     true,
+		"/auth.AuthService/RefreshToken": true,
 	}
 
-	return func(
-		ctx context.Context,
-		req interface{},
-		info *grpc.UnaryServerInfo,
-		handler grpc.UnaryHandler,
-	) (interface{}, error) {
+	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 		if publicMethods[info.FullMethod] {
 			return handler(ctx, req)
 		}
@@ -43,12 +43,14 @@ func AuthInterceptor(validateTokenFunc func(token string) (bool, string, error))
 			return nil, status.Errorf(codes.Unauthenticated, "invalid authorization format")
 		}
 
-		valid, login, err := validateTokenFunc(token)
-		if err != nil || !valid || login == "" {
-			return nil, status.Errorf(codes.Unauthenticated, "invalid token")
+		valid, username, _, err := validateTokenFunc(token)
+		if err != nil || !valid || username == "" {
+			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired token")
 		}
 
-		return handler(ctx, req)
+		newCtx := context.WithValue(ctx, usernameContextKey, username)
+
+		return handler(newCtx, req)
 	}
 }
 
@@ -56,6 +58,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 	publicRoutes := map[string]bool{
 		"/v1/auth/login":    true,
 		"/v1/auth/register": true,
+		"/v1/auth/refresh":  true,
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -77,12 +80,13 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 
-		valid, login, err := authSvc.ValidateToken(token)
-		if err != nil || !valid || login == "" {
-			http.Error(w, "invalid token", http.StatusUnauthorized)
+		valid, username, _, err := authSvc.ValidateToken(token)
+		if err != nil || !valid || username == "" {
+			http.Error(w, "invalid or expired token", http.StatusUnauthorized)
 			return
 		}
 
-		next.ServeHTTP(w, r)
+		ctx := context.WithValue(r.Context(), usernameContextKey, username)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
