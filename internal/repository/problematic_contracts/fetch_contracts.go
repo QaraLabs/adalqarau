@@ -15,7 +15,9 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
             c.crdate,
             cp.pay_date,
 						cp.pay_sum,
-            COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types
+            COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types,
+						c.customer_bin,
+						c.supplier_bin
         FROM
             contracts c
         LEFT JOIN
@@ -56,6 +58,8 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 			&contract.PayDate,
 			&contract.PaySum,
 			pq.Array(&contract.ActTypes),
+			&contract.CustomerBIN,
+			&contract.SupplierBIN,
 		)
 		if err != nil {
 			return nil, err

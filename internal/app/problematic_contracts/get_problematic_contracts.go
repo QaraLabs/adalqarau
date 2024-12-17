@@ -6,6 +6,7 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
@@ -44,6 +45,8 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 			PayDate:           contract.PayDate,
 			ActTypes:          contract.ActTypes,
 			PaySum:            contract.PaySum,
+			Supplier:          repackSupplier(contract.Supplier),
+			Customer:          repackCustomer(contract.Customer),
 		}
 		pbContracts = append(pbContracts, pbContract)
 	}
@@ -57,4 +60,22 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 			CurrentLimit: int32(filter.Limit),
 		},
 	}, nil
+}
+
+func repackSupplier(s models.Supplier) *pb_shared.Supplier {
+	return &pb_shared.Supplier{
+		Pid:      s.PID,
+		Bin:      s.BIN,
+		Name:     s.NameRu,
+		FullName: s.FullNameRu,
+	}
+}
+
+func repackCustomer(c models.Customer) *pb_shared.Customer {
+	return &pb_shared.Customer{
+		Pid:      c.PID,
+		Bin:      c.BIN,
+		Name:     c.NameRu,
+		FullName: c.FullNameRu,
+	}
 }
