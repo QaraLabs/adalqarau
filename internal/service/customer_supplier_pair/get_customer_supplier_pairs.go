@@ -17,7 +17,7 @@ func (s *Service) GetCustomerSupplierPairs(ctx context.Context, filter models.Ge
 		return nil, 0, err
 	}
 
-	totalCount, err := s.repo.GetTotalCustomerSupplierPairsCount(ctx)
+	totalCount, err := s.repo.GetTotalCustomerSupplierPairsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, err
 	}

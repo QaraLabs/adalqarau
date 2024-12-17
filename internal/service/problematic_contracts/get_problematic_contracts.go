@@ -12,7 +12,7 @@ func (s *Service) GetProblematicContracts(ctx context.Context, filter models.Get
 		return nil, 0, err
 	}
 
-	totalCount, err := s.repo.GetTotalProblematicContractsCount(ctx)
+	totalCount, err := s.repo.GetTotalProblematicContractsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, err
 	}

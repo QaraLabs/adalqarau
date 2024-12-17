@@ -1,11 +1,18 @@
 package contract_diff
 
-import "context"
+import (
+	"context"
 
-func (r *Repository) GetTotalContractDiffsCount(ctx context.Context) (int64, error) {
+	"github.com/DACA-Project/daca-api/internal/models"
+)
+
+func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
 	query := `
         SELECT COUNT(*) FROM contract_diffs WHERE is_deleted = false
     `
+	if filter.SearchText != "" {
+		query += ` AND customer_bin ILIKE '` + filter.SearchText + `'`
+	}
 	var count int64
 	err := r.db.QueryRowContext(ctx, query).Scan(&count)
 	return count, err

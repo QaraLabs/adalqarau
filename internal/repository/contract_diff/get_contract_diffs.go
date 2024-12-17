@@ -30,6 +30,11 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 		Where("cd.is_deleted = false")
 
 	if !filter.IsFetchAll {
+		if filter.SearchText != "" {
+			queryBuilder = queryBuilder.Where(sq.Or{
+				sq.Like{"cd.customer_bin": filter.SearchText},
+			})
+		}
 		for _, criterion := range filter.SortCriteria {
 			queryBuilder = queryBuilder.OrderBy(criterion)
 		}

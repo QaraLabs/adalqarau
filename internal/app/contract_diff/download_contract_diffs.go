@@ -47,6 +47,7 @@ func (s *Implementation) DownloadContractDiffs(req *pb.DownloadContractDiffsRequ
 			sortFieldInt32,
 			req.ContractDiffsRequest.SortOrder,
 			pb.SortField_name,
+			req.ContractDiffsRequest.SearchText,
 		)
 		if err != nil {
 			log.WithError(err).Error("Failed to parse request into filter")

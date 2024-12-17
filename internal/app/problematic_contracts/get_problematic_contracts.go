@@ -24,6 +24,7 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 		sortFieldInt32,
 		req.SortOrder,
 		pb.SortField_name,
+		req.SearchText,
 	)
 	if err != nil {
 		log.WithError(err).Error("Failed to parse request into filter")

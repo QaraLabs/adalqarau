@@ -79,6 +79,12 @@
               ]
             },
             "collectionFormat": "multi"
+          },
+          {
+            "name": "searchText",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -188,6 +194,12 @@
               ]
             },
             "collectionFormat": "multi"
+          },
+          {
+            "name": "customerSupplierPairsRequest.searchText",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -278,6 +290,9 @@
           "items": {
             "$ref": "#/definitions/sharedSortOrder"
           }
+        },
+        "searchText": {
+          "type": "string"
         }
       }
     },

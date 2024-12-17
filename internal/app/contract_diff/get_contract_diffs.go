@@ -24,6 +24,7 @@ func (s *Implementation) GetContractDiffs(ctx context.Context, req *pb.GetContra
 		sortField,
 		req.SortOrder,
 		pb.SortField_name,
+		req.SearchText,
 	)
 	if err != nil {
 		log.WithError(err).Error("Failed to parse request into filter")

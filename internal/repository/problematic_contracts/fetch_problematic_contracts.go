@@ -21,6 +21,10 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 		Where(sq.Eq{"is_deleted": false})
 
 	if !filter.IsFetchAll {
+		if filter.SearchText != "" {
+			queryBuilder = queryBuilder.Where(sq.Like{"contract_number_sys": filter.SearchText})
+		}
+
 		for _, criterion := range filter.SortCriteria {
 			queryBuilder = queryBuilder.OrderBy(criterion)
 		}

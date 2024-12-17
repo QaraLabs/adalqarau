@@ -81,6 +81,12 @@
             "required": false,
             "type": "integer",
             "format": "int32"
+          },
+          {
+            "name": "searchText",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -192,6 +198,12 @@
             "required": false,
             "type": "integer",
             "format": "int32"
+          },
+          {
+            "name": "contractDiffsRequest.searchText",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -347,6 +359,9 @@
         "limit": {
           "type": "integer",
           "format": "int32"
+        },
+        "searchText": {
+          "type": "string"
         }
       }
     },

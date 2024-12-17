@@ -20,6 +20,9 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 		Where(squirrel.Eq{"is_deleted": false, "hidden": false})
 
 	if !filter.IsFetchAll {
+		if filter.SearchText != "" {
+			queryBuilder = queryBuilder.Where(squirrel.Like{"customer_bin": filter.SearchText})
+		}
 		for _, criterion := range filter.SortCriteria {
 			queryBuilder = queryBuilder.OrderBy(criterion)
 		}
