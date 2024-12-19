@@ -5,15 +5,21 @@ import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { createAsyncProcess, vFocus } from "@/shared/lib/helpers";
 import { useUserStore } from "@/shared/stores/user";
+import { useToast } from "@/shared/ui/toast/use-toast";
 
 const userStore = useUserStore();
+const { toast } = useToast();
 
 const form = ref({
   login: "",
   password: "",
 });
 
-const { run: submit, loading } = createAsyncProcess(async () => {
+const {
+  run: submit,
+  loading,
+  error,
+} = createAsyncProcess(async () => {
   const response = await fetch(`https://daca-api.romanv.dev/v1/auth/login`, {
     method: "POST",
     headers: {
@@ -26,7 +32,13 @@ const { run: submit, loading } = createAsyncProcess(async () => {
   });
 
   if (!response.ok) {
-    console.log("pizda");
+    if (error) {
+      toast({
+        title: "Неправильный логин или пароль",
+        description: "Пожалуйста проверьте правильность введенных вами данных",
+      });
+      throw error;
+    }
     const errorData = await response.json();
     throw new Error(errorData.message || "Login failed");
   }
@@ -46,11 +58,11 @@ const { run: submit, loading } = createAsyncProcess(async () => {
         <div class="grid gap-5">
           <div class="grid gap-3">
             <div class="grid gap-1.5">
-              <Label for="name">Username</Label>
+              <Label for="name">Логин</Label>
               <Input
                 v-focus
                 v-model="form.login"
-                placeholder="Login"
+                placeholder="Логин"
                 id="name"
                 type="text"
                 autocomplete="username"
@@ -61,7 +73,7 @@ const { run: submit, loading } = createAsyncProcess(async () => {
               />
             </div>
             <div class="grid gap-1.5">
-              <Label for="password">Password</Label>
+              <Label for="password">Пароль</Label>
               <Input
                 v-model="form.password"
                 placeholder="•••••••••"
