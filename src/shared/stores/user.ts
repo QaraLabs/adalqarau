@@ -15,7 +15,7 @@ export const useUserStore = defineStore("user", () => {
 
   const accessToken = useStorage(getStorageKey("accessToken"), "");
   const refreshToken = useStorage(getStorageKey("refreshToken"), "");
-  const tokenExpiration = useStorage(getStorageKey("tokenExpiration"), "");
+  // const tokenExpiration = useStorage(getStorageKey("tokenExpiration"), "");
 
   const user: RemovableRef<IUser | undefined> = useStorage(
     getStorageKey("user"),
@@ -36,6 +36,10 @@ export const useUserStore = defineStore("user", () => {
     accessToken.value = newAccessToken;
     refreshToken.value = newRefreshToken;
     user.value = userData;
+
+    // чтоб наверняка нахуй
+    localStorage.setItem("accessToken", newAccessToken);
+    localStorage.setItem("refreshToken", newRefreshToken);
 
     const nextPath = route.query.next?.toString() || "/";
     router.push(nextPath);
