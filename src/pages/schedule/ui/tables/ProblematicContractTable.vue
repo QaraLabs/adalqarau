@@ -138,7 +138,7 @@ onUnmounted(() => {
         >
           <td class="border p-2">{{ contract.id }}</td>
           <td class="border p-2">
-            <Link :to="handleContractLink(contract.contractNumberSys)" hover>
+            <Link :to="handleContractLink(contract.id)" hover>
               {{ contract.contractNumberSys }}
             </Link>
           </td>

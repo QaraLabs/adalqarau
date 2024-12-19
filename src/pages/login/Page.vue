@@ -31,9 +31,9 @@ const { run: submit, loading } = createAsyncProcess(async () => {
     throw new Error(errorData.message || "Login failed");
   }
 
-  const { token } = await response.json();
+  const { accessToken, refreshToken } = await response.json();
 
-  userStore.login(token, {
+  userStore.login(accessToken, refreshToken, {
     login: form.value.login,
   });
 });

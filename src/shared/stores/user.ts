@@ -13,7 +13,9 @@ export const useUserStore = defineStore("user", () => {
   const router = useRouter();
   const route = useRoute();
 
-  const token = useStorage(getStorageKey("token"), "");
+  const accessToken = useStorage(getStorageKey("accessToken"), "");
+  const refreshToken = useStorage(getStorageKey("refreshToken"), "");
+  const tokenExpiration = useStorage(getStorageKey("tokenExpiration"), "");
 
   const user: RemovableRef<IUser | undefined> = useStorage(
     getStorageKey("user"),
@@ -23,11 +25,16 @@ export const useUserStore = defineStore("user", () => {
   );
 
   const authorized = computed(() => {
-    return !!user.value && !!token.value;
+    return !!user.value && !!accessToken.value && !!refreshToken.value;
   });
 
-  const login = (newToken: string, userData: IUser) => {
-    token.value = newToken;
+  const login = (
+    newAccessToken: string,
+    newRefreshToken: string,
+    userData: IUser,
+  ) => {
+    accessToken.value = newAccessToken;
+    refreshToken.value = newRefreshToken;
     user.value = userData;
 
     const nextPath = route.query.next?.toString() || "/";
@@ -58,8 +65,7 @@ export const useUserStore = defineStore("user", () => {
 
   const logout = () => {
     user.value = null;
-    token.value = "";
-
+    (accessToken.value = ""), (refreshToken.value = "");
     preferences.value = getDefaultPreferences();
     router.push("/login");
   };
@@ -67,7 +73,8 @@ export const useUserStore = defineStore("user", () => {
   return {
     user,
     preferences,
-    token,
+    accessToken,
+    refreshToken,
     authorized,
     login,
     logout,

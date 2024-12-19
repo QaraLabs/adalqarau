@@ -69,7 +69,7 @@ export function useDaca() {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${userStore.token.trim()}`,
+            Authorization: `Bearer ${userStore.accessToken.trim()}`,
           },
         },
       );
@@ -108,7 +108,7 @@ export function useDaca() {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${userStore.token.trim()}`,
+            Authorization: `Bearer ${userStore.accessToken.trim()}`,
           },
         },
       );
@@ -144,7 +144,7 @@ export function useDaca() {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${userStore.token.trim()}`,
+            Authorization: `Bearer ${userStore.accessToken.trim()}`,
           },
         },
       );
