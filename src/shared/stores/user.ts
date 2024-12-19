@@ -37,10 +37,6 @@ export const useUserStore = defineStore("user", () => {
     refreshToken.value = newRefreshToken;
     user.value = userData;
 
-    // чтоб наверняка нахуй
-    localStorage.setItem("accessToken", newAccessToken);
-    localStorage.setItem("refreshToken", newRefreshToken);
-
     const nextPath = route.query.next?.toString() || "/";
     router.push(nextPath);
   };
