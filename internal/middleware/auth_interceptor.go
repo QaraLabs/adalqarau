@@ -18,9 +18,10 @@ const usernameContextKey contextKey = "username"
 
 func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, error)) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
-		"/auth.AuthService/Login":        true,
-		"/auth.AuthService/Register":     true,
-		"/auth.AuthService/RefreshToken": true,
+		"/auth.AuthService/Login":                         true,
+		"/auth.AuthService/Register":                      true,
+		"/auth.AuthService/RefreshToken":                  true,
+		"/monitoring.MonitoringService/GetMonitoringInfo": true,
 	}
 
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
@@ -59,6 +60,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 		"/v1/auth/login":    true,
 		"/v1/auth/register": true,
 		"/v1/auth/refresh":  true,
+		"/metrics":          true,
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
