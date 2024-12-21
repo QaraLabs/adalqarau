@@ -73,7 +73,7 @@ func (r *Repository) GetProblematicContractsCount(ctx context.Context) (int, err
 func (r *Repository) SaveMonitoringInfo(ctx context.Context, info models.MonitoringInfo) error {
 	query := r.sb.
 		Insert("monitoring_info").
-		Columns("contracts_count", "contract_diff_count", "customer_supplier_pairs_count", "problematic_contracts_count", "calculated_at").
+		Columns("contract_count", "contract_diff_count", "customer_supplier_pairs_count", "problematic_contracts_count", "calculated_at").
 		Values(info.ContractsCount, info.ContractDiffCount, info.CustomerSupplierPairsCount, info.ProblematicContractsCount, info.CalculatedAt).
 		Suffix("RETURNING id")
 

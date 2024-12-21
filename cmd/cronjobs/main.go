@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_monitoring_info"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_pairs"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_problematic_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/resync_contracts"
@@ -22,42 +23,49 @@ func main() {
 	}
 	defer dbConn.Close()
 
-	var wg sync.WaitGroup
-
-	resyncCompleted := make(chan struct{})
-	var resyncOnce sync.Once
-
 	cronJobs := []struct {
-		name string
-		run  func(cfg *config.Config, dbConn *sql.DB)
+		name     string
+		run      func(cfg *config.Config, dbConn *sql.DB)
+		interval time.Duration
+		oneTime  bool
 	}{
-		{"process_contract_diff", process_contract_diff.RunContractDiffCron},
-		{"process_pairs", process_pairs.RunProcessPairsCron},
-		{"process_problematic_contracts", process_problematic_contracts.RunProblematicContractsCron},
-		{"sync_contracts", sync_contracts.RunSyncContractsCron},
+		{"process_contract_diff", process_contract_diff.RunContractDiffCron, 10 * time.Minute, false},
+		{"process_pairs", process_pairs.RunProcessPairsCron, 10 * time.Minute, false},
+		{"process_problematic_contracts", process_problematic_contracts.RunProblematicContractsCron, 10 * time.Minute, false},
+		{"sync_contracts", sync_contracts.RunSyncContractsCron, 10 * time.Minute, false},
+		{"resync_contracts", resync_contracts.RunResyncContractsCron, 0, true},
+		{"process_monitoring_info", process_monitoring_info.RunProcessMonitoringInfoCron, 1 * time.Minute, false},
 	}
+
+	var wg sync.WaitGroup
 
 	for _, job := range cronJobs {
 		wg.Add(1)
-		go func(jobName string, jobFunc func(cfg *config.Config, dbConn *sql.DB)) {
+		go func(job struct {
+			name     string
+			run      func(cfg *config.Config, dbConn *sql.DB)
+			interval time.Duration
+			oneTime  bool
+		}) {
 			defer wg.Done()
-			log.Printf("Starting cron job: %s", jobName)
-			for {
-				jobFunc(cfg, dbConn)
-				time.Sleep(10 * time.Minute)
-			}
-		}(job.name, job.run)
-	}
+			log.Printf("Starting cron job: %s", job.name)
+			if job.oneTime {
+				job.run(cfg, dbConn)
+			} else {
+				for {
+					start := time.Now()
+					job.run(cfg, dbConn)
+					elapsed := time.Since(start)
+					adjustedSleep := job.interval - elapsed
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		resyncOnce.Do(func() {
-			log.Printf("Starting one-time cron job: resync_contracts")
-			resync_contracts.RunResyncContractsCron(cfg, dbConn)
-			close(resyncCompleted)
-		})
-	}()
+					if adjustedSleep < 0 {
+						adjustedSleep = 0
+					}
+					time.Sleep(adjustedSleep)
+				}
+			}
+		}(job)
+	}
 
 	wg.Wait()
 }

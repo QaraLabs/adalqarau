@@ -32,7 +32,7 @@ func (s *Service) GetMonitoringInfo(ctx context.Context) (models.MonitoringInfo,
 	return MonitoringInfo, nil
 }
 
-func (s *Service) SaveMonitoringInfo(ctx context.Context) error {
+func (s *Service) ProcessMonitoringInfo(ctx context.Context) error {
 	var info models.MonitoringInfo
 
 	contractsCount, err := s.repo.GetContractsCount(ctx)
