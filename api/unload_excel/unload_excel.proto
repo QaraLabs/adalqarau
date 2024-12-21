@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package unload_excel;
+
+option go_package = "github.com/DACA-Project/daca-api/internal/api/unload_excel";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+
+service UnloadExcelService {
+  rpc GetUnloadList(GetUnloadListRequest) returns (GetUnloadListResponse) {
+    option (google.api.http) = {
+      get: "/v1/unload/{login}"
+    };
+  }
+
+  rpc GetAllUnloadList(GetAllUnloadListRequest) returns (GetAllUnloadListResponse) {
+    option (google.api.http) = {
+      get: "/v1/unload/all"
+    };
+  }
+
+  rpc CreateUnload(CreateUnloadRequest) returns (CreateUnloadResponse) {
+    option (google.api.http) = {
+      post: "/v1/unload"
+      body: "*"
+    };
+  }
+
+  rpc DownloadUnload(DownloadUnloadRequest) returns (stream DownloadUnloadResponse) {
+    option (google.api.http) = {
+      get: "/v1/unload/download/{unload_id}"
+    };
+  }
+
+  rpc CancelUnload(CancelUnloadRequest) returns (CancelUnloadResponse) {
+    option (google.api.http) = {
+      post: "/v1/unload/{unload_id}/cancel"
+      body: "*"
+    };
+  }
+}
+
+message GetUnloadListRequest {
+  string login = 1;
+}
+
+message GetUnloadListResponse {
+  repeated UnloadInfo unloads = 1;
+}
+
+message GetAllUnloadListRequest {}
+
+message GetAllUnloadListResponse {
+  repeated UnloadInfo unloads = 1;
+}
+
+message CreateUnloadRequest {
+}
+
+message CreateUnloadResponse {
+  string unload_id = 1;
+}
+
+message DownloadUnloadRequest {
+  string unload_id = 1;
+}
+
+message DownloadUnloadResponse {
+  bytes file = 1;
+  string filename = 2;
+}
+
+message CancelUnloadRequest {
+  string unload_id = 1;
+}
+
+message CancelUnloadResponse {
+  bool success = 1;
+}
+
+message UnloadInfo {
+  string unload_id = 1;
+  string login = 2;
+  UnloadStatus status = 5;
+  google.protobuf.Timestamp created_at = 6;
+  optional google.protobuf.Timestamp completed_at = 7;
+}
+
+enum UnloadStatus {
+  UNLOAD_STATUS_UNKNOWN = 0;
+  UNLOAD_STATUS_CREATED = 1;
+  UNLOAD_STATUS_IN_PROGRESS = 2;
+  UNLOAD_STATUS_COMPLETED = 3;
+  UNLOAD_STATUS_FAILED = 4;
+  UNLOAD_STATUS_CANCELLED = 5;
+}

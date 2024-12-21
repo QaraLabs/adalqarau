@@ -42,6 +42,7 @@ type Config struct {
 	API           API          `yaml:"api"`
 	Cron          CronSettings `yaml:"cron"`
 	AuthSecretKey string       `yaml:"auth_secret_key"`
+	Minio         Minio        `yaml:"minio"`
 }
 
 func LoadConfig() (*Config, error) {
