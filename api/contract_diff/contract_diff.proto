@@ -64,7 +64,6 @@ message ContractDiff {
   int64 first_id = 3;
   double contract_sum_diff_percent = 4;
   double fakt_sum_diff_percent = 6;
-  string calculated_at = 8;
   string customer_bin = 9;
   string supplier_bin = 10;
   shared.Customer customer = 11;
@@ -78,7 +77,6 @@ enum SortField {
   FIRST_ID = 2;
   CONTRACT_SUM_DIFF_PERCENT = 3;
   FAKT_SUM_DIFF_PERCENT = 5;
-  CALCULATED_AT = 7;
 }
 
 message DownloadContractDiffsRequest {

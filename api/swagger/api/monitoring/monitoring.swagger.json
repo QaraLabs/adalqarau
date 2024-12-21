@@ -16,7 +16,7 @@
     "application/json"
   ],
   "paths": {
-    "/monitoring": {
+    "/metrics": {
       "get": {
         "operationId": "MonitoringService_GetMonitoringInfo",
         "responses": {

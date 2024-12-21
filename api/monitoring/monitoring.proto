@@ -9,7 +9,7 @@ import "google/api/annotations.proto";
 service MonitoringService {
   rpc GetMonitoringInfo (GetMonitoringInfoRequest) returns (GetMonitoringInfoResponse) {
     option (google.api.http) = {
-      get: "/monitoring"
+      get: "/metrics"
     };
   }
 }

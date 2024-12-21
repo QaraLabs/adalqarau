@@ -15,7 +15,6 @@ func repack(diff models.ContractDiff) *pb.ContractDiff {
 		FirstId:                diff.FirstID,
 		ContractSumDiffPercent: tools.Float64Value(diff.ContractSumDiffPercent),
 		FaktSumDiffPercent:     tools.Float64Value(diff.FaktSumDiffPercent),
-		CalculatedAt:           diff.CalculatedAt,
 		CustomerBin:            diff.CustomerBIN,
 		SupplierBin:            diff.SupplierBIN,
 		Customer:               repackCustomer(diff.Customer),

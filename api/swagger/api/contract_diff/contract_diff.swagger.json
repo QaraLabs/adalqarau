@@ -53,8 +53,7 @@
                 "LAST_ID",
                 "FIRST_ID",
                 "CONTRACT_SUM_DIFF_PERCENT",
-                "FAKT_SUM_DIFF_PERCENT",
-                "CALCULATED_AT"
+                "FAKT_SUM_DIFF_PERCENT"
               ]
             },
             "collectionFormat": "multi"
@@ -162,8 +161,7 @@
                 "LAST_ID",
                 "FIRST_ID",
                 "CONTRACT_SUM_DIFF_PERCENT",
-                "FAKT_SUM_DIFF_PERCENT",
-                "CALCULATED_AT"
+                "FAKT_SUM_DIFF_PERCENT"
               ]
             },
             "collectionFormat": "multi"
@@ -250,9 +248,6 @@
         "faktSumDiffPercent": {
           "type": "number",
           "format": "double"
-        },
-        "calculatedAt": {
-          "type": "string"
         },
         "customerBin": {
           "type": "string"
@@ -360,8 +355,7 @@
         "LAST_ID",
         "FIRST_ID",
         "CONTRACT_SUM_DIFF_PERCENT",
-        "FAKT_SUM_DIFF_PERCENT",
-        "CALCULATED_AT"
+        "FAKT_SUM_DIFF_PERCENT"
       ],
       "default": "ID"
     },

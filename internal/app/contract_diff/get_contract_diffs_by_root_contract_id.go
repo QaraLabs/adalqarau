@@ -48,7 +48,6 @@ func (s *Implementation) GetContractDiffsByRootContractId(ctx context.Context, r
 		FirstId:                contractDiff.FirstID,
 		ContractSumDiffPercent: *contractDiff.ContractSumDiffPercent,
 		FaktSumDiffPercent:     *contractDiff.FaktSumDiffPercent,
-		CalculatedAt:           contractDiff.CalculatedAt,
 		CustomerBin:            contractDiff.CustomerBIN,
 		SupplierBin:            contractDiff.SupplierBIN,
 		Customer: &pb_shared.Customer{
