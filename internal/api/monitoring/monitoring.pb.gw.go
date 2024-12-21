@@ -64,7 +64,7 @@ func RegisterMonitoringServiceHandlerServer(ctx context.Context, mux *runtime.Se
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/monitoring.MonitoringService/GetMonitoringInfo", runtime.WithHTTPPathPattern("/metrics"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/monitoring.MonitoringService/GetMonitoringInfo", runtime.WithHTTPPathPattern("/monitoring"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -128,7 +128,7 @@ func RegisterMonitoringServiceHandlerClient(ctx context.Context, mux *runtime.Se
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/monitoring.MonitoringService/GetMonitoringInfo", runtime.WithHTTPPathPattern("/metrics"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/monitoring.MonitoringService/GetMonitoringInfo", runtime.WithHTTPPathPattern("/monitoring"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -148,7 +148,7 @@ func RegisterMonitoringServiceHandlerClient(ctx context.Context, mux *runtime.Se
 }
 
 var (
-	pattern_MonitoringService_GetMonitoringInfo_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0}, []string{"metrics"}, ""))
+	pattern_MonitoringService_GetMonitoringInfo_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0}, []string{"monitoring"}, ""))
 )
 
 var (

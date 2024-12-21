@@ -60,7 +60,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 		"/v1/auth/login":    true,
 		"/v1/auth/register": true,
 		"/v1/auth/refresh":  true,
-		"/metrics":          true,
+		"/monitoring":       true,
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

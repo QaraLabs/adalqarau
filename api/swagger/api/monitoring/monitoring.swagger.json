@@ -16,7 +16,7 @@
     "application/json"
   ],
   "paths": {
-    "/metrics": {
+    "/monitoring": {
       "get": {
         "operationId": "MonitoringService_GetMonitoringInfo",
         "responses": {
@@ -58,6 +58,10 @@
         "problematicContracts": {
           "type": "integer",
           "format": "int32"
+        },
+        "calculatedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     },

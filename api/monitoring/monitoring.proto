@@ -5,11 +5,12 @@ package monitoring;
 option go_package = "github.com/DACA-Project/daca-api/internal/api/monitoring";
 
 import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
 
 service MonitoringService {
   rpc GetMonitoringInfo (GetMonitoringInfoRequest) returns (GetMonitoringInfoResponse) {
     option (google.api.http) = {
-      get: "/metrics"
+      get: "/monitoring"
     };
   }
 }
@@ -22,4 +23,6 @@ message GetMonitoringInfoResponse {
   int32 contract_diffs = 2;
   int32 customer_supplier_pairs = 3;
   int32 problematic_contracts = 4;
+  google.protobuf.Timestamp calculated_at = 5;
+
 }
