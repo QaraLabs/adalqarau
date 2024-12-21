@@ -86,7 +86,7 @@ func (r *Repository) SaveMonitoringInfo(ctx context.Context, info models.Monitor
 
 func (r *Repository) GetLatestMonitoringInfo(ctx context.Context) (models.MonitoringInfo, error) {
 	query := r.sb.
-		Select("contracts_count", "contract_diff_count", "customer_supplier_pairs_count", "problematic_contracts_count", "calculated_at").
+		Select("contract_count", "contract_diff_count", "customer_supplier_pairs_count", "problematic_contracts_count", "calculated_at").
 		From("monitoring_info").
 		OrderBy("calculated_at DESC").
 		Limit(1)
