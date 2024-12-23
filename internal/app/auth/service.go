@@ -5,9 +5,10 @@ import (
 )
 
 type Service interface {
-	Login(username, password string) (string, error)
-	ValidateToken(tokenString string) (bool, string, error)
-	Register(username, password string) (string, error)
+	Login(username, password string) (accessToken, refreshToken string, expiresIn int64, err error)
+	Register(username, password string) (accessToken, refreshToken string, expiresIn int64, err error)
+	ValidateToken(tokenString string) (valid bool, username string, expiresAt int64, err error)
+	RefreshToken(oldRefreshToken string) (newAccessToken, newRefreshToken string, expiresIn int64, err error)
 }
 
 type Implementation struct {

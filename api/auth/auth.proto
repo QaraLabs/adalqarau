@@ -14,6 +14,13 @@ service AuthService {
     };
   }
 
+  rpc RefreshToken (RefreshTokenRequest) returns (RefreshTokenResponse) {
+    option (google.api.http) = {
+      post: "/v1/auth/refresh"
+      body: "*"
+    };
+  }
+
   rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse) {
     option (google.api.http) = {
       post: "/v1/auth/validate"
@@ -35,16 +42,29 @@ message LoginRequest {
 }
 
 message LoginResponse {
-  string token = 1;
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3;
 }
 
 message ValidateTokenRequest {
-  string token = 1;
+  string access_token = 1;
 }
 
 message ValidateTokenResponse {
   bool valid = 1;
   string username = 2;
+  int64 expires_at = 3;
 }
 
 message RegisterRequest {
@@ -53,5 +73,7 @@ message RegisterRequest {
 }
 
 message RegisterResponse {
-  string token = 1;
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3;
 }

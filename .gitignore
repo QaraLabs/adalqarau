@@ -27,3 +27,5 @@ go.work.sum
 /bin/
 
 .DS_Store
+
+config/config_local.yaml

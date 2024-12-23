@@ -4,29 +4,28 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/tools"
-	"github.com/golang-jwt/jwt/v5"
 )
 
-func (s *Service) Login(username, password string) (string, error) {
+func (s *Service) Login(username, password string) (accessToken, refreshToken string, expiresIn int64, err error) {
 	passwordHash, err := tools.GetPasswordHash(password, s.secretKey)
 	if err != nil {
-		return "", err
+		return "", "", 0, err
 	}
 
 	user, err := s.repo.GetUser(username, passwordHash)
 	if err != nil {
-		return "", err
+		return "", "", 0, err
 	}
 
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"username": user.Username,
-		"exp":      jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
-	})
-
-	tokenString, err := token.SignedString([]byte(s.secretKey))
+	accessToken, err = s.generateJWT(user.Username, time.Second*jwtAliveTime)
 	if err != nil {
-		return "", err
+		return "", "", 0, err
 	}
 
-	return tokenString, nil
+	refreshToken, err = s.generateJWT(user.Username, time.Second*refreshTokenExpiry)
+	if err != nil {
+		return "", "", 0, err
+	}
+
+	return accessToken, refreshToken, jwtAliveTime, nil
 }

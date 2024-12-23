@@ -48,6 +48,38 @@
         ]
       }
     },
+    "/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthService_RefreshToken",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/authRefreshTokenResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/authRefreshTokenRequest"
+            }
+          }
+        ],
+        "tags": [
+          "AuthService"
+        ]
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "operationId": "AuthService_Register",
@@ -128,8 +160,38 @@
     "authLoginResponse": {
       "type": "object",
       "properties": {
-        "token": {
+        "accessToken": {
           "type": "string"
+        },
+        "refreshToken": {
+          "type": "string"
+        },
+        "expiresIn": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "authRefreshTokenRequest": {
+      "type": "object",
+      "properties": {
+        "refreshToken": {
+          "type": "string"
+        }
+      }
+    },
+    "authRefreshTokenResponse": {
+      "type": "object",
+      "properties": {
+        "accessToken": {
+          "type": "string"
+        },
+        "refreshToken": {
+          "type": "string"
+        },
+        "expiresIn": {
+          "type": "string",
+          "format": "int64"
         }
       }
     },
@@ -147,15 +209,22 @@
     "authRegisterResponse": {
       "type": "object",
       "properties": {
-        "token": {
+        "accessToken": {
           "type": "string"
+        },
+        "refreshToken": {
+          "type": "string"
+        },
+        "expiresIn": {
+          "type": "string",
+          "format": "int64"
         }
       }
     },
     "authValidateTokenRequest": {
       "type": "object",
       "properties": {
-        "token": {
+        "accessToken": {
           "type": "string"
         }
       }
@@ -168,6 +237,10 @@
         },
         "username": {
           "type": "string"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "int64"
         }
       }
     },

@@ -8,9 +8,7 @@ import (
 type Contract struct {
 	ID                    int64             `json:"id" db:"id"`
 	ContractSum           float64           `json:"contractSum" db:"contract_sum"`
-	ContractSumWnds       float64           `json:"contractSumWnds" db:"contract_sum_wnds"`
 	FaktSum               float64           `json:"faktSum" db:"fakt_sum"`
-	FaktSumWnds           float64           `json:"faktSumWnds" db:"fakt_sum_wnds"`
 	RootID                int64             `json:"rootId" db:"root_id"`
 	ParentID              int64             `json:"parentId" db:"parent_id"`
 	RefContractYearTypeID int64             `json:"refContractYearTypeId" db:"ref_contract_year_type_id"`
@@ -21,7 +19,7 @@ type Contract struct {
 	FinYear               int               `json:"finYear" db:"fin_year"`
 	RefContractStatusID   int64             `json:"refContractStatusId" db:"ref_contract_status_id"`
 	RefSubjectTypeID      int64             `json:"refSubjectTypeId" db:"ref_subject_type_id"`
-	RefContractTypeID     int64             `json:"ref_contract_type_id"`
+	RefContractTypeID     int64             `json:"refContractTypeId" db:"ref_contract_type_id"`
 	SupplierLegalAddress  string            `json:"supplierLegalAddress" db:"supplier_legal_address"`
 	Supplier              Supplier          `json:"Supplier" db:"-"`
 	Customer              Customer          `json:"Customer" db:"-"`
@@ -37,10 +35,8 @@ type Act struct {
 func (c *Contract) UnmarshalJSON(data []byte) error {
 	type Alias Contract
 	aux := &struct {
-		ContractSum     string `json:"contractSum"`
-		ContractSumWnds string `json:"contractSumWnds"`
-		FaktSum         string `json:"faktSum"`
-		FaktSumWnds     string `json:"faktSumWnds"`
+		ContractSum string `json:"contractSum"`
+		FaktSum     string `json:"faktSum"`
 		*Alias
 	}{
 		Alias: (*Alias)(c),
@@ -54,13 +50,7 @@ func (c *Contract) UnmarshalJSON(data []byte) error {
 	if c.ContractSum, err = strconv.ParseFloat(aux.ContractSum, 64); err != nil {
 		return err
 	}
-	if c.ContractSumWnds, err = strconv.ParseFloat(aux.ContractSumWnds, 64); err != nil {
-		return err
-	}
 	if c.FaktSum, err = strconv.ParseFloat(aux.FaktSum, 64); err != nil {
-		return err
-	}
-	if c.FaktSumWnds, err = strconv.ParseFloat(aux.FaktSumWnds, 64); err != nil {
 		return err
 	}
 

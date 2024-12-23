@@ -58,6 +58,10 @@
         "problematicContracts": {
           "type": "integer",
           "format": "int32"
+        },
+        "calculatedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     },

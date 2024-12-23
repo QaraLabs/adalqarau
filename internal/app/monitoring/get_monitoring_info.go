@@ -7,6 +7,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func (s *Implementation) GetMonitoringInfo(ctx context.Context, req *pb.GetMonitoringInfoRequest) (*pb.GetMonitoringInfoResponse, error) {
@@ -21,5 +22,6 @@ func (s *Implementation) GetMonitoringInfo(ctx context.Context, req *pb.GetMonit
 		ContractDiffs:         int32(info.ContractDiffCount),
 		CustomerSupplierPairs: int32(info.CustomerSupplierPairsCount),
 		ProblematicContracts:  int32(info.ProblematicContractsCount),
+		CalculatedAt:          timestamppb.New(info.CalculatedAt),
 	}, nil
 }

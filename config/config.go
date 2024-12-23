@@ -11,12 +11,20 @@ type API struct {
 	Token   string `yaml:"token"`
 }
 
+type Minio struct {
+	Endpoint  string `yaml:"endpoint"`
+	AccessKey string `yaml:"access_key"`
+	SecretKey string `yaml:"secret_key`
+	Bucket    string `yaml:"bucket"`
+}
+
 type CronSettings struct {
 	SyncContractsEnabled               bool    `yaml:"sync_contracts_enabled"`
 	ResyncContractEnabled              bool    `yaml:"resync_contract_enabled"`
 	ProcessContractsDiffEnabled        bool    `yaml:"process_contracts_diff_enabled"`
 	ProcessContractsForPairsEnabled    bool    `yaml:"process_contracts_for_pairs_enabled"`
 	ProcessProblematicContractsEnabled bool    `yaml:"process_problematic_contracts_enabled"`
+	ProcessMonitoringInfoEnabled       bool    `yaml:"process_monitoring_info_enabled"`
 	FetchContractsBatchSize            int     `yaml:"fetch_contracts_batch_size"`
 	SaveContractsBatchSize             int     `yaml:"save_contracts_batch_size"`
 	ContractSumThreshold               float64 `yaml:"contract_sum_threshold"`
@@ -34,12 +42,20 @@ type Config struct {
 	API           API          `yaml:"api"`
 	Cron          CronSettings `yaml:"cron"`
 	AuthSecretKey string       `yaml:"auth_secret_key"`
+	Minio         Minio        `yaml:"minio"`
 }
 
 func LoadConfig() (*Config, error) {
-	configPath := os.Getenv("CONFIG_PATH")
-	if configPath == "" {
-		configPath = "config/config.yaml"
+	localConfigPath := os.Getenv("CONFIG_PATH")
+	if localConfigPath == "" {
+		localConfigPath = "config/config_local.yaml"
+	}
+
+	defaultConfigPath := "config/config.yaml"
+
+	configPath := defaultConfigPath
+	if _, err := os.Stat(localConfigPath); err == nil {
+		configPath = localConfigPath
 	}
 
 	configFile, err := os.Open(configPath)

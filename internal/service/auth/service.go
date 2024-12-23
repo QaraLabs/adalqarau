@@ -1,7 +1,15 @@
 package auth
 
 import (
+	"time"
+
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+const (
+	jwtAliveTime       = 60 * 60 * 24 * 7  // 7 days
+	refreshTokenExpiry = 60 * 60 * 24 * 30 // 30 days
 )
 
 type Repository interface {
@@ -20,4 +28,12 @@ func NewAuthService(repo Repository, secretKey string) *Service {
 		repo:      repo,
 		secretKey: secretKey,
 	}
+}
+
+func (s *Service) generateJWT(username string, expiresIn time.Duration) (string, error) {
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"username": username,
+		"exp":      jwt.NewNumericDate(time.Now().Add(expiresIn)),
+	})
+	return token.SignedString([]byte(s.secretKey))
 }

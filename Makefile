@@ -27,6 +27,7 @@ clean:
 	rm -rf internal/api/problematic_contract/*.pb.go
 	rm -rf internal/api/supplier_customer/*.pb.go
 	rm -rf internal/api/shared/*.pb.go
-	rm -rf internal/api/monitoring/*.pb.gw.go
+	rm -rf internal/api/monitoring/*.pb.go
+	rm -rf internal/api/unload_excel/*.pb.go
 	rm -rf api/swagger/api/*
 	rm -f api/swagger/ui/swagger-initializer.js

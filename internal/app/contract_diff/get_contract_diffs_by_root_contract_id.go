@@ -43,16 +43,13 @@ func (s *Implementation) GetContractDiffsByRootContractId(ctx context.Context, r
 	}
 
 	pbContractDiff := &pb.ContractDiff{
-		Id:                         contractDiff.ID,
-		LastId:                     contractDiff.LastID,
-		FirstId:                    contractDiff.FirstID,
-		ContractSumDiffPercent:     *contractDiff.ContractSumDiffPercent,
-		ContractSumWndsDiffPercent: *contractDiff.ContractSumWndsDiffPercent,
-		FaktSumDiffPercent:         *contractDiff.FaktSumDiffPercent,
-		FaktSumWndsDiffPercent:     *contractDiff.FaktSumWndsDiffPercent,
-		CalculatedAt:               contractDiff.CalculatedAt,
-		CustomerBin:                contractDiff.CustomerBIN,
-		SupplierBin:                contractDiff.SupplierBIN,
+		Id:                     contractDiff.ID,
+		LastId:                 contractDiff.LastID,
+		FirstId:                contractDiff.FirstID,
+		ContractSumDiffPercent: *contractDiff.ContractSumDiffPercent,
+		FaktSumDiffPercent:     *contractDiff.FaktSumDiffPercent,
+		CustomerBin:            contractDiff.CustomerBIN,
+		SupplierBin:            contractDiff.SupplierBIN,
 		Customer: &pb_shared.Customer{
 			Pid:      contractDiff.Customer.PID,
 			Bin:      contractDiff.Customer.BIN,

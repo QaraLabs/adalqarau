@@ -7,4 +7,8 @@ type ProblematicContract struct {
 	PayDate           string   `json:"pay_date" db:"pay_date"`
 	ActTypes          []string `json:"act_types" db:"act_types"`
 	PaySum            float64  `json:"pay_sum"`
+	CustomerBIN       string   `json:"customer_bin" db:"customer_bin"`
+	SupplierBIN       string   `json:"supplier_bin" db:"supplier_bin"`
+	Customer          Customer `json:"customer"`
+	Supplier          Supplier `json:"supplier"`
 }

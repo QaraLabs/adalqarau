@@ -14,7 +14,7 @@ func (s *Implementation) Register(ctx context.Context, req *pb.RegisterRequest) 
 		return nil, status.Errorf(codes.InvalidArgument, "Username and password are required")
 	}
 
-	token, err := s.svc.Register(req.Username, req.Password)
+	accessToken, refreshToken, expiresIn, err := s.svc.Register(req.Username, req.Password)
 	if err != nil {
 		if err == models.ErrUserAlreadyExists {
 			return nil, status.Errorf(codes.AlreadyExists, "User already exists")
@@ -23,6 +23,8 @@ func (s *Implementation) Register(ctx context.Context, req *pb.RegisterRequest) 
 	}
 
 	return &pb.RegisterResponse{
-		Token: token,
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresIn:    expiresIn,
 	}, nil
 }
