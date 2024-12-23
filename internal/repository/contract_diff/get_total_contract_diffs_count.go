@@ -11,8 +11,11 @@ func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter mode
         SELECT COUNT(*) FROM contract_diffs WHERE is_deleted = false
     `
 	if filter.SearchText != "" {
-		query += ` AND customer_bin ILIKE '` + filter.SearchText + `'`
+		query += ` AND (customer_bin ILIKE '%` + filter.SearchText + `%'`
+		query += ` OR supplier_bin ILIKE '%` + filter.SearchText + `%'`
+		query += ` OR CAST(id AS TEXT) ILIKE '%` + filter.SearchText + `%')`
 	}
+
 	var count int64
 	err := r.db.QueryRowContext(ctx, query).Scan(&count)
 	return count, err

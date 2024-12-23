@@ -13,7 +13,9 @@ func (r *Repository) GetTotalProblematicContractsCount(ctx context.Context, filt
         WHERE is_deleted = false
     `
 	if filter.SearchText != "" {
-		query += ` AND customer_bin ILIKE '` + filter.SearchText + `'`
+		query += ` AND (customer_bin ILIKE '%` + filter.SearchText + `%'`
+		query += ` OR supplier_bin ILIKE '%` + filter.SearchText + `%'`
+		query += ` OR CAST(id AS TEXT) ILIKE '%` + filter.SearchText + `%')`
 	}
 
 	var count int64
