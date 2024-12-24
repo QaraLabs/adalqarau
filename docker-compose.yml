@@ -17,7 +17,7 @@ services:
         parallelism: 1
         delay: 10s
     networks:
-      - host_network
+      - daca_network
 
   cron:
     image: daca-cron:latest
@@ -29,10 +29,8 @@ services:
       restart_policy:
         condition: on-failure
     networks:
-      - host_network
+      - daca_network
 
 networks:
-  host_network:
-    external: true
-    name: host
-
+  daca_network:
+    driver: overlay
