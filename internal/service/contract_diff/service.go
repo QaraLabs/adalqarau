@@ -8,7 +8,7 @@ import (
 
 type Repository interface {
 	GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, error)
-	GetTotalContractDiffsCount(ctx context.Context) (int64, error)
+	GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
 	ProcessContractDiffs(ctx context.Context, threshold float64) error
 	DeleteContractDiff(ctx context.Context, id int64) error
 	GetContractDiffByRootId(ctx context.Context, rootContractId int64) (*models.ContractDiff, error)

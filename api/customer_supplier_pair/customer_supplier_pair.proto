@@ -33,6 +33,7 @@ message GetCustomerSupplierPairsRequest {
   int32 limit = 2;
   repeated SortField sort_field = 3;
   repeated shared.SortOrder sort_order = 4;
+  string searchText = 5;
 }
 
 message GetCustomerSupplierPairsResponse {

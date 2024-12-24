@@ -78,6 +78,12 @@
               ]
             },
             "collectionFormat": "multi"
+          },
+          {
+            "name": "searchText",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -186,6 +192,12 @@
               ]
             },
             "collectionFormat": "multi"
+          },
+          {
+            "name": "problematicContractsRequest.searchText",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -243,6 +255,9 @@
           "items": {
             "$ref": "#/definitions/sharedSortOrder"
           }
+        },
+        "searchText": {
+          "type": "string"
         }
       }
     },

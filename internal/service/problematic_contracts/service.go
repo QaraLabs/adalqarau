@@ -10,7 +10,7 @@ type Repository interface {
 	FetchContracts(ctx context.Context) ([]models.ProblematicContract, error)
 	ProcessProblematicContracts(ctx context.Context, contract models.ProblematicContract) error
 	GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ProblematicContract, error)
-	GetTotalProblematicContractsCount(ctx context.Context) (int64, error)
+	GetTotalProblematicContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
 	DeleteProblematicContract(ctx context.Context, id int64) error
 }
 

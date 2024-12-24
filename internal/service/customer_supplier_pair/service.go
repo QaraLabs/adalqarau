@@ -9,7 +9,7 @@ import (
 type Repository interface {
 	ProcessContractsForPairs(ctx context.Context) error
 	GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error)
-	GetTotalCustomerSupplierPairsCount(ctx context.Context) (int64, error)
+	GetTotalCustomerSupplierPairsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
 	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
 }
 

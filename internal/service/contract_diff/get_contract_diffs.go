@@ -12,7 +12,7 @@ func (s *Service) GetContractDiffs(ctx context.Context, filter models.GetIndicat
 		return nil, 0, err
 	}
 
-	totalCount, err := s.repo.GetTotalContractDiffsCount(ctx)
+	totalCount, err := s.repo.GetTotalContractDiffsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -43,8 +43,8 @@ type RepositoryMock struct {
 	beforeGetContractsByRootIdCounter uint64
 	GetContractsByRootIdMock          mRepositoryMockGetContractsByRootId
 
-	funcGetTotalContractDiffsCount          func(ctx context.Context) (i1 int64, err error)
-	inspectFuncGetTotalContractDiffsCount   func(ctx context.Context)
+	funcGetTotalContractDiffsCount          func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)
+	inspectFuncGetTotalContractDiffsCount   func(ctx context.Context, filter models.GetIndicatorFilter)
 	afterGetTotalContractDiffsCountCounter  uint64
 	beforeGetTotalContractDiffsCountCounter uint64
 	GetTotalContractDiffsCountMock          mRepositoryMockGetTotalContractDiffsCount
@@ -973,7 +973,8 @@ type RepositoryMockGetTotalContractDiffsCountExpectation struct {
 
 // RepositoryMockGetTotalContractDiffsCountParams contains parameters of the Repository.GetTotalContractDiffsCount
 type RepositoryMockGetTotalContractDiffsCountParams struct {
-	ctx context.Context
+	ctx    context.Context
+	filter models.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalContractDiffsCountResults contains results of the Repository.GetTotalContractDiffsCount
@@ -983,7 +984,7 @@ type RepositoryMockGetTotalContractDiffsCountResults struct {
 }
 
 // Expect sets up expected params for Repository.GetTotalContractDiffsCount
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Expect(ctx context.Context) *mRepositoryMockGetTotalContractDiffsCount {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetTotalContractDiffsCount {
 	if mmGetTotalContractDiffsCount.mock.funcGetTotalContractDiffsCount != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("RepositoryMock.GetTotalContractDiffsCount mock is already set by Set")
 	}
@@ -992,7 +993,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) E
 		mmGetTotalContractDiffsCount.defaultExpectation = &RepositoryMockGetTotalContractDiffsCountExpectation{}
 	}
 
-	mmGetTotalContractDiffsCount.defaultExpectation.params = &RepositoryMockGetTotalContractDiffsCountParams{ctx}
+	mmGetTotalContractDiffsCount.defaultExpectation.params = &RepositoryMockGetTotalContractDiffsCountParams{ctx, filter}
 	for _, e := range mmGetTotalContractDiffsCount.expectations {
 		if minimock.Equal(e.params, mmGetTotalContractDiffsCount.defaultExpectation.params) {
 			mmGetTotalContractDiffsCount.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetTotalContractDiffsCount.defaultExpectation.params)
@@ -1003,7 +1004,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) E
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetTotalContractDiffsCount
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Inspect(f func(ctx context.Context)) *mRepositoryMockGetTotalContractDiffsCount {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetTotalContractDiffsCount {
 	if mmGetTotalContractDiffsCount.mock.inspectFuncGetTotalContractDiffsCount != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTotalContractDiffsCount")
 	}
@@ -1027,7 +1028,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) R
 }
 
 // Set uses given function f to mock the Repository.GetTotalContractDiffsCount method
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Set(f func(ctx context.Context) (i1 int64, err error)) *RepositoryMock {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
 	if mmGetTotalContractDiffsCount.defaultExpectation != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("Default expectation is already set for the Repository.GetTotalContractDiffsCount method")
 	}
@@ -1042,14 +1043,14 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) S
 
 // When sets expectation for the Repository.GetTotalContractDiffsCount which will trigger the result defined by the following
 // Then helper
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) When(ctx context.Context) *RepositoryMockGetTotalContractDiffsCountExpectation {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetTotalContractDiffsCountExpectation {
 	if mmGetTotalContractDiffsCount.mock.funcGetTotalContractDiffsCount != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("RepositoryMock.GetTotalContractDiffsCount mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetTotalContractDiffsCountExpectation{
 		mock:   mmGetTotalContractDiffsCount.mock,
-		params: &RepositoryMockGetTotalContractDiffsCountParams{ctx},
+		params: &RepositoryMockGetTotalContractDiffsCountParams{ctx, filter},
 	}
 	mmGetTotalContractDiffsCount.expectations = append(mmGetTotalContractDiffsCount.expectations, expectation)
 	return expectation
@@ -1062,15 +1063,15 @@ func (e *RepositoryMockGetTotalContractDiffsCountExpectation) Then(i1 int64, err
 }
 
 // GetTotalContractDiffsCount implements contract_diff.Repository
-func (mmGetTotalContractDiffsCount *RepositoryMock) GetTotalContractDiffsCount(ctx context.Context) (i1 int64, err error) {
+func (mmGetTotalContractDiffsCount *RepositoryMock) GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error) {
 	mm_atomic.AddUint64(&mmGetTotalContractDiffsCount.beforeGetTotalContractDiffsCountCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetTotalContractDiffsCount.afterGetTotalContractDiffsCountCounter, 1)
 
 	if mmGetTotalContractDiffsCount.inspectFuncGetTotalContractDiffsCount != nil {
-		mmGetTotalContractDiffsCount.inspectFuncGetTotalContractDiffsCount(ctx)
+		mmGetTotalContractDiffsCount.inspectFuncGetTotalContractDiffsCount(ctx, filter)
 	}
 
-	mm_params := RepositoryMockGetTotalContractDiffsCountParams{ctx}
+	mm_params := RepositoryMockGetTotalContractDiffsCountParams{ctx, filter}
 
 	// Record call args
 	mmGetTotalContractDiffsCount.GetTotalContractDiffsCountMock.mutex.Lock()
@@ -1087,7 +1088,7 @@ func (mmGetTotalContractDiffsCount *RepositoryMock) GetTotalContractDiffsCount(c
 	if mmGetTotalContractDiffsCount.GetTotalContractDiffsCountMock.defaultExpectation != nil {
 		mm_atomic.AddUint64(&mmGetTotalContractDiffsCount.GetTotalContractDiffsCountMock.defaultExpectation.Counter, 1)
 		mm_want := mmGetTotalContractDiffsCount.GetTotalContractDiffsCountMock.defaultExpectation.params
-		mm_got := RepositoryMockGetTotalContractDiffsCountParams{ctx}
+		mm_got := RepositoryMockGetTotalContractDiffsCountParams{ctx, filter}
 		if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmGetTotalContractDiffsCount.t.Errorf("RepositoryMock.GetTotalContractDiffsCount got unexpected parameters, want: %#v, got: %#v%s\n", *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
 		}
@@ -1099,9 +1100,9 @@ func (mmGetTotalContractDiffsCount *RepositoryMock) GetTotalContractDiffsCount(c
 		return (*mm_results).i1, (*mm_results).err
 	}
 	if mmGetTotalContractDiffsCount.funcGetTotalContractDiffsCount != nil {
-		return mmGetTotalContractDiffsCount.funcGetTotalContractDiffsCount(ctx)
+		return mmGetTotalContractDiffsCount.funcGetTotalContractDiffsCount(ctx, filter)
 	}
-	mmGetTotalContractDiffsCount.t.Fatalf("Unexpected call to RepositoryMock.GetTotalContractDiffsCount. %v", ctx)
+	mmGetTotalContractDiffsCount.t.Fatalf("Unexpected call to RepositoryMock.GetTotalContractDiffsCount. %v %v", ctx, filter)
 	return
 }
 
