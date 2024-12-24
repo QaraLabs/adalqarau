@@ -4,19 +4,28 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	sq "github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetTotalCustomerSupplierPairsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
-	CustomerSupplier := `
-        SELECT COUNT(*) FROM customer_supplier_pairs WHERE is_deleted = false AND hidden = false
-    `
+	queryBuilder := sq.Select("COUNT(*)").
+		From("customer_supplier_pairs").
+		Where(sq.Eq{"is_deleted": false, "hidden": false})
+
 	if filter.SearchText != "" {
-		CustomerSupplier += ` AND (customer_bin ILIKE '%` + filter.SearchText + `%'`
-		CustomerSupplier += ` OR supplier_bin ILIKE '%` + filter.SearchText + `%'`
-		CustomerSupplier += ` OR CAST(id AS TEXT) ILIKE '%` + filter.SearchText + `%')`
+		queryBuilder = queryBuilder.Where(sq.Or{
+			sq.ILike{"customer_bin": filter.SearchText + "%"},
+			sq.ILike{"supplier_bin": filter.SearchText + "%"},
+			sq.ILike{"CAST(id AS TEXT)": filter.SearchText + "%"},
+		})
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return 0, err
 	}
 
 	var count int64
-	err := r.db.QueryRowContext(ctx, CustomerSupplier).Scan(&count)
+	err = r.db.QueryRowContext(ctx, query, args...).Scan(&count)
 	return count, err
 }

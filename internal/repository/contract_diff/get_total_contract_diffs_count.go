@@ -4,19 +4,28 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	sq "github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
-	query := `
-        SELECT COUNT(*) FROM contract_diffs WHERE is_deleted = false
-    `
+	queryBuilder := sq.Select("COUNT(*)").
+		From("contract_diffs").
+		Where(sq.Eq{"is_deleted": false})
+
 	if filter.SearchText != "" {
-		query += ` AND (customer_bin ILIKE '%` + filter.SearchText + `%'`
-		query += ` OR supplier_bin ILIKE '%` + filter.SearchText + `%'`
-		query += ` OR CAST(id AS TEXT) ILIKE '%` + filter.SearchText + `%')`
+		queryBuilder = queryBuilder.Where(sq.Or{
+			sq.ILike{"customer_bin": filter.SearchText + "%"},
+			sq.ILike{"supplier_bin": filter.SearchText + "%"},
+			sq.ILike{"CAST(id AS TEXT)": filter.SearchText + "%"},
+		})
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return 0, err
 	}
 
 	var count int64
-	err := r.db.QueryRowContext(ctx, query).Scan(&count)
+	err = r.db.QueryRowContext(ctx, query, args...).Scan(&count)
 	return count, err
 }

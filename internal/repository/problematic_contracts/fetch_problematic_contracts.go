@@ -26,9 +26,9 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 		if filter.SearchText != "" {
 			queryBuilder = queryBuilder.Where(
 				sq.Or{
-					sq.Like{"customer_bin": "%" + filter.SearchText + "%"},
-					sq.Like{"supplier_bin": "%" + filter.SearchText + "%"},
-					sq.Like{"CAST(id AS TEXT)": "%" + filter.SearchText + "%"},
+					sq.ILike{"customer_bin": filter.SearchText + "%"},
+					sq.ILike{"supplier_bin": filter.SearchText + "%"},
+					sq.ILike{"CAST(id AS TEXT)": filter.SearchText + "%"},
 				},
 			)
 		}

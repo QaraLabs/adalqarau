@@ -36,7 +36,7 @@ func TestService_GetContractDiffs(t *testing.T) {
 						},
 					}, nil)
 
-				mockRepo.GetTotalContractDiffsCountMock.Expect(context.Background()).Return(int64(1), nil)
+				mockRepo.GetTotalContractDiffsCountMock.Expect(context.Background(), models.GetIndicatorFilter{}).Return(int64(1), nil)
 
 				mockCustomerSupplierRepo.GetSuppliersByBINsMock.Expect(context.Background(), []string{"123456"}).
 					Return(map[string]*models.Supplier{

@@ -4,45 +4,48 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	sq "github.com/Masterminds/squirrel"
 	"github.com/lib/pq"
 )
 
 func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicContract, error) {
-	query := `
-        SELECT
-            c.id,
-            c.contract_number_sys,
-            c.crdate,
-            cp.pay_date,
-						cp.pay_sum,
-            COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types,
-						c.customer_bin,
-						c.supplier_bin
-        FROM
-            contracts c
-        LEFT JOIN
-            contract_payments cp ON cp.contract_id = c.id
-        LEFT JOIN
-            acts a ON a.contract_id = c.id
-        WHERE
-            c.ref_contract_status_id = 390
-            AND c.ref_subject_type_id IN (2, 3)
-						AND c.ref_contract_year_type_id = 1
-						AND c.ref_contract_type_id = 1
-            AND c.organizer = FALSE
-            AND EXISTS (
-                SELECT 1
-                FROM contract_payments cp
-                WHERE cp.contract_id = c.id
-                AND cp.pay_date - c.crdate < INTERVAL '5 days'
-            )
-        GROUP BY
-            c.id, c.contract_number_sys, c.crdate, cp.pay_date, cp.pay_sum
-        ORDER BY
-            c.crdate DESC
-    `
+	queryBuilder := sq.Select(
+		"c.id",
+		"c.contract_number_sys",
+		"c.crdate",
+		"cp.pay_date",
+		"cp.pay_sum",
+		"COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types",
+		"c.customer_bin",
+		"c.supplier_bin",
+	).
+		From("contracts c").
+		LeftJoin("contract_payments cp ON cp.contract_id = c.id").
+		LeftJoin("acts a ON a.contract_id = c.id").
+		Where(sq.And{
+			sq.Eq{"c.ref_contract_status_id": 390},
+			sq.Eq{"c.ref_contract_year_type_id": 1},
+			sq.Eq{"c.ref_contract_type_id": 1},
+			sq.Eq{"c.organizer": false},
+			sq.Expr("c.ref_subject_type_id IN (?, ?)", 2, 3),
+			sq.Expr(`
+                EXISTS (
+                    SELECT 1
+                    FROM contract_payments cp
+                    WHERE cp.contract_id = c.id
+                    AND cp.pay_date - c.crdate < INTERVAL '5 days'
+                )
+            `),
+		}).
+		GroupBy("c.id, c.contract_number_sys, c.crdate, cp.pay_date, cp.pay_sum").
+		OrderBy("c.crdate DESC")
 
-	rows, err := r.db.QueryContext(ctx, query)
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

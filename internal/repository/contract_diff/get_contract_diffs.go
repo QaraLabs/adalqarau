@@ -29,9 +29,9 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 	if !filter.IsFetchAll {
 		if filter.SearchText != "" {
 			queryBuilder = queryBuilder.Where(sq.Or{
-				sq.Like{"cd.customer_bin": filter.SearchText},
-				sq.Like{"cd.supplier_bin": filter.SearchText},
-				sq.Like{"CAST(cd.id AS TEXT)": filter.SearchText},
+				sq.ILike{"cd.customer_bin": filter.SearchText + "%"},
+				sq.ILike{"cd.supplier_bin": filter.SearchText + "%"},
+				sq.ILike{"CAST(cd.id AS TEXT)": filter.SearchText + "%"},
 			})
 		}
 		for _, criterion := range filter.SortCriteria {
