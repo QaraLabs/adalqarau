@@ -33,7 +33,7 @@ type UnloadExcelServiceClient interface {
 	GetUnloadList(ctx context.Context, in *GetUnloadListRequest, opts ...grpc.CallOption) (*GetUnloadListResponse, error)
 	GetAllUnloadList(ctx context.Context, in *GetAllUnloadListRequest, opts ...grpc.CallOption) (*GetAllUnloadListResponse, error)
 	CreateUnload(ctx context.Context, in *CreateUnloadRequest, opts ...grpc.CallOption) (*CreateUnloadResponse, error)
-	DownloadUnload(ctx context.Context, in *DownloadUnloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadUnloadResponse], error)
+	DownloadUnload(ctx context.Context, in *DownloadUnloadRequest, opts ...grpc.CallOption) (*DownloadUnloadResponse, error)
 	CancelUnload(ctx context.Context, in *CancelUnloadRequest, opts ...grpc.CallOption) (*CancelUnloadResponse, error)
 }
 
@@ -75,24 +75,15 @@ func (c *unloadExcelServiceClient) CreateUnload(ctx context.Context, in *CreateU
 	return out, nil
 }
 
-func (c *unloadExcelServiceClient) DownloadUnload(ctx context.Context, in *DownloadUnloadRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadUnloadResponse], error) {
+func (c *unloadExcelServiceClient) DownloadUnload(ctx context.Context, in *DownloadUnloadRequest, opts ...grpc.CallOption) (*DownloadUnloadResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &UnloadExcelService_ServiceDesc.Streams[0], UnloadExcelService_DownloadUnload_FullMethodName, cOpts...)
+	out := new(DownloadUnloadResponse)
+	err := c.cc.Invoke(ctx, UnloadExcelService_DownloadUnload_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[DownloadUnloadRequest, DownloadUnloadResponse]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
-	return x, nil
+	return out, nil
 }
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type UnloadExcelService_DownloadUnloadClient = grpc.ServerStreamingClient[DownloadUnloadResponse]
 
 func (c *unloadExcelServiceClient) CancelUnload(ctx context.Context, in *CancelUnloadRequest, opts ...grpc.CallOption) (*CancelUnloadResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -111,7 +102,7 @@ type UnloadExcelServiceServer interface {
 	GetUnloadList(context.Context, *GetUnloadListRequest) (*GetUnloadListResponse, error)
 	GetAllUnloadList(context.Context, *GetAllUnloadListRequest) (*GetAllUnloadListResponse, error)
 	CreateUnload(context.Context, *CreateUnloadRequest) (*CreateUnloadResponse, error)
-	DownloadUnload(*DownloadUnloadRequest, grpc.ServerStreamingServer[DownloadUnloadResponse]) error
+	DownloadUnload(context.Context, *DownloadUnloadRequest) (*DownloadUnloadResponse, error)
 	CancelUnload(context.Context, *CancelUnloadRequest) (*CancelUnloadResponse, error)
 	mustEmbedUnimplementedUnloadExcelServiceServer()
 }
@@ -132,8 +123,8 @@ func (UnimplementedUnloadExcelServiceServer) GetAllUnloadList(context.Context, *
 func (UnimplementedUnloadExcelServiceServer) CreateUnload(context.Context, *CreateUnloadRequest) (*CreateUnloadResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateUnload not implemented")
 }
-func (UnimplementedUnloadExcelServiceServer) DownloadUnload(*DownloadUnloadRequest, grpc.ServerStreamingServer[DownloadUnloadResponse]) error {
-	return status.Errorf(codes.Unimplemented, "method DownloadUnload not implemented")
+func (UnimplementedUnloadExcelServiceServer) DownloadUnload(context.Context, *DownloadUnloadRequest) (*DownloadUnloadResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DownloadUnload not implemented")
 }
 func (UnimplementedUnloadExcelServiceServer) CancelUnload(context.Context, *CancelUnloadRequest) (*CancelUnloadResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CancelUnload not implemented")
@@ -213,16 +204,23 @@ func _UnloadExcelService_CreateUnload_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
-func _UnloadExcelService_DownloadUnload_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(DownloadUnloadRequest)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
+func _UnloadExcelService_DownloadUnload_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DownloadUnloadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
 	}
-	return srv.(UnloadExcelServiceServer).DownloadUnload(m, &grpc.GenericServerStream[DownloadUnloadRequest, DownloadUnloadResponse]{ServerStream: stream})
+	if interceptor == nil {
+		return srv.(UnloadExcelServiceServer).DownloadUnload(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UnloadExcelService_DownloadUnload_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UnloadExcelServiceServer).DownloadUnload(ctx, req.(*DownloadUnloadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type UnloadExcelService_DownloadUnloadServer = grpc.ServerStreamingServer[DownloadUnloadResponse]
 
 func _UnloadExcelService_CancelUnload_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CancelUnloadRequest)
@@ -262,16 +260,14 @@ var UnloadExcelService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _UnloadExcelService_CreateUnload_Handler,
 		},
 		{
+			MethodName: "DownloadUnload",
+			Handler:    _UnloadExcelService_DownloadUnload_Handler,
+		},
+		{
 			MethodName: "CancelUnload",
 			Handler:    _UnloadExcelService_CancelUnload_Handler,
 		},
 	},
-	Streams: []grpc.StreamDesc{
-		{
-			StreamName:    "DownloadUnload",
-			Handler:       _UnloadExcelService_DownloadUnload_Handler,
-			ServerStreams: true,
-		},
-	},
+	Streams:  []grpc.StreamDesc{},
 	Metadata: "api/unload_excel/unload_excel.proto",
 }

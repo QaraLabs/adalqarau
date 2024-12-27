@@ -75,18 +75,9 @@
         "operationId": "UnloadExcelService_DownloadUnload",
         "responses": {
           "200": {
-            "description": "A successful response.(streaming responses)",
+            "description": "A successful response.",
             "schema": {
-              "type": "object",
-              "properties": {
-                "result": {
-                  "$ref": "#/definitions/unload_excelDownloadUnloadResponse"
-                },
-                "error": {
-                  "$ref": "#/definitions/rpcStatus"
-                }
-              },
-              "title": "Stream result of unload_excelDownloadUnloadResponse"
+              "$ref": "#/definitions/unload_excelDownloadUnloadResponse"
             }
           },
           "default": {
@@ -101,7 +92,8 @@
             "name": "unloadId",
             "in": "path",
             "required": true,
-            "type": "string"
+            "type": "string",
+            "format": "int64"
           }
         ],
         "tags": [
@@ -161,7 +153,8 @@
             "name": "unloadId",
             "in": "path",
             "required": true,
-            "type": "string"
+            "type": "string",
+            "format": "int64"
           },
           {
             "name": "body",
@@ -211,32 +204,38 @@
       }
     },
     "unload_excelCancelUnloadResponse": {
-      "type": "object",
-      "properties": {
-        "success": {
-          "type": "boolean"
-        }
-      }
+      "type": "object"
     },
     "unload_excelCreateUnloadRequest": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "priority": {
+          "$ref": "#/definitions/unload_excelPriority"
+        },
+        "request": {
+          "$ref": "#/definitions/unload_excelRequest"
+        },
+        "status": {
+          "$ref": "#/definitions/unload_excelUnloadStatus"
+        },
+        "author": {
+          "type": "string"
+        }
+      }
     },
     "unload_excelCreateUnloadResponse": {
       "type": "object",
       "properties": {
         "unloadId": {
-          "type": "string"
+          "type": "string",
+          "format": "int64"
         }
       }
     },
     "unload_excelDownloadUnloadResponse": {
       "type": "object",
       "properties": {
-        "file": {
-          "type": "string",
-          "format": "byte"
-        },
-        "filename": {
+        "url": {
           "type": "string"
         }
       }
@@ -265,14 +264,50 @@
         }
       }
     },
+    "unload_excelPriority": {
+      "type": "string",
+      "enum": [
+        "PRIORITY_UNKNOWN",
+        "PRIORITY_LOW",
+        "PRIORITY_MEDIUM",
+        "PRIORITY_HIGH"
+      ],
+      "default": "PRIORITY_UNKNOWN"
+    },
+    "unload_excelRequest": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "isFetchAll": {
+          "type": "boolean"
+        },
+        "searchText": {
+          "type": "string"
+        }
+      }
+    },
     "unload_excelUnloadInfo": {
       "type": "object",
       "properties": {
         "unloadId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "author": {
           "type": "string"
         },
-        "login": {
-          "type": "string"
+        "priority": {
+          "$ref": "#/definitions/unload_excelPriority"
+        },
+        "request": {
+          "$ref": "#/definitions/unload_excelRequest"
         },
         "status": {
           "$ref": "#/definitions/unload_excelUnloadStatus"
@@ -281,7 +316,7 @@
           "type": "string",
           "format": "date-time"
         },
-        "completedAt": {
+        "updatedAt": {
           "type": "string",
           "format": "date-time"
         }

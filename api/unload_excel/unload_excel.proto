@@ -27,7 +27,7 @@ service UnloadExcelService {
     };
   }
 
-  rpc DownloadUnload(DownloadUnloadRequest) returns (stream DownloadUnloadResponse) {
+  rpc DownloadUnload(DownloadUnloadRequest) returns (DownloadUnloadResponse) {
     option (google.api.http) = {
       get: "/v1/unload/download/{unload_id}"
     };
@@ -56,35 +56,46 @@ message GetAllUnloadListResponse {
 }
 
 message CreateUnloadRequest {
+  Priority priority = 1;
+  Request request = 2;
+  UnloadStatus status = 3;
+  string author = 4;
 }
 
 message CreateUnloadResponse {
-  string unload_id = 1;
+  int64 unload_id = 1;
 }
 
 message DownloadUnloadRequest {
-  string unload_id = 1;
+  int64 unload_id = 1;
 }
 
 message DownloadUnloadResponse {
-  bytes file = 1;
-  string filename = 2;
+  string url = 1;
 }
 
 message CancelUnloadRequest {
-  string unload_id = 1;
+  int64 unload_id = 1;
 }
 
 message CancelUnloadResponse {
-  bool success = 1;
 }
 
 message UnloadInfo {
-  string unload_id = 1;
-  string login = 2;
+  int64 unload_id = 1;
+  string author = 2;
+  Priority priority = 3;
+  Request request = 4;
   UnloadStatus status = 5;
   google.protobuf.Timestamp created_at = 6;
-  optional google.protobuf.Timestamp completed_at = 7;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message Request {
+  int32 page = 1;
+  int32 limit = 2;
+  bool isFetchAll = 3;
+  string searchText = 4;
 }
 
 enum UnloadStatus {
@@ -94,4 +105,11 @@ enum UnloadStatus {
   UNLOAD_STATUS_COMPLETED = 3;
   UNLOAD_STATUS_FAILED = 4;
   UNLOAD_STATUS_CANCELLED = 5;
+}
+
+enum Priority {
+  PRIORITY_UNKNOWN = 0;
+  PRIORITY_LOW = 1;
+  PRIORITY_MEDIUM = 2;
+  PRIORITY_HIGH = 3;
 }

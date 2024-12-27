@@ -127,7 +127,7 @@ func local_request_UnloadExcelService_CreateUnload_0(ctx context.Context, marsha
 
 }
 
-func request_UnloadExcelService_DownloadUnload_0(ctx context.Context, marshaler runtime.Marshaler, client UnloadExcelServiceClient, req *http.Request, pathParams map[string]string) (UnloadExcelService_DownloadUnloadClient, runtime.ServerMetadata, error) {
+func request_UnloadExcelService_DownloadUnload_0(ctx context.Context, marshaler runtime.Marshaler, client UnloadExcelServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var protoReq DownloadUnloadRequest
 	var metadata runtime.ServerMetadata
 
@@ -143,21 +143,39 @@ func request_UnloadExcelService_DownloadUnload_0(ctx context.Context, marshaler 
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "unload_id")
 	}
 
-	protoReq.UnloadId, err = runtime.String(val)
+	protoReq.UnloadId, err = runtime.Int64(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "unload_id", err)
 	}
 
-	stream, err := client.DownloadUnload(ctx, &protoReq)
-	if err != nil {
-		return nil, metadata, err
+	msg, err := client.DownloadUnload(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+
+}
+
+func local_request_UnloadExcelService_DownloadUnload_0(ctx context.Context, marshaler runtime.Marshaler, server UnloadExcelServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq DownloadUnloadRequest
+	var metadata runtime.ServerMetadata
+
+	var (
+		val string
+		ok  bool
+		err error
+		_   = err
+	)
+
+	val, ok = pathParams["unload_id"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "unload_id")
 	}
-	header, err := stream.Header()
+
+	protoReq.UnloadId, err = runtime.Int64(val)
 	if err != nil {
-		return nil, metadata, err
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "unload_id", err)
 	}
-	metadata.HeaderMD = header
-	return stream, metadata, nil
+
+	msg, err := server.DownloadUnload(ctx, &protoReq)
+	return msg, metadata, err
 
 }
 
@@ -181,7 +199,7 @@ func request_UnloadExcelService_CancelUnload_0(ctx context.Context, marshaler ru
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "unload_id")
 	}
 
-	protoReq.UnloadId, err = runtime.String(val)
+	protoReq.UnloadId, err = runtime.Int64(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "unload_id", err)
 	}
@@ -211,7 +229,7 @@ func local_request_UnloadExcelService_CancelUnload_0(ctx context.Context, marsha
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "unload_id")
 	}
 
-	protoReq.UnloadId, err = runtime.String(val)
+	protoReq.UnloadId, err = runtime.Int64(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "unload_id", err)
 	}
@@ -304,10 +322,28 @@ func RegisterUnloadExcelServiceHandlerServer(ctx context.Context, mux *runtime.S
 	})
 
 	mux.Handle("GET", pattern_UnloadExcelService_DownloadUnload_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
-		err := status.Error(codes.Unimplemented, "streaming calls are not yet supported in the in-process transport")
-		_, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
-		return
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		var err error
+		var annotatedContext context.Context
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/unload_excel.UnloadExcelService/DownloadUnload", runtime.WithHTTPPathPattern("/v1/unload/download/{unload_id}"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_UnloadExcelService_DownloadUnload_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+
+		forward_UnloadExcelService_DownloadUnload_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+
 	})
 
 	mux.Handle("POST", pattern_UnloadExcelService_CancelUnload_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
@@ -460,7 +496,7 @@ func RegisterUnloadExcelServiceHandlerClient(ctx context.Context, mux *runtime.S
 			return
 		}
 
-		forward_UnloadExcelService_DownloadUnload_0(annotatedContext, mux, outboundMarshaler, w, req, func() (proto.Message, error) { return resp.Recv() }, mux.GetForwardResponseOptions()...)
+		forward_UnloadExcelService_DownloadUnload_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
@@ -508,7 +544,7 @@ var (
 
 	forward_UnloadExcelService_CreateUnload_0 = runtime.ForwardResponseMessage
 
-	forward_UnloadExcelService_DownloadUnload_0 = runtime.ForwardResponseStream
+	forward_UnloadExcelService_DownloadUnload_0 = runtime.ForwardResponseMessage
 
 	forward_UnloadExcelService_CancelUnload_0 = runtime.ForwardResponseMessage
 )

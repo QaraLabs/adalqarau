@@ -1,0 +1,55 @@
+package unload_excel
+
+import (
+	"context"
+
+	pb "github.com/DACA-Project/daca-api/internal/api/unload_excel"
+	"github.com/DACA-Project/daca-api/internal/models"
+	log "github.com/sirupsen/logrus"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+func (s *Implementation) GetUnloadList(ctx context.Context, req *pb.GetUnloadListRequest) (*pb.GetUnloadListResponse, error) {
+	if req.Login == "" {
+		log.Error("Missing login in GetUnloadListRequest")
+		return nil, status.Errorf(codes.InvalidArgument, "Login must be provided")
+	}
+
+	unloads, err := s.svc.GetUnloadListByLogin(ctx, req.Login)
+	if err != nil {
+		log.WithError(err).Error("Failed to retrieve unload list")
+		return nil, status.Errorf(codes.Internal, "Could not fetch unload list: %v", err)
+	}
+
+	var unloadInfos []*pb.UnloadInfo
+	for _, unload := range unloads {
+		unloadInfos = append(unloadInfos, mapUnloadToProto(unload))
+	}
+
+	return &pb.GetUnloadListResponse{
+		Unloads: unloadInfos,
+	}, nil
+}
+
+func mapUnloadToProto(unload models.Unload) *pb.UnloadInfo {
+	return &pb.UnloadInfo{
+		UnloadId:  unload.ID,
+		Author:    unload.Author,
+		Priority:  pb.Priority(unload.Priority),
+		Request:   mapRequestToProto(unload.Request),
+		Status:    pb.UnloadStatus(unload.Status),
+		CreatedAt: timestamppb.New(unload.CreatedAt),
+		UpdatedAt: timestamppb.New(unload.UpdatedAt),
+	}
+}
+
+func mapRequestToProto(req models.GetIndicatorFilter) *pb.Request {
+	return &pb.Request{
+		Page:       req.Page,
+		Limit:      req.Limit,
+		IsFetchAll: req.IsFetchAll,
+		SearchText: req.SearchText,
+	}
+}

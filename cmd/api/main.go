@@ -19,11 +19,13 @@ import (
 	pb_pair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	pb_monitoring "github.com/DACA-Project/daca-api/internal/api/monitoring"
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
+	pb_unload_excel "github.com/DACA-Project/daca-api/internal/api/unload_excel"
 	auth_impl "github.com/DACA-Project/daca-api/internal/app/auth"
 	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
+	unload_excel_impl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/middleware"
 	auth_repo "github.com/DACA-Project/daca-api/internal/repository/auth"
 	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
@@ -31,11 +33,13 @@ import (
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
+	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
+	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
 	"github.com/pressly/goose/v3"
@@ -103,18 +107,21 @@ func main() {
 	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(dbConn)
 	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(dbConn)
 	authRepo := auth_repo.NewAuthRepository(dbConn)
+	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(dbConn)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(contractDiffRepo, customerSupplierRepo)
 	pairSvc := pair.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)
 	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 	authSvc := auth.NewAuthService(authRepo, cfg.AuthSecretKey)
+	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo)
 
 	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractDiffSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
 	problematicContractServiceServer := problematic_impl.NewProblematicContractServiceServer(problematicSvc)
 	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
 	authServiceServer := auth_impl.NewAuthServiceServer(authSvc)
+	unloadExcelServer := unload_excel_impl.NewUnloadExcelServiceServer(unloadExcelSvc)
 
 	grpcServer := grpc.NewServer(
 		grpc.UnaryInterceptor(middleware.AuthInterceptor(authSvc.ValidateToken)),
@@ -125,6 +132,7 @@ func main() {
 	pb_problematic_contract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
 	pb_monitoring.RegisterMonitoringServiceServer(grpcServer, monitoringServiceServer)
 	pb_auth.RegisterAuthServiceServer(grpcServer, authServiceServer)
+	pb_unload_excel.RegisterUnloadExcelServiceServer(grpcServer, unloadExcelServer)
 
 	reflection.Register(grpcServer)
 
