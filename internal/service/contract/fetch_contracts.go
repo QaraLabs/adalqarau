@@ -128,6 +128,9 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 		}
 
 		if len(contracts) == 0 {
+			if err := s.repo.UpdateLastProcessedID(ctx, "contract", 0); err != nil {
+				return fmt.Errorf("failed to update last processed ID: %v", err)
+			}
 			log.Println("No more contracts to fetch.")
 			break
 		}
