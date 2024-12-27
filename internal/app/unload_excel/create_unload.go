@@ -31,9 +31,10 @@ func (s *Implementation) CreateUnload(ctx context.Context, req *pb.CreateUnloadR
 
 func repackProtoToUnload(req *pb.CreateUnloadRequest) models.Unload {
 	return models.Unload{
-		Priority: int32(req.Priority),
-		Status:   models.Status(req.Status),
-		Author:   req.Author,
+		Priority:  int32(req.Priority),
+		Status:    models.UnloadStatusCreated,
+		Author:    req.Author,
+		Indicator: models.Indicator(req.Indicator),
 		Request: models.GetIndicatorFilter{
 			Page:       req.Request.Page,
 			Limit:      req.Request.Limit,

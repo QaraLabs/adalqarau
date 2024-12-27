@@ -15,6 +15,7 @@ type Unload struct {
 	UpdatedAt   time.Time
 	CompletedAt *time.Time
 	Request     GetIndicatorFilter
+	Indicator   Indicator
 }
 
 func (u Unload) ToRequestJSONB() ([]byte, error) {
@@ -34,4 +35,13 @@ const (
 	UnloadStatusCompleted
 	UnloadStatusFailed
 	UnloadStatusCanceled
+)
+
+type Indicator int32
+
+const (
+	IndicatorUnknown Indicator = iota
+	IndicatorContractDiff
+	IndicatorCustomerSupplierPairs
+	IndicatorProblematicContracts
 )

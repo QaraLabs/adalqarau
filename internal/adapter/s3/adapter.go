@@ -5,8 +5,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 
+	"github.com/DACA-Project/daca-api/config"
 	"github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
 type Adapter struct {
@@ -17,6 +20,34 @@ func NewAdapter(client *minio.Client) *Adapter {
 	return &Adapter{
 		client: client,
 	}
+}
+
+func NewMinioClient(cfg *config.Minio) (*minio.Client, error) {
+	minioClient, err := minio.New(cfg.Endpoint, &minio.Options{
+		Creds:  credentials.NewStaticV4(cfg.AccessKey, cfg.SecretKey, ""),
+		Secure: false,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create minio client: %w", err)
+	}
+
+	log.Printf("Minio client created for endpoint: %s", cfg.Endpoint)
+
+	exists, err := minioClient.BucketExists(context.Background(), cfg.Bucket)
+	if err != nil {
+		return nil, fmt.Errorf("failed to check if bucket exists: %w", err)
+	}
+	if !exists {
+		err = minioClient.MakeBucket(context.Background(), cfg.Bucket, minio.MakeBucketOptions{})
+		if err != nil {
+			return nil, fmt.Errorf("failed to create bucket %s: %w", cfg.Bucket, err)
+		}
+		log.Printf("Bucket %s created successfully", cfg.Bucket)
+	} else {
+		log.Printf("Bucket %s already exists", cfg.Bucket)
+	}
+
+	return minioClient, nil
 }
 
 func (a *Adapter) UploadFile(ctx context.Context, bucket, key string, data []byte, contentType string) (string, error) {
@@ -50,4 +81,9 @@ func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 		return fmt.Errorf("failed to delete file: %w", err)
 	}
 	return nil
+}
+
+func (a *Adapter) GetPermanentFileURL(ctx context.Context, bucket, key string) (string, error) {
+	url := fmt.Sprintf("%s/%s/%s", a.client.EndpointURL().String(), bucket, key)
+	return url, nil
 }

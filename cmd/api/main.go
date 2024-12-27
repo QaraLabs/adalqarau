@@ -114,7 +114,7 @@ func main() {
 	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 	authSvc := auth.NewAuthService(authRepo, cfg.AuthSecretKey)
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo)
+	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, nil, nil, nil, nil)
 
 	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractDiffSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)

@@ -1,0 +1,131 @@
+package unload_excel
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools/excel"
+	log "github.com/sirupsen/logrus"
+)
+
+func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
+	for {
+		unload, err := s.repo.GetNextUnloadRequest(ctx)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				log.Info("No more unload requests to process")
+				return nil
+			}
+			log.WithError(err).Error("Failed to fetch unload request")
+			return err
+		}
+
+		reader, fileName, err := s.generateExcelFile(ctx, unload)
+		if err != nil {
+			log.WithError(err).Error("Excel file generation failed")
+			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, models.UnloadStatusFailed)
+			continue
+		}
+
+		if err := s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
+			log.WithError(err).Error("Failed to complete unload process")
+			continue
+		}
+
+		log.Infof("Successfully processed unload request ID: %d", unload.ID)
+	}
+}
+
+func (s *Service) generateExcelFile(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+	var (
+		reader   *io.PipeReader
+		fileName string
+		err      error
+	)
+
+	switch unload.Indicator {
+	case models.IndicatorContractDiff:
+		reader, fileName, err = s.handleContractDiff(ctx, unload)
+	case models.IndicatorCustomerSupplierPairs:
+		reader, fileName, err = s.handleCustomerSupplierPairs(ctx, unload)
+	case models.IndicatorProblematicContracts:
+		reader, fileName, err = s.handleProblematicContracts(ctx, unload)
+	default:
+		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
+	}
+
+	return reader, fileName, err
+}
+
+func (s *Service) uploadAndCompleteUnload(ctx context.Context, unload models.Unload, reader *io.PipeReader, fileName string) error {
+	buf := new(bytes.Buffer)
+	if _, err := io.Copy(buf, reader); err != nil {
+		return fmt.Errorf("failed to read Excel stream: %w", err)
+	}
+
+	key, err := s.s3.UploadFile(ctx, "dacadb", fileName, buf.Bytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	if err != nil {
+		return fmt.Errorf("failed to upload file to S3: %w", err)
+	}
+
+	url, err := s.s3.GetPermanentFileURL(ctx, "dacadb", key)
+	if err != nil {
+		return fmt.Errorf("failed to get permanent file URL: %w", err)
+	}
+
+	if err := s.repo.CompleteUnload(ctx, unload.ID, url); err != nil {
+		return fmt.Errorf("failed to update unload status: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Service) handleContractDiff(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, unload.Request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)
+	}
+
+	reader, err := excel.GenerateContractDiffExcelStream(contractDiffs)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate Excel for contract diffs: %w", err)
+	}
+
+	fileName := fmt.Sprintf("contract_diff_%d.xlsx", unload.ID)
+	return reader, fileName, nil
+}
+
+func (s *Service) handleCustomerSupplierPairs(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, unload.Request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
+	}
+
+	reader, err := excel.GenerateCustomerSupplierPairsExcelStream(pairs)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate Excel for pairs: %w", err)
+	}
+
+	fileName := fmt.Sprintf("customer_supplier_pairs_%d.xlsx", unload.ID)
+	return reader, fileName, nil
+}
+
+func (s *Service) handleProblematicContracts(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(ctx, unload.Request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
+	}
+
+	reader, err := excel.GenerateProblematicContractsExcelStream(problematicContracts)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate Excel for problematic contracts: %w", err)
+	}
+
+	fileName := fmt.Sprintf("problematic_contracts_%d.xlsx", unload.ID)
+	return reader, fileName, nil
+}

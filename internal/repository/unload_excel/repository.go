@@ -17,8 +17,8 @@ func NewUnloadExcelRepository(db *sql.DB) *Repository {
 
 func (r *Repository) CreateUnload(ctx context.Context, unload models.Unload) (int64, error) {
 	query := `
-		INSERT INTO unload_requests (priority, request, status, url, author, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+		INSERT INTO unload_requests (priority, request, status, url, author, created_at, updated_at, indicator)
+		VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)
 		RETURNING id`
 
 	var id int64
@@ -36,6 +36,7 @@ func (r *Repository) CreateUnload(ctx context.Context, unload models.Unload) (in
 		unload.Status,
 		unload.URL,
 		unload.Author,
+		unload.Indicator,
 	).Scan(&id)
 
 	return id, err
@@ -43,7 +44,7 @@ func (r *Repository) CreateUnload(ctx context.Context, unload models.Unload) (in
 
 func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error) {
 	query := `
-		SELECT id, priority, request, status, url, author, created_at, updated_at
+		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests`
 
 	rows, err := r.db.QueryContext(ctx, query)
@@ -66,6 +67,7 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error)
 			&unload.Author,
 			&unload.CreatedAt,
 			&unload.UpdatedAt,
+			&unload.Indicator,
 		)
 		if err != nil {
 			return nil, err
@@ -84,7 +86,7 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error)
 
 func (r *Repository) GetUnloadListByLogin(ctx context.Context, login string) ([]models.Unload, error) {
 	query := `
-		SELECT id, priority, request, status, url, author, created_at, updated_at
+		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
 		WHERE author = $1`
 
@@ -108,6 +110,7 @@ func (r *Repository) GetUnloadListByLogin(ctx context.Context, login string) ([]
 			&unload.Author,
 			&unload.CreatedAt,
 			&unload.UpdatedAt,
+			&unload.Indicator,
 		)
 		if err != nil {
 			return nil, err
@@ -143,4 +146,59 @@ func (r *Repository) GetDownloadURL(ctx context.Context, id int64) (string, erro
 	var url string
 	err := r.db.QueryRowContext(ctx, query, id).Scan(&url)
 	return url, err
+}
+
+func (r *Repository) GetNextUnloadRequest(ctx context.Context) (models.Unload, error) {
+	query := `
+		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
+		FROM unload_requests
+		WHERE status = $1
+		ORDER BY priority DESC, created_at
+		LIMIT 1
+		FOR UPDATE`
+
+	var unload models.Unload
+	var requestJSON []byte
+
+	err := r.db.QueryRowContext(ctx, query, models.UnloadStatusCreated).Scan(
+		&unload.ID,
+		&unload.Priority,
+		&requestJSON,
+		&unload.Status,
+		&unload.URL,
+		&unload.Author,
+		&unload.CreatedAt,
+		&unload.UpdatedAt,
+		&unload.Indicator,
+	)
+	if err != nil {
+		return models.Unload{}, err
+	}
+
+	err = unload.FromRequestJSONB(requestJSON)
+	if err != nil {
+		return models.Unload{}, err
+	}
+
+	return unload, nil
+}
+
+func (r *Repository) UpdateUnloadStatus(ctx context.Context, id int64, status models.Status) error {
+	query := `
+		UPDATE unload_requests
+		SET status = $2, updated_at = NOW()
+		WHERE id = $1`
+
+	_, err := r.db.ExecContext(ctx, query, id, status)
+	return err
+}
+
+func (r *Repository) CompleteUnload(ctx context.Context, id int64, url string) error {
+	query := `
+		UPDATE unload_requests
+		SET status = $2, url = $3, updated_at = NOW()
+		WHERE id = $1`
+
+	_, err := r.db.ExecContext(ctx, query, id, models.UnloadStatusCompleted, url)
+	return err
 }

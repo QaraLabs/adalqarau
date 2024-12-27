@@ -3,11 +3,18 @@ package unload_excel
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/app/contract_diff"
+	"github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
+	"github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
 type Service struct {
-	repo Repository
+	repo                 Repository
+	contractDiff         contract_diff.Service
+	customerSupplierPair customer_supplier_pair.Service
+	problematicContracts problematic_contracts.Service
+	s3                   S3
 }
 
 type Repository interface {
@@ -16,8 +23,23 @@ type Repository interface {
 	GetUnloadListByLogin(ctx context.Context, login string) ([]models.Unload, error)
 	GetDownloadURL(ctx context.Context, unloadId int64) (string, error)
 	CancelUnload(ctx context.Context, unloadId int64) error
+	GetNextUnloadRequest(ctx context.Context) (models.Unload, error)
+	UpdateUnloadStatus(ctx context.Context, unloadId int64, status models.Status) error
+	CompleteUnload(ctx context.Context, unloadId int64, url string) error
 }
 
-func NewUnloadExcelService(repo Repository) *Service {
-	return &Service{repo: repo}
+type S3 interface {
+	UploadFile(ctx context.Context, bucket, key string, data []byte, contentType string) (string, error)
+	GetFile(ctx context.Context, bucket, key string) ([]byte, error)
+	GetPermanentFileURL(ctx context.Context, bucket, key string) (string, error)
+}
+
+func NewUnloadExcelService(repo Repository, contractDiff contract_diff.Service, customerSupplierPair customer_supplier_pair.Service, problematicContracts problematic_contracts.Service, s3 S3) *Service {
+	return &Service{
+		repo:                 repo,
+		contractDiff:         contractDiff,
+		customerSupplierPair: customerSupplierPair,
+		problematicContracts: problematicContracts,
+		s3:                   s3,
+	}
 }

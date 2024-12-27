@@ -215,11 +215,11 @@
         "request": {
           "$ref": "#/definitions/unload_excelRequest"
         },
-        "status": {
-          "$ref": "#/definitions/unload_excelUnloadStatus"
-        },
         "author": {
           "type": "string"
+        },
+        "indicator": {
+          "$ref": "#/definitions/unload_excelIndicator"
         }
       }
     },
@@ -263,6 +263,16 @@
           }
         }
       }
+    },
+    "unload_excelIndicator": {
+      "type": "string",
+      "enum": [
+        "INDICATOR_UNKNOWN",
+        "INDICATOR_CONTRACT_DIFFS",
+        "INDICATOR_CUSTOMER_SUPPLIER_PAIRS",
+        "INDICATOR_PROBLEMATIC_CONTRACTS"
+      ],
+      "default": "INDICATOR_UNKNOWN"
     },
     "unload_excelPriority": {
       "type": "string",

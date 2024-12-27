@@ -58,8 +58,8 @@ message GetAllUnloadListResponse {
 message CreateUnloadRequest {
   Priority priority = 1;
   Request request = 2;
-  UnloadStatus status = 3;
-  string author = 4;
+  string author = 3;
+  Indicator indicator = 4;
 }
 
 message CreateUnloadResponse {
@@ -112,4 +112,11 @@ enum Priority {
   PRIORITY_LOW = 1;
   PRIORITY_MEDIUM = 2;
   PRIORITY_HIGH = 3;
+}
+
+enum Indicator {
+  INDICATOR_UNKNOWN = 0;
+  INDICATOR_CONTRACT_DIFFS = 1;
+  INDICATOR_CUSTOMER_SUPPLIER_PAIRS = 2;
+  INDICATOR_PROBLEMATIC_CONTRACTS = 3;
 }
