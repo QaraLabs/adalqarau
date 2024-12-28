@@ -6,27 +6,33 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func (s *Service) ValidateToken(tokenString string) (bool, string, int64, error) {
+func (s *Service) ValidateToken(tokenString string) (bool, string, []int32, int64, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 		return []byte(s.secretKey), nil
 	})
+	var regions []int32
 	if err != nil {
-		return false, "", 0, fmt.Errorf("invalid token: %w", err)
+		return false, "", regions, 0, fmt.Errorf("invalid token: %w", err)
 	}
 
 	if claims, ok := token.Claims.(jwt.MapClaims); ok && token.Valid {
 		username, ok := claims["username"].(string)
 		if !ok {
-			return false, "", 0, fmt.Errorf("invalid token claims")
+			return false, "", regions, 0, fmt.Errorf("invalid token claims")
+		}
+
+		regions, ok = claims["regions"].([]int32)
+		if !ok {
+			return false, "", regions, 0, fmt.Errorf("invalid regions in token")
 		}
 
 		exp, ok := claims["exp"].(float64)
 		if !ok {
-			return false, "", 0, fmt.Errorf("invalid expiration in token")
+			return false, "", regions, 0, fmt.Errorf("invalid expiration in token")
 		}
 
-		return true, username, int64(exp), nil
+		return true, username, regions, int64(exp), nil
 	}
 
-	return false, "", 0, fmt.Errorf("invalid token")
+	return false, "", regions, 0, fmt.Errorf("invalid token")
 }

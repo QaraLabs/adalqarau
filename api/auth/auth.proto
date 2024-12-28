@@ -65,6 +65,7 @@ message ValidateTokenResponse {
   bool valid = 1;
   string username = 2;
   int64 expires_at = 3;
+  repeated int32 regions = 4;
 }
 
 message RegisterRequest {

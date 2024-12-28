@@ -9,13 +9,13 @@ import (
 
 func (r *Repository) GetUser(username, passwordHash string) (models.User, error) {
 	query := `
-		SELECT username, password
+		SELECT username, password, regions
 		FROM users
 		WHERE username = $1 AND password = $2;
 	`
 
 	var user models.User
-	err := r.db.QueryRow(query, username, passwordHash).Scan(&user.Username, &user.Password)
+	err := r.db.QueryRow(query, username, passwordHash).Scan(&user.Username, &user.Password, &user.Regions)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return models.User{}, models.ErrUserNotFound

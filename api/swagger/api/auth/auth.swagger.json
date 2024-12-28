@@ -241,6 +241,13 @@
         "expiresAt": {
           "type": "string",
           "format": "int64"
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          }
         }
       }
     },
