@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/models"
@@ -104,12 +105,12 @@ func (s *Service) enrichRegionID(ctx context.Context, contracts []models.Contrac
 
 func getAddress(address string) string {
 	parts := strings.Split(address, ",")
-	if len(parts) > 0 {
-		first := strings.TrimSpace(parts[0])
-		if first == "Казахстан" && len(parts) > 1 {
-			return strings.TrimSpace(parts[1])
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" || part == "Казахстан" || unicode.IsDigit(rune(part[0])) {
+			continue
 		}
-		return first
+		return part
 	}
 	return ""
 }
