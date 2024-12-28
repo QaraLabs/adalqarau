@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/models"
@@ -27,6 +28,10 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 			end = totalContracts
 		}
 		contractBatch := contracts[start:end]
+
+		if err := s.enrichRegionID(ctx, contractBatch); err != nil {
+			return fmt.Errorf("failed to enrich region ID: %w", err)
+		}
 
 		if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
 			return fmt.Errorf("failed to insert contracts batch: %w", err)
@@ -63,4 +68,48 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 	}
 
 	return nil
+}
+
+func (s *Service) enrichRegionID(ctx context.Context, contracts []models.Contract) error {
+	var addresses []string
+	addressMap := make(map[string]int32)
+
+	for _, contract := range contracts {
+		address := getAddress(contract.SupplierLegalAddress)
+		if _, exists := addressMap[address]; !exists && address != "" {
+			addresses = append(addresses, address)
+		}
+	}
+
+	if len(addresses) > 0 {
+		if err := s.repo.InsertRegions(ctx, addresses); err != nil {
+			return fmt.Errorf("failed to insert new regions: %w", err)
+		}
+	}
+
+	updatedRegions, err := s.repo.GetRegionIDsByAddresses(ctx, addresses)
+	if err != nil {
+		return fmt.Errorf("failed to re-fetch region IDs: %w", err)
+	}
+
+	for i, contract := range contracts {
+		address := getAddress(contract.SupplierLegalAddress)
+		if regionID, found := updatedRegions[address]; found {
+			contracts[i].RegionID = regionID
+		}
+	}
+
+	return nil
+}
+
+func getAddress(address string) string {
+	parts := strings.Split(address, ",")
+	if len(parts) > 0 {
+		first := strings.TrimSpace(parts[0])
+		if first == "Казахстан" && len(parts) > 1 {
+			return strings.TrimSpace(parts[1])
+		}
+		return first
+	}
+	return ""
 }

@@ -26,6 +26,7 @@ type Contract struct {
 	Acts                  []Act             `json:"Acts" db:"-"`
 	ContractNumberSys     string            `json:"contractNumberSys" db:"contract_number_sys"`
 	ContractPayments      []ContractPayment `json:"ContractPayment" db:"-"`
+	RegionID              int64             `json:"regionId" db:"region_id"`
 }
 
 type Act struct {

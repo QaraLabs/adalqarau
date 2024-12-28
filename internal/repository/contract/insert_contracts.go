@@ -5,6 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	sq "github.com/Masterminds/squirrel"
+	"github.com/lib/pq"
 )
 
 func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Contract) error {
@@ -30,6 +31,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 		"organizer",
 		"contract_number_sys",
 		"supplier_legal_address",
+		"region_id",
 	)
 
 	for _, contract := range contracts {
@@ -51,6 +53,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 			contract.Supplier.Organizer,
 			contract.ContractNumberSys,
 			contract.SupplierLegalAddress,
+			contract.RegionID,
 		)
 	}
 
@@ -71,7 +74,8 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 						ref_contract_type_id = EXCLUDED.ref_contract_type_id,
             organizer = EXCLUDED.organizer,
             contract_number_sys = EXCLUDED.contract_number_sys,
-						supplier_legal_address = EXCLUDED.supplier_legal_address;
+						supplier_legal_address = EXCLUDED.supplier_legal_address,
+						region_id = EXCLUDED.region_id;
     `)
 
 	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
@@ -81,4 +85,57 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 
 	_, err = r.db.ExecContext(ctx, query, args...)
 	return err
+}
+
+func (r *Repository) InsertRegions(ctx context.Context, regions []string) error {
+	if len(regions) == 0 {
+		return nil
+	}
+
+	insertBuilder := sq.Insert("region").Columns("name")
+
+	for _, region := range regions {
+		insertBuilder = insertBuilder.Values(region)
+	}
+
+	insertBuilder = insertBuilder.Suffix(`
+				ON CONFLICT (name) DO NOTHING;
+		`)
+
+	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return err
+	}
+
+	_, err = r.db.ExecContext(ctx, query, args...)
+	return err
+}
+
+func (r *Repository) GetRegionIDsByAddresses(ctx context.Context, addresses []string) (map[string]int64, error) {
+	if len(addresses) == 0 {
+		return nil, nil
+	}
+
+	query := sq.Select("id", "name").
+		From("region").
+		Where("name = ANY(?)", pq.Array(addresses)).
+		PlaceholderFormat(sq.Dollar)
+
+	rows, err := query.RunWith(r.db).QueryContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	regionIDs := make(map[string]int64)
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		regionIDs[name] = id
+	}
+
+	return regionIDs, nil
 }
