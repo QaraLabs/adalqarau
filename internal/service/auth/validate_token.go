@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/golang-jwt/jwt/v5"
+	log "github.com/sirupsen/logrus"
 )
 
 func (s *Service) ValidateToken(tokenString string) (bool, string, []int32, int64, error) {
@@ -23,7 +24,7 @@ func (s *Service) ValidateToken(tokenString string) (bool, string, []int32, int6
 
 		regions, ok = claims["regions"].([]int32)
 		if !ok {
-			return false, "", regions, 0, fmt.Errorf("invalid regions in token")
+			log.Error("No regions in token of user: ", username)
 		}
 
 		exp, ok := claims["exp"].(float64)
