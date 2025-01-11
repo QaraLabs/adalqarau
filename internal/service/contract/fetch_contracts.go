@@ -10,7 +10,17 @@ import (
 	"github.com/machinebox/graphql"
 )
 
-func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter map[string]interface{}) ([]models.Contract, error) {
+type ContractFilter struct {
+	IDs   []int64 `json:"ids,omitempty"`
+	Limit int     `json:"limit,omitempty"`
+	After int64   `json:"after,omitempty"`
+}
+
+type GraphQLResponse struct {
+	Contract []models.Contract `json:"Contract"`
+}
+
+func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter ContractFilter) ([]models.Contract, error) {
 	client := graphql.NewClient(cfg.API.BaseURL + "/v3/graphql")
 
 	query := `
@@ -83,22 +93,24 @@ func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter 
 		}
 	}`
 
-	variables := filter
-
 	req := graphql.NewRequest(query)
-	for key, value := range variables {
-		req.Var(key, value)
+
+	if len(filter.IDs) > 0 {
+		req.Var("ids", filter.IDs)
+	}
+	if filter.Limit > 0 {
+		req.Var("limit", filter.Limit)
+	}
+	if filter.After > 0 || len(filter.IDs) == 0 {
+		req.Var("after", filter.After)
 	}
 
 	req.Header.Set("Authorization", "Bearer "+cfg.API.Token)
 	req.Header.Set("Content-Type", "application/json")
 
-	var respData struct {
-		Contract []models.Contract `json:"Contract"`
-	}
-
+	var respData GraphQLResponse
 	if err := client.Run(ctx, req, &respData); err != nil {
-		return nil, fmt.Errorf("failed to fetch data: %v", err)
+		return nil, fmt.Errorf("failed to fetch data: %w", err)
 	}
 
 	return respData.Contract, nil
@@ -109,7 +121,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 
 	after, err := s.repo.GetLastProcessedID(ctx, "contract")
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to get last processed ID: %w", err)
 	}
 
 	for {
@@ -120,31 +132,33 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 		default:
 		}
 
-		contracts, err := s.queryContracts(ctx, cfg, map[string]interface{}{
-			"limit": cfg.Cron.FetchContractsBatchSize,
-			"after": after,
-		})
+		filter := ContractFilter{
+			Limit: cfg.Cron.FetchContractsBatchSize,
+			After: after,
+		}
+
+		contracts, err := s.queryContracts(ctx, cfg, filter)
 		if err != nil {
-			return err
+			return fmt.Errorf("failed to query contracts: %w", err)
 		}
 
 		if len(contracts) == 0 {
 			if err := s.repo.UpdateLastProcessedID(ctx, "contract", 0); err != nil {
-				return fmt.Errorf("failed to update last processed ID: %v", err)
+				return fmt.Errorf("failed to update last processed ID: %w", err)
 			}
 			log.Println("No more contracts to fetch.")
 			break
 		}
 
 		if err := s.SaveContracts(ctx, cfg, contracts); err != nil {
-			return fmt.Errorf("error saving contracts: %v", err)
+			return fmt.Errorf("error saving contracts: %w", err)
 		}
 
 		log.Printf("Successfully saved %d contracts", len(contracts))
 
 		after = contracts[len(contracts)-1].ID
 		if err := s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
-			return fmt.Errorf("failed to update last processed ID: %v", err)
+			return fmt.Errorf("failed to update last processed ID: %w", err)
 		}
 
 		if len(contracts) < cfg.Cron.FetchContractsBatchSize {
@@ -161,7 +175,7 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 
 	ids, err := s.repo.GetAllContractIDs(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to fetch contract IDs: %v", err)
+		return fmt.Errorf("failed to fetch contract IDs: %w", err)
 	}
 
 	if len(ids) == 0 {
@@ -176,18 +190,17 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 			end = len(ids)
 		}
 
-		batchIDs := ids[i:end]
-		contracts, err := s.queryContracts(ctx, cfg, map[string]interface{}{
-			"filter": map[string]interface{}{
-				"id": batchIDs,
-			},
-		})
+		filter := ContractFilter{
+			IDs: ids[i:end],
+		}
+
+		contracts, err := s.queryContracts(ctx, cfg, filter)
 		if err != nil {
-			return err
+			return fmt.Errorf("failed to query contracts: %w", err)
 		}
 
 		if err := s.SaveContracts(ctx, cfg, contracts); err != nil {
-			return fmt.Errorf("error saving resynced contracts: %v", err)
+			return fmt.Errorf("error saving resynced contracts: %w", err)
 		}
 
 		log.Printf("Successfully resynced %d contracts (%d/%d)", len(contracts), i+batchSize, len(ids))
