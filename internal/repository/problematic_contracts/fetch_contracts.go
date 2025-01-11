@@ -18,6 +18,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 		"COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types",
 		"c.customer_bin",
 		"c.supplier_bin",
+		"c.region_id",
 	).
 		From("contracts c").
 		LeftJoin("contract_payments cp ON cp.contract_id = c.id").
@@ -63,6 +64,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 			pq.Array(&contract.ActTypes),
 			&contract.CustomerBIN,
 			&contract.SupplierBIN,
+			&contract.RegionID,
 		)
 		if err != nil {
 			return nil, err

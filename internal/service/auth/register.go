@@ -7,37 +7,42 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools"
 )
 
-func (s *Service) Register(username, password string) (accessToken, refreshToken string, expiresIn int64, err error) {
+func (s *Service) Register(username, password string, regions []int32) (token models.Token, err error) {
 	exists, err := s.repo.UserExists(username)
 	if err != nil {
-		return "", "", 0, err
+		return models.Token{}, err
 	}
 	if exists {
-		return "", "", 0, models.ErrUserAlreadyExists
+		return models.Token{}, models.ErrUserAlreadyExists
 	}
 
 	passwordHash, err := tools.GetPasswordHash(password, s.secretKey)
 	if err != nil {
-		return "", "", 0, err
+		return models.Token{}, err
 	}
 
 	user := models.User{
 		Username: username,
 		Password: passwordHash,
+		Regions:  regions,
 	}
 	if err = s.repo.CreateUser(user); err != nil {
-		return "", "", 0, err
+		return models.Token{}, err
 	}
 
-	accessToken, err = s.generateJWT(username, time.Second*jwtAliveTime)
+	accessToken, err := s.generateJWT(username, time.Second*jwtAliveTime)
 	if err != nil {
-		return "", "", 0, err
+		return models.Token{}, err
 	}
 
-	refreshToken, err = s.generateJWT(username, time.Second*refreshTokenExpiry)
+	refreshToken, err := s.generateJWT(username, time.Second*refreshTokenExpiry)
 	if err != nil {
-		return "", "", 0, err
+		return models.Token{}, err
 	}
 
-	return accessToken, refreshToken, jwtAliveTime, nil
+	token.AccessToken = accessToken
+	token.RefreshToken = refreshToken
+	token.ExpiresIn = jwtAliveTime
+
+	return token, nil
 }

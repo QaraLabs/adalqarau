@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/models"
@@ -20,6 +21,8 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 	}
 	contracts = filteredContracts
 	totalContracts := len(contracts)
+
+	contracts = s.enrichRegionData(ctx, contracts)
 
 	for start := 0; start < totalContracts; start += batchSize {
 		end := start + batchSize
@@ -63,4 +66,43 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 	}
 
 	return nil
+}
+
+func (s Service) enrichRegionData(ctx context.Context, contracts []models.Contract) []models.Contract {
+	regions, err := s.repo.GetAllRegions(ctx)
+	if err != nil {
+		fmt.Printf("failed to fetch regions: %v\n", err)
+		return contracts
+	}
+
+	regionMap := make(map[string]int32)
+	for _, region := range regions {
+		for _, name := range region.Values {
+			regionMap[name] = region.RegionID
+		}
+	}
+
+	for i, contract := range contracts {
+		address := contract.CustomerLegalAddress
+		if address == "" {
+			contracts[i].RegionID = 0
+			continue
+		}
+
+		parts := strings.Split(address, ",")
+		var regionName string
+		if len(parts) > 1 && parts[0] == "Казахстан" {
+			regionName = strings.TrimSpace(parts[1])
+		} else {
+			regionName = strings.TrimSpace(parts[0])
+		}
+
+		if regionID, exists := regionMap[regionName]; exists {
+			contracts[i].RegionID = regionID
+		} else {
+			contracts[i].RegionID = 0
+		}
+	}
+
+	return contracts
 }

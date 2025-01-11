@@ -63,6 +63,7 @@ func (s *Implementation) GetContractDiffsByRootContractId(ctx context.Context, r
 			FullName: contractDiff.Supplier.FullNameRu,
 		},
 		ContractCount: int32(contractDiff.ContractCount),
+		RegionId:      contractDiff.RegionID,
 	}
 
 	return &pb.GetContractDiffsByRootContractIdResponse{

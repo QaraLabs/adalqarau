@@ -13,7 +13,7 @@ const (
 )
 
 type Repository interface {
-	GetUser(username, passwordHash string) (models.User, error)
+	GetUser(username, passwordHash string) (models.User, []int32, error)
 	UserExists(username string) (bool, error)
 	CreateUser(user models.User) error
 }

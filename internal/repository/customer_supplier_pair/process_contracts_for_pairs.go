@@ -42,7 +42,7 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 			GROUP BY customer_bin
 		)
 		INSERT INTO customer_supplier_pairs (
-			customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, is_deleted, hidden
+			customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, is_deleted, hidden, region_id
 		)
 		SELECT
 			c.customer_bin,
@@ -52,7 +52,8 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 			COALESCE(COUNT(*) * 1.0 / NULLIF(ct.total_customer_count, 0), 0) AS customer_percentage,
 			false AS is_deleted,
 			(COUNT(*) < 5 OR (COALESCE(COUNT(*) * 1.0 / NULLIF(st.total_supplier_count, 0), 0) < 0.7 AND
-			COALESCE(COUNT(*) * 1.0 / NULLIF(ct.total_customer_count, 0), 0) < 0.7)) AS hidden
+			COALESCE(COUNT(*) * 1.0 / NULLIF(ct.total_customer_count, 0), 0) < 0.7)) AS hidden,
+			c.region_id
 		FROM contracts AS c
 		LEFT JOIN supplier_totals AS st ON c.supplier_bin = st.supplier_bin
 		LEFT JOIN customer_totals AS ct ON c.customer_bin = ct.customer_bin
@@ -62,13 +63,14 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 			AND c.ref_contract_type_id = 1
 			AND c.root_id = c.id
 			AND c.parent_id = 0
-		GROUP BY c.customer_bin, c.supplier_bin, st.total_supplier_count, ct.total_customer_count
+		GROUP BY c.customer_bin, c.supplier_bin, st.total_supplier_count, ct.total_customer_count, c.region_id
 		ON CONFLICT (customer_bin, supplier_bin) DO UPDATE
 		SET count = EXCLUDED.count,
 			supplier_percentage = EXCLUDED.supplier_percentage,
 			customer_percentage = EXCLUDED.customer_percentage,
 			is_deleted = EXCLUDED.is_deleted,
-			hidden = EXCLUDED.hidden
+			hidden = EXCLUDED.hidden,
+			region_id = EXCLUDED.region_id
 	`
 
 	_, err = tx.ExecContext(ctx, query)

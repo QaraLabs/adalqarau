@@ -9,14 +9,15 @@ import (
 )
 
 func (s *Implementation) RefreshToken(ctx context.Context, req *pb.RefreshTokenRequest) (*pb.RefreshTokenResponse, error) {
-	newAccessToken, newRefreshToken, expiresIn, err := s.svc.RefreshToken(req.RefreshToken)
+	token, regions, err := s.svc.RefreshToken(req.RefreshToken)
 	if err != nil {
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid refresh token")
 	}
 
 	return &pb.RefreshTokenResponse{
-		AccessToken:  newAccessToken,
-		RefreshToken: newRefreshToken,
-		ExpiresIn:    expiresIn,
+		AccessToken:  token.AccessToken,
+		RefreshToken: token.RefreshToken,
+		ExpiresIn:    token.ExpiresIn,
+		Regions:      regions,
 	}, nil
 }

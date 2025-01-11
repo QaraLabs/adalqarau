@@ -276,6 +276,10 @@
         "contractCount": {
           "type": "integer",
           "format": "int32"
+        },
+        "regionId": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },

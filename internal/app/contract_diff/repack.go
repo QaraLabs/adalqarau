@@ -19,6 +19,7 @@ func repack(diff models.ContractDiff) *pb.ContractDiff {
 		SupplierBin:            diff.SupplierBIN,
 		Customer:               repackCustomer(diff.Customer),
 		Supplier:               repackSupplier(diff.Supplier),
+		RegionId:               diff.RegionID,
 	}
 }
 

@@ -11,4 +11,5 @@ type ProblematicContract struct {
 	SupplierBIN       string   `json:"supplier_bin" db:"supplier_bin"`
 	Customer          Customer `json:"customer"`
 	Supplier          Supplier `json:"supplier"`
+	RegionID          int32    `json:"region_id" db:"region_id"`
 }

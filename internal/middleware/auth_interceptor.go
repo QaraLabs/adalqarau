@@ -16,7 +16,7 @@ type contextKey string
 
 const usernameContextKey contextKey = "username"
 
-func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, error)) grpc.UnaryServerInterceptor {
+func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, []int32, error)) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
 		"/auth.AuthService/Login":                         true,
 		"/auth.AuthService/Register":                      true,
@@ -44,7 +44,8 @@ func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, 
 			return nil, status.Errorf(codes.Unauthenticated, "invalid authorization format")
 		}
 
-		valid, username, _, err := validateTokenFunc(token)
+		valid, username, _, regions, err := validateTokenFunc(token)
+		_ = regions // TODO: use regions for authorization
 		if err != nil || !valid || username == "" {
 			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired token")
 		}
@@ -82,7 +83,8 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 
-		valid, username, _, err := authSvc.ValidateToken(token)
+		valid, username, _, roles, err := authSvc.ValidateToken(token)
+		_ = roles // TODO: use roles for authorization
 		if err != nil || !valid || username == "" {
 			http.Error(w, "invalid or expired token", http.StatusUnauthorized)
 			return

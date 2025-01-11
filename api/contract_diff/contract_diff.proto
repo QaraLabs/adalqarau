@@ -70,6 +70,7 @@ message ContractDiff {
   shared.Customer customer = 11;
   shared.Supplier supplier = 12;
   int32 contractCount = 13;
+  int32 region_id = 14;
 }
 
 enum SortField {

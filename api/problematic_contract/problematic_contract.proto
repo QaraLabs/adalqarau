@@ -54,6 +54,7 @@ message ProblematicContract {
   double pay_sum = 6;
   shared.Customer customer = 7;
   shared.Supplier supplier = 8;
+  int32 region_id = 9;
 }
 
 message DeleteProblematicContractRequest {

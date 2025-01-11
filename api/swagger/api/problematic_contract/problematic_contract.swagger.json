@@ -307,6 +307,10 @@
         },
         "supplier": {
           "$ref": "#/definitions/sharedSupplier"
+        },
+        "regionId": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },

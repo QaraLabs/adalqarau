@@ -15,6 +15,7 @@ type Repository interface {
 	InsertCustomers(ctx context.Context, customers []models.Customer) error
 	InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error
 	GetAllContractIDs(ctx context.Context) ([]int64, error)
+	GetAllRegions(ctx context.Context) ([]models.Region, error)
 }
 
 type Service struct {

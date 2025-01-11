@@ -45,6 +45,7 @@ message LoginResponse {
   string access_token = 1;
   string refresh_token = 2;
   int64 expires_in = 3;
+  repeated int32 regions = 4;
 }
 
 message RefreshTokenRequest {
@@ -55,6 +56,7 @@ message RefreshTokenResponse {
   string access_token = 1;
   string refresh_token = 2;
   int64 expires_in = 3;
+  repeated int32 regions = 4;
 }
 
 message ValidateTokenRequest {
@@ -65,11 +67,13 @@ message ValidateTokenResponse {
   bool valid = 1;
   string username = 2;
   int64 expires_at = 3;
+  repeated int32 regions = 4;
 }
 
 message RegisterRequest {
   string username = 1;
   string password = 2;
+  repeated int32 regions = 4;
 }
 
 message RegisterResponse {
