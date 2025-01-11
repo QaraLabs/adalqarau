@@ -30,10 +30,9 @@ func NewAuthService(repo Repository, secretKey string) *Service {
 	}
 }
 
-func (s *Service) generateJWT(username string, regions []int32, expiresIn time.Duration) (string, error) {
+func (s *Service) generateJWT(username string, expiresIn time.Duration) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"username": username,
-		"regions":  regions,
 		"exp":      jwt.NewNumericDate(time.Now().Add(expiresIn)),
 	})
 	return token.SignedString([]byte(s.secretKey))

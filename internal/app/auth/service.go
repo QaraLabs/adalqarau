@@ -7,7 +7,7 @@ import (
 type Service interface {
 	Login(username, password string) (accessToken, refreshToken string, expiresIn int64, err error)
 	Register(username, password string) (accessToken, refreshToken string, expiresIn int64, err error)
-	ValidateToken(tokenString string) (valid bool, username string, regions []int32, expiresAt int64, err error)
+	ValidateToken(tokenString string) (valid bool, username string, expiresAt int64, err error)
 	RefreshToken(oldRefreshToken string) (newAccessToken, newRefreshToken string, expiresIn int64, err error)
 }
 

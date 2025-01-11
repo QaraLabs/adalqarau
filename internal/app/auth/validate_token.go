@@ -9,7 +9,7 @@ import (
 )
 
 func (s *Implementation) ValidateToken(ctx context.Context, req *pb.ValidateTokenRequest) (*pb.ValidateTokenResponse, error) {
-	valid, username, regions, expiresAt, err := s.svc.ValidateToken(req.AccessToken)
+	valid, username, expiresAt, err := s.svc.ValidateToken(req.AccessToken)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to validate token")
 	}
@@ -18,6 +18,5 @@ func (s *Implementation) ValidateToken(ctx context.Context, req *pb.ValidateToke
 		Valid:     valid,
 		Username:  username,
 		ExpiresAt: expiresAt,
-		Regions:   regions,
 	}, nil
 }

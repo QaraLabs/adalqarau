@@ -20,13 +20,13 @@ type Contract struct {
 	RefContractStatusID   int64             `json:"refContractStatusId" db:"ref_contract_status_id"`
 	RefSubjectTypeID      int64             `json:"refSubjectTypeId" db:"ref_subject_type_id"`
 	RefContractTypeID     int64             `json:"refContractTypeId" db:"ref_contract_type_id"`
+	CustomerLegalAddress  string            `json:"customerLegalAddress" db:"customer_legal_address"`
 	SupplierLegalAddress  string            `json:"supplierLegalAddress" db:"supplier_legal_address"`
 	Supplier              Supplier          `json:"Supplier" db:"-"`
 	Customer              Customer          `json:"Customer" db:"-"`
 	Acts                  []Act             `json:"Acts" db:"-"`
 	ContractNumberSys     string            `json:"contractNumberSys" db:"contract_number_sys"`
 	ContractPayments      []ContractPayment `json:"ContractPayment" db:"-"`
-	RegionID              int64             `json:"regionId" db:"region_id"`
 }
 
 type Act struct {

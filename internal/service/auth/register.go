@@ -24,18 +24,17 @@ func (s *Service) Register(username, password string) (accessToken, refreshToken
 	user := models.User{
 		Username: username,
 		Password: passwordHash,
-		Regions:  []int32{},
 	}
 	if err = s.repo.CreateUser(user); err != nil {
 		return "", "", 0, err
 	}
 
-	accessToken, err = s.generateJWT(username, user.Regions, time.Second*jwtAliveTime)
+	accessToken, err = s.generateJWT(username, time.Second*jwtAliveTime)
 	if err != nil {
 		return "", "", 0, err
 	}
 
-	refreshToken, err = s.generateJWT(username, user.Regions, time.Second*refreshTokenExpiry)
+	refreshToken, err = s.generateJWT(username, time.Second*refreshTokenExpiry)
 	if err != nil {
 		return "", "", 0, err
 	}
