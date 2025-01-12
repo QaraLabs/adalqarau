@@ -76,6 +76,7 @@ func RepackGetIndicatorFilter(
 	sortOrders []pb_shared.SortOrder,
 	sortFieldNameMap map[int32]string,
 	searchText string,
+	regions []int32,
 ) (models.GetIndicatorFilter, error) {
 	if page < 1 {
 		page = 1
@@ -113,6 +114,7 @@ func RepackGetIndicatorFilter(
 		SortCriteria: sortCriteria,
 		IsFetchAll:   false,
 		SearchText:   searchText,
+		Regions:      regions,
 	}, nil
 }
 

@@ -9,14 +9,18 @@ import (
 
 func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
 	queryBuilder := sq.Select("COUNT(*)").
-		From("contract_diffs").
-		Where(sq.Eq{"is_deleted": false})
+		From("contract_diffs AS cd").
+		Where(sq.Eq{"cd.is_deleted": false})
+
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region": filter.Regions})
+	}
 
 	if filter.SearchText != "" {
 		queryBuilder = queryBuilder.Where(sq.Or{
-			sq.ILike{"customer_bin": filter.SearchText + "%"},
-			sq.ILike{"supplier_bin": filter.SearchText + "%"},
-			sq.ILike{"CAST(id AS TEXT)": filter.SearchText + "%"},
+			sq.ILike{"cd.customer_bin": filter.SearchText + "%"},
+			sq.ILike{"cd.supplier_bin": filter.SearchText + "%"},
+			sq.ILike{"CAST(cd.id AS TEXT)": filter.SearchText + "%"},
 		})
 	}
 

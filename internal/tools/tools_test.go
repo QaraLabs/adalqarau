@@ -64,7 +64,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 	sortFields := []int32{1, 2}
 	sortOrders := []pb_shared.SortOrder{pb_shared.SortOrder_ASCENDING, pb_shared.SortOrder_DESCENDING}
 
-	filter, err := RepackGetIndicatorFilter(2, 10, sortFields, sortOrders, sortFieldNameMap, "")
+	filter, err := RepackGetIndicatorFilter(2, 10, sortFields, sortOrders, sortFieldNameMap, "", nil)
 	require.NoError(t, err)
 	assert.Equal(t, models.GetIndicatorFilter{
 		Page:         2,
@@ -74,10 +74,10 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 		IsFetchAll:   false,
 	}, filter)
 
-	_, err = RepackGetIndicatorFilter(2, 10, []int32{1}, sortOrders, sortFieldNameMap, "")
+	_, err = RepackGetIndicatorFilter(2, 10, []int32{1}, sortOrders, sortFieldNameMap, "", nil)
 	assert.Error(t, err)
 
-	_, err = RepackGetIndicatorFilter(2, 10, []int32{3}, sortOrders[:1], sortFieldNameMap, "")
+	_, err = RepackGetIndicatorFilter(2, 10, []int32{3}, sortOrders[:1], sortFieldNameMap, "", nil)
 	assert.Error(t, err)
 }
 

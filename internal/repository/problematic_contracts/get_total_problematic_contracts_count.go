@@ -12,6 +12,10 @@ func (r *Repository) GetTotalProblematicContractsCount(ctx context.Context, filt
 		From("problematic_contracts").
 		Where(sq.Eq{"is_deleted": false})
 
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(sq.Eq{"region": filter.Regions})
+	}
+
 	if filter.SearchText != "" {
 		queryBuilder = queryBuilder.Where(sq.Or{
 			sq.ILike{"customer_bin": filter.SearchText + "%"},

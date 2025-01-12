@@ -6,15 +6,12 @@ import (
 	"strings"
 
 	"github.com/DACA-Project/daca-api/internal/app/auth"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
-
-type contextKey string
-
-const usernameContextKey contextKey = "username"
 
 func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, []int32, error)) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
@@ -45,12 +42,12 @@ func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, 
 		}
 
 		valid, username, _, regions, err := validateTokenFunc(token)
-		_ = regions // TODO: use regions for authorization
 		if err != nil || !valid || username == "" {
 			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired token")
 		}
 
-		newCtx := context.WithValue(ctx, usernameContextKey, username)
+		newCtx := context.WithValue(ctx, tools.UsernameContextKey, username)
+		newCtx = context.WithValue(newCtx, tools.RegionsContextKey, regions)
 
 		return handler(newCtx, req)
 	}
@@ -83,14 +80,15 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 
-		valid, username, _, roles, err := authSvc.ValidateToken(token)
-		_ = roles // TODO: use roles for authorization
+		valid, username, _, regions, err := authSvc.ValidateToken(token)
 		if err != nil || !valid || username == "" {
 			http.Error(w, "invalid or expired token", http.StatusUnauthorized)
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), usernameContextKey, username)
+		// Add username and regions to the context
+		ctx := context.WithValue(r.Context(), tools.UsernameContextKey, username)
+		ctx = context.WithValue(ctx, tools.RegionsContextKey, regions)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

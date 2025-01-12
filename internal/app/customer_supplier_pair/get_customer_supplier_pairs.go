@@ -15,6 +15,12 @@ import (
 
 func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.GetCustomerSupplierPairsRequest) (*pb.GetCustomerSupplierPairsResponse, error) {
 
+	contextInfo, err := tools.GetContextInfo(ctx)
+	if err != nil {
+		log.WithError(err).Error("Failed to get context info")
+		return nil, status.Errorf(codes.Internal, "Failed to get context info")
+	}
+
 	sortFieldInt32 := make([]int32, len(req.SortField))
 	for i, field := range req.SortField {
 		sortFieldInt32[i] = int32(field)
@@ -27,6 +33,7 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 		req.SortOrder,
 		pb.SortField_name,
 		req.SearchText,
+		contextInfo.Regions,
 	)
 	if err != nil {
 		log.WithError(err).Error("Failed to parse request into filter")

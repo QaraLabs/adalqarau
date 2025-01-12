@@ -9,6 +9,7 @@ type GetIndicatorFilter struct {
 	SortCriteria []string
 	IsFetchAll   bool // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
 	SearchText   string
+	Regions      []int32
 }
 
 func (f GetIndicatorFilter) ToJSONB() ([]byte, error) {

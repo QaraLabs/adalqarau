@@ -18,6 +18,12 @@ func (s *Implementation) GetContractDiffs(ctx context.Context, req *pb.GetContra
 		sortField[i] = int32(field)
 	}
 
+	contextInfo, err := tools.GetContextInfo(ctx)
+	if err != nil {
+		log.WithError(err).Error("Failed to get context info")
+		return nil, status.Errorf(codes.Internal, "Failed to get context info")
+	}
+
 	filter, err := tools.RepackGetIndicatorFilter(
 		req.Page,
 		req.Limit,
@@ -25,6 +31,7 @@ func (s *Implementation) GetContractDiffs(ctx context.Context, req *pb.GetContra
 		req.SortOrder,
 		pb.SortField_name,
 		req.SearchText,
+		contextInfo.Regions,
 	)
 	if err != nil {
 		log.WithError(err).Error("Failed to parse request into filter")

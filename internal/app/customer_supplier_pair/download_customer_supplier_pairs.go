@@ -52,6 +52,7 @@ func (s *Implementation) DownloadCustomerSupplierPairs(req *pb.DownloadCustomerS
 			req.CustomerSupplierPairsRequest.SortOrder,
 			pb.SortField_name,
 			req.CustomerSupplierPairsRequest.SearchText,
+			models.AllRegions,
 		)
 		if err != nil {
 			log.WithError(err).Error("Failed to parse request into filter")

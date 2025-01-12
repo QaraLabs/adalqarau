@@ -26,6 +26,10 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
 		Where("cd.is_deleted = false")
 
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region": filter.Regions})
+	}
+
 	if !filter.IsFetchAll {
 		if filter.SearchText != "" {
 			queryBuilder = queryBuilder.Where(sq.Or{

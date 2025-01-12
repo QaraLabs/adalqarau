@@ -22,6 +22,10 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 		From("problematic_contracts").
 		Where(sq.Eq{"is_deleted": false})
 
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(sq.Eq{"region": filter.Regions})
+	}
+
 	if !filter.IsFetchAll {
 		if filter.SearchText != "" {
 			queryBuilder = queryBuilder.Where(
