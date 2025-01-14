@@ -59,12 +59,13 @@ export function useDaca() {
     page: number = 1,
     sortField: string = "ID",
     sortOrder: string = "ASCENDING",
+    searchText: string = ""
   ) {
     if (isFetching.value) return;
     isFetching.value = true;
     try {
       const response = await fetch(
-        `https://daca-api.romanv.dev/v1/customer_supplier_pair?page=${page}&sortField=${sortField}&sortOrder=${sortOrder}`,
+        `https://daca-api.romanv.dev/v1/customer_supplier_pair?page=${page}&sortField=${sortField}&sortOrder=${sortOrder}&searchText=${searchText}`,
         {
           method: "GET",
           headers: {
@@ -97,13 +98,14 @@ export function useDaca() {
     page: number = 1,
     sortField: string = "ID",
     sortOrder: string = "ASCENDING",
+    searchText: string = "",
   ) {
     if (isFetchingDiffs.value) return;
     isFetchingDiffs.value = true;
 
     try {
       const response = await fetch(
-        `https://daca-api.romanv.dev/v1/contract_diff?page=${page}&sortField=${sortField}&sortOrder=${sortOrder}`,
+        `https://daca-api.romanv.dev/v1/contract_diff?page=${page}&sortField=${sortField}&sortOrder=${sortOrder}&searchText=${searchText}`,
         {
           method: "GET",
           headers: {
@@ -133,13 +135,14 @@ export function useDaca() {
     page: number = 1,
     sortField: string = "ID",
     sortOrder: string = "ASCENDING",
+    searchText: string = ""
   ) {
     if (isFetchingContracts.value) return;
     isFetchingContracts.value = true;
 
     try {
       const response = await fetch(
-        `https://daca-api.romanv.dev/v1/problematic_contract?page=${page}&sortField=${sortField}&sortOrder=${sortOrder}`,
+        `https://daca-api.romanv.dev/v1/problematic_contract?page=${page}&sortField=${sortField}&sortOrder=${sortOrder}&searchText=${searchText}`,
         {
           method: "GET",
           headers: {

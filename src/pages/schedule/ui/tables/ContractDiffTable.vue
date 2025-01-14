@@ -14,6 +14,8 @@ const { contractDiffs, fetchContractDiff, totalPages } = useDaca();
 
 const currentPage = ref<number>(1);
 const currentSort = ref<string | null>(null);
+const searchText = ref<string>("");
+
 
 const route = useRoute();
 const router = useRouter();
@@ -77,6 +79,39 @@ watch(
   { immediate: true },
 );
 
+watch(
+  () => route.query.searchText,
+  (newSearchText) => {
+    if (typeof newSearchText === "string") {
+      searchText.value = newSearchText;
+      fetchContractDiff(
+        currentPage.value,
+        route.query.sortField as string || "ID",
+        route.query.sortOrder as string || "ASCENDING",
+        newSearchText
+      );
+    }
+  },
+  { immediate: true },
+);
+
+function handleSearch() {
+  router.push({ 
+    query: { 
+      ...route.query,
+      searchText: searchText.value,
+      page: '1'
+    } 
+  });
+  
+  fetchContractDiff(
+    1,
+    route.query.sortField as string || "ID",
+    route.query.sortOrder as string || "ASCENDING",
+    searchText.value
+  );
+}
+
 onMounted(() => {
   fetchContractDiff(1);
 });
@@ -88,6 +123,16 @@ onUnmounted(() => {
 
 <template>
   <div>
+    <div class="mb-2 mt-2 flex items-center space-x-2">
+      <input
+        v-model="searchText"
+        type="text"
+        placeholder="Поиск..."
+        class="rounded-sm border-2 border-foreground px-4 py-1"
+        @keyup.enter="handleSearch"
+      />
+      <Button class="border-2 border-foreground" variant="outline" @click="handleSearch">Поиск</Button>
+    </div>
     <table
       v-if="contractDiffs"
       class="w-[67.85vw] border-2 border-foreground text-xs"
@@ -174,7 +219,7 @@ onUnmounted(() => {
       </tbody>
     </table>
 
-    <div class="mt-4 flex items-center justify-center space-x-2">
+    <div v-if="totalPages!=1" class="mt-4 flex items-center justify-center space-x-2">
       <div class="my-4 flex items-center justify-between gap-4">
         <Button
           variant="outline"

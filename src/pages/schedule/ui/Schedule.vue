@@ -34,18 +34,6 @@ defineOptions({
         <div class="flex gap-2">
           <div class="h-full w-[15.75vw] space-y-2">
             <div class="flex justify-between">
-              <Button
-                class="rounded-sm border-2 border-foreground text-lg"
-                variant="ghost"
-              >
-                ←
-              </Button>
-              <Button
-                class="rounded-sm border-2 border-foreground"
-                variant="ghost"
-              >
-                Скачать
-              </Button>
             </div>
             <div class="rounded-sm border-2 border-foreground">
               <Button

@@ -10,6 +10,7 @@ const { pairs, fetchPairs, totalPages } = useDaca();
 
 const currentPage = ref<number>(1);
 const currentSort = ref<string | null>(null);
+const searchText = ref<string>("");
 
 const route = useRoute();
 const router = useRouter();
@@ -73,6 +74,31 @@ watch(
   { immediate: true },
 );
 
+watch(
+  () => route.query.searchText,
+  (newSearchText) => {
+    if (typeof newSearchText === "string") {
+      searchText.value = newSearchText;
+      fetchPairs(
+        currentPage.value,
+        route.query.sortField as string || "ID",
+        route.query.sortOrder as string || "ASCENDING",
+        newSearchText
+      );
+    }
+  },
+  { immediate: true },
+);
+
+function handleSearch() {
+  fetchPairs(
+    1,
+    route.query.sortField as string || "ID",
+    route.query.sortOrder as string || "ASCENDING",
+    searchText.value
+  );
+}
+
 onMounted(() => {
   fetchPairs(1);
 });
@@ -84,6 +110,16 @@ onUnmounted(() => {
 
 <template>
   <div>
+    <div class="mb-2 mt-2 flex items-center space-x-2">
+      <input
+        v-model="searchText"
+        type="text"
+        placeholder="Поиск..."
+        class="rounded-sm border-2 border-foreground px-4 py-1"
+        @keyup.enter="handleSearch"
+      />
+      <Button class="border-2 border-foreground" variant="outline" @click="handleSearch">Поиск</Button>
+    </div>
     <table v-if="pairs" class="w-[67.85vw] border-2 border-foreground">
       <thead>
         <tr class="bg-background">

@@ -15,6 +15,7 @@ const { problematicContracts, fetchProblematicContracts, totalPages } =
 
 const currentPage = ref<number>(1);
 const currentSort = ref<string | null>(null);
+const searchText = ref<string>("");
 
 const route = useRoute();
 const router = useRouter();
@@ -32,10 +33,6 @@ function setSort(sortField: string) {
 
 function goToPage(page: number) {
   router.push({ query: { ...route.query, page: String(page) } });
-}
-
-function formatPercentage(value: number) {
-  return value === 1 ? "100%" : value.toFixed(2) + "%";
 }
 
 watch(
@@ -78,6 +75,39 @@ watch(
   { immediate: true },
 );
 
+watch(
+  () => route.query.searchText,
+  (newSearchText) => {
+    if (typeof newSearchText === "string") {
+      searchText.value = newSearchText;
+      fetchProblematicContracts(
+        currentPage.value,
+        route.query.sortField as string || "ID",
+        route.query.sortOrder as string || "ASCENDING",
+        newSearchText
+      );
+    }
+  },
+  { immediate: true },
+);
+
+function handleSearch() {
+  router.push({ 
+    query: { 
+      ...route.query,
+      searchText: searchText.value,
+      page: '1'
+    } 
+  });
+  
+  fetchProblematicContracts(
+    1,
+    route.query.sortField as string || "ID",
+    route.query.sortOrder as string || "ASCENDING",
+    searchText.value
+  );
+}
+
 onMounted(() => {
   fetchProblematicContracts(1);
 });
@@ -89,6 +119,16 @@ onUnmounted(() => {
 
 <template>
   <div>
+    <div class="mb-2 mt-2 flex items-center space-x-2">
+      <input
+        v-model="searchText"
+        type="text"
+        placeholder="Поиск..."
+        class="rounded-sm border-2 border-foreground px-4 py-1"
+        @keyup.enter="handleSearch"
+      />
+      <Button class="border-2 border-foreground" variant="outline" @click="handleSearch">Поиск</Button>
+    </div>
     <table
       v-if="problematicContracts"
       class="w-[67.9vw] border-2 border-foreground text-xs"
