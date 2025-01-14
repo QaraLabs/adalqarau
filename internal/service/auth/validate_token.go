@@ -26,9 +26,19 @@ func (s *Service) ValidateToken(tokenString string) (bool, string, int64, []int3
 			return false, "", 0, nil, fmt.Errorf("invalid expiration in token")
 		}
 
-		regions, ok := claims["regions"].([]int32)
+		regionsClaim, ok := claims["regions"].([]interface{})
 		if !ok {
 			log.Warn("No regions in token")
+			return true, username, int64(exp), nil, nil
+		}
+
+		var regions []int32
+		for _, r := range regionsClaim {
+			if region, ok := r.(float64); ok {
+				regions = append(regions, int32(region))
+			} else {
+				log.Warnf("Invalid region type: %v", r)
+			}
 		}
 
 		return true, username, int64(exp), regions, nil

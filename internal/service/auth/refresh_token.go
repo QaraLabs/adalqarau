@@ -13,12 +13,12 @@ func (s *Service) RefreshToken(oldRefreshToken string) (token models.Token, regi
 		return token, nil, fmt.Errorf("invalid refresh token")
 	}
 
-	accessToken, err := s.generateJWT(username, time.Second*jwtAliveTime)
+	accessToken, err := s.generateJWT(username, time.Second*jwtAliveTime, regions)
 	if err != nil {
 		return token, nil, err
 	}
 
-	refreshToken, err := s.generateJWT(username, time.Second*refreshTokenExpiry)
+	refreshToken, err := s.generateJWT(username, time.Second*refreshTokenExpiry, regions)
 	if err != nil {
 		return token, nil, err
 	}

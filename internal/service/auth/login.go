@@ -18,12 +18,12 @@ func (s *Service) Login(username, password string) (token models.Token, regions 
 		return token, nil, err
 	}
 
-	accessToken, err := s.generateJWT(user.Username, time.Second*jwtAliveTime)
+	accessToken, err := s.generateJWT(user.Username, time.Second*jwtAliveTime, regions)
 	if err != nil {
 		return token, nil, err
 	}
 
-	refreshToken, err := s.generateJWT(user.Username, time.Second*refreshTokenExpiry)
+	refreshToken, err := s.generateJWT(user.Username, time.Second*refreshTokenExpiry, regions)
 	if err != nil {
 		return token, nil, err
 	}

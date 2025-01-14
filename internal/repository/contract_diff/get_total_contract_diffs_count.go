@@ -13,7 +13,7 @@ func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter mode
 		Where(sq.Eq{"cd.is_deleted": false})
 
 	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region": filter.Regions})
+		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region_id": filter.Regions})
 	}
 
 	if filter.SearchText != "" {

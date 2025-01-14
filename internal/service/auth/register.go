@@ -30,12 +30,12 @@ func (s *Service) Register(username, password string, regions []int32) (token mo
 		return models.Token{}, err
 	}
 
-	accessToken, err := s.generateJWT(username, time.Second*jwtAliveTime)
+	accessToken, err := s.generateJWT(username, time.Second*jwtAliveTime, regions)
 	if err != nil {
 		return models.Token{}, err
 	}
 
-	refreshToken, err := s.generateJWT(username, time.Second*refreshTokenExpiry)
+	refreshToken, err := s.generateJWT(username, time.Second*refreshTokenExpiry, regions)
 	if err != nil {
 		return models.Token{}, err
 	}
