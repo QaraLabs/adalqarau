@@ -83,20 +83,45 @@ func (s Service) enrichRegionData(ctx context.Context, contracts []models.Contra
 	}
 
 	for i, contract := range contracts {
-		address := contract.CustomerLegalAddress
-		if address == "" {
+		address := strings.TrimSpace(contract.CustomerLegalAddress)
+		if address == "" || isNumeric(address) {
 			contracts[i].RegionID = 0
 			continue
 		}
 
 		parts := strings.Split(address, ",")
-		var regionName string
-		if len(parts) > 1 && parts[0] == "Казахстан" {
-			regionName = strings.TrimSpace(parts[1])
-		} else {
-			regionName = strings.TrimSpace(parts[0])
+		var firstValidPart string
+		for _, part := range parts {
+			part = strings.TrimSpace(part)
+			if part != "Казахстан" && !isNumeric(part) && part != "" {
+				firstValidPart = part
+				break
+			}
 		}
 
+		if firstValidPart == "" {
+			contracts[i].RegionID = 0
+			continue
+		}
+		words := strings.Fields(firstValidPart)
+		var regionWords []string
+
+		for j := 0; j < len(words); j++ {
+			word := words[j]
+			if word == "Казахстан" || isNumeric(word) {
+				continue
+			}
+			if len(word) < 3 && j+1 < len(words) {
+				word = word + " " + words[j+1]
+				j++
+			}
+			regionWords = append(regionWords, word)
+		}
+
+		var regionName string
+		if len(regionWords) > 0 {
+			regionName = strings.Join(regionWords, " ")
+		}
 		if regionID, exists := regionMap[regionName]; exists {
 			contracts[i].RegionID = regionID
 		} else {
@@ -105,4 +130,13 @@ func (s Service) enrichRegionData(ctx context.Context, contracts []models.Contra
 	}
 
 	return contracts
+}
+
+func isNumeric(s string) bool {
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
