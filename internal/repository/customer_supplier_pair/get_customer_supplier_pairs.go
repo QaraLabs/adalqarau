@@ -19,6 +19,10 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 		From("customer_supplier_pairs").
 		Where(squirrel.Eq{"is_deleted": false, "hidden": false})
 
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
+	}
+
 	if !filter.IsFetchAll {
 		if filter.SearchText != "" {
 			queryBuilder = queryBuilder.Where(squirrel.Or{

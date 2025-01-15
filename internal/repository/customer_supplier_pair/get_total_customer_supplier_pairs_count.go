@@ -12,6 +12,10 @@ func (r *Repository) GetTotalCustomerSupplierPairsCount(ctx context.Context, fil
 		From("customer_supplier_pairs").
 		Where(sq.Eq{"is_deleted": false, "hidden": false})
 
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(sq.Eq{"region_id": filter.Regions})
+	}
+
 	if filter.SearchText != "" {
 		queryBuilder = queryBuilder.Where(sq.Or{
 			sq.ILike{"customer_bin": filter.SearchText + "%"},
