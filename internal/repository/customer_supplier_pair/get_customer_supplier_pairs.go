@@ -5,6 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/Masterminds/squirrel"
+	sq "github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error) {
@@ -21,6 +22,10 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
+	}
+
+	if filter.Year != 0 {
+		queryBuilder = queryBuilder.Where(sq.Eq{"year": filter.Year})
 	}
 
 	if !filter.IsFetchAll {

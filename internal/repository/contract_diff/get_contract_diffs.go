@@ -30,6 +30,10 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region_id": filter.Regions})
 	}
 
+	if filter.Year != 0 {
+		queryBuilder = queryBuilder.Where(sq.Eq{"cd.year": filter.Year})
+	}
+
 	if !filter.IsFetchAll {
 		if filter.SearchText != "" {
 			queryBuilder = queryBuilder.Where(sq.Or{
