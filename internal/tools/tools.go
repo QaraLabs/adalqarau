@@ -77,6 +77,7 @@ func RepackGetIndicatorFilter(
 	sortFieldNameMap map[int32]string,
 	searchText string,
 	regions []int32,
+	year int32,
 ) (models.GetIndicatorFilter, error) {
 	if page < 1 {
 		page = 1
@@ -115,6 +116,7 @@ func RepackGetIndicatorFilter(
 		IsFetchAll:   false,
 		SearchText:   searchText,
 		Regions:      regions,
+		Year:         year,
 	}, nil
 }
 

@@ -49,6 +49,7 @@ func (s *Implementation) DownloadProblematicContract(req *pb.DownloadProblematic
 			pb.SortField_name,
 			req.ProblematicContractsRequest.SearchText,
 			models.AllRegions,
+			0,
 		)
 		if err != nil {
 			log.WithError(err).Error("Failed to parse request into filter")

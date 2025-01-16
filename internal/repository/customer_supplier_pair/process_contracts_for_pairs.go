@@ -51,7 +51,8 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 				false AS is_deleted,
 				(COUNT(*) < 5 OR (COALESCE(COUNT(*) * 1.0 / NULLIF(st.total_supplier_count, 0), 0) < 0.7 AND
 				COALESCE(COUNT(*) * 1.0 / NULLIF(ct.total_customer_count, 0), 0) < 0.7)) AS hidden,
-				c.region_id
+				c.region_id,
+				c.fin_year AS year
 			FROM contracts AS c
 			LEFT JOIN supplier_totals AS st ON c.supplier_bin = st.supplier_bin
 			LEFT JOIN customer_totals AS ct ON c.customer_bin = ct.customer_bin
@@ -61,10 +62,10 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 				AND c.ref_contract_type_id = 1
 				AND c.root_id = c.id
 				AND c.parent_id = 0
-			GROUP BY c.customer_bin, c.supplier_bin, st.total_supplier_count, ct.total_customer_count, c.region_id
+			GROUP BY c.customer_bin, c.supplier_bin, st.total_supplier_count, ct.total_customer_count, c.region_id, c.fin_year
 		)
 		INSERT INTO customer_supplier_pairs (
-			customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, is_deleted, hidden, region_id
+			customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, is_deleted, hidden, region_id, year
 		)
 		SELECT DISTINCT ON (customer_bin, supplier_bin)
 			customer_bin,
@@ -74,7 +75,8 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 			customer_percentage,
 			is_deleted,
 			hidden,
-			region_id
+			region_id,
+			year
 		FROM deduplicated_data
 		ON CONFLICT (customer_bin, supplier_bin) DO UPDATE
 		SET count = EXCLUDED.count,
@@ -82,7 +84,8 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 			customer_percentage = EXCLUDED.customer_percentage,
 			is_deleted = EXCLUDED.is_deleted,
 			hidden = EXCLUDED.hidden,
-			region_id = EXCLUDED.region_id
+			region_id = EXCLUDED.region_id,
+			year = EXCLUDED.year
 	`
 
 	_, err = tx.ExecContext(ctx, query)

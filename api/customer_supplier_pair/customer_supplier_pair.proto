@@ -34,6 +34,7 @@ message GetCustomerSupplierPairsRequest {
   repeated SortField sort_field = 3;
   repeated shared.SortOrder sort_order = 4;
   string searchText = 5;
+  int32 year = 6;
 }
 
 message GetCustomerSupplierPairsResponse {

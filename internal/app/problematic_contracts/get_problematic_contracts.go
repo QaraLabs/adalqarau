@@ -34,6 +34,7 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 		pb.SortField_name,
 		req.SearchText,
 		contextInfo.Regions,
+		req.Year,
 	)
 	if err != nil {
 		log.WithError(err).Error("Failed to parse request into filter")

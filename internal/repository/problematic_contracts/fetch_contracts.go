@@ -19,6 +19,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 		"c.customer_bin",
 		"c.supplier_bin",
 		"c.region_id",
+		"c.fin_year",
 	).
 		From("contracts c").
 		LeftJoin("contract_payments cp ON cp.contract_id = c.id").
@@ -65,6 +66,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 			&contract.CustomerBIN,
 			&contract.SupplierBIN,
 			&contract.RegionID,
+			&contract.Year,
 		)
 		if err != nil {
 			return nil, err

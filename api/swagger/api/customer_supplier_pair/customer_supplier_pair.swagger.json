@@ -85,6 +85,13 @@
             "in": "query",
             "required": false,
             "type": "string"
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
           }
         ],
         "tags": [
@@ -200,6 +207,13 @@
             "in": "query",
             "required": false,
             "type": "string"
+          },
+          {
+            "name": "customerSupplierPairsRequest.year",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
           }
         ],
         "tags": [
@@ -293,6 +307,10 @@
         },
         "searchText": {
           "type": "string"
+        },
+        "year": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },

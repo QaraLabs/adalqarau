@@ -49,6 +49,7 @@ func (s *Implementation) DownloadContractDiffs(req *pb.DownloadContractDiffsRequ
 			pb.SortField_name,
 			req.ContractDiffsRequest.SearchText,
 			models.AllRegions, // TODO: get regions from context if possible?
+			0,
 		)
 		if err != nil {
 			log.WithError(err).Error("Failed to parse request into filter")
