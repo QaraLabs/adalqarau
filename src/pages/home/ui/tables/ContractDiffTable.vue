@@ -21,11 +21,14 @@ import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
+import TableHeadSort from "../TableHeadSort.vue";
 import YearPicker from "../YearPicker.vue";
 
-const { fetchContractDiff } = useApi();
+const { page, search, year, queryParams, sort, clear } = useTable({
+  defaultSortField: "ID",
+});
 
-const { page, search, year, queryParams, changeSort, clear } = useTable();
+const { fetchContractDiff } = useApi();
 
 const { data, isFetching, isPending } = useQuery({
   queryKey: ["contractDiffs", queryParams],
@@ -33,9 +36,7 @@ const { data, isFetching, isPending } = useQuery({
   placeholderData: keepPreviousData,
 });
 
-onBeforeUnmount(() => {
-  clear();
-});
+onBeforeUnmount(() => clear());
 </script>
 
 <template>
@@ -53,22 +54,36 @@ onBeforeUnmount(() => {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[100px]" @click="changeSort('ID')">
-            ID
+          <TableHead class="w-[100px]">
+            <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
           </TableHead>
-          <TableHead @click="changeSort('LAST_ID')"> Last ID </TableHead>
-          <TableHead @click="changeSort('FIRST_ID')"> First ID </TableHead>
-          <TableHead @click="changeSort('CONTRACT_SUM_DIFF_PERCENT')">
-            Сумма контрактов (%)
+          <TableHead>
+            <TableHeadSort v-model="sort" field="LAST_ID">
+              Last ID
+            </TableHeadSort>
           </TableHead>
-          <TableHead @click="changeSort('FAKT_SUM_DIFF_PERCENT')">
-            Фактическая сумма (%)
+          <TableHead>
+            <TableHeadSort v-model="sort" field="FIRST_ID">
+              First ID
+            </TableHeadSort>
           </TableHead>
-          <TableHead @click="changeSort('CALCULATED_AT')">
-            Дата расчета
+          <TableHead>
+            <TableHeadSort v-model="sort" field="CONTRACT_SUM_DIFF_PERCENT">
+              Сумма контрактов (%)
+            </TableHeadSort>
           </TableHead>
-          <TableHead> BIN Заказчика </TableHead>
-          <TableHead class="text-right"> BIN Исполнителя </TableHead>
+          <TableHead>
+            <TableHeadSort v-model="sort" field="FAKT_SUM_DIFF_PERCENT">
+              Фактическая сумма (%)
+            </TableHeadSort>
+          </TableHead>
+          <TableHead>
+            <TableHeadSort v-model="sort" field="CALCULATED_AT">
+              Дата расчета
+            </TableHeadSort>
+          </TableHead>
+          <TableHead>BIN Заказчика</TableHead>
+          <TableHead class="text-right">BIN Исполнителя</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">

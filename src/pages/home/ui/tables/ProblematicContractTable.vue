@@ -20,11 +20,14 @@ import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
+import TableHeadSort from "../TableHeadSort.vue";
 import YearPicker from "../YearPicker.vue";
 
-const { fetchProblematicContracts } = useApi();
+const { page, search, year, queryParams, sort, clear } = useTable({
+  defaultSortField: "ID",
+});
 
-const { page, search, year, queryParams, changeSort, clear } = useTable();
+const { fetchProblematicContracts } = useApi();
 
 const { data, isFetching, isPending } = useQuery({
   queryKey: ["problematicContracts", queryParams],
@@ -32,9 +35,7 @@ const { data, isFetching, isPending } = useQuery({
   placeholderData: keepPreviousData,
 });
 
-onBeforeUnmount(() => {
-  clear();
-});
+onBeforeUnmount(() => clear());
 </script>
 
 <template>
@@ -52,21 +53,28 @@ onBeforeUnmount(() => {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[8vw]" @click="changeSort('ID')"> ID </TableHead>
-          <TableHead
-            class="w-[12vw]"
-            @click="changeSort('CONTRACT_NUMBER_SYS')"
-          >
-            Номер контракта
+          <TableHead class="w-[8vw]">
+            <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]" @click="changeSort('CRDATE')">
-            Дата создания
+          <TableHead class="w-[12vw]">
+            <TableHeadSort v-model="sort" field="CONTRACT_NUMBER_SYS">
+              Номер контракта
+            </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]" @click="changeSort('PAY_DATE')">
-            Дата оплаты
+          <TableHead class="w-[10vw]">
+            <TableHeadSort v-model="sort" field="CRDATE">
+              Дата создания
+            </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]" @click="changeSort('PAY_SUM')">
-            Сумма оплаты
+          <TableHead class="w-[10vw]">
+            <TableHeadSort v-model="sort" field="PAY_DATE">
+              Дата оплаты
+            </TableHeadSort>
+          </TableHead>
+          <TableHead class="w-[10vw]">
+            <TableHeadSort v-model="sort" field="PAY_SUM">
+              Сумма оплаты
+            </TableHeadSort>
           </TableHead>
           <TableHead class="w-[15vw]">Типы актов</TableHead>
           <TableHead class="w-[15vw]">BIN Заказчика</TableHead>

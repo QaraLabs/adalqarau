@@ -16,10 +16,13 @@ import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
+import TableHeadSort from "../TableHeadSort.vue";
+
+const { page, search, queryParams, sort, clear } = useTable({
+  defaultSortField: "ID",
+});
 
 const { fetchPairs } = useApi();
-
-const { page, search, queryParams, changeSort, clear } = useTable();
 
 const { data, isFetching, isPending } = useQuery({
   queryKey: ["pairs", queryParams],
@@ -27,9 +30,7 @@ const { data, isFetching, isPending } = useQuery({
   placeholderData: keepPreviousData,
 });
 
-onBeforeUnmount(() => {
-  clear();
-});
+onBeforeUnmount(() => clear());
 </script>
 
 <template>
@@ -44,24 +45,33 @@ onBeforeUnmount(() => {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[100px]" @click="changeSort('ID')">
-            ID
+          <TableHead class="w-[100px]">
+            <TableHeadSort v-model="sort" field="ID"> ID </TableHeadSort>
           </TableHead>
-          <TableHead @click="changeSort('CUSTOMER_BIN')">
-            BIN Заказчика
+          <TableHead>
+            <TableHeadSort v-model="sort" field="CUSTOMER_BIN">
+              BIN Заказчика
+            </TableHeadSort>
           </TableHead>
-          <TableHead @click="changeSort('SUPPLIER_BIN')">
-            BIN Исполнителя
+          <TableHead>
+            <TableHeadSort v-model="sort" field="SUPPLIER_BIN">
+              BIN Исполнителя
+            </TableHeadSort>
           </TableHead>
-          <TableHead @click="changeSort('COUNT')"> Количество </TableHead>
-          <TableHead @click="changeSort('CUSTOMER_PERCENTAGE')">
-            Заказчик (%)
+          <TableHead>
+            <TableHeadSort v-model="sort" field="COUNT">
+              Количество
+            </TableHeadSort>
           </TableHead>
-          <TableHead
-            class="text-right"
-            @click="changeSort('SUPPLIER_PERCENTAGE')"
-          >
-            Исполнитель (%)
+          <TableHead>
+            <TableHeadSort v-model="sort" field="CUSTOMER_PERCENTAGE">
+              Заказчик (%)
+            </TableHeadSort>
+          </TableHead>
+          <TableHead class="text-right">
+            <TableHeadSort v-model="sort" field="SUPPLIER_PERCENTAGE">
+              Исполнитель (%)
+            </TableHeadSort>
           </TableHead>
         </TableRow>
       </TableHeader>
