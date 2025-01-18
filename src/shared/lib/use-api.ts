@@ -2,7 +2,7 @@ import qs from "query-string";
 import { useUserStore } from "@/shared/stores/user";
 
 export const useApi = () => {
-  const API_URL = "https://daca-api.romanv.dev/v1";
+  const API_URL = "https://daca-api.romanv.dev";
 
   const userStore = useUserStore();
 
@@ -14,7 +14,7 @@ export const useApi = () => {
     year?: string;
   }) => {
     const response = await fetch(
-      `${API_URL}/contract_diff?` + qs.stringify(options),
+      `${API_URL}/v1/contract_diff?` + qs.stringify(options),
       {
         headers: {
           "Content-Type": "application/json",
@@ -43,7 +43,7 @@ export const useApi = () => {
     year?: string;
   }) => {
     const response = await fetch(
-      `${API_URL}/customer_supplier_pair?` + qs.stringify(options),
+      `${API_URL}/v1/customer_supplier_pair?` + qs.stringify(options),
       {
         headers: {
           "Content-Type": "application/json",
@@ -72,7 +72,7 @@ export const useApi = () => {
     year?: string;
   }) => {
     const response = await fetch(
-      `${API_URL}/problematic_contract?` + qs.stringify(options),
+      `${API_URL}/v1/problematic_contract?` + qs.stringify(options),
       {
         headers: {
           "Content-Type": "application/json",
