@@ -172,6 +172,7 @@ func main() {
 		"http://localhost:5173":           true,
 		"http://localhost:4173":           true,
 		"http://localhost:7001":           true,
+		"https://daca-old.romanv.dev":     true,
 		"https://daca.romanv.dev":         true,
 		"https://daca-api.romanv.dev/":    true,
 		"https://swagger.daca.romanv.dev": true,
