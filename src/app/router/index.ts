@@ -6,8 +6,9 @@ import {
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
 import NotFoundPage from "@/pages/404/Page.vue";
-import Schedule from "@/pages/schedule/Page.vue";
-import Login from "@/pages/login/Page.vue";
+import HomePage from "@/pages/home/Page.vue";
+import LoginPage from "@/pages/login/Page.vue";
+import DashboardLayout from "../layouts/DashboardLayout.vue";
 
 declare module "vue-router" {
   interface RouteMeta {
@@ -19,15 +20,15 @@ declare module "vue-router" {
 const routes: RouteRecordRaw[] = [
   {
     path: "/",
-    name: RouteName.Home,
     meta: { auth: "required" },
-    component: Schedule,
+    component: DashboardLayout,
+    children: [{ path: "", name: RouteName.Home, component: HomePage }],
   },
   {
     path: "/login",
     name: RouteName.Login,
     meta: { auth: "forbidden" },
-    component: Login,
+    component: LoginPage,
   },
   {
     path: "/:pathMatch(.*)*",

@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { onBeforeUnmount } from "vue";
+import { useQuery, keepPreviousData } from "@tanstack/vue-query";
+import { Link } from "@/shared/ui/link";
+import { Input } from "@/shared/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
+import {
+  handleCompanyLink,
+  handleContractLink,
+  formatDate,
+} from "@/shared/lib/helpers";
+import { useApi } from "@/shared/lib/use-api";
+import { useTable } from "../../lib/use-table";
+import TableWrapper from "../TableWrapper.vue";
+import TablePagination from "../TablePagination.vue";
+import YearPicker from "../YearPicker.vue";
+
+const { fetchProblematicContracts } = useApi();
+
+const { page, search, year, queryParams, changeSort, clear } = useTable();
+
+const { data, isFetching, isPending } = useQuery({
+  queryKey: ["problematicContracts", queryParams],
+  queryFn: async () => fetchProblematicContracts(queryParams.value),
+  placeholderData: keepPreviousData,
+});
+
+onBeforeUnmount(() => {
+  clear();
+});
+</script>
+
+<template>
+  <TableWrapper :is-pending>
+    <template #search>
+      <Input
+        v-model.lazy="search"
+        type="text"
+        placeholder="Поиск по ID или BIN..."
+      />
+    </template>
+    <template #year>
+      <YearPicker v-model="year" />
+    </template>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead class="w-[8vw]" @click="changeSort('ID')"> ID </TableHead>
+          <TableHead
+            class="w-[12vw]"
+            @click="changeSort('CONTRACT_NUMBER_SYS')"
+          >
+            Номер контракта
+          </TableHead>
+          <TableHead class="w-[10vw]" @click="changeSort('CRDATE')">
+            Дата создания
+          </TableHead>
+          <TableHead class="w-[10vw]" @click="changeSort('PAY_DATE')">
+            Дата оплаты
+          </TableHead>
+          <TableHead class="w-[10vw]" @click="changeSort('PAY_SUM')">
+            Сумма оплаты
+          </TableHead>
+          <TableHead class="w-[15vw]">Типы актов</TableHead>
+          <TableHead class="w-[15vw]">BIN Заказчика</TableHead>
+          <TableHead class="w-[15vw]">BIN Исполнителя</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody :disabled="isFetching">
+        <template v-for="contract in data?.contracts" :key="contract.id">
+          <TableRow>
+            <TableCell>{{ contract.id }}</TableCell>
+            <TableCell>
+              <Link :to="handleContractLink(contract.id)" hover>
+                {{ contract.contractNumberSys }}
+              </Link>
+            </TableCell>
+            <TableCell>
+              {{ formatDate(contract.crdate, "shortDate") }}
+            </TableCell>
+            <TableCell>
+              {{ formatDate(contract.payDate, "shortDate") }}
+            </TableCell>
+            <TableCell>{{ contract.paySum }}</TableCell>
+            <TableCell>{{ contract.actTypes.join(", ") }}</TableCell>
+            <TableCell v-if="contract.customer">
+              <template
+                v-if="contract.customer.pid && parseInt(contract.customer.pid)"
+              >
+                <Link :to="handleCompanyLink(contract.customer.pid)" hover>
+                  {{ contract.customer.bin }}
+                </Link>
+              </template>
+              <template v-else> - </template>
+            </TableCell>
+            <TableCell v-else>-</TableCell>
+            <TableCell v-if="contract.supplier">
+              <template
+                v-if="contract.supplier.pid && parseInt(contract.supplier.pid)"
+              >
+                <Link :to="handleCompanyLink(contract.supplier.pid)" hover>
+                  {{ contract.supplier.bin }}
+                </Link>
+              </template>
+              <template v-else> - </template>
+            </TableCell>
+            <TableCell v-else>-</TableCell>
+          </TableRow>
+        </template>
+      </TableBody>
+    </Table>
+    <template #pagination>
+      <TablePagination :total="data?.page.totalPages" v-model="page" />
+    </template>
+  </TableWrapper>
+</template>

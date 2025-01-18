@@ -10,5 +10,5 @@ defineProps<{
 </script>
 
 <template>
-  <Icon :icon="icons[name]" v-bind="$attrs" />
+  <Icon :icon="icons[name]" />
 </template>

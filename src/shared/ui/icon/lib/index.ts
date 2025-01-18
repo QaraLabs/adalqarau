@@ -52,5 +52,6 @@ export const icons = {
   people: "fluent:people-add-20-filled",
   telegram: "cib:telegram-plane",
   close: "ic:round-close",
+  logout: "material-symbols:logout",
   ...fileIcons,
 } as const;

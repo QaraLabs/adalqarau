@@ -24,7 +24,7 @@ const userStore = useUserStore();
       <div class="flex-shrink-1 justify-end gap-2 lg:flex">
         <ThemeSwitcher />
         <Button variant="secondary" size="icon" @click="userStore.logout()">
-          <Icon class="h-6 w-6" name="close" />
+          <Icon class="h-6 w-6" name="logout" />
         </Button>
       </div>
     </div>

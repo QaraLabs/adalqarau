@@ -21,9 +21,7 @@ const emit = defineEmits(["retry"]);
     <div class="flex flex-col gap-2">
       <div class="flex flex-col" v-if="!compact">
         <span class="text-lg font-bold leading-6"> An error occurred </span>
-        <p class="text-base-content/80 text-sm">
-          Try again
-        </p>
+        <p class="text-base-content/80 text-sm">Try again</p>
       </div>
       <Button class="w-fit px-4" @click="emit('retry')"> Try again </Button>
     </div>

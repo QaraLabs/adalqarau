@@ -1,3 +1,1 @@
-export const config = {
-  a: "a",
-};
+export const config = {};

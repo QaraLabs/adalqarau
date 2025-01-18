@@ -1,7 +1,25 @@
-import { ref, type Ref } from "vue";
-import { clsx, type ClassValue } from "clsx";
+import type { Updater } from "@tanstack/vue-table";
+import type { Ref } from "vue";
+
+import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export function valueUpdater<T extends Updater<any>>(
+  updaterOrValue: T,
+  ref: Ref,
+) {
+  ref.value =
+    typeof updaterOrValue === "function"
+      ? updaterOrValue(ref.value)
+      : updaterOrValue;
+}
+
 import { dayjs, type TDate } from "./dayjs";
+import { ref } from "vue";
 
 export type APIError = {
   status: number;
@@ -26,29 +44,8 @@ export function isEmptyString(value: string) {
   return value.trim() === "";
 }
 
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
-
 export function getStorageKey(key: string, storageVersion?: number) {
   return `h3-${key}` + (storageVersion ? `-${storageVersion}` : "");
-}
-
-export function getURLHost(url: string) {
-  try {
-    return new URL(url).host;
-  } catch (e) {
-    return url;
-  }
-}
-
-export function prepareFileURL(fileurl: string, token: string) {
-  const url = new URL(fileurl);
-
-  url.searchParams.set("token", token);
-  url.searchParams.set("forcedownload", "1");
-
-  return url.toString();
 }
 
 export function partition<T, U extends string>(
@@ -62,17 +59,6 @@ export function partition<T, U extends string>(
     target.push(el);
   }
   return res;
-}
-
-export function getRandomInt(min: number, max: number) {
-  const minCeiled = Math.ceil(min);
-  const maxFloored = Math.floor(max);
-
-  return Math.floor(Math.random() * (maxFloored - minCeiled) + minCeiled);
-}
-
-export function fromUnix(timestamp: TDate): Date {
-  return dayjs.unix(Number(timestamp)).toDate();
 }
 
 const DATE_FORMAT_OPTIONS = {
@@ -104,26 +90,12 @@ export function formatDate(
   return date.format(DATE_FORMAT_OPTIONS[format]);
 }
 
+export function formatPercent(value: number) {
+  return value === 1 ? "100%" : value.toFixed(2) + "%";
+}
+
 export function getRelativeTime(date: TDate): string {
   return dayjs(date).fromNow();
-}
-
-export function splitCourseName(title?: string) {
-  if (!title) {
-    return { name: "", teacher: "" };
-  }
-
-  const [name, teacher] = title.split(" | ");
-
-  if (!name || !teacher) {
-    return { name: title, teacher: "" };
-  }
-
-  return { name, teacher };
-}
-
-export function formatAssignmentName(title: string) {
-  return title.replace("is due", "").trim();
 }
 
 interface UseAsync<T extends (...args: unknown[]) => unknown, E = APIError> {
