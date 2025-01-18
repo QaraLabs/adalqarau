@@ -1,4 +1,4 @@
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { useRouteQuery } from "@vueuse/router";
 
 export const useTable = (options?: {
@@ -34,6 +34,10 @@ export const useTable = (options?: {
       searchText: search.value || undefined,
       year: year.value || undefined,
     };
+  });
+
+  watch(search, () => {
+    page.value = 1;
   });
 
   const clear = () => {
