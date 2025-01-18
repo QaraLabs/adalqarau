@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { h } from "vue";
 import { useRouteQuery } from "@vueuse/router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import PageWrapper from "@/entities/page/ui/PageWrapper.vue";
@@ -10,13 +11,25 @@ defineOptions({
   name: "DashboardPage",
 });
 
-const INDICATORS = {
-  contractDiff: "1 индикатор",
-  pairs: "2 индикатор",
-  problematicContracts: "3 индикатор",
-} as const;
+const INDICATORS = [
+  {
+    value: "contractDiff",
+    label: "1 индикатор",
+    render: () => h(ContractDiffTable),
+  },
+  {
+    value: "pairs",
+    label: "2 индикатор",
+    render: () => h(PairsTable),
+  },
+  {
+    value: "problematicContracts",
+    label: "3 индикатор",
+    render: () => h(ProblematicContractTable),
+  },
+] as const;
 
-const tab = useRouteQuery<keyof typeof INDICATORS | undefined>("tab");
+const tab = useRouteQuery<(typeof INDICATORS)[number]["value"]>("tab");
 </script>
 
 <template>
@@ -24,18 +37,18 @@ const tab = useRouteQuery<keyof typeof INDICATORS | undefined>("tab");
     <template #title>Dashboard</template>
     <Tabs v-model="tab" default-value="contractDiff">
       <TabsList class="mb-4 grid w-full grid-cols-3">
-        <template v-for="[key, value] in Object.entries(INDICATORS)" :key="key">
-          <TabsTrigger :value="key"> {{ value }} </TabsTrigger>
+        <template v-for="indicator in INDICATORS" :key="indicator.value">
+          <TabsTrigger :value="indicator.value">
+            {{ indicator.label }}
+          </TabsTrigger>
         </template>
       </TabsList>
-      <TabsContent :value="'contractDiff'">
-        <ContractDiffTable />
-      </TabsContent>
-      <TabsContent :value="'pairs'">
-        <PairsTable />
-      </TabsContent>
-      <TabsContent :value="'problematicContracts'">
-        <ProblematicContractTable />
+      <TabsContent
+        v-for="indicator in INDICATORS"
+        :key="indicator.value"
+        :value="indicator.value"
+      >
+        <component :is="indicator.render" />
       </TabsContent>
     </Tabs>
   </PageWrapper>
