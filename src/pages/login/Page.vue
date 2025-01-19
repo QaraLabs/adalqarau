@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useMutation } from "@tanstack/vue-query";
+import { Footer } from "@/widgets/footer";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
@@ -76,4 +77,5 @@ const { mutate: submit, isPending } = useMutation({
       </form>
     </div>
   </div>
+  <Footer />
 </template>
