@@ -19,12 +19,6 @@ export function valueUpdater<T extends Updater<any>>(
 }
 
 import { dayjs, type TDate } from "./dayjs";
-import { ref } from "vue";
-
-export type APIError = {
-  status: number;
-  message: string;
-};
 
 export { camelize, getCurrentInstance, toHandlerKey } from "vue";
 
@@ -96,36 +90,6 @@ export function formatPercent(value: number) {
 
 export function getRelativeTime(date: TDate): string {
   return dayjs(date).fromNow();
-}
-
-interface UseAsync<T extends (...args: unknown[]) => unknown, E = APIError> {
-  loading: Ref<boolean>;
-  error: Ref<E | null>;
-  run: (...args: Parameters<T>) => Promise<ReturnType<T>>;
-}
-
-export function createAsyncProcess<T extends (...args: any) => unknown>(
-  fn: T,
-): UseAsync<T> {
-  const loading: UseAsync<T>["loading"] = ref(false);
-  const error: UseAsync<T>["error"] = ref(null);
-
-  const run: UseAsync<T>["run"] = async (...args) => {
-    try {
-      loading.value = true;
-      error.value = null;
-      const result = await fn(...(args as any));
-      return result as ReturnType<T>;
-    } catch (err) {
-      // @ts-ignore
-      error.value = err;
-      return error as ReturnType<T>;
-    } finally {
-      loading.value = false;
-    }
-  };
-
-  return { loading, run, error };
 }
 
 export const vFocus = {

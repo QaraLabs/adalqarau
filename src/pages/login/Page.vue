@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useMutation } from "@tanstack/vue-query";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
-import { createAsyncProcess, vFocus } from "@/shared/lib/helpers";
+import { vFocus } from "@/shared/lib/helpers";
+import { useApi } from "@/shared/lib/use-api";
 import { useUserStore } from "@/shared/stores/user";
 import { useToast } from "@/shared/ui/toast/use-toast";
 
@@ -15,46 +17,29 @@ const form = ref({
   password: "",
 });
 
-const {
-  run: submit,
-  loading,
-  error,
-} = createAsyncProcess(async () => {
-  const response = await fetch(`https://daca-api.romanv.dev/v1/auth/login`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      username: form.value.login,
-      password: form.value.password,
-    }),
-  });
+const { login } = useApi();
 
-  if (!response.ok) {
-    if (error) {
-      toast({
-        title: "Неправильный логин или пароль",
-        description: "Пожалуйста проверьте правильность введенных вами данных",
-      });
-      throw error;
-    }
-    const errorData = await response.json();
-    throw new Error(errorData.message || "Login failed");
-  }
-
-  const { accessToken, refreshToken } = await response.json();
-
-  userStore.login(accessToken, refreshToken, {
-    login: form.value.login,
-  });
+const { mutate: submit, isPending } = useMutation({
+  mutationFn: async (data: { login: string; password: string }) =>
+    login(data.login, data.password),
+  onSuccess: (data) => {
+    userStore.login(data.accessToken, data.refreshToken, {
+      login: form.value.login,
+    });
+  },
+  onError: () => {
+    toast({
+      title: "Неправильный логин или пароль",
+      description: "Пожалуйста проверьте правильность введенных вами данных",
+    });
+  },
 });
 </script>
 
 <template>
   <div class="flex h-screen w-full items-center justify-center">
     <div class="w-full max-w-sm p-6">
-      <form @submit.prevent="submit">
+      <form @submit.prevent="submit(form)">
         <div class="grid gap-5">
           <div class="grid gap-3">
             <div class="grid gap-1.5">
@@ -68,7 +53,7 @@ const {
                 autocomplete="username"
                 auto-capitalize="none"
                 auto-correct="off"
-                :disabled="loading"
+                :disabled="isPending"
                 required
               />
             </div>
@@ -81,12 +66,12 @@ const {
                 type="password"
                 auto-capitalize="none"
                 auto-correct="off"
-                :disabled="loading"
+                :disabled="isPending"
                 required
               />
             </div>
           </div>
-          <Button variant="outline" :disabled="loading"> Sign In </Button>
+          <Button variant="outline" :disabled="isPending"> Sign In </Button>
         </div>
       </form>
     </div>
