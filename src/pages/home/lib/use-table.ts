@@ -23,6 +23,10 @@ export const useTable = (options: {
     page.value = 1;
   });
 
+  watch(year, () => {
+    page.value = 1;
+  });
+
   const queryParams = computed(() => {
     return {
       page: String(page.value),
