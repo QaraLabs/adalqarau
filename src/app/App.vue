@@ -21,24 +21,24 @@ const router = useRouter();
 
 const userStore = useUserStore();
 
-// watch(
-//   () => userStore.authorized,
-//   (now, was) => {
-//     if (was && !now && route.meta.auth === "required") {
-//       router.push({ name: RouteName.Login, query: { next: route.fullPath } });
-//     }
+watch(
+  () => userStore.authorized,
+  (now, was) => {
+    if (was && !now && route.meta.auth === "required") {
+      router.push({ name: RouteName.Login, query: { next: route.fullPath } });
+    }
 
-//     if (!was && now && route.meta.auth === "forbidden") {
-//       const redirectTo = route.query.next as string;
+    if (!was && now && route.meta.auth === "forbidden") {
+      const redirectTo = route.query.next as string;
 
-//       if (redirectTo) {
-//         return router.push(redirectTo);
-//       }
+      if (redirectTo) {
+        return router.push(redirectTo);
+      }
 
-//       router.push({ name: RouteName.Home });
-//     }
-//   },
-// );
+      router.push({ name: RouteName.Home });
+    }
+  },
+);
 </script>
 
 <template>
