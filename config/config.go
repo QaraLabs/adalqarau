@@ -65,9 +65,17 @@ func LoadConfig() (*Config, error) {
 	}
 	defer configFile.Close()
 
+	configBytes := []byte{}
+	_, err = configFile.Read(configBytes)
+
+	if err != nil {
+		return nil, err
+	}
+
+	configStr := os.ExpandEnv(string(configBytes))
 	var config Config
-	decoder := yaml.NewDecoder(configFile)
-	if err := decoder.Decode(&config); err != nil {
+
+	if err := yaml.Unmarshal([]byte(configStr), config); err != nil {
 		return nil, err
 	}
 
