@@ -11,12 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
+import { formatDate, formatPercent } from "@/shared/lib/helpers";
 import {
-  handleCompanyLink,
-  handleContractLink,
-  formatDate,
-  formatPercent,
-} from "@/shared/lib/helpers";
+  createSupplierURL,
+  createContractURL,
+} from "@/shared/lib/use-goszakup";
 import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
@@ -91,12 +90,12 @@ onBeforeUnmount(() => clear());
           <TableRow>
             <TableCell>{{ diff.id }}</TableCell>
             <TableCell>
-              <Link :to="handleContractLink(diff.lastId)" hover>
+              <Link :to="createContractURL(diff.lastId)" hover>
                 {{ diff.lastId }}
               </Link>
             </TableCell>
             <TableCell>
-              <Link :to="handleContractLink(diff.firstId)" hover>
+              <Link :to="createContractURL(diff.firstId)" hover>
                 {{ diff.firstId }}
               </Link>
             </TableCell>
@@ -111,7 +110,7 @@ onBeforeUnmount(() => clear());
             </TableCell>
             <TableCell>
               <template v-if="diff.customer.pid && parseInt(diff.customer.pid)">
-                <Link :to="handleCompanyLink(diff.customer.pid)" hover>
+                <Link :to="createSupplierURL(diff.customer.pid)" hover>
                   {{ diff.customer.bin }}
                 </Link>
               </template>
@@ -119,7 +118,7 @@ onBeforeUnmount(() => clear());
             </TableCell>
             <TableCell class="text-right">
               <template v-if="diff.supplier.pid && parseInt(diff.supplier.pid)">
-                <Link :to="handleCompanyLink(diff.supplier.pid)" hover>
+                <Link :to="createSupplierURL(diff.supplier.pid)" hover>
                   {{ diff.supplier.bin }}
                 </Link>
               </template>

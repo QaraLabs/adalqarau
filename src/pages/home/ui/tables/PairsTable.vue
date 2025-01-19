@@ -11,7 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { handleCompanyLink, formatPercent } from "@/shared/lib/helpers";
+import { formatPercent } from "@/shared/lib/helpers";
+import { createSupplierURL } from "@/shared/lib/use-goszakup";
 import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
@@ -81,7 +82,7 @@ onBeforeUnmount(() => clear());
             <TableCell>{{ pair.id }}</TableCell>
             <TableCell>
               <template v-if="pair.customer.pid && parseInt(pair.customer.pid)">
-                <Link :to="handleCompanyLink(pair.customer.pid)" hover>
+                <Link :to="createSupplierURL(pair.customer.pid)" hover>
                   {{ pair.customer.bin }}
                 </Link>
               </template>
@@ -89,7 +90,7 @@ onBeforeUnmount(() => clear());
             </TableCell>
             <TableCell>
               <template v-if="pair.supplier.pid && parseInt(pair.supplier.pid)">
-                <Link :to="handleCompanyLink(pair.supplier.pid)" hover>
+                <Link :to="createSupplierURL(pair.supplier.pid)" hover>
                   {{ pair.supplier.bin }}
                 </Link>
               </template>

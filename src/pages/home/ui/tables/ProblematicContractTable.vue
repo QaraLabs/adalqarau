@@ -11,11 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
+import { formatDate } from "@/shared/lib/helpers";
 import {
-  handleCompanyLink,
-  handleContractLink,
-  formatDate,
-} from "@/shared/lib/helpers";
+  createSupplierURL,
+  createContractURL,
+} from "@/shared/lib/use-goszakup";
 import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
@@ -86,7 +86,7 @@ onBeforeUnmount(() => clear());
           <TableRow>
             <TableCell>{{ contract.id }}</TableCell>
             <TableCell>
-              <Link :to="handleContractLink(contract.id)" hover>
+              <Link :to="createContractURL(contract.id)" hover>
                 {{ contract.contractNumberSys }}
               </Link>
             </TableCell>
@@ -102,7 +102,7 @@ onBeforeUnmount(() => clear());
               <template
                 v-if="contract.customer.pid && parseInt(contract.customer.pid)"
               >
-                <Link :to="handleCompanyLink(contract.customer.pid)" hover>
+                <Link :to="createSupplierURL(contract.customer.pid)" hover>
                   {{ contract.customer.bin }}
                 </Link>
               </template>
@@ -113,7 +113,7 @@ onBeforeUnmount(() => clear());
               <template
                 v-if="contract.supplier.pid && parseInt(contract.supplier.pid)"
               >
-                <Link :to="handleCompanyLink(contract.supplier.pid)" hover>
+                <Link :to="createSupplierURL(contract.supplier.pid)" hover>
                   {{ contract.supplier.bin }}
                 </Link>
               </template>
