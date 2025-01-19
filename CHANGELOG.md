@@ -1,0 +1,43 @@
+# Changelog
+
+## 2.1.0 (2025-01-19)
+
+
+### Features
+
+* [v-0.0.1] introduce basic functional table ([8013396](https://github.com/DACA-Project/daca-fe/commit/80133963314c5d4a145d9bdab2a5a14a28cb9224))
+* add CI/CD workflow for deployment and Docker setup ([aacfa72](https://github.com/DACA-Project/daca-fe/commit/aacfa728d9c6a9170371dccbcbca35197c1e5fe5))
+* add sorting options ([45d63de](https://github.com/DACA-Project/daca-fe/commit/45d63de8eb94009096fdee74906273a5e1f04ade))
+* authorization! ([26e9cad](https://github.com/DACA-Project/daca-fe/commit/26e9cad1294395353ede2af1df71f3a3bbea3672))
+* kalovaya implementation of search ([56f6206](https://github.com/DACA-Project/daca-fe/commit/56f6206a5d50552a85166669d58e3b7249f038b5))
+* links to customer/supplier ([0208a28](https://github.com/DACA-Project/daca-fe/commit/0208a280309680760a75aa6ab69436edbf89a871))
+* theme switcher ([e8d6df0](https://github.com/DACA-Project/daca-fe/commit/e8d6df08ca62a5aafda4bdec06a49a9205032cba))
+* third indicator ([e434b86](https://github.com/DACA-Project/daca-fe/commit/e434b86509c8c009042396db3b9ee292b968e5df))
+* toast if incorrect login or password entered ([c2633cb](https://github.com/DACA-Project/daca-fe/commit/c2633cbe5d58102f3feb94e935d0d10e32143a3f))
+
+
+### Bug Fixes
+
+* adaptive ([8621604](https://github.com/DACA-Project/daca-fe/commit/8621604408800fadae793a08cad5ff1f23f3d67e))
+* add gap in header ([77e3d67](https://github.com/DACA-Project/daca-fe/commit/77e3d67a59ab5967e1846c087d4fd88d3d8f88e7))
+* auth ([5b0404f](https://github.com/DACA-Project/daca-fe/commit/5b0404f872b1b0227565d36028480d680b4e28f2))
+* auth refresh token + fix third indicator ([d489444](https://github.com/DACA-Project/daca-fe/commit/d4894442d01c59f45d9fb5743bd48f5994246169))
+* authorization fixed ([1512498](https://github.com/DACA-Project/daca-fe/commit/15124984c8f92adc73f932a46c8f26b9d39642e4))
+* buildable stuff ([17c35f6](https://github.com/DACA-Project/daca-fe/commit/17c35f673ae12a22a22a4730ab155fcc2186c5ad))
+* change storage key ([121a6a1](https://github.com/DACA-Project/daca-fe/commit/121a6a12b90da843cdaec2a5a42ed4a9fa0236d4))
+* fuck dev on prod ([64726fe](https://github.com/DACA-Project/daca-fe/commit/64726feb152819480fe45c2f80ac93218c0f8c65))
+* fucking docker ([eb45fe5](https://github.com/DACA-Project/daca-fe/commit/eb45fe540fadf65027a1fcf18795a8d3926e6d78))
+* na durachka ([01d76a5](https://github.com/DACA-Project/daca-fe/commit/01d76a577d6d9366deb9823e2f36176bf7a59962))
+* ports for preview ([8a4b61b](https://github.com/DACA-Project/daca-fe/commit/8a4b61b4be918956fad7e0a092ca68c0657b5588))
+* reset page on search ([d8b2533](https://github.com/DACA-Project/daca-fe/commit/d8b2533f69cd6f50c63d174051e92141bdde4bf9))
+* reset year on page switch ([7041ea7](https://github.com/DACA-Project/daca-fe/commit/7041ea7aef66873eaeb72be3d15569fc109233e1))
+* resolve import issue ([8dcf266](https://github.com/DACA-Project/daca-fe/commit/8dcf266d5547769afccf9c4658bc0e5bce827985))
+* set proper device width ([b043e66](https://github.com/DACA-Project/daca-fe/commit/b043e66414aa31c85822eeb46fd19f7eb695775a))
+* setup app auth ([7374684](https://github.com/DACA-Project/daca-fe/commit/7374684cad9c3bdbb6e52ba419ab113d4695c1ab))
+* tables structure ([2306bca](https://github.com/DACA-Project/daca-fe/commit/2306bcabf76235445902f62cfe0247bea6c2af43))
+* use versioned endpoints properly ([2593cab](https://github.com/DACA-Project/daca-fe/commit/2593cabde55f428272bec88a380a5ceb032917f8))
+
+
+### Miscellaneous Chores
+
+* upgrade vite and vitest ([7c58b60](https://github.com/DACA-Project/daca-fe/commit/7c58b6052a4fca61f95418f9d5cc892f160a40c1))
