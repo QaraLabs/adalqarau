@@ -59,15 +59,14 @@ func LoadConfig() (*Config, error) {
 		configPath = localConfigPath
 	}
 
-	configFile, err := os.Open(configPath)
+	configBytes, err := os.ReadFile(configPath)
 	if err != nil {
 		return nil, err
 	}
-	defer configFile.Close()
 
 	var config Config
-	decoder := yaml.NewDecoder(configFile)
-	if err := decoder.Decode(&config); err != nil {
+
+	if err := yaml.Unmarshal([]byte(os.ExpandEnv(string(configBytes))), &config); err != nil {
 		return nil, err
 	}
 
