@@ -1,10 +1,55 @@
+import ky from "ky";
 import qs from "query-string";
 import { useUserStore } from "@/shared/stores/user";
 
-export const useApi = () => {
-  const API_URL = "https://daca-api.romanv.dev";
+const API_URL = "https://daca-api.romanv.dev";
 
-  const userStore = useUserStore();
+const api = ky.create({
+  prefixUrl: API_URL,
+  headers: {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+  },
+});
+
+const usersApi = api.extend({
+  hooks: {
+    beforeRequest: [
+      (request) => {
+        const userStore = useUserStore();
+
+        request.headers.set(
+          "Authorization",
+          `Bearer ${userStore.accessToken.trim()}`,
+        );
+      },
+    ],
+    afterResponse: [
+      async (request, options, response) => {
+        if (response.status === 401) {
+          const userStore = useUserStore();
+
+          userStore.logout();
+        }
+      },
+    ],
+  },
+});
+
+export const useApi = () => {
+  const login = async (username: string, password: string) => {
+    return api
+      .post<{
+        accessToken: string;
+        refreshToken: string;
+      }>("v1/auth/login", {
+        json: {
+          username,
+          password,
+        },
+      })
+      .json();
+  };
 
   const fetchContractDiff = async (options: {
     page: string;
@@ -13,26 +58,16 @@ export const useApi = () => {
     searchText?: string;
     year?: string;
   }) => {
-    const response = await fetch(
-      `${API_URL}/v1/contract_diff?` + qs.stringify(options),
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${userStore.accessToken.trim()}`,
-        },
-      },
-    );
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return (await response.json()) as {
-      contractDiffs: ContractDiff[];
-      page: {
-        totalPages: number;
-      };
-    };
+    return usersApi
+      .get<{
+        contractDiffs: ContractDiff[];
+        page: {
+          totalPages: number;
+        };
+      }>("v1/contract_diff", {
+        searchParams: qs.stringify(options),
+      })
+      .json();
   };
 
   const fetchPairs = async (options: {
@@ -42,26 +77,16 @@ export const useApi = () => {
     searchText?: string;
     year?: string;
   }) => {
-    const response = await fetch(
-      `${API_URL}/v1/customer_supplier_pair?` + qs.stringify(options),
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${userStore.accessToken.trim()}`,
-        },
-      },
-    );
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return (await response.json()) as {
-      pairs: CustomerSupplierPair[];
-      page: {
-        totalPages: number;
-      };
-    };
+    return usersApi
+      .get<{
+        pairs: CustomerSupplierPair[];
+        page: {
+          totalPages: number;
+        };
+      }>("v1/customer_supplier_pair", {
+        searchParams: qs.stringify(options),
+      })
+      .json();
   };
 
   const fetchProblematicContracts = async (options: {
@@ -71,55 +96,23 @@ export const useApi = () => {
     searchText?: string;
     year?: string;
   }) => {
-    const response = await fetch(
-      `${API_URL}/v1/problematic_contract?` + qs.stringify(options),
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${userStore.accessToken.trim()}`,
-        },
-      },
-    );
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return (await response.json()) as {
-      contracts: ProblematicContract[];
-      page: {
-        totalPages: number;
-      };
-    };
-  };
-
-  const login = async (username: string, password: string) => {
-    const response = await fetch(`${API_URL}/v1/auth/login`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        username,
-        password,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    return (await response.json()) as {
-      accessToken: string;
-      refreshToken: string;
-    };
+    return usersApi
+      .get<{
+        contracts: ProblematicContract[];
+        page: {
+          totalPages: number;
+        };
+      }>("v1/problematic_contract", {
+        searchParams: qs.stringify(options),
+      })
+      .json();
   };
 
   return {
+    login,
     fetchContractDiff,
     fetchPairs,
     fetchProblematicContracts,
-    login,
   };
 };
 
