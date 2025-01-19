@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/DACA-Project/daca-fe/compare/v2.1.0...v2.1.1) (2025-01-19)
+
+
+### Bug Fixes
+
+* test ([03d492f](https://github.com/DACA-Project/daca-fe/commit/03d492f787c81c2ab8c830a501941d5df518d7f9))
+
 ## [2.1.0](https://github.com/DACA-Project/daca-fe/compare/v2.1.0...v2.1.0) (2025-01-19)
 
 
