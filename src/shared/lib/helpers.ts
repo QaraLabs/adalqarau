@@ -39,7 +39,7 @@ export function isEmptyString(value: string) {
 }
 
 export function getStorageKey(key: string, storageVersion?: number) {
-  return `h3-${key}` + (storageVersion ? `-${storageVersion}` : "");
+  return `daca-${key}` + (storageVersion ? `-${storageVersion}` : "");
 }
 
 export function partition<T, U extends string>(
