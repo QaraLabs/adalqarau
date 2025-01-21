@@ -75,7 +75,7 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 	}, nil
 }
 
-func repackSupplier(s models.Supplier) *pb_shared.Supplier {
+func repackSupplier(s models.Company) *pb_shared.Supplier {
 	return &pb_shared.Supplier{
 		Pid:      s.PID,
 		Bin:      s.BIN,
@@ -84,7 +84,7 @@ func repackSupplier(s models.Supplier) *pb_shared.Supplier {
 	}
 }
 
-func repackCustomer(c models.Customer) *pb_shared.Customer {
+func repackCustomer(c models.Company) *pb_shared.Customer {
 	return &pb_shared.Customer{
 		Pid:      c.PID,
 		Bin:      c.BIN,

@@ -8,22 +8,19 @@ import (
 	sq "github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) InsertSuppliers(ctx context.Context, suppliers []models.Supplier) error {
-	if len(suppliers) == 0 {
+func (r *Repository) InsertCompanies(ctx context.Context, companies []models.Company) error {
+	if len(companies) == 0 {
 		return nil
 	}
 
-	uniqueSuppliers := make(map[int64]models.Supplier)
-	for _, supplier := range suppliers {
-		uniqueSuppliers[supplier.PID] = supplier
+	uniqueCompanies := make(map[int64]models.Company)
+	for _, company := range companies {
+		uniqueCompanies[company.PID] = company
 	}
 
-	insertBuilder := sq.Insert("suppliers").Columns(
+	insertBuilder := sq.Insert("company").Columns(
 		"pid",
 		"bin",
-		"iin",
-		"inn",
-		"unp",
 		"name_ru",
 		"full_name_ru",
 		"email",
@@ -39,35 +36,29 @@ func (r *Repository) InsertSuppliers(ctx context.Context, suppliers []models.Sup
 		"type_supplier",
 	)
 
-	for _, supplier := range uniqueSuppliers {
+	for _, company := range uniqueCompanies {
 		insertBuilder = insertBuilder.Values(
-			supplier.PID,
-			supplier.BIN,
-			supplier.IIN,
-			supplier.INN,
-			supplier.UNP,
-			supplier.NameRu,
-			supplier.FullNameRu,
-			supplier.Email,
-			supplier.Phone,
-			supplier.Website,
-			supplier.CountryCode,
-			supplier.Qvazi,
-			supplier.Customer,
-			supplier.Organizer,
-			supplier.MarkNationalCompany,
-			supplier.Year,
-			supplier.Supplier,
-			supplier.TypeSupplier,
+			company.PID,
+			company.BIN,
+			company.NameRu,
+			company.FullNameRu,
+			company.Email,
+			company.Phone,
+			company.Website,
+			company.CountryCode,
+			company.Qvazi,
+			company.Customer,
+			company.Organizer,
+			company.MarkNationalCompany,
+			company.Year,
+			company.Supplier,
+			company.TypeSupplier,
 		)
 	}
 
 	insertBuilder = insertBuilder.Suffix(`
         ON CONFLICT (pid) DO UPDATE SET
             bin = EXCLUDED.bin,
-            iin = EXCLUDED.iin,
-            inn = EXCLUDED.inn,
-            unp = EXCLUDED.unp,
             name_ru = EXCLUDED.name_ru,
             full_name_ru = EXCLUDED.full_name_ru,
             email = EXCLUDED.email,
@@ -85,12 +76,12 @@ func (r *Repository) InsertSuppliers(ctx context.Context, suppliers []models.Sup
 
 	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
-		return fmt.Errorf("failed to build SQL query for suppliers: %w", err)
+		return fmt.Errorf("failed to build SQL query for companies: %w", err)
 	}
 
 	_, err = r.db.ExecContext(ctx, query, args...)
 	if err != nil {
-		return fmt.Errorf("failed to execute SQL query for suppliers: %w", err)
+		return fmt.Errorf("failed to execute SQL query for companies: %w", err)
 	}
 
 	return nil

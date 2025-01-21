@@ -47,12 +47,12 @@ func (s *Service) EnrichContractDiffs(ctx context.Context, contractDiffs []model
 		customerBINList = append(customerBINList, bin)
 	}
 
-	suppliers, err := s.customerSupplierRepository.GetSuppliersByBINs(ctx, supplierBINList)
+	suppliers, err := s.customerSupplierRepository.GetCompaniesByBINs(ctx, supplierBINList)
 	if err != nil {
 		return nil, err
 	}
 
-	customers, err := s.customerSupplierRepository.GetCustomersByBINs(ctx, customerBINList)
+	customers, err := s.customerSupplierRepository.GetCompaniesByBINs(ctx, customerBINList)
 	if err != nil {
 		return nil, err
 	}
@@ -93,9 +93,9 @@ func (s *Service) GetContractDiffsByRootContractId(ctx context.Context, rootCont
 }
 
 func (s *Service) EnrichSingleContractDiff(ctx context.Context, contractDiff models.ContractDiff) (models.ContractDiff, error) {
-	var supplier *models.Supplier
+	var supplier *models.Company
 	if contractDiff.SupplierBIN != "" {
-		supplierData, err := s.customerSupplierRepository.GetSupplierByBIN(ctx, contractDiff.SupplierBIN)
+		supplierData, err := s.customerSupplierRepository.GetCompanyByBIN(ctx, contractDiff.SupplierBIN)
 		if err != nil {
 			return contractDiff, err
 		}
@@ -104,9 +104,9 @@ func (s *Service) EnrichSingleContractDiff(ctx context.Context, contractDiff mod
 		}
 	}
 
-	var customer *models.Customer
+	var customer *models.Company
 	if contractDiff.CustomerBIN != "" {
-		customerData, err := s.customerSupplierRepository.GetCustomerByBIN(ctx, contractDiff.CustomerBIN)
+		customerData, err := s.customerSupplierRepository.GetCompanyByBIN(ctx, contractDiff.CustomerBIN)
 		if err != nil {
 			return contractDiff, err
 		}

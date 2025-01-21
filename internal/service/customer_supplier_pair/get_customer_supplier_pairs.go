@@ -47,12 +47,12 @@ func (s *Service) EnrichCustomerSupplierPairs(ctx context.Context, pairs []model
 		customerBINList = append(customerBINList, bin)
 	}
 
-	suppliers, err := s.customerSupplierRepo.GetSuppliersByBINs(ctx, supplierBINList)
+	suppliers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
 	if err != nil {
 		return nil, err
 	}
 
-	customers, err := s.customerSupplierRepo.GetCustomersByBINs(ctx, customerBINList)
+	customers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
 	if err != nil {
 		return nil, err
 	}

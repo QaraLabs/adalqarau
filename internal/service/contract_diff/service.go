@@ -16,10 +16,8 @@ type Repository interface {
 }
 
 type CustomerSupplierRepository interface {
-	GetSupplierByBIN(ctx context.Context, identifier string) (*models.Supplier, error)
-	GetCustomerByBIN(ctx context.Context, identifier string) (*models.Customer, error)
-	GetSuppliersByBINs(ctx context.Context, bins []string) (map[string]*models.Supplier, error)
-	GetCustomersByBINs(ctx context.Context, bins []string) (map[string]*models.Customer, error)
+	GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error)
+	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error)
 }
 
 type Service struct {

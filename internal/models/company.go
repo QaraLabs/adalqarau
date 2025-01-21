@@ -1,11 +1,11 @@
 package models
 
-type Supplier struct {
+type Company struct {
 	PID                 int64  `json:"pid" db:"pid"`
 	BIN                 string `json:"bin" db:"bin"`
-	IIN                 string `json:"iin" db:"iin"`
-	INN                 string `json:"inn" db:"inn"`
-	UNP                 string `json:"unp" db:"unp"`
+	IIN                 string `json:"iin"`
+	INN                 string `json:"inn"`
+	UNP                 string `json:"unp"`
 	NameRu              string `json:"nameRu" db:"name_ru"`
 	FullNameRu          string `json:"fullNameRu" db:"full_name_ru"`
 	Email               string `json:"email" db:"email"`

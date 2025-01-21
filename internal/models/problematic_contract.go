@@ -9,8 +9,8 @@ type ProblematicContract struct {
 	PaySum            float64  `json:"pay_sum"`
 	CustomerBIN       string   `json:"customer_bin" db:"customer_bin"`
 	SupplierBIN       string   `json:"supplier_bin" db:"supplier_bin"`
-	Customer          Customer `json:"customer"`
-	Supplier          Supplier `json:"supplier"`
+	Customer          Company  `json:"customer"`
+	Supplier          Company  `json:"supplier"`
 	RegionID          int32    `json:"region_id" db:"region_id"`
 	Year              int32    `json:"year" db:"year"`
 }

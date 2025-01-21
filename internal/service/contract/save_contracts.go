@@ -24,6 +24,8 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 
 	contracts = s.enrichRegionData(ctx, contracts)
 
+	contracts = s.updateBins(contracts)
+
 	for start := 0; start < totalContracts; start += batchSize {
 		end := start + batchSize
 		if end > totalContracts {
@@ -35,8 +37,7 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 			return fmt.Errorf("failed to insert contracts batch: %w", err)
 		}
 
-		var suppliers []models.Supplier
-		var customers []models.Customer
+		var companies []models.Company
 
 		for _, contract := range contractBatch {
 			for _, act := range contract.Acts {
@@ -50,18 +51,12 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 					return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
 				}
 			}
-			customers = append(customers, contract.Customer)
-			suppliers = append(suppliers, contract.Supplier)
+			companies = append(companies, contract.Customer, contract.Supplier)
 		}
 
-		err := s.repo.InsertSuppliers(ctx, suppliers)
+		err := s.repo.InsertCompanies(ctx, companies)
 		if err != nil {
 			return fmt.Errorf("failed to insert suppliers: %w", err)
-		}
-
-		err = s.repo.InsertCustomers(ctx, customers)
-		if err != nil {
-			return fmt.Errorf("failed to insert customers: %w", err)
 		}
 	}
 
@@ -139,4 +134,41 @@ func isNumeric(s string) bool {
 		}
 	}
 	return true
+}
+
+func (s *Service) updateBins(contracts []models.Contract) []models.Contract {
+	for i := range contracts {
+		contracts[i].Customer.BIN = resolveBIN(
+			strings.TrimSpace(contracts[i].Customer.BIN),
+			strings.TrimSpace(contracts[i].CustomerBIN),
+			strings.TrimSpace(contracts[i].Customer.IIN),
+			strings.TrimSpace(contracts[i].Customer.INN),
+			strings.TrimSpace(contracts[i].Customer.UNP),
+		)
+
+		contracts[i].Supplier.BIN = resolveBIN(
+			strings.TrimSpace(contracts[i].Supplier.BIN),
+			strings.TrimSpace(contracts[i].SupplierBIN),
+			strings.TrimSpace(contracts[i].Supplier.IIN),
+			strings.TrimSpace(contracts[i].Supplier.INN),
+			strings.TrimSpace(contracts[i].Supplier.UNP),
+		)
+	}
+	return contracts
+}
+
+func resolveBIN(bin, binFallback, iin, inn, unp string) string {
+	if bin != "" {
+		return bin
+	}
+	if binFallback != "" {
+		return binFallback
+	}
+	if iin == "" {
+		if inn == "" {
+			inn = unp
+		}
+		iin = inn
+	}
+	return iin
 }

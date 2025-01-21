@@ -23,7 +23,7 @@ func repack(diff models.ContractDiff) *pb.ContractDiff {
 	}
 }
 
-func repackCustomer(customer models.Customer) *pb_shared.Customer {
+func repackCustomer(customer models.Company) *pb_shared.Customer {
 	return &pb_shared.Customer{
 		Pid:      customer.PID,
 		Bin:      customer.BIN,
@@ -32,7 +32,7 @@ func repackCustomer(customer models.Customer) *pb_shared.Customer {
 	}
 }
 
-func repackSupplier(supplier models.Supplier) *pb_shared.Supplier {
+func repackSupplier(supplier models.Company) *pb_shared.Supplier {
 	return &pb_shared.Supplier{
 		Pid:      supplier.PID,
 		Bin:      supplier.BIN,

@@ -21,120 +21,58 @@ func NewCustomerSupplierRepository(db *sql.DB) *Repository {
 	}
 }
 
-func (r *Repository) GetSupplierByBIN(ctx context.Context, identifier string) (*models.Supplier, error) {
+func (r *Repository) GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error) {
 	query := r.sb.
-		Select("pid, bin, iin, inn, unp, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer, mark_national_company, year, supplier, type_supplier").
-		From("suppliers").
+		Select("pid, bin, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer, mark_national_company, year, supplier, type_supplier").
+		From("company").
 		Where(squirrel.Or{
-			squirrel.Eq{"bin": identifier},
-			squirrel.Eq{"iin": identifier},
-			squirrel.Eq{"inn": identifier},
-			squirrel.Eq{"unp": identifier},
+			squirrel.Eq{"bin": bin},
 		})
 
-	var supplier models.Supplier
+	var company models.Company
 	if err := query.QueryRowContext(ctx).Scan(
-		&supplier.PID, &supplier.BIN, &supplier.IIN, &supplier.INN, &supplier.UNP,
-		&supplier.NameRu, &supplier.FullNameRu, &supplier.Email, &supplier.Phone, &supplier.Website,
-		&supplier.CountryCode, &supplier.Qvazi, &supplier.Customer, &supplier.Organizer,
-		&supplier.MarkNationalCompany, &supplier.Year, &supplier.Supplier, &supplier.TypeSupplier,
+		&company.PID, &company.BIN,
+		&company.NameRu, &company.FullNameRu, &company.Email, &company.Phone, &company.Website,
+		&company.CountryCode, &company.Qvazi, &company.Customer, &company.Organizer,
+		&company.MarkNationalCompany, &company.Year, &company.Supplier, &company.TypeSupplier,
 	); err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil // Not found
 		}
-		return nil, fmt.Errorf("failed to get supplier by identifier: %w", err)
+		return nil, fmt.Errorf("failed to get company by identifier: %w", err)
 	}
-	return &supplier, nil
+	return &company, nil
 }
 
-func (r *Repository) GetCustomerByBIN(ctx context.Context, identifier string) (*models.Customer, error) {
+func (r *Repository) GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error) {
 	query := r.sb.
-		Select("pid, bin, iin, inn, unp, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer, mark_national_company, year, supplier, type_supplier").
-		From("customers").
-		Where(squirrel.Or{
-			squirrel.Eq{"bin": identifier},
-			squirrel.Eq{"iin": identifier},
-			squirrel.Eq{"inn": identifier},
-			squirrel.Eq{"unp": identifier},
-		})
-
-	var customer models.Customer
-	if err := query.QueryRowContext(ctx).Scan(
-		&customer.PID, &customer.BIN, &customer.IIN, &customer.INN, &customer.UNP,
-		&customer.NameRu, &customer.FullNameRu, &customer.Email, &customer.Phone, &customer.Website,
-		&customer.CountryCode, &customer.Qvazi, &customer.Customer, &customer.Organizer,
-		&customer.MarkNationalCompany, &customer.Year, &customer.Supplier, &customer.TypeSupplier,
-	); err != nil {
-		if err == sql.ErrNoRows {
-			return nil, nil // Not found
-		}
-		return nil, fmt.Errorf("failed to get customer by identifier: %w", err)
-	}
-	return &customer, nil
-}
-
-func (r *Repository) GetSuppliersByBINs(ctx context.Context, bins []string) (map[string]*models.Supplier, error) {
-	query := r.sb.
-		Select("pid, bin, iin, inn, unp, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer, mark_national_company, year, supplier, type_supplier").
-		From("suppliers").
+		Select("pid, bin, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer, mark_national_company, year, supplier, type_supplier").
+		From("company").
 		Where(squirrel.Eq{"bin": bins})
 
 	rows, err := query.QueryContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get suppliers by bins: %w", err)
+		return nil, fmt.Errorf("failed to get companies by bins: %w", err)
 	}
 	defer rows.Close()
 
-	suppliers := make(map[string]*models.Supplier)
+	companies := make(map[string]*models.Company)
 	for rows.Next() {
-		var supplier models.Supplier
+		var company models.Company
 		if err := rows.Scan(
-			&supplier.PID, &supplier.BIN, &supplier.IIN, &supplier.INN, &supplier.UNP,
-			&supplier.NameRu, &supplier.FullNameRu, &supplier.Email, &supplier.Phone, &supplier.Website,
-			&supplier.CountryCode, &supplier.Qvazi, &supplier.Customer, &supplier.Organizer,
-			&supplier.MarkNationalCompany, &supplier.Year, &supplier.Supplier, &supplier.TypeSupplier,
+			&company.PID, &company.BIN,
+			&company.NameRu, &company.FullNameRu, &company.Email, &company.Phone, &company.Website,
+			&company.CountryCode, &company.Qvazi, &company.Customer, &company.Organizer,
+			&company.MarkNationalCompany, &company.Year, &company.Supplier, &company.TypeSupplier,
 		); err != nil {
-			return nil, fmt.Errorf("failed to scan supplier: %w", err)
+			return nil, fmt.Errorf("failed to scan company: %w", err)
 		}
-		suppliers[supplier.BIN] = &supplier
+		companies[company.BIN] = &company
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("row iteration error: %w", err)
 	}
 
-	return suppliers, nil
-}
-
-func (r *Repository) GetCustomersByBINs(ctx context.Context, bins []string) (map[string]*models.Customer, error) {
-	query := r.sb.
-		Select("pid, bin, iin, inn, unp, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer, mark_national_company, year, supplier, type_supplier").
-		From("customers").
-		Where(squirrel.Eq{"bin": bins})
-
-	rows, err := query.QueryContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get customers by bins: %w", err)
-	}
-	defer rows.Close()
-
-	customers := make(map[string]*models.Customer)
-	for rows.Next() {
-		var customer models.Customer
-		if err := rows.Scan(
-			&customer.PID, &customer.BIN, &customer.IIN, &customer.INN, &customer.UNP,
-			&customer.NameRu, &customer.FullNameRu, &customer.Email, &customer.Phone, &customer.Website,
-			&customer.CountryCode, &customer.Qvazi, &customer.Customer, &customer.Organizer,
-			&customer.MarkNationalCompany, &customer.Year, &customer.Supplier, &customer.TypeSupplier,
-		); err != nil {
-			return nil, fmt.Errorf("failed to scan customer: %w", err)
-		}
-		customers[customer.BIN] = &customer
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("row iteration error: %w", err)
-	}
-
-	return customers, nil
+	return companies, nil
 }
