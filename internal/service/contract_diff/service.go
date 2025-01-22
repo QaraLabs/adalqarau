@@ -13,6 +13,7 @@ type Repository interface {
 	DeleteContractDiff(ctx context.Context, id int64) error
 	GetContractDiffByRootId(ctx context.Context, rootContractId int64) (*models.ContractDiff, error)
 	GetContractsByRootId(ctx context.Context, rootContractId int64) ([]models.Contract, error)
+	GetAvailableYears(ctx context.Context) ([]int32, error)
 }
 
 type CustomerSupplierRepository interface {

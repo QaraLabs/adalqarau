@@ -8,9 +8,11 @@ package problematic_contract
 
 import (
 	context "context"
+	shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -19,9 +21,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ProblematicContractService_GetProblematicContracts_FullMethodName     = "/problematic_contract.ProblematicContractService/GetProblematicContracts"
-	ProblematicContractService_DeleteProblematicContract_FullMethodName   = "/problematic_contract.ProblematicContractService/DeleteProblematicContract"
-	ProblematicContractService_DownloadProblematicContract_FullMethodName = "/problematic_contract.ProblematicContractService/DownloadProblematicContract"
+	ProblematicContractService_GetProblematicContracts_FullMethodName      = "/problematic_contract.ProblematicContractService/GetProblematicContracts"
+	ProblematicContractService_DeleteProblematicContract_FullMethodName    = "/problematic_contract.ProblematicContractService/DeleteProblematicContract"
+	ProblematicContractService_DownloadProblematicContract_FullMethodName  = "/problematic_contract.ProblematicContractService/DownloadProblematicContract"
+	ProblematicContractService_GetProblematicContractsYears_FullMethodName = "/problematic_contract.ProblematicContractService/GetProblematicContractsYears"
 )
 
 // ProblematicContractServiceClient is the client API for ProblematicContractService service.
@@ -31,6 +34,7 @@ type ProblematicContractServiceClient interface {
 	GetProblematicContracts(ctx context.Context, in *GetProblematicContractsRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error)
 	DeleteProblematicContract(ctx context.Context, in *DeleteProblematicContractRequest, opts ...grpc.CallOption) (*DeleteProblematicContractResponse, error)
 	DownloadProblematicContract(ctx context.Context, in *DownloadProblematicContractRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadProblematicContractResponse], error)
+	GetProblematicContractsYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error)
 }
 
 type problematicContractServiceClient struct {
@@ -80,6 +84,16 @@ func (c *problematicContractServiceClient) DownloadProblematicContract(ctx conte
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ProblematicContractService_DownloadProblematicContractClient = grpc.ServerStreamingClient[DownloadProblematicContractResponse]
 
+func (c *problematicContractServiceClient) GetProblematicContractsYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(shared.Years)
+	err := c.cc.Invoke(ctx, ProblematicContractService_GetProblematicContractsYears_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ProblematicContractServiceServer is the server API for ProblematicContractService service.
 // All implementations must embed UnimplementedProblematicContractServiceServer
 // for forward compatibility.
@@ -87,6 +101,7 @@ type ProblematicContractServiceServer interface {
 	GetProblematicContracts(context.Context, *GetProblematicContractsRequest) (*GetProblematicContractsResponse, error)
 	DeleteProblematicContract(context.Context, *DeleteProblematicContractRequest) (*DeleteProblematicContractResponse, error)
 	DownloadProblematicContract(*DownloadProblematicContractRequest, grpc.ServerStreamingServer[DownloadProblematicContractResponse]) error
+	GetProblematicContractsYears(context.Context, *emptypb.Empty) (*shared.Years, error)
 	mustEmbedUnimplementedProblematicContractServiceServer()
 }
 
@@ -105,6 +120,9 @@ func (UnimplementedProblematicContractServiceServer) DeleteProblematicContract(c
 }
 func (UnimplementedProblematicContractServiceServer) DownloadProblematicContract(*DownloadProblematicContractRequest, grpc.ServerStreamingServer[DownloadProblematicContractResponse]) error {
 	return status.Errorf(codes.Unimplemented, "method DownloadProblematicContract not implemented")
+}
+func (UnimplementedProblematicContractServiceServer) GetProblematicContractsYears(context.Context, *emptypb.Empty) (*shared.Years, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProblematicContractsYears not implemented")
 }
 func (UnimplementedProblematicContractServiceServer) mustEmbedUnimplementedProblematicContractServiceServer() {
 }
@@ -175,6 +193,24 @@ func _ProblematicContractService_DownloadProblematicContract_Handler(srv interfa
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ProblematicContractService_DownloadProblematicContractServer = grpc.ServerStreamingServer[DownloadProblematicContractResponse]
 
+func _ProblematicContractService_GetProblematicContractsYears_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractsYears(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProblematicContractService_GetProblematicContractsYears_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractsYears(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ProblematicContractService_ServiceDesc is the grpc.ServiceDesc for ProblematicContractService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -189,6 +225,10 @@ var ProblematicContractService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteProblematicContract",
 			Handler:    _ProblematicContractService_DeleteProblematicContract_Handler,
+		},
+		{
+			MethodName: "GetProblematicContractsYears",
+			Handler:    _ProblematicContractService_GetProblematicContractsYears_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

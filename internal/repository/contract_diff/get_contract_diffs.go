@@ -178,3 +178,29 @@ func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId in
 
 	return contracts, nil
 }
+
+func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	queryBuilder := sq.Select("DISTINCT year").From("contract_diffs").OrderBy("year ASC")
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var years []int32
+	for rows.Next() {
+		var year int32
+		err := rows.Scan(&year)
+		if err != nil {
+			return nil, err
+		}
+		years = append(years, year)
+	}
+
+	return years, nil
+}

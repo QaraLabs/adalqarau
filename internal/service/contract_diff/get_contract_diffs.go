@@ -25,6 +25,10 @@ func (s *Service) GetContractDiffs(ctx context.Context, filter models.GetIndicat
 	return contractDiffs, int(totalCount), nil
 }
 
+func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	return s.repo.GetAvailableYears(ctx)
+}
+
 func (s *Service) EnrichContractDiffs(ctx context.Context, contractDiffs []models.ContractDiff) ([]models.ContractDiff, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})

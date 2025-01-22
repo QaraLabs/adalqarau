@@ -5,6 +5,7 @@ package problematic_contract;
 option go_package = "github.com/DACA-Project/daca-api/internal/api/problematic_contract";
 
 import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
 import "api/shared/shared.proto";
 
 service ProblematicContractService {
@@ -24,6 +25,12 @@ service ProblematicContractService {
   rpc DownloadProblematicContract (DownloadProblematicContractRequest) returns (stream DownloadProblematicContractResponse) {
     option (google.api.http) = {
       get: "/v1/problematic_contract/download"
+    };
+  }
+
+  rpc GetProblematicContractsYears (google.protobuf.Empty) returns (shared.Years) {
+    option (google.api.http) = {
+      get: "/v1/problematic_contract/years"
     };
   }
 }

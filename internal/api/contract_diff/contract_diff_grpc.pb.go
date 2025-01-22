@@ -8,9 +8,11 @@ package contract_diff
 
 import (
 	context "context"
+	shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -23,6 +25,7 @@ const (
 	ContractDiffService_GetContractDiffsByRootContractId_FullMethodName = "/contract_diff.ContractDiffService/GetContractDiffsByRootContractId"
 	ContractDiffService_DeleteContractDiff_FullMethodName               = "/contract_diff.ContractDiffService/DeleteContractDiff"
 	ContractDiffService_DownloadContractDiffs_FullMethodName            = "/contract_diff.ContractDiffService/DownloadContractDiffs"
+	ContractDiffService_GetContractDiffYears_FullMethodName             = "/contract_diff.ContractDiffService/GetContractDiffYears"
 )
 
 // ContractDiffServiceClient is the client API for ContractDiffService service.
@@ -33,6 +36,7 @@ type ContractDiffServiceClient interface {
 	GetContractDiffsByRootContractId(ctx context.Context, in *GetContractDiffsByRootContractIdRequest, opts ...grpc.CallOption) (*GetContractDiffsByRootContractIdResponse, error)
 	DeleteContractDiff(ctx context.Context, in *DeleteContractDiffRequest, opts ...grpc.CallOption) (*DeleteContractDiffResponse, error)
 	DownloadContractDiffs(ctx context.Context, in *DownloadContractDiffsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadContractDiffsResponse], error)
+	GetContractDiffYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error)
 }
 
 type contractDiffServiceClient struct {
@@ -92,6 +96,16 @@ func (c *contractDiffServiceClient) DownloadContractDiffs(ctx context.Context, i
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ContractDiffService_DownloadContractDiffsClient = grpc.ServerStreamingClient[DownloadContractDiffsResponse]
 
+func (c *contractDiffServiceClient) GetContractDiffYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(shared.Years)
+	err := c.cc.Invoke(ctx, ContractDiffService_GetContractDiffYears_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ContractDiffServiceServer is the server API for ContractDiffService service.
 // All implementations must embed UnimplementedContractDiffServiceServer
 // for forward compatibility.
@@ -100,6 +114,7 @@ type ContractDiffServiceServer interface {
 	GetContractDiffsByRootContractId(context.Context, *GetContractDiffsByRootContractIdRequest) (*GetContractDiffsByRootContractIdResponse, error)
 	DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error)
 	DownloadContractDiffs(*DownloadContractDiffsRequest, grpc.ServerStreamingServer[DownloadContractDiffsResponse]) error
+	GetContractDiffYears(context.Context, *emptypb.Empty) (*shared.Years, error)
 	mustEmbedUnimplementedContractDiffServiceServer()
 }
 
@@ -121,6 +136,9 @@ func (UnimplementedContractDiffServiceServer) DeleteContractDiff(context.Context
 }
 func (UnimplementedContractDiffServiceServer) DownloadContractDiffs(*DownloadContractDiffsRequest, grpc.ServerStreamingServer[DownloadContractDiffsResponse]) error {
 	return status.Errorf(codes.Unimplemented, "method DownloadContractDiffs not implemented")
+}
+func (UnimplementedContractDiffServiceServer) GetContractDiffYears(context.Context, *emptypb.Empty) (*shared.Years, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffYears not implemented")
 }
 func (UnimplementedContractDiffServiceServer) mustEmbedUnimplementedContractDiffServiceServer() {}
 func (UnimplementedContractDiffServiceServer) testEmbeddedByValue()                             {}
@@ -208,6 +226,24 @@ func _ContractDiffService_DownloadContractDiffs_Handler(srv interface{}, stream 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ContractDiffService_DownloadContractDiffsServer = grpc.ServerStreamingServer[DownloadContractDiffsResponse]
 
+func _ContractDiffService_GetContractDiffYears_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContractDiffServiceServer).GetContractDiffYears(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContractDiffService_GetContractDiffYears_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContractDiffServiceServer).GetContractDiffYears(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ContractDiffService_ServiceDesc is the grpc.ServiceDesc for ContractDiffService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -226,6 +262,10 @@ var ContractDiffService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteContractDiff",
 			Handler:    _ContractDiffService_DeleteContractDiff_Handler,
+		},
+		{
+			MethodName: "GetContractDiffYears",
+			Handler:    _ContractDiffService_GetContractDiffYears_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

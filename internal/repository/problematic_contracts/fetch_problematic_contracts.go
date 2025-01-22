@@ -87,3 +87,27 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 
 	return contracts, nil
 }
+
+func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	query := sq.Select("DISTINCT year").From("problematic_contracts")
+	rows, err := query.RunWith(r.db).QueryContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var years []int32
+	for rows.Next() {
+		var year int32
+		if err := rows.Scan(&year); err != nil {
+			return nil, err
+		}
+		years = append(years, year)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return years, nil
+}

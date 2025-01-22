@@ -42,3 +42,7 @@ message Contract {
   string last_update_date = 9;
   int32 fin_year = 10;
 }
+
+message Years {
+  repeated int32 years = 1;
+}

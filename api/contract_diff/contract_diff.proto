@@ -5,6 +5,7 @@ package contract_diff;
 option go_package = "github.com/DACA-Project/daca-api/internal/api/contract_diff";
 
 import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
 import "api/shared/shared.proto";
 
 service ContractDiffService {
@@ -30,6 +31,12 @@ service ContractDiffService {
   rpc DownloadContractDiffs (DownloadContractDiffsRequest) returns (stream DownloadContractDiffsResponse) {
     option (google.api.http) = {
       get: "/v1/contract_diff/download"
+    };
+  }
+
+  rpc GetContractDiffYears (google.protobuf.Empty) returns (shared.Years) {
+    option (google.api.http) = {
+      get: "/v1/contract_diff/years"
     };
   }
 }

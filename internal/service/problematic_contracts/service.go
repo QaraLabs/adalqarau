@@ -12,6 +12,7 @@ type Repository interface {
 	GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ProblematicContract, error)
 	GetTotalProblematicContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
 	DeleteProblematicContract(ctx context.Context, id int64) error
+	GetAvailableYears(ctx context.Context) ([]int32, error)
 }
 
 type CustomerSupplierRepository interface {
