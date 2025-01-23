@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/DACA-Project/daca-fe/compare/v2.2.0...v2.2.1) (2025-01-23)
+
+
+### Bug Fixes
+
+* identify login as name ([322d3b2](https://github.com/DACA-Project/daca-fe/commit/322d3b2bf0ab79e054b3f0e84bf0f19d3cc9ca9b))
+
 ## [2.2.0](https://github.com/DACA-Project/daca-fe/compare/v2.1.2...v2.2.0) (2025-01-23)
 
 
