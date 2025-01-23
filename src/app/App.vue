@@ -26,7 +26,9 @@ const { posthog } = useAnalytics();
 
 onMounted(() => {
   if (userStore.authorized && userStore.user) {
-    posthog.identify(userStore.user.login);
+    posthog.identify(userStore.user.login, {
+      name: userStore.user.login,
+    });
   }
 });
 
