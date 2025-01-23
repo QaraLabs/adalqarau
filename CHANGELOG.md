@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.2](https://github.com/DACA-Project/daca-fe/compare/v2.1.1...v2.1.2) (2025-01-23)
+
+
+### Bug Fixes
+
+* fallback to cf commit sha ([4dfab98](https://github.com/DACA-Project/daca-fe/commit/4dfab9839bddc75916e0527a111d5d4f0454b719))
+* show footer on login page ([c9f2d22](https://github.com/DACA-Project/daca-fe/commit/c9f2d229df521d30c195f22a0233731860b32f22))
+* show mode in footer ([f847ccb](https://github.com/DACA-Project/daca-fe/commit/f847ccb78693fc417f9c083e0a9eb7219029509e))
+
 ## [2.1.1](https://github.com/DACA-Project/daca-fe/compare/v2.1.0...v2.1.1) (2025-01-19)
 
 
