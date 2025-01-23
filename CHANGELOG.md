@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/DACA-Project/daca-fe/compare/v2.1.2...v2.2.0) (2025-01-23)
+
+
+### Features
+
+* add posthog ([602f568](https://github.com/DACA-Project/daca-fe/commit/602f56843287e6972dad8d4ac9a6bf4b19122110))
+
 ## [2.1.2](https://github.com/DACA-Project/daca-fe/compare/v2.1.1...v2.1.2) (2025-01-23)
 
 
