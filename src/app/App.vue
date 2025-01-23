@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { watch } from "vue";
+import { watch, onMounted } from "vue";
 import { RouterView, useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/shared/stores/user";
 import { useAppStore } from "@/shared/stores/app";
 import { RouteName } from "@/shared/lib/routes";
+import { useAnalytics } from "@/shared/lib/use-analytics";
 import Toaster from "@/shared/ui/toast/Toaster.vue";
 
 const appStore = useAppStore();
@@ -20,6 +21,14 @@ const route = useRoute();
 const router = useRouter();
 
 const userStore = useUserStore();
+
+const { posthog } = useAnalytics();
+
+onMounted(() => {
+  if (userStore.authorized && userStore.user) {
+    posthog.identify(userStore.user.login);
+  }
+});
 
 watch(
   () => userStore.authorized,
