@@ -63,6 +63,7 @@ message ProblematicContract {
   shared.Customer customer = 7;
   shared.Supplier supplier = 8;
   int32 region_id = 9;
+  string fakt_trade_method = 10;
 }
 
 message DeleteProblematicContractRequest {

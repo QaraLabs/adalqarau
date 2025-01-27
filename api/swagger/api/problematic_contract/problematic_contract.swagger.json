@@ -351,6 +351,9 @@
         "regionId": {
           "type": "integer",
           "format": "int32"
+        },
+        "faktTradeMethod": {
+          "type": "string"
         }
       }
     },

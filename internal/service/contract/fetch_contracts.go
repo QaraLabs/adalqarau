@@ -90,6 +90,9 @@ func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter 
 				payDate
 				paySum
 			}
+			FaktTradeMethods {
+            	nameRu
+        	}
 		}
 	}`
 

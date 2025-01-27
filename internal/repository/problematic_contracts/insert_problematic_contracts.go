@@ -20,6 +20,8 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, contract m
 			"customer_bin",
 			"supplier_bin",
 			"year",
+			"region_id",
+			"fakt_trade_name",
 		).
 		Values(
 			contract.ID,
@@ -31,6 +33,8 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, contract m
 			contract.CustomerBIN,
 			contract.SupplierBIN,
 			contract.Year,
+			contract.RegionID,
+			contract.FaktTradeName,
 		).
 		Suffix(`
             ON CONFLICT (contract_number_sys) DO UPDATE SET
@@ -41,7 +45,9 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, contract m
             pay_sum = EXCLUDED.pay_sum,
             customer_bin = EXCLUDED.customer_bin,
             supplier_bin = EXCLUDED.supplier_bin,
-						year = EXCLUDED.year
+			year = EXCLUDED.year,
+			region_id = EXCLUDED.region_id,
+			fakt_trade_name = EXCLUDED.fakt_trade_name
         `)
 
 	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()

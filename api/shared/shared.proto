@@ -41,6 +41,7 @@ message Contract {
   string crdate = 8;
   string last_update_date = 9;
   int32 fin_year = 10;
+  string fakt_trade_method = 11;
 }
 
 message Years {

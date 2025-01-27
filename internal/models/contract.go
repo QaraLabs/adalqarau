@@ -28,6 +28,11 @@ type Contract struct {
 	ContractNumberSys     string            `json:"contractNumberSys" db:"contract_number_sys"`
 	ContractPayments      []ContractPayment `json:"ContractPayment" db:"-"`
 	RegionID              int32             `json:"regionId" db:"region_id"`
+	FaktTradeMethods      FaktTradeMethods  `json:"FaktTradeMethods" db:"-"`
+}
+
+type FaktTradeMethods struct {
+	NameRu string `json:"nameRu" db:"fakt_trade_name"`
 }
 
 type Act struct {
