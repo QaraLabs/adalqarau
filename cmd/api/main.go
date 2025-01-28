@@ -178,6 +178,7 @@ func main() {
 		"https://swagger.daca.romanv.dev": true,
 		"https://main.daca-fe.pages.dev":  true,
 		"https://daca-fe.pages.dev":       true,
+		"https://*.daca-fe.pages.dev":     true,
 	}
 
 	corsMiddleware := func(next http.Handler) http.Handler {
