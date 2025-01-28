@@ -78,6 +78,8 @@ func (s *Service) uploadAndCompleteUnload(ctx context.Context, unload models.Unl
 		return fmt.Errorf("failed to get permanent file URL: %w", err)
 	}
 
+	url = convertToPublicURL(url, s.minio.Endpoint, s.minio.PublicURL)
+
 	if err := s.repo.CompleteUnload(ctx, unload.ID, url); err != nil {
 		return fmt.Errorf("failed to update unload status: %w", err)
 	}
@@ -128,4 +130,10 @@ func (s *Service) handleProblematicContracts(ctx context.Context, unload models.
 
 	fileName := fmt.Sprintf("problematic_contracts_%d.xlsx", unload.ID)
 	return reader, fileName, nil
+}
+
+func convertToPublicURL(url, endpoint, publicURL string) string {
+	url = url[len("http://"):]
+	url = publicURL + url[len(endpoint):]
+	return url
 }

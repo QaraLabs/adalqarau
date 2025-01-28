@@ -40,7 +40,7 @@ func RunProcessUnloadRequests(cfg *config.Config, dbConn *sql.DB) {
 	s3 := adapter.NewAdapter(minioClient)
 
 	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(dbConn)
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, contractDiffService, pairService, contractService, s3)
+	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, contractDiffService, pairService, contractService, s3, cfg.Minio)
 
 	if !cfg.Cron.ProcessUnloadRequestsEnabled {
 		log.Println("Cron job disabled: processing unload requests")
