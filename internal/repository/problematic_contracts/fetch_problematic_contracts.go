@@ -18,6 +18,7 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 		"COALESCE(act_types, ARRAY[]::text[]) AS act_types",
 		"customer_bin",
 		"supplier_bin",
+		"fakt_trade_name",
 	).
 		From("problematic_contracts").
 		Where(sq.Eq{"is_deleted": false})
@@ -74,6 +75,7 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 			pq.Array(&contract.ActTypes),
 			&contract.CustomerBIN,
 			&contract.SupplierBIN,
+			&contract.FaktTradeName,
 		)
 		if err != nil {
 			return nil, err

@@ -58,6 +58,7 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 			Supplier:          repackSupplier(contract.Supplier),
 			Customer:          repackCustomer(contract.Customer),
 			RegionId:          contract.RegionID,
+			FaktTradeMethod:   contract.FaktTradeName,
 		}
 		pbContracts = append(pbContracts, pbContract)
 	}
