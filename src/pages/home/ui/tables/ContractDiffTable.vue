@@ -44,7 +44,7 @@ onBeforeUnmount(() => clear());
       <Input
         v-model.lazy="search"
         type="text"
-        placeholder="Поиск по ID или BIN..."
+        placeholder="Поиск по ID или БИН..."
       />
     </template>
     <template #year>
@@ -57,32 +57,27 @@ onBeforeUnmount(() => clear());
             <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="LAST_ID">
-              Last ID
+            <TableHeadSort v-model="sort" field="FIRST_ID">
+              Основ. договор
             </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="FIRST_ID">
-              First ID
+            <TableHeadSort v-model="sort" field="LAST_ID">
+              Доп. договор
             </TableHeadSort>
           </TableHead>
           <TableHead>
             <TableHeadSort v-model="sort" field="CONTRACT_SUM_DIFF_PERCENT">
-              Сумма контрактов (%)
+              Сумма договора (%)
             </TableHeadSort>
           </TableHead>
           <TableHead>
             <TableHeadSort v-model="sort" field="FAKT_SUM_DIFF_PERCENT">
-              Фактическая сумма (%)
+              Сумма увеличения (%)
             </TableHeadSort>
           </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="CALCULATED_AT">
-              Дата расчета
-            </TableHeadSort>
-          </TableHead>
-          <TableHead>BIN Заказчика</TableHead>
-          <TableHead class="text-right">BIN Исполнителя</TableHead>
+          <TableHead>БИН Заказчика</TableHead>
+          <TableHead class="text-right">БИН Исполнителя</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
@@ -104,9 +99,6 @@ onBeforeUnmount(() => clear());
             </TableCell>
             <TableCell>
               {{ formatPercent(diff.faktSumDiffPercent) }}
-            </TableCell>
-            <TableCell>
-              {{ formatDate(diff.calculatedAt, "shortDate") }}
             </TableCell>
             <TableCell>
               <template v-if="diff.customer.pid && parseInt(diff.customer.pid)">

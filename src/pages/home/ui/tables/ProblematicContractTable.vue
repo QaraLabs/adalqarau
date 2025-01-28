@@ -44,7 +44,7 @@ onBeforeUnmount(() => clear());
       <Input
         v-model.lazy="search"
         type="text"
-        placeholder="Поиск по ID или BIN..."
+        placeholder="Поиск по ID или БИН..."
       />
     </template>
     <template #year>
@@ -78,8 +78,8 @@ onBeforeUnmount(() => clear());
           </TableHead>
           <TableHead class="w-[15vw]">Типы актов</TableHead>
           <TableHead class="w-[15vw]">Факт. способ закупки</TableHead>
-          <TableHead class="w-[15vw]">BIN Заказчика</TableHead>
-          <TableHead class="w-[15vw]">BIN Исполнителя</TableHead>
+          <TableHead class="w-[15vw]">БИН Заказчика</TableHead>
+          <TableHead class="w-[15vw]">БИН Исполнителя</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
@@ -112,7 +112,7 @@ onBeforeUnmount(() => clear());
               <template v-else> - </template>
             </TableCell>
             <TableCell v-else>-</TableCell>
-            <TableCell v-if="contract.supplier">
+            <TableCell v-if="contract.supplier" class="text-right">
               <template
                 v-if="contract.supplier.pid && parseInt(contract.supplier.pid)"
               >

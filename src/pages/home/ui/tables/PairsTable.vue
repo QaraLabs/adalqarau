@@ -40,7 +40,7 @@ onBeforeUnmount(() => clear());
       <Input
         v-model.lazy="search"
         type="text"
-        placeholder="Поиск по ID или BIN..."
+        placeholder="Поиск по ID или БИН..."
       />
     </template>
     <Table>
@@ -50,13 +50,13 @@ onBeforeUnmount(() => clear());
             <TableHeadSort v-model="sort" field="ID"> ID </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="CUSTOMER_BIN">
-              BIN Заказчика
+            <TableHeadSort v-model="sort" field="CUSTOMER_PERCENTAGE">
+              Заказчик (%)
             </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="SUPPLIER_BIN">
-              BIN Исполнителя
+            <TableHeadSort v-model="sort" field="SUPPLIER_PERCENTAGE">
+              Исполнитель (%)
             </TableHeadSort>
           </TableHead>
           <TableHead>
@@ -65,13 +65,13 @@ onBeforeUnmount(() => clear());
             </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="CUSTOMER_PERCENTAGE">
-              Заказчик (%)
+            <TableHeadSort v-model="sort" field="CUSTOMER_BIN">
+              БИН Заказчика
             </TableHeadSort>
           </TableHead>
-          <TableHead class="text-right">
-            <TableHeadSort v-model="sort" field="SUPPLIER_PERCENTAGE">
-              Исполнитель (%)
+          <TableHead class="flex justify-end">
+            <TableHeadSort v-model="sort" field="SUPPLIER_BIN">
+              БИН Исполнителя
             </TableHeadSort>
           </TableHead>
         </TableRow>
@@ -81,6 +81,13 @@ onBeforeUnmount(() => clear());
           <TableRow>
             <TableCell>{{ pair.id }}</TableCell>
             <TableCell>
+              {{ formatPercent(pair.customerPercentage) }}
+            </TableCell>
+            <TableCell>
+              {{ formatPercent(pair.supplierPercentage) }}
+            </TableCell>
+            <TableCell>{{ pair.count }}</TableCell>
+            <TableCell>
               <template v-if="pair.customer.pid && parseInt(pair.customer.pid)">
                 <Link :to="createSupplierURL(pair.customer.pid)" hover>
                   {{ pair.customer.bin }}
@@ -88,20 +95,13 @@ onBeforeUnmount(() => clear());
               </template>
               <template v-else> - </template>
             </TableCell>
-            <TableCell>
+            <TableCell class="text-right">
               <template v-if="pair.supplier.pid && parseInt(pair.supplier.pid)">
                 <Link :to="createSupplierURL(pair.supplier.pid)" hover>
                   {{ pair.supplier.bin }}
                 </Link>
               </template>
               <template v-else> - </template>
-            </TableCell>
-            <TableCell>{{ pair.count }}</TableCell>
-            <TableCell>
-              {{ formatPercent(pair.customerPercentage) }}
-            </TableCell>
-            <TableCell class="text-right">
-              {{ formatPercent(pair.supplierPercentage) }}
             </TableCell>
           </TableRow>
         </template>

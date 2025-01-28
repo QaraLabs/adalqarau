@@ -14,17 +14,17 @@ defineOptions({
 const INDICATORS = [
   {
     value: "contractDiff",
-    label: "1 индикатор",
+    label: "Необоснованное увеличение стоимости",
     render: () => h(ContractDiffTable),
   },
   {
     value: "pairs",
-    label: "2 индикатор",
+    label: "Устоявшиеся пары поставщиков",
     render: () => h(PairsTable),
   },
   {
     value: "problematicContracts",
-    label: "3 индикатор",
+    label: "Быстрая оплата договора",
     render: () => h(ProblematicContractTable),
   },
 ] as const;
@@ -34,7 +34,7 @@ const tab = useRouteQuery<(typeof INDICATORS)[number]["value"]>("tab");
 
 <template>
   <PageWrapper>
-    <template #title>Dashboard</template>
+    <template #title>Индикаторы</template>
     <Tabs v-model="tab" default-value="contractDiff">
       <TabsList class="mb-4 grid w-full grid-cols-3">
         <template v-for="indicator in INDICATORS" :key="indicator.value">

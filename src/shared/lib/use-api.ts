@@ -129,7 +129,6 @@ export type ContractDiff = {
   firstId: string;
   contractSumDiffPercent: number;
   faktSumDiffPercent: number;
-  calculatedAt: string;
   customerBin: string;
   supplierBin: string;
   customer: Company;
