@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.3.0](https://github.com/DACA-Project/daca-fe/compare/v2.2.1...v2.3.0) (2025-01-28)
+
+
+### Features
+
+* [#35](https://github.com/DACA-Project/daca-fe/issues/35) add trade method column ([#14](https://github.com/DACA-Project/daca-fe/issues/14)) ([11ffda4](https://github.com/DACA-Project/daca-fe/commit/11ffda41d68a85af12a80ee093616c822d1a917d))
+
+
+### Bug Fixes
+
+* required changes ([#15](https://github.com/DACA-Project/daca-fe/issues/15)) ([ee746d7](https://github.com/DACA-Project/daca-fe/commit/ee746d75e2ec3d11afcb4a60d94125ac3411c6a4))
+
 ## [2.2.1](https://github.com/DACA-Project/daca-fe/compare/v2.2.0...v2.2.1) (2025-01-23)
 
 
