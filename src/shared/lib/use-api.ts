@@ -157,4 +157,5 @@ type ProblematicContract = {
   paySum: number;
   customer?: Company;
   supplier?: Company;
+  faktTradeMethod: string;
 };

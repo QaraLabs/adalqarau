@@ -77,6 +77,7 @@ onBeforeUnmount(() => clear());
             </TableHeadSort>
           </TableHead>
           <TableHead class="w-[15vw]">Типы актов</TableHead>
+          <TableHead class="w-[15vw]">Факт. способ закупки</TableHead>
           <TableHead class="w-[15vw]">BIN Заказчика</TableHead>
           <TableHead class="w-[15vw]">BIN Исполнителя</TableHead>
         </TableRow>
@@ -98,6 +99,8 @@ onBeforeUnmount(() => clear());
             </TableCell>
             <TableCell>{{ contract.paySum }}</TableCell>
             <TableCell>{{ contract.actTypes.join(", ") }}</TableCell>
+            <TableCell>{{ contract.faktTradeMethod || "-" }}</TableCell>
+            {{ console.log(contract.faktTradeMethod) }}
             <TableCell v-if="contract.customer">
               <template
                 v-if="contract.customer.pid && parseInt(contract.customer.pid)"
