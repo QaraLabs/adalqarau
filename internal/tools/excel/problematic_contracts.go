@@ -21,7 +21,7 @@ func GenerateProblematicContractsExcelStream(contracts []models.ProblematicContr
 	f.NewSheet(sheet)
 
 	headers := []string{
-		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов",
+		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование",
 	}
 	f.SetSheetRow(sheet, "A1", &headers)
 
@@ -48,6 +48,7 @@ func GenerateProblematicContractsExcelStream(contracts []models.ProblematicContr
 			contract.PayDate,
 			contract.PaySum,
 			fmt.Sprintf("%v", contract.ActTypes),
+			contract.FaktTradeName,
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		f.SetSheetRow(sheet, cell, &row)
@@ -55,7 +56,7 @@ func GenerateProblematicContractsExcelStream(contracts []models.ProblematicContr
 		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), textStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("G%d", rowIndex), textStyle)
 	}
 
 	for colIndex, header := range headers {
