@@ -23,13 +23,17 @@ export const useUserStore = defineStore("user", () => {
     return !!user.value && !!accessToken.value && !!refreshToken.value;
   });
 
+  const setTokens = (newAccessToken: string, newRefreshToken: string) => {
+    accessToken.value = newAccessToken;
+    refreshToken.value = newRefreshToken;
+  };
+
   const login = (
     newAccessToken: string,
     newRefreshToken: string,
     userData: IUser,
   ) => {
-    accessToken.value = newAccessToken;
-    refreshToken.value = newRefreshToken;
+    setTokens(newAccessToken, newRefreshToken);
     user.value = userData;
   };
 
@@ -41,6 +45,7 @@ export const useUserStore = defineStore("user", () => {
 
   return {
     user,
+    setTokens,
     accessToken,
     refreshToken,
     authorized,

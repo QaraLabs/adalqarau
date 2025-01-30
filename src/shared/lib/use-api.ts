@@ -1,10 +1,9 @@
-import ky from "ky";
+import ky, { type KyRequest } from "ky";
 import qs from "query-string";
 import { useUserStore } from "@/shared/stores/user";
 import { SERVER_URL } from "@/shared/config";
 
 const api = ky.create({
-  prefixUrl: API_URL,
   prefixUrl: SERVER_URL,
   headers: {
     Accept: "application/json",
@@ -12,16 +11,17 @@ const api = ky.create({
   },
 });
 
+const setAuthHeader = (request: KyRequest, token: string) => {
+  request.headers.set("Authorization", `Bearer ${token}`);
+};
+
 const usersApi = api.extend({
   hooks: {
     beforeRequest: [
       (request) => {
         const userStore = useUserStore();
 
-        request.headers.set(
-          "Authorization",
-          `Bearer ${userStore.accessToken.trim()}`,
-        );
+        setAuthHeader(request, userStore.accessToken);
       },
     ],
     afterResponse: [
@@ -29,7 +29,28 @@ const usersApi = api.extend({
         if (response.status === 401) {
           const userStore = useUserStore();
 
-          userStore.logout();
+          try {
+            const response = await api
+              .post<{
+                accessToken: string;
+                refreshToken: string;
+                expiresIn: string;
+                regions: number[];
+              }>("v1/auth/refresh", {
+                json: { refreshToken: userStore.refreshToken },
+              })
+              .json();
+
+            setAuthHeader(request, response.accessToken);
+
+            userStore.setTokens(response.accessToken, response.refreshToken);
+
+            return ky(request);
+          } catch (error) {
+            console.log(error);
+
+            userStore.logout();
+          }
         }
       },
     ],
@@ -42,6 +63,8 @@ export const useApi = () => {
       .post<{
         accessToken: string;
         refreshToken: string;
+        expiresIn: string;
+        regions: number[];
       }>("v1/auth/login", {
         json: {
           username,
