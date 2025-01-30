@@ -160,6 +160,7 @@ func main() {
 		pb_problematic_contract.RegisterProblematicContractServiceHandlerFromEndpoint,
 		pb_monitoring.RegisterMonitoringServiceHandlerFromEndpoint,
 		pb_auth.RegisterAuthServiceHandlerFromEndpoint,
+		pb_unload_excel.RegisterUnloadExcelServiceHandlerFromEndpoint,
 	}
 
 	for _, register := range services {
