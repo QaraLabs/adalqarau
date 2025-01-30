@@ -42,6 +42,7 @@ func mapUnloadToProto(unload models.Unload) *pb.UnloadInfo {
 		Status:    pb.UnloadStatus(unload.Status),
 		CreatedAt: timestamppb.New(unload.CreatedAt),
 		UpdatedAt: timestamppb.New(unload.UpdatedAt),
+		Indicator: pb.Indicator(unload.Indicator),
 	}
 }
 

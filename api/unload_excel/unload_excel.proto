@@ -89,6 +89,7 @@ message UnloadInfo {
   UnloadStatus status = 5;
   google.protobuf.Timestamp created_at = 6;
   google.protobuf.Timestamp updated_at = 7;
+  Indicator indicator = 8;
 }
 
 message Request {

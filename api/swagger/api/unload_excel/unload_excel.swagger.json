@@ -329,6 +329,9 @@
         "updatedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "indicator": {
+          "$ref": "#/definitions/unload_excelIndicator"
         }
       }
     },
