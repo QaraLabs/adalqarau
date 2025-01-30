@@ -1,7 +1,0 @@
-services:
-  app:
-    build: .
-    ports:
-      - "7001:3000"
-    volumes:
-      - .:/app
