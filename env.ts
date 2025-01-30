@@ -8,6 +8,6 @@ export default defineConfig({
       .string()
       .url()
       .optional()
-      .default("http://localhost:9000/"),
+      .default("https://daca-api.romanv.dev/"),
   },
 });

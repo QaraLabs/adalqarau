@@ -1,11 +1,11 @@
 import ky from "ky";
 import qs from "query-string";
 import { useUserStore } from "@/shared/stores/user";
-
-const API_URL = "https://daca-api.romanv.dev";
+import { SERVER_URL } from "@/shared/config";
 
 const api = ky.create({
   prefixUrl: API_URL,
+  prefixUrl: SERVER_URL,
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
