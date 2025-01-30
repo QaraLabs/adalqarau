@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount } from "vue";
 import { useQuery, keepPreviousData } from "@tanstack/vue-query";
+import { CreateUnloadButton } from "@/features/create-unload";
 import { Link } from "@/shared/ui/link";
 import { Input } from "@/shared/ui/input";
 import {
@@ -41,6 +42,16 @@ onBeforeUnmount(() => clear());
         v-model.lazy="search"
         type="text"
         placeholder="Поиск по ID или БИН..."
+      />
+    </template>
+    <template #unload>
+      <CreateUnloadButton
+        indicator="INDICATOR_CUSTOMER_SUPPLIER_PAIRS"
+        :disabled="isFetching"
+        :page
+        :sort
+        :search
+        @reset="clear"
       />
     </template>
     <Table>

@@ -8,6 +8,7 @@ import { RouteName } from "@/shared/lib/routes";
 import NotFoundPage from "@/pages/404/Page.vue";
 import HomePage from "@/pages/home/Page.vue";
 import LoginPage from "@/pages/login/Page.vue";
+import UnloadsPage from "@/pages/unloads/Page.vue";
 import DashboardLayout from "../layouts/DashboardLayout.vue";
 
 declare module "vue-router" {
@@ -22,7 +23,10 @@ const routes: RouteRecordRaw[] = [
     path: "/",
     meta: { auth: "required" },
     component: DashboardLayout,
-    children: [{ path: "", name: RouteName.Home, component: HomePage }],
+    children: [
+      { path: "", name: RouteName.Home, component: HomePage },
+      { path: "unloads", name: RouteName.Unloads, component: UnloadsPage },
+    ],
   },
   {
     path: "/login",

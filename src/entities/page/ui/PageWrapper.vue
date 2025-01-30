@@ -3,10 +3,13 @@
     <div class="-my-10">
       <div class="bg-accent">
         <div class="pt-8"></div>
-        <div class="container">
+        <div class="container flex flex-col gap-y-3">
           <h1 class="text-3xl font-semibold md:text-4xl">
             <slot name="title"></slot>
           </h1>
+          <div>
+            <slot name="subtitle"></slot>
+          </div>
         </div>
         <div class="pb-16"></div>
       </div>

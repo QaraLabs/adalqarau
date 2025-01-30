@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount } from "vue";
 import { useQuery, keepPreviousData } from "@tanstack/vue-query";
+import { CreateUnloadButton } from "@/features/create-unload";
 import { Link } from "@/shared/ui/link";
 import { Input } from "@/shared/ui/input";
 import {
@@ -49,6 +50,17 @@ onBeforeUnmount(() => clear());
     </template>
     <template #year>
       <YearPicker v-model="year" />
+    </template>
+    <template #unload>
+      <CreateUnloadButton
+        indicator="INDICATOR_CONTRACT_DIFFS"
+        :disabled="isFetching"
+        :page
+        :sort
+        :search
+        :year
+        @reset="clear"
+      />
     </template>
     <Table>
       <TableHeader>

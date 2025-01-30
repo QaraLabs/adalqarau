@@ -11,6 +11,7 @@ import { useUserStore } from "@/shared/stores/user";
 import { useToast } from "@/shared/ui/toast/use-toast";
 
 const userStore = useUserStore();
+
 const { toast } = useToast();
 
 const form = ref({

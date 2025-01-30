@@ -131,11 +131,67 @@ export const useApi = () => {
       .json();
   };
 
+  const createUnload = async (options: {
+    author: string;
+    priority: UnloadPriority;
+    indicator: UnloadIndicator;
+    isFetchAll: boolean;
+    searchText: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    return usersApi
+      .post<{
+        unloadId: string;
+      }>("v1/unload", {
+        json: {
+          priority: options.priority,
+          indicator: options.indicator,
+          author: options.author,
+          request: {
+            page: options.page,
+            limit: options.limit,
+            isFetchAll: options.isFetchAll,
+            searchText: options.searchText,
+          },
+        },
+      })
+      .json();
+  };
+
+  const getAllUnloads = async (author: string) => {
+    return usersApi
+      .get<{
+        unloads: Unload[];
+      }>(`v1/unload/${author}`)
+      .json();
+  };
+
+  const getUnload = async (unloadId: string) => {
+    return usersApi
+      .get<{
+        url: string;
+      }>(`v1/unload/download/${unloadId}`)
+      .json();
+  };
+
+  const cancelUnload = async (unloadId: string) => {
+    return usersApi
+      .post<{
+        unloadId: string;
+      }>(`v1/unload/${unloadId}/cancel`)
+      .json();
+  };
+
   return {
     login,
     fetchContractDiff,
     fetchPairs,
     fetchProblematicContracts,
+    createUnload,
+    getAllUnloads,
+    getUnload,
+    cancelUnload,
   };
 };
 
@@ -180,4 +236,39 @@ type ProblematicContract = {
   customer?: Company;
   supplier?: Company;
   faktTradeMethod: string;
+};
+
+export type UnloadPriority =
+  | "PRIORITY_UNKNOWN"
+  | "PRIORITY_LOW"
+  | "PRIORITY_MEDIUM"
+  | "PRIORITY_HIGH";
+
+export type UnloadIndicator =
+  | "INDICATOR_CONTRACT_DIFFS"
+  | "INDICATOR_CUSTOMER_SUPPLIER_PAIRS"
+  | "INDICATOR_PROBLEMATIC_CONTRACTS";
+
+export type UnloadStatus =
+  | "UNLOAD_STATUS_UNKNOWN"
+  | "UNLOAD_STATUS_CREATED"
+  | "UNLOAD_STATUS_IN_PROGRESS"
+  | "UNLOAD_STATUS_COMPLETED"
+  | "UNLOAD_STATUS_FAILED"
+  | "UNLOAD_STATUS_CANCELLED";
+
+export type Unload = {
+  unloadId: string;
+  author: string;
+  indicator: UnloadIndicator;
+  priority: UnloadPriority;
+  request: {
+    page: number;
+    limit: number;
+    isFetchAll: boolean;
+    searchText: string;
+  };
+  status: UnloadStatus;
+  createdAt: string;
+  updatedAt: string;
 };
