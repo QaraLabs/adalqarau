@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.4.0](https://github.com/DACA-Project/daca-fe/compare/v2.3.0...v2.4.0) (2025-01-30)
+
+
+### Features
+
+* add token refresh mechanism ([e942be0](https://github.com/DACA-Project/daca-fe/commit/e942be06dcda26990d7eb67a71b101694a5210e1))
+* introduce indicator unloads ([#18](https://github.com/DACA-Project/daca-fe/issues/18)) ([16f5b69](https://github.com/DACA-Project/daca-fe/commit/16f5b69b3082a44534c5387527ceeb84e6f15735))
+
+
+### Bug Fixes
+
+* change client version ui ([a5faef7](https://github.com/DACA-Project/daca-fe/commit/a5faef7780d953b0b7cf293ad39506fe3c55d408))
+* disable refetchOnWindowFocus by default ([7991161](https://github.com/DACA-Project/daca-fe/commit/7991161a2fd8fcbe0a912cae3d06a03c4b02ab02))
+* get SERVER_URL from envs ([bea97a2](https://github.com/DACA-Project/daca-fe/commit/bea97a244f7ea43cd56aa4bfab99d0418c98d48e))
+
 ## [2.3.0](https://github.com/DACA-Project/daca-fe/compare/v2.2.1...v2.3.0) (2025-01-28)
 
 
