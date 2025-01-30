@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isDefined } from "@/shared/lib/helpers";
+import { MODE } from "@/shared/config";
 
 const getBuildInfo = () => {
   return __BUILD_INFO__;
@@ -11,5 +12,5 @@ const buildInfo = getBuildInfo() ?? {
 </script>
 
 <template>
-  <span v-if="isDefined(buildInfo)"> v{{ buildInfo.version }} </span>
+  <span v-if="isDefined(buildInfo)"> v{{ buildInfo.version }} {{ MODE }} </span>
 </template>
