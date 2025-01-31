@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.1](https://github.com/DACA-Project/daca-fe/compare/v2.5.0...v2.5.1) (2025-01-31)
+
+
+### Bug Fixes
+
+* format currency poprely ([b8d65cb](https://github.com/DACA-Project/daca-fe/commit/b8d65cb7908102f52a30b365cd5e60dd783a4e47))
+
 ## [2.5.0](https://github.com/DACA-Project/daca-fe/compare/v2.4.0...v2.5.0) (2025-01-31)
 
 
