@@ -88,6 +88,13 @@ export function formatPercent(value: number) {
   return value === 1 ? "100%" : value.toFixed(2) + "%";
 }
 
+export function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("kk-KZ", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
 export function getRelativeTime(date: TDate): string {
   return dayjs(date).fromNow();
 }

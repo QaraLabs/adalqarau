@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { formatDate } from "@/shared/lib/helpers";
+import { formatDate, formatCurrency } from "@/shared/lib/helpers";
 import { createContractURL } from "@/shared/lib/use-goszakup";
 import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
@@ -107,7 +107,7 @@ onBeforeUnmount(() => clear());
             <TableCell>
               {{ formatDate(contract.payDate, "shortDate") }}
             </TableCell>
-            <TableCell>{{ contract.paySum }}</TableCell>
+            <TableCell>{{ formatCurrency(contract.paySum) }}</TableCell>
             <TableCell>{{ contract.actTypes.join(", ") }}</TableCell>
             <TableCell>{{ contract.faktTradeMethod || "-" }}</TableCell>
             <TableCell>
