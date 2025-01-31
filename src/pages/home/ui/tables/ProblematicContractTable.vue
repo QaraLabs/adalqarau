@@ -13,16 +13,14 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import { formatDate } from "@/shared/lib/helpers";
-import {
-  createSupplierURL,
-  createContractURL,
-} from "@/shared/lib/use-goszakup";
+import { createContractURL } from "@/shared/lib/use-goszakup";
 import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
 import TableHeadSort from "../TableHeadSort.vue";
 import YearPicker from "../YearPicker.vue";
+import BinLabel from "../BinLabel.vue";
 
 const { page, search, year, queryParams, sort, clear } = useTable({
   defaultSortField: "ID",
@@ -112,29 +110,12 @@ onBeforeUnmount(() => clear());
             <TableCell>{{ contract.paySum }}</TableCell>
             <TableCell>{{ contract.actTypes.join(", ") }}</TableCell>
             <TableCell>{{ contract.faktTradeMethod || "-" }}</TableCell>
-            {{ console.log(contract.faktTradeMethod) }}
-            <TableCell v-if="contract.customer">
-              <template
-                v-if="contract.customer.pid && parseInt(contract.customer.pid)"
-              >
-                <Link :to="createSupplierURL(contract.customer.pid)" hover>
-                  {{ contract.customer.bin }}
-                </Link>
-              </template>
-              <template v-else> - </template>
+            <TableCell>
+              <BinLabel :item="contract.customer" />
             </TableCell>
-            <TableCell v-else>-</TableCell>
-            <TableCell v-if="contract.supplier" class="text-right">
-              <template
-                v-if="contract.supplier.pid && parseInt(contract.supplier.pid)"
-              >
-                <Link :to="createSupplierURL(contract.supplier.pid)" hover>
-                  {{ contract.supplier.bin }}
-                </Link>
-              </template>
-              <template v-else> - </template>
+            <TableCell class="text-right">
+              <BinLabel :item="contract.supplier" />
             </TableCell>
-            <TableCell v-else>-</TableCell>
           </TableRow>
         </template>
       </TableBody>

@@ -195,7 +195,7 @@ export const useApi = () => {
   };
 };
 
-type Company = {
+export type Company = {
   name: string;
   fullName: string;
   bin?: string;

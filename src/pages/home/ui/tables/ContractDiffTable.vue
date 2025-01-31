@@ -13,16 +13,14 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import { formatDate, formatPercent } from "@/shared/lib/helpers";
-import {
-  createSupplierURL,
-  createContractURL,
-} from "@/shared/lib/use-goszakup";
+import { createContractURL } from "@/shared/lib/use-goszakup";
 import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
 import TableHeadSort from "../TableHeadSort.vue";
 import YearPicker from "../YearPicker.vue";
+import BinLabel from "../BinLabel.vue";
 
 const { page, search, year, queryParams, sort, clear } = useTable({
   defaultSortField: "ID",
@@ -113,20 +111,10 @@ onBeforeUnmount(() => clear());
               {{ formatPercent(diff.faktSumDiffPercent) }}
             </TableCell>
             <TableCell>
-              <template v-if="diff.customer.pid && parseInt(diff.customer.pid)">
-                <Link :to="createSupplierURL(diff.customer.pid)" hover>
-                  {{ diff.customer.bin }}
-                </Link>
-              </template>
-              <template v-else> - </template>
+              <BinLabel :item="diff.customer" />
             </TableCell>
             <TableCell class="text-right">
-              <template v-if="diff.supplier.pid && parseInt(diff.supplier.pid)">
-                <Link :to="createSupplierURL(diff.supplier.pid)" hover>
-                  {{ diff.supplier.bin }}
-                </Link>
-              </template>
-              <template v-else> - </template>
+              <BinLabel :item="diff.supplier" />
             </TableCell>
           </TableRow>
         </template>

@@ -2,7 +2,6 @@
 import { onBeforeUnmount } from "vue";
 import { useQuery, keepPreviousData } from "@tanstack/vue-query";
 import { CreateUnloadButton } from "@/features/create-unload";
-import { Link } from "@/shared/ui/link";
 import { Input } from "@/shared/ui/input";
 import {
   Table,
@@ -13,12 +12,12 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import { formatPercent } from "@/shared/lib/helpers";
-import { createSupplierURL } from "@/shared/lib/use-goszakup";
 import { useApi } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
 import TableHeadSort from "../TableHeadSort.vue";
+import BinLabel from "../BinLabel.vue";
 
 const { page, search, queryParams, sort, clear } = useTable({
   defaultSortField: "ID",
@@ -99,20 +98,10 @@ onBeforeUnmount(() => clear());
             </TableCell>
             <TableCell>{{ pair.count }}</TableCell>
             <TableCell>
-              <template v-if="pair.customer.pid && parseInt(pair.customer.pid)">
-                <Link :to="createSupplierURL(pair.customer.pid)" hover>
-                  {{ pair.customer.bin }}
-                </Link>
-              </template>
-              <template v-else> - </template>
+              <BinLabel :item="pair.customer" />
             </TableCell>
             <TableCell class="text-right">
-              <template v-if="pair.supplier.pid && parseInt(pair.supplier.pid)">
-                <Link :to="createSupplierURL(pair.supplier.pid)" hover>
-                  {{ pair.supplier.bin }}
-                </Link>
-              </template>
-              <template v-else> - </template>
+              <BinLabel :item="pair.supplier" />
             </TableCell>
           </TableRow>
         </template>
