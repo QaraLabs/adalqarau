@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/DACA-Project/daca-fe/compare/v2.4.0...v2.5.0) (2025-01-31)
+
+
+### Features
+
+* add hover cards for BINs ([#19](https://github.com/DACA-Project/daca-fe/issues/19)) ([f865c81](https://github.com/DACA-Project/daca-fe/commit/f865c811f811cca90d60ad7af606b1bed999e364))
+
 ## [2.4.0](https://github.com/DACA-Project/daca-fe/compare/v2.3.0...v2.4.0) (2025-01-30)
 
 
