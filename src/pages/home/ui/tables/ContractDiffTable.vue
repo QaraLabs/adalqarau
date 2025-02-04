@@ -95,13 +95,13 @@ onBeforeUnmount(() => clear());
           <TableRow>
             <TableCell>{{ diff.id }}</TableCell>
             <TableCell>
-              <Link :to="createContractURL(diff.lastId)" hover>
-                {{ diff.lastId }}
+              <Link :to="createContractURL(diff.firstId)" hover>
+                {{ diff.firstId }}
               </Link>
             </TableCell>
             <TableCell>
-              <Link :to="createContractURL(diff.firstId)" hover>
-                {{ diff.firstId }}
+              <Link :to="createContractURL(diff.lastId)" hover>
+                {{ diff.lastId }}
               </Link>
             </TableCell>
             <TableCell>
