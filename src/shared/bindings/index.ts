@@ -5,9 +5,9 @@ import type {
 } from "@/shared/lib/use-api";
 
 export const UNLOAD_INDICATOR_LABEL: Record<UnloadIndicator, string> = {
-  INDICATOR_CONTRACT_DIFFS: "Необоснованное увеличение стоимости",
-  INDICATOR_CUSTOMER_SUPPLIER_PAIRS: "Устоявшиеся пары поставщиков",
-  INDICATOR_PROBLEMATIC_CONTRACTS: "Быстрая оплата договора",
+  INDICATOR_CONTRACT_DIFFS: "Увеличение суммы договора",
+  INDICATOR_CUSTOMER_SUPPLIER_PAIRS: "Анализ интенсивности партнерства",
+  INDICATOR_PROBLEMATIC_CONTRACTS: "Ускоренное согласование оплаты",
 };
 
 export const UNLOAD_PRIORITY_LABEL: Record<UnloadPriority, string> = {
