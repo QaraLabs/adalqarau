@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.5.2](https://github.com/DACA-Project/daca-fe/compare/v2.5.1...v2.5.2) (2025-02-04)
+
+
+### Bug Fixes
+
+* change indicator names ([#24](https://github.com/DACA-Project/daca-fe/issues/24)) ([2469d60](https://github.com/DACA-Project/daca-fe/commit/2469d60489737baeb66e8192bf77749a7479f5e7))
+* columns in contractdifftable ([#22](https://github.com/DACA-Project/daca-fe/issues/22)) ([b80ce70](https://github.com/DACA-Project/daca-fe/commit/b80ce703ba2c45945a3b9cce02d65d533bf75bb3))
+
 ## [2.5.1](https://github.com/DACA-Project/daca-fe/compare/v2.5.0...v2.5.1) (2025-01-31)
 
 
