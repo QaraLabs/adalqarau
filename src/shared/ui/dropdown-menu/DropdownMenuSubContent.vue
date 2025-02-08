@@ -5,7 +5,7 @@ import {
   type DropdownMenuSubContentProps,
   useForwardPropsEmits,
 } from "radix-vue";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<DropdownMenuSubContentProps>();
 const emits = defineEmits<DropdownMenuSubContentEmits>();

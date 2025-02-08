@@ -7,7 +7,7 @@ import {
   useEmitAsProps,
 } from "radix-vue";
 import { Circle } from "lucide-vue-next";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<DropdownMenuRadioItemProps & { class?: string }>();
 

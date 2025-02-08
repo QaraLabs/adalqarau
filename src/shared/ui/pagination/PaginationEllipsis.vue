@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 import { DotsHorizontalIcon } from "@radix-icons/vue";
 import { PaginationEllipsis, type PaginationEllipsisProps } from "radix-vue";
 import { computed, type HTMLAttributes } from "vue";

@@ -7,7 +7,7 @@ import {
   useEmitAsProps,
 } from "radix-vue";
 import { Check } from "lucide-vue-next";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<DropdownMenuCheckboxItemProps & { class?: string }>();
 const emits = defineEmits<DropdownMenuCheckboxItemEmits>();

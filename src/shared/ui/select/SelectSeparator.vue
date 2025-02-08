@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SelectSeparator, type SelectSeparatorProps } from "radix-vue";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<SelectSeparatorProps & { class?: string }>();
 </script>

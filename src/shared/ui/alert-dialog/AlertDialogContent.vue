@@ -7,7 +7,7 @@ import {
   AlertDialogPortal,
   useEmitAsProps,
 } from "radix-vue";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<AlertDialogContentProps & { class?: string }>();
 const emits = defineEmits<AlertDialogContentEmits>();

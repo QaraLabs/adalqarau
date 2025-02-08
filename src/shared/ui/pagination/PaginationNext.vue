@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 import { ChevronRightIcon } from "@radix-icons/vue";
 import { PaginationNext, type PaginationNextProps } from "radix-vue";
 import { computed, type HTMLAttributes } from "vue";

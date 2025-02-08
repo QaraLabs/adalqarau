@@ -7,7 +7,7 @@ import {
   useForwardProps,
 } from "radix-vue";
 import { CheckIcon } from "@radix-icons/vue";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<
   RadioGroupItemProps & { class?: HTMLAttributes["class"] }

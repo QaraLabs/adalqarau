@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ComboboxSeparatorProps } from "radix-vue";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 import { ComboboxSeparator } from "radix-vue";
 import { computed, type HTMLAttributes } from "vue";
 

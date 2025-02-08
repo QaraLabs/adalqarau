@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { Check, ChevronsUpDown, Trash } from "lucide-vue-next";
+import { ref } from "vue";
+import { cn } from "@/shared/ui/utils";
 import { Button } from "@/shared/ui/button";
-
 import {
   Command,
   CommandEmpty,
@@ -10,9 +12,6 @@ import {
   CommandList,
 } from "@/shared/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { cn } from "@/shared/lib/helpers";
-import { Check, ChevronsUpDown, Trash } from "lucide-vue-next";
-import { ref } from "vue";
 
 const MIN_YEAR = 2016;
 const MAX_YEAR = new Date().getFullYear();

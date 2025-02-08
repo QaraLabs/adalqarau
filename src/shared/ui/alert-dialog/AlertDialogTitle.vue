@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AlertDialogTitle, type AlertDialogTitleProps } from "radix-vue";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<AlertDialogTitleProps & { class?: string }>();
 </script>

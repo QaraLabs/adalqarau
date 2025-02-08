@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 import { computed, type HTMLAttributes } from "vue";
 import TableCell from "./TableCell.vue";
 import TableRow from "./TableRow.vue";

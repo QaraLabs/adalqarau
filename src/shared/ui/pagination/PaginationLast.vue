@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/lib/helpers";
+import { cn } from "@/shared/ui/utils";
 import { DoubleArrowRightIcon } from "@radix-icons/vue";
 import { PaginationLast, type PaginationLastProps } from "radix-vue";
 import { computed, type HTMLAttributes } from "vue";
