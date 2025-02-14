@@ -76,57 +76,66 @@ export const useApi = () => {
 
   const fetchContractDiff = async (options: {
     page: string;
-    sortField: string;
-    sortOrder: string;
     searchText?: string;
     year?: string;
+    sortCriteria?: {
+      sortField: string;
+      sortOrder: string;
+      indicator: string;
+    }[];
   }) => {
     return usersApi
-      .get<{
+      .post<{
         contractDiffs: ContractDiff[];
         page: {
           totalPages: number;
         };
-      }>("v1/contract_diff", {
-        searchParams: qs.stringify(options),
+      }>("v1/contract_diffs", {
+        json: options,
       })
       .json();
   };
 
   const fetchPairs = async (options: {
     page: string;
-    sortField: string;
-    sortOrder: string;
     searchText?: string;
     year?: string;
+    sortCriteria?: {
+      sortField: string;
+      sortOrder: string;
+      indicator: string;
+    }[];
   }) => {
     return usersApi
-      .get<{
+      .post<{
         pairs: CustomerSupplierPair[];
         page: {
           totalPages: number;
         };
-      }>("v1/customer_supplier_pair", {
-        searchParams: qs.stringify(options),
+      }>("v1/customer_supplier_pairs", {
+        json: options,
       })
       .json();
   };
 
   const fetchProblematicContracts = async (options: {
     page: string;
-    sortField: string;
-    sortOrder: string;
     searchText?: string;
     year?: string;
+    sortCriteria?: {
+      sortField: string;
+      sortOrder: string;
+      indicator: string;
+    }[];
   }) => {
     return usersApi
-      .get<{
+      .post<{
         contracts: ProblematicContract[];
         page: {
           totalPages: number;
         };
-      }>("v1/problematic_contract", {
-        searchParams: qs.stringify(options),
+      }>("v1/problematic_contracts", {
+        json: options,
       })
       .json();
   };
@@ -248,6 +257,11 @@ export type UnloadIndicator =
   | "INDICATOR_CONTRACT_DIFFS"
   | "INDICATOR_CUSTOMER_SUPPLIER_PAIRS"
   | "INDICATOR_PROBLEMATIC_CONTRACTS";
+
+export type SortIndicator =
+  | "CONTRACT_DIFF"
+  | "CUSTOMER_SUPPLIER_PAIR"
+  | "PROBLEMATIC_CONTRACT";
 
 export type UnloadStatus =
   | "UNLOAD_STATUS_UNKNOWN"

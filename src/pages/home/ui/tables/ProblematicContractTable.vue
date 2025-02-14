@@ -14,7 +14,11 @@ import {
 } from "@/shared/ui/table";
 import { formatDate, formatCurrency } from "@/shared/lib/helpers";
 import { createContractURL } from "@/shared/lib/use-goszakup";
-import { useApi } from "@/shared/lib/use-api";
+import {
+  useApi,
+  type SortIndicator,
+  type UnloadIndicator,
+} from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
@@ -22,7 +26,13 @@ import TableHeadSort from "../TableHeadSort.vue";
 import YearPicker from "../YearPicker.vue";
 import BinLabel from "../BinLabel.vue";
 
+const props = defineProps<{
+  sortIndicator: SortIndicator;
+  unloadIndicator: UnloadIndicator;
+}>();
+
 const { page, search, year, queryParams, sort, clear } = useTable({
+  indicator: props.sortIndicator,
   defaultSortField: "ID",
 });
 
@@ -51,7 +61,7 @@ onBeforeUnmount(() => clear());
     </template>
     <template #unload>
       <CreateUnloadButton
-        indicator="INDICATOR_PROBLEMATIC_CONTRACTS"
+        :indicator="unloadIndicator"
         :disabled="isFetching"
         :page
         :sort

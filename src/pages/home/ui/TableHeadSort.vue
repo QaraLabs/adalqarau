@@ -11,15 +11,15 @@ const sort = defineModel<string>({ default: "" });
 const changeSort = () => {
   const [, currentOrder] = sort.value.split(SORT_DELIMETER);
 
-  if (currentOrder === "ASCENDING") {
+  if (currentOrder === "ASC") {
     return (sort.value = "");
   }
 
-  if (currentOrder === "DESCENDING") {
-    return (sort.value = `${props.field}${SORT_DELIMETER}ASCENDING`);
+  if (currentOrder === "DESC") {
+    return (sort.value = `${props.field}${SORT_DELIMETER}ASC`);
   }
 
-  sort.value = `${props.field}${SORT_DELIMETER}DESCENDING`;
+  sort.value = `${props.field}${SORT_DELIMETER}DESC`;
 };
 </script>
 
@@ -36,7 +36,7 @@ const changeSort = () => {
       :is="
         !sort
           ? ChevronsUpDown
-          : sort.split(SORT_DELIMETER)[1] === 'ASCENDING'
+          : sort.split(SORT_DELIMETER)[1] === 'ASC'
             ? ChevronUp
             : ChevronDown
       "

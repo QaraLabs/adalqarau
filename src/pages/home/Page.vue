@@ -1,39 +1,46 @@
 <script setup lang="ts">
-import { h, type VNode } from "vue";
+import {
+  h,
+  type Component,
+  type ConcreteComponent,
+  type VNode,
+  defineAsyncComponent,
+} from "vue";
 import { useRouteQuery } from "@vueuse/router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/lib/routes";
 import { PageWrapper } from "@/entities/page";
-import type { UnloadIndicator } from "@/shared/lib/use-api";
+import type { UnloadIndicator, SortIndicator } from "@/shared/lib/use-api";
 import { UNLOAD_INDICATOR_LABEL } from "@/shared/bindings";
 import ContractDiffTable from "./ui/tables/ContractDiffTable.vue";
 import PairsTable from "./ui/tables/PairsTable.vue";
 import ProblematicContractTable from "./ui/tables/ProblematicContractTable.vue";
 
-defineOptions({
-  name: "DashboardPage",
-});
-
 const INDICATORS: {
-  value: UnloadIndicator;
-  render: () => VNode;
+  unloadIndicator: UnloadIndicator;
+  sortIndicator: SortIndicator;
+  render: Component;
 }[] = [
   {
-    value: "INDICATOR_CONTRACT_DIFFS",
-    render: () => h(ContractDiffTable),
+    unloadIndicator: "INDICATOR_CONTRACT_DIFFS",
+    sortIndicator: "CONTRACT_DIFF",
+    render: ContractDiffTable,
   },
   {
-    value: "INDICATOR_CUSTOMER_SUPPLIER_PAIRS",
-    render: () => h(PairsTable),
+    unloadIndicator: "INDICATOR_CUSTOMER_SUPPLIER_PAIRS",
+    sortIndicator: "CUSTOMER_SUPPLIER_PAIR",
+    render: PairsTable,
   },
   {
-    value: "INDICATOR_PROBLEMATIC_CONTRACTS",
-    render: () => h(ProblematicContractTable),
+    unloadIndicator: "INDICATOR_PROBLEMATIC_CONTRACTS",
+    sortIndicator: "PROBLEMATIC_CONTRACT",
+    render: ProblematicContractTable,
   },
 ] as const;
 
-const tab = useRouteQuery<(typeof INDICATORS)[number]["value"]>("tab");
+const tab =
+  useRouteQuery<(typeof INDICATORS)[number]["unloadIndicator"]>("tab");
 </script>
 
 <template>
@@ -51,18 +58,25 @@ const tab = useRouteQuery<(typeof INDICATORS)[number]["value"]>("tab");
 
     <Tabs v-model="tab" default-value="INDICATOR_CONTRACT_DIFFS">
       <TabsList class="mb-4 grid w-full grid-cols-3">
-        <template v-for="indicator in INDICATORS" :key="indicator.value">
-          <TabsTrigger :value="indicator.value">
-            {{ UNLOAD_INDICATOR_LABEL[indicator.value] }}
+        <template
+          v-for="indicator in INDICATORS"
+          :key="indicator.unloadIndicator"
+        >
+          <TabsTrigger :value="indicator.unloadIndicator">
+            {{ UNLOAD_INDICATOR_LABEL[indicator.unloadIndicator] }}
           </TabsTrigger>
         </template>
       </TabsList>
       <TabsContent
         v-for="indicator in INDICATORS"
-        :key="indicator.value"
-        :value="indicator.value"
+        :key="indicator.unloadIndicator"
+        :value="indicator.unloadIndicator"
       >
-        <component :is="indicator.render" />
+        <component
+          :is="indicator.render"
+          :sort-indicator="indicator.sortIndicator"
+          :unload-indicator="indicator.unloadIndicator"
+        />
       </TabsContent>
     </Tabs>
   </PageWrapper>

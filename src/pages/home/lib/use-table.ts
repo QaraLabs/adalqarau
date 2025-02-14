@@ -4,11 +4,11 @@ import { useRouteQuery } from "@vueuse/router";
 export const SORT_DELIMETER = "::";
 
 export const useTable = (options: {
+  indicator: string;
   defaultSortField: string;
   defaultSortOrder?: string;
 }) => {
-  const { defaultSortField = "ID", defaultSortOrder = "ASCENDING" } =
-    options || {};
+  const { defaultSortField = "ID", defaultSortOrder = "ASC" } = options || {};
 
   const page = useRouteQuery<number>("page", 1, { transform: Number });
   const sort = useRouteQuery<string>("sort", "");
@@ -30,10 +30,17 @@ export const useTable = (options: {
   const queryParams = computed(() => {
     return {
       page: String(page.value),
-      sortField: sort.value.split(SORT_DELIMETER)[0] || defaultSortField,
-      sortOrder: sort.value.split(SORT_DELIMETER)[1] || defaultSortOrder,
       searchText: search.value || undefined,
       year: year.value || undefined,
+      ...(sort.value && {
+        sortCriteria: [
+          {
+            sortField: sort.value.split(SORT_DELIMETER)[0] || defaultSortField,
+            sortOrder: sort.value.split(SORT_DELIMETER)[1] || defaultSortOrder,
+            indicator: options.indicator,
+          },
+        ],
+      }),
     };
   });
 
