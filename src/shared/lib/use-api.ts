@@ -78,6 +78,7 @@ export const useApi = () => {
     page: string;
     searchText?: string;
     year?: string;
+    faktTradeMethod?: string;
     sortCriteria?: {
       sortField: string;
       sortOrder: string;
@@ -93,6 +94,14 @@ export const useApi = () => {
       }>("v1/contract_diffs", {
         json: options,
       })
+      .json();
+  };
+
+  const fetchContractDiffTradeMethods = async () => {
+    return usersApi
+      .get<{
+        faktTradeMethods: string[];
+      }>("v1/contract_diff/fakt_trade_methods")
       .json();
   };
 
@@ -122,6 +131,7 @@ export const useApi = () => {
     page: string;
     searchText?: string;
     year?: string;
+    faktTradeMethod?: string;
     sortCriteria?: {
       sortField: string;
       sortOrder: string;
@@ -195,6 +205,7 @@ export const useApi = () => {
   return {
     login,
     fetchContractDiff,
+    fetchContractDiffTradeMethods,
     fetchPairs,
     fetchProblematicContracts,
     createUnload,
@@ -222,6 +233,7 @@ export type ContractDiff = {
   customer: Company;
   supplier: Company;
   contractCount: number;
+  faktTradeMethod: string;
 };
 
 type CustomerSupplierPair = {

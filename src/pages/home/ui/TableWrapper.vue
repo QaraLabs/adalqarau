@@ -8,9 +8,10 @@ defineProps<{
 
 <template>
   <div class="flex w-full flex-wrap items-center justify-between gap-3">
-    <div class="flex max-w-md items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3 md:flex-nowrap">
       <slot name="search"> </slot>
       <slot name="year"> </slot>
+      <slot name="method"> </slot>
     </div>
     <slot name="unload"> </slot>
   </div>

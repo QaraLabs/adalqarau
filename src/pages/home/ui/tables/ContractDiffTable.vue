@@ -24,6 +24,7 @@ import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
 import TableHeadSort from "../TableHeadSort.vue";
 import YearPicker from "../YearPicker.vue";
+import MethodPicker from "../MethodPicker.vue";
 import BinLabel from "../BinLabel.vue";
 
 const props = defineProps<{
@@ -31,7 +32,7 @@ const props = defineProps<{
   unloadIndicator: UnloadIndicator;
 }>();
 
-const { page, search, year, queryParams, sort, clear } = useTable({
+const { page, search, year, method, queryParams, sort, clear } = useTable({
   indicator: props.sortIndicator,
   defaultSortField: "ID",
 });
@@ -58,6 +59,9 @@ onBeforeUnmount(() => clear());
     </template>
     <template #year>
       <YearPicker v-model="year" />
+    </template>
+    <template #method>
+      <MethodPicker v-model="method" />
     </template>
     <template #unload>
       <CreateUnloadButton
@@ -96,6 +100,11 @@ onBeforeUnmount(() => clear());
               Сумма увеличения (%)
             </TableHeadSort>
           </TableHead>
+          <TableHead class="w-[15vw]">
+            <TableHeadSort v-model="sort" field="FAKT_TRADE_NAME">
+              Факт. способ закупки
+            </TableHeadSort>
+          </TableHead>
           <TableHead>БИН Заказчика</TableHead>
           <TableHead class="text-right">БИН Исполнителя</TableHead>
         </TableRow>
@@ -120,6 +129,7 @@ onBeforeUnmount(() => clear());
             <TableCell>
               {{ formatPercent(diff.faktSumDiffPercent) }}
             </TableCell>
+            <TableCell>{{ diff.faktTradeMethod || "-" }}</TableCell>
             <TableCell>
               <BinLabel :item="diff.customer" />
             </TableCell>
