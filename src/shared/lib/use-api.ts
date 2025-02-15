@@ -1,6 +1,7 @@
 import ky, { type KyRequest } from "ky";
 import qs from "query-string";
 import { useUserStore } from "@/shared/stores/user";
+import { useLogout } from "@/shared/lib/use-logout";
 import { SERVER_URL } from "@/shared/config";
 
 const api = ky.create({
@@ -47,9 +48,9 @@ const usersApi = api.extend({
 
             return ky(request);
           } catch (error) {
-            console.log(error);
+            const { logout } = useLogout();
 
-            userStore.logout();
+            logout();
           }
         }
       },

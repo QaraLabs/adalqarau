@@ -36,7 +36,7 @@ const { page, search, queryParams, sort, clear } = useTable({
 const { fetchPairs } = useApi();
 
 const { data, isFetching, isPending } = useQuery({
-  queryKey: ["pairs", queryParams],
+  queryKey: ["private", "pairs", queryParams],
   queryFn: async () => fetchPairs(queryParams.value),
   placeholderData: keepPreviousData,
 });

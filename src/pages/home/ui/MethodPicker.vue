@@ -18,7 +18,7 @@ import { useApi } from "@/shared/lib/use-api";
 const { fetchContractDiffTradeMethods } = useApi();
 
 const { data, isFetching, isPending } = useQuery({
-  queryKey: ["methods"],
+  queryKey: ["private", "methods"],
   queryFn: async () => fetchContractDiffTradeMethods(),
   placeholderData: keepPreviousData,
 });

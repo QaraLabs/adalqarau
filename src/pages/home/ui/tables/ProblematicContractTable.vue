@@ -40,7 +40,7 @@ const { page, search, year, method, queryParams, sort, clear } = useTable({
 const { fetchProblematicContracts } = useApi();
 
 const { data, isFetching, isPending } = useQuery({
-  queryKey: ["problematicContracts", queryParams],
+  queryKey: ["private", "problematicContracts", queryParams],
   queryFn: async () => fetchProblematicContracts(queryParams.value),
   placeholderData: keepPreviousData,
 });

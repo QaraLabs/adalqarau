@@ -40,7 +40,7 @@ const { page, search, year, method, queryParams, sort, clear } = useTable({
 const { fetchContractDiff } = useApi();
 
 const { data, isFetching, isPending } = useQuery({
-  queryKey: ["contractDiffs", queryParams],
+  queryKey: ["private", "contractDiffs", queryParams],
   queryFn: async () => fetchContractDiff(queryParams.value),
   placeholderData: keepPreviousData,
 });

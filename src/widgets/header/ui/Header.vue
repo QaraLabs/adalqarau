@@ -6,10 +6,13 @@ import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
 import { Icon } from "@/shared/ui/icon";
 import { Button } from "@/shared/ui/button";
+import { useLogout } from "@/shared/lib/use-logout";
 
 const route = useRoute();
 
 const userStore = useUserStore();
+
+const { logout } = useLogout();
 </script>
 
 <template>
@@ -23,7 +26,7 @@ const userStore = useUserStore();
       </div>
       <div class="flex-shrink-1 flex justify-end gap-2">
         <ThemeSwitcher />
-        <Button variant="secondary" size="icon" @click="userStore.logout()">
+        <Button variant="secondary" size="icon" @click="logout()">
           <Icon class="h-6 w-6" name="logout" />
         </Button>
       </div>

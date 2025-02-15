@@ -35,7 +35,7 @@ const {
   isPending,
   refetch: refetchUnloads,
 } = useQuery({
-  queryKey: ["unloadAll", userStore.user],
+  queryKey: ["private", "unloadAll", userStore.user],
   queryFn: async () => getAllUnloads(userStore.user?.login || ""),
   refetchInterval: 100 * 1000,
 });
