@@ -2,7 +2,6 @@ package problematic_contracts
 
 import (
 	"context"
-	"math"
 
 	pb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
@@ -14,27 +13,27 @@ import (
 )
 
 func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.GetProblematicContractsRequest) (*pb.GetProblematicContractsResponse, error) {
-
 	contextInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
 		log.WithError(err).Error("Failed to get context info")
 		return nil, status.Errorf(codes.Internal, "Failed to get context info")
 	}
 
-	sortFieldInt32 := make([]int32, len(req.SortField))
-	for i, field := range req.SortField {
-		sortFieldInt32[i] = int32(field)
+	sortCriteria, err := tools.ExtractSortCriteria(req.SortCriteria)
+	if err != nil {
+		log.WithError(err).Error("Invalid sorting parameters")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
 	filter, err := tools.RepackGetIndicatorFilter(
 		req.Page,
 		req.Limit,
-		sortFieldInt32,
-		req.SortOrder,
-		pb.SortField_name,
+		sortCriteria,
 		req.SearchText,
 		contextInfo.Regions,
 		req.Year,
+		pb_shared.SortIndicator_PROBLEMATIC_CONTRACT,
+		req.FaktTradeMethod,
 	)
 	if err != nil {
 		log.WithError(err).Error("Failed to parse request into filter")
@@ -43,35 +42,41 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 
 	contracts, totalCount, err := s.svc.GetProblematicContracts(ctx, filter)
 	if err != nil {
+		log.WithError(err).Error("Failed to fetch problematic contracts")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch problematic contracts")
 	}
 
+	totalPages := tools.GetTotalPages(int(totalCount), filter.Limit)
+
 	var pbContracts []*pb.ProblematicContract
 	for _, contract := range contracts {
-		pbContract := &pb.ProblematicContract{
-			Id:                contract.ID,
-			ContractNumberSys: contract.ContractNumberSys,
-			Crdate:            contract.CrDate,
-			PayDate:           contract.PayDate,
-			ActTypes:          contract.ActTypes,
-			PaySum:            contract.PaySum,
-			Supplier:          repackSupplier(contract.Supplier),
-			Customer:          repackCustomer(contract.Customer),
-			RegionId:          contract.RegionID,
-			FaktTradeMethod:   contract.FaktTradeName,
-		}
-		pbContracts = append(pbContracts, pbContract)
+		pbContracts = append(pbContracts, repackProblematicContract(contract))
 	}
 
 	return &pb.GetProblematicContractsResponse{
 		Contracts: pbContracts,
 		Page: &pb_shared.PageDescriptor{
-			CurrentPage:  req.Page,
-			TotalPages:   int32(math.Ceil(float64(totalCount) / float64(filter.Limit))),
+			CurrentPage:  filter.Page,
+			TotalPages:   int32(totalPages),
 			TotalCount:   int32(totalCount),
-			CurrentLimit: int32(filter.Limit),
+			CurrentLimit: filter.Limit,
 		},
 	}, nil
+}
+
+func repackProblematicContract(contract models.ProblematicContract) *pb.ProblematicContract {
+	return &pb.ProblematicContract{
+		Id:                contract.ID,
+		ContractNumberSys: contract.ContractNumberSys,
+		Crdate:            contract.CrDate,
+		PayDate:           contract.PayDate,
+		ActTypes:          contract.ActTypes,
+		PaySum:            contract.PaySum,
+		Supplier:          repackSupplier(contract.Supplier),
+		Customer:          repackCustomer(contract.Customer),
+		RegionId:          contract.RegionID,
+		FaktTradeMethod:   contract.FaktTradeName,
+	}
 }
 
 func repackSupplier(s models.Company) *pb_shared.Supplier {

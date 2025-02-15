@@ -19,6 +19,8 @@ generate : clean
 		--openapiv2_out=./api/swagger \
 		$(PROTO_FILES)
 	go run ./scripts/generate-swagger-initializer.go
+	gofmt -s -w .
+	go mod tidy
 
 clean:
 	rm -rf internal/api/contract_diff/*.pb.go

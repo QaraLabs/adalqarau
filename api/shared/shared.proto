@@ -5,8 +5,20 @@ package shared;
 option go_package = "github.com/DACA-Project/daca-api/internal/api/shared";
 
 enum SortOrder {
-  ASCENDING = 0;
-  DESCENDING = 1;
+  ASC = 0;
+  DESC = 1;
+}
+
+enum SortIndicator {
+  CONTRACT_DIFF = 0;
+  CUSTOMER_SUPPLIER_PAIR = 1;
+  PROBLEMATIC_CONTRACT = 2;
+}
+
+message SortCriteria {
+  string sort_field = 1;
+  SortIndicator indicator = 2;
+  SortOrder sort_order = 3;
 }
 
 message PageDescriptor {
@@ -46,4 +58,8 @@ message Contract {
 
 message Years {
   repeated int32 years = 1;
+}
+
+message FaktTradeMethods {
+  repeated string fakt_trade_methods = 1;
 }

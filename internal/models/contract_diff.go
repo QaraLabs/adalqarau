@@ -19,4 +19,5 @@ type ContractDiff struct {
 	Supplier               Company  `json:"supplier"`
 	ContractCount          int      `json:"contract_count"`
 	RegionID               int32    `json:"region_id"`
+	FaktTradeName          string   `json:"fakt_trade_name"`
 }

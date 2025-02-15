@@ -17,86 +17,6 @@
   ],
   "paths": {
     "/v1/problematic_contract": {
-      "get": {
-        "operationId": "ProblematicContractService_GetProblematicContracts",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/problematic_contractGetProblematicContractsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "sortField",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ID",
-                "CONTRACT_NUMBER_SYS",
-                "CRDATE",
-                "PAY_DATE",
-                "PAY_SUM"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "sortOrder",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ASCENDING",
-                "DESCENDING"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "searchText",
-            "in": "query",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "name": "year",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          }
-        ],
-        "tags": [
-          "ProblematicContractService"
-        ]
-      },
       "post": {
         "operationId": "ProblematicContractService_DeleteProblematicContract",
         "responses": {
@@ -128,23 +48,14 @@
         ]
       }
     },
-    "/v1/problematic_contract/download": {
+    "/v1/problematic_contract/fakt_trade_methods": {
       "get": {
-        "operationId": "ProblematicContractService_DownloadProblematicContract",
+        "operationId": "ProblematicContractService_GetProblematicContractsFaktTradeMethods",
         "responses": {
           "200": {
-            "description": "A successful response.(streaming responses)",
+            "description": "A successful response.",
             "schema": {
-              "type": "object",
-              "properties": {
-                "result": {
-                  "$ref": "#/definitions/problematic_contractDownloadProblematicContractResponse"
-                },
-                "error": {
-                  "$ref": "#/definitions/rpcStatus"
-                }
-              },
-              "title": "Stream result of problematic_contractDownloadProblematicContractResponse"
+              "$ref": "#/definitions/sharedFaktTradeMethods"
             }
           },
           "default": {
@@ -154,66 +65,6 @@
             }
           }
         },
-        "parameters": [
-          {
-            "name": "problematicContractsRequest.page",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "problematicContractsRequest.limit",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "problematicContractsRequest.sortField",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ID",
-                "CONTRACT_NUMBER_SYS",
-                "CRDATE",
-                "PAY_DATE",
-                "PAY_SUM"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "problematicContractsRequest.sortOrder",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ASCENDING",
-                "DESCENDING"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "problematicContractsRequest.searchText",
-            "in": "query",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "name": "problematicContractsRequest.year",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          }
-        ],
         "tags": [
           "ProblematicContractService"
         ]
@@ -240,6 +91,38 @@
           "ProblematicContractService"
         ]
       }
+    },
+    "/v1/problematic_contracts": {
+      "post": {
+        "operationId": "ProblematicContractService_GetProblematicContracts",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/problematic_contractGetProblematicContractsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/problematic_contractGetProblematicContractsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ProblematicContractService"
+        ]
+      }
     }
   },
   "definitions": {
@@ -260,15 +143,6 @@
         }
       }
     },
-    "problematic_contractDownloadProblematicContractResponse": {
-      "type": "object",
-      "properties": {
-        "data": {
-          "type": "string",
-          "format": "byte"
-        }
-      }
-    },
     "problematic_contractGetProblematicContractsRequest": {
       "type": "object",
       "properties": {
@@ -280,24 +154,22 @@
           "type": "integer",
           "format": "int32"
         },
-        "sortField": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/problematic_contractSortField"
-          }
-        },
-        "sortOrder": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/sharedSortOrder"
-          }
-        },
         "searchText": {
           "type": "string"
         },
         "year": {
           "type": "integer",
           "format": "int32"
+        },
+        "sortCriteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/sharedSortCriteria"
+          }
+        },
+        "faktTradeMethod": {
+          "type": "string"
         }
       }
     },
@@ -357,17 +229,6 @@
         }
       }
     },
-    "problematic_contractSortField": {
-      "type": "string",
-      "enum": [
-        "ID",
-        "CONTRACT_NUMBER_SYS",
-        "CRDATE",
-        "PAY_DATE",
-        "PAY_SUM"
-      ],
-      "default": "ID"
-    },
     "protobufAny": {
       "type": "object",
       "properties": {
@@ -414,6 +275,17 @@
         }
       }
     },
+    "sharedFaktTradeMethods": {
+      "type": "object",
+      "properties": {
+        "faktTradeMethods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "sharedPageDescriptor": {
       "type": "object",
       "properties": {
@@ -435,13 +307,36 @@
         }
       }
     },
+    "sharedSortCriteria": {
+      "type": "object",
+      "properties": {
+        "sortField": {
+          "type": "string"
+        },
+        "indicator": {
+          "$ref": "#/definitions/sharedSortIndicator"
+        },
+        "sortOrder": {
+          "$ref": "#/definitions/sharedSortOrder"
+        }
+      }
+    },
+    "sharedSortIndicator": {
+      "type": "string",
+      "enum": [
+        "CONTRACT_DIFF",
+        "CUSTOMER_SUPPLIER_PAIR",
+        "PROBLEMATIC_CONTRACT"
+      ],
+      "default": "CONTRACT_DIFF"
+    },
     "sharedSortOrder": {
       "type": "string",
       "enum": [
-        "ASCENDING",
-        "DESCENDING"
+        "ASC",
+        "DESC"
       ],
-      "default": "ASCENDING"
+      "default": "ASC"
     },
     "sharedSupplier": {
       "type": "object",

@@ -20,6 +20,10 @@ func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter mode
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.year": filter.Year})
 	}
 
+	if filter.FaktTradeMethod != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"cd.fakt_trade_name": filter.FaktTradeMethod})
+	}
+
 	if filter.SearchText != "" {
 		queryBuilder = queryBuilder.Where(sq.Or{
 			sq.ILike{"cd.customer_bin": filter.SearchText + "%"},

@@ -5,20 +5,41 @@ import "context"
 func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64) error {
 	queryDiffs := `
 		WITH root_contracts AS (
-			SELECT id AS firstID, contract_sum, fakt_sum, customer_bin, supplier_bin, region_id, fin_year AS year
+			SELECT
+				id AS firstID,
+				contract_sum,
+				fakt_sum,
+				fakt_trade_name,
+				customer_bin,
+				supplier_bin,
+				region_id,
+				fin_year AS year
 			FROM contracts
 			WHERE parent_id = 0 AND ref_contract_year_type_id = 1
 		),
 		leaf_contracts AS (
-			SELECT lc.id AS lastID, lc.root_id, lc.contract_sum, lc.fakt_sum, lc.region_id, lc.fin_year AS year
+			SELECT
+				lc.id AS lastID,
+				lc.root_id,
+				lc.contract_sum,
+				lc.fakt_sum,
+				lc.region_id,
+				lc.fin_year AS year
 			FROM contracts lc
 			WHERE lc.parent_id IS NOT NULL AND ref_contract_year_type_id = 1
 			  AND NOT EXISTS (SELECT 1 FROM contracts ic WHERE ic.parent_id = lc.id)
 		)
 		INSERT INTO contract_diffs (
-			last_id, first_id, contract_sum_diff_percent,
-			fakt_sum_diff_percent, calculated_at, customer_bin,
-			supplier_bin, region_id, year
+			last_id,
+			first_id,
+			contract_sum_diff_percent,
+			fakt_sum_diff_percent,
+			calculated_at,
+			customer_bin,
+			supplier_bin,
+			region_id,
+			year,
+			fakt_trade_name
 		)
 		SELECT
 			leaf.lastID,
@@ -29,7 +50,8 @@ func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64
 			root.customer_bin,
 			root.supplier_bin,
 			root.region_id,
-			root.year
+			root.year,
+			root.fakt_trade_name
 		FROM leaf_contracts leaf
 		JOIN root_contracts root ON leaf.root_id = root.firstID
 		WHERE
@@ -40,12 +62,14 @@ func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64
 			fakt_sum_diff_percent = EXCLUDED.fakt_sum_diff_percent,
 			calculated_at = EXCLUDED.calculated_at,
 			region_id = EXCLUDED.region_id,
-			year = EXCLUDED.year
+			year = EXCLUDED.year,
+			fakt_trade_name = EXCLUDED.fakt_trade_name
 		WHERE
 			(contract_diffs.contract_sum_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_diff_percent OR
 			 contract_diffs.fakt_sum_diff_percent IS DISTINCT FROM EXCLUDED.fakt_sum_diff_percent OR
 			 contract_diffs.region_id IS DISTINCT FROM EXCLUDED.region_id OR
-			 contract_diffs.year IS DISTINCT FROM EXCLUDED.year)
+			 contract_diffs.year IS DISTINCT FROM EXCLUDED.year OR
+			 contract_diffs.fakt_trade_name IS DISTINCT FROM EXCLUDED.fakt_trade_name)
 			AND
 			(EXCLUDED.contract_sum_diff_percent > $1 OR
 			 EXCLUDED.fakt_sum_diff_percent > $1);

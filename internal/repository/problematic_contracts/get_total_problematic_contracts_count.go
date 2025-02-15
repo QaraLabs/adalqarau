@@ -20,6 +20,10 @@ func (r *Repository) GetTotalProblematicContractsCount(ctx context.Context, filt
 		queryBuilder = queryBuilder.Where(sq.Eq{"year": filter.Year})
 	}
 
+	if filter.FaktTradeMethod != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"fakt_trade_name": filter.FaktTradeMethod})
+	}
+
 	if filter.SearchText != "" {
 		queryBuilder = queryBuilder.Where(sq.Or{
 			sq.ILike{"customer_bin": filter.SearchText + "%"},

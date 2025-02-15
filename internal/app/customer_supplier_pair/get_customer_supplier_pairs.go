@@ -2,7 +2,6 @@ package customer_supplier_pair
 
 import (
 	"context"
-	"math"
 
 	pb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
@@ -14,27 +13,27 @@ import (
 )
 
 func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.GetCustomerSupplierPairsRequest) (*pb.GetCustomerSupplierPairsResponse, error) {
-
 	contextInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
 		log.WithError(err).Error("Failed to get context info")
 		return nil, status.Errorf(codes.Internal, "Failed to get context info")
 	}
 
-	sortFieldInt32 := make([]int32, len(req.SortField))
-	for i, field := range req.SortField {
-		sortFieldInt32[i] = int32(field)
+	sortCriteria, err := tools.ExtractSortCriteria(req.SortCriteria)
+	if err != nil {
+		log.WithError(err).Error("Invalid sorting parameters")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
 	filter, err := tools.RepackGetIndicatorFilter(
 		req.Page,
 		req.Limit,
-		sortFieldInt32,
-		req.SortOrder,
-		pb.SortField_name,
+		sortCriteria,
 		req.SearchText,
 		contextInfo.Regions,
 		req.Year,
+		pb_shared.SortIndicator_CUSTOMER_SUPPLIER_PAIR,
+		"",
 	)
 	if err != nil {
 		log.WithError(err).Error("Failed to parse request into filter")
@@ -47,21 +46,11 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 		return nil, status.Errorf(codes.Internal, "Failed to fetch customer supplier pairs")
 	}
 
-	totalPages := int(math.Ceil(float64(totalCount) / float64(filter.Limit)))
+	totalPages := tools.GetTotalPages(int(totalCount), filter.Limit)
 
 	var pbPairs []*pb.CustomerSupplierPair
 	for _, pair := range pairs {
-		pbPair := &pb.CustomerSupplierPair{
-			Id:                 pair.ID,
-			CustomerBin:        pair.CustomerBIN,
-			SupplierBin:        pair.SupplierBIN,
-			Count:              int32(pair.Count),
-			CustomerPercentage: pair.CustomerPercentage,
-			SupplierPercentage: pair.SupplierPercentage,
-			Supplier:           repackSupplier(pair.Supplier),
-			Customer:           repackCustomer(pair.Customer),
-		}
-		pbPairs = append(pbPairs, pbPair)
+		pbPairs = append(pbPairs, repackCustomerSupplierPair(pair))
 	}
 
 	return &pb.GetCustomerSupplierPairsResponse{
@@ -73,6 +62,19 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 			CurrentLimit: int32(filter.Limit),
 		},
 	}, nil
+}
+
+func repackCustomerSupplierPair(pair models.CustomerSupplierPair) *pb.CustomerSupplierPair {
+	return &pb.CustomerSupplierPair{
+		Id:                 pair.ID,
+		CustomerBin:        pair.CustomerBIN,
+		SupplierBin:        pair.SupplierBIN,
+		Count:              int32(pair.Count),
+		CustomerPercentage: pair.CustomerPercentage,
+		SupplierPercentage: pair.SupplierPercentage,
+		Supplier:           repackSupplier(pair.Supplier),
+		Customer:           repackCustomer(pair.Customer),
+	}
 }
 
 func repackSupplier(s models.Company) *pb_shared.Supplier {

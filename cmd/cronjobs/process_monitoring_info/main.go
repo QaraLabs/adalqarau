@@ -3,8 +3,9 @@ package process_monitoring_info
 import (
 	"context"
 	"database/sql"
-	"log"
 	"time"
+
+	log "github.com/sirupsen/logrus"
 
 	"github.com/DACA-Project/daca-api/config"
 	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
@@ -19,7 +20,7 @@ func RunProcessMonitoringInfoCron(cfg *config.Config, dbConn *sql.DB) {
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 
 	if !cfg.Cron.ProcessMonitoringInfoEnabled {
-		log.Println("Cron job disabled: processing monitoring info")
+		log.Errorf("Cron job disabled: processing monitoring info")
 		return
 	}
 
@@ -27,7 +28,7 @@ func RunProcessMonitoringInfoCron(cfg *config.Config, dbConn *sql.DB) {
 
 	log.Println("Processing monitoring info...")
 	if err := monitoringSvc.ProcessMonitoringInfo(ctx); err != nil {
-		log.Printf("Error processing monitoring info: %v", err)
+		log.Errorf("Error processing monitoring info: %v", err)
 	}
 
 	log.Println("Cron job completed: Processing monitoring info")

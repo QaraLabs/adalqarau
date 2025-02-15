@@ -17,86 +17,6 @@
   ],
   "paths": {
     "/v1/contract_diff": {
-      "get": {
-        "operationId": "ContractDiffService_GetContractDiffs",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/contract_diffGetContractDiffsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/rpcStatus"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "sortField",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ID",
-                "LAST_ID",
-                "FIRST_ID",
-                "CONTRACT_SUM_DIFF_PERCENT",
-                "FAKT_SUM_DIFF_PERCENT"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "sortOrder",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ASCENDING",
-                "DESCENDING"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "searchText",
-            "in": "query",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "name": "year",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          }
-        ],
-        "tags": [
-          "ContractDiffService"
-        ]
-      },
       "post": {
         "operationId": "ContractDiffService_DeleteContractDiff",
         "responses": {
@@ -128,23 +48,14 @@
         ]
       }
     },
-    "/v1/contract_diff/download": {
+    "/v1/contract_diff/fakt_trade_methods": {
       "get": {
-        "operationId": "ContractDiffService_DownloadContractDiffs",
+        "operationId": "ContractDiffService_GetContractDiffFaktTradeMethods",
         "responses": {
           "200": {
-            "description": "A successful response.(streaming responses)",
+            "description": "A successful response.",
             "schema": {
-              "type": "object",
-              "properties": {
-                "result": {
-                  "$ref": "#/definitions/contract_diffDownloadContractDiffsResponse"
-                },
-                "error": {
-                  "$ref": "#/definitions/rpcStatus"
-                }
-              },
-              "title": "Stream result of contract_diffDownloadContractDiffsResponse"
+              "$ref": "#/definitions/sharedFaktTradeMethods"
             }
           },
           "default": {
@@ -154,79 +65,19 @@
             }
           }
         },
-        "parameters": [
-          {
-            "name": "contractDiffsRequest.page",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "contractDiffsRequest.sortField",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ID",
-                "LAST_ID",
-                "FIRST_ID",
-                "CONTRACT_SUM_DIFF_PERCENT",
-                "FAKT_SUM_DIFF_PERCENT"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "contractDiffsRequest.sortOrder",
-            "in": "query",
-            "required": false,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "ASCENDING",
-                "DESCENDING"
-              ]
-            },
-            "collectionFormat": "multi"
-          },
-          {
-            "name": "contractDiffsRequest.limit",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          },
-          {
-            "name": "contractDiffsRequest.searchText",
-            "in": "query",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "name": "contractDiffsRequest.year",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int32"
-          }
-        ],
         "tags": [
           "ContractDiffService"
         ]
       }
     },
-    "/v1/contract_diff/root_contract_id": {
+    "/v1/contract_diff/root_contract_ids": {
       "get": {
-        "operationId": "ContractDiffService_GetContractDiffsByRootContractId",
+        "operationId": "ContractDiffService_GetContractDiffsByRootContractIds",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/contract_diffGetContractDiffsByRootContractIdResponse"
+              "$ref": "#/definitions/contract_diffGetContractDiffsByRootContractIdsResponse"
             }
           },
           "default": {
@@ -238,11 +89,15 @@
         },
         "parameters": [
           {
-            "name": "rootContractId",
+            "name": "rootContractIds",
             "in": "query",
             "required": false,
-            "type": "string",
-            "format": "int64"
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "int64"
+            },
+            "collectionFormat": "multi"
           }
         ],
         "tags": [
@@ -267,6 +122,38 @@
             }
           }
         },
+        "tags": [
+          "ContractDiffService"
+        ]
+      }
+    },
+    "/v1/contract_diffs": {
+      "post": {
+        "operationId": "ContractDiffService_GetContractDiffs",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/contract_diffGetContractDiffsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/contract_diffGetContractDiffsRequest"
+            }
+          }
+        ],
         "tags": [
           "ContractDiffService"
         ]
@@ -316,6 +203,32 @@
         "regionId": {
           "type": "integer",
           "format": "int32"
+        },
+        "faktTradeMethod": {
+          "type": "string"
+        }
+      }
+    },
+    "contract_diffContractDiffsByRootContractIdResponse": {
+      "type": "object",
+      "properties": {
+        "rootContractId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "contractDiffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/contract_diffContractDiff"
+          }
+        },
+        "contracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/sharedContract"
+          }
         }
       }
     },
@@ -336,26 +249,14 @@
         }
       }
     },
-    "contract_diffDownloadContractDiffsResponse": {
+    "contract_diffGetContractDiffsByRootContractIdsResponse": {
       "type": "object",
       "properties": {
-        "data": {
-          "type": "string",
-          "format": "byte"
-        }
-      }
-    },
-    "contract_diffGetContractDiffsByRootContractIdResponse": {
-      "type": "object",
-      "properties": {
-        "contractDiff": {
-          "$ref": "#/definitions/contract_diffContractDiff"
-        },
         "contracts": {
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/sharedContract"
+            "$ref": "#/definitions/contract_diffContractDiffsByRootContractIdResponse"
           }
         }
       }
@@ -367,18 +268,6 @@
           "type": "integer",
           "format": "int32"
         },
-        "sortField": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/contract_diffSortField"
-          }
-        },
-        "sortOrder": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/sharedSortOrder"
-          }
-        },
         "limit": {
           "type": "integer",
           "format": "int32"
@@ -389,6 +278,16 @@
         "year": {
           "type": "integer",
           "format": "int32"
+        },
+        "sortCriteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/sharedSortCriteria"
+          }
+        },
+        "faktTradeMethod": {
+          "type": "string"
         }
       }
     },
@@ -406,17 +305,6 @@
           "$ref": "#/definitions/sharedPageDescriptor"
         }
       }
-    },
-    "contract_diffSortField": {
-      "type": "string",
-      "enum": [
-        "ID",
-        "LAST_ID",
-        "FIRST_ID",
-        "CONTRACT_SUM_DIFF_PERCENT",
-        "FAKT_SUM_DIFF_PERCENT"
-      ],
-      "default": "ID"
     },
     "protobufAny": {
       "type": "object",
@@ -508,6 +396,17 @@
         }
       }
     },
+    "sharedFaktTradeMethods": {
+      "type": "object",
+      "properties": {
+        "faktTradeMethods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "sharedPageDescriptor": {
       "type": "object",
       "properties": {
@@ -529,13 +428,36 @@
         }
       }
     },
+    "sharedSortCriteria": {
+      "type": "object",
+      "properties": {
+        "sortField": {
+          "type": "string"
+        },
+        "indicator": {
+          "$ref": "#/definitions/sharedSortIndicator"
+        },
+        "sortOrder": {
+          "$ref": "#/definitions/sharedSortOrder"
+        }
+      }
+    },
+    "sharedSortIndicator": {
+      "type": "string",
+      "enum": [
+        "CONTRACT_DIFF",
+        "CUSTOMER_SUPPLIER_PAIR",
+        "PROBLEMATIC_CONTRACT"
+      ],
+      "default": "CONTRACT_DIFF"
+    },
     "sharedSortOrder": {
       "type": "string",
       "enum": [
-        "ASCENDING",
-        "DESCENDING"
+        "ASC",
+        "DESC"
       ],
-      "default": "ASCENDING"
+      "default": "ASC"
     },
     "sharedSupplier": {
       "type": "object",

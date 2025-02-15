@@ -3,6 +3,7 @@ package unload_excel
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/api/shared"
 	pb "github.com/DACA-Project/daca-api/internal/api/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
@@ -13,7 +14,7 @@ import (
 
 func (s *Implementation) CreateUnload(ctx context.Context, req *pb.CreateUnloadRequest) (*pb.CreateUnloadResponse, error) {
 	if req.Author == "" {
-		log.Error("Missing required fields in CreateUnloadRequest")
+		log.Error("Missing required field: Author")
 		return nil, status.Errorf(codes.InvalidArgument, "Author must be provided")
 	}
 
@@ -28,7 +29,34 @@ func (s *Implementation) CreateUnload(ctx context.Context, req *pb.CreateUnloadR
 		return nil, status.Errorf(codes.PermissionDenied, "Author does not match the context info")
 	}
 
-	unload := repackProtoToUnload(req, contextInfo.Regions)
+	if req.Indicator == pb.Indicator_INDICATOR_UNKNOWN {
+		log.Error("Invalid indicator provided")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid indicator")
+	}
+
+	sortCriteria, err := tools.ExtractSortCriteria(req.Request.SortCriteria)
+	if err != nil {
+		log.WithError(err).Error("Failed to extract sort criteria")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
+	}
+
+	filter, err := tools.RepackGetIndicatorFilter(
+		req.Request.Page,
+		req.Request.Limit,
+		sortCriteria,
+		req.Request.SearchText,
+		contextInfo.Regions,
+		req.Request.Year,
+		shared.SortIndicator(req.Indicator),
+		"",
+	)
+	if err != nil {
+		log.WithError(err).Error("Failed to repack request into filter")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
+	}
+	filter.IsFetchAll = req.Request.IsFetchAll
+
+	unload := repackProtoToUnload(req, filter)
 
 	unloadID, err := s.svc.CreateUnload(ctx, unload)
 	if err != nil {
@@ -41,18 +69,12 @@ func (s *Implementation) CreateUnload(ctx context.Context, req *pb.CreateUnloadR
 	}, nil
 }
 
-func repackProtoToUnload(req *pb.CreateUnloadRequest, regions []int32) models.Unload {
+func repackProtoToUnload(req *pb.CreateUnloadRequest, filter models.GetIndicatorFilter) models.Unload {
 	return models.Unload{
 		Priority:  int32(req.Priority),
 		Status:    models.UnloadStatusCreated,
 		Author:    req.Author,
 		Indicator: models.Indicator(req.Indicator),
-		Request: models.GetIndicatorFilter{
-			Page:       req.Request.Page,
-			Limit:      req.Request.Limit,
-			IsFetchAll: req.Request.IsFetchAll,
-			SearchText: req.Request.SearchText,
-			Regions:    regions,
-		},
+		Request:   filter,
 	}
 }

@@ -11,7 +11,8 @@ import "api/shared/shared.proto";
 service ProblematicContractService {
   rpc GetProblematicContracts (GetProblematicContractsRequest) returns (GetProblematicContractsResponse) {
     option (google.api.http) = {
-      get: "/v1/problematic_contract"
+      post: "/v1/problematic_contracts"
+      body: "*"
     };
   }
 
@@ -22,15 +23,15 @@ service ProblematicContractService {
     };
   }
 
-  rpc DownloadProblematicContract (DownloadProblematicContractRequest) returns (stream DownloadProblematicContractResponse) {
-    option (google.api.http) = {
-      get: "/v1/problematic_contract/download"
-    };
-  }
-
   rpc GetProblematicContractsYears (google.protobuf.Empty) returns (shared.Years) {
     option (google.api.http) = {
       get: "/v1/problematic_contract/years"
+    };
+  }
+
+  rpc GetProblematicContractsFaktTradeMethods (google.protobuf.Empty) returns (shared.FaktTradeMethods) {
+    option (google.api.http) = {
+      get: "/v1/problematic_contract/fakt_trade_methods"
     };
   }
 }
@@ -38,10 +39,10 @@ service ProblematicContractService {
 message GetProblematicContractsRequest {
   int32 page = 1;
   int32 limit = 2;
-  repeated SortField sort_field = 3;
-  repeated shared.SortOrder sort_order = 4;
-  string searchText = 5;
-  int32 year = 6;
+  string searchText = 3;
+  int32 year = 4;
+  repeated shared.SortCriteria sort_criteria = 5;
+  string fakt_trade_method = 6;
 }
 
 message GetProblematicContractsResponse {
@@ -72,19 +73,4 @@ message DeleteProblematicContractRequest {
 
 message DeleteProblematicContractResponse {
   string message = 1;
-}
-
-enum SortField {
-  ID = 0;
-  CONTRACT_NUMBER_SYS = 1;
-  CRDATE = 2;
-  PAY_DATE = 3;
-  PAY_SUM = 4;
-}
-message DownloadProblematicContractRequest {
-  optional GetProblematicContractsRequest problematic_contracts_request = 1;
-}
-
-message DownloadProblematicContractResponse {
-  bytes data = 1;
 }

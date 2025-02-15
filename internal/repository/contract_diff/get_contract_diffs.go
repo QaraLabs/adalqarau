@@ -14,6 +14,7 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 		"cd.first_id",
 		"cd.contract_sum_diff_percent",
 		"cd.fakt_sum_diff_percent",
+		"cd.fakt_trade_name",
 		"cd.customer_bin",
 		"cd.supplier_bin",
 		"cd.contract_count",
@@ -32,6 +33,10 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 
 	if filter.Year != 0 {
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.year": filter.Year})
+	}
+
+	if filter.FaktTradeMethod != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"cd.fakt_trade_name": filter.FaktTradeMethod})
 	}
 
 	if !filter.IsFetchAll {
@@ -73,6 +78,7 @@ func (r *Repository) fetchContractDiffs(ctx context.Context, queryBuilder sq.Sel
 			&contractDiff.FirstID,
 			&contractDiff.ContractSumDiffPercent,
 			&contractDiff.FaktSumDiffPercent,
+			&contractDiff.FaktTradeName,
 			&contractDiff.CustomerBIN,
 			&contractDiff.SupplierBIN,
 			&contractDiff.ContractCount,
@@ -97,6 +103,7 @@ func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId
 		"cd.first_id",
 		"cd.contract_sum_diff_percent",
 		"cd.fakt_sum_diff_percent",
+		"cd.fakt_trade_name",
 		"cd.customer_bin",
 		"cd.supplier_bin",
 		"cd.contract_count",
@@ -117,6 +124,7 @@ func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId
 		&contractDiff.FirstID,
 		&contractDiff.ContractSumDiffPercent,
 		&contractDiff.FaktSumDiffPercent,
+		&contractDiff.FaktTradeName,
 		&contractDiff.CustomerBIN,
 		&contractDiff.SupplierBIN,
 		&contractDiff.ContractCount,
@@ -133,6 +141,7 @@ func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId in
 		"c.id",
 		"c.contract_sum",
 		"c.fakt_sum",
+		"c.fakt_trade_name",
 		"c.root_id",
 		"c.parent_id",
 		"c.customer_bin",
@@ -162,6 +171,7 @@ func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId in
 			&contract.ID,
 			&contract.ContractSum,
 			&contract.FaktSum,
+			&contract.FaktTradeName,
 			&contract.RootID,
 			&contract.ParentID,
 			&contract.CustomerBIN,
@@ -203,4 +213,31 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	}
 
 	return years, nil
+}
+
+func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	queryBuilder := sq.Select("DISTINCT fakt_trade_name").From("contract_diffs").
+		Where(sq.NotEq{"fakt_trade_name": ""}).OrderBy("fakt_trade_name ASC")
+	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var faktTradeNames []string
+	for rows.Next() {
+		var faktTradeName string
+		err := rows.Scan(&faktTradeName)
+		if err != nil {
+			return nil, err
+		}
+		faktTradeNames = append(faktTradeNames, faktTradeName)
+	}
+
+	return faktTradeNames, nil
 }

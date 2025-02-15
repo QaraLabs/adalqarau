@@ -32,18 +32,11 @@ var _ = runtime.String
 var _ = utilities.NewDoubleArray
 var _ = metadata.Join
 
-var (
-	filter_ContractDiffService_GetContractDiffs_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
-)
-
 func request_ContractDiffService_GetContractDiffs_0(ctx context.Context, marshaler runtime.Marshaler, client ContractDiffServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var protoReq GetContractDiffsRequest
 	var metadata runtime.ServerMetadata
 
-	if err := req.ParseForm(); err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
-	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_ContractDiffService_GetContractDiffs_0); err != nil {
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && err != io.EOF {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
@@ -56,10 +49,7 @@ func local_request_ContractDiffService_GetContractDiffs_0(ctx context.Context, m
 	var protoReq GetContractDiffsRequest
 	var metadata runtime.ServerMetadata
 
-	if err := req.ParseForm(); err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
-	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_ContractDiffService_GetContractDiffs_0); err != nil {
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && err != io.EOF {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
@@ -69,37 +59,37 @@ func local_request_ContractDiffService_GetContractDiffs_0(ctx context.Context, m
 }
 
 var (
-	filter_ContractDiffService_GetContractDiffsByRootContractId_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
+	filter_ContractDiffService_GetContractDiffsByRootContractIds_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
 )
 
-func request_ContractDiffService_GetContractDiffsByRootContractId_0(ctx context.Context, marshaler runtime.Marshaler, client ContractDiffServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetContractDiffsByRootContractIdRequest
+func request_ContractDiffService_GetContractDiffsByRootContractIds_0(ctx context.Context, marshaler runtime.Marshaler, client ContractDiffServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetContractDiffsByRootContractIdsRequest
 	var metadata runtime.ServerMetadata
 
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_ContractDiffService_GetContractDiffsByRootContractId_0); err != nil {
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_ContractDiffService_GetContractDiffsByRootContractIds_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
-	msg, err := client.GetContractDiffsByRootContractId(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	msg, err := client.GetContractDiffsByRootContractIds(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
 
 }
 
-func local_request_ContractDiffService_GetContractDiffsByRootContractId_0(ctx context.Context, marshaler runtime.Marshaler, server ContractDiffServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetContractDiffsByRootContractIdRequest
+func local_request_ContractDiffService_GetContractDiffsByRootContractIds_0(ctx context.Context, marshaler runtime.Marshaler, server ContractDiffServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq GetContractDiffsByRootContractIdsRequest
 	var metadata runtime.ServerMetadata
 
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_ContractDiffService_GetContractDiffsByRootContractId_0); err != nil {
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_ContractDiffService_GetContractDiffsByRootContractIds_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
-	msg, err := server.GetContractDiffsByRootContractId(ctx, &protoReq)
+	msg, err := server.GetContractDiffsByRootContractIds(ctx, &protoReq)
 	return msg, metadata, err
 
 }
@@ -130,34 +120,6 @@ func local_request_ContractDiffService_DeleteContractDiff_0(ctx context.Context,
 
 }
 
-var (
-	filter_ContractDiffService_DownloadContractDiffs_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
-)
-
-func request_ContractDiffService_DownloadContractDiffs_0(ctx context.Context, marshaler runtime.Marshaler, client ContractDiffServiceClient, req *http.Request, pathParams map[string]string) (ContractDiffService_DownloadContractDiffsClient, runtime.ServerMetadata, error) {
-	var protoReq DownloadContractDiffsRequest
-	var metadata runtime.ServerMetadata
-
-	if err := req.ParseForm(); err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
-	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_ContractDiffService_DownloadContractDiffs_0); err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
-	}
-
-	stream, err := client.DownloadContractDiffs(ctx, &protoReq)
-	if err != nil {
-		return nil, metadata, err
-	}
-	header, err := stream.Header()
-	if err != nil {
-		return nil, metadata, err
-	}
-	metadata.HeaderMD = header
-	return stream, metadata, nil
-
-}
-
 func request_ContractDiffService_GetContractDiffYears_0(ctx context.Context, marshaler runtime.Marshaler, client ContractDiffServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var protoReq emptypb.Empty
 	var metadata runtime.ServerMetadata
@@ -176,6 +138,24 @@ func local_request_ContractDiffService_GetContractDiffYears_0(ctx context.Contex
 
 }
 
+func request_ContractDiffService_GetContractDiffFaktTradeMethods_0(ctx context.Context, marshaler runtime.Marshaler, client ContractDiffServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq emptypb.Empty
+	var metadata runtime.ServerMetadata
+
+	msg, err := client.GetContractDiffFaktTradeMethods(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+
+}
+
+func local_request_ContractDiffService_GetContractDiffFaktTradeMethods_0(ctx context.Context, marshaler runtime.Marshaler, server ContractDiffServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var protoReq emptypb.Empty
+	var metadata runtime.ServerMetadata
+
+	msg, err := server.GetContractDiffFaktTradeMethods(ctx, &protoReq)
+	return msg, metadata, err
+
+}
+
 // RegisterContractDiffServiceHandlerServer registers the http handlers for service ContractDiffService to "mux".
 // UnaryRPC     :call ContractDiffServiceServer directly.
 // StreamingRPC :currently unsupported pending https://github.com/grpc/grpc-go/issues/906.
@@ -183,7 +163,7 @@ func local_request_ContractDiffService_GetContractDiffYears_0(ctx context.Contex
 // GRPC interceptors will not work for this type of registration. To use interceptors, you must use the "runtime.WithMiddlewares" option in the "runtime.NewServeMux" call.
 func RegisterContractDiffServiceHandlerServer(ctx context.Context, mux *runtime.ServeMux, server ContractDiffServiceServer) error {
 
-	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("POST", pattern_ContractDiffService_GetContractDiffs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
@@ -191,7 +171,7 @@ func RegisterContractDiffServiceHandlerServer(ctx context.Context, mux *runtime.
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffs", runtime.WithHTTPPathPattern("/v1/contract_diff"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffs", runtime.WithHTTPPathPattern("/v1/contract_diffs"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -208,7 +188,7 @@ func RegisterContractDiffServiceHandlerServer(ctx context.Context, mux *runtime.
 
 	})
 
-	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffsByRootContractId_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffsByRootContractIds_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
@@ -216,12 +196,12 @@ func RegisterContractDiffServiceHandlerServer(ctx context.Context, mux *runtime.
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffsByRootContractId", runtime.WithHTTPPathPattern("/v1/contract_diff/root_contract_id"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffsByRootContractIds", runtime.WithHTTPPathPattern("/v1/contract_diff/root_contract_ids"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := local_request_ContractDiffService_GetContractDiffsByRootContractId_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		resp, md, err := local_request_ContractDiffService_GetContractDiffsByRootContractIds_0(annotatedContext, inboundMarshaler, server, req, pathParams)
 		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
@@ -229,7 +209,7 @@ func RegisterContractDiffServiceHandlerServer(ctx context.Context, mux *runtime.
 			return
 		}
 
-		forward_ContractDiffService_GetContractDiffsByRootContractId_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_ContractDiffService_GetContractDiffsByRootContractIds_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
@@ -258,13 +238,6 @@ func RegisterContractDiffServiceHandlerServer(ctx context.Context, mux *runtime.
 
 	})
 
-	mux.Handle("GET", pattern_ContractDiffService_DownloadContractDiffs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
-		err := status.Error(codes.Unimplemented, "streaming calls are not yet supported in the in-process transport")
-		_, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
-		return
-	})
-
 	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffYears_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -287,6 +260,31 @@ func RegisterContractDiffServiceHandlerServer(ctx context.Context, mux *runtime.
 		}
 
 		forward_ContractDiffService_GetContractDiffYears_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+
+	})
+
+	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffFaktTradeMethods_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		var err error
+		var annotatedContext context.Context
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffFaktTradeMethods", runtime.WithHTTPPathPattern("/v1/contract_diff/fakt_trade_methods"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_ContractDiffService_GetContractDiffFaktTradeMethods_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+
+		forward_ContractDiffService_GetContractDiffFaktTradeMethods_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
@@ -331,13 +329,13 @@ func RegisterContractDiffServiceHandler(ctx context.Context, mux *runtime.ServeM
 // "ContractDiffServiceClient" to call the correct interceptors. This client ignores the HTTP middlewares.
 func RegisterContractDiffServiceHandlerClient(ctx context.Context, mux *runtime.ServeMux, client ContractDiffServiceClient) error {
 
-	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("POST", pattern_ContractDiffService_GetContractDiffs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffs", runtime.WithHTTPPathPattern("/v1/contract_diff"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffs", runtime.WithHTTPPathPattern("/v1/contract_diffs"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -353,25 +351,25 @@ func RegisterContractDiffServiceHandlerClient(ctx context.Context, mux *runtime.
 
 	})
 
-	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffsByRootContractId_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffsByRootContractIds_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffsByRootContractId", runtime.WithHTTPPathPattern("/v1/contract_diff/root_contract_id"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffsByRootContractIds", runtime.WithHTTPPathPattern("/v1/contract_diff/root_contract_ids"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		resp, md, err := request_ContractDiffService_GetContractDiffsByRootContractId_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		resp, md, err := request_ContractDiffService_GetContractDiffsByRootContractIds_0(annotatedContext, inboundMarshaler, client, req, pathParams)
 		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
 		if err != nil {
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
 
-		forward_ContractDiffService_GetContractDiffsByRootContractId_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_ContractDiffService_GetContractDiffsByRootContractIds_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
 	})
 
@@ -397,28 +395,6 @@ func RegisterContractDiffServiceHandlerClient(ctx context.Context, mux *runtime.
 
 	})
 
-	mux.Handle("GET", pattern_ContractDiffService_DownloadContractDiffs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
-		ctx, cancel := context.WithCancel(req.Context())
-		defer cancel()
-		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/contract_diff.ContractDiffService/DownloadContractDiffs", runtime.WithHTTPPathPattern("/v1/contract_diff/download"))
-		if err != nil {
-			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
-			return
-		}
-		resp, md, err := request_ContractDiffService_DownloadContractDiffs_0(annotatedContext, inboundMarshaler, client, req, pathParams)
-		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
-		if err != nil {
-			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
-			return
-		}
-
-		forward_ContractDiffService_DownloadContractDiffs_0(annotatedContext, mux, outboundMarshaler, w, req, func() (proto.Message, error) { return resp.Recv() }, mux.GetForwardResponseOptions()...)
-
-	})
-
 	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffYears_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -441,29 +417,51 @@ func RegisterContractDiffServiceHandlerClient(ctx context.Context, mux *runtime.
 
 	})
 
+	mux.Handle("GET", pattern_ContractDiffService_GetContractDiffFaktTradeMethods_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		var err error
+		var annotatedContext context.Context
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/contract_diff.ContractDiffService/GetContractDiffFaktTradeMethods", runtime.WithHTTPPathPattern("/v1/contract_diff/fakt_trade_methods"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_ContractDiffService_GetContractDiffFaktTradeMethods_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+
+		forward_ContractDiffService_GetContractDiffFaktTradeMethods_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+
+	})
+
 	return nil
 }
 
 var (
-	pattern_ContractDiffService_GetContractDiffs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "contract_diff"}, ""))
+	pattern_ContractDiffService_GetContractDiffs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "contract_diffs"}, ""))
 
-	pattern_ContractDiffService_GetContractDiffsByRootContractId_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "contract_diff", "root_contract_id"}, ""))
+	pattern_ContractDiffService_GetContractDiffsByRootContractIds_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "contract_diff", "root_contract_ids"}, ""))
 
 	pattern_ContractDiffService_DeleteContractDiff_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "contract_diff"}, ""))
 
-	pattern_ContractDiffService_DownloadContractDiffs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "contract_diff", "download"}, ""))
-
 	pattern_ContractDiffService_GetContractDiffYears_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "contract_diff", "years"}, ""))
+
+	pattern_ContractDiffService_GetContractDiffFaktTradeMethods_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "contract_diff", "fakt_trade_methods"}, ""))
 )
 
 var (
 	forward_ContractDiffService_GetContractDiffs_0 = runtime.ForwardResponseMessage
 
-	forward_ContractDiffService_GetContractDiffsByRootContractId_0 = runtime.ForwardResponseMessage
+	forward_ContractDiffService_GetContractDiffsByRootContractIds_0 = runtime.ForwardResponseMessage
 
 	forward_ContractDiffService_DeleteContractDiff_0 = runtime.ForwardResponseMessage
 
-	forward_ContractDiffService_DownloadContractDiffs_0 = runtime.ForwardResponseStream
-
 	forward_ContractDiffService_GetContractDiffYears_0 = runtime.ForwardResponseMessage
+
+	forward_ContractDiffService_GetContractDiffFaktTradeMethods_0 = runtime.ForwardResponseMessage
 )

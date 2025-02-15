@@ -29,6 +29,10 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	return s.repo.GetAvailableYears(ctx)
 }
 
+func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	return s.repo.GetAvailableFaktTradeMethods(ctx)
+}
+
 func (s *Service) EnrichProblematicContracts(ctx context.Context, contracts []models.ProblematicContract) ([]models.ProblematicContract, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})

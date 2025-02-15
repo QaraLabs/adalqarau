@@ -21,10 +21,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ProblematicContractService_GetProblematicContracts_FullMethodName      = "/problematic_contract.ProblematicContractService/GetProblematicContracts"
-	ProblematicContractService_DeleteProblematicContract_FullMethodName    = "/problematic_contract.ProblematicContractService/DeleteProblematicContract"
-	ProblematicContractService_DownloadProblematicContract_FullMethodName  = "/problematic_contract.ProblematicContractService/DownloadProblematicContract"
-	ProblematicContractService_GetProblematicContractsYears_FullMethodName = "/problematic_contract.ProblematicContractService/GetProblematicContractsYears"
+	ProblematicContractService_GetProblematicContracts_FullMethodName                 = "/problematic_contract.ProblematicContractService/GetProblematicContracts"
+	ProblematicContractService_DeleteProblematicContract_FullMethodName               = "/problematic_contract.ProblematicContractService/DeleteProblematicContract"
+	ProblematicContractService_GetProblematicContractsYears_FullMethodName            = "/problematic_contract.ProblematicContractService/GetProblematicContractsYears"
+	ProblematicContractService_GetProblematicContractsFaktTradeMethods_FullMethodName = "/problematic_contract.ProblematicContractService/GetProblematicContractsFaktTradeMethods"
 )
 
 // ProblematicContractServiceClient is the client API for ProblematicContractService service.
@@ -33,8 +33,8 @@ const (
 type ProblematicContractServiceClient interface {
 	GetProblematicContracts(ctx context.Context, in *GetProblematicContractsRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error)
 	DeleteProblematicContract(ctx context.Context, in *DeleteProblematicContractRequest, opts ...grpc.CallOption) (*DeleteProblematicContractResponse, error)
-	DownloadProblematicContract(ctx context.Context, in *DownloadProblematicContractRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadProblematicContractResponse], error)
 	GetProblematicContractsYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error)
+	GetProblematicContractsFaktTradeMethods(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.FaktTradeMethods, error)
 }
 
 type problematicContractServiceClient struct {
@@ -65,29 +65,20 @@ func (c *problematicContractServiceClient) DeleteProblematicContract(ctx context
 	return out, nil
 }
 
-func (c *problematicContractServiceClient) DownloadProblematicContract(ctx context.Context, in *DownloadProblematicContractRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadProblematicContractResponse], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &ProblematicContractService_ServiceDesc.Streams[0], ProblematicContractService_DownloadProblematicContract_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[DownloadProblematicContractRequest, DownloadProblematicContractResponse]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ProblematicContractService_DownloadProblematicContractClient = grpc.ServerStreamingClient[DownloadProblematicContractResponse]
-
 func (c *problematicContractServiceClient) GetProblematicContractsYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(shared.Years)
 	err := c.cc.Invoke(ctx, ProblematicContractService_GetProblematicContractsYears_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *problematicContractServiceClient) GetProblematicContractsFaktTradeMethods(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.FaktTradeMethods, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(shared.FaktTradeMethods)
+	err := c.cc.Invoke(ctx, ProblematicContractService_GetProblematicContractsFaktTradeMethods_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -100,8 +91,8 @@ func (c *problematicContractServiceClient) GetProblematicContractsYears(ctx cont
 type ProblematicContractServiceServer interface {
 	GetProblematicContracts(context.Context, *GetProblematicContractsRequest) (*GetProblematicContractsResponse, error)
 	DeleteProblematicContract(context.Context, *DeleteProblematicContractRequest) (*DeleteProblematicContractResponse, error)
-	DownloadProblematicContract(*DownloadProblematicContractRequest, grpc.ServerStreamingServer[DownloadProblematicContractResponse]) error
 	GetProblematicContractsYears(context.Context, *emptypb.Empty) (*shared.Years, error)
+	GetProblematicContractsFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error)
 	mustEmbedUnimplementedProblematicContractServiceServer()
 }
 
@@ -118,11 +109,11 @@ func (UnimplementedProblematicContractServiceServer) GetProblematicContracts(con
 func (UnimplementedProblematicContractServiceServer) DeleteProblematicContract(context.Context, *DeleteProblematicContractRequest) (*DeleteProblematicContractResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteProblematicContract not implemented")
 }
-func (UnimplementedProblematicContractServiceServer) DownloadProblematicContract(*DownloadProblematicContractRequest, grpc.ServerStreamingServer[DownloadProblematicContractResponse]) error {
-	return status.Errorf(codes.Unimplemented, "method DownloadProblematicContract not implemented")
-}
 func (UnimplementedProblematicContractServiceServer) GetProblematicContractsYears(context.Context, *emptypb.Empty) (*shared.Years, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetProblematicContractsYears not implemented")
+}
+func (UnimplementedProblematicContractServiceServer) GetProblematicContractsFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProblematicContractsFaktTradeMethods not implemented")
 }
 func (UnimplementedProblematicContractServiceServer) mustEmbedUnimplementedProblematicContractServiceServer() {
 }
@@ -182,17 +173,6 @@ func _ProblematicContractService_DeleteProblematicContract_Handler(srv interface
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ProblematicContractService_DownloadProblematicContract_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(DownloadProblematicContractRequest)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
-	}
-	return srv.(ProblematicContractServiceServer).DownloadProblematicContract(m, &grpc.GenericServerStream[DownloadProblematicContractRequest, DownloadProblematicContractResponse]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ProblematicContractService_DownloadProblematicContractServer = grpc.ServerStreamingServer[DownloadProblematicContractResponse]
-
 func _ProblematicContractService_GetProblematicContractsYears_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
@@ -207,6 +187,24 @@ func _ProblematicContractService_GetProblematicContractsYears_Handler(srv interf
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ProblematicContractServiceServer).GetProblematicContractsYears(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ProblematicContractService_GetProblematicContractsFaktTradeMethods_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractsFaktTradeMethods(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProblematicContractService_GetProblematicContractsFaktTradeMethods_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProblematicContractServiceServer).GetProblematicContractsFaktTradeMethods(ctx, req.(*emptypb.Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -230,13 +228,11 @@ var ProblematicContractService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "GetProblematicContractsYears",
 			Handler:    _ProblematicContractService_GetProblematicContractsYears_Handler,
 		},
-	},
-	Streams: []grpc.StreamDesc{
 		{
-			StreamName:    "DownloadProblematicContract",
-			Handler:       _ProblematicContractService_DownloadProblematicContract_Handler,
-			ServerStreams: true,
+			MethodName: "GetProblematicContractsFaktTradeMethods",
+			Handler:    _ProblematicContractService_GetProblematicContractsFaktTradeMethods_Handler,
 		},
 	},
+	Streams:  []grpc.StreamDesc{},
 	Metadata: "api/problematic_contract/problematic_contract.proto",
 }

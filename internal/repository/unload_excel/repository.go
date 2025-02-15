@@ -45,7 +45,8 @@ func (r *Repository) CreateUnload(ctx context.Context, unload models.Unload) (in
 func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error) {
 	query := `
 		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
-		FROM unload_requests`
+		FROM unload_requests
+		ORDER BY updated_at DESC`
 
 	rows, err := r.db.QueryContext(ctx, query)
 	if err != nil {
@@ -88,7 +89,8 @@ func (r *Repository) GetUnloadListByLogin(ctx context.Context, login string) ([]
 	query := `
 		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
-		WHERE author = $1`
+		WHERE author = $1
+		ORDER BY updated_at DESC`
 
 	rows, err := r.db.QueryContext(ctx, query, login)
 	if err != nil {

@@ -21,11 +21,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ContractDiffService_GetContractDiffs_FullMethodName                 = "/contract_diff.ContractDiffService/GetContractDiffs"
-	ContractDiffService_GetContractDiffsByRootContractId_FullMethodName = "/contract_diff.ContractDiffService/GetContractDiffsByRootContractId"
-	ContractDiffService_DeleteContractDiff_FullMethodName               = "/contract_diff.ContractDiffService/DeleteContractDiff"
-	ContractDiffService_DownloadContractDiffs_FullMethodName            = "/contract_diff.ContractDiffService/DownloadContractDiffs"
-	ContractDiffService_GetContractDiffYears_FullMethodName             = "/contract_diff.ContractDiffService/GetContractDiffYears"
+	ContractDiffService_GetContractDiffs_FullMethodName                  = "/contract_diff.ContractDiffService/GetContractDiffs"
+	ContractDiffService_GetContractDiffsByRootContractIds_FullMethodName = "/contract_diff.ContractDiffService/GetContractDiffsByRootContractIds"
+	ContractDiffService_DeleteContractDiff_FullMethodName                = "/contract_diff.ContractDiffService/DeleteContractDiff"
+	ContractDiffService_GetContractDiffYears_FullMethodName              = "/contract_diff.ContractDiffService/GetContractDiffYears"
+	ContractDiffService_GetContractDiffFaktTradeMethods_FullMethodName   = "/contract_diff.ContractDiffService/GetContractDiffFaktTradeMethods"
 )
 
 // ContractDiffServiceClient is the client API for ContractDiffService service.
@@ -33,10 +33,10 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ContractDiffServiceClient interface {
 	GetContractDiffs(ctx context.Context, in *GetContractDiffsRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error)
-	GetContractDiffsByRootContractId(ctx context.Context, in *GetContractDiffsByRootContractIdRequest, opts ...grpc.CallOption) (*GetContractDiffsByRootContractIdResponse, error)
+	GetContractDiffsByRootContractIds(ctx context.Context, in *GetContractDiffsByRootContractIdsRequest, opts ...grpc.CallOption) (*GetContractDiffsByRootContractIdsResponse, error)
 	DeleteContractDiff(ctx context.Context, in *DeleteContractDiffRequest, opts ...grpc.CallOption) (*DeleteContractDiffResponse, error)
-	DownloadContractDiffs(ctx context.Context, in *DownloadContractDiffsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadContractDiffsResponse], error)
 	GetContractDiffYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error)
+	GetContractDiffFaktTradeMethods(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.FaktTradeMethods, error)
 }
 
 type contractDiffServiceClient struct {
@@ -57,10 +57,10 @@ func (c *contractDiffServiceClient) GetContractDiffs(ctx context.Context, in *Ge
 	return out, nil
 }
 
-func (c *contractDiffServiceClient) GetContractDiffsByRootContractId(ctx context.Context, in *GetContractDiffsByRootContractIdRequest, opts ...grpc.CallOption) (*GetContractDiffsByRootContractIdResponse, error) {
+func (c *contractDiffServiceClient) GetContractDiffsByRootContractIds(ctx context.Context, in *GetContractDiffsByRootContractIdsRequest, opts ...grpc.CallOption) (*GetContractDiffsByRootContractIdsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetContractDiffsByRootContractIdResponse)
-	err := c.cc.Invoke(ctx, ContractDiffService_GetContractDiffsByRootContractId_FullMethodName, in, out, cOpts...)
+	out := new(GetContractDiffsByRootContractIdsResponse)
+	err := c.cc.Invoke(ctx, ContractDiffService_GetContractDiffsByRootContractIds_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -77,29 +77,20 @@ func (c *contractDiffServiceClient) DeleteContractDiff(ctx context.Context, in *
 	return out, nil
 }
 
-func (c *contractDiffServiceClient) DownloadContractDiffs(ctx context.Context, in *DownloadContractDiffsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadContractDiffsResponse], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &ContractDiffService_ServiceDesc.Streams[0], ContractDiffService_DownloadContractDiffs_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[DownloadContractDiffsRequest, DownloadContractDiffsResponse]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ContractDiffService_DownloadContractDiffsClient = grpc.ServerStreamingClient[DownloadContractDiffsResponse]
-
 func (c *contractDiffServiceClient) GetContractDiffYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(shared.Years)
 	err := c.cc.Invoke(ctx, ContractDiffService_GetContractDiffYears_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *contractDiffServiceClient) GetContractDiffFaktTradeMethods(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.FaktTradeMethods, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(shared.FaktTradeMethods)
+	err := c.cc.Invoke(ctx, ContractDiffService_GetContractDiffFaktTradeMethods_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -111,10 +102,10 @@ func (c *contractDiffServiceClient) GetContractDiffYears(ctx context.Context, in
 // for forward compatibility.
 type ContractDiffServiceServer interface {
 	GetContractDiffs(context.Context, *GetContractDiffsRequest) (*GetContractDiffsResponse, error)
-	GetContractDiffsByRootContractId(context.Context, *GetContractDiffsByRootContractIdRequest) (*GetContractDiffsByRootContractIdResponse, error)
+	GetContractDiffsByRootContractIds(context.Context, *GetContractDiffsByRootContractIdsRequest) (*GetContractDiffsByRootContractIdsResponse, error)
 	DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error)
-	DownloadContractDiffs(*DownloadContractDiffsRequest, grpc.ServerStreamingServer[DownloadContractDiffsResponse]) error
 	GetContractDiffYears(context.Context, *emptypb.Empty) (*shared.Years, error)
+	GetContractDiffFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error)
 	mustEmbedUnimplementedContractDiffServiceServer()
 }
 
@@ -128,17 +119,17 @@ type UnimplementedContractDiffServiceServer struct{}
 func (UnimplementedContractDiffServiceServer) GetContractDiffs(context.Context, *GetContractDiffsRequest) (*GetContractDiffsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffs not implemented")
 }
-func (UnimplementedContractDiffServiceServer) GetContractDiffsByRootContractId(context.Context, *GetContractDiffsByRootContractIdRequest) (*GetContractDiffsByRootContractIdResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffsByRootContractId not implemented")
+func (UnimplementedContractDiffServiceServer) GetContractDiffsByRootContractIds(context.Context, *GetContractDiffsByRootContractIdsRequest) (*GetContractDiffsByRootContractIdsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffsByRootContractIds not implemented")
 }
 func (UnimplementedContractDiffServiceServer) DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteContractDiff not implemented")
 }
-func (UnimplementedContractDiffServiceServer) DownloadContractDiffs(*DownloadContractDiffsRequest, grpc.ServerStreamingServer[DownloadContractDiffsResponse]) error {
-	return status.Errorf(codes.Unimplemented, "method DownloadContractDiffs not implemented")
-}
 func (UnimplementedContractDiffServiceServer) GetContractDiffYears(context.Context, *emptypb.Empty) (*shared.Years, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffYears not implemented")
+}
+func (UnimplementedContractDiffServiceServer) GetContractDiffFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffFaktTradeMethods not implemented")
 }
 func (UnimplementedContractDiffServiceServer) mustEmbedUnimplementedContractDiffServiceServer() {}
 func (UnimplementedContractDiffServiceServer) testEmbeddedByValue()                             {}
@@ -179,20 +170,20 @@ func _ContractDiffService_GetContractDiffs_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ContractDiffService_GetContractDiffsByRootContractId_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetContractDiffsByRootContractIdRequest)
+func _ContractDiffService_GetContractDiffsByRootContractIds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetContractDiffsByRootContractIdsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ContractDiffServiceServer).GetContractDiffsByRootContractId(ctx, in)
+		return srv.(ContractDiffServiceServer).GetContractDiffsByRootContractIds(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ContractDiffService_GetContractDiffsByRootContractId_FullMethodName,
+		FullMethod: ContractDiffService_GetContractDiffsByRootContractIds_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ContractDiffServiceServer).GetContractDiffsByRootContractId(ctx, req.(*GetContractDiffsByRootContractIdRequest))
+		return srv.(ContractDiffServiceServer).GetContractDiffsByRootContractIds(ctx, req.(*GetContractDiffsByRootContractIdsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -215,17 +206,6 @@ func _ContractDiffService_DeleteContractDiff_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ContractDiffService_DownloadContractDiffs_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(DownloadContractDiffsRequest)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
-	}
-	return srv.(ContractDiffServiceServer).DownloadContractDiffs(m, &grpc.GenericServerStream[DownloadContractDiffsRequest, DownloadContractDiffsResponse]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ContractDiffService_DownloadContractDiffsServer = grpc.ServerStreamingServer[DownloadContractDiffsResponse]
-
 func _ContractDiffService_GetContractDiffYears_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
@@ -244,6 +224,24 @@ func _ContractDiffService_GetContractDiffYears_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ContractDiffService_GetContractDiffFaktTradeMethods_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContractDiffServiceServer).GetContractDiffFaktTradeMethods(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContractDiffService_GetContractDiffFaktTradeMethods_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContractDiffServiceServer).GetContractDiffFaktTradeMethods(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ContractDiffService_ServiceDesc is the grpc.ServiceDesc for ContractDiffService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -256,8 +254,8 @@ var ContractDiffService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ContractDiffService_GetContractDiffs_Handler,
 		},
 		{
-			MethodName: "GetContractDiffsByRootContractId",
-			Handler:    _ContractDiffService_GetContractDiffsByRootContractId_Handler,
+			MethodName: "GetContractDiffsByRootContractIds",
+			Handler:    _ContractDiffService_GetContractDiffsByRootContractIds_Handler,
 		},
 		{
 			MethodName: "DeleteContractDiff",
@@ -267,13 +265,11 @@ var ContractDiffService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "GetContractDiffYears",
 			Handler:    _ContractDiffService_GetContractDiffYears_Handler,
 		},
-	},
-	Streams: []grpc.StreamDesc{
 		{
-			StreamName:    "DownloadContractDiffs",
-			Handler:       _ContractDiffService_DownloadContractDiffs_Handler,
-			ServerStreams: true,
+			MethodName: "GetContractDiffFaktTradeMethods",
+			Handler:    _ContractDiffService_GetContractDiffFaktTradeMethods_Handler,
 		},
 	},
+	Streams:  []grpc.StreamDesc{},
 	Metadata: "api/contract_diff/contract_diff.proto",
 }

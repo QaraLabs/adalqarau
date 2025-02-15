@@ -10,64 +10,83 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetContractDiffsByRootContractId(ctx context.Context, req *pb.GetContractDiffsByRootContractIdRequest) (*pb.GetContractDiffsByRootContractIdResponse, error) {
-	if req.RootContractId <= 0 {
-		log.Error("Invalid root_contract_id")
-		return nil, status.Errorf(codes.InvalidArgument, "Invalid root_contract_id")
+func (s *Implementation) GetContractDiffsByRootContractIds(ctx context.Context, req *pb.GetContractDiffsByRootContractIdsRequest) (*pb.GetContractDiffsByRootContractIdsResponse, error) {
+	if len(req.RootContractIds) == 0 {
+		log.Error("Empty root_contract_ids")
+		return nil, status.Errorf(codes.InvalidArgument, "root_contract_ids cannot be empty")
 	}
 
-	contractDiff, contracts, err := s.svc.GetContractDiffsByRootContractId(ctx, req.RootContractId)
-	if err != nil {
-		log.WithError(err).Errorf("Failed to fetch contract diffs for root_contract_id: %d", req.RootContractId)
-		return nil, status.Errorf(codes.Internal, "Failed to fetch contract diffs for root_contract_id")
-	}
+	var responseItems []*pb.ContractDiffsByRootContractIdResponse
 
-	if contractDiff == nil {
-		return nil, status.Errorf(codes.NotFound, "No contract diff found for root_contract_id: %d", req.RootContractId)
-	}
+	for _, rootContractId := range req.RootContractIds {
+		if rootContractId <= 0 {
+			log.Errorf("Invalid root_contract_id: %d", rootContractId)
+			continue
+		}
 
-	var pbContracts []*pb_shared.Contract
-	for _, contract := range contracts {
-		pbContracts = append(pbContracts, &pb_shared.Contract{
-			Id:             contract.ID,
-			ContractSum:    contract.ContractSum,
-			FaktSum:        contract.FaktSum,
-			RootId:         contract.RootID,
-			ParentId:       contract.ParentID,
-			CustomerBin:    contract.CustomerBIN,
-			SupplierBin:    contract.SupplierBIN,
-			Crdate:         contract.CrDate,
-			LastUpdateDate: contract.LastUpdateDate,
-			FinYear:        int32(contract.FinYear),
+		contractDiff, contracts, err := s.svc.GetContractDiffsByRootContractId(ctx, rootContractId)
+		if err != nil {
+			log.WithError(err).Errorf("Failed to fetch contract diffs for root_contract_id: %d", rootContractId)
+			continue
+		}
+
+		if contractDiff == nil {
+			log.Warnf("No contract diff found for root_contract_id: %d", rootContractId)
+			continue
+		}
+
+		var pbContracts []*pb_shared.Contract
+		for _, contract := range contracts {
+			pbContracts = append(pbContracts, &pb_shared.Contract{
+				Id:             contract.ID,
+				ContractSum:    contract.ContractSum,
+				FaktSum:        contract.FaktSum,
+				RootId:         contract.RootID,
+				ParentId:       contract.ParentID,
+				CustomerBin:    contract.CustomerBIN,
+				SupplierBin:    contract.SupplierBIN,
+				Crdate:         contract.CrDate,
+				LastUpdateDate: contract.LastUpdateDate,
+				FinYear:        int32(contract.FinYear),
+			})
+		}
+
+		pbContractDiff := &pb.ContractDiff{
+			Id:                     contractDiff.ID,
+			LastId:                 contractDiff.LastID,
+			FirstId:                contractDiff.FirstID,
+			ContractSumDiffPercent: *contractDiff.ContractSumDiffPercent,
+			FaktSumDiffPercent:     *contractDiff.FaktSumDiffPercent,
+			CustomerBin:            contractDiff.CustomerBIN,
+			SupplierBin:            contractDiff.SupplierBIN,
+			Customer: &pb_shared.Customer{
+				Pid:      contractDiff.Customer.PID,
+				Bin:      contractDiff.Customer.BIN,
+				Name:     contractDiff.Customer.NameRu,
+				FullName: contractDiff.Customer.FullNameRu,
+			},
+			Supplier: &pb_shared.Supplier{
+				Pid:      contractDiff.Supplier.PID,
+				Bin:      contractDiff.Supplier.BIN,
+				Name:     contractDiff.Supplier.NameRu,
+				FullName: contractDiff.Supplier.FullNameRu,
+			},
+			ContractCount: int32(contractDiff.ContractCount),
+			RegionId:      contractDiff.RegionID,
+		}
+
+		responseItems = append(responseItems, &pb.ContractDiffsByRootContractIdResponse{
+			RootContractId: rootContractId,
+			ContractDiffs:  []*pb.ContractDiff{pbContractDiff},
+			Contracts:      pbContracts,
 		})
 	}
 
-	pbContractDiff := &pb.ContractDiff{
-		Id:                     contractDiff.ID,
-		LastId:                 contractDiff.LastID,
-		FirstId:                contractDiff.FirstID,
-		ContractSumDiffPercent: *contractDiff.ContractSumDiffPercent,
-		FaktSumDiffPercent:     *contractDiff.FaktSumDiffPercent,
-		CustomerBin:            contractDiff.CustomerBIN,
-		SupplierBin:            contractDiff.SupplierBIN,
-		Customer: &pb_shared.Customer{
-			Pid:      contractDiff.Customer.PID,
-			Bin:      contractDiff.Customer.BIN,
-			Name:     contractDiff.Customer.NameRu,
-			FullName: contractDiff.Customer.FullNameRu,
-		},
-		Supplier: &pb_shared.Supplier{
-			Pid:      contractDiff.Supplier.PID,
-			Bin:      contractDiff.Supplier.BIN,
-			Name:     contractDiff.Supplier.NameRu,
-			FullName: contractDiff.Supplier.FullNameRu,
-		},
-		ContractCount: int32(contractDiff.ContractCount),
-		RegionId:      contractDiff.RegionID,
+	if len(responseItems) == 0 {
+		return nil, status.Errorf(codes.NotFound, "No contract diffs found for the provided root_contract_ids")
 	}
 
-	return &pb.GetContractDiffsByRootContractIdResponse{
-		ContractDiff: pbContractDiff,
-		Contracts:    pbContracts,
+	return &pb.GetContractDiffsByRootContractIdsResponse{
+		Contracts: responseItems,
 	}, nil
 }

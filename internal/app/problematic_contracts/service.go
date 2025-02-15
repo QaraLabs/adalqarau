@@ -11,6 +11,7 @@ type Service interface {
 	GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ProblematicContract, int, error)
 	DeleteProblematicContract(ctx context.Context, id int64) error
 	GetAvailableYears(ctx context.Context) ([]int32, error)
+	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 }
 
 type Implementation struct {

@@ -31,6 +31,10 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 		queryBuilder = queryBuilder.Where(sq.Eq{"year": filter.Year})
 	}
 
+	if filter.FaktTradeMethod != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"fakt_trade_name": filter.FaktTradeMethod})
+	}
+
 	if !filter.IsFetchAll {
 		if filter.SearchText != "" {
 			queryBuilder = queryBuilder.Where(
@@ -112,4 +116,36 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	}
 
 	return years, nil
+}
+
+func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	query, args, err := sq.Select("DISTINCT fakt_trade_name").
+		From("problematic_contracts").
+		Where(sq.NotEq{"fakt_trade_name": ""}).
+		PlaceholderFormat(sq.Dollar).ToSql()
+
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var faktTradeMethods []string
+	for rows.Next() {
+		var faktTradeMethod string
+		if err := rows.Scan(&faktTradeMethod); err != nil {
+			return nil, err
+		}
+		faktTradeMethods = append(faktTradeMethods, faktTradeMethod)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return faktTradeMethods, nil
 }

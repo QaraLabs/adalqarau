@@ -13,6 +13,7 @@ type Service interface {
 	GetContractDiffsByRootContractId(ctx context.Context, rootContractId int64) (*models.ContractDiff, []models.Contract, error)
 	DeleteContractDiff(ctx context.Context, id int64) error
 	GetAvailableYears(ctx context.Context) ([]int32, error)
+	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 }
 
 type Implementation struct {

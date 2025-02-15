@@ -6,6 +6,7 @@ option go_package = "github.com/DACA-Project/daca-api/internal/api/unload_excel"
 
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
+import "api/shared/shared.proto";
 
 service UnloadExcelService {
   rpc GetUnloadList(GetUnloadListRequest) returns (GetUnloadListResponse) {
@@ -97,6 +98,8 @@ message Request {
   int32 limit = 2;
   bool isFetchAll = 3;
   string searchText = 4;
+  repeated shared.SortCriteria sort_criteria = 5;
+  int32 year = 6;
 }
 
 enum UnloadStatus {

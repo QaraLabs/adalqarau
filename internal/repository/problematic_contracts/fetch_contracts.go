@@ -23,7 +23,16 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 		"c.fakt_trade_name",
 	).
 		From("contracts c").
-		LeftJoin("contract_payments cp ON cp.contract_id = c.id").
+		LeftJoin(`
+        LATERAL (
+            SELECT cp.pay_date, cp.pay_sum
+            FROM contract_payments cp
+            WHERE cp.contract_id = c.id
+            AND cp.pay_date - c.crdate < INTERVAL '5 days'
+            ORDER BY cp.pay_date ASC
+            LIMIT 1
+        ) cp ON TRUE
+    `).
 		LeftJoin("acts a ON a.contract_id = c.id").
 		Where(sq.And{
 			sq.Eq{"c.ref_contract_status_id": 390},
@@ -32,13 +41,13 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 			sq.Eq{"c.organizer": false},
 			sq.Expr("c.ref_subject_type_id IN (?, ?)", 2, 3),
 			sq.Expr(`
-                EXISTS (
-                    SELECT 1
-                    FROM contract_payments cp
-                    WHERE cp.contract_id = c.id
-                    AND cp.pay_date - c.crdate < INTERVAL '5 days'
-                )
-            `),
+            EXISTS (
+                SELECT 1
+                FROM contract_payments cp
+                WHERE cp.contract_id = c.id
+                AND cp.pay_date - c.crdate < INTERVAL '5 days'
+            )
+        `),
 		}).
 		GroupBy("c.id, c.contract_number_sys, c.crdate, cp.pay_date, cp.pay_sum").
 		OrderBy("c.crdate DESC")

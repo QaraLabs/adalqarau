@@ -20,14 +20,14 @@ func RunProblematicContractsCron(cfg *config.Config, dbConn *sql.DB) {
 	contractService := problematic_service.NewProblematicContractService(contractRepo, nil)
 
 	if !cfg.Cron.ProcessProblematicContractsEnabled {
-		log.Println("Cron job disabled: processing problematic contracts")
+		log.Errorf("Cron job disabled: processing problematic contracts")
 		return
 	}
 
 	log.Println("Cron job started: processing problematic contracts")
 
 	if err := contractService.ProcessProblematicContracts(ctx); err != nil {
-		log.Printf("Error processing problematic contracts: %v", err)
+		log.Errorf("Error processing problematic contracts: %v", err)
 	}
 
 	log.Println("Cron job completed: Processing problematic contracts")

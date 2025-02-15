@@ -43,6 +43,7 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	_ "github.com/lib/pq"
 	"github.com/pressly/goose/v3"
+	"github.com/rs/cors"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -169,59 +170,34 @@ func main() {
 		}
 	}
 
-	corsMiddleware := func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Access-Control-Allow-Origin", "*")
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-			w.Header().Set("Access-Control-Expose-Headers", "Content-Length")
-			w.Header().Set("Access-Control-Allow-Credentials", "true")
+	c := cors.New(cors.Options{
+		AllowedOrigins:   []string{},
+		AllowOriginFunc:  func(origin string) bool { return true },
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Content-Type", "Authorization"},
+		ExposedHeaders:   []string{"Content-Length"},
+		AllowCredentials: true,
+	})
 
-			if r.Method == http.MethodOptions {
-				w.WriteHeader(http.StatusNoContent)
-				return
-			}
+	authMiddleware := middleware.AuthHTTPInterceptor(mux, authSvc)
 
-			next.ServeHTTP(w, r)
-		})
-	}
+	handler := c.Handler(authMiddleware)
 
-	authMiddleware := middleware.AuthHTTPInterceptor(corsMiddleware(mux), authSvc)
 	httpServer := &http.Server{
 		Addr:    fmt.Sprintf(":%d", httpPort),
-		Handler: authMiddleware,
+		Handler: handler,
 	}
 
 	go func() {
 		log.Infof("Starting HTTP server on :%d", httpPort)
-		muxWithCustomHandlers := http.NewServeMux()
-
-		muxWithCustomHandlers.Handle("/", corsMiddleware(mux))
-
-		muxWithCustomHandlers.HandleFunc("/v1/customer_supplier_pair/download", func(w http.ResponseWriter, r *http.Request) {
-			pair_impl.HandleDownloadCustomerSupplierPairs(w, r, grpcPort)
-		})
-		muxWithCustomHandlers.HandleFunc("/v1/contract_diff/download", func(w http.ResponseWriter, r *http.Request) {
-			contract_diff_impl.HandleDownloadContractDiffs(w, r, grpcPort)
-		})
-
-		muxWithCustomHandlers.HandleFunc("/v1/problematic_contract/download", func(w http.ResponseWriter, r *http.Request) {
-			problematic_impl.HandleDownloadProblematicContract(w, r, grpcPort)
-		})
-
-		httpServer := &http.Server{
-			Addr:    fmt.Sprintf(":%d", httpPort),
-			Handler: muxWithCustomHandlers,
-		}
-
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.WithError(err).Fatal("Failed to start HTTP server")
 		}
 	}()
 
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt)
-	<-c
+	cancelApp := make(chan os.Signal, 1)
+	signal.Notify(cancelApp, os.Interrupt)
+	<-cancelApp
 
 	log.Info("Shutting down servers...")
 

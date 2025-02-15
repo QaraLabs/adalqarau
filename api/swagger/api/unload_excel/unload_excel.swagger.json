@@ -203,6 +203,37 @@
         }
       }
     },
+    "sharedSortCriteria": {
+      "type": "object",
+      "properties": {
+        "sortField": {
+          "type": "string"
+        },
+        "indicator": {
+          "$ref": "#/definitions/sharedSortIndicator"
+        },
+        "sortOrder": {
+          "$ref": "#/definitions/sharedSortOrder"
+        }
+      }
+    },
+    "sharedSortIndicator": {
+      "type": "string",
+      "enum": [
+        "CONTRACT_DIFF",
+        "CUSTOMER_SUPPLIER_PAIR",
+        "PROBLEMATIC_CONTRACT"
+      ],
+      "default": "CONTRACT_DIFF"
+    },
+    "sharedSortOrder": {
+      "type": "string",
+      "enum": [
+        "ASC",
+        "DESC"
+      ],
+      "default": "ASC"
+    },
     "unload_excelCancelUnloadResponse": {
       "type": "object"
     },
@@ -300,6 +331,17 @@
         },
         "searchText": {
           "type": "string"
+        },
+        "sortCriteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/sharedSortCriteria"
+          }
+        },
+        "year": {
+          "type": "integer",
+          "format": "int32"
         }
       }
     },

@@ -20,7 +20,7 @@ func RunProcessPairsCron(cfg *config.Config, dbConn *sql.DB) {
 	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, nil)
 
 	if !cfg.Cron.ProcessContractsForPairsEnabled {
-		log.Println("Cron job disabled: processing contracts for customer-supplier pairs")
+		log.Errorf("Cron job disabled: processing contracts for customer-supplier pairs")
 		return
 	}
 
@@ -28,7 +28,7 @@ func RunProcessPairsCron(cfg *config.Config, dbConn *sql.DB) {
 
 	log.Println("Processing contracts for customer-supplier pairs...")
 	if err := pairService.ProcessContractsForPairs(ctx); err != nil {
-		log.Printf("Error processing contracts for customer-supplier pairs: %v", err)
+		log.Errorf("Error processing contracts for customer-supplier pairs: %v", err)
 	}
 
 	log.Println("Cron job completed: Processing contracts for customer-supplier pairs")

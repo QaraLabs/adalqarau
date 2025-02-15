@@ -20,7 +20,7 @@ func RunContractDiffCron(cfg *config.Config, dbConn *sql.DB) {
 	contractDiffService := contract_diff.NewContractDiffService(contractDiffRepo, nil)
 
 	if !cfg.Cron.ProcessContractsDiffEnabled {
-		log.Println("Cron job disabled: processing contracts diff")
+		log.Errorf("Cron job disabled: processing contracts diff")
 		return
 	}
 
@@ -28,7 +28,7 @@ func RunContractDiffCron(cfg *config.Config, dbConn *sql.DB) {
 
 	log.Println("Processing contracts diff...")
 	if err := contractDiffService.ProcessContractDiffs(ctx, *cfg); err != nil {
-		log.Printf("Error processing contracts diff: %v", err)
+		log.Errorf("Error processing contracts diff: %v", err)
 	}
 
 	log.Println("Cron job completed: Processing contracts diff")

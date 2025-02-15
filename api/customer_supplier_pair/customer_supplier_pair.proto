@@ -10,7 +10,8 @@ import "api/shared/shared.proto";
 service CustomerSupplierPairService {
   rpc GetCustomerSupplierPairs (GetCustomerSupplierPairsRequest) returns (GetCustomerSupplierPairsResponse) {
     option (google.api.http) = {
-      get: "/v1/customer_supplier_pair"
+      post: "/v1/customer_supplier_pairs"
+      body: "*"
     };
   }
 
@@ -20,21 +21,14 @@ service CustomerSupplierPairService {
       body: "*"
     };
   }
-
-  rpc DownloadCustomerSupplierPairs (DownloadCustomerSupplierPairsRequest) returns (stream DownloadCustomerSupplierPairsResponse) {
-    option (google.api.http) = {
-      get: "/v1/customer_supplier_pair/download"
-    };
-  }
 }
 
 message GetCustomerSupplierPairsRequest {
   int32 page = 1;
   int32 limit = 2;
-  repeated SortField sort_field = 3;
-  repeated shared.SortOrder sort_order = 4;
-  string searchText = 5;
-  int32 year = 6;
+  string searchText = 3;
+  int32 year = 4;
+  repeated shared.SortCriteria sort_criteria = 5;
 }
 
 message GetCustomerSupplierPairsResponse {
@@ -63,21 +57,4 @@ message CustomerSupplierPair {
   double supplier_percentage = 6;
   shared.Customer customer = 7;
   shared.Supplier supplier = 8;
-}
-
-enum SortField {
-  ID = 0;
-  CUSTOMER_BIN = 1;
-  SUPPLIER_BIN = 2;
-  COUNT = 3;
-  CUSTOMER_PERCENTAGE = 4;
-  SUPPLIER_PERCENTAGE = 5;
-}
-
-message DownloadCustomerSupplierPairsRequest {
-  optional GetCustomerSupplierPairsRequest customer_supplier_pairs_request = 1;
-}
-
-message DownloadCustomerSupplierPairsResponse {
-  bytes data = 1;
 }

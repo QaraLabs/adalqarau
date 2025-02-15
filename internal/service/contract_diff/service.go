@@ -14,6 +14,7 @@ type Repository interface {
 	GetContractDiffByRootId(ctx context.Context, rootContractId int64) (*models.ContractDiff, error)
 	GetContractsByRootId(ctx context.Context, rootContractId int64) ([]models.Contract, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
+	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 }
 
 type CustomerSupplierRepository interface {

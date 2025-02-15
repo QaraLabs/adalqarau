@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
@@ -72,12 +73,12 @@ func FloatValueOrDash(f *float64) string {
 func RepackGetIndicatorFilter(
 	page int32,
 	limit int32,
-	sortFields []int32,
-	sortOrders []pb_shared.SortOrder,
-	sortFieldNameMap map[int32]string,
+	sortCriteria []models.SortCriteria,
 	searchText string,
 	regions []int32,
 	year int32,
+	indicator pb_shared.SortIndicator,
+	faktTradeMethod string,
 ) (models.GetIndicatorFilter, error) {
 	if page < 1 {
 		page = 1
@@ -89,34 +90,33 @@ func RepackGetIndicatorFilter(
 
 	offset := (page - 1) * limit
 
-	if len(sortFields) != len(sortOrders) {
-		return models.GetIndicatorFilter{}, fmt.Errorf("sort fields and orders must have the same length")
+	if len(sortCriteria) == 0 {
+		defaultSort := SelectDefaultSortCriteria(indicator)
+		if defaultSort.SortField != "" {
+			sortCriteria = []models.SortCriteria{defaultSort}
+		}
 	}
 
-	var sortCriteria []string
-	for i, field := range sortFields {
+	var sortQueries []string
+	for _, sort := range sortCriteria {
 		order := "ASC NULLS LAST"
-		if sortOrders[i] == pb_shared.SortOrder_DESCENDING {
+		if sort.SortOrder == pb_shared.SortOrder_DESC {
 			order = "DESC NULLS LAST"
 		}
 
-		fieldName, ok := sortFieldNameMap[field]
-		if !ok {
-			return models.GetIndicatorFilter{}, fmt.Errorf("invalid sort field: %v", field)
-		}
-
-		sortCriteria = append(sortCriteria, fmt.Sprintf("%s %s", fieldName, order))
+		sortQueries = append(sortQueries, fmt.Sprintf("%s %s", sort.SortField, order))
 	}
 
 	return models.GetIndicatorFilter{
-		Page:         page,
-		Limit:        limit,
-		Offset:       offset,
-		SortCriteria: sortCriteria,
-		IsFetchAll:   false,
-		SearchText:   searchText,
-		Regions:      regions,
-		Year:         year,
+		Page:            page,
+		Limit:           limit,
+		Offset:          offset,
+		SortCriteria:    sortQueries,
+		IsFetchAll:      false,
+		SearchText:      searchText,
+		Regions:         regions,
+		Year:            year,
+		FaktTradeMethod: faktTradeMethod,
 	}, nil
 }
 
@@ -133,4 +133,54 @@ func GetPasswordHash(password, secretKey string) (string, error) {
 	hash := h.Sum(nil)
 
 	return hex.EncodeToString(hash), nil
+}
+
+func ExtractSortCriteria(criteria []*pb_shared.SortCriteria) ([]models.SortCriteria, error) {
+	var extractedCriteria []models.SortCriteria
+
+	for _, crit := range criteria {
+		indicator := crit.Indicator
+		sortField := crit.SortField
+
+		if sortField == "" {
+			return nil, fmt.Errorf("sort field cannot be empty")
+		}
+
+		extractedCriteria = append(extractedCriteria, models.SortCriteria{
+			SortField: sortField,
+			SortOrder: crit.SortOrder,
+			Indicator: indicator,
+		})
+	}
+
+	return extractedCriteria, nil
+}
+
+func GetTotalPages(totalCount int, limit int32) int {
+	return int(math.Ceil(float64(totalCount) / float64(limit)))
+}
+
+func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) models.SortCriteria {
+	switch indicator {
+	case pb_shared.SortIndicator_CONTRACT_DIFF:
+		return models.SortCriteria{
+			SortField: "c_last.contract_sum",
+			SortOrder: pb_shared.SortOrder_DESC,
+			Indicator: pb_shared.SortIndicator_CONTRACT_DIFF,
+		}
+	case pb_shared.SortIndicator_CUSTOMER_SUPPLIER_PAIR:
+		return models.SortCriteria{
+			SortField: "customer_percentage",
+			SortOrder: pb_shared.SortOrder_DESC,
+			Indicator: pb_shared.SortIndicator_CUSTOMER_SUPPLIER_PAIR,
+		}
+	case pb_shared.SortIndicator_PROBLEMATIC_CONTRACT:
+		return models.SortCriteria{
+			SortField: "pay_date",
+			SortOrder: pb_shared.SortOrder_DESC,
+			Indicator: pb_shared.SortIndicator_PROBLEMATIC_CONTRACT,
+		}
+	default:
+		return models.SortCriteria{}
+	}
 }

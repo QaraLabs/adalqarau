@@ -2,7 +2,6 @@ package contract_diff
 
 import (
 	"context"
-	"math"
 
 	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
@@ -13,26 +12,27 @@ import (
 )
 
 func (s *Implementation) GetContractDiffs(ctx context.Context, req *pb.GetContractDiffsRequest) (*pb.GetContractDiffsResponse, error) {
-	sortField := make([]int32, len(req.SortField))
-	for i, field := range req.SortField {
-		sortField[i] = int32(field)
-	}
-
 	contextInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
 		log.WithError(err).Error("Failed to get context info")
 		return nil, status.Errorf(codes.Internal, "Failed to get context info")
 	}
 
+	sortCriteria, err := tools.ExtractSortCriteria(req.SortCriteria)
+	if err != nil {
+		log.WithError(err).Error("Invalid sorting parameters")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
+	}
+
 	filter, err := tools.RepackGetIndicatorFilter(
 		req.Page,
 		req.Limit,
-		sortField,
-		req.SortOrder,
-		pb.SortField_name,
+		sortCriteria,
 		req.SearchText,
 		contextInfo.Regions,
 		req.Year,
+		pb_shared.SortIndicator_CONTRACT_DIFF,
+		req.FaktTradeMethod,
 	)
 	if err != nil {
 		log.WithError(err).Error("Failed to parse request into filter")
@@ -46,10 +46,10 @@ func (s *Implementation) GetContractDiffs(ctx context.Context, req *pb.GetContra
 	}
 
 	if len(contractDiffs) == 0 {
-		return nil, status.Errorf(codes.NotFound, "No contracts found")
+		return nil, status.Errorf(codes.NotFound, "No contract diffs found")
 	}
 
-	totalPages := int(math.Ceil(float64(totalCount) / float64(filter.Limit)))
+	totalPages := tools.GetTotalPages(int(totalCount), filter.Limit)
 
 	var pbContractDiffs []*pb.ContractDiff
 	for _, diff := range contractDiffs {

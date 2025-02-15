@@ -29,6 +29,7 @@ type Contract struct {
 	ContractPayments      []ContractPayment `json:"ContractPayment" db:"-"`
 	RegionID              int32             `json:"regionId" db:"region_id"`
 	FaktTradeMethods      FaktTradeMethods  `json:"FaktTradeMethods" db:"-"`
+	FaktTradeName         string            `json:"faktTradeName" db:"fakt_trade_name"`
 }
 
 type FaktTradeMethods struct {

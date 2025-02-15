@@ -31,18 +31,11 @@ var _ = runtime.String
 var _ = utilities.NewDoubleArray
 var _ = metadata.Join
 
-var (
-	filter_CustomerSupplierPairService_GetCustomerSupplierPairs_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
-)
-
 func request_CustomerSupplierPairService_GetCustomerSupplierPairs_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var protoReq GetCustomerSupplierPairsRequest
 	var metadata runtime.ServerMetadata
 
-	if err := req.ParseForm(); err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
-	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CustomerSupplierPairService_GetCustomerSupplierPairs_0); err != nil {
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && err != io.EOF {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
@@ -55,10 +48,7 @@ func local_request_CustomerSupplierPairService_GetCustomerSupplierPairs_0(ctx co
 	var protoReq GetCustomerSupplierPairsRequest
 	var metadata runtime.ServerMetadata
 
-	if err := req.ParseForm(); err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
-	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CustomerSupplierPairService_GetCustomerSupplierPairs_0); err != nil {
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && err != io.EOF {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 
@@ -93,34 +83,6 @@ func local_request_CustomerSupplierPairService_DeleteCustomerSupplierPair_0(ctx 
 
 }
 
-var (
-	filter_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
-)
-
-func request_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(ctx context.Context, marshaler runtime.Marshaler, client CustomerSupplierPairServiceClient, req *http.Request, pathParams map[string]string) (CustomerSupplierPairService_DownloadCustomerSupplierPairsClient, runtime.ServerMetadata, error) {
-	var protoReq DownloadCustomerSupplierPairsRequest
-	var metadata runtime.ServerMetadata
-
-	if err := req.ParseForm(); err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
-	}
-	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0); err != nil {
-		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
-	}
-
-	stream, err := client.DownloadCustomerSupplierPairs(ctx, &protoReq)
-	if err != nil {
-		return nil, metadata, err
-	}
-	header, err := stream.Header()
-	if err != nil {
-		return nil, metadata, err
-	}
-	metadata.HeaderMD = header
-	return stream, metadata, nil
-
-}
-
 // RegisterCustomerSupplierPairServiceHandlerServer registers the http handlers for service CustomerSupplierPairService to "mux".
 // UnaryRPC     :call CustomerSupplierPairServiceServer directly.
 // StreamingRPC :currently unsupported pending https://github.com/grpc/grpc-go/issues/906.
@@ -128,7 +90,7 @@ func request_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(ctx con
 // GRPC interceptors will not work for this type of registration. To use interceptors, you must use the "runtime.WithMiddlewares" option in the "runtime.NewServeMux" call.
 func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *runtime.ServeMux, server CustomerSupplierPairServiceServer) error {
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("POST", pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
@@ -136,7 +98,7 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair"))
+		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pairs"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -176,13 +138,6 @@ func RegisterCustomerSupplierPairServiceHandlerServer(ctx context.Context, mux *
 
 		forward_CustomerSupplierPairService_DeleteCustomerSupplierPair_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 
-	})
-
-	mux.Handle("GET", pattern_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
-		err := status.Error(codes.Unimplemented, "streaming calls are not yet supported in the in-process transport")
-		_, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
-		return
 	})
 
 	return nil
@@ -226,13 +181,13 @@ func RegisterCustomerSupplierPairServiceHandler(ctx context.Context, mux *runtim
 // "CustomerSupplierPairServiceClient" to call the correct interceptors. This client ignores the HTTP middlewares.
 func RegisterCustomerSupplierPairServiceHandlerClient(ctx context.Context, mux *runtime.ServeMux, client CustomerSupplierPairServiceClient) error {
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle("POST", pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
 		var err error
 		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair"))
+		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pairs"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -270,43 +225,17 @@ func RegisterCustomerSupplierPairServiceHandlerClient(ctx context.Context, mux *
 
 	})
 
-	mux.Handle("GET", pattern_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
-		ctx, cancel := context.WithCancel(req.Context())
-		defer cancel()
-		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/customer_supplier_pair.CustomerSupplierPairService/DownloadCustomerSupplierPairs", runtime.WithHTTPPathPattern("/v1/customer_supplier_pair/download"))
-		if err != nil {
-			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
-			return
-		}
-		resp, md, err := request_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(annotatedContext, inboundMarshaler, client, req, pathParams)
-		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
-		if err != nil {
-			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
-			return
-		}
-
-		forward_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0(annotatedContext, mux, outboundMarshaler, w, req, func() (proto.Message, error) { return resp.Recv() }, mux.GetForwardResponseOptions()...)
-
-	})
-
 	return nil
 }
 
 var (
-	pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "customer_supplier_pair"}, ""))
+	pattern_CustomerSupplierPairService_GetCustomerSupplierPairs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "customer_supplier_pairs"}, ""))
 
 	pattern_CustomerSupplierPairService_DeleteCustomerSupplierPair_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "customer_supplier_pair"}, ""))
-
-	pattern_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "customer_supplier_pair", "download"}, ""))
 )
 
 var (
 	forward_CustomerSupplierPairService_GetCustomerSupplierPairs_0 = runtime.ForwardResponseMessage
 
 	forward_CustomerSupplierPairService_DeleteCustomerSupplierPair_0 = runtime.ForwardResponseMessage
-
-	forward_CustomerSupplierPairService_DownloadCustomerSupplierPairs_0 = runtime.ForwardResponseStream
 )
