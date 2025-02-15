@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.0.0](https://github.com/DACA-Project/daca-fe/compare/v2.5.2...v3.0.0) (2025-02-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* adapt api changes ([#27](https://github.com/DACA-Project/daca-fe/issues/27))
+
+### Features
+
+* adapt api changes ([#27](https://github.com/DACA-Project/daca-fe/issues/27)) ([6faf9e6](https://github.com/DACA-Project/daca-fe/commit/6faf9e6d741448013ae468c944e76d9b03df819e))
+* add fakt method support ([#28](https://github.com/DACA-Project/daca-fe/issues/28)) ([f8c5b83](https://github.com/DACA-Project/daca-fe/commit/f8c5b83d607e643f799b1d25eec954b7df3c9338))
+
+
+### Bug Fixes
+
+* handle private queries invalidation properly ([2af31cf](https://github.com/DACA-Project/daca-fe/commit/2af31cf22b00c7cbc3fc02ba07593d6e85658c3e))
+* use stage on previews ([9bf854f](https://github.com/DACA-Project/daca-fe/commit/9bf854f58c9c73c57717e6bc543f776ffcdd7876))
+
 ## [2.5.2](https://github.com/DACA-Project/daca-fe/compare/v2.5.1...v2.5.2) (2025-02-04)
 
 
