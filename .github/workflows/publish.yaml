@@ -41,4 +41,4 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/daca-project/daca-api:${{ github.sha }}
+            ghcr.io/daca-project/daca-api:main
