@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/DACA-Project/daca-fe/compare/v3.0.0...v3.0.1) (2025-02-22)
+
+
+### Bug Fixes
+
+* change production env ([06dbba0](https://github.com/DACA-Project/daca-fe/commit/06dbba00f6fdbfa071330fef1d0903786e6a3a01))
+
 ## [3.0.0](https://github.com/DACA-Project/daca-fe/compare/v2.5.2...v3.0.0) (2025-02-15)
 
 
