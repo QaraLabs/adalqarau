@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watchEffect } from "vue";
-import { useQuery } from "@tanstack/vue-query";
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { Button } from "@/shared/ui/button";
 import { useApi } from "@/shared/lib/use-api";
 import { useToast } from "@/shared/ui/toast/use-toast";
@@ -13,13 +13,15 @@ const { getUnload } = useApi();
 
 const { toast } = useToast();
 
-const { data, refetch: download, isFetching, isError } = useQuery({
+const { data, refetch, isFetching, isError } = useQuery({
   queryFn: async () => getUnload(props.unloadId),
   queryKey: ["download", props.unloadId],
   enabled: false,
 });
 
-watchEffect(() => {
+const download = async () => {
+  await refetch();
+
   if (data.value) {
     window.open(data.value.url, "_blank");
   }
@@ -30,7 +32,7 @@ watchEffect(() => {
       description: "Пожалуйста, попробуйте позже",
     });
   }
-});
+};
 </script>
 
 <template>
