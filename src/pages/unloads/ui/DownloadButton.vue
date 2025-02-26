@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { watchEffect } from "vue";
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useQuery } from "@tanstack/vue-query";
 import { Button } from "@/shared/ui/button";
 import { useApi } from "@/shared/lib/use-api";
 import { useToast } from "@/shared/ui/toast/use-toast";
