@@ -220,11 +220,13 @@
     "sharedSortIndicator": {
       "type": "string",
       "enum": [
+        "UNDEFINED",
         "CONTRACT_DIFF",
         "CUSTOMER_SUPPLIER_PAIR",
-        "PROBLEMATIC_CONTRACT"
+        "PROBLEMATIC_CONTRACT",
+        "ALL"
       ],
-      "default": "CONTRACT_DIFF"
+      "default": "UNDEFINED"
     },
     "sharedSortOrder": {
       "type": "string",
@@ -301,7 +303,8 @@
         "INDICATOR_UNKNOWN",
         "INDICATOR_CONTRACT_DIFFS",
         "INDICATOR_CUSTOMER_SUPPLIER_PAIRS",
-        "INDICATOR_PROBLEMATIC_CONTRACTS"
+        "INDICATOR_PROBLEMATIC_CONTRACTS",
+        "INDICATOR_ALL"
       ],
       "default": "INDICATOR_UNKNOWN"
     },

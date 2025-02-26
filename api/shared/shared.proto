@@ -10,9 +10,11 @@ enum SortOrder {
 }
 
 enum SortIndicator {
-  CONTRACT_DIFF = 0;
-  CUSTOMER_SUPPLIER_PAIR = 1;
-  PROBLEMATIC_CONTRACT = 2;
+  UNDEFINED = 0;
+  CONTRACT_DIFF = 1;
+  CUSTOMER_SUPPLIER_PAIR = 2;
+  PROBLEMATIC_CONTRACT = 3;
+  ALL = 4;
 }
 
 message SortCriteria {
