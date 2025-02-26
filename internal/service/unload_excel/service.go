@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	"github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/service/contract"
 )
 
 type Service struct {
@@ -15,6 +16,7 @@ type Service struct {
 	contractDiff         contract_diff.Service
 	customerSupplierPair customer_supplier_pair.Service
 	problematicContracts problematic_contracts.Service
+	contract             contract.Service
 	s3                   S3
 	minio                config.Minio
 }
@@ -36,12 +38,13 @@ type S3 interface {
 	GetPermanentFileURL(ctx context.Context, bucket, key string) (string, error)
 }
 
-func NewUnloadExcelService(repo Repository, contractDiff contract_diff.Service, customerSupplierPair customer_supplier_pair.Service, problematicContracts problematic_contracts.Service, s3 S3, minio config.Minio) *Service {
+func NewUnloadExcelService(repo Repository, contractDiff contract_diff.Service, customerSupplierPair customer_supplier_pair.Service, problematicContracts problematic_contracts.Service, contract contract.Service, s3 S3, minio config.Minio) *Service {
 	return &Service{
 		repo:                 repo,
 		contractDiff:         contractDiff,
 		customerSupplierPair: customerSupplierPair,
 		problematicContracts: problematicContracts,
+		contract:             contract,
 		s3:                   s3,
 		minio:                minio,
 	}

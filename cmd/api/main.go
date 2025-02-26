@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	"github.com/DACA-Project/daca-api/config"
+	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	pb_auth "github.com/DACA-Project/daca-api/internal/api/auth"
 	pb_contract "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_pair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
@@ -28,6 +29,7 @@ import (
 	unload_excel_impl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/middleware"
 	auth_repo "github.com/DACA-Project/daca-api/internal/repository/auth"
+	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
@@ -35,6 +37,7 @@ import (
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
+	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
@@ -102,12 +105,19 @@ func main() {
 
 	go serveSwaggerUI()
 
+	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
+	if err != nil {
+		log.Fatalf("Error creating minio client: %v", err)
+	}
+	s3 := adapter.NewAdapter(minioClient)
+
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
 	problematicContractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
 	monitoringRepo := monitoring_repo.NewMonitoringRepository(dbConn)
 	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(dbConn)
 	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(dbConn)
 	authRepo := auth_repo.NewAuthRepository(dbConn)
+	contractRepo := contract_repo.NewContractRepository(dbConn)
 	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(dbConn)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(contractDiffRepo, customerSupplierRepo)
@@ -115,7 +125,8 @@ func main() {
 	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 	authSvc := auth.NewAuthService(authRepo, cfg.AuthSecretKey)
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, nil, nil, nil, nil, cfg.Minio)
+	contractSvc := contract.NewContractService(contractRepo)
+	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, contractDiffSvc, pairSvc, problematicSvc, *contractSvc, s3, cfg.Minio)
 
 	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractDiffSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)

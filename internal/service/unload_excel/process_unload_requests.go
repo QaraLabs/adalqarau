@@ -156,7 +156,17 @@ func (s *Service) handlerAllIndicators(ctx context.Context, unload models.Unload
 		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
 	}
 
-	reader, err := excel.GenerateAllIndicatorsExcelStream(contractDiffs, pairs, problematicContracts)
+	contracts, _, err := s.contract.GetContracts(ctx, unload.Request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get contracts: %w", err)
+	}
+
+	contractPayments, _, err := s.contract.GetContractPayments(ctx)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get contract payments: %w", err)
+	}
+
+	reader, err := excel.GenerateAllIndicatorsExcelStream(contractDiffs, pairs, problematicContracts, contracts, contractPayments)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for all indicators: %w", err)
 	}
