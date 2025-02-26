@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useMutation } from "@tanstack/vue-query";
+import { watchEffect } from "vue";
+import { useQuery } from "@tanstack/vue-query";
 import { Button } from "@/shared/ui/button";
 import { useApi } from "@/shared/lib/use-api";
 import { useToast } from "@/shared/ui/toast/use-toast";
@@ -12,23 +13,28 @@ const { getUnload } = useApi();
 
 const { toast } = useToast();
 
-const { mutate: download, isPending: isDownloading } = useMutation({
-  mutationFn: async (unloadId: string) => getUnload(unloadId),
-  mutationKey: [props.unloadId],
-  onSuccess: (data) => {
-    window.open(data.url, "_blank");
-  },
-  onError: () => {
+const { data, refetch: download, isFetching, isError } = useQuery({
+  queryFn: async () => getUnload(props.unloadId),
+  queryKey: ["download", props.unloadId],
+  enabled: false,
+});
+
+watchEffect(() => {
+  if (data.value) {
+    window.open(data.value.url, "_blank");
+  }
+
+  if (isError.value) {
     toast({
       title: "Не удалось скачать выгрузку",
       description: "Пожалуйста, попробуйте позже",
     });
-  },
+  }
 });
 </script>
 
 <template>
-  <Button variant="link" @click="download(unloadId)" :disabled="isDownloading">
+  <Button variant="link" @click="download" :disabled="isFetching">
     Скачать
   </Button>
 </template>
