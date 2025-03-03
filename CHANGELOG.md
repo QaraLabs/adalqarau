@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.3](https://github.com/DACA-Project/daca-fe/compare/v3.0.2...v3.0.3) (2025-02-26)
+
+
+### Bug Fixes
+
+* **DownloadButton:** allow unlimited downloads ([f9ae083](https://github.com/DACA-Project/daca-fe/commit/f9ae083161e9fdf36c98e7a715bc914df7573763))
+
 ## [3.0.2](https://github.com/DACA-Project/daca-fe/compare/v3.0.1...v3.0.2) (2025-02-22)
 
 
