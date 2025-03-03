@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.4](https://github.com/DACA-Project/daca-fe/compare/v3.0.3...v3.0.4) (2025-03-03)
+
+
+### Bug Fixes
+
+* set api.daca.kz to .env.production ([f5ab9b2](https://github.com/DACA-Project/daca-fe/commit/f5ab9b29caedb9c08306a5ca66aff0bc8de11522))
+
 ## [3.0.3](https://github.com/DACA-Project/daca-fe/compare/v3.0.2...v3.0.3) (2025-02-26)
 
 
