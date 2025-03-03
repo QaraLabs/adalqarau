@@ -1,19 +1,11 @@
 <script setup lang="ts">
-import { watch, watchEffect, onMounted } from "vue";
+import { watch, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { RouterView, useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/shared/stores/user";
-import { useAppStore } from "@/shared/stores/app";
 import { RouteName } from "@/shared/lib/routes";
 import { useAnalytics } from "@/shared/lib/use-analytics";
 import Toaster from "@/shared/ui/toast/Toaster.vue";
-
-const appStore = useAppStore();
-const { theme } = storeToRefs(appStore);
-
-watchEffect(() => {
-  document.documentElement.setAttribute("data-theme", theme.value);
-});
 
 const route = useRoute();
 const router = useRouter();
