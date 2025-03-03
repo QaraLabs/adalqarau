@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
@@ -37,10 +38,14 @@ export const useUserStore = defineStore("user", () => {
     user.value = userData;
   };
 
+  const queryClient = useQueryClient();
+
   const logout = () => {
     user.value = null;
     accessToken.value = "";
     refreshToken.value = "";
+
+    queryClient.removeQueries({ queryKey: ["private"] });
   };
 
   return {
