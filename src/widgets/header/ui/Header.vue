@@ -4,6 +4,14 @@ import { ThemeSwitcher } from "@/features/theme-switcher";
 import { Link } from "@/shared/ui/link";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
+import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { Separator } from "@/shared/ui/separator";
 import { Icon } from "@/shared/ui/icon";
 import { Button } from "@/shared/ui/button";
 import { useLogout } from "@/shared/lib/use-logout";
@@ -24,11 +32,22 @@ const { logout } = useLogout();
       <div class="inline-flex w-1/2 items-center justify-between">
         <Link :to="{ name: RouteName.Home }"> DACA </Link>
       </div>
-      <div class="flex-shrink-1 flex justify-end gap-2">
+      <div class="flex-shrink-1 flex items-center justify-end gap-x-6">
+        <DropdownMenu v-if="userStore.user" :modal="false">
+          <DropdownMenuTrigger>
+            <div class="flex items-center gap-x-2">
+              {{ userStore.user.login }}
+              <Avatar>
+                <AvatarFallback> N/A </AvatarFallback>
+              </Avatar>
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="bottom" align="end" :side-offset="6">
+            <DropdownMenuItem @click="logout()"> Logout </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         <ThemeSwitcher />
-        <Button variant="secondary" size="icon" @click="logout()">
-          <Icon class="h-6 w-6" name="logout" />
-        </Button>
       </div>
     </div>
   </header>

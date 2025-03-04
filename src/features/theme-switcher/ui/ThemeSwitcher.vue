@@ -12,9 +12,9 @@ const toggleTheme = () => {
 
 <template>
   <slot :toggle-theme="toggleTheme" :theme="appStore.theme">
-    <Button variant="secondary" size="icon" @click="toggleTheme">
+    <Button variant="ghost" size="icon" @click="toggleTheme">
       <Icon
-        class="h-6 w-6"
+        class="h-4.5 w-4.5"
         :name="appStore.theme === 'light' ? 'sun' : 'moon'"
       />
     </Button>
