@@ -4,8 +4,6 @@ export { camelize, getCurrentInstance, toHandlerKey } from "vue";
 
 export { isObject, objectEntries } from "@vueuse/core";
 
-export { filesize } from "filesize";
-
 export function isDefined<T>(value: T): value is NonNullable<T> {
   return value !== undefined && value !== null;
 }
