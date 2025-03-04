@@ -64,6 +64,5 @@
     "vite": "^6.1.0",
     "vite-plugin-vue-devtools": "^7.7.0",
     "vue-tsc": "^2.2.2"
-  },
-  "packageManager": "pnpm@9.12.0"
+  }
 }

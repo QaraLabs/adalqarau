@@ -48,7 +48,7 @@ const usersApi = api.extend({
             return ky(request);
           } catch (error) {
             console.log(error);
-            
+
             const { logout } = useLogout();
 
             logout();

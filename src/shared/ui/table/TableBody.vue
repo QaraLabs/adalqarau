@@ -18,7 +18,7 @@ const props = withDefaults(
     :class="
       cn(
         '[&_tr:last-child]:border-0',
-        { 'pointer-events-none  opacity-50': disabled },
+        { 'pointer-events-none opacity-50': disabled },
         props.class,
       )
     "
