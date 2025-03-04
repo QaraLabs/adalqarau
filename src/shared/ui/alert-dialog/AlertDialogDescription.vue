@@ -2,7 +2,7 @@
 import {
   AlertDialogDescription,
   type AlertDialogDescriptionProps,
-} from "radix-vue";
+} from "reka-ui";
 import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<AlertDialogDescriptionProps & { class?: string }>();

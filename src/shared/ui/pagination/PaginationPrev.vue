@@ -2,7 +2,7 @@
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/utils";
 import { ChevronLeftIcon } from "@radix-icons/vue";
-import { PaginationPrev, type PaginationPrevProps } from "radix-vue";
+import { PaginationPrev, type PaginationPrevProps } from "reka-ui";
 import { computed, type HTMLAttributes } from "vue";
 
 const props = withDefaults(

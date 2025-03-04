@@ -2,7 +2,7 @@
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/ui/utils";
 import { DoubleArrowLeftIcon } from "@radix-icons/vue";
-import { PaginationFirst, type PaginationFirstProps } from "radix-vue";
+import { PaginationFirst, type PaginationFirstProps } from "reka-ui";
 import { computed, type HTMLAttributes } from "vue";
 
 const props = withDefaults(

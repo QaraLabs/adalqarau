@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertDialogCancel, type AlertDialogCancelProps } from "radix-vue";
+import { AlertDialogCancel, type AlertDialogCancelProps } from "reka-ui";
 import { cn } from "@/shared/ui/utils";
 import { buttonVariants } from "@/shared/ui/button";
 

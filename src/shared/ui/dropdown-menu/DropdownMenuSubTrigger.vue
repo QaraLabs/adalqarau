@@ -2,7 +2,7 @@
 import {
   DropdownMenuSubTrigger,
   type DropdownMenuSubTriggerProps,
-} from "radix-vue";
+} from "reka-ui";
 import { ChevronRight } from "lucide-vue-next";
 import { cn } from "@/shared/ui/utils";
 

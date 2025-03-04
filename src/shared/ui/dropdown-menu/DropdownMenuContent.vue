@@ -5,7 +5,7 @@ import {
   type DropdownMenuContentProps,
   DropdownMenuPortal,
   useForwardPropsEmits,
-} from "radix-vue";
+} from "reka-ui";
 import { cn } from "@/shared/ui/utils";
 
 const props = withDefaults(

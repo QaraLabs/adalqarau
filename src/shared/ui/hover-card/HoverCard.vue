@@ -3,7 +3,7 @@ import {
   HoverCardRoot,
   type HoverCardRootProps,
   useForwardProps,
-} from "radix-vue";
+} from "reka-ui";
 
 const props = defineProps<HoverCardRootProps>();
 const forwarded = useForwardProps(props);

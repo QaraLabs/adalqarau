@@ -5,7 +5,7 @@ import {
   RadioGroupItem,
   type RadioGroupItemProps,
   useForwardProps,
-} from "radix-vue";
+} from "reka-ui";
 import { CheckIcon } from "@radix-icons/vue";
 import { cn } from "@/shared/ui/utils";
 

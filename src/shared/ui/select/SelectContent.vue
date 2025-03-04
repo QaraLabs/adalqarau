@@ -6,7 +6,7 @@ import {
   SelectPortal,
   SelectViewport,
   useForwardPropsEmits,
-} from "radix-vue";
+} from "reka-ui";
 import { cn } from "@/shared/ui/utils";
 
 const props = withDefaults(
@@ -39,7 +39,7 @@ const forwarded = useForwardPropsEmits(props, emits);
           cn(
             'p-1',
             position === 'popper' &&
-              'h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]',
+              'h-[var(--reka-select-trigger-height)] w-full min-w-[var(--reka-select-trigger-width)]',
           )
         "
       >

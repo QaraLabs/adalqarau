@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { cn } from "@/shared/ui/utils";
-import { MagnifyingGlassIcon } from "@radix-icons/vue";
+import { Search } from "lucide-vue-next";
 import {
-  ComboboxInput,
-  type ComboboxInputProps,
+  ListboxFilter,
+  type ListboxFilterProps,
   useForwardProps,
-} from "radix-vue";
+} from "reka-ui";
 import { computed, type HTMLAttributes } from "vue";
+import { useCommand } from ".";
 
 defineOptions({
   inheritAttrs: false,
 });
 
 const props = defineProps<
-  ComboboxInputProps & {
+  ListboxFilterProps & {
     class?: HTMLAttributes["class"];
   }
 >();
@@ -25,13 +26,16 @@ const delegatedProps = computed(() => {
 });
 
 const forwardedProps = useForwardProps(delegatedProps);
+
+const { filterState } = useCommand();
 </script>
 
 <template>
   <div class="flex items-center border-b px-3" cmdk-input-wrapper>
-    <MagnifyingGlassIcon class="mr-2 h-4 w-4 shrink-0 opacity-50" />
-    <ComboboxInput
+    <Search class="mr-2 h-4 w-4 shrink-0 opacity-50" />
+    <ListboxFilter
       v-bind="{ ...forwardedProps, ...$attrs }"
+      v-model="filterState.search"
       auto-focus
       :class="
         cn(
