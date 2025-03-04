@@ -1,0 +1,132 @@
+<script setup lang="ts">
+import { ref } from "vue";
+import * as z from "zod";
+import { useForm } from "vee-validate";
+import { toTypedSchema } from "@vee-validate/zod";
+import { Ellipsis } from "lucide-vue-next";
+import type { IndicatorStatus } from "@/shared/lib/use-api";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuItem,
+} from "@/shared/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/shared/ui/form";
+import { Textarea } from "@/shared/ui/textarea";
+import { Input } from "@/shared/ui/input";
+import { Button } from "@/shared/ui/button";
+
+const emit = defineEmits<{
+  update: [{ status: IndicatorStatus; reason?: string }];
+}>();
+
+const formSchema = toTypedSchema(
+  z.object({
+    reason: z
+      .string()
+      .min(2, "Пожалуйста, введите причину")
+      .max(50, "Причина должна быть не более 50 символов"),
+  }),
+);
+
+const form = useForm({
+  validationSchema: formSchema,
+});
+
+const onSubmit = form.handleSubmit((values) => {
+  if (dialogStatus.value) {
+    emit("update", { status: dialogStatus.value, reason: values.reason });
+    showDialog.value = false;
+  }
+});
+
+const showDialog = ref(false);
+
+const dialogStatus = ref<Extract<IndicatorStatus, "CANCELLED" | "DONE">>();
+</script>
+
+<template>
+  <Dialog
+    v-model:open="showDialog"
+    @update:open="
+      ($event) => {
+        if (!$event) {
+          form.handleReset();
+        }
+      }
+    "
+  >
+    <DropdownMenu :modal="false">
+      <DropdownMenuTrigger>
+        <Button variant="secondary" size="icon">
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="end">
+        <DropdownMenuItem @click="emit('update', { status: 'IN_REVIEW' })">
+          В работу
+        </DropdownMenuItem>
+        <DialogTrigger as-child>
+          <DropdownMenuItem @click="dialogStatus = 'DONE'">
+            Решено
+          </DropdownMenuItem>
+        </DialogTrigger>
+        <DialogTrigger as-child>
+          <DropdownMenuItem @click="dialogStatus = 'CANCELLED'">
+            Отменить
+          </DropdownMenuItem>
+        </DialogTrigger>
+      </DropdownMenuContent>
+    </DropdownMenu>
+
+    <DialogContent class="sm:max-w-[425px]">
+      <form @submit="onSubmit">
+        <DialogHeader>
+          <DialogTitle>Укажите причину</DialogTitle>
+          <DialogDescription>
+            Опишите почему вы решили изменить статус данного индикатора
+          </DialogDescription>
+        </DialogHeader>
+
+        <div class="my-4">
+          <FormField
+            v-slot="{ componentField }"
+            name="reason"
+            :validate-on-blur="false"
+            :validate-on-model-update="false"
+          >
+            <FormItem>
+              <FormLabel>Причина</FormLabel>
+              <FormControl>
+                <!-- <Textarea v-bind="componentField" /> -->
+                <Input type="text" v-bind="componentField" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          </FormField>
+        </div>
+
+        <DialogFooter>
+          <Button type="submit"> Сохранить </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
+</template>

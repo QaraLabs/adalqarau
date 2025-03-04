@@ -97,12 +97,22 @@ export const useApi = () => {
       })
       .json();
   };
-
   const fetchContractDiffTradeMethods = async () => {
     return usersApi
       .get<{
         faktTradeMethods: string[];
       }>("v1/contract_diff/fakt_trade_methods")
+      .json();
+  };
+  const updateContractDiff = async (options: {
+    id: string;
+    status: IndicatorStatus;
+    reason?: string;
+  }) => {
+    return usersApi
+      .post<"OK">("v1/contract_diff/update", {
+        json: options,
+      })
       .json();
   };
 
@@ -127,6 +137,17 @@ export const useApi = () => {
       })
       .json();
   };
+  const updatePairs = async (options: {
+    id: string;
+    status: IndicatorStatus;
+    reason?: string;
+  }) => {
+    return usersApi
+      .post<"OK">("v1/customer_supplier_pair/update", {
+        json: options,
+      })
+      .json();
+  };
 
   const fetchProblematicContracts = async (options: {
     page: string;
@@ -146,6 +167,17 @@ export const useApi = () => {
           totalPages: number;
         };
       }>("v1/problematic_contracts", {
+        json: options,
+      })
+      .json();
+  };
+  const updateProblematicContract = async (options: {
+    id: string;
+    status: IndicatorStatus;
+    reason?: string;
+  }) => {
+    return usersApi
+      .post<"OK">("v1/problematic_contract/update", {
         json: options,
       })
       .json();
@@ -178,7 +210,6 @@ export const useApi = () => {
       })
       .json();
   };
-
   const getAllUnloads = async (author: string) => {
     return usersApi
       .get<{
@@ -186,7 +217,6 @@ export const useApi = () => {
       }>(`v1/unload/${author}`)
       .json();
   };
-
   const getUnload = async (unloadId: string) => {
     return usersApi
       .get<{
@@ -194,7 +224,6 @@ export const useApi = () => {
       }>(`v1/unload/download/${unloadId}`)
       .json();
   };
-
   const cancelUnload = async (unloadId: string) => {
     return usersApi
       .post<{
@@ -207,8 +236,11 @@ export const useApi = () => {
     login,
     fetchContractDiff,
     fetchContractDiffTradeMethods,
+    updateContractDiff,
     fetchPairs,
+    updatePairs,
     fetchProblematicContracts,
+    updateProblematicContract,
     createUnload,
     getAllUnloads,
     getUnload,
@@ -259,6 +291,12 @@ type ProblematicContract = {
   supplier?: Company;
   faktTradeMethod: string;
 };
+
+export type IndicatorStatus =
+  | "IN_REVIEW"
+  | "IN_PROGRESS"
+  | "DONE"
+  | "CANCELLED";
 
 export type UnloadPriority =
   | "PRIORITY_UNKNOWN"

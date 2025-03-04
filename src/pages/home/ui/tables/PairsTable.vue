@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount } from "vue";
-import { useQuery, keepPreviousData } from "@tanstack/vue-query";
+import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
 import { CreateUnloadButton } from "@/features/create-unload";
 import { Input } from "@/shared/ui/input";
 import {
@@ -16,12 +16,14 @@ import {
   useApi,
   type SortIndicator,
   type UnloadIndicator,
+  type IndicatorStatus,
 } from "@/shared/lib/use-api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
 import TableHeadSort from "../TableHeadSort.vue";
 import BinLabel from "../BinLabel.vue";
+import IndicatorActionMenu from "../IndicatorActionMenu.vue";
 
 const props = defineProps<{
   sortIndicator: SortIndicator;
@@ -33,12 +35,25 @@ const { page, search, queryParams, sort, clear } = useTable({
   defaultSortField: "ID",
 });
 
-const { fetchPairs } = useApi();
+const { fetchPairs, updatePairs } = useApi();
 
-const { data, isFetching, isPending } = useQuery({
+const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "pairs", queryParams],
   queryFn: async () => fetchPairs(queryParams.value),
   placeholderData: keepPreviousData,
+});
+
+const { mutate: updateStatus } = useMutation({
+  mutationFn: async (event: {
+    id: string;
+    status: IndicatorStatus;
+    reason?: string;
+  }) => {
+    return updatePairs(event);
+  },
+  onSuccess: () => {
+    refetch();
+  },
 });
 
 onBeforeUnmount(() => clear());
@@ -94,6 +109,7 @@ onBeforeUnmount(() => clear());
               БИН Исполнителя
             </TableHeadSort>
           </TableHead>
+          <TableHead></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
@@ -112,6 +128,11 @@ onBeforeUnmount(() => clear());
             </TableCell>
             <TableCell class="text-right">
               <BinLabel :item="pair.supplier" />
+            </TableCell>
+            <TableCell>
+              <IndicatorActionMenu
+                @update="updateStatus({ id: pair.id, ...$event })"
+              />
             </TableCell>
           </TableRow>
         </template>
