@@ -8,6 +8,6 @@ export default defineConfig({
       .string()
       .url()
       .optional()
-      .default("https://daca-api.romanv.dev/"),
+      .default("https://api.daca.kz/"),
   },
 });
