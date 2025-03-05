@@ -7,14 +7,18 @@ import (
 )
 
 func main() {
-	swaggerDir := "./api/swagger/api"
+	// Change the directory to scan for YAML files.
+	// If protoc-gen-openapi outputs a single YAML file (e.g. openapi.yaml) directly under ./api/swagger, update swaggerDir accordingly.
+	swaggerDir := "./api/swagger"
 
 	var urls []string
 	err := filepath.WalkDir(swaggerDir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if !d.IsDir() && filepath.Ext(d.Name()) == ".json" {
+		ext := filepath.Ext(d.Name())
+		// Look for YAML files (both .yaml and .yml)
+		if !d.IsDir() && (ext == ".yaml" || ext == ".yml") {
 			relativePath, _ := filepath.Rel(swaggerDir, path)
 			urls = append(urls, fmt.Sprintf(`{ url: "/swagger/%s", name: "%s" }`, relativePath, d.Name()))
 		}

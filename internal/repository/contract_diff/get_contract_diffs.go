@@ -25,7 +25,7 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 	).From("contract_diffs AS cd").
 		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
-		Where("cd.is_deleted = false")
+		Where(sq.Eq{"cd.status": models.InReview})
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region_id": filter.Regions})
@@ -108,7 +108,7 @@ func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId
 		"cd.supplier_bin",
 		"cd.contract_count",
 	).From("contract_diffs AS cd").
-		Where(sq.Eq{"cd.first_id": rootContractId, "cd.is_deleted": false}).
+		Where(sq.Eq{"cd.first_id": rootContractId, "cd.status": models.InReview}).
 		Limit(1)
 
 	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()

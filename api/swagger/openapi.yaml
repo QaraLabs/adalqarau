@@ -1,0 +1,1000 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: ""
+    version: 0.0.1
+paths:
+    /monitoring:
+        get:
+            tags:
+                - MonitoringService
+            operationId: MonitoringService_GetMonitoringInfo
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetMonitoringInfoResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/auth/login:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_Login
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/auth/refresh:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_RefreshToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RefreshTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RefreshTokenResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/auth/register:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_Register
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RegisterRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RegisterResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/auth/validate:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_ValidateToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ValidateTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ValidateTokenResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/contract_diff/fakt_trade_methods:
+        get:
+            tags:
+                - ContractDiffService
+            operationId: ContractDiffService_GetContractDiffFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/FaktTradeMethods'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/contract_diff/root_contract_ids:
+        get:
+            tags:
+                - ContractDiffService
+            operationId: ContractDiffService_GetContractDiffsByRootContractIds
+            parameters:
+                - name: rootContractIds
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetContractDiffsByRootContractIdsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/contract_diff/update:
+        post:
+            tags:
+                - ContractDiffService
+            operationId: ContractDiffService_UpdateContractDiff
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateContractDiffRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/contract_diff/years:
+        get:
+            tags:
+                - ContractDiffService
+            operationId: ContractDiffService_GetContractDiffYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Years'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/contract_diffs:
+        post:
+            tags:
+                - ContractDiffService
+            operationId: ContractDiffService_GetContractDiffs
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GetContractDiffsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetContractDiffsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/customer_supplier_pair/update:
+        post:
+            tags:
+                - CustomerSupplierPairService
+            operationId: CustomerSupplierPairService_UpdateCustomerSupplierPair
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateCustomerSupplierPairRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/customer_supplier_pairs:
+        post:
+            tags:
+                - CustomerSupplierPairService
+            operationId: CustomerSupplierPairService_GetCustomerSupplierPairs
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GetCustomerSupplierPairsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetCustomerSupplierPairsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/problematic_contract/fakt_trade_methods:
+        get:
+            tags:
+                - ProblematicContractService
+            operationId: ProblematicContractService_GetProblematicContractsFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/FaktTradeMethods'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/problematic_contract/update:
+        post:
+            tags:
+                - ProblematicContractService
+            operationId: ProblematicContractService_UpdateProblematicContract
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateProblematicContractRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/problematic_contract/years:
+        get:
+            tags:
+                - ProblematicContractService
+            operationId: ProblematicContractService_GetProblematicContractsYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Years'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/problematic_contracts:
+        post:
+            tags:
+                - ProblematicContractService
+            operationId: ProblematicContractService_GetProblematicContracts
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GetProblematicContractsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetProblematicContractsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/unload:
+        post:
+            tags:
+                - UnloadExcelService
+            operationId: UnloadExcelService_CreateUnload
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateUnloadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateUnloadResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/unload/all:
+        get:
+            tags:
+                - UnloadExcelService
+            operationId: UnloadExcelService_GetAllUnloadList
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetAllUnloadListResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/unload/download/{unloadId}:
+        get:
+            tags:
+                - UnloadExcelService
+            operationId: UnloadExcelService_DownloadUnload
+            parameters:
+                - name: unloadId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DownloadUnloadResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/unload/{login}:
+        get:
+            tags:
+                - UnloadExcelService
+            operationId: UnloadExcelService_GetUnloadList
+            parameters:
+                - name: login
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetUnloadListResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/unload/{unloadId}/cancel:
+        post:
+            tags:
+                - UnloadExcelService
+            operationId: UnloadExcelService_CancelUnload
+            parameters:
+                - name: unloadId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CancelUnloadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CancelUnloadResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+components:
+    schemas:
+        CancelUnloadRequest:
+            type: object
+            properties:
+                unloadId:
+                    type: string
+        CancelUnloadResponse:
+            type: object
+            properties: {}
+        Contract:
+            type: object
+            properties:
+                id:
+                    type: string
+                contractSum:
+                    type: number
+                    format: double
+                faktSum:
+                    type: number
+                    format: double
+                rootId:
+                    type: string
+                parentId:
+                    type: string
+                customerBin:
+                    type: string
+                supplierBin:
+                    type: string
+                crdate:
+                    type: string
+                lastUpdateDate:
+                    type: string
+                finYear:
+                    type: integer
+                    format: int32
+                faktTradeMethod:
+                    type: string
+        ContractDiff:
+            type: object
+            properties:
+                id:
+                    type: string
+                lastId:
+                    type: string
+                firstId:
+                    type: string
+                contractSumDiffPercent:
+                    type: number
+                    format: double
+                faktSumDiffPercent:
+                    type: number
+                    format: double
+                customerBin:
+                    type: string
+                supplierBin:
+                    type: string
+                customer:
+                    $ref: '#/components/schemas/Customer'
+                supplier:
+                    $ref: '#/components/schemas/Supplier'
+                contractCount:
+                    type: integer
+                    format: int32
+                regionId:
+                    type: integer
+                    format: int32
+                faktTradeMethod:
+                    type: string
+        ContractDiffsByRootContractIdResponse:
+            type: object
+            properties:
+                rootContractId:
+                    type: string
+                contractDiffs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ContractDiff'
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Contract'
+        CreateUnloadRequest:
+            type: object
+            properties:
+                priority:
+                    type: integer
+                    format: enum
+                request:
+                    $ref: '#/components/schemas/Request'
+                author:
+                    type: string
+                indicator:
+                    type: integer
+                    format: enum
+        CreateUnloadResponse:
+            type: object
+            properties:
+                unloadId:
+                    type: string
+        Customer:
+            type: object
+            properties:
+                pid:
+                    type: string
+                bin:
+                    type: string
+                name:
+                    type: string
+                fullName:
+                    type: string
+        CustomerSupplierPair:
+            type: object
+            properties:
+                id:
+                    type: string
+                customerBin:
+                    type: string
+                supplierBin:
+                    type: string
+                count:
+                    type: integer
+                    format: int32
+                customerPercentage:
+                    type: number
+                    format: double
+                supplierPercentage:
+                    type: number
+                    format: double
+                customer:
+                    $ref: '#/components/schemas/Customer'
+                supplier:
+                    $ref: '#/components/schemas/Supplier'
+        DownloadUnloadResponse:
+            type: object
+            properties:
+                url:
+                    type: string
+        FaktTradeMethods:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        GetAllUnloadListResponse:
+            type: object
+            properties:
+                unloads:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/UnloadInfo'
+        GetContractDiffsByRootContractIdsResponse:
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ContractDiffsByRootContractIdResponse'
+        GetContractDiffsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    format: int32
+                limit:
+                    type: integer
+                    format: int32
+                searchText:
+                    type: string
+                year:
+                    type: integer
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SortCriteria'
+                faktTradeMethod:
+                    type: string
+        GetContractDiffsResponse:
+            type: object
+            properties:
+                contractDiffs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ContractDiff'
+                page:
+                    $ref: '#/components/schemas/PageDescriptor'
+        GetCustomerSupplierPairsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    format: int32
+                limit:
+                    type: integer
+                    format: int32
+                searchText:
+                    type: string
+                year:
+                    type: integer
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SortCriteria'
+        GetCustomerSupplierPairsResponse:
+            type: object
+            properties:
+                pairs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/CustomerSupplierPair'
+                page:
+                    $ref: '#/components/schemas/PageDescriptor'
+        GetMonitoringInfoResponse:
+            type: object
+            properties:
+                contracts:
+                    type: integer
+                    format: int32
+                contractDiffs:
+                    type: integer
+                    format: int32
+                customerSupplierPairs:
+                    type: integer
+                    format: int32
+                problematicContracts:
+                    type: integer
+                    format: int32
+                calculatedAt:
+                    type: string
+                    format: date-time
+        GetProblematicContractsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    format: int32
+                limit:
+                    type: integer
+                    format: int32
+                searchText:
+                    type: string
+                year:
+                    type: integer
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SortCriteria'
+                faktTradeMethod:
+                    type: string
+        GetProblematicContractsResponse:
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ProblematicContract'
+                page:
+                    $ref: '#/components/schemas/PageDescriptor'
+        GetUnloadListResponse:
+            type: object
+            properties:
+                unloads:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/UnloadInfo'
+        GoogleProtobufAny:
+            type: object
+            properties:
+                '@type':
+                    type: string
+                    description: The type of the serialized message.
+            additionalProperties: true
+            description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
+        LoginRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+        LoginResponse:
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                refreshToken:
+                    type: string
+                expiresIn:
+                    type: string
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        PageDescriptor:
+            type: object
+            properties:
+                currentPage:
+                    type: integer
+                    format: int32
+                totalPages:
+                    type: integer
+                    format: int32
+                totalCount:
+                    type: integer
+                    format: int32
+                currentLimit:
+                    type: integer
+                    format: int32
+        ProblematicContract:
+            type: object
+            properties:
+                id:
+                    type: string
+                contractNumberSys:
+                    type: string
+                crdate:
+                    type: string
+                payDate:
+                    type: string
+                actTypes:
+                    type: array
+                    items:
+                        type: string
+                paySum:
+                    type: number
+                    format: double
+                customer:
+                    $ref: '#/components/schemas/Customer'
+                supplier:
+                    $ref: '#/components/schemas/Supplier'
+                regionId:
+                    type: integer
+                    format: int32
+                faktTradeMethod:
+                    type: string
+        RefreshTokenRequest:
+            type: object
+            properties:
+                refreshToken:
+                    type: string
+        RefreshTokenResponse:
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                refreshToken:
+                    type: string
+                expiresIn:
+                    type: string
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        RegisterRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        RegisterResponse:
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                refreshToken:
+                    type: string
+                expiresIn:
+                    type: string
+        Request:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    format: int32
+                limit:
+                    type: integer
+                    format: int32
+                isFetchAll:
+                    type: boolean
+                searchText:
+                    type: string
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SortCriteria'
+                year:
+                    type: integer
+                    format: int32
+        SortCriteria:
+            type: object
+            properties:
+                sortField:
+                    type: string
+                indicator:
+                    type: integer
+                    format: enum
+                sortOrder:
+                    type: integer
+                    format: enum
+        Status:
+            type: object
+            properties:
+                code:
+                    type: integer
+                    description: The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code].
+                    format: int32
+                message:
+                    type: string
+                    description: A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
+                details:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/GoogleProtobufAny'
+                    description: A list of messages that carry the error details.  There is a common set of message types for APIs to use.
+            description: 'The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors).'
+        Supplier:
+            type: object
+            properties:
+                pid:
+                    type: string
+                bin:
+                    type: string
+                name:
+                    type: string
+                fullName:
+                    type: string
+        UnloadInfo:
+            type: object
+            properties:
+                unloadId:
+                    type: string
+                author:
+                    type: string
+                priority:
+                    type: integer
+                    format: enum
+                request:
+                    $ref: '#/components/schemas/Request'
+                status:
+                    type: integer
+                    format: enum
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                indicator:
+                    type: integer
+                    format: enum
+        UpdateContractDiffRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    type: integer
+                    format: enum
+                reason:
+                    type: string
+        UpdateCustomerSupplierPairRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    type: integer
+                    format: enum
+                reason:
+                    type: string
+        UpdateProblematicContractRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    type: integer
+                    format: enum
+                reason:
+                    type: string
+        ValidateTokenRequest:
+            type: object
+            properties:
+                accessToken:
+                    type: string
+        ValidateTokenResponse:
+            type: object
+            properties:
+                valid:
+                    type: boolean
+                username:
+                    type: string
+                expiresAt:
+                    type: string
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        Years:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+tags:
+    - name: AuthService
+    - name: ContractDiffService
+    - name: CustomerSupplierPairService
+    - name: MonitoringService
+    - name: ProblematicContractService
+    - name: UnloadExcelService

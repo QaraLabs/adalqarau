@@ -65,3 +65,11 @@ message Years {
 message FaktTradeMethods {
   repeated string fakt_trade_methods = 1;
 }
+
+enum IndicatorStatus {
+  UNDEFINED_STATUS = 0;
+  IN_REVIEW = 1;
+  IN_PROGRESS = 2;
+  DONE = 3;
+  CANCELLED = 4;
+}

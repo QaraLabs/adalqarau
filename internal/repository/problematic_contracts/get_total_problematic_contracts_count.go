@@ -10,7 +10,7 @@ import (
 func (r *Repository) GetTotalProblematicContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
 	queryBuilder := sq.Select("COUNT(*)").
 		From("problematic_contracts").
-		Where(sq.Eq{"is_deleted": false})
+		Where(sq.Eq{"status": models.InReview})
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(sq.Eq{"region_id": filter.Regions})

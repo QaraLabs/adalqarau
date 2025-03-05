@@ -16,7 +16,7 @@ generate : clean
 		--go_out=paths=source_relative:$(PROTO_OUT_DIR) \
 		--go-grpc_out=paths=source_relative:$(PROTO_OUT_DIR) \
 		--grpc-gateway_out=paths=source_relative:$(PROTO_OUT_DIR) \
-		--openapiv2_out=./api/swagger \
+		--openapi_out=./api/swagger \
 		$(PROTO_FILES)
 	go run ./scripts/generate-swagger-initializer.go
 	gofmt -s -w .

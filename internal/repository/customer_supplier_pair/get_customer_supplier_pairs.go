@@ -18,7 +18,7 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 		"supplier_percentage",
 	).
 		From("customer_supplier_pairs").
-		Where(squirrel.Eq{"is_deleted": false, "hidden": false})
+		Where(squirrel.Eq{"status": models.InReview, "hidden": false})
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})

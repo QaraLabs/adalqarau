@@ -5,6 +5,7 @@ package customer_supplier_pair;
 option go_package = "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair";
 
 import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
 import "api/shared/shared.proto";
 
 service CustomerSupplierPairService {
@@ -15,9 +16,9 @@ service CustomerSupplierPairService {
     };
   }
 
-  rpc DeleteCustomerSupplierPair (DeleteCustomerSupplierPairRequest) returns (DeleteCustomerSupplierPairResponse) {
+  rpc UpdateCustomerSupplierPair(UpdateCustomerSupplierPairRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      post: "/v1/customer_supplier_pair"
+      post: "/v1/customer_supplier_pair/update"
       body: "*"
     };
   }
@@ -40,14 +41,6 @@ message GetCustomerSupplierPairResponse {
   CustomerSupplierPair pair = 1;
 }
 
-message DeleteCustomerSupplierPairRequest {
-  int64 id = 1;
-}
-
-message DeleteCustomerSupplierPairResponse {
-  string message = 1;
-}
-
 message CustomerSupplierPair {
   int64 id = 1;
   string customer_bin = 2;
@@ -57,4 +50,10 @@ message CustomerSupplierPair {
   double supplier_percentage = 6;
   shared.Customer customer = 7;
   shared.Supplier supplier = 8;
+}
+
+message UpdateCustomerSupplierPairRequest {
+  int64 id = 1;
+  shared.IndicatorStatus status = 2;
+  optional string reason = 3;
 }

@@ -22,13 +22,6 @@ service ContractDiffService {
     };
   }
 
-  rpc DeleteContractDiff (DeleteContractDiffRequest) returns (DeleteContractDiffResponse) {
-    option (google.api.http) = {
-      post: "/v1/contract_diff"
-      body: "*"
-    };
-  }
-
   rpc GetContractDiffYears (google.protobuf.Empty) returns (shared.Years) {
     option (google.api.http) = {
       get: "/v1/contract_diff/years"
@@ -38,6 +31,13 @@ service ContractDiffService {
   rpc GetContractDiffFaktTradeMethods (google.protobuf.Empty) returns (shared.FaktTradeMethods) {
     option (google.api.http) = {
       get: "/v1/contract_diff/fakt_trade_methods"
+    };
+  }
+
+  rpc UpdateContractDiff(UpdateContractDiffRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/contract_diff/update"
+      body: "*"
     };
   }
 }
@@ -58,14 +58,6 @@ message GetContractDiffsResponse {
 
 message GetContractDiffResponse {
   ContractDiff contract_diff = 1;
-}
-
-message DeleteContractDiffRequest {
-  int64 id = 1;
-}
-
-message DeleteContractDiffResponse {
-  string message = 1;
 }
 
 message ContractDiff {
@@ -95,4 +87,10 @@ message ContractDiffsByRootContractIdResponse {
   int64 root_contract_id = 1;
   repeated ContractDiff contract_diffs = 2;
   repeated shared.Contract contracts = 3;
+}
+
+message UpdateContractDiffRequest {
+  int64 id = 1;
+  shared.IndicatorStatus status = 2;
+  optional string reason = 3;
 }

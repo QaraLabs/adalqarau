@@ -11,6 +11,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -20,7 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	CustomerSupplierPairService_GetCustomerSupplierPairs_FullMethodName   = "/customer_supplier_pair.CustomerSupplierPairService/GetCustomerSupplierPairs"
-	CustomerSupplierPairService_DeleteCustomerSupplierPair_FullMethodName = "/customer_supplier_pair.CustomerSupplierPairService/DeleteCustomerSupplierPair"
+	CustomerSupplierPairService_UpdateCustomerSupplierPair_FullMethodName = "/customer_supplier_pair.CustomerSupplierPairService/UpdateCustomerSupplierPair"
 )
 
 // CustomerSupplierPairServiceClient is the client API for CustomerSupplierPairService service.
@@ -28,7 +29,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CustomerSupplierPairServiceClient interface {
 	GetCustomerSupplierPairs(ctx context.Context, in *GetCustomerSupplierPairsRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairsResponse, error)
-	DeleteCustomerSupplierPair(ctx context.Context, in *DeleteCustomerSupplierPairRequest, opts ...grpc.CallOption) (*DeleteCustomerSupplierPairResponse, error)
+	UpdateCustomerSupplierPair(ctx context.Context, in *UpdateCustomerSupplierPairRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type customerSupplierPairServiceClient struct {
@@ -49,10 +50,10 @@ func (c *customerSupplierPairServiceClient) GetCustomerSupplierPairs(ctx context
 	return out, nil
 }
 
-func (c *customerSupplierPairServiceClient) DeleteCustomerSupplierPair(ctx context.Context, in *DeleteCustomerSupplierPairRequest, opts ...grpc.CallOption) (*DeleteCustomerSupplierPairResponse, error) {
+func (c *customerSupplierPairServiceClient) UpdateCustomerSupplierPair(ctx context.Context, in *UpdateCustomerSupplierPairRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DeleteCustomerSupplierPairResponse)
-	err := c.cc.Invoke(ctx, CustomerSupplierPairService_DeleteCustomerSupplierPair_FullMethodName, in, out, cOpts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, CustomerSupplierPairService_UpdateCustomerSupplierPair_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +65,7 @@ func (c *customerSupplierPairServiceClient) DeleteCustomerSupplierPair(ctx conte
 // for forward compatibility.
 type CustomerSupplierPairServiceServer interface {
 	GetCustomerSupplierPairs(context.Context, *GetCustomerSupplierPairsRequest) (*GetCustomerSupplierPairsResponse, error)
-	DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error)
+	UpdateCustomerSupplierPair(context.Context, *UpdateCustomerSupplierPairRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedCustomerSupplierPairServiceServer()
 }
 
@@ -78,8 +79,8 @@ type UnimplementedCustomerSupplierPairServiceServer struct{}
 func (UnimplementedCustomerSupplierPairServiceServer) GetCustomerSupplierPairs(context.Context, *GetCustomerSupplierPairsRequest) (*GetCustomerSupplierPairsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetCustomerSupplierPairs not implemented")
 }
-func (UnimplementedCustomerSupplierPairServiceServer) DeleteCustomerSupplierPair(context.Context, *DeleteCustomerSupplierPairRequest) (*DeleteCustomerSupplierPairResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method DeleteCustomerSupplierPair not implemented")
+func (UnimplementedCustomerSupplierPairServiceServer) UpdateCustomerSupplierPair(context.Context, *UpdateCustomerSupplierPairRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateCustomerSupplierPair not implemented")
 }
 func (UnimplementedCustomerSupplierPairServiceServer) mustEmbedUnimplementedCustomerSupplierPairServiceServer() {
 }
@@ -121,20 +122,20 @@ func _CustomerSupplierPairService_GetCustomerSupplierPairs_Handler(srv interface
 	return interceptor(ctx, in, info, handler)
 }
 
-func _CustomerSupplierPairService_DeleteCustomerSupplierPair_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteCustomerSupplierPairRequest)
+func _CustomerSupplierPairService_UpdateCustomerSupplierPair_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateCustomerSupplierPairRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(CustomerSupplierPairServiceServer).DeleteCustomerSupplierPair(ctx, in)
+		return srv.(CustomerSupplierPairServiceServer).UpdateCustomerSupplierPair(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: CustomerSupplierPairService_DeleteCustomerSupplierPair_FullMethodName,
+		FullMethod: CustomerSupplierPairService_UpdateCustomerSupplierPair_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(CustomerSupplierPairServiceServer).DeleteCustomerSupplierPair(ctx, req.(*DeleteCustomerSupplierPairRequest))
+		return srv.(CustomerSupplierPairServiceServer).UpdateCustomerSupplierPair(ctx, req.(*UpdateCustomerSupplierPairRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -151,8 +152,8 @@ var CustomerSupplierPairService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _CustomerSupplierPairService_GetCustomerSupplierPairs_Handler,
 		},
 		{
-			MethodName: "DeleteCustomerSupplierPair",
-			Handler:    _CustomerSupplierPairService_DeleteCustomerSupplierPair_Handler,
+			MethodName: "UpdateCustomerSupplierPair",
+			Handler:    _CustomerSupplierPairService_UpdateCustomerSupplierPair_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

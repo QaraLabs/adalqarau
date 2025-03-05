@@ -10,11 +10,11 @@ type Repository interface {
 	GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, error)
 	GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
 	ProcessContractDiffs(ctx context.Context, threshold float64) error
-	DeleteContractDiff(ctx context.Context, id int64) error
 	GetContractDiffByRootId(ctx context.Context, rootContractId int64) (*models.ContractDiff, error)
 	GetContractsByRootId(ctx context.Context, rootContractId int64) ([]models.Contract, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
+	UpdateContractDiff(ctx context.Context, updateRequest models.UpdateRequest) error
 }
 
 type CustomerSupplierRepository interface {

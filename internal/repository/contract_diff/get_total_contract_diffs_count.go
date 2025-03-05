@@ -10,7 +10,7 @@ import (
 func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
 	queryBuilder := sq.Select("COUNT(*)").
 		From("contract_diffs AS cd").
-		Where(sq.Eq{"cd.is_deleted": false})
+		Where(sq.Eq{"cd.status": models.InReview})
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region_id": filter.Regions})

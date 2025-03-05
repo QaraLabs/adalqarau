@@ -23,9 +23,9 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	ContractDiffService_GetContractDiffs_FullMethodName                  = "/contract_diff.ContractDiffService/GetContractDiffs"
 	ContractDiffService_GetContractDiffsByRootContractIds_FullMethodName = "/contract_diff.ContractDiffService/GetContractDiffsByRootContractIds"
-	ContractDiffService_DeleteContractDiff_FullMethodName                = "/contract_diff.ContractDiffService/DeleteContractDiff"
 	ContractDiffService_GetContractDiffYears_FullMethodName              = "/contract_diff.ContractDiffService/GetContractDiffYears"
 	ContractDiffService_GetContractDiffFaktTradeMethods_FullMethodName   = "/contract_diff.ContractDiffService/GetContractDiffFaktTradeMethods"
+	ContractDiffService_UpdateContractDiff_FullMethodName                = "/contract_diff.ContractDiffService/UpdateContractDiff"
 )
 
 // ContractDiffServiceClient is the client API for ContractDiffService service.
@@ -34,9 +34,9 @@ const (
 type ContractDiffServiceClient interface {
 	GetContractDiffs(ctx context.Context, in *GetContractDiffsRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error)
 	GetContractDiffsByRootContractIds(ctx context.Context, in *GetContractDiffsByRootContractIdsRequest, opts ...grpc.CallOption) (*GetContractDiffsByRootContractIdsResponse, error)
-	DeleteContractDiff(ctx context.Context, in *DeleteContractDiffRequest, opts ...grpc.CallOption) (*DeleteContractDiffResponse, error)
 	GetContractDiffYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error)
 	GetContractDiffFaktTradeMethods(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.FaktTradeMethods, error)
+	UpdateContractDiff(ctx context.Context, in *UpdateContractDiffRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type contractDiffServiceClient struct {
@@ -67,16 +67,6 @@ func (c *contractDiffServiceClient) GetContractDiffsByRootContractIds(ctx contex
 	return out, nil
 }
 
-func (c *contractDiffServiceClient) DeleteContractDiff(ctx context.Context, in *DeleteContractDiffRequest, opts ...grpc.CallOption) (*DeleteContractDiffResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DeleteContractDiffResponse)
-	err := c.cc.Invoke(ctx, ContractDiffService_DeleteContractDiff_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *contractDiffServiceClient) GetContractDiffYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(shared.Years)
@@ -97,15 +87,25 @@ func (c *contractDiffServiceClient) GetContractDiffFaktTradeMethods(ctx context.
 	return out, nil
 }
 
+func (c *contractDiffServiceClient) UpdateContractDiff(ctx context.Context, in *UpdateContractDiffRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, ContractDiffService_UpdateContractDiff_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ContractDiffServiceServer is the server API for ContractDiffService service.
 // All implementations must embed UnimplementedContractDiffServiceServer
 // for forward compatibility.
 type ContractDiffServiceServer interface {
 	GetContractDiffs(context.Context, *GetContractDiffsRequest) (*GetContractDiffsResponse, error)
 	GetContractDiffsByRootContractIds(context.Context, *GetContractDiffsByRootContractIdsRequest) (*GetContractDiffsByRootContractIdsResponse, error)
-	DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error)
 	GetContractDiffYears(context.Context, *emptypb.Empty) (*shared.Years, error)
 	GetContractDiffFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error)
+	UpdateContractDiff(context.Context, *UpdateContractDiffRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedContractDiffServiceServer()
 }
 
@@ -122,14 +122,14 @@ func (UnimplementedContractDiffServiceServer) GetContractDiffs(context.Context, 
 func (UnimplementedContractDiffServiceServer) GetContractDiffsByRootContractIds(context.Context, *GetContractDiffsByRootContractIdsRequest) (*GetContractDiffsByRootContractIdsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffsByRootContractIds not implemented")
 }
-func (UnimplementedContractDiffServiceServer) DeleteContractDiff(context.Context, *DeleteContractDiffRequest) (*DeleteContractDiffResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method DeleteContractDiff not implemented")
-}
 func (UnimplementedContractDiffServiceServer) GetContractDiffYears(context.Context, *emptypb.Empty) (*shared.Years, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffYears not implemented")
 }
 func (UnimplementedContractDiffServiceServer) GetContractDiffFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContractDiffFaktTradeMethods not implemented")
+}
+func (UnimplementedContractDiffServiceServer) UpdateContractDiff(context.Context, *UpdateContractDiffRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateContractDiff not implemented")
 }
 func (UnimplementedContractDiffServiceServer) mustEmbedUnimplementedContractDiffServiceServer() {}
 func (UnimplementedContractDiffServiceServer) testEmbeddedByValue()                             {}
@@ -188,24 +188,6 @@ func _ContractDiffService_GetContractDiffsByRootContractIds_Handler(srv interfac
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ContractDiffService_DeleteContractDiff_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteContractDiffRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ContractDiffServiceServer).DeleteContractDiff(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ContractDiffService_DeleteContractDiff_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ContractDiffServiceServer).DeleteContractDiff(ctx, req.(*DeleteContractDiffRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _ContractDiffService_GetContractDiffYears_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
@@ -242,6 +224,24 @@ func _ContractDiffService_GetContractDiffFaktTradeMethods_Handler(srv interface{
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ContractDiffService_UpdateContractDiff_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateContractDiffRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContractDiffServiceServer).UpdateContractDiff(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContractDiffService_UpdateContractDiff_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContractDiffServiceServer).UpdateContractDiff(ctx, req.(*UpdateContractDiffRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ContractDiffService_ServiceDesc is the grpc.ServiceDesc for ContractDiffService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -258,16 +258,16 @@ var ContractDiffService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ContractDiffService_GetContractDiffsByRootContractIds_Handler,
 		},
 		{
-			MethodName: "DeleteContractDiff",
-			Handler:    _ContractDiffService_DeleteContractDiff_Handler,
-		},
-		{
 			MethodName: "GetContractDiffYears",
 			Handler:    _ContractDiffService_GetContractDiffYears_Handler,
 		},
 		{
 			MethodName: "GetContractDiffFaktTradeMethods",
 			Handler:    _ContractDiffService_GetContractDiffFaktTradeMethods_Handler,
+		},
+		{
+			MethodName: "UpdateContractDiff",
+			Handler:    _ContractDiffService_UpdateContractDiff_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

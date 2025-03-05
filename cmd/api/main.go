@@ -77,7 +77,7 @@ func runMigrations(dbConn *sql.DB) {
 func serveSwaggerUI() {
 	swaggerDir := "./api/swagger"
 
-	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "api")))))
+	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(swaggerDir))))
 
 	http.Handle("/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "ui"))))
 
