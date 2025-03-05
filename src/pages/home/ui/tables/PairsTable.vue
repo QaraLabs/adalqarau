@@ -109,7 +109,7 @@ onBeforeUnmount(() => clear());
               БИН Исполнителя
             </TableHeadSort>
           </TableHead>
-          <TableHead></TableHead>
+          <!-- <TableHead></TableHead> -->
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
@@ -129,11 +129,11 @@ onBeforeUnmount(() => clear());
             <TableCell class="text-right">
               <BinLabel :item="pair.supplier" />
             </TableCell>
-            <TableCell>
+            <!-- <TableCell>
               <IndicatorActionMenu
                 @update="updateStatus({ id: pair.id, ...$event })"
               />
-            </TableCell>
+            </TableCell> -->
           </TableRow>
         </template>
       </TableBody>
