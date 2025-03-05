@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.1.0](https://github.com/DACA-Project/daca-fe/compare/v3.0.4...v3.1.0) (2025-03-05)
+
+
+### Features
+
+* **IndicatorActionMenu:** add indicator actions support ([f17c250](https://github.com/DACA-Project/daca-fe/commit/f17c250dedeb576c6c90286926ee57b678d754c2))
+
+
+### Bug Fixes
+
+* **auth:** call `queryClient` in a `vue` context ([303bd13](https://github.com/DACA-Project/daca-fe/commit/303bd134eeb42f6c52bcd348a331bf9dc1c8c546))
+* change development server URL ([2d4cd72](https://github.com/DACA-Project/daca-fe/commit/2d4cd72bd50daa9971586da43fd4e2e2b4c7502d))
+* clean up stuff ([963dd67](https://github.com/DACA-Project/daca-fe/commit/963dd677dfd8a913e3241932fa90c171bc2a0a72))
+* scale up button ([61a0064](https://github.com/DACA-Project/daca-fe/commit/61a006421152afa3ac5d186294f041aafd38c8b2))
+* update dropdown styles ([69aac22](https://github.com/DACA-Project/daca-fe/commit/69aac22d586c5edfc86f84c88e42bcc82e75851c))
+* update header ([d82c11f](https://github.com/DACA-Project/daca-fe/commit/d82c11f045819f2b435a33dc4ffaaa1307fb31d9))
+* update stage api ([ff3b052](https://github.com/DACA-Project/daca-fe/commit/ff3b052a3ad3f156077bcc759a66eb7862634a34))
+
 ## [3.0.4](https://github.com/DACA-Project/daca-fe/compare/v3.0.3...v3.0.4) (2025-03-03)
 
 
