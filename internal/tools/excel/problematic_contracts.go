@@ -18,8 +18,9 @@ func GenerateProblematicContractsExcelStream(contracts []models.ProblematicContr
 
 func createSheetProblematicContracts(f *excelize.File, sheet string, contracts []models.ProblematicContract) error {
 	headers := []string{
-		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование",
+		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя",
 	}
+
 	f.NewSheet(sheet)
 	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
 		return err
@@ -44,6 +45,8 @@ func createSheetProblematicContracts(f *excelize.File, sheet string, contracts [
 			contract.PaySum,
 			fmt.Sprintf("%v", contract.ActTypes),
 			contract.FaktTradeName,
+			contract.CustomerBIN,
+			contract.SupplierBIN,
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		if err := f.SetSheetRow(sheet, cell, &row); err != nil {
@@ -53,7 +56,7 @@ func createSheetProblematicContracts(f *excelize.File, sheet string, contracts [
 		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("G%d", rowIndex), textStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), textStyle)
 	}
 
 	setColumnWidths(f, sheet, headers)
