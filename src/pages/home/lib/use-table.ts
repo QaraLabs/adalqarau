@@ -1,12 +1,13 @@
 import { computed, watch } from "vue";
 import { useRouteQuery } from "@vueuse/router";
+import type { SortIndicator, SortOrder } from "@/shared/api";
 
 export const SORT_DELIMETER = "::";
 
 export const useTable = (options: {
-  indicator: string;
+  indicator: SortIndicator;
   defaultSortField: string;
-  defaultSortOrder?: string;
+  defaultSortOrder?: SortOrder;
 }) => {
   const { defaultSortField = "ID", defaultSortOrder = "ASC" } = options || {};
 
@@ -34,15 +35,16 @@ export const useTable = (options: {
 
   const queryParams = computed(() => {
     return {
-      page: String(page.value),
+      page: page.value,
       searchText: search.value || undefined,
-      year: year.value || undefined,
+      year: parseInt(year.value) || undefined,
       faktTradeMethod: method.value || undefined,
       ...(sort.value && {
         sortCriteria: [
           {
             sortField: sort.value.split(SORT_DELIMETER)[0] || defaultSortField,
-            sortOrder: sort.value.split(SORT_DELIMETER)[1] || defaultSortOrder,
+            sortOrder: (sort.value.split(SORT_DELIMETER)[1] ||
+              defaultSortOrder) as SortOrder,
             indicator: options.indicator,
           },
         ],

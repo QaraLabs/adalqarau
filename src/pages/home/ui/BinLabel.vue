@@ -6,7 +6,7 @@ import {
 } from "@/shared/ui/hover-card";
 import { Link } from "@/shared/ui/link";
 import { createSupplierURL } from "@/shared/lib/use-goszakup";
-import type { Company } from "@/shared/lib/use-api";
+import type { Company } from "@/shared/api";
 
 const props = defineProps<{
   item?: Company;

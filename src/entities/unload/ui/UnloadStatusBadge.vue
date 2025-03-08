@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Badge } from "@/shared/ui/badge";
+import type { UnloadStatus } from "@/shared/api";
 import { UNLOAD_STATUS_LABEL } from "@/shared/bindings";
-import type { UnloadStatus } from "@/shared/lib/use-api";
+import { Badge } from "@/shared/ui/badge";
 
 defineProps<{
   status: UnloadStatus;

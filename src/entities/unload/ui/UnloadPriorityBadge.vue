@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Badge } from "@/shared/ui/badge";
+import type { UnloadPriority } from "@/shared/api";
 import { UNLOAD_PRIORITY_LABEL } from "@/shared/bindings";
-import type { UnloadPriority } from "@/shared/lib/use-api";
+import { Badge } from "@/shared/ui/badge";
 
 defineProps<{
   priority: UnloadPriority;

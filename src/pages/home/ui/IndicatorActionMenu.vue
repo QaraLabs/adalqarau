@@ -4,7 +4,7 @@ import * as z from "zod";
 import { useForm } from "vee-validate";
 import { toTypedSchema } from "@vee-validate/zod";
 import { Ellipsis } from "lucide-vue-next";
-import type { IndicatorStatus } from "@/shared/lib/use-api";
+import type { IndicatorStatus } from "@/shared/api";
 import {
   DropdownMenu,
   DropdownMenuContent,

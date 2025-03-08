@@ -13,13 +13,21 @@ import {
   CommandList,
 } from "@/shared/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { useApi } from "@/shared/lib/use-api";
-
-const { fetchContractDiffTradeMethods } = useApi();
+import { client } from "@/shared/api";
 
 const { data, isFetching, isPending } = useQuery({
   queryKey: ["private", "methods"],
-  queryFn: async () => fetchContractDiffTradeMethods(),
+  queryFn: async () => {
+    const { data, error } = await client.GET(
+      "/v1/contract_diff/fakt_trade_methods",
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
   placeholderData: keepPreviousData,
 });
 

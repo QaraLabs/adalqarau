@@ -13,11 +13,11 @@ import {
 } from "@/shared/ui/table";
 import { formatPercent } from "@/shared/lib/helpers";
 import {
-  useApi,
+  client,
   type SortIndicator,
   type UnloadIndicator,
   type IndicatorStatus,
-} from "@/shared/lib/use-api";
+} from "@/shared/api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
@@ -35,11 +35,19 @@ const { page, search, queryParams, sort, clear } = useTable({
   defaultSortField: "ID",
 });
 
-const { fetchPairs, updatePairs } = useApi();
-
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "pairs", queryParams],
-  queryFn: async () => fetchPairs(queryParams.value),
+  queryFn: async () => {
+    const { data, error } = await client.POST("/v1/customer_supplier_pairs", {
+      body: queryParams.value,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
   placeholderData: keepPreviousData,
 });
 
@@ -49,7 +57,18 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return updatePairs(event);
+    const { data, error } = await client.POST(
+      "/v1/customer_supplier_pair/update",
+      {
+        body: event,
+      },
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
   },
   onSuccess: () => {
     refetch();

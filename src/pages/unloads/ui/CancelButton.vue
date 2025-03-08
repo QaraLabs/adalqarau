@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMutation } from "@tanstack/vue-query";
 import { Button } from "@/shared/ui/button";
-import { useApi } from "@/shared/lib/use-api";
+import { client } from "@/shared/api";
 import { useToast } from "@/shared/ui/toast/use-toast";
 
 const props = defineProps<{
@@ -12,13 +12,23 @@ const emit = defineEmits<{
   refetch: [];
 }>();
 
-const { cancelUnload } = useApi();
-
 const { toast } = useToast();
 
 const { mutate: cancel, isPending: isCancelling } = useMutation({
-  mutationFn: async (unloadId: string) => cancelUnload(unloadId),
-  mutationKey: [props.unloadId],
+  mutationFn: async (unloadId: string) => {
+    const { data, error } = await client.POST("/v1/unload/{unloadId}/cancel", {
+      params: {
+        path: { unloadId },
+      },
+      body: { unloadId },
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
   onSuccess: () => {
     emit("refetch");
   },

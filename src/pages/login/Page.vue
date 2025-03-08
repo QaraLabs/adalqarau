@@ -6,7 +6,7 @@ import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { vFocus } from "@/shared/lib/helpers";
-import { useApi } from "@/shared/lib/use-api";
+import { client } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
 import { useToast } from "@/shared/ui/toast/use-toast";
 
@@ -15,18 +15,26 @@ const userStore = useUserStore();
 const { toast } = useToast();
 
 const form = ref({
-  login: "",
+  username: "",
   password: "",
 });
 
-const { login } = useApi();
-
 const { mutate: submit, isPending } = useMutation({
-  mutationFn: async (data: { login: string; password: string }) =>
-    login(data.login, data.password),
+  mutationFn: async (form: { username: string; password: string }) => {
+    const { data, error } = await client.POST("/v1/auth/login", {
+      body: form,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
+
   onSuccess: (data) => {
     userStore.login(data.accessToken, data.refreshToken, {
-      login: form.value.login,
+      login: form.value.username,
     });
   },
   onError: () => {
@@ -48,7 +56,7 @@ const { mutate: submit, isPending } = useMutation({
               <Label for="name">Логин</Label>
               <Input
                 v-focus
-                v-model="form.login"
+                v-model="form.username"
                 placeholder="Логин"
                 id="name"
                 type="text"

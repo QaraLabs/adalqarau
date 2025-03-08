@@ -1,19 +1,29 @@
 <script setup lang="ts">
 import { useMutation } from "@tanstack/vue-query";
 import { Button } from "@/shared/ui/button";
-import { useApi } from "@/shared/lib/use-api";
+import { client } from "@/shared/api";
 import { useToast } from "@/shared/ui/toast/use-toast";
 
 const props = defineProps<{
   unloadId: string;
 }>();
 
-const { getUnload } = useApi();
-
 const { toast } = useToast();
 
 const { mutate: download, isPending: isDownloading } = useMutation({
-  mutationFn: async () => getUnload(props.unloadId),
+  mutationFn: async () => {
+    const { data, error } = await client.GET("/v1/unload/download/{unloadId}", {
+      params: {
+        path: { unloadId: props.unloadId },
+      },
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
   onSuccess: (data) => {
     window.open(data.url, "_blank");
   },

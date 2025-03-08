@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useMutation } from "@tanstack/vue-query";
-import { useApi } from "@/shared/lib/use-api";
-import type { UnloadIndicator } from "@/shared/lib/use-api";
+import {
+  type UnloadIndicator,
+  type UnloadPriority,
+  client,
+} from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Link } from "@/shared/ui/link";
@@ -54,8 +57,6 @@ const tab = ref<"all-pages" | "single-page">("all-pages");
 
 const limit = 20;
 
-const { createUnload } = useApi();
-
 const unloadId = ref("");
 
 const {
@@ -64,7 +65,35 @@ const {
   isError,
   reset,
 } = useMutation({
-  mutationFn: createUnload,
+  mutationFn: async (options: {
+    author: string;
+    priority: UnloadPriority;
+    indicator: UnloadIndicator;
+    isFetchAll: boolean;
+    searchText: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const { data, error } = await client.POST("/v1/unload", {
+      body: {
+        priority: options.priority,
+        indicator: options.indicator,
+        author: options.author,
+        request: {
+          page: options.page,
+          limit: options.limit,
+          isFetchAll: options.isFetchAll,
+          searchText: options.searchText,
+        },
+      },
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
   onSuccess: (data) => {
     unloadId.value = data.unloadId;
   },

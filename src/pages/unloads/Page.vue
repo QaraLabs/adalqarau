@@ -16,13 +16,11 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import { formatDate } from "@/shared/lib/helpers";
-import { useApi } from "@/shared/lib/use-api";
+import { client } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
 import TableWrapper from "./ui/TableWrapper.vue";
 import DownloadButton from "./ui/DownloadButton.vue";
 import CancelButton from "./ui/CancelButton.vue";
-
-const { getAllUnloads } = useApi();
 
 const userStore = useUserStore();
 
@@ -36,7 +34,19 @@ const {
   refetch: refetchUnloads,
 } = useQuery({
   queryKey: ["private", "unloadAll", userStore.user],
-  queryFn: async () => getAllUnloads(userStore.user?.login || ""),
+  queryFn: async () => {
+    const { data, error } = await client.GET("/v1/unload/{login}", {
+      params: {
+        path: { login: userStore.user?.login || "" },
+      },
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
   refetchInterval: 100 * 1000,
 });
 

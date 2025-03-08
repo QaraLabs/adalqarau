@@ -15,11 +15,11 @@ import {
 import { formatDate, formatPercent } from "@/shared/lib/helpers";
 import { createContractURL } from "@/shared/lib/use-goszakup";
 import {
-  useApi,
+  client,
   type SortIndicator,
   type UnloadIndicator,
   type IndicatorStatus,
-} from "@/shared/lib/use-api";
+} from "@/shared/api";
 import { useTable } from "../../lib/use-table";
 import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
@@ -39,11 +39,19 @@ const { page, search, year, method, queryParams, sort, clear } = useTable({
   defaultSortField: "ID",
 });
 
-const { fetchContractDiff, updateContractDiff } = useApi();
-
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "contractDiffs", queryParams],
-  queryFn: async () => fetchContractDiff(queryParams.value),
+  queryFn: async () => {
+    const { data, error } = await client.POST("/v1/contract_diffs", {
+      body: queryParams.value,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
   placeholderData: keepPreviousData,
 });
 
@@ -53,7 +61,15 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return updateContractDiff(event);
+    const { data, error } = await client.POST("/v1/contract_diff/update", {
+      body: event,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
   },
   onSuccess: () => {
     refetch();

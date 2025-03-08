@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/lib/routes";
 import { PageWrapper } from "@/entities/page";
-import type { UnloadIndicator, SortIndicator } from "@/shared/lib/use-api";
+import type { UnloadIndicator, SortIndicator } from "@/shared/api";
 import { UNLOAD_INDICATOR_LABEL } from "@/shared/bindings";
 import ContractDiffTable from "./ui/tables/ContractDiffTable.vue";
 import PairsTable from "./ui/tables/PairsTable.vue";
