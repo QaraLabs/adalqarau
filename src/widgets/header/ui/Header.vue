@@ -43,7 +43,7 @@ const { logout } = useLogout();
             </div>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="bottom" align="end" :side-offset="6">
-            <DropdownMenuItem @click="logout()"> Logout </DropdownMenuItem>
+            <DropdownMenuItem @click="logout()"> Выход </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
