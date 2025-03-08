@@ -2,22 +2,36 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) UpdateProblematicContract(ctx context.Context, updateRequest models.UpdateRequest) error {
-	queryBuilder := squirrel.Update("problematic_contracts").
-		Set("status", updateRequest.IndicatorStatus).
-		Set("reason", updateRequest.Reason).
-		Where(squirrel.Eq{"id": updateRequest.ID})
+	query := `
+		WITH updated AS (
+			UPDATE problematic_contracts
+			SET status = $1
+			WHERE id = $2
+			RETURNING id
+		)
+		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+		SELECT $3, id, $4, $5, $6, $7 FROM updated;
+	`
 
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	_, err := r.pool.Exec(ctx, query,
+		updateRequest.Status,
+		updateRequest.IndicatorID,
+		updateRequest.Indicator,
+		updateRequest.Status,
+		updateRequest.Login,
+		updateRequest.CreatedAt,
+		updateRequest.Reason,
+	)
+
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to update problematic_contract and insert indicator_event: %w", err)
 	}
 
-	_, err = r.pool.Exec(ctx, query, args...)
-	return err
+	return nil
 }

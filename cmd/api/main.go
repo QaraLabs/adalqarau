@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net"
 	"net/http"
@@ -43,6 +44,7 @@ import (
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"github.com/pressly/goose/v3"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -63,16 +65,24 @@ func init() {
 	log.SetLevel(log.InfoLevel)
 }
 
-// func runMigrations(dbConn *sql.DB) {
-// 	migrationsDir := os.Getenv("MIGRATION_PATH")
-// 	if migrationsDir == "" {
-// 		migrationsDir = "./migrations"
-// 	}
-// 	if err := goose.Up(dbConn, migrationsDir); err != nil {
-// 		log.WithError(err).Fatal("Failed to run migrations")
-// 	}
-// 	log.Info("Database migrations applied successfully")
-// }
+func runMigrations(dsn string) {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		log.WithError(err).Fatal("Failed to open database connection for migrations")
+	}
+	defer db.Close()
+
+	migrationsDir := os.Getenv("MIGRATION_PATH")
+	if migrationsDir == "" {
+		migrationsDir = "./migrations"
+	}
+
+	if err := goose.Up(db, migrationsDir); err != nil {
+		log.WithError(err).Fatal("Failed to run migrations")
+	}
+
+	log.Info("Database migrations applied successfully")
+}
 
 func serveSwaggerUI() {
 	swaggerDir := "./api/swagger"
@@ -102,7 +112,7 @@ func main() {
 	}
 	defer pool.Close()
 
-	// runMigrations(ctx, pool)
+	runMigrations(dsn)
 
 	go serveSwaggerUI()
 
