@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { VueQueryDevtools } from "@tanstack/vue-query-devtools";
 import { watch, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { RouterView, useRoute, useRouter } from "vue-router";
@@ -49,4 +50,5 @@ watch(authorized, async (now, was) => {
     <RouterView />
   </div>
   <Toaster />
+  <VueQueryDevtools />
 </template>
