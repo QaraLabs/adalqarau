@@ -80,9 +80,10 @@ const dialogStatus = ref<Extract<IndicatorStatus, "CANCELLED" | "DONE">>();
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end">
-        <DropdownMenuItem @click="emit('update', { status: 'IN_REVIEW' })">
+        <!-- TODO: Remmove -->
+        <!-- <DropdownMenuItem @click="emit('update', { status: 'IN_REVIEW' })">
           В работу
-        </DropdownMenuItem>
+        </DropdownMenuItem> -->
         <DialogTrigger as-child>
           <DropdownMenuItem @click="dialogStatus = 'DONE'">
             Решено

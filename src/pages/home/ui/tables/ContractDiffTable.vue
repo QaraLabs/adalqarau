@@ -138,7 +138,7 @@ onBeforeUnmount(() => clear());
           </TableHead>
           <TableHead>БИН Заказчика</TableHead>
           <TableHead class="text-right">БИН Исполнителя</TableHead>
-          <!-- <TableHead></TableHead> -->
+          <TableHead></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
@@ -168,11 +168,11 @@ onBeforeUnmount(() => clear());
             <TableCell class="text-right">
               <BinLabel :item="diff.supplier" />
             </TableCell>
-            <!-- <TableCell>
+            <TableCell>
               <IndicatorActionMenu
                 @update="updateStatus({ id: diff.id, ...$event })"
               />
-            </TableCell> -->
+            </TableCell>
           </TableRow>
         </template>
       </TableBody>
