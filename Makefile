@@ -17,19 +17,10 @@ generate : clean
 		--go-grpc_out=paths=source_relative:$(PROTO_OUT_DIR) \
 		--grpc-gateway_out=paths=source_relative:$(PROTO_OUT_DIR) \
 		--openapi_out=./api/swagger \
+		--openapi_opt=enum_type=string \
 		$(PROTO_FILES)
-	go run ./scripts/generate-swagger-initializer.go
 	gofmt -s -w .
 	go mod tidy
 
 clean:
-	rm -rf internal/api/contract_diff/*.pb.go
-	rm -rf internal/api/auth/*.pb.go
-	rm -rf internal/api/customer_supplier_pair/*.pb.go
-	rm -rf internal/api/problematic_contract/*.pb.go
-	rm -rf internal/api/supplier_customer/*.pb.go
-	rm -rf internal/api/shared/*.pb.go
-	rm -rf internal/api/monitoring/*.pb.go
-	rm -rf internal/api/unload_excel/*.pb.go
-	rm -rf api/swagger/api/*
-	rm -f api/swagger/ui/swagger-initializer.js
+	rm -rf internal/api/*

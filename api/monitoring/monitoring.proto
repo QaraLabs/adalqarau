@@ -6,6 +6,7 @@ option go_package = "github.com/DACA-Project/daca-api/internal/api/monitoring";
 
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
+import "google/api/field_behavior.proto";
 
 service MonitoringService {
   rpc GetMonitoringInfo (GetMonitoringInfoRequest) returns (GetMonitoringInfoResponse) {
@@ -19,10 +20,10 @@ message GetMonitoringInfoRequest {
 }
 
 message GetMonitoringInfoResponse {
-  int32 contracts = 1;
-  int32 contract_diffs = 2;
-  int32 customer_supplier_pairs = 3;
-  int32 problematic_contracts = 4;
-  google.protobuf.Timestamp calculated_at = 5;
+  int32 contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 contract_diffs = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 customer_supplier_pairs = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 problematic_contracts = 4 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp calculated_at = 5 [(google.api.field_behavior) = REQUIRED];
 
 }

@@ -475,6 +475,8 @@ paths:
 components:
     schemas:
         CancelUnloadRequest:
+            required:
+                - unloadId
             type: object
             properties:
                 unloadId:
@@ -483,6 +485,18 @@ components:
             type: object
             properties: {}
         Contract:
+            required:
+                - id
+                - contractSum
+                - faktSum
+                - rootId
+                - parentId
+                - customerBin
+                - supplierBin
+                - crdate
+                - lastUpdateDate
+                - finYear
+                - faktTradeMethod
             type: object
             properties:
                 id:
@@ -511,6 +525,19 @@ components:
                 faktTradeMethod:
                     type: string
         ContractDiff:
+            required:
+                - id
+                - lastId
+                - firstId
+                - contractSumDiffPercent
+                - faktSumDiffPercent
+                - customerBin
+                - supplierBin
+                - customer
+                - supplier
+                - contractCount
+                - regionId
+                - faktTradeMethod
             type: object
             properties:
                 id:
@@ -542,6 +569,10 @@ components:
                 faktTradeMethod:
                     type: string
         ContractDiffsByRootContractIdResponse:
+            required:
+                - rootContractId
+                - contractDiffs
+                - contracts
             type: object
             properties:
                 rootContractId:
@@ -555,24 +586,47 @@ components:
                     items:
                         $ref: '#/components/schemas/Contract'
         CreateUnloadRequest:
+            required:
+                - priority
+                - request
+                - author
+                - indicator
             type: object
             properties:
                 priority:
-                    type: integer
+                    enum:
+                        - PRIORITY_UNKNOWN
+                        - PRIORITY_LOW
+                        - PRIORITY_MEDIUM
+                        - PRIORITY_HIGH
+                    type: string
                     format: enum
                 request:
                     $ref: '#/components/schemas/Request'
                 author:
                     type: string
                 indicator:
-                    type: integer
+                    enum:
+                        - INDICATOR_UNKNOWN
+                        - INDICATOR_CONTRACT_DIFFS
+                        - INDICATOR_CUSTOMER_SUPPLIER_PAIRS
+                        - INDICATOR_PROBLEMATIC_CONTRACTS
+                        - INDICATOR_ALL
+                    type: string
                     format: enum
         CreateUnloadResponse:
+            required:
+                - unloadId
             type: object
             properties:
                 unloadId:
                     type: string
         Customer:
+            required:
+                - pid
+                - bin
+                - name
+                - fullName
             type: object
             properties:
                 pid:
@@ -584,6 +638,15 @@ components:
                 fullName:
                     type: string
         CustomerSupplierPair:
+            required:
+                - id
+                - customerBin
+                - supplierBin
+                - count
+                - customerPercentage
+                - supplierPercentage
+                - customer
+                - supplier
             type: object
             properties:
                 id:
@@ -606,11 +669,15 @@ components:
                 supplier:
                     $ref: '#/components/schemas/Supplier'
         DownloadUnloadResponse:
+            required:
+                - url
             type: object
             properties:
                 url:
                     type: string
         FaktTradeMethods:
+            required:
+                - faktTradeMethods
             type: object
             properties:
                 faktTradeMethods:
@@ -618,6 +685,8 @@ components:
                     items:
                         type: string
         GetAllUnloadListResponse:
+            required:
+                - unloads
             type: object
             properties:
                 unloads:
@@ -625,6 +694,8 @@ components:
                     items:
                         $ref: '#/components/schemas/UnloadInfo'
         GetContractDiffsByRootContractIdsResponse:
+            required:
+                - contracts
             type: object
             properties:
                 contracts:
@@ -652,6 +723,9 @@ components:
                 faktTradeMethod:
                     type: string
         GetContractDiffsResponse:
+            required:
+                - contractDiffs
+                - page
             type: object
             properties:
                 contractDiffs:
@@ -679,6 +753,9 @@ components:
                     items:
                         $ref: '#/components/schemas/SortCriteria'
         GetCustomerSupplierPairsResponse:
+            required:
+                - pairs
+                - page
             type: object
             properties:
                 pairs:
@@ -688,6 +765,12 @@ components:
                 page:
                     $ref: '#/components/schemas/PageDescriptor'
         GetMonitoringInfoResponse:
+            required:
+                - contracts
+                - contractDiffs
+                - customerSupplierPairs
+                - problematicContracts
+                - calculatedAt
             type: object
             properties:
                 contracts:
@@ -726,6 +809,9 @@ components:
                 faktTradeMethod:
                     type: string
         GetProblematicContractsResponse:
+            required:
+                - contracts
+                - page
             type: object
             properties:
                 contracts:
@@ -735,6 +821,8 @@ components:
                 page:
                     $ref: '#/components/schemas/PageDescriptor'
         GetUnloadListResponse:
+            required:
+                - unloads
             type: object
             properties:
                 unloads:
@@ -750,6 +838,9 @@ components:
             additionalProperties: true
             description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
         LoginRequest:
+            required:
+                - username
+                - password
             type: object
             properties:
                 username:
@@ -757,6 +848,11 @@ components:
                 password:
                     type: string
         LoginResponse:
+            required:
+                - accessToken
+                - refreshToken
+                - expiresIn
+                - regions
             type: object
             properties:
                 accessToken:
@@ -771,6 +867,11 @@ components:
                         type: integer
                         format: int32
         PageDescriptor:
+            required:
+                - currentPage
+                - totalPages
+                - totalCount
+                - currentLimit
             type: object
             properties:
                 currentPage:
@@ -786,6 +887,17 @@ components:
                     type: integer
                     format: int32
         ProblematicContract:
+            required:
+                - id
+                - contractNumberSys
+                - crdate
+                - payDate
+                - actTypes
+                - paySum
+                - customer
+                - supplier
+                - regionId
+                - faktTradeMethod
             type: object
             properties:
                 id:
@@ -813,11 +925,18 @@ components:
                 faktTradeMethod:
                     type: string
         RefreshTokenRequest:
+            required:
+                - refreshToken
             type: object
             properties:
                 refreshToken:
                     type: string
         RefreshTokenResponse:
+            required:
+                - accessToken
+                - refreshToken
+                - expiresIn
+                - regions
             type: object
             properties:
                 accessToken:
@@ -832,6 +951,10 @@ components:
                         type: integer
                         format: int32
         RegisterRequest:
+            required:
+                - username
+                - password
+                - regions
             type: object
             properties:
                 username:
@@ -844,6 +967,10 @@ components:
                         type: integer
                         format: int32
         RegisterResponse:
+            required:
+                - accessToken
+                - refreshToken
+                - expiresIn
             type: object
             properties:
                 accessToken:
@@ -873,15 +1000,28 @@ components:
                     type: integer
                     format: int32
         SortCriteria:
+            required:
+                - sortField
+                - indicator
+                - sortOrder
             type: object
             properties:
                 sortField:
                     type: string
                 indicator:
-                    type: integer
+                    enum:
+                        - UNDEFINED
+                        - CONTRACT_DIFF
+                        - CUSTOMER_SUPPLIER_PAIR
+                        - PROBLEMATIC_CONTRACT
+                        - ALL
+                    type: string
                     format: enum
                 sortOrder:
-                    type: integer
+                    enum:
+                        - ASC
+                        - DESC
+                    type: string
                     format: enum
         Status:
             type: object
@@ -900,6 +1040,11 @@ components:
                     description: A list of messages that carry the error details.  There is a common set of message types for APIs to use.
             description: 'The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors).'
         Supplier:
+            required:
+                - pid
+                - bin
+                - name
+                - fullName
             type: object
             properties:
                 pid:
@@ -911,6 +1056,15 @@ components:
                 fullName:
                     type: string
         UnloadInfo:
+            required:
+                - unloadId
+                - author
+                - priority
+                - request
+                - status
+                - createdAt
+                - updatedAt
+                - indicator
             type: object
             properties:
                 unloadId:
@@ -918,12 +1072,24 @@ components:
                 author:
                     type: string
                 priority:
-                    type: integer
+                    enum:
+                        - PRIORITY_UNKNOWN
+                        - PRIORITY_LOW
+                        - PRIORITY_MEDIUM
+                        - PRIORITY_HIGH
+                    type: string
                     format: enum
                 request:
                     $ref: '#/components/schemas/Request'
                 status:
-                    type: integer
+                    enum:
+                        - UNLOAD_STATUS_UNKNOWN
+                        - UNLOAD_STATUS_CREATED
+                        - UNLOAD_STATUS_IN_PROGRESS
+                        - UNLOAD_STATUS_COMPLETED
+                        - UNLOAD_STATUS_FAILED
+                        - UNLOAD_STATUS_CANCELLED
+                    type: string
                     format: enum
                 createdAt:
                     type: string
@@ -932,44 +1098,84 @@ components:
                     type: string
                     format: date-time
                 indicator:
-                    type: integer
+                    enum:
+                        - INDICATOR_UNKNOWN
+                        - INDICATOR_CONTRACT_DIFFS
+                        - INDICATOR_CUSTOMER_SUPPLIER_PAIRS
+                        - INDICATOR_PROBLEMATIC_CONTRACTS
+                        - INDICATOR_ALL
+                    type: string
                     format: enum
         UpdateContractDiffRequest:
+            required:
+                - id
+                - status
             type: object
             properties:
                 id:
                     type: string
                 status:
-                    type: integer
+                    enum:
+                        - UNDEFINED_STATUS
+                        - IN_REVIEW
+                        - IN_PROGRESS
+                        - DONE
+                        - CANCELLED
+                    type: string
                     format: enum
                 reason:
                     type: string
         UpdateCustomerSupplierPairRequest:
+            required:
+                - id
+                - status
             type: object
             properties:
                 id:
                     type: string
                 status:
-                    type: integer
+                    enum:
+                        - UNDEFINED_STATUS
+                        - IN_REVIEW
+                        - IN_PROGRESS
+                        - DONE
+                        - CANCELLED
+                    type: string
                     format: enum
                 reason:
                     type: string
         UpdateProblematicContractRequest:
+            required:
+                - id
+                - status
             type: object
             properties:
                 id:
                     type: string
                 status:
-                    type: integer
+                    enum:
+                        - UNDEFINED_STATUS
+                        - IN_REVIEW
+                        - IN_PROGRESS
+                        - DONE
+                        - CANCELLED
+                    type: string
                     format: enum
                 reason:
                     type: string
         ValidateTokenRequest:
+            required:
+                - accessToken
             type: object
             properties:
                 accessToken:
                     type: string
         ValidateTokenResponse:
+            required:
+                - valid
+                - username
+                - expiresAt
+                - regions
             type: object
             properties:
                 valid:
@@ -984,6 +1190,8 @@ components:
                         type: integer
                         format: int32
         Years:
+            required:
+                - years
             type: object
             properties:
                 years:
