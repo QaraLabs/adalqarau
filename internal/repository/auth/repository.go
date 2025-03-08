@@ -1,13 +1,11 @@
 package auth
 
-import (
-	"database/sql"
-)
+import "github.com/jackc/pgx/v5/pgxpool"
 
 type Repository struct {
-	db *sql.DB
+	pool *pgxpool.Pool
 }
 
-func NewAuthRepository(db *sql.DB) *Repository {
-	return &Repository{db: db}
+func NewAuthRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{pool: pool}
 }

@@ -18,6 +18,6 @@ func (r *Repository) UpdateContractDiff(ctx context.Context, updateRequest model
 		return err
 	}
 
-	_, err = r.db.ExecContext(ctx, query, args...)
+	_, err = r.pool.Exec(ctx, query, args...)
 	return err
 }

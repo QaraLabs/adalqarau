@@ -2,17 +2,17 @@ package repository
 
 import (
 	"context"
-	"database/sql"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository struct {
-	db *sql.DB
+	pool *pgxpool.Pool
 }
 
-func NewUnloadExcelRepository(db *sql.DB) *Repository {
-	return &Repository{db: db}
+func NewUnloadExcelRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{pool: pool}
 }
 
 func (r *Repository) CreateUnload(ctx context.Context, unload models.Unload) (int64, error) {
@@ -28,7 +28,7 @@ func (r *Repository) CreateUnload(ctx context.Context, unload models.Unload) (in
 		return 0, err
 	}
 
-	err = r.db.QueryRowContext(
+	err = r.pool.QueryRow(
 		ctx,
 		query,
 		unload.Priority,
@@ -48,7 +48,7 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error)
 		FROM unload_requests
 		ORDER BY updated_at DESC`
 
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +92,7 @@ func (r *Repository) GetUnloadListByLogin(ctx context.Context, login string) ([]
 		WHERE author = $1
 		ORDER BY updated_at DESC`
 
-	rows, err := r.db.QueryContext(ctx, query, login)
+	rows, err := r.pool.Query(ctx, query, login)
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +135,7 @@ func (r *Repository) CancelUnload(ctx context.Context, id int64) error {
 		SET status = $2, updated_at = NOW()
 		WHERE id = $1`
 
-	_, err := r.db.ExecContext(ctx, query, id, models.UnloadStatusCanceled)
+	_, err := r.pool.Exec(ctx, query, id, models.UnloadStatusCanceled)
 	return err
 }
 
@@ -146,7 +146,7 @@ func (r *Repository) GetDownloadURL(ctx context.Context, id int64) (string, erro
 		WHERE id = $1`
 
 	var url string
-	err := r.db.QueryRowContext(ctx, query, id).Scan(&url)
+	err := r.pool.QueryRow(ctx, query, id).Scan(&url)
 	return url, err
 }
 
@@ -162,7 +162,7 @@ func (r *Repository) GetNextUnloadRequest(ctx context.Context) (models.Unload, e
 	var unload models.Unload
 	var requestJSON []byte
 
-	err := r.db.QueryRowContext(ctx, query, models.UnloadStatusCreated).Scan(
+	err := r.pool.QueryRow(ctx, query, models.UnloadStatusCreated).Scan(
 		&unload.ID,
 		&unload.Priority,
 		&requestJSON,
@@ -191,7 +191,7 @@ func (r *Repository) UpdateUnloadStatus(ctx context.Context, id int64, status mo
 		SET status = $2, updated_at = NOW()
 		WHERE id = $1`
 
-	_, err := r.db.ExecContext(ctx, query, id, status)
+	_, err := r.pool.Exec(ctx, query, id, status)
 	return err
 }
 
@@ -201,6 +201,6 @@ func (r *Repository) CompleteUnload(ctx context.Context, id int64, url string) e
 		SET status = $2, url = $3, updated_at = NOW()
 		WHERE id = $1`
 
-	_, err := r.db.ExecContext(ctx, query, id, models.UnloadStatusCompleted, url)
+	_, err := r.pool.Exec(ctx, query, id, models.UnloadStatusCompleted, url)
 	return err
 }

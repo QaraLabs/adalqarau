@@ -75,7 +75,7 @@ func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64
 			 EXCLUDED.fakt_sum_diff_percent > $1);
 	`
 
-	_, err := r.db.ExecContext(ctx, queryDiffs, threshold)
+	_, err := r.pool.Exec(ctx, queryDiffs, threshold)
 	if err != nil {
 		return err
 	}
@@ -93,6 +93,6 @@ func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64
 		WHERE contract_diffs.first_id = sub.first_id;
 	`
 
-	_, err = r.db.ExecContext(ctx, queryCount)
+	_, err = r.pool.Exec(ctx, queryCount)
 	return err
 }

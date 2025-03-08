@@ -1,20 +1,22 @@
 package repository
 
-import "context"
+import (
+	"context"
+)
 
 func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
-	tx, err := r.db.BeginTx(ctx, nil)
+	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() {
 		if p := recover(); p != nil {
-			tx.Rollback()
+			tx.Rollback(ctx)
 			panic(p)
 		} else if err != nil {
-			tx.Rollback()
+			tx.Rollback(ctx)
 		} else {
-			err = tx.Commit()
+			err = tx.Commit(ctx)
 		}
 	}()
 
@@ -85,7 +87,7 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 			year = EXCLUDED.year
 	`
 
-	_, err = tx.ExecContext(ctx, query)
+	_, err = tx.Exec(ctx, query)
 	if err != nil {
 		return err
 	}

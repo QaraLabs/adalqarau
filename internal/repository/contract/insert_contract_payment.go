@@ -11,7 +11,7 @@ func (r *Repository) InsertContractPayment(ctx context.Context, contractID int64
 		return nil
 	}
 
-	_, err := r.db.ExecContext(ctx, `
+	_, err := r.pool.Exec(ctx, `
 		INSERT INTO contract_payments (contract_id, pay_date, pay_sum)
 		VALUES ($1, $2, $3)
 		ON CONFLICT (contract_id, pay_date)

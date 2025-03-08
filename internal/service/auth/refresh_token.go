@@ -1,14 +1,15 @@
 package auth
 
 import (
+	"context"
 	"fmt"
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (s *Service) RefreshToken(oldRefreshToken string) (token models.Token, regions []int32, err error) {
-	valid, username, _, regions, err := s.ValidateToken(oldRefreshToken)
+func (s *Service) RefreshToken(ctx context.Context, oldRefreshToken string) (token models.Token, regions []int32, err error) {
+	valid, username, _, regions, err := s.ValidateToken(ctx, oldRefreshToken)
 	if err != nil || !valid {
 		return token, nil, fmt.Errorf("invalid refresh token")
 	}

@@ -38,6 +38,6 @@ func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter mode
 	}
 
 	var count int64
-	err = r.db.QueryRowContext(ctx, query, args...).Scan(&count)
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
 	return count, err
 }

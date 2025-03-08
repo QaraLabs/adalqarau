@@ -2,21 +2,20 @@ package process_pairs
 
 import (
 	"context"
-	"database/sql"
 	"time"
 
 	"github.com/DACA-Project/daca-api/config"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	pair_service "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
-	_ "github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgxpool"
 	log "github.com/sirupsen/logrus"
 )
 
-func RunProcessPairsCron(cfg *config.Config, dbConn *sql.DB) {
+func RunProcessPairsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
-	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
+	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)
 	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, nil)
 
 	if !cfg.Cron.ProcessContractsForPairsEnabled {

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"net"
 	"net/http"
@@ -44,8 +43,9 @@ import (
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	_ "github.com/lib/pq"
-	"github.com/pressly/goose/v3"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/rs/cors"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc"
@@ -63,22 +63,21 @@ func init() {
 	log.SetLevel(log.InfoLevel)
 }
 
-func runMigrations(dbConn *sql.DB) {
-	migrationsDir := os.Getenv("MIGRATION_PATH")
-	if migrationsDir == "" {
-		migrationsDir = "./migrations"
-	}
-	if err := goose.Up(dbConn, migrationsDir); err != nil {
-		log.WithError(err).Fatal("Failed to run migrations")
-	}
-	log.Info("Database migrations applied successfully")
-}
+// func runMigrations(dbConn *sql.DB) {
+// 	migrationsDir := os.Getenv("MIGRATION_PATH")
+// 	if migrationsDir == "" {
+// 		migrationsDir = "./migrations"
+// 	}
+// 	if err := goose.Up(dbConn, migrationsDir); err != nil {
+// 		log.WithError(err).Fatal("Failed to run migrations")
+// 	}
+// 	log.Info("Database migrations applied successfully")
+// }
 
 func serveSwaggerUI() {
 	swaggerDir := "./api/swagger"
 
 	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(swaggerDir))))
-
 	http.Handle("/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "ui"))))
 
 	log.Infof("Swagger server running on :%d", swaggerPort)
@@ -88,6 +87,7 @@ func serveSwaggerUI() {
 }
 
 func main() {
+	ctx := context.Background()
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		log.WithError(err).Fatal("Failed to load configuration")
@@ -95,13 +95,14 @@ func main() {
 
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, cfg.Database.Host, cfg.Database.Port, cfg.Database.DBName)
-	dbConn, err := sql.Open("postgres", dsn)
+
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to connect to database")
 	}
-	defer dbConn.Close()
+	defer pool.Close()
 
-	runMigrations(dbConn)
+	// runMigrations(ctx, pool)
 
 	go serveSwaggerUI()
 
@@ -111,14 +112,15 @@ func main() {
 	}
 	s3 := adapter.NewAdapter(minioClient)
 
-	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
-	problematicContractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
-	monitoringRepo := monitoring_repo.NewMonitoringRepository(dbConn)
-	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(dbConn)
-	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(dbConn)
-	authRepo := auth_repo.NewAuthRepository(dbConn)
-	contractRepo := contract_repo.NewContractRepository(dbConn)
-	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(dbConn)
+	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)
+
+	problematicContractRepo := problematic_repo.NewProblematicContractRepository(pool)
+	monitoringRepo := monitoring_repo.NewMonitoringRepository(pool)
+	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(pool)
+	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(pool)
+	authRepo := auth_repo.NewAuthRepository(pool)
+	contractRepo := contract_repo.NewContractRepository(pool)
+	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(pool)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(contractDiffRepo, customerSupplierRepo)
 	pairSvc := pair.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)

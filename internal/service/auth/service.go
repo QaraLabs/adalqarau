@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
@@ -13,9 +14,9 @@ const (
 )
 
 type Repository interface {
-	GetUser(username, passwordHash string) (models.User, []int32, error)
-	UserExists(username string) (bool, error)
-	CreateUser(user models.User) error
+	GetUser(ctx context.Context, username, passwordHash string) (models.User, []int32, error)
+	UserExists(ctx context.Context, username string) (bool, error)
+	CreateUser(ctx context.Context, user models.User) error
 }
 
 type Service struct {

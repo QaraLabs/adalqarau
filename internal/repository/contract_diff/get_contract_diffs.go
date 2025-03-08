@@ -63,7 +63,7 @@ func (r *Repository) fetchContractDiffs(ctx context.Context, queryBuilder sq.Sel
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +116,7 @@ func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId
 		return nil, err
 	}
 
-	row := r.db.QueryRowContext(ctx, query, args...)
+	row := r.pool.QueryRow(ctx, query, args...)
 	var contractDiff models.ContractDiff
 	err = row.Scan(
 		&contractDiff.ID,
@@ -158,7 +158,7 @@ func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId in
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +196,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +223,7 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

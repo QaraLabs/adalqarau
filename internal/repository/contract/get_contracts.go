@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	sq "github.com/Masterminds/squirrel"
+	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.Contract, int, error) {
 
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
 		"id", "contract_number_sys", "crdate", "last_update_date",
@@ -24,30 +24,30 @@ func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicato
 	whereBuilder := baseQuery
 
 	if len(filter.Regions) > 0 {
-		whereBuilder = whereBuilder.Where(sq.Eq{"region_id": filter.Regions})
+		whereBuilder = whereBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
 	}
 
 	if filter.Year > 0 {
-		whereBuilder = whereBuilder.Where(sq.Eq{"fin_year": filter.Year})
+		whereBuilder = whereBuilder.Where(squirrel.Eq{"fin_year": filter.Year})
 	}
 
 	if filter.FaktTradeMethod != "" {
-		whereBuilder = whereBuilder.Where(sq.Eq{"fakt_trade_name": filter.FaktTradeMethod})
+		whereBuilder = whereBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
 	}
 
 	// Create a separate count query with the same conditions
 	countBuilder := psql.Select("COUNT(*)").From("contracts")
 
 	if len(filter.Regions) > 0 {
-		countBuilder = countBuilder.Where(sq.Eq{"region_id": filter.Regions})
+		countBuilder = countBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
 	}
 
 	if filter.Year > 0 {
-		countBuilder = countBuilder.Where(sq.Eq{"fin_year": filter.Year})
+		countBuilder = countBuilder.Where(squirrel.Eq{"fin_year": filter.Year})
 	}
 
 	if filter.FaktTradeMethod != "" {
-		countBuilder = countBuilder.Where(sq.Eq{"fakt_trade_name": filter.FaktTradeMethod})
+		countBuilder = countBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
 	}
 
 	countQuery, countArgs, err := countBuilder.ToSql()
@@ -56,7 +56,7 @@ func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicato
 	}
 
 	var total int
-	if err := r.db.QueryRowContext(ctx, countQuery, countArgs...).Scan(&total); err != nil {
+	if err := r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
@@ -74,7 +74,7 @@ func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicato
 		return nil, 0, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -113,7 +113,7 @@ func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicato
 }
 
 func (r *Repository) GetContractPayments(ctx context.Context) ([]models.ContractPayment, int, error) {
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
 		"contract_id", "pay_date", "pay_sum",
@@ -124,7 +124,7 @@ func (r *Repository) GetContractPayments(ctx context.Context) ([]models.Contract
 		return nil, 0, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, 0, err
 	}

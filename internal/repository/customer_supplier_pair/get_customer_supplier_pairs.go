@@ -5,7 +5,6 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/Masterminds/squirrel"
-	sq "github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error) {
@@ -25,7 +24,7 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 	}
 
 	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(sq.Eq{"year": filter.Year})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
 	}
 
 	if !filter.IsFetchAll {
@@ -42,12 +41,13 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 
 		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
 	}
+
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -56,18 +56,18 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 	var pairs []models.CustomerSupplierPair
 	for rows.Next() {
 		var pair models.CustomerSupplierPair
-		err := rows.Scan(
+		if err := rows.Scan(
 			&pair.ID,
 			&pair.CustomerBIN,
 			&pair.SupplierBIN,
 			&pair.Count,
 			&pair.CustomerPercentage,
 			&pair.SupplierPercentage,
-		)
-		if err != nil {
+		); err != nil {
 			return nil, err
 		}
 		pairs = append(pairs, pair)
 	}
+
 	return pairs, nil
 }
