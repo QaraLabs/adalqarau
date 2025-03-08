@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.2.0](https://github.com/DACA-Project/daca-fe/compare/v3.1.0...v3.2.0) (2025-03-08)
+
+
+### Features
+
+* add vue-query-devtools ([1f2d42e](https://github.com/DACA-Project/daca-fe/commit/1f2d42ee53f0a46ad98519ce20de468a97bda3c7))
+* introduce type-safe fetching ([#34](https://github.com/DACA-Project/daca-fe/issues/34)) ([802a40c](https://github.com/DACA-Project/daca-fe/commit/802a40c95a08e1c372aade01070df66d0fcb1397))
+
+
+### Bug Fixes
+
+* clear method on unmount ([fba837d](https://github.com/DACA-Project/daca-fe/commit/fba837dea7418f91cedeea30d262f62bea35fc59))
+* rename logout button ([5b2ef02](https://github.com/DACA-Project/daca-fe/commit/5b2ef0287b0b50d4a7af4774c4f76f14f3ea71c2))
+* return indicator action menu ([a94abc6](https://github.com/DACA-Project/daca-fe/commit/a94abc62b3f861d386903d72b303d92b8664a13d))
+
 ## [3.1.0](https://github.com/DACA-Project/daca-fe/compare/v3.0.4...v3.1.0) (2025-03-05)
 
 
