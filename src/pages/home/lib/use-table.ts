@@ -57,6 +57,7 @@ export const useTable = (options: {
     sort.value = "";
     search.value = "";
     year.value = "";
+    method.value = "";
   };
 
   return {
