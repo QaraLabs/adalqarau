@@ -440,7 +440,7 @@ export interface components {
             page?: number;
             /** Format: int32 */
             limit?: number;
-            searchText?: string;
+            searchText?: components["schemas"]["SortOptions"];
             /** Format: int32 */
             year?: number;
             sortCriteria?: components["schemas"]["SortCriteria"][];
@@ -455,7 +455,7 @@ export interface components {
             page?: number;
             /** Format: int32 */
             limit?: number;
-            searchText?: string;
+            searchText?: components["schemas"]["SortOptions"];
             /** Format: int32 */
             year?: number;
             sortCriteria?: components["schemas"]["SortCriteria"][];
@@ -481,7 +481,7 @@ export interface components {
             page?: number;
             /** Format: int32 */
             limit?: number;
-            searchText?: string;
+            searchText?: components["schemas"]["SortOptions"];
             /** Format: int32 */
             year?: number;
             sortCriteria?: components["schemas"]["SortCriteria"][];
@@ -560,7 +560,7 @@ export interface components {
             /** Format: int32 */
             limit?: number;
             isFetchAll?: boolean;
-            searchText?: string;
+            searchText?: components["schemas"]["SortOptions"];
             sortCriteria?: components["schemas"]["SortCriteria"][];
             /** Format: int32 */
             year?: number;
@@ -577,6 +577,11 @@ export interface components {
              * @enum {string}
              */
             sortOrder: "ASC" | "DESC";
+        };
+        SortOptions: {
+            customer?: string;
+            supplier?: string;
+            id?: string;
         };
         /** @description The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors). */
         Status: {
