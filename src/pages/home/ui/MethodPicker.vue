@@ -41,14 +41,6 @@ const options = computed(() => {
 const open = ref(false);
 
 const method = defineModel({ default: "" });
-
-const truncateString = (str: string, limit: number) => {
-  if (str.length <= limit) {
-    return str;
-  }
-
-  return str.slice(0, limit) + "...";
-};
 </script>
 
 <template>
@@ -59,17 +51,16 @@ const truncateString = (str: string, limit: number) => {
           variant="outline"
           role="combobox"
           :aria-expanded="open"
-          class="w-[320px] justify-between"
+          class="w-[220px] justify-between"
         >
-          {{
-            method
-              ? truncateString(
-                  options.find((option) => option.value === method)?.label ??
-                    "",
-                  10,
-                )
-              : "Метод"
-          }}
+          <p class="truncate">
+            {{
+              method
+                ? (options.find((option) => option.value === method)?.label ??
+                  "")
+                : "Метод"
+            }}
+          </p>
 
           <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>

@@ -39,7 +39,7 @@ const year = defineModel({ default: "" });
           variant="outline"
           role="combobox"
           :aria-expanded="open"
-          class="w-[220px] justify-between"
+          class="w-[120px] justify-between"
         >
           {{
             year
