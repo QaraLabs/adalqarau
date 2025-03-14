@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.1](https://github.com/DACA-Project/daca-fe/compare/v3.3.0...v3.3.1) (2025-03-14)
+
+
+### Bug Fixes
+
+* show dev tools on stage ([0b2ede7](https://github.com/DACA-Project/daca-fe/commit/0b2ede73580f5f3948a34256c186c42b3ba98953))
+
 ## [3.3.0](https://github.com/DACA-Project/daca-fe/compare/v3.2.0...v3.3.0) (2025-03-14)
 
 
