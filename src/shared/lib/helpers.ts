@@ -1,4 +1,5 @@
 import { dayjs, type TDate } from "./dayjs";
+import { SERVER_URL, AVAILABLE_SEVERS, IS_PROD } from "@/shared/config";
 
 export { camelize, getCurrentInstance, toHandlerKey } from "vue";
 
@@ -18,6 +19,31 @@ export function isEmptyString(value: string) {
 
 export function getStorageKey(key: string, storageVersion?: number) {
   return `daca-${key}` + (storageVersion ? `-${storageVersion}` : "");
+}
+
+export function getDevToolsKey() {
+  return getStorageKey("dev-tools");
+}
+
+export function getDevSettings(): { api: string } {
+  const savedSettings =
+    JSON.parse(localStorage.getItem(getDevToolsKey()) ?? "{}") ?? null;
+
+  const defaultSettings = {
+    api: SERVER_URL || AVAILABLE_SEVERS.production,
+  };
+
+  return Object.assign({}, defaultSettings, savedSettings);
+}
+
+export function getServerURL() {
+  if (IS_PROD) {
+    return AVAILABLE_SEVERS.production;
+  }
+
+  const settings = getDevSettings();
+
+  return settings.api;
 }
 
 export function partition<T, U extends string>(

@@ -1,10 +1,11 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import { useUserStore } from "@/shared/stores/user";
 import { useLogout } from "@/shared/lib/use-logout";
+import { getServerURL } from "../lib/helpers";
 import type { components, paths } from "./schema";
 
 const client = createClient<paths>({
-  baseUrl: import.meta.env.VITE_SERVER_URL,
+  baseUrl: getServerURL(),
 });
 
 const authenticate: Middleware = {

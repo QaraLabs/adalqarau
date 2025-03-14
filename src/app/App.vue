@@ -3,6 +3,7 @@ import { VueQueryDevtools } from "@tanstack/vue-query-devtools";
 import { watch, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { RouterView, useRoute, useRouter } from "vue-router";
+import { DevTools } from "@/features/dev-tools";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
 import { useAnalytics } from "@/shared/lib/use-analytics";
@@ -50,5 +51,6 @@ watch(authorized, async (now, was) => {
     <RouterView />
   </div>
   <Toaster />
+  <DevTools />
   <VueQueryDevtools />
 </template>
