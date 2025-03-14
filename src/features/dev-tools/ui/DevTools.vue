@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Settings } from "lucide-vue-next";
 import { useLocalStorage } from "@vueuse/core";
-import { IS_DEV, SERVER_URL, AVAILABLE_SEVERS } from "@/shared/config";
+import { IS_PROD, SERVER_URL, AVAILABLE_SEVERS } from "@/shared/config";
 import { getDevToolsKey, getDevSettings } from "@/shared/lib/helpers";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
@@ -25,7 +25,7 @@ const reload = () => {
 </script>
 
 <template>
-  <div v-if="IS_DEV" class="fixed bottom-3 left-3 flex gap-1">
+  <div v-if="!IS_PROD" class="fixed bottom-3 left-3 flex gap-1">
     <Popover>
       <PopoverTrigger>
         <Button size="icon">
