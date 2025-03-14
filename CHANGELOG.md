@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.3.0](https://github.com/DACA-Project/daca-fe/compare/v3.2.0...v3.3.0) (2025-03-14)
+
+
+### Features
+
+* add card compoment ([9f19135](https://github.com/DACA-Project/daca-fe/commit/9f19135df2557aab5559746c60741fe5e6f022b1))
+* add toggle-group component ([d690cf2](https://github.com/DACA-Project/daca-fe/commit/d690cf2130d4cc797344e97e5188e27b60e8af35))
+* introduce dev-tools ([6df63f4](https://github.com/DACA-Project/daca-fe/commit/6df63f49251c9dcae79371591a5dccc8c710e11c))
+
+
+### Bug Fixes
+
+* sync api schema ([c4ef80e](https://github.com/DACA-Project/daca-fe/commit/c4ef80e9428bd8fbcac398c90ba19568dd23d9d0))
+
+
+### Reverts
+
+* "fix: sync api schema" ([5cd131c](https://github.com/DACA-Project/daca-fe/commit/5cd131cb02b0ca8496a8cd6d192e71ffa237b92d))
+
 ## [3.2.0](https://github.com/DACA-Project/daca-fe/compare/v3.1.0...v3.2.0) (2025-03-08)
 
 
