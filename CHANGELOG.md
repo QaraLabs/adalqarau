@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.0](https://github.com/DACA-Project/daca-fe/compare/v3.3.1...v3.4.0) (2025-03-15)
+
+
+### Features
+
+* introduce split search ([#38](https://github.com/DACA-Project/daca-fe/issues/38)) ([a0c196a](https://github.com/DACA-Project/daca-fe/commit/a0c196a7a003bef68a2f768fa18834e3252ca480))
+
 ## [3.3.1](https://github.com/DACA-Project/daca-fe/compare/v3.3.0...v3.3.1) (2025-03-14)
 
 
