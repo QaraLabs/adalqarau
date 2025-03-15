@@ -3,6 +3,7 @@ package unload_excel
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/api/shared"
 	pb "github.com/DACA-Project/daca-api/internal/api/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/models"
 	log "github.com/sirupsen/logrus"
@@ -51,6 +52,10 @@ func mapRequestToProto(req models.GetIndicatorFilter) *pb.Request {
 		Page:       req.Page,
 		Limit:      req.Limit,
 		IsFetchAll: req.IsFetchAll,
-		SearchText: req.SearchText,
+		SearchText: &shared.SortOptions{
+			Customer: req.SearchText.Customer,
+			Supplier: req.SearchText.Supplier,
+			Id:       req.SearchText.ID,
+		},
 	}
 }

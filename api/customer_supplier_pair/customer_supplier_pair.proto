@@ -28,7 +28,7 @@ service CustomerSupplierPairService {
 message GetCustomerSupplierPairsRequest {
   int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
   int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
-  string searchText = 3 [(google.api.field_behavior) = OPTIONAL];
+  shared.SortOptions searchText = 3 [(google.api.field_behavior) = OPTIONAL];
   int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
   repeated shared.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
 }

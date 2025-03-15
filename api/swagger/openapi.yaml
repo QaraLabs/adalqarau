@@ -712,7 +712,7 @@ components:
                     type: integer
                     format: int32
                 searchText:
-                    type: string
+                    $ref: '#/components/schemas/SortOptions'
                 year:
                     type: integer
                     format: int32
@@ -744,7 +744,7 @@ components:
                     type: integer
                     format: int32
                 searchText:
-                    type: string
+                    $ref: '#/components/schemas/SortOptions'
                 year:
                     type: integer
                     format: int32
@@ -798,7 +798,7 @@ components:
                     type: integer
                     format: int32
                 searchText:
-                    type: string
+                    $ref: '#/components/schemas/SortOptions'
                 year:
                     type: integer
                     format: int32
@@ -991,7 +991,7 @@ components:
                 isFetchAll:
                     type: boolean
                 searchText:
-                    type: string
+                    $ref: '#/components/schemas/SortOptions'
                 sortCriteria:
                     type: array
                     items:
@@ -1023,6 +1023,15 @@ components:
                         - DESC
                     type: string
                     format: enum
+        SortOptions:
+            type: object
+            properties:
+                customer:
+                    type: string
+                supplier:
+                    type: string
+                id:
+                    type: string
         Status:
             type: object
             properties:

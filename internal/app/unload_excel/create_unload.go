@@ -40,11 +40,20 @@ func (s *Implementation) CreateUnload(ctx context.Context, req *pb.CreateUnloadR
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
+	searchText := models.SortOption{}
+	if req.Request != nil && req.Request.SearchText != nil {
+		searchText = models.SortOption{
+			Customer: req.Request.SearchText.Customer,
+			Supplier: req.Request.SearchText.Supplier,
+			ID:       req.Request.SearchText.Id,
+		}
+	}
+
 	filter, err := tools.RepackGetIndicatorFilter(
 		req.Request.Page,
 		req.Request.Limit,
 		sortCriteria,
-		req.Request.SearchText,
+		searchText,
 		contextInfo.Regions,
 		req.Request.Year,
 		shared.SortIndicator(req.Indicator),

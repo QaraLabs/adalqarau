@@ -24,11 +24,11 @@ func (r *Repository) GetTotalProblematicContractsCount(ctx context.Context, filt
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
 	}
 
-	if filter.SearchText != "" {
-		queryBuilder = queryBuilder.Where(squirrel.Or{
-			squirrel.ILike{"customer_bin": filter.SearchText + "%"},
-			squirrel.ILike{"supplier_bin": filter.SearchText + "%"},
-			squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText + "%"},
+	if !filter.SearchText.IsEmpty() {
+		queryBuilder = queryBuilder.Where(squirrel.And{
+			squirrel.ILike{"customer_bin": filter.SearchText.Customer + "%"},
+			squirrel.ILike{"supplier_bin": filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
 		})
 	}
 

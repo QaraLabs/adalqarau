@@ -98,7 +98,7 @@ message Request {
   int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
   int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
   bool isFetchAll = 3 [(google.api.field_behavior) = OPTIONAL];
-  string searchText = 4 [(google.api.field_behavior) = OPTIONAL];
+  shared.SortOptions searchText = 4 [(google.api.field_behavior) = OPTIONAL];
   repeated shared.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
   int32 year = 6 [(google.api.field_behavior) = OPTIONAL];
 }

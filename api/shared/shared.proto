@@ -46,6 +46,12 @@ message Customer {
   string full_name = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
+message SortOptions {
+  string customer = 1 [(google.api.field_behavior) = OPTIONAL];
+  string supplier = 2 [(google.api.field_behavior) = OPTIONAL];
+  string id = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
 message Contract {
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
   double contract_sum = 2 [(google.api.field_behavior) = REQUIRED];

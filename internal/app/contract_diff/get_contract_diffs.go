@@ -5,6 +5,7 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
@@ -24,11 +25,20 @@ func (s *Implementation) GetContractDiffs(ctx context.Context, req *pb.GetContra
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
+	searchText := models.SortOption{}
+	if req.SearchText != nil {
+		searchText = models.SortOption{
+			Customer: req.SearchText.Customer,
+			Supplier: req.SearchText.Supplier,
+			ID:       req.SearchText.Id,
+		}
+	}
+
 	filter, err := tools.RepackGetIndicatorFilter(
 		req.Page,
 		req.Limit,
 		sortCriteria,
-		req.SearchText,
+		searchText,
 		contextInfo.Regions,
 		req.Year,
 		pb_shared.SortIndicator_CONTRACT_DIFF,

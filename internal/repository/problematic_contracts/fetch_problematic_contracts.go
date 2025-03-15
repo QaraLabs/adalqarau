@@ -36,14 +36,12 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 	}
 
 	if !filter.IsFetchAll {
-		if filter.SearchText != "" {
-			queryBuilder = queryBuilder.Where(
-				squirrel.Or{
-					squirrel.ILike{"customer_bin": filter.SearchText + "%"},
-					squirrel.ILike{"supplier_bin": filter.SearchText + "%"},
-					squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText + "%"},
-				},
-			)
+		if !filter.SearchText.IsEmpty() {
+			queryBuilder = queryBuilder.Where(squirrel.And{
+				squirrel.ILike{"customer_bin": filter.SearchText.Customer + "%"},
+				squirrel.ILike{"supplier_bin": filter.SearchText.Supplier + "%"},
+				squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
+			})
 		}
 
 		for _, criterion := range filter.SortCriteria {

@@ -74,7 +74,7 @@ func RepackGetIndicatorFilter(
 	page int32,
 	limit int32,
 	sortCriteria []models.SortCriteria,
-	searchText string,
+	searchText models.SortOption,
 	regions []int32,
 	year int32,
 	indicator pb_shared.SortIndicator,
