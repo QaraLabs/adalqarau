@@ -27,6 +27,7 @@ const props = defineProps<{
   page: number;
   sort: string;
   search: string;
+  searchVariant: string;
   year?: string;
   indicator: UnloadIndicator;
 }>();
@@ -71,6 +72,7 @@ const {
     indicator: UnloadIndicator;
     isFetchAll: boolean;
     searchText: string;
+    searchVariant: string;
     page?: number;
     limit?: number;
   }) => {
@@ -83,7 +85,9 @@ const {
           page: options.page,
           limit: options.limit,
           isFetchAll: options.isFetchAll,
-          searchText: options.searchText,
+          searchText: {
+            [options.searchVariant]: options.searchText,
+          },
         },
       },
     });
@@ -134,9 +138,7 @@ const {
           <template v-else>
             <div v-if="search" class="flex gap-x-3">
               Запрос:
-              <samp>
-                {{ search }}
-              </samp>
+              <samp> {{ searchVariant }}:{{ search }} </samp>
             </div>
             <div class="flex gap-x-3">
               Страницы:
@@ -166,6 +168,7 @@ const {
                     indicator,
                     isFetchAll: tab === 'all-pages',
                     searchText: search,
+                    searchVariant,
                     ...(tab === 'all-pages'
                       ? {}
                       : {

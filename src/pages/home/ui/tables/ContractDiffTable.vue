@@ -3,7 +3,6 @@ import { onBeforeUnmount } from "vue";
 import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
 import { CreateUnloadButton } from "@/features/create-unload";
 import { Link } from "@/shared/ui/link";
-import { Input } from "@/shared/ui/input";
 import {
   Table,
   TableBody,
@@ -27,6 +26,7 @@ import TableHeadSort from "../TableHeadSort.vue";
 import YearPicker from "../YearPicker.vue";
 import MethodPicker from "../MethodPicker.vue";
 import BinLabel from "../BinLabel.vue";
+import Search from "../Search.vue";
 import IndicatorActionMenu from "../IndicatorActionMenu.vue";
 
 const props = defineProps<{
@@ -34,10 +34,11 @@ const props = defineProps<{
   unloadIndicator: UnloadIndicator;
 }>();
 
-const { page, search, year, method, queryParams, sort, clear } = useTable({
-  indicator: props.sortIndicator,
-  defaultSortField: "ID",
-});
+const { page, search, searchVariant, year, method, queryParams, sort, clear } =
+  useTable({
+    indicator: props.sortIndicator,
+    defaultSortField: "ID",
+  });
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "contractDiffs", queryParams],
@@ -82,11 +83,7 @@ onBeforeUnmount(() => clear());
 <template>
   <TableWrapper :is-pending>
     <template #search>
-      <Input
-        v-model.lazy="search"
-        type="text"
-        placeholder="Поиск по ID или БИН..."
-      />
+      <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>
     <template #year>
       <YearPicker v-model="year" />
@@ -101,6 +98,7 @@ onBeforeUnmount(() => clear());
         :page
         :sort
         :search
+        :search-variant
         :year
         @reset="clear"
       />

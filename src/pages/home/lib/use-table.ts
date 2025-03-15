@@ -4,6 +4,12 @@ import type { SortIndicator, SortOrder } from "@/shared/api";
 
 export const SORT_DELIMETER = "::";
 
+export const SEARCH_VARIANTS = {
+  id: "ID",
+  customer: "Заказчик",
+  supplier: "Исполнитель",
+};
+
 export const useTable = (options: {
   indicator: SortIndicator;
   defaultSortField: string;
@@ -12,8 +18,12 @@ export const useTable = (options: {
   const { defaultSortField = "ID", defaultSortOrder = "ASC" } = options || {};
 
   const page = useRouteQuery<number>("page", 1, { transform: Number });
+
   const sort = useRouteQuery<string>("sort", "");
+
   const search = useRouteQuery<string>("search", "");
+  const searchVariant = useRouteQuery<string>("searchType", "id");
+
   const year = useRouteQuery<string>("year", "");
   const method = useRouteQuery<string>("method", "");
 
@@ -36,7 +46,10 @@ export const useTable = (options: {
   const queryParams = computed(() => {
     return {
       page: page.value,
-      searchText: search.value || undefined,
+      searchText:
+        search.value && searchVariant.value
+          ? { [searchVariant.value]: search.value }
+          : undefined,
       year: parseInt(year.value) || undefined,
       faktTradeMethod: method.value || undefined,
       ...(sort.value && {
@@ -65,6 +78,7 @@ export const useTable = (options: {
     year,
     sort,
     search,
+    searchVariant,
     method,
     queryParams,
     clear,

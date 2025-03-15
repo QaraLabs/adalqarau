@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { Input } from "@/shared/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { SEARCH_VARIANTS } from "../lib/use-table";
+
+const model = defineModel<string>({ required: true });
+
+const variant = defineModel<string>("searchVariant", { required: true });
+
+const selectedVariant = computed(() => {
+  return SEARCH_VARIANTS[variant.value as keyof typeof SEARCH_VARIANTS];
+});
+</script>
+
+<template>
+  <ToggleGroup
+    type="single"
+    :model-value="variant"
+    @update:model-value="
+      (val) => {
+        if (val && typeof val === 'string') {
+          variant = val;
+        }
+      }
+    "
+  >
+    <template v-for="(label, value) in SEARCH_VARIANTS" :key="value">
+      <ToggleGroupItem :value="value">
+        {{ label }}
+      </ToggleGroupItem>
+    </template>
+  </ToggleGroup>
+  <Input
+    v-model.lazy="model"
+    type="text"
+    :placeholder="`Поиск по ${selectedVariant}...`"
+    class="w-64"
+  />
+</template>

@@ -2,7 +2,6 @@
 import { onBeforeUnmount } from "vue";
 import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
 import { CreateUnloadButton } from "@/features/create-unload";
-import { Input } from "@/shared/ui/input";
 import {
   Table,
   TableBody,
@@ -23,6 +22,7 @@ import TableWrapper from "../TableWrapper.vue";
 import TablePagination from "../TablePagination.vue";
 import TableHeadSort from "../TableHeadSort.vue";
 import BinLabel from "../BinLabel.vue";
+import Search from "../Search.vue";
 import IndicatorActionMenu from "../IndicatorActionMenu.vue";
 
 const props = defineProps<{
@@ -30,7 +30,7 @@ const props = defineProps<{
   unloadIndicator: UnloadIndicator;
 }>();
 
-const { page, search, queryParams, sort, clear } = useTable({
+const { page, search, searchVariant, queryParams, sort, clear } = useTable({
   indicator: props.sortIndicator,
   defaultSortField: "ID",
 });
@@ -81,11 +81,7 @@ onBeforeUnmount(() => clear());
 <template>
   <TableWrapper :is-pending>
     <template #search>
-      <Input
-        v-model.lazy="search"
-        type="text"
-        placeholder="Поиск по ID или БИН..."
-      />
+      <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>
     <template #unload>
       <CreateUnloadButton
@@ -94,6 +90,7 @@ onBeforeUnmount(() => clear());
         :page
         :sort
         :search
+        :search-variant
         @reset="clear"
       />
     </template>
