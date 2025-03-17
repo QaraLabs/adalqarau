@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 )
@@ -11,6 +12,6 @@ func (r *Repository) InsertAct(ctx context.Context, contractID int64, act models
 		INSERT INTO acts (contract_id, type_act)
 		VALUES ($1, $2)
 		ON CONFLICT (contract_id, type_act) DO NOTHING
-	`, contractID, act.TypeAct)
+	`, contractID, strconv.Itoa(int(act.TypeAct)))
 	return err
 }

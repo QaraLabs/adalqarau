@@ -12,8 +12,8 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 	queryBuilder := squirrel.Select(
 		"c.id",
 		"c.contract_number_sys",
-		"c.crdate",
-		"cp.pay_date",
+		"c.crdate::text",
+		"cp.pay_date::text",
 		"cp.pay_sum",
 		"COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types",
 		"c.customer_bin",

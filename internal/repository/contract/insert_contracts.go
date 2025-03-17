@@ -51,7 +51,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 			contract.RefContractStatusID,
 			contract.RefSubjectTypeID,
 			contract.RefContractTypeID,
-			contract.Supplier.Organizer,
+			contract.Supplier.Organizer == 1,
 			contract.ContractNumberSys,
 			contract.SupplierLegalAddress,
 			contract.CustomerLegalAddress,

@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	sq "github.com/Masterminds/squirrel"
@@ -52,7 +53,7 @@ func (r *Repository) InsertCompanies(ctx context.Context, companies []models.Com
 			company.MarkNationalCompany,
 			company.Year,
 			company.Supplier,
-			company.TypeSupplier,
+			strconv.Itoa(company.TypeSupplier),
 		)
 	}
 
