@@ -28,11 +28,11 @@ const page = defineModel({ default: 1 });
 <template>
   <Pagination
     v-slot="{ page: currentPage }"
+    v-model:page="page"
     :total="total"
     :sibling-count="siblingCount"
     :items-per-page="3"
     show-edges
-    v-model:page="page"
   >
     <PaginationList
       v-slot="{ items }"

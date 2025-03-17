@@ -155,7 +155,7 @@ onBeforeUnmount(() => clear());
       </TableBody>
     </Table>
     <template #pagination>
-      <TablePagination :total="data?.page.totalPages" v-model="page" />
+      <TablePagination v-model="page" :total="data?.page.totalPages" />
     </template>
   </TableWrapper>
 </template>

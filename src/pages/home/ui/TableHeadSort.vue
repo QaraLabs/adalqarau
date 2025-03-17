@@ -27,12 +27,6 @@ const changeSort = () => {
   <button class="flex items-center gap-2" @click="changeSort">
     <slot></slot>
     <component
-      class="h-4 w-4 shrink-0"
-      :class="[
-        sort && sort.split(SORT_DELIMETER)[0] !== props.field
-          ? 'opacity-0'
-          : 'opacity-50',
-      ]"
       :is="
         !sort
           ? ChevronsUpDown
@@ -40,6 +34,12 @@ const changeSort = () => {
             ? ChevronUp
             : ChevronDown
       "
+      class="h-4 w-4 shrink-0"
+      :class="[
+        sort && sort.split(SORT_DELIMETER)[0] !== props.field
+          ? 'opacity-0'
+          : 'opacity-50',
+      ]"
     />
   </button>
 </template>

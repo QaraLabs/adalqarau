@@ -55,10 +55,10 @@ const { mutate: submit, isPending } = useMutation({
             <div class="grid gap-1.5">
               <Label for="name">Логин</Label>
               <Input
-                v-focus
-                v-model="form.username"
-                placeholder="Логин"
                 id="name"
+                v-model="form.username"
+                v-focus
+                placeholder="Логин"
                 type="text"
                 autocomplete="username"
                 auto-capitalize="none"
@@ -70,9 +70,9 @@ const { mutate: submit, isPending } = useMutation({
             <div class="grid gap-1.5">
               <Label for="password">Пароль</Label>
               <Input
+                id="password"
                 v-model="form.password"
                 placeholder="•••••••••"
-                id="password"
                 type="password"
                 auto-capitalize="none"
                 auto-correct="off"

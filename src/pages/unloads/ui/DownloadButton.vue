@@ -37,7 +37,7 @@ const { mutate: download, isPending: isDownloading } = useMutation({
 </script>
 
 <template>
-  <Button variant="link" @click="download()" :disabled="isDownloading">
+  <Button variant="link" :disabled="isDownloading" @click="download()">
     Скачать
   </Button>
 </template>

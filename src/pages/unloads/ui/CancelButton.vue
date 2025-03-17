@@ -44,8 +44,8 @@ const { mutate: cancel, isPending: isCancelling } = useMutation({
 <template>
   <Button
     variant="link"
-    @click="cancel(props.unloadId)"
     :disabled="isCancelling"
+    @click="cancel(props.unloadId)"
   >
     Отменить
   </Button>
