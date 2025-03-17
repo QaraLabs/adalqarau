@@ -8,7 +8,7 @@ import (
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	pair_service "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	"github.com/jackc/pgx/v5/pgxpool"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 )
 
 func RunProcessPairsCron(cfg *config.Config, pool *pgxpool.Pool) {
@@ -19,16 +19,16 @@ func RunProcessPairsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, nil)
 
 	if !cfg.Cron.ProcessContractsForPairsEnabled {
-		log.Errorf("Cron job disabled: processing contracts for customer-supplier pairs")
+		log.Error().Msg("Cron job disabled: processing contracts for customer-supplier pairs")
 		return
 	}
 
-	log.Println("Cron job started: processing contracts for customer-supplier pairs...")
+	log.Info().Msg("Cron job started: processing contracts for customer-supplier pairs...")
 
-	log.Println("Processing contracts for customer-supplier pairs...")
+	log.Info().Msg("Processing contracts for customer-supplier pairs...")
 	if err := pairService.ProcessContractsForPairs(ctx); err != nil {
-		log.Errorf("Error processing contracts for customer-supplier pairs: %v", err)
+		log.Error().Err(err).Msg("Error processing contracts for customer-supplier pairs")
 	}
 
-	log.Println("Cron job completed: Processing contracts for customer-supplier pairs")
+	log.Info().Msg("Cron job completed: Processing contracts for customer-supplier pairs")
 }

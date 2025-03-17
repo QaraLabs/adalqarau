@@ -15,14 +15,14 @@ import (
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/jackc/pgx/v5/pgxpool"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 )
 
 func main() {
 	ctx := context.Background()
 	cfg, pool, err := initDB(ctx)
 	if err != nil {
-		log.WithError(err).Fatal("Failed to initialize")
+		log.Fatal().Err(err).Msg("Failed to initialize")
 	}
 	defer pool.Close()
 
@@ -52,7 +52,7 @@ func main() {
 			oneTime  bool
 		}) {
 			defer wg.Done()
-			log.Printf("Starting cron job: %s", job.name)
+			log.Info().Msgf("Starting cron job: %s", job.name)
 			if job.oneTime {
 				job.run(cfg, pool)
 			} else {
@@ -85,7 +85,7 @@ func initDB(ctx context.Context) (cfg *config.Config, pool *pgxpool.Pool, err er
 
 	pool, err = pgxpool.New(ctx, dsn)
 	if err != nil {
-		log.WithError(err).Fatal("Failed to connect to database")
+		log.Fatal().Err(err).Msg("Failed to connect to database")
 	}
 	return
 }

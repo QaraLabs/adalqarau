@@ -5,14 +5,14 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 func (s *Implementation) GetContractDiffsByRootContractIds(ctx context.Context, req *pb.GetContractDiffsByRootContractIdsRequest) (*pb.GetContractDiffsByRootContractIdsResponse, error) {
 	if len(req.RootContractIds) == 0 {
-		log.Error("Empty root_contract_ids")
+		log.Error().Msg("Empty root_contract_ids")
 		return nil, status.Errorf(codes.InvalidArgument, "root_contract_ids cannot be empty")
 	}
 
@@ -20,18 +20,18 @@ func (s *Implementation) GetContractDiffsByRootContractIds(ctx context.Context, 
 
 	for _, rootContractId := range req.RootContractIds {
 		if rootContractId <= 0 {
-			log.Errorf("Invalid root_contract_id: %d", rootContractId)
+			log.Error().Msgf("Invalid root_contract_id: %d", rootContractId)
 			continue
 		}
 
 		contractDiff, contracts, err := s.svc.GetContractDiffsByRootContractId(ctx, rootContractId)
 		if err != nil {
-			log.WithError(err).Errorf("Failed to fetch contract diffs for root_contract_id: %d", rootContractId)
+			log.Error().Err(err).Msgf("Failed to fetch contract diffs for root_contract_id: %d", rootContractId)
 			continue
 		}
 
 		if contractDiff == nil {
-			log.Warnf("No contract diff found for root_contract_id: %d", rootContractId)
+			log.Warn().Msgf("No contract diff found for root_contract_id: %d", rootContractId)
 			continue
 		}
 

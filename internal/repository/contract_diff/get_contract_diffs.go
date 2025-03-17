@@ -146,8 +146,8 @@ func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId in
 		"c.parent_id",
 		"c.customer_bin",
 		"c.supplier_bin",
-		"c.crdate",
-		"c.last_update_date",
+		"c.crdate::text",
+		"c.last_update_date::text",
 		"c.fin_year",
 	).From("contracts AS c").
 		Where(sq.Eq{"c.root_id": rootContractId}).

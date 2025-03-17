@@ -5,7 +5,8 @@ import (
 	"fmt"
 
 	"github.com/golang-jwt/jwt/v5"
-	log "github.com/sirupsen/logrus"
+
+	"github.com/rs/zerolog/log"
 )
 
 func (s *Service) ValidateToken(ctx context.Context, tokenString string) (bool, string, int64, []int32, error) {
@@ -29,7 +30,7 @@ func (s *Service) ValidateToken(ctx context.Context, tokenString string) (bool, 
 
 		regionsClaim, ok := claims["regions"].([]interface{})
 		if !ok {
-			log.Warn("No regions in token")
+			log.Warn().Msg("No regions in token")
 			return true, username, int64(exp), nil, nil
 		}
 
@@ -38,7 +39,7 @@ func (s *Service) ValidateToken(ctx context.Context, tokenString string) (bool, 
 			if region, ok := r.(float64); ok {
 				regions = append(regions, int32(region))
 			} else {
-				log.Warnf("Invalid region type: %v", r)
+				log.Warn().Msgf("Invalid region type: %v", r)
 			}
 		}
 

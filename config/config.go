@@ -14,7 +14,7 @@ type API struct {
 type Minio struct {
 	Endpoint  string `yaml:"endpoint"`
 	AccessKey string `yaml:"access_key"`
-	SecretKey string `yaml:"secret_key`
+	SecretKey string `yaml:"secret_key"`
 	Bucket    string `yaml:"bucket"`
 	PublicURL string `yaml:"public_url"`
 }
@@ -45,6 +45,7 @@ type Config struct {
 	Cron          CronSettings `yaml:"cron"`
 	AuthSecretKey string       `yaml:"auth_secret_key"`
 	Minio         Minio        `yaml:"minio"`
+	IsLocal       bool         `yaml:"-"`
 }
 
 func LoadConfig() (*Config, error) {
@@ -56,8 +57,10 @@ func LoadConfig() (*Config, error) {
 	defaultConfigPath := "config/config.yaml"
 
 	configPath := defaultConfigPath
+	isLocal := false
 	if _, err := os.Stat(localConfigPath); err == nil {
 		configPath = localConfigPath
+		isLocal = true
 	}
 
 	configBytes, err := os.ReadFile(configPath)
@@ -70,6 +73,8 @@ func LoadConfig() (*Config, error) {
 	if err := yaml.Unmarshal([]byte(os.ExpandEnv(string(configBytes))), &config); err != nil {
 		return nil, err
 	}
+
+	config.IsLocal = isLocal
 
 	return &config, nil
 }

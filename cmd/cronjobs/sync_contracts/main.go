@@ -7,7 +7,7 @@ import (
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/jackc/pgx/v5/pgxpool"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 )
 
 func RunSyncContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
@@ -17,13 +17,13 @@ func RunSyncContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	contractService := contract.NewContractService(contractRepo)
 
 	if !cfg.Cron.SyncContractsEnabled {
-		log.Println("Cron job disabled: fetching contracts")
+		log.Info().Msg("Cron job disabled: fetching contracts")
 		return
 	}
 
-	log.Println("Cron job started: fetching contracts")
+	log.Info().Msg("Cron job started: fetching contracts")
 
 	if err := contractService.FetchContracts(ctx, *cfg); err != nil {
-		log.Printf("Error fetching contracts: %v", err)
+		log.Error().Err(err).Msg("Error fetching contracts")
 	}
 }

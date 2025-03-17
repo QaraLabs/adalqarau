@@ -7,7 +7,7 @@ import (
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -15,13 +15,13 @@ import (
 func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.GetProblematicContractsRequest) (*pb.GetProblematicContractsResponse, error) {
 	contextInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
-		log.WithError(err).Error("Failed to get context info")
+		log.Error().Err(err).Msg("Failed to get context info")
 		return nil, status.Errorf(codes.Internal, "Failed to get context info")
 	}
 
 	sortCriteria, err := tools.ExtractSortCriteria(req.SortCriteria)
 	if err != nil {
-		log.WithError(err).Error("Invalid sorting parameters")
+		log.Error().Err(err).Msg("Invalid sorting parameters")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
@@ -45,13 +45,13 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 		req.FaktTradeMethod,
 	)
 	if err != nil {
-		log.WithError(err).Error("Failed to parse request into filter")
+		log.Error().Err(err).Msg("Failed to parse request into filter")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
 
 	contracts, totalCount, err := s.svc.GetProblematicContracts(ctx, filter)
 	if err != nil {
-		log.WithError(err).Error("Failed to fetch problematic contracts")
+		log.Error().Err(err).Msg("Failed to fetch problematic contracts")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch problematic contracts")
 	}
 

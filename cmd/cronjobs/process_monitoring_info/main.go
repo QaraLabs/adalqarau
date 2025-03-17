@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 
 	"github.com/DACA-Project/daca-api/config"
 	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
@@ -20,16 +20,16 @@ func RunProcessMonitoringInfoCron(cfg *config.Config, pool *pgxpool.Pool) {
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 
 	if !cfg.Cron.ProcessMonitoringInfoEnabled {
-		log.Errorf("Cron job disabled: processing monitoring info")
+		log.Error().Msg("Cron job disabled: processing monitoring info")
 		return
 	}
 
-	log.Println("Cron job started: processing monitoring info")
+	log.Info().Msg("Cron job started: processing monitoring info")
 
-	log.Println("Processing monitoring info...")
+	log.Info().Msg("Processing monitoring info...")
 	if err := monitoringSvc.ProcessMonitoringInfo(ctx); err != nil {
-		log.Errorf("Error processing monitoring info: %v", err)
+		log.Error().Err(err).Msg("Error processing monitoring info")
 	}
 
-	log.Println("Cron job completed: Processing monitoring info")
+	log.Info().Msg("Cron job completed: Processing monitoring info")
 }

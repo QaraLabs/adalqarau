@@ -17,7 +17,7 @@ import (
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/jackc/pgx/v5/pgxpool"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 )
 
 func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
@@ -39,7 +39,7 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 
 	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
 	if err != nil {
-		log.Fatalf("Error creating minio client: %v", err)
+		log.Fatal().Err(err).Msg("Error creating minio client")
 	}
 	s3 := adapter.NewAdapter(minioClient)
 
@@ -47,13 +47,13 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, contractDiffService, pairService, problematicContractService, *contractService, s3, cfg.Minio)
 
 	if !cfg.Cron.ProcessUnloadRequestsEnabled {
-		log.Println("Cron job disabled: processing unload requests")
+		log.Info().Msg("Cron job disabled: processing unload requests")
 		return
 	}
 
-	log.Println("Cron job started: processing unload requests")
+	log.Info().Msg("Cron job started: processing unload requests")
 
 	if err := unloadExcelSvc.ProcessUnloadRequests(ctx); err != nil {
-		log.Printf("Error processing unload requests: %v", err)
+		log.Error().Err(err).Msg("Error processing unload requests")
 	}
 }

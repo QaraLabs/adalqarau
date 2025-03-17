@@ -4,7 +4,7 @@ import (
 	"context"
 
 	pb "github.com/DACA-Project/daca-api/internal/api/monitoring"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -13,7 +13,7 @@ import (
 func (s *Implementation) GetMonitoringInfo(ctx context.Context, req *pb.GetMonitoringInfoRequest) (*pb.GetMonitoringInfoResponse, error) {
 	info, err := s.svc.GetMonitoringInfo(ctx)
 	if err != nil {
-		log.WithError(err).Error("Failed to fetch monitoring info")
+		log.Error().Err(err).Msg("Failed to fetch monitoring info")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch monitoring info")
 	}
 

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -13,12 +13,12 @@ import (
 func (s *Implementation) GetProblematicContractsYears(ctx context.Context, _ *emptypb.Empty) (*pb_shared.Years, error) {
 	years, err := s.svc.GetAvailableYears(ctx)
 	if err != nil {
-		log.WithError(err).Error("Failed to fetch available years")
+		log.Error().Err(err).Msg("Failed to fetch available years")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch available years")
 	}
 
 	if len(years) == 0 {
-		log.Warn("No available years found")
+		log.Warn().Msg("No available years found")
 		return nil, status.Errorf(codes.NotFound, "No available years found")
 	}
 

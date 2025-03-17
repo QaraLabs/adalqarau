@@ -8,7 +8,7 @@ import (
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/jackc/pgx/v5/pgxpool"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 )
 
 func RunProblematicContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
@@ -19,15 +19,15 @@ func RunProblematicContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	contractService := problematic_service.NewProblematicContractService(contractRepo, nil)
 
 	if !cfg.Cron.ProcessProblematicContractsEnabled {
-		log.Errorf("Cron job disabled: processing problematic contracts")
+		log.Error().Msg("Cron job disabled: processing problematic contracts")
 		return
 	}
 
-	log.Println("Cron job started: processing problematic contracts")
+	log.Info().Msg("Cron job started: processing problematic contracts")
 
 	if err := contractService.ProcessProblematicContracts(ctx); err != nil {
-		log.Errorf("Error processing problematic contracts: %v", err)
+		log.Error().Err(err).Msg("Error processing problematic contracts")
 	}
 
-	log.Println("Cron job completed: Processing problematic contracts")
+	log.Info().Msg("Cron job completed: Processing problematic contracts")
 }

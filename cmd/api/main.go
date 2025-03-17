@@ -43,13 +43,14 @@ import (
 	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/pressly/goose/v3"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/rs/cors"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -60,15 +61,10 @@ const (
 	swaggerPort = 7003
 )
 
-func init() {
-	log.SetFormatter(&log.JSONFormatter{})
-	log.SetLevel(log.InfoLevel)
-}
-
 func runMigrations(dsn string) {
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
-		log.WithError(err).Fatal("Failed to open database connection for migrations")
+		log.Fatal().Err(err).Msg("Failed to open database connection for migrations")
 	}
 	defer db.Close()
 
@@ -78,10 +74,10 @@ func runMigrations(dsn string) {
 	}
 
 	if err := goose.Up(db, migrationsDir); err != nil {
-		log.WithError(err).Fatal("Failed to run migrations")
+		log.Fatal().Err(err).Msg("Failed to run migrations")
 	}
 
-	log.Info("Database migrations applied successfully")
+	log.Info().Msg("Database migrations applied successfully")
 }
 
 func serveSwaggerUI() {
@@ -90,9 +86,9 @@ func serveSwaggerUI() {
 	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(swaggerDir))))
 	http.Handle("/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "ui"))))
 
-	log.Infof("Swagger server running on :%d", swaggerPort)
+	log.Info().Msgf("Swagger server running on :%d", swaggerPort)
 	if err := http.ListenAndServe(fmt.Sprintf(":%d", swaggerPort), nil); err != nil {
-		log.WithError(err).Fatal("Failed to start Swagger server")
+		log.Fatal().Err(err).Msg("Failed to start Swagger server")
 	}
 }
 
@@ -100,15 +96,17 @@ func main() {
 	ctx := context.Background()
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		log.WithError(err).Fatal("Failed to load configuration")
+		log.Fatal().Err(err).Msg("Failed to load configuration")
 	}
+
+	logger.InitLogger(cfg.IsLocal)
 
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, cfg.Database.Host, cfg.Database.Port, cfg.Database.DBName)
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		log.WithError(err).Fatal("Failed to connect to database")
+		log.Fatal().Err(err).Msg("Failed to connect to database")
 	}
 	defer pool.Close()
 
@@ -118,7 +116,7 @@ func main() {
 
 	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
 	if err != nil {
-		log.Fatalf("Error creating minio client: %v", err)
+		log.Fatal().Err(err).Msg("Error creating minio client")
 	}
 	s3 := adapter.NewAdapter(minioClient)
 
@@ -162,13 +160,13 @@ func main() {
 
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", grpcPort))
 	if err != nil {
-		log.WithError(err).Fatal("Failed to listen on port")
+		log.Fatal().Err(err).Msg("Failed to listen on port")
 	}
 
 	go func() {
-		log.Infof("Starting gRPC server on :%d", grpcPort)
+		log.Info().Msgf("Starting gRPC server on :%d", grpcPort)
 		if err := grpcServer.Serve(lis); err != nil {
-			log.WithError(err).Fatal("Failed to serve gRPC server")
+			log.Fatal().Err(err).Msg("Failed to serve gRPC server")
 		}
 	}()
 
@@ -189,7 +187,7 @@ func main() {
 
 	for _, register := range services {
 		if err := register(ctx, mux, fmt.Sprintf(":%d", grpcPort), opts); err != nil {
-			log.WithError(err).Fatal("Failed to register gRPC Gateway handler")
+			log.Fatal().Err(err).Msg("Failed to register gRPC Gateway handler")
 		}
 	}
 
@@ -212,9 +210,9 @@ func main() {
 	}
 
 	go func() {
-		log.Infof("Starting HTTP server on :%d", httpPort)
+		log.Info().Msgf("Starting HTTP server on :%d", httpPort)
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.WithError(err).Fatal("Failed to start HTTP server")
+			log.Fatal().Err(err).Msg("Failed to start HTTP server")
 		}
 	}()
 
@@ -222,15 +220,15 @@ func main() {
 	signal.Notify(cancelApp, os.Interrupt)
 	<-cancelApp
 
-	log.Info("Shutting down servers...")
+	log.Info().Msg("Shutting down servers...")
 
 	grpcServer.GracefulStop()
 	ctxShutdown, cancelShutdown := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelShutdown()
 
 	if err := httpServer.Shutdown(ctxShutdown); err != nil {
-		log.WithError(err).Error("HTTP server Shutdown:")
+		log.Error().Err(err).Msg("HTTP server Shutdown:")
 	}
 
-	log.Info("Servers exited properly")
+	log.Info().Msg("Servers exited properly")
 }

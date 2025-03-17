@@ -10,7 +10,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools/excel"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 )
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
@@ -18,26 +18,26 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 		unload, err := s.repo.GetNextUnloadRequest(ctx)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				log.Info("No more unload requests to process")
+				log.Info().Msg("No more unload requests to process")
 				return nil
 			}
-			log.WithError(err).Error("Failed to fetch unload request")
+			log.Error().Err(err).Msg("Failed to fetch unload request")
 			return err
 		}
 
 		reader, fileName, err := s.generateExcelFile(ctx, unload)
 		if err != nil {
-			log.WithError(err).Error("Excel file generation failed")
+			log.Error().Err(err).Msg("Excel file generation failed")
 			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, models.UnloadStatusFailed)
 			continue
 		}
 
 		if err := s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
-			log.WithError(err).Error("Failed to complete unload process")
+			log.Error().Err(err).Msg("Failed to complete unload process")
 			continue
 		}
 
-		log.Infof("Successfully processed unload request ID: %d", unload.ID)
+		log.Info().Msgf("Successfully processed unload request ID: %d", unload.ID)
 	}
 }
 

@@ -19,7 +19,7 @@ func NewCustomerSupplierRepository(pool *pgxpool.Pool) *Repository {
 func (r *Repository) GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error) {
 	query := `
 		SELECT pid, bin, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer,
-			   mark_national_company, year, supplier, type_supplier
+			   mark_national_company, year, supplier, type_supplier::INTEGER
 		FROM company
 		WHERE bin = $1
 	`

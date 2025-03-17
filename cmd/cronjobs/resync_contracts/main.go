@@ -7,7 +7,7 @@ import (
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/jackc/pgx/v5/pgxpool"
-	log "github.com/sirupsen/logrus"
+	"github.com/rs/zerolog/log"
 )
 
 func RunResyncContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
@@ -17,13 +17,13 @@ func RunResyncContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	contractService := contract.NewContractService(contractRepo)
 
 	if !cfg.Cron.ResyncContractEnabled {
-		log.Println("Cron job disabled: resync contracts")
+		log.Info().Msg("Cron job disabled: resync contracts")
 		return
 	}
 
-	log.Println("Cron job started: resync contracts")
+	log.Info().Msg("Cron job started: resync contracts")
 
 	if err := contractService.ResyncContracts(ctx, *cfg); err != nil {
-		log.Printf("Error resync contracts: %v", err)
+		log.Error().Err(err).Msg("Error resync contracts")
 	}
 }

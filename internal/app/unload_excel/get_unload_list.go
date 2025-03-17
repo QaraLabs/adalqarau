@@ -6,7 +6,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/api/shared"
 	pb "github.com/DACA-Project/daca-api/internal/api/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/models"
-	log "github.com/sirupsen/logrus"
+
+	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -14,13 +15,13 @@ import (
 
 func (s *Implementation) GetUnloadList(ctx context.Context, req *pb.GetUnloadListRequest) (*pb.GetUnloadListResponse, error) {
 	if req.Login == "" {
-		log.Error("Missing login in GetUnloadListRequest")
+		log.Error().Msg("Missing login in GetUnloadListRequest")
 		return nil, status.Errorf(codes.InvalidArgument, "Login must be provided")
 	}
 
 	unloads, err := s.svc.GetUnloadListByLogin(ctx, req.Login)
 	if err != nil {
-		log.WithError(err).Error("Failed to retrieve unload list")
+		log.Error().Err(err).Msg("Failed to retrieve unload list")
 		return nil, status.Errorf(codes.Internal, "Could not fetch unload list: %v", err)
 	}
 
