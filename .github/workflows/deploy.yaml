@@ -19,7 +19,7 @@ permissions:
   packages: write
 
 jobs:
-  build-and-push:
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -45,6 +45,10 @@ jobs:
 
           echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
           echo "DEPLOY_HOST=${DEPLOY_HOST}" >> $GITHUB_ENV
+
+          echo ${{ secrets.PROD_HOST }}
+          echo ${{ secrets.SSH_PRIVATE_KEY }}
+          echo ${{ secrets.DEPLOY_USER }}
       - name: Deploy to ${{ inputs.TARGET }}
         uses: appleboy/ssh-action@master
         with:
