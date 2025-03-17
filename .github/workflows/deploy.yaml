@@ -31,24 +31,24 @@ jobs:
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
 
-          if [ "${{ github.ref_name }}" == "master" ]; then
-            TAGNAME="master"
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            TAGNAME="main"
           else
             TAGNAME=$(echo "${{ github.ref_name }}" | sed -e 's/[\/-]/_/g')
           fi
 
           if [ ${{ inputs.TARGET }} == "stage" ]; then
-            DEPLOY_HOST=${{ secrets.STAGE_HOST }}
+            DEPLOY_HOST=$(echo "${{ secrets.STAGE_HOST }}")
           else
-            DEPLOY_HOST=${{ secrets.PROD_HOST }}
+            DEPLOY_HOST=$(echo "${{ secrets.PROD_HOST }}")
           fi
 
           echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
           echo "DEPLOY_HOST=${DEPLOY_HOST}" >> $GITHUB_ENV
 
-          echo ${{ secrets.PROD_HOST }}
-          echo ${{ secrets.SSH_PRIVATE_KEY }}
-          echo ${{ secrets.DEPLOY_USER }}
+          echo "${{ secrets.PROD_HOST }}"
+          echo "${{ secrets.SSH_PRIVATE_KEY }}"
+          echo "${{ secrets.DEPLOY_USER }}"
       - name: Deploy to ${{ inputs.TARGET }}
         uses: appleboy/ssh-action@master
         with:
