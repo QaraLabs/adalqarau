@@ -32,6 +32,7 @@ jobs:
           fi
 
           echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
+          echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_ENV
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -55,3 +56,5 @@ jobs:
           push: true
           tags: |
             ghcr.io/daca-project/daca-api:${{ env.TAGNAME }}
+          build-args: |
+            BUILD_HASH=${{ env.SHORT_SHA }}

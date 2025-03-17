@@ -61,6 +61,14 @@ const (
 	swaggerPort = 7003
 )
 
+func shortHashHandler(w http.ResponseWriter, r *http.Request, _ map[string]string) {
+	buildHash := os.Getenv("BUILD_HASH")
+	if buildHash == "" {
+		buildHash = "development"
+	}
+	fmt.Fprintln(w, buildHash)
+}
+
 func runMigrations(dsn string) {
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
@@ -184,6 +192,8 @@ func main() {
 		pb_auth.RegisterAuthServiceHandlerFromEndpoint,
 		pb_unload_excel.RegisterUnloadExcelServiceHandlerFromEndpoint,
 	}
+
+	mux.HandlePath("GET", "/short_hash", shortHashHandler)
 
 	for _, register := range services {
 		if err := register(ctx, mux, fmt.Sprintf(":%d", grpcPort), opts); err != nil {

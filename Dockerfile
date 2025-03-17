@@ -2,6 +2,9 @@ FROM golang:1.24.0
 
 WORKDIR /app
 
+ARG BUILD_HASH
+ENV BUILD_HASH=$BUILD_HASH
+
 COPY . .
 RUN go mod download
 

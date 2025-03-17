@@ -45,10 +45,6 @@ jobs:
 
           echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
           echo "DEPLOY_HOST=${DEPLOY_HOST}" >> $GITHUB_ENV
-
-          echo "${{ secrets.PROD_HOST }}"
-          echo "${{ secrets.SSH_PRIVATE_KEY }}"
-          echo "${{ secrets.DEPLOY_USER }}"
       - name: Deploy to ${{ inputs.TARGET }}
         uses: appleboy/ssh-action@master
         with:
@@ -57,7 +53,7 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             cd ~/daca-backend
-            docker pull ${{env.TAGNAME}}
+            docker pull ghcr.io/daca-project/daca-api:${{env.TAGNAME}}
             docker compose pull && docker compose up -d
             docker compose ps
-            echo test > test.txt
+            echo "${{env.TAGNAME}}" > tagname.txt

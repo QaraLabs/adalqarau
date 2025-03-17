@@ -59,6 +59,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 		"/v1/auth/register": true,
 		"/v1/auth/refresh":  true,
 		"/monitoring":       true,
+		"/short_hash":       true,
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
