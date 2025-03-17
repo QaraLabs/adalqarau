@@ -24,12 +24,15 @@ jobs:
       - name: Determine tag name
         id: tag
         run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+
           if [ "${{ github.ref_name }}" == "main" ]; then
             TAGNAME="main"
           else
             TAGNAME=$(echo "${{ github.ref_name }}" | sed -e 's/[\/-]/_/g')
           fi
 
+          echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -52,4 +55,4 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/daca-project/daca-api:$TAGNAME
+            ghcr.io/daca-project/daca-api:${{ env.TAGNAME }}
