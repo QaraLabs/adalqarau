@@ -1,0 +1,37 @@
+package repository
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/DACA-Project/daca-api/internal/models"
+)
+
+func (r *Repository) UpdateProblematicContract(ctx context.Context, updateRequest models.UpdateRequest) error {
+	query := `
+		WITH updated AS (
+			UPDATE problematic_contracts
+			SET status = $1
+			WHERE id = $2
+			RETURNING id
+		)
+		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+		SELECT $3, id, $4, $5, $6, $7 FROM updated;
+	`
+
+	_, err := r.pool.Exec(ctx, query,
+		updateRequest.Status,
+		updateRequest.IndicatorID,
+		updateRequest.Indicator,
+		updateRequest.Status,
+		updateRequest.Login,
+		updateRequest.CreatedAt,
+		updateRequest.Reason,
+	)
+
+	if err != nil {
+		return fmt.Errorf("failed to update problematic_contract and insert indicator_event: %w", err)
+	}
+
+	return nil
+}

@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	"github.com/DACA-Project/daca-api/config"
+	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	pb_auth "github.com/DACA-Project/daca-api/internal/api/auth"
 	pb_contract "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_pair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
@@ -28,6 +29,7 @@ import (
 	unload_excel_impl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/middleware"
 	auth_repo "github.com/DACA-Project/daca-api/internal/repository/auth"
+	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
@@ -35,14 +37,17 @@ import (
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
+	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	_ "github.com/lib/pq"
 	"github.com/pressly/goose/v3"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/rs/cors"
 	log "github.com/sirupsen/logrus"
 	"google.golang.org/grpc"
@@ -60,22 +65,29 @@ func init() {
 	log.SetLevel(log.InfoLevel)
 }
 
-func runMigrations(dbConn *sql.DB) {
+func runMigrations(dsn string) {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		log.WithError(err).Fatal("Failed to open database connection for migrations")
+	}
+	defer db.Close()
+
 	migrationsDir := os.Getenv("MIGRATION_PATH")
 	if migrationsDir == "" {
 		migrationsDir = "./migrations"
 	}
-	if err := goose.Up(dbConn, migrationsDir); err != nil {
+
+	if err := goose.Up(db, migrationsDir); err != nil {
 		log.WithError(err).Fatal("Failed to run migrations")
 	}
+
 	log.Info("Database migrations applied successfully")
 }
 
 func serveSwaggerUI() {
 	swaggerDir := "./api/swagger"
 
-	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "api")))))
-
+	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(swaggerDir))))
 	http.Handle("/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "ui"))))
 
 	log.Infof("Swagger server running on :%d", swaggerPort)
@@ -85,6 +97,7 @@ func serveSwaggerUI() {
 }
 
 func main() {
+	ctx := context.Background()
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		log.WithError(err).Fatal("Failed to load configuration")
@@ -92,30 +105,40 @@ func main() {
 
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, cfg.Database.Host, cfg.Database.Port, cfg.Database.DBName)
-	dbConn, err := sql.Open("postgres", dsn)
+
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to connect to database")
 	}
-	defer dbConn.Close()
+	defer pool.Close()
 
-	runMigrations(dbConn)
+	runMigrations(dsn)
 
 	go serveSwaggerUI()
 
-	pairRepo := pair_repo.NewCustomerSupplierPairRepository(dbConn)
-	problematicContractRepo := problematic_repo.NewProblematicContractRepository(dbConn)
-	monitoringRepo := monitoring_repo.NewMonitoringRepository(dbConn)
-	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(dbConn)
-	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(dbConn)
-	authRepo := auth_repo.NewAuthRepository(dbConn)
-	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(dbConn)
+	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
+	if err != nil {
+		log.Fatalf("Error creating minio client: %v", err)
+	}
+	s3 := adapter.NewAdapter(minioClient)
+
+	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)
+
+	problematicContractRepo := problematic_repo.NewProblematicContractRepository(pool)
+	monitoringRepo := monitoring_repo.NewMonitoringRepository(pool)
+	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(pool)
+	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(pool)
+	authRepo := auth_repo.NewAuthRepository(pool)
+	contractRepo := contract_repo.NewContractRepository(pool)
+	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(pool)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(contractDiffRepo, customerSupplierRepo)
 	pairSvc := pair.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)
 	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 	authSvc := auth.NewAuthService(authRepo, cfg.AuthSecretKey)
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, nil, nil, nil, nil, cfg.Minio)
+	contractSvc := contract.NewContractService(contractRepo)
+	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, contractDiffSvc, pairSvc, problematicSvc, *contractSvc, s3, cfg.Minio)
 
 	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractDiffSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)

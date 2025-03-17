@@ -9,7 +9,7 @@ import (
 )
 
 func (s *Implementation) RefreshToken(ctx context.Context, req *pb.RefreshTokenRequest) (*pb.RefreshTokenResponse, error) {
-	token, regions, err := s.svc.RefreshToken(req.RefreshToken)
+	token, regions, err := s.svc.RefreshToken(ctx, req.RefreshToken)
 	if err != nil {
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid refresh token")
 	}

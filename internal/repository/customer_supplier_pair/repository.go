@@ -1,19 +1,18 @@
 package repository
 
 import (
-	"database/sql"
-
 	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository struct {
-	db *sql.DB
-	sb squirrel.StatementBuilderType
+	pool *pgxpool.Pool
+	sb   squirrel.StatementBuilderType
 }
 
-func NewCustomerSupplierPairRepository(db *sql.DB) *Repository {
+func NewCustomerSupplierPairRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{
-		db: db,
-		sb: squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar).RunWith(db),
+		pool: pool,
+		sb:   squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar),
 	}
 }

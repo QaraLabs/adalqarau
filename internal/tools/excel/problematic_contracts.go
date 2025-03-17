@@ -10,26 +10,29 @@ import (
 
 func GenerateProblematicContractsExcelStream(contracts []models.ProblematicContract) (*io.PipeReader, error) {
 	f := excelize.NewFile()
-	sheet := "Sheet1"
-	f.NewSheet(sheet)
+	if err := createSheetProblematicContracts(f, "Sheet1", contracts); err != nil {
+		return nil, err
+	}
+	return createPipeAndWrite(f)
+}
 
+func createSheetProblematicContracts(f *excelize.File, sheet string, contracts []models.ProblematicContract) error {
 	headers := []string{
-		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование",
-	}
-	f.SetSheetRow(sheet, "A1", &headers)
-
-	textStyle, err := f.NewStyle(&excelize.Style{
-		NumFmt: 49,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to create text style: %w", err)
+		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя",
 	}
 
-	floatStyle, err := f.NewStyle(&excelize.Style{
-		NumFmt: 2,
-	})
+	f.NewSheet(sheet)
+	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
+		return err
+	}
+
+	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: 49})
 	if err != nil {
-		return nil, fmt.Errorf("failed to create float style: %w", err)
+		return fmt.Errorf("failed to create text style: %w", err)
+	}
+	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: 2})
+	if err != nil {
+		return fmt.Errorf("failed to create float style: %w", err)
 	}
 
 	for i, contract := range contracts {
@@ -42,31 +45,20 @@ func GenerateProblematicContractsExcelStream(contracts []models.ProblematicContr
 			contract.PaySum,
 			fmt.Sprintf("%v", contract.ActTypes),
 			contract.FaktTradeName,
+			contract.CustomerBIN,
+			contract.SupplierBIN,
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-		f.SetSheetRow(sheet, cell, &row)
+		if err := f.SetSheetRow(sheet, cell, &row); err != nil {
+			return err
+		}
 
 		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("G%d", rowIndex), textStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), textStyle)
 	}
 
-	for colIndex, header := range headers {
-		column, _ := excelize.ColumnNumberToName(colIndex + 1)
-		width := float64(len(header) + 2)
-		if width < 9 {
-			width = 9
-		}
-		f.SetColWidth(sheet, column, column, width)
-	}
-
-	reader, writer := io.Pipe()
-	go func() {
-		defer writer.Close()
-		if err := f.Write(writer); err != nil {
-			writer.CloseWithError(fmt.Errorf("failed to write excel data: %w", err))
-		}
-	}()
-	return reader, nil
+	setColumnWidths(f, sheet, headers)
+	return nil
 }

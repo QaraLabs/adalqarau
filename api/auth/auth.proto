@@ -5,6 +5,7 @@ package auth;
 option go_package = "github.com/DACA-Project/daca-api/internal/api/auth";
 
 import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
 
 service AuthService {
   rpc Login (LoginRequest) returns (LoginResponse) {
@@ -37,47 +38,47 @@ service AuthService {
 }
 
 message LoginRequest {
-  string username = 1;
-  string password = 2;
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+  string password = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 message LoginResponse {
-  string access_token = 1;
-  string refresh_token = 2;
-  int64 expires_in = 3;
-  repeated int32 regions = 4;
+  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
+  string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
+  repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 message RefreshTokenRequest {
-  string refresh_token = 1;
+  string refresh_token = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message RefreshTokenResponse {
-  string access_token = 1;
-  string refresh_token = 2;
-  int64 expires_in = 3;
-  repeated int32 regions = 4;
+  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
+  string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
+  repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 message ValidateTokenRequest {
-  string access_token = 1;
+  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message ValidateTokenResponse {
-  bool valid = 1;
-  string username = 2;
-  int64 expires_at = 3;
-  repeated int32 regions = 4;
+  bool valid = 1 [(google.api.field_behavior) = REQUIRED];
+  string username = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 expires_at = 3 [(google.api.field_behavior) = REQUIRED];
+  repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 message RegisterRequest {
-  string username = 1;
-  string password = 2;
-  repeated int32 regions = 4;
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+  string password = 2 [(google.api.field_behavior) = REQUIRED];
+  repeated int32 regions = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
 message RegisterResponse {
-  string access_token = 1;
-  string refresh_token = 2;
-  int64 expires_in = 3;
+  string access_token = 1 [(google.api.field_behavior) = REQUIRED];
+  string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
 }

@@ -25,11 +25,20 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
+	searchText := models.SortOption{}
+	if req.SearchText != nil {
+		searchText = models.SortOption{
+			Customer: req.SearchText.Customer,
+			Supplier: req.SearchText.Supplier,
+			ID:       req.SearchText.Id,
+		}
+	}
+
 	filter, err := tools.RepackGetIndicatorFilter(
 		req.Page,
 		req.Limit,
 		sortCriteria,
-		req.SearchText,
+		searchText,
 		contextInfo.Regions,
 		req.Year,
 		pb_shared.SortIndicator_CUSTOMER_SUPPLIER_PAIR,

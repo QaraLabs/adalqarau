@@ -4,36 +4,36 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	sq "github.com/Masterminds/squirrel"
+	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetTotalCustomerSupplierPairsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
-	queryBuilder := sq.Select("COUNT(*)").
+	queryBuilder := r.sb.Select("COUNT(*)").
 		From("customer_supplier_pairs").
-		Where(sq.Eq{"is_deleted": false, "hidden": false})
+		Where(squirrel.Eq{"status": models.InReview, "hidden": false})
 
 	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(sq.Eq{"region_id": filter.Regions})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
 	}
 
 	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(sq.Eq{"year": filter.Year})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
 	}
 
-	if filter.SearchText != "" {
-		queryBuilder = queryBuilder.Where(sq.Or{
-			sq.ILike{"customer_bin": filter.SearchText + "%"},
-			sq.ILike{"supplier_bin": filter.SearchText + "%"},
-			sq.ILike{"CAST(id AS TEXT)": filter.SearchText + "%"},
+	if !filter.SearchText.IsEmpty() {
+		queryBuilder = queryBuilder.Where(squirrel.And{
+			squirrel.ILike{"customer_bin": filter.SearchText.Customer + "%"},
+			squirrel.ILike{"supplier_bin": filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
 		})
 	}
 
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
 		return 0, err
 	}
 
 	var count int64
-	err = r.db.QueryRowContext(ctx, query, args...).Scan(&count)
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
 	return count, err
 }

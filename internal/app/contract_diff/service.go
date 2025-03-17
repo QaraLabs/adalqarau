@@ -11,9 +11,9 @@ import (
 type Service interface {
 	GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, int, error)
 	GetContractDiffsByRootContractId(ctx context.Context, rootContractId int64) (*models.ContractDiff, []models.Contract, error)
-	DeleteContractDiff(ctx context.Context, id int64) error
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
+	UpdateContractDiff(ctx context.Context, updateRequest models.UpdateRequest) error
 }
 
 type Implementation struct {

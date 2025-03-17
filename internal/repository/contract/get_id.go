@@ -8,7 +8,7 @@ import (
 func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
 	var lastID int64
 	query := `SELECT last_processed_id FROM cron_info WHERE entity_type = $1`
-	err := r.db.QueryRowContext(ctx, query, entityType).Scan(&lastID)
+	err := r.pool.QueryRow(ctx, query, entityType).Scan(&lastID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return 0, nil
@@ -21,7 +21,7 @@ func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) 
 func (r *Repository) GetAllContractIDs(ctx context.Context) ([]int64, error) {
 	var ids []int64
 	query := `SELECT id FROM contracts`
-	rows, err := r.db.QueryContext(ctx, query)
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, err
 	}

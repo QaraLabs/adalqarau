@@ -10,7 +10,7 @@ import (
 func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
 	queryBuilder := sq.Select("COUNT(*)").
 		From("contract_diffs AS cd").
-		Where(sq.Eq{"cd.is_deleted": false})
+		Where(sq.Eq{"cd.status": models.InReview})
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region_id": filter.Regions})
@@ -24,11 +24,11 @@ func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter mode
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.fakt_trade_name": filter.FaktTradeMethod})
 	}
 
-	if filter.SearchText != "" {
-		queryBuilder = queryBuilder.Where(sq.Or{
-			sq.ILike{"cd.customer_bin": filter.SearchText + "%"},
-			sq.ILike{"cd.supplier_bin": filter.SearchText + "%"},
-			sq.ILike{"CAST(cd.id AS TEXT)": filter.SearchText + "%"},
+	if !filter.SearchText.IsEmpty() {
+		queryBuilder = queryBuilder.Where(sq.And{
+			sq.ILike{"cd.customer_bin": filter.SearchText.Customer + "%"},
+			sq.ILike{"cd.supplier_bin": filter.SearchText.Supplier + "%"},
+			sq.ILike{"CAST(cd.id AS TEXT)": filter.SearchText.ID + "%"},
 		})
 	}
 
@@ -38,6 +38,6 @@ func (r *Repository) GetTotalContractDiffsCount(ctx context.Context, filter mode
 	}
 
 	var count int64
-	err = r.db.QueryRowContext(ctx, query, args...).Scan(&count)
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
 	return count, err
 }

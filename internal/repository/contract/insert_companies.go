@@ -79,7 +79,7 @@ func (r *Repository) InsertCompanies(ctx context.Context, companies []models.Com
 		return fmt.Errorf("failed to build SQL query for companies: %w", err)
 	}
 
-	_, err = r.db.ExecContext(ctx, query, args...)
+	_, err = r.pool.Exec(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("failed to execute SQL query for companies: %w", err)
 	}

@@ -9,7 +9,7 @@ import (
 )
 
 func (s *Implementation) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
-	token, regions, err := s.svc.Login(req.Username, req.Password)
+	token, regions, err := s.svc.Login(ctx, req.Username, req.Password)
 	if err != nil {
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid username or password")
 	}

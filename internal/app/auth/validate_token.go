@@ -9,7 +9,7 @@ import (
 )
 
 func (s *Implementation) ValidateToken(ctx context.Context, req *pb.ValidateTokenRequest) (*pb.ValidateTokenResponse, error) {
-	valid, username, expiresAt, regions, err := s.svc.ValidateToken(req.AccessToken)
+	valid, username, expiresAt, regions, err := s.svc.ValidateToken(ctx, req.AccessToken)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to validate token")
 	}

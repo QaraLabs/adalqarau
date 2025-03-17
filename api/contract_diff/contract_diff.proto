@@ -7,6 +7,7 @@ option go_package = "github.com/DACA-Project/daca-api/internal/api/contract_diff
 import "google/api/annotations.proto";
 import "google/protobuf/empty.proto";
 import "api/shared/shared.proto";
+import "google/api/field_behavior.proto";
 
 service ContractDiffService {
   rpc GetContractDiffs (GetContractDiffsRequest) returns (GetContractDiffsResponse) {
@@ -22,13 +23,6 @@ service ContractDiffService {
     };
   }
 
-  rpc DeleteContractDiff (DeleteContractDiffRequest) returns (DeleteContractDiffResponse) {
-    option (google.api.http) = {
-      post: "/v1/contract_diff"
-      body: "*"
-    };
-  }
-
   rpc GetContractDiffYears (google.protobuf.Empty) returns (shared.Years) {
     option (google.api.http) = {
       get: "/v1/contract_diff/years"
@@ -40,59 +34,64 @@ service ContractDiffService {
       get: "/v1/contract_diff/fakt_trade_methods"
     };
   }
+
+  rpc UpdateContractDiff(UpdateContractDiffRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/contract_diff/update"
+      body: "*"
+    };
+  }
 }
 
 message GetContractDiffsRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string searchText = 3;
-  int32 year = 4;
-  repeated shared.SortCriteria sort_criteria = 5;
-  string fakt_trade_method = 6;
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+  shared.SortOptions searchText = 3 [(google.api.field_behavior) = OPTIONAL];
+  int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetContractDiffsResponse {
-  repeated ContractDiff contract_diffs = 1;
-  shared.PageDescriptor page = 2;
+  repeated ContractDiff contract_diffs = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetContractDiffResponse {
-  ContractDiff contract_diff = 1;
-}
-
-message DeleteContractDiffRequest {
-  int64 id = 1;
-}
-
-message DeleteContractDiffResponse {
-  string message = 1;
+  ContractDiff contract_diff = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message ContractDiff {
-  int64 id = 1;
-  int64 last_id = 2;
-  int64 first_id = 3;
-  double contract_sum_diff_percent = 4;
-  double fakt_sum_diff_percent = 5;
-  string customer_bin = 6;
-  string supplier_bin = 7;
-  shared.Customer customer = 8;
-  shared.Supplier supplier = 9;
-  int32 contractCount = 10;
-  int32 region_id = 11;
-  string fakt_trade_method = 12;
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 last_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 first_id = 3 [(google.api.field_behavior) = REQUIRED];
+  double contract_sum_diff_percent = 4 [(google.api.field_behavior) = REQUIRED];
+  double fakt_sum_diff_percent = 5 [(google.api.field_behavior) = REQUIRED];
+  string customer_bin = 6 [(google.api.field_behavior) = REQUIRED];
+  string supplier_bin = 7 [(google.api.field_behavior) = REQUIRED];
+  shared.Customer customer = 8 [(google.api.field_behavior) = REQUIRED];
+  shared.Supplier supplier = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 contractCount = 10 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 11 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 12 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetContractDiffsByRootContractIdsRequest {
-  repeated int64 root_contract_ids = 1;
+  repeated int64 root_contract_ids = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetContractDiffsByRootContractIdsResponse {
-  repeated ContractDiffsByRootContractIdResponse contracts = 1;
+  repeated ContractDiffsByRootContractIdResponse contracts = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message ContractDiffsByRootContractIdResponse {
-  int64 root_contract_id = 1;
-  repeated ContractDiff contract_diffs = 2;
-  repeated shared.Contract contracts = 3;
+  int64 root_contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated ContractDiff contract_diffs = 2 [(google.api.field_behavior) = REQUIRED];
+  repeated shared.Contract contracts = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateContractDiffRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
 }

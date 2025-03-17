@@ -4,16 +4,16 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	sq "github.com/Masterminds/squirrel"
-	"github.com/lib/pq"
+	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ProblematicContract, error) {
-	queryBuilder := sq.Select(
+	queryBuilder := squirrel.Select(
 		"id",
 		"contract_number_sys",
-		"crdate",
-		"pay_date",
+		"crdate::text",
+		"pay_date::text",
 		"pay_sum",
 		"COALESCE(act_types, ARRAY[]::text[]) AS act_types",
 		"customer_bin",
@@ -21,29 +21,27 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 		"fakt_trade_name",
 	).
 		From("problematic_contracts").
-		Where(sq.Eq{"is_deleted": false})
+		Where(squirrel.Eq{"status": models.InReview})
 
 	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(sq.Eq{"region_id": filter.Regions})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
 	}
 
 	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(sq.Eq{"year": filter.Year})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
 	}
 
 	if filter.FaktTradeMethod != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"fakt_trade_name": filter.FaktTradeMethod})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
 	}
 
 	if !filter.IsFetchAll {
-		if filter.SearchText != "" {
-			queryBuilder = queryBuilder.Where(
-				sq.Or{
-					sq.ILike{"customer_bin": filter.SearchText + "%"},
-					sq.ILike{"supplier_bin": filter.SearchText + "%"},
-					sq.ILike{"CAST(id AS TEXT)": filter.SearchText + "%"},
-				},
-			)
+		if !filter.SearchText.IsEmpty() {
+			queryBuilder = queryBuilder.Where(squirrel.And{
+				squirrel.ILike{"customer_bin": filter.SearchText.Customer + "%"},
+				squirrel.ILike{"supplier_bin": filter.SearchText.Supplier + "%"},
+				squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
+			})
 		}
 
 		for _, criterion := range filter.SortCriteria {
@@ -55,13 +53,13 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 	return r.fetchProblematicContracts(ctx, queryBuilder)
 }
 
-func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder sq.SelectBuilder) ([]models.ProblematicContract, error) {
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder squirrel.SelectBuilder) ([]models.ProblematicContract, error) {
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -70,13 +68,15 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 	var contracts []models.ProblematicContract
 	for rows.Next() {
 		var contract models.ProblematicContract
+		var actTypes pgtype.Array[string]
+
 		err := rows.Scan(
 			&contract.ID,
 			&contract.ContractNumberSys,
 			&contract.CrDate,
 			&contract.PayDate,
 			&contract.PaySum,
-			pq.Array(&contract.ActTypes),
+			&actTypes,
 			&contract.CustomerBIN,
 			&contract.SupplierBIN,
 			&contract.FaktTradeName,
@@ -84,6 +84,13 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 		if err != nil {
 			return nil, err
 		}
+
+		if actTypes.Valid {
+			contract.ActTypes = actTypes.Elements
+		} else {
+			contract.ActTypes = nil
+		}
+
 		contracts = append(contracts, contract)
 	}
 
@@ -95,8 +102,13 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	query := sq.Select("DISTINCT year").From("problematic_contracts")
-	rows, err := query.RunWith(r.db).QueryContext(ctx)
+	query := squirrel.Select("DISTINCT year").From("problematic_contracts")
+	sqlQuery, args, err := query.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.pool.Query(ctx, sqlQuery, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -119,16 +131,16 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	query, args, err := sq.Select("DISTINCT fakt_trade_name").
+	query, args, err := squirrel.Select("DISTINCT fakt_trade_name").
 		From("problematic_contracts").
-		Where(sq.NotEq{"fakt_trade_name": ""}).
-		PlaceholderFormat(sq.Dollar).ToSql()
+		Where(squirrel.NotEq{"fakt_trade_name": ""}).
+		PlaceholderFormat(squirrel.Dollar).ToSql()
 
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

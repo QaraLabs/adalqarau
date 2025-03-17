@@ -1,14 +1,15 @@
 package auth
 
 import (
+	"context"
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
 )
 
-func (s *Service) Register(username, password string, regions []int32) (token models.Token, err error) {
-	exists, err := s.repo.UserExists(username)
+func (s *Service) Register(ctx context.Context, username, password string, regions []int32) (token models.Token, err error) {
+	exists, err := s.repo.UserExists(ctx, username)
 	if err != nil {
 		return models.Token{}, err
 	}
@@ -26,7 +27,7 @@ func (s *Service) Register(username, password string, regions []int32) (token mo
 		Password: passwordHash,
 		Regions:  regions,
 	}
-	if err = s.repo.CreateUser(user); err != nil {
+	if err = s.repo.CreateUser(ctx, user); err != nil {
 		return models.Token{}, err
 	}
 

@@ -1,13 +1,15 @@
 package repository
 
 import (
-	"database/sql"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository struct {
-	db *sql.DB
+	pool *pgxpool.Pool
 }
 
-func NewProblematicContractRepository(db *sql.DB) *Repository {
-	return &Repository{db: db}
+func NewProblematicContractRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{
+		pool: pool,
+	}
 }

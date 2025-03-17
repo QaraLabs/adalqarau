@@ -55,6 +55,8 @@ func (s *Service) generateExcelFile(ctx context.Context, unload models.Unload) (
 		reader, fileName, err = s.handleCustomerSupplierPairs(ctx, unload)
 	case models.IndicatorProblematicContracts:
 		reader, fileName, err = s.handleProblematicContracts(ctx, unload)
+	case models.IndicatorAllIndicators:
+		reader, fileName, err = s.handlerAllIndicators(ctx, unload)
 	default:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	}
@@ -136,4 +138,39 @@ func convertToPublicURL(url, endpoint, publicURL string) string {
 	url = url[len("http://"):]
 	url = publicURL + url[len(endpoint):]
 	return url
+}
+
+func (s *Service) handlerAllIndicators(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, unload.Request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)
+	}
+
+	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, unload.Request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
+	}
+
+	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(ctx, unload.Request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
+	}
+
+	contracts, _, err := s.contract.GetContracts(ctx, unload.Request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get contracts: %w", err)
+	}
+
+	contractPayments, _, err := s.contract.GetContractPayments(ctx)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get contract payments: %w", err)
+	}
+
+	reader, err := excel.GenerateAllIndicatorsExcelStream(contractDiffs, pairs, problematicContracts, contracts, contractPayments)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate Excel for all indicators: %w", err)
+	}
+
+	fileName := fmt.Sprintf("all_indicators_%d.xlsx", unload.ID)
+	return reader, fileName, nil
 }

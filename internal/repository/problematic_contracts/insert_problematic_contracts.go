@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	sq "github.com/Masterminds/squirrel"
-	"github.com/lib/pq"
+	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) ProcessProblematicContracts(ctx context.Context, contract models.ProblematicContract) error {
-	queryBuilder := sq.Insert("problematic_contracts").
+	queryBuilder := squirrel.Insert("problematic_contracts").
 		Columns(
 			"id",
 			"contract_number_sys",
@@ -28,7 +28,7 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, contract m
 			contract.ContractNumberSys,
 			contract.CrDate,
 			contract.PayDate,
-			pq.Array(contract.ActTypes),
+			pgtype.Array[string]{Elements: contract.ActTypes, Valid: true},
 			contract.PaySum,
 			contract.CustomerBIN,
 			contract.SupplierBIN,
@@ -50,11 +50,11 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, contract m
 			fakt_trade_name = EXCLUDED.fakt_trade_name
         `)
 
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
 		return err
 	}
 
-	_, err = r.db.ExecContext(ctx, query, args...)
+	_, err = r.pool.Exec(ctx, query, args...)
 	return err
 }

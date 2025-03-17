@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	sq "github.com/Masterminds/squirrel"
-	"github.com/lib/pq"
+	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicContract, error) {
-	queryBuilder := sq.Select(
+	queryBuilder := squirrel.Select(
 		"c.id",
 		"c.contract_number_sys",
 		"c.crdate",
@@ -34,13 +34,13 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
         ) cp ON TRUE
     `).
 		LeftJoin("acts a ON a.contract_id = c.id").
-		Where(sq.And{
-			sq.Eq{"c.ref_contract_status_id": 390},
-			sq.Eq{"c.ref_contract_year_type_id": 1},
-			sq.Eq{"c.ref_contract_type_id": 1},
-			sq.Eq{"c.organizer": false},
-			sq.Expr("c.ref_subject_type_id IN (?, ?)", 2, 3),
-			sq.Expr(`
+		Where(squirrel.And{
+			squirrel.Eq{"c.ref_contract_status_id": 390},
+			squirrel.Eq{"c.ref_contract_year_type_id": 1},
+			squirrel.Eq{"c.ref_contract_type_id": 1},
+			squirrel.Eq{"c.organizer": false},
+			squirrel.Expr("c.ref_subject_type_id IN (?, ?)", 2, 3),
+			squirrel.Expr(`
             EXISTS (
                 SELECT 1
                 FROM contract_payments cp
@@ -52,12 +52,12 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 		GroupBy("c.id, c.contract_number_sys, c.crdate, cp.pay_date, cp.pay_sum").
 		OrderBy("c.crdate DESC")
 
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -66,13 +66,15 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 	var contracts []models.ProblematicContract
 	for rows.Next() {
 		var contract models.ProblematicContract
+		var actTypes pgtype.Array[string]
+
 		err := rows.Scan(
 			&contract.ID,
 			&contract.ContractNumberSys,
 			&contract.CrDate,
 			&contract.PayDate,
 			&contract.PaySum,
-			pq.Array(&contract.ActTypes),
+			&actTypes,
 			&contract.CustomerBIN,
 			&contract.SupplierBIN,
 			&contract.RegionID,
@@ -81,6 +83,12 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 		)
 		if err != nil {
 			return nil, err
+		}
+
+		if actTypes.Valid {
+			contract.ActTypes = actTypes.Elements
+		} else {
+			contract.ActTypes = nil
 		}
 
 		for i, actType := range contract.ActTypes {

@@ -1,13 +1,14 @@
 package auth
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/golang-jwt/jwt/v5"
 	log "github.com/sirupsen/logrus"
 )
 
-func (s *Service) ValidateToken(tokenString string) (bool, string, int64, []int32, error) {
+func (s *Service) ValidateToken(ctx context.Context, tokenString string) (bool, string, int64, []int32, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 		return []byte(s.secretKey), nil
 	})

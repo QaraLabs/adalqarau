@@ -1,7 +1,7 @@
 package main
 
 import (
-	"database/sql"
+	"context"
 	"fmt"
 	"sync"
 	"time"
@@ -14,19 +14,21 @@ import (
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/resync_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/jackc/pgx/v5/pgxpool"
 	log "github.com/sirupsen/logrus"
 )
 
 func main() {
-	cfg, dbConn, err := initDB()
+	ctx := context.Background()
+	cfg, pool, err := initDB(ctx)
 	if err != nil {
 		log.WithError(err).Fatal("Failed to initialize")
 	}
-	defer dbConn.Close()
+	defer pool.Close()
 
 	cronJobs := []struct {
 		name     string
-		run      func(cfg *config.Config, dbConn *sql.DB)
+		run      func(cfg *config.Config, pool *pgxpool.Pool)
 		interval time.Duration
 		oneTime  bool
 	}{
@@ -45,18 +47,18 @@ func main() {
 		wg.Add(1)
 		go func(job struct {
 			name     string
-			run      func(cfg *config.Config, dbConn *sql.DB)
+			run      func(cfg *config.Config, pool *pgxpool.Pool)
 			interval time.Duration
 			oneTime  bool
 		}) {
 			defer wg.Done()
 			log.Printf("Starting cron job: %s", job.name)
 			if job.oneTime {
-				job.run(cfg, dbConn)
+				job.run(cfg, pool)
 			} else {
 				for {
 					start := time.Now()
-					job.run(cfg, dbConn)
+					job.run(cfg, pool)
 					elapsed := time.Since(start)
 					adjustedSleep := job.interval - elapsed
 
@@ -72,7 +74,7 @@ func main() {
 	wg.Wait()
 }
 
-func initDB() (cfg *config.Config, dbConn *sql.DB, err error) {
+func initDB(ctx context.Context) (cfg *config.Config, pool *pgxpool.Pool, err error) {
 	cfg, err = config.LoadConfig()
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to load configuration: %w", err)
@@ -80,9 +82,10 @@ func initDB() (cfg *config.Config, dbConn *sql.DB, err error) {
 
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, cfg.Database.Host, cfg.Database.Port, cfg.Database.DBName)
-	dbConn, err = sql.Open("postgres", dsn)
+
+	pool, err = pgxpool.New(ctx, dsn)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to connect to database: %w", err)
+		log.WithError(err).Fatal("Failed to connect to database")
 	}
 	return
 }

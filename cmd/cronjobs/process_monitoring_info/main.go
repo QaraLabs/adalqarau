@@ -2,9 +2,9 @@ package process_monitoring_info
 
 import (
 	"context"
-	"database/sql"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	log "github.com/sirupsen/logrus"
 
 	"github.com/DACA-Project/daca-api/config"
@@ -12,11 +12,11 @@ import (
 	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 )
 
-func RunProcessMonitoringInfoCron(cfg *config.Config, dbConn *sql.DB) {
+func RunProcessMonitoringInfoCron(cfg *config.Config, pool *pgxpool.Pool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	monitoringRepo := monitoring_repo.NewMonitoringRepository(dbConn)
+	monitoringRepo := monitoring_repo.NewMonitoringRepository(pool)
 	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
 
 	if !cfg.Cron.ProcessMonitoringInfoEnabled {

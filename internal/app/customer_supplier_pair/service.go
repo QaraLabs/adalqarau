@@ -9,7 +9,7 @@ import (
 
 type Service interface {
 	GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, int, error)
-	DeleteCustomerSupplierPair(ctx context.Context, id int64) error
+	UpdateCustomerSupplierPair(ctx context.Context, req models.UpdateRequest) error
 }
 
 type Implementation struct {

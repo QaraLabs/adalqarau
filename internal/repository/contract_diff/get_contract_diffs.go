@@ -25,7 +25,7 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 	).From("contract_diffs AS cd").
 		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
-		Where("cd.is_deleted = false")
+		Where(sq.Eq{"cd.status": models.InReview})
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region_id": filter.Regions})
@@ -40,11 +40,11 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 	}
 
 	if !filter.IsFetchAll {
-		if filter.SearchText != "" {
-			queryBuilder = queryBuilder.Where(sq.Or{
-				sq.ILike{"cd.customer_bin": filter.SearchText + "%"},
-				sq.ILike{"cd.supplier_bin": filter.SearchText + "%"},
-				sq.ILike{"CAST(cd.id AS TEXT)": filter.SearchText + "%"},
+		if !filter.SearchText.IsEmpty() {
+			queryBuilder = queryBuilder.Where(sq.And{
+				sq.ILike{"cd.customer_bin": filter.SearchText.Customer + "%"},
+				sq.ILike{"cd.supplier_bin": filter.SearchText.Supplier + "%"},
+				sq.ILike{"CAST(cd.id AS TEXT)": filter.SearchText.ID + "%"},
 			})
 		}
 		for _, criterion := range filter.SortCriteria {
@@ -63,7 +63,7 @@ func (r *Repository) fetchContractDiffs(ctx context.Context, queryBuilder sq.Sel
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +108,7 @@ func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId
 		"cd.supplier_bin",
 		"cd.contract_count",
 	).From("contract_diffs AS cd").
-		Where(sq.Eq{"cd.first_id": rootContractId, "cd.is_deleted": false}).
+		Where(sq.Eq{"cd.first_id": rootContractId, "cd.status": models.InReview}).
 		Limit(1)
 
 	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
@@ -116,7 +116,7 @@ func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId
 		return nil, err
 	}
 
-	row := r.db.QueryRowContext(ctx, query, args...)
+	row := r.pool.QueryRow(ctx, query, args...)
 	var contractDiff models.ContractDiff
 	err = row.Scan(
 		&contractDiff.ID,
@@ -158,7 +158,7 @@ func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId in
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +196,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +223,7 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 		return nil, err
 	}
 
-	rows, err := r.db.QueryContext(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

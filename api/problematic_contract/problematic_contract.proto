@@ -7,18 +7,12 @@ option go_package = "github.com/DACA-Project/daca-api/internal/api/problematic_c
 import "google/api/annotations.proto";
 import "google/protobuf/empty.proto";
 import "api/shared/shared.proto";
+import "google/api/field_behavior.proto";
 
 service ProblematicContractService {
   rpc GetProblematicContracts (GetProblematicContractsRequest) returns (GetProblematicContractsResponse) {
     option (google.api.http) = {
       post: "/v1/problematic_contracts"
-      body: "*"
-    };
-  }
-
-  rpc DeleteProblematicContract (DeleteProblematicContractRequest) returns (DeleteProblematicContractResponse) {
-    option (google.api.http) = {
-      post: "/v1/problematic_contract"
       body: "*"
     };
   }
@@ -34,43 +28,48 @@ service ProblematicContractService {
       get: "/v1/problematic_contract/fakt_trade_methods"
     };
   }
+
+  rpc UpdateProblematicContract(UpdateProblematicContractRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/problematic_contract/update"
+      body: "*"
+    };
+  }
 }
 
 message GetProblematicContractsRequest {
-  int32 page = 1;
-  int32 limit = 2;
-  string searchText = 3;
-  int32 year = 4;
-  repeated shared.SortCriteria sort_criteria = 5;
-  string fakt_trade_method = 6;
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+  shared.SortOptions searchText = 3 [(google.api.field_behavior) = OPTIONAL];
+  int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetProblematicContractsResponse {
-  repeated ProblematicContract contracts = 1;
-  shared.PageDescriptor page = 2;
+  repeated ProblematicContract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetProblematicContractResponse {
-  ProblematicContract contract = 1;
+  ProblematicContract contract = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message ProblematicContract {
-  int64 id = 1;
-  string contract_number_sys = 2;
-  string crdate = 3;
-  string pay_date = 4;
-  repeated string act_types = 5;
-  double pay_sum = 6;
-  shared.Customer customer = 7;
-  shared.Supplier supplier = 8;
-  int32 region_id = 9;
-  string fakt_trade_method = 10;
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string contract_number_sys = 2 [(google.api.field_behavior) = REQUIRED];
+  string crdate = 3 [(google.api.field_behavior) = REQUIRED];
+  string pay_date = 4 [(google.api.field_behavior) = REQUIRED];
+  repeated string act_types = 5 [(google.api.field_behavior) = REQUIRED];
+  double pay_sum = 6 [(google.api.field_behavior) = REQUIRED];
+  shared.Customer customer = 7 [(google.api.field_behavior) = REQUIRED];
+  shared.Supplier supplier = 8 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 9 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 10 [(google.api.field_behavior) = REQUIRED];
 }
 
-message DeleteProblematicContractRequest {
-  int64 id = 1;
-}
-
-message DeleteProblematicContractResponse {
-  string message = 1;
+message UpdateProblematicContractRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
 }

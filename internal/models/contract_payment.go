@@ -7,8 +7,9 @@ import (
 )
 
 type ContractPayment struct {
-	PayDate string  `json:"payDate" db:"pay_date"`
-	PaySum  float64 `json:"paySum" db:"pay_sum"`
+	ContractID int64   `db:"contract_id"`
+	PayDate    string  `json:"payDate" db:"pay_date"`
+	PaySum     float64 `json:"paySum" db:"pay_sum"`
 }
 
 func (cp *ContractPayment) UnmarshalJSON(data []byte) error {

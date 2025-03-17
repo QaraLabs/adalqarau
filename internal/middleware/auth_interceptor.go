@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, []int32, error)) grpc.UnaryServerInterceptor {
+func AuthInterceptor(validateTokenFunc func(ctx context.Context, token string) (bool, string, int64, []int32, error)) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
 		"/auth.AuthService/Login":                         true,
 		"/auth.AuthService/Register":                      true,
@@ -41,7 +41,7 @@ func AuthInterceptor(validateTokenFunc func(token string) (bool, string, int64, 
 			return nil, status.Errorf(codes.Unauthenticated, "invalid authorization format")
 		}
 
-		valid, username, _, regions, err := validateTokenFunc(token)
+		valid, username, _, regions, err := validateTokenFunc(ctx, token)
 		if err != nil || !valid || username == "" {
 			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired token")
 		}
@@ -80,7 +80,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 
-		valid, username, _, regions, err := authSvc.ValidateToken(token)
+		valid, username, _, regions, err := authSvc.ValidateToken(r.Context(), token)
 		if err != nil || !valid || username == "" {
 			http.Error(w, "invalid or expired token", http.StatusUnauthorized)
 			return

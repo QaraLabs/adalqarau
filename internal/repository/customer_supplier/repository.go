@@ -2,57 +2,56 @@ package customer_supplier
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository struct {
-	db *sql.DB
-	sb squirrel.StatementBuilderType
+	pool *pgxpool.Pool
 }
 
-func NewCustomerSupplierRepository(db *sql.DB) *Repository {
-	return &Repository{
-		db: db,
-		sb: squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar).RunWith(db),
-	}
+func NewCustomerSupplierRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{pool: pool}
 }
 
 func (r *Repository) GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error) {
-	query := r.sb.
-		Select("pid, bin, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer, mark_national_company, year, supplier, type_supplier").
-		From("company").
-		Where(squirrel.Or{
-			squirrel.Eq{"bin": bin},
-		})
+	query := `
+		SELECT pid, bin, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer,
+			   mark_national_company, year, supplier, type_supplier
+		FROM company
+		WHERE bin = $1
+	`
 
 	var company models.Company
-	if err := query.QueryRowContext(ctx).Scan(
+	err := r.pool.QueryRow(ctx, query, bin).Scan(
 		&company.PID, &company.BIN,
 		&company.NameRu, &company.FullNameRu, &company.Email, &company.Phone, &company.Website,
 		&company.CountryCode, &company.Qvazi, &company.Customer, &company.Organizer,
 		&company.MarkNationalCompany, &company.Year, &company.Supplier, &company.TypeSupplier,
-	); err != nil {
-		if err == sql.ErrNoRows {
-			return nil, nil // Not found
+	)
+	if err != nil {
+		if err.Error() == "no rows in result set" {
+			return nil, nil
 		}
-		return nil, fmt.Errorf("failed to get company by identifier: %w", err)
+		return nil, fmt.Errorf("failed to get company by BIN: %w", err)
 	}
+
 	return &company, nil
 }
 
 func (r *Repository) GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error) {
-	query := r.sb.
-		Select("pid, bin, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer, mark_national_company, year, supplier, type_supplier").
-		From("company").
-		Where(squirrel.Eq{"bin": bins})
+	query := `
+		SELECT pid, bin, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer,
+			   mark_national_company, year, supplier, type_supplier::INTEGER
+		FROM company
+		WHERE bin = ANY($1)
+	`
 
-	rows, err := query.QueryContext(ctx)
+	rows, err := r.pool.Query(ctx, query, bins)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get companies by bins: %w", err)
+		return nil, fmt.Errorf("failed to get companies by BINs: %w", err)
 	}
 	defer rows.Close()
 
