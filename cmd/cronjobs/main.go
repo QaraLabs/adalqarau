@@ -38,7 +38,7 @@ func main() {
 		{"sync_contracts", sync_contracts.RunSyncContractsCron, 10 * time.Minute, false},
 		{"resync_contracts", resync_contracts.RunResyncContractsCron, 0, true},
 		{"process_monitoring_info", process_monitoring_info.RunProcessMonitoringInfoCron, 1 * time.Minute, false},
-		{"process_unload_requests", process_unload_requests.RunProcessUnloadRequests, 10 * time.Minute, false},
+		{"process_unload_requests", process_unload_requests.RunProcessUnloadRequests, 2 * time.Minute, false},
 	}
 
 	var wg sync.WaitGroup
