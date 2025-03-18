@@ -116,7 +116,7 @@ func (r *Repository) GetContractPayments(ctx context.Context) ([]models.Contract
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
-		"contract_id", "pay_date", "pay_sum",
+		"contract_id", "pay_date::text", "pay_sum",
 	}
 
 	query, args, err := psql.Select(columns...).From("contract_payments").ToSql()
