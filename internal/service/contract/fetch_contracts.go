@@ -3,11 +3,11 @@ package contract
 import (
 	"context"
 	"fmt"
-	"log"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/machinebox/graphql"
+	"github.com/rs/zerolog/log"
 )
 
 type ContractFilter struct {
@@ -91,8 +91,8 @@ func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter 
 				paySum
 			}
 			FaktTradeMethods {
-            	nameRu
-        	}
+				nameRu
+			}
 		}
 	}`
 
@@ -120,7 +120,7 @@ func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter 
 }
 
 func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
-	log.Println("Fetching contracts data...")
+	log.Info().Msg("Fetching contracts data...")
 
 	after, err := s.repo.GetLastProcessedID(ctx, "contract")
 	if err != nil {
@@ -130,7 +130,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	for {
 		select {
 		case <-ctx.Done():
-			log.Println("Cron job canceled")
+			log.Info().Msg("Cron job canceled")
 			return nil
 		default:
 		}
@@ -149,7 +149,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 			if err := s.repo.UpdateLastProcessedID(ctx, "contract", 0); err != nil {
 				return fmt.Errorf("failed to update last processed ID: %w", err)
 			}
-			log.Println("No more contracts to fetch.")
+			log.Info().Msg("No more contracts to fetch.")
 			break
 		}
 
@@ -157,7 +157,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 			return fmt.Errorf("error saving contracts: %w", err)
 		}
 
-		log.Printf("Successfully saved %d contracts", len(contracts))
+		log.Info().Int("count", len(contracts)).Msg("Successfully saved contracts")
 
 		after = contracts[len(contracts)-1].ID
 		if err := s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
@@ -165,7 +165,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 		}
 
 		if len(contracts) < cfg.Cron.FetchContractsBatchSize {
-			log.Println("Reached the last page of contracts.")
+			log.Info().Msg("Reached the last page of contracts.")
 			break
 		}
 	}
@@ -174,7 +174,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 }
 
 func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error {
-	log.Println("Resyncing contracts data...")
+	log.Info().Msg("Resyncing contracts data...")
 
 	ids, err := s.repo.GetAllContractIDs(ctx)
 	if err != nil {
@@ -182,7 +182,7 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 	}
 
 	if len(ids) == 0 {
-		log.Println("No contracts found for resync.")
+		log.Info().Msg("No contracts found for resync.")
 		return nil
 	}
 
@@ -206,7 +206,11 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 			return fmt.Errorf("error saving resynced contracts: %w", err)
 		}
 
-		log.Printf("Successfully resynced %d contracts (%d/%d)", len(contracts), i+batchSize, len(ids))
+		log.Info().
+			Int("count", len(contracts)).
+			Int("progress", i+len(contracts)).
+			Int("total", len(ids)).
+			Msg("Successfully resynced contracts")
 	}
 
 	return nil

@@ -2,13 +2,16 @@ package contract_diff
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	sq "github.com/Masterminds/squirrel"
+	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, error) {
-	queryBuilder := sq.Select(
+	op := "Repository.GetContractDiffs"
+
+	queryBuilder := squirrel.Select(
 		"cd.id",
 		"cd.last_id",
 		"cd.first_id",
@@ -29,27 +32,27 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(sq.Eq{"cd.status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": models.InReview})
 	}
 
 	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region_id": filter.Regions})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.region_id": filter.Regions})
 	}
 
 	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(sq.Eq{"cd.year": filter.Year})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.year": filter.Year})
 	}
 
 	if filter.FaktTradeMethod != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"cd.fakt_trade_name": filter.FaktTradeMethod})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.fakt_trade_name": filter.FaktTradeMethod})
 	}
 
 	if !filter.IsFetchAll {
 		if !filter.SearchText.IsEmpty() {
-			queryBuilder = queryBuilder.Where(sq.And{
-				sq.ILike{"cd.customer_bin": filter.SearchText.Customer + "%"},
-				sq.ILike{"cd.supplier_bin": filter.SearchText.Supplier + "%"},
-				sq.ILike{"CAST(cd.id AS TEXT)": filter.SearchText.ID + "%"},
+			queryBuilder = queryBuilder.Where(squirrel.And{
+				squirrel.ILike{"cd.customer_bin": filter.SearchText.Customer + "%"},
+				squirrel.ILike{"cd.supplier_bin": filter.SearchText.Supplier + "%"},
+				squirrel.ILike{"CAST(cd.id AS TEXT)": filter.SearchText.ID + "%"},
 			})
 		}
 		for _, criterion := range filter.SortCriteria {
@@ -59,18 +62,25 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
 	}
 
-	return r.fetchContractDiffs(ctx, queryBuilder)
+	contractDiffs, err := r.fetchContractDiffs(ctx, queryBuilder)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return contractDiffs, nil
 }
 
-func (r *Repository) fetchContractDiffs(ctx context.Context, queryBuilder sq.SelectBuilder) ([]models.ContractDiff, error) {
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+func (r *Repository) fetchContractDiffs(ctx context.Context, queryBuilder squirrel.SelectBuilder) ([]models.ContractDiff, error) {
+	op := "Repository.fetchContractDiffs"
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -95,16 +105,22 @@ func (r *Repository) fetchContractDiffs(ctx context.Context, queryBuilder sq.Sel
 			&contractDiff.Reason,
 		)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		contractDiffs = append(contractDiffs, contractDiff)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return contractDiffs, nil
 }
 
 func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId int64) (*models.ContractDiff, error) {
-	queryBuilder := sq.Select(
+	op := "Repository.GetContractDiffByRootId"
+
+	queryBuilder := squirrel.Select(
 		"cd.id",
 		"cd.last_id",
 		"cd.first_id",
@@ -115,15 +131,16 @@ func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId
 		"cd.supplier_bin",
 		"cd.contract_count",
 	).From("contract_diffs AS cd").
-		Where(sq.Eq{"cd.first_id": rootContractId, "cd.status": models.InReview}).
+		Where(squirrel.Eq{"cd.first_id": rootContractId, "cd.status": models.InReview}).
 		Limit(1)
 
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	row := r.pool.QueryRow(ctx, query, args...)
+
 	var contractDiff models.ContractDiff
 	err = row.Scan(
 		&contractDiff.ID,
@@ -137,14 +154,16 @@ func (r *Repository) GetContractDiffByRootId(ctx context.Context, rootContractId
 		&contractDiff.ContractCount,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return &contractDiff, nil
 }
 
 func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId int64) ([]models.Contract, error) {
-	queryBuilder := sq.Select(
+	op := "Repository.GetContractsByRootId"
+
+	queryBuilder := squirrel.Select(
 		"c.id",
 		"c.contract_sum",
 		"c.fakt_sum",
@@ -157,17 +176,17 @@ func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId in
 		"c.last_update_date::text",
 		"c.fin_year",
 	).From("contracts AS c").
-		Where(sq.Eq{"c.root_id": rootContractId}).
+		Where(squirrel.Eq{"c.root_id": rootContractId}).
 		OrderBy("c.id")
 
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -188,24 +207,31 @@ func (r *Repository) GetContractsByRootId(ctx context.Context, rootContractId in
 			&contract.FinYear,
 		)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		contracts = append(contracts, contract)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return contracts, nil
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	queryBuilder := sq.Select("DISTINCT year").From("contract_diffs").OrderBy("year ASC")
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	op := "Repository.GetAvailableYears"
+
+	queryBuilder := squirrel.Select("DISTINCT year").From("contract_diffs").OrderBy("year ASC")
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -214,25 +240,34 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		var year int32
 		err := rows.Scan(&year)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		years = append(years, year)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return years, nil
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	queryBuilder := sq.Select("DISTINCT fakt_trade_name").From("contract_diffs").
-		Where(sq.NotEq{"fakt_trade_name": ""}).OrderBy("fakt_trade_name ASC")
-	query, args, err := queryBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	op := "Repository.GetAvailableFaktTradeMethods"
+
+	queryBuilder := squirrel.Select("DISTINCT fakt_trade_name").
+		From("contract_diffs").
+		Where(squirrel.NotEq{"fakt_trade_name": ""}).
+		OrderBy("fakt_trade_name ASC")
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -241,9 +276,13 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 		var faktTradeName string
 		err := rows.Scan(&faktTradeName)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		faktTradeNames = append(faktTradeNames, faktTradeName)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return faktTradeNames, nil

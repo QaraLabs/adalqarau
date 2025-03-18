@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/Masterminds/squirrel"
@@ -9,6 +10,8 @@ import (
 )
 
 func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ProblematicContract, error) {
+	op := "Repository.GetProblematicContracts"
+
 	queryBuilder := squirrel.Select(
 		"id",
 		"contract_number_sys",
@@ -55,18 +58,26 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 
 		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
 	}
-	return r.fetchProblematicContracts(ctx, queryBuilder)
+
+	contracts, err := r.fetchProblematicContracts(ctx, queryBuilder)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return contracts, nil
 }
 
 func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder squirrel.SelectBuilder) ([]models.ProblematicContract, error) {
+	op := "Repository.fetchProblematicContracts"
+
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -89,7 +100,7 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 			&contract.Reason,
 		)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 
 		if actTypes.Valid {
@@ -102,22 +113,25 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return contracts, nil
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	op := "Repository.GetAvailableYears"
+
 	query := squirrel.Select("DISTINCT year").From("problematic_contracts")
+
 	sqlQuery, args, err := query.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, sqlQuery, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -125,31 +139,33 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	for rows.Next() {
 		var year int32
 		if err := rows.Scan(&year); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		years = append(years, year)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return years, nil
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	op := "Repository.GetAvailableFaktTradeMethods"
+
 	query, args, err := squirrel.Select("DISTINCT fakt_trade_name").
 		From("problematic_contracts").
 		Where(squirrel.NotEq{"fakt_trade_name": ""}).
 		PlaceholderFormat(squirrel.Dollar).ToSql()
 
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -157,13 +173,13 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 	for rows.Next() {
 		var faktTradeMethod string
 		if err := rows.Scan(&faktTradeMethod); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		faktTradeMethods = append(faktTradeMethods, faktTradeMethod)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return faktTradeMethods, nil

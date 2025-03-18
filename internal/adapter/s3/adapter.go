@@ -5,11 +5,11 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
+	"github.com/rs/zerolog/log"
 )
 
 type Adapter struct {
@@ -31,7 +31,7 @@ func NewMinioClient(cfg *config.Minio) (*minio.Client, error) {
 		return nil, fmt.Errorf("failed to create minio client: %w", err)
 	}
 
-	log.Printf("Minio client created for endpoint: %s", cfg.Endpoint)
+	log.Info().Str("endpoint", cfg.Endpoint).Msg("Minio client created")
 
 	exists, err := minioClient.BucketExists(context.Background(), cfg.Bucket)
 	if err != nil {
@@ -42,9 +42,9 @@ func NewMinioClient(cfg *config.Minio) (*minio.Client, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed to create bucket %s: %w", cfg.Bucket, err)
 		}
-		log.Printf("Bucket %s created successfully", cfg.Bucket)
+		log.Info().Str("bucket", cfg.Bucket).Msg("Bucket created successfully")
 	} else {
-		log.Printf("Bucket %s already exists", cfg.Bucket)
+		log.Info().Str("bucket", cfg.Bucket).Msg("Bucket already exists")
 	}
 
 	return minioClient, nil

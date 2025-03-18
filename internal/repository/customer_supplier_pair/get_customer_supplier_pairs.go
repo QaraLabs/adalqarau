@@ -2,12 +2,15 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error) {
+	op := "Repository.GetCustomerSupplierPairs"
+
 	queryBuilder := r.sb.Select(
 		"id",
 		"customer_bin",
@@ -49,12 +52,12 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
@@ -70,9 +73,13 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 			&pair.SupplierPercentage,
 			&pair.Hidden,
 		); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		pairs = append(pairs, pair)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return pairs, nil
