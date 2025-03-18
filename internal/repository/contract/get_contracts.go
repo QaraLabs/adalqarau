@@ -12,7 +12,7 @@ func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicato
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
-		"id", "contract_number_sys", "crdate", "last_update_date",
+		"id", "contract_number_sys", "crdate::text", "last_update_date::text",
 		"contract_sum", "fakt_sum", "root_id", "parent_id",
 		"fin_year", "customer_bin", "supplier_bin",
 		"customer_legal_address", "supplier_legal_address",
