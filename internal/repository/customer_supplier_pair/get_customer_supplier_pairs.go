@@ -15,9 +15,14 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 		"count",
 		"customer_percentage",
 		"supplier_percentage",
+		"hidden",
 	).
 		From("customer_supplier_pairs").
-		Where(squirrel.Eq{"status": models.InReview, "hidden": false})
+		Where(squirrel.Eq{"status": models.InReview})
+
+	if !filter.Hidden {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
+	}
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
@@ -63,6 +68,7 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 			&pair.Count,
 			&pair.CustomerPercentage,
 			&pair.SupplierPercentage,
+			&pair.Hidden,
 		); err != nil {
 			return nil, err
 		}

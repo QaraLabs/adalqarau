@@ -22,10 +22,15 @@ func (r *Repository) GetContractDiffs(ctx context.Context, filter models.GetIndi
 		"c_last.contract_sum AS last_contract_sum",
 		"c_first.fakt_sum AS first_fakt_sum",
 		"c_last.fakt_sum AS last_fakt_sum",
+		"cd.status",
+		"cd.reason",
 	).From("contract_diffs AS cd").
 		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
-		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
-		Where(sq.Eq{"cd.status": models.InReview})
+		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id")
+
+	if !filter.Hidden {
+		queryBuilder = queryBuilder.Where(sq.Eq{"cd.status": models.InReview})
+	}
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(sq.Eq{"cd.region_id": filter.Regions})
@@ -86,6 +91,8 @@ func (r *Repository) fetchContractDiffs(ctx context.Context, queryBuilder sq.Sel
 			&contractDiff.LastContractSum,
 			&contractDiff.FirstFaktSum,
 			&contractDiff.LastFaktSum,
+			&contractDiff.Status,
+			&contractDiff.Reason,
 		)
 		if err != nil {
 			return nil, err

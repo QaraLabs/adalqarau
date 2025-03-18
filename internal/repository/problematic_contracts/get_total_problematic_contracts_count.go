@@ -9,8 +9,11 @@ import (
 
 func (r *Repository) GetTotalProblematicContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
 	queryBuilder := squirrel.Select("COUNT(*)").
-		From("problematic_contracts").
-		Where(squirrel.Eq{"status": models.InReview})
+		From("problematic_contracts")
+
+	if !filter.Hidden {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": models.InReview})
+	}
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})

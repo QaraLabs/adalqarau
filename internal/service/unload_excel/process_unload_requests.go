@@ -141,6 +141,7 @@ func convertToPublicURL(url, endpoint, publicURL string) string {
 }
 
 func (s *Service) handlerAllIndicators(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+	unload.Request.Hidden = true
 	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, unload.Request)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)

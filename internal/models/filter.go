@@ -12,6 +12,7 @@ type GetIndicatorFilter struct {
 	Regions         []int32
 	Year            int32
 	FaktTradeMethod string
+	Hidden          bool
 }
 
 func (f GetIndicatorFilter) ToJSONB() ([]byte, error) {

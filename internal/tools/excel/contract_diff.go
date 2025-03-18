@@ -23,6 +23,7 @@ func createSheetContractDiff(f *excelize.File, sheet string, contractDiffs []mod
 		"ID", "Первый договор", "Финальный договор", "Начальная сумма", "Финальная сумма",
 		"Разница суммы контракта в %", "Фактическая начальная сумма", "Фактическая финальная сумма",
 		"Фактическая разница суммы в %", "БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
+		"Статус", "Причина",
 	}
 	f.NewSheet(sheet)
 	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
@@ -48,6 +49,14 @@ func createSheetContractDiff(f *excelize.File, sheet string, contractDiffs []mod
 
 	for i, diff := range contractDiffs {
 		rowIndex := i + 2
+
+		var statusText string
+		if diff.Status >= 0 && int(diff.Status) <= 4 {
+			statusText = diff.Status.String()
+		} else {
+			statusText = "Не определен"
+		}
+
 		row := []interface{}{
 			diff.ID,
 			diff.FirstID,
@@ -61,6 +70,8 @@ func createSheetContractDiff(f *excelize.File, sheet string, contractDiffs []mod
 			diff.CustomerBIN,
 			diff.SupplierBIN,
 			diff.ContractCount - 1,
+			statusText,
+			diff.Reason,
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		if err := f.SetSheetRow(sheet, cell, &row); err != nil {
@@ -73,6 +84,7 @@ func createSheetContractDiff(f *excelize.File, sheet string, contractDiffs []mod
 		f.SetCellStyle(sheet, fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("H%d", rowIndex), currencyStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), floatStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), numberStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("N%d", rowIndex), textStyle)
 
 		// Set hyperlinks on the first and final contract IDs
 		f.SetCellHyperLink(sheet, fmt.Sprintf("B%d", rowIndex),

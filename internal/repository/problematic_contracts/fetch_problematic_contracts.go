@@ -19,9 +19,14 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 		"customer_bin",
 		"supplier_bin",
 		"fakt_trade_name",
+		"status",
+		"reason",
 	).
-		From("problematic_contracts").
-		Where(squirrel.Eq{"status": models.InReview})
+		From("problematic_contracts")
+
+	if !filter.Hidden {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": models.InReview})
+	}
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
@@ -80,6 +85,8 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 			&contract.CustomerBIN,
 			&contract.SupplierBIN,
 			&contract.FaktTradeName,
+			&contract.Status,
+			&contract.Reason,
 		)
 		if err != nil {
 			return nil, err

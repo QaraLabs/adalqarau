@@ -11,4 +11,5 @@ type CustomerSupplierPair struct {
 	Supplier           Company         `json:"supplier"`
 	Status             IndicatorStatus `json:"status"`
 	Reason             *string         `json:"reason,omitempty"`
+	Hidden             bool            `json:"hidden" db:"hidden"`
 }

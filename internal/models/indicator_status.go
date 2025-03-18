@@ -12,6 +12,10 @@ const (
 	Cancelled
 )
 
+func (s IndicatorStatus) String() string {
+	return [...]string{"Не определен", "На рассмотрении", "В работе", "Завершено", "Отменено"}[s]
+}
+
 type UpdateRequest struct {
 	Indicator   Indicator       `json:"indicator"`
 	IndicatorID int64           `json:"indicator_id"`

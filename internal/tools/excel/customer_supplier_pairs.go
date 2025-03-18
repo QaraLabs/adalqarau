@@ -20,6 +20,7 @@ func createSheetCustomerSupplierPairs(f *excelize.File, sheet string, pairs []mo
 	headers := []string{
 		"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок",
 		"Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %",
+		"Скрытые записи (менее 70% или менее 5 сделок)",
 	}
 	f.NewSheet(sheet)
 	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
@@ -48,6 +49,7 @@ func createSheetCustomerSupplierPairs(f *excelize.File, sheet string, pairs []mo
 			pair.Count,
 			fmt.Sprintf("%.2f", pair.CustomerPercentage),
 			fmt.Sprintf("%.2f", pair.SupplierPercentage),
+			pair.Hidden,
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		if err := f.SetSheetRow(sheet, cell, &row); err != nil {
@@ -60,6 +62,7 @@ func createSheetCustomerSupplierPairs(f *excelize.File, sheet string, pairs []mo
 		f.SetCellStyle(sheet, fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("D%d", rowIndex), numberStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
 		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), floatStyle)
+		f.SetCellStyle(sheet, fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), textStyle)
 	}
 
 	setColumnWidths(f, sheet, headers)

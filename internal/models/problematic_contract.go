@@ -1,17 +1,19 @@
 package models
 
 type ProblematicContract struct {
-	ID                int64    `json:"id" db:"id"`
-	ContractNumberSys string   `json:"contract_number_sys" db:"contract_number_sys"`
-	CrDate            string   `json:"crdate" db:"crdate"`
-	PayDate           string   `json:"pay_date" db:"pay_date"`
-	ActTypes          []string `json:"act_types" db:"act_types"`
-	PaySum            float64  `json:"pay_sum"`
-	CustomerBIN       string   `json:"customer_bin" db:"customer_bin"`
-	SupplierBIN       string   `json:"supplier_bin" db:"supplier_bin"`
-	Customer          Company  `json:"customer"`
-	Supplier          Company  `json:"supplier"`
-	RegionID          int32    `json:"region_id" db:"region_id"`
-	Year              int32    `json:"year" db:"year"`
-	FaktTradeName     string   `json:"fakt_trade_name" db:"fakt_trade_name"`
+	ID                int64           `json:"id" db:"id"`
+	ContractNumberSys string          `json:"contract_number_sys" db:"contract_number_sys"`
+	CrDate            string          `json:"crdate" db:"crdate"`
+	PayDate           string          `json:"pay_date" db:"pay_date"`
+	ActTypes          []string        `json:"act_types" db:"act_types"`
+	PaySum            float64         `json:"pay_sum"`
+	CustomerBIN       string          `json:"customer_bin" db:"customer_bin"`
+	SupplierBIN       string          `json:"supplier_bin" db:"supplier_bin"`
+	Customer          Company         `json:"customer"`
+	Supplier          Company         `json:"supplier"`
+	RegionID          int32           `json:"region_id" db:"region_id"`
+	Year              int32           `json:"year" db:"year"`
+	FaktTradeName     string          `json:"fakt_trade_name" db:"fakt_trade_name"`
+	Status            IndicatorStatus `json:"status"`
+	Reason            *string         `json:"reason,omitempty"`
 }

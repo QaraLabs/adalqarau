@@ -10,7 +10,11 @@ import (
 func (r *Repository) GetTotalCustomerSupplierPairsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
 	queryBuilder := r.sb.Select("COUNT(*)").
 		From("customer_supplier_pairs").
-		Where(squirrel.Eq{"status": models.InReview, "hidden": false})
+		Where(squirrel.Eq{"status": models.InReview})
+
+	if !filter.Hidden {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
+	}
 
 	if len(filter.Regions) > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
