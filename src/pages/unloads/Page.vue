@@ -121,7 +121,10 @@ watch(data, (value) => {
                     : `${unload.request.page} страница, лимит ${unload.request.limit}`
                 }}{{
                   unload.request.searchText
-                    ? `, поиск: "${unload.request.searchText}"`
+                    ? Object.entries(unload.request.searchText || {})
+                        .filter(([_, value]) => value.trim() !== "")
+                        .map(([key, value]) => `, поиск: ${key}:"${value}"`)
+                        .join("")
                     : ""
                 }}
               </TableCell>
