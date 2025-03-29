@@ -30,6 +30,7 @@ type Contract struct {
 	RegionID              int32             `json:"regionId" db:"region_id"`
 	FaktTradeMethods      FaktTradeMethods  `json:"FaktTradeMethods" db:"-"`
 	FaktTradeName         string            `json:"faktTradeName" db:"fakt_trade_name"`
+	ContractUnits         []ContractUnit    `json:"ContractUnits" db:"-"`
 }
 
 type FaktTradeMethods struct {
@@ -38,6 +39,10 @@ type FaktTradeMethods struct {
 
 type Act struct {
 	TypeAct int64 `json:"typeAct" db:"type_act"`
+}
+
+type ContractUnit struct {
+	Plans *Plan `json:"Plans" db:"-"`
 }
 
 func (c *Contract) UnmarshalJSON(data []byte) error {

@@ -51,6 +51,14 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 					return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
 				}
 			}
+
+			for _, unit := range contract.ContractUnits {
+				if unit.Plans != nil {
+					if err := s.repo.InsertContractPlan(ctx, contract.ID, *unit.Plans); err != nil {
+						return fmt.Errorf("failed to insert contract plan for contract %d: %w", contract.ID, err)
+					}
+				}
+			}
 			companies = append(companies, contract.Customer, contract.Supplier)
 		}
 

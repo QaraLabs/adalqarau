@@ -17,6 +17,7 @@ type Repository interface {
 	GetAllRegions(ctx context.Context) ([]models.Region, error)
 	GetContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.Contract, int, error)
 	GetContractPayments(ctx context.Context) ([]models.ContractPayment, int, error)
+	InsertContractPlan(ctx context.Context, contractID int64, plan models.Plan) error
 }
 
 type Service struct {

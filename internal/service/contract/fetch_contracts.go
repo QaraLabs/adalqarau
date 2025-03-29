@@ -93,6 +93,39 @@ func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter 
 			FaktTradeMethods {
 				nameRu
 			}
+			ContractUnits {
+				Plans {
+					id
+					rootrecordId
+					refTradeMethodsId
+					refUnitsCode
+					codeGu
+					count
+					price
+					amount
+					refMonthsId
+					refPlnPointStatusId
+					refSubjectTypeId
+					refEnstruCode
+					refEnstruId
+					dateCreate
+					timestamp
+					refPointTypeId
+					descRu
+					extraDescRu
+					sum1
+					supplyDateRu
+					prepayment
+					refJustificationId
+					refAmendmentAgreemTypeId
+					createdinActId
+					isActive
+					activeActId
+					isDeleted
+					plnPointYear
+					refAmendmAgreemJustifId
+				}
+			}
 		}
 	}`
 
