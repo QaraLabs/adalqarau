@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.1](https://github.com/DACA-Project/daca-fe/compare/v3.5.0...v3.5.1) (2025-04-01)
+
+
+### Bug Fixes
+
+* adapt posthog changes ([1d00ad4](https://github.com/DACA-Project/daca-fe/commit/1d00ad4f771db8294453b84d044c8a70f10a59ec))
+* remove stuff ([74c296a](https://github.com/DACA-Project/daca-fe/commit/74c296a486b297f3808756816349657103403efe))
+
 ## [3.5.0](https://github.com/DACA-Project/daca-fe/compare/v3.4.0...v3.5.0) (2025-04-01)
 
 
