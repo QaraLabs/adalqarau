@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.5.0](https://github.com/DACA-Project/daca-fe/compare/v3.4.0...v3.5.0) (2025-04-01)
+
+
+### Features
+
+* introduce contract diffs dialog ([05057a7](https://github.com/DACA-Project/daca-fe/commit/05057a737ea2d9e453648cb0e045c56430daf6a2))
+
+
+### Bug Fixes
+
+* display searchText in unloads better ([3616d62](https://github.com/DACA-Project/daca-fe/commit/3616d62b673bc2d6ce651756517b0e717331f973))
+
 ## [3.4.0](https://github.com/DACA-Project/daca-fe/compare/v3.3.1...v3.4.0) (2025-03-15)
 
 
