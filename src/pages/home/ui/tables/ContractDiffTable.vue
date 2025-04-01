@@ -2,6 +2,7 @@
 import { onBeforeUnmount } from "vue";
 import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
 import { CreateUnloadButton } from "@/features/create-unload";
+import { ContractDiffLabel } from "@/entities/contract";
 import { Link } from "@/shared/ui/link";
 import {
   Table,
@@ -144,9 +145,7 @@ onBeforeUnmount(() => clear());
           <TableRow>
             <TableCell>{{ diff.id }}</TableCell>
             <TableCell>
-              <Link :to="createContractURL(diff.firstId)" hover>
-                {{ diff.firstId }}
-              </Link>
+              <ContractDiffLabel :id="diff.firstId" />
             </TableCell>
             <TableCell>
               <Link :to="createContractURL(diff.lastId)" hover>

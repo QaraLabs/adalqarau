@@ -53,6 +53,8 @@ export type Company =
   | components["schemas"]["Customer"]
   | components["schemas"]["Supplier"];
 
+export type Contract = components["schemas"]["Contract"];
+
 export type IndicatorStatus =
   | "IN_REVIEW"
   | "IN_PROGRESS"
