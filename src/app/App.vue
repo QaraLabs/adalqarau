@@ -16,7 +16,7 @@ const { authorized } = storeToRefs(userStore);
 
 onMounted(() => {
   if (userStore.authorized && userStore.user) {
-    userStore.identify(userStore.user.login);
+    userStore.identify(userStore.user);
   }
 });
 
