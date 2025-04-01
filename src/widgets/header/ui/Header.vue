@@ -14,13 +14,10 @@ import {
 import { Separator } from "@/shared/ui/separator";
 import { Icon } from "@/shared/ui/icon";
 import { Button } from "@/shared/ui/button";
-import { useLogout } from "@/shared/lib/use-logout";
 
 const route = useRoute();
 
 const userStore = useUserStore();
-
-const { logout } = useLogout();
 </script>
 
 <template>
@@ -43,7 +40,9 @@ const { logout } = useLogout();
             </div>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="bottom" align="end" :side-offset="6">
-            <DropdownMenuItem @click="logout()"> Выход </DropdownMenuItem>
+            <DropdownMenuItem @click="userStore.logout()">
+              Выход
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 

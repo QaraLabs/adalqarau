@@ -32,6 +32,10 @@ export const useUserStore = defineStore("user", () => {
 
   const posthog = usePosthog();
 
+  const identify = (login: string) => {
+    posthog.identify(login);
+  };
+
   const login = (
     newAccessToken: string,
     newRefreshToken: string,
@@ -39,6 +43,7 @@ export const useUserStore = defineStore("user", () => {
   ) => {
     setTokens(newAccessToken, newRefreshToken);
     user.value = userData;
+    identify(userData.login);
   };
 
   const queryClient = useQueryClient();
@@ -59,6 +64,7 @@ export const useUserStore = defineStore("user", () => {
     accessToken,
     refreshToken,
     authorized,
+    identify,
     login,
     logout,
   };

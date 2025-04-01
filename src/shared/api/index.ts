@@ -1,6 +1,5 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import { useUserStore } from "@/shared/stores/user";
-import { useLogout } from "@/shared/lib/use-logout";
 import { getServerURL } from "../lib/helpers";
 import type { components, paths } from "./schema";
 
@@ -22,14 +21,12 @@ const authenticate: Middleware = {
     if (response.status === 401) {
       const userStore = useUserStore();
 
-      const { logout } = useLogout();
-
       const { data, error } = await client.POST("/v1/auth/refresh", {
         body: { refreshToken: userStore.refreshToken },
       });
 
       if (error) {
-        logout();
+        userStore.logout();
         throw error;
       }
 

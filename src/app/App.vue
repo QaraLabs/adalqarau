@@ -6,22 +6,17 @@ import { RouterView, useRoute, useRouter } from "vue-router";
 import { DevTools } from "@/features/dev-tools";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
-import { usePosthog } from "@/shared/services/posthog";
 import Toaster from "@/shared/ui/toast/Toaster.vue";
 
 const route = useRoute();
 const router = useRouter();
-
-const posthog = usePosthog();
 
 const userStore = useUserStore();
 const { authorized } = storeToRefs(userStore);
 
 onMounted(() => {
   if (userStore.authorized && userStore.user) {
-    posthog.identify(userStore.user.login, {
-      name: userStore.user.login,
-    });
+    userStore.identify(userStore.user.login);
   }
 });
 
