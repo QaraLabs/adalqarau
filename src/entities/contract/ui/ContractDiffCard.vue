@@ -15,7 +15,7 @@ const props = defineProps<{
   <div class="space-y-2">
     <div class="flex items-center justify-between">
       <Link :to="createContractURL(contract.id)" class="font-medium" hover>
-        Изменение #{{ contract.id }}
+        #{{ contract.id }}
       </Link>
       <span class="text-sm text-muted-foreground">
         {{ formatDate(contract.crdate, "medium") }}

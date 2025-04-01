@@ -145,7 +145,9 @@ onBeforeUnmount(() => clear());
           <TableRow>
             <TableCell>{{ diff.id }}</TableCell>
             <TableCell>
-              <ContractDiffLabel :id="diff.firstId" />
+              <Link :to="createContractURL(diff.firstId)" hover>
+                {{ diff.firstId }}
+              </Link>
             </TableCell>
             <TableCell>
               <Link :to="createContractURL(diff.lastId)" hover>
@@ -166,9 +168,12 @@ onBeforeUnmount(() => clear());
               <BinLabel :item="diff.supplier" />
             </TableCell>
             <TableCell>
-              <IndicatorActionMenu
-                @update="updateStatus({ id: diff.id, ...$event })"
-              />
+              <div class="flex items-center gap-2">
+                <ContractDiffLabel :id="diff.firstId" />
+                <IndicatorActionMenu
+                  @update="updateStatus({ id: diff.id, ...$event })"
+                />
+              </div>
             </TableCell>
           </TableRow>
         </template>
