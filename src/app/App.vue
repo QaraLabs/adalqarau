@@ -6,13 +6,13 @@ import { RouterView, useRoute, useRouter } from "vue-router";
 import { DevTools } from "@/features/dev-tools";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
-import { useAnalytics } from "@/shared/lib/use-analytics";
+import { usePosthog } from "@/shared/services/posthog";
 import Toaster from "@/shared/ui/toast/Toaster.vue";
 
 const route = useRoute();
 const router = useRouter();
 
-const { posthog } = useAnalytics();
+const posthog = usePosthog();
 
 const userStore = useUserStore();
 const { authorized } = storeToRefs(userStore);

@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
+import { usePosthog } from "@/shared/services/posthog";
 import { getStorageKey } from "@/shared/lib/helpers";
 
 type IUser = {
@@ -29,6 +30,8 @@ export const useUserStore = defineStore("user", () => {
     refreshToken.value = newRefreshToken;
   };
 
+  const posthog = usePosthog();
+
   const login = (
     newAccessToken: string,
     newRefreshToken: string,
@@ -46,6 +49,8 @@ export const useUserStore = defineStore("user", () => {
     refreshToken.value = "";
 
     queryClient.removeQueries({ queryKey: ["private"] });
+
+    posthog.reset();
   };
 
   return {
