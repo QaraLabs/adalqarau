@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.2](https://github.com/DACA-Project/daca-fe/compare/v3.5.1...v3.5.2) (2025-04-02)
+
+
+### Bug Fixes
+
+* rename goszakup lib ([8de1a86](https://github.com/DACA-Project/daca-fe/commit/8de1a86c5860ef7fe93b29077aaa9d1791f9d88c))
+
 ## [3.5.1](https://github.com/DACA-Project/daca-fe/compare/v3.5.0...v3.5.1) (2025-04-01)
 
 
