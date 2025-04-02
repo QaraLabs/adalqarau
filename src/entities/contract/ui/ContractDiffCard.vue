@@ -2,7 +2,7 @@
 import type { Contract } from "@/shared/api";
 import { Link } from "@/shared/ui/link";
 import { formatDate, formatCurrency } from "@/shared/lib/helpers";
-import { createContractURL } from "@/shared/lib/use-goszakup";
+import { createContractURL } from "@/shared/lib/goszakup";
 import ContractDiffCardDelta from "./ContractDiffCardDelta.vue";
 
 const props = defineProps<{

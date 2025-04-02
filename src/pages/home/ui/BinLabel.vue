@@ -5,7 +5,7 @@ import {
   HoverCardTrigger,
 } from "@/shared/ui/hover-card";
 import { Link } from "@/shared/ui/link";
-import { createSupplierURL } from "@/shared/lib/use-goszakup";
+import { createSupplierURL } from "@/shared/lib/goszakup";
 import type { Company } from "@/shared/api";
 
 const props = defineProps<{

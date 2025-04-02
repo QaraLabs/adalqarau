@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import { formatDate, formatPercent } from "@/shared/lib/helpers";
-import { createContractURL } from "@/shared/lib/use-goszakup";
+import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,
   type SortIndicator,

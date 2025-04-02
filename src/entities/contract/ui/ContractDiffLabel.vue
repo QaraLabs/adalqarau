@@ -11,7 +11,7 @@ import {
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { Link } from "@/shared/ui/link";
-import { createContractURL } from "@/shared/lib/use-goszakup";
+import { createContractURL } from "@/shared/lib/goszakup";
 import ContractDiffContent from "./ContractDiffContent.vue";
 
 const props = defineProps<{
