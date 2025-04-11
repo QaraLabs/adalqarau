@@ -9,7 +9,7 @@ export const posthogContextKey: InjectionKey<PostHog> =
 
 export function createPosthog(app: App, router: Router) {
   posthog.init("phc_VmqnJvxRXh1hHu6S1mINVu4gTZcUUMWHQ2XXmlye2qD", {
-    api_host: "https://us.i.posthog.com",
+    api_host: "https://daca.kz/ingest",
     capture_pageview: false,
     loaded: function (ph) {
       if (!IS_PROD) {
