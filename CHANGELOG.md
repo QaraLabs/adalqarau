@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.3](https://github.com/DACA-Project/daca-fe/compare/v3.5.2...v3.5.3) (2025-04-11)
+
+
+### Bug Fixes
+
+* add posthog proxy ([6158553](https://github.com/DACA-Project/daca-fe/commit/6158553b2af7ae528bc11c027bfa027706d4c8cc))
+
 ## [3.5.2](https://github.com/DACA-Project/daca-fe/compare/v3.5.1...v3.5.2) (2025-04-02)
 
 
