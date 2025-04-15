@@ -31,6 +31,8 @@ type CronSettings struct {
 	SaveContractsBatchSize             int     `yaml:"save_contracts_batch_size"`
 	ContractSumThreshold               float64 `yaml:"contract_sum_threshold"`
 	ContractDiffPercentageThreshold    float64 `yaml:"contract_diff_percentage_threshold"`
+	ProcessDumpingContractsEnabled     bool    `yaml:"process_dumping_contracts_enabled"`
+	DumpingPercentageThreshold         float64 `yaml:"dumping_percentage_threshold"`
 }
 
 type Config struct {

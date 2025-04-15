@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package dumping_contract;
+
+option go_package = "github.com/DACA-Project/daca-api/internal/api/dumping_contract";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "api/shared/shared.proto";
+import "google/api/field_behavior.proto";
+
+service DumpingContractService {
+  rpc GetDumpingContracts(GetDumpingContractsRequest) returns (GetDumpingContractsResponse) {
+    option (google.api.http) = {
+      post: "/v1/dumping_contracts"
+      body: "*"
+    };
+  }
+
+  rpc GetDumpingContractsYears(google.protobuf.Empty) returns (shared.Years) {
+    option (google.api.http) = {
+      get: "/v1/dumping_contract/years"
+    };
+  }
+
+  rpc GetDumpingContractsFaktTradeMethods(google.protobuf.Empty) returns (shared.FaktTradeMethods) {
+    option (google.api.http) = {
+      get: "/v1/dumping_contract/fakt_trade_methods"
+    };
+  }
+
+  rpc UpdateDumpingContract(UpdateDumpingContractRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/v1/dumping_contract/update"
+      body: "*"
+    };
+  }
+}
+
+message GetDumpingContractsRequest {
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+  shared.SortOptions searchText = 3 [(google.api.field_behavior) = OPTIONAL];
+  int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetDumpingContractsResponse {
+  repeated DumpingContract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetDumpingContractResponse {
+  DumpingContract contract = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DumpingContract {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  double dumping_percentage = 2 [(google.api.field_behavior) = REQUIRED];
+  double total_planned_sum = 3 [(google.api.field_behavior) = REQUIRED];
+  double total_contract_sum = 4 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 5 [(google.api.field_behavior) = REQUIRED];
+  shared.Customer customer = 6 [(google.api.field_behavior) = REQUIRED];
+  shared.Supplier supplier = 7 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateDumpingContractRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+}

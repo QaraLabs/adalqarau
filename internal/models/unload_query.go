@@ -45,4 +45,5 @@ const (
 	IndicatorCustomerSupplierPairs
 	IndicatorProblematicContracts
 	IndicatorAllIndicators
+	IndicatorDumpingContracts
 )

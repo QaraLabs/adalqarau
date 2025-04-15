@@ -1,0 +1,35 @@
+package dumping_contracts
+
+import (
+	"context"
+
+	"github.com/DACA-Project/daca-api/internal/models"
+)
+
+type Repository interface {
+	ProcessDumpingContracts(ctx context.Context, threshold float64) error
+	GetDumpingContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.DumpingContract, error)
+	GetTotalDumpingContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
+	GetAvailableYears(ctx context.Context) ([]int32, error)
+	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
+	UpdateDumpingContract(ctx context.Context, updateRequest models.UpdateRequest) error
+}
+
+type CustomerSupplierRepository interface {
+	GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error)
+	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error)
+}
+
+type Service struct {
+	repo                 Repository
+	customerSupplierRepo CustomerSupplierRepository
+	threshold            float64
+}
+
+func NewDumpingContractsService(repo Repository, customerSupplierRepo CustomerSupplierRepository, threshold float64) *Service {
+	return &Service{
+		repo:                 repo,
+		customerSupplierRepo: customerSupplierRepo,
+		threshold:            threshold,
+	}
+}

@@ -31,6 +31,12 @@ type Contract struct {
 	FaktTradeMethods      FaktTradeMethods  `json:"FaktTradeMethods" db:"-"`
 	FaktTradeName         string            `json:"faktTradeName" db:"fakt_trade_name"`
 	ContractUnits         []ContractUnit    `json:"ContractUnits" db:"-"`
+	PlanSum               float64           `json:"PlanSum" db:"plan_sum"`
+	TrdBuy                TrdBuy            `json:"TrdBuy" db:"-"`
+}
+
+type TrdBuy struct {
+	TotalSum float64 `json:"totalSum" db:"plan_sum"`
 }
 
 type FaktTradeMethods struct {
@@ -48,8 +54,11 @@ type ContractUnit struct {
 func (c *Contract) UnmarshalJSON(data []byte) error {
 	type Alias Contract
 	aux := &struct {
-		ContractSum string `json:"contractSum"`
-		FaktSum     string `json:"faktSum"`
+		ContractSum interface{} `json:"contractSum"`
+		FaktSum     interface{} `json:"faktSum"`
+		TrdBuy      struct {
+			TotalSum interface{} `json:"totalSum"`
+		} `json:"TrdBuy"`
 		*Alias
 	}{
 		Alias: (*Alias)(c),
@@ -59,13 +68,23 @@ func (c *Contract) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	var err error
-	if c.ContractSum, err = strconv.ParseFloat(aux.ContractSum, 64); err != nil {
-		return err
+	parseFloat := func(val interface{}) float64 {
+		switch v := val.(type) {
+		case float64:
+			return v
+		case string:
+			f, _ := strconv.ParseFloat(v, 64)
+			return f
+		case int:
+			return float64(v)
+		default:
+			return 0
+		}
 	}
-	if c.FaktSum, err = strconv.ParseFloat(aux.FaktSum, 64); err != nil {
-		return err
-	}
+
+	c.ContractSum = parseFloat(aux.ContractSum)
+	c.FaktSum = parseFloat(aux.FaktSum)
+	c.PlanSum = parseFloat(aux.TrdBuy.TotalSum)
 
 	return nil
 }

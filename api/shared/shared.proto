@@ -17,6 +17,7 @@ enum SortIndicator {
   CUSTOMER_SUPPLIER_PAIR = 2;
   PROBLEMATIC_CONTRACT = 3;
   ALL = 4;
+  DUMPING_CONTRACT = 5;
 }
 
 message SortCriteria {

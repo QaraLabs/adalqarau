@@ -18,12 +18,14 @@ import (
 	pb_auth "github.com/DACA-Project/daca-api/internal/api/auth"
 	pb_contract "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_pair "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
+	pb_dumping "github.com/DACA-Project/daca-api/internal/api/dumping_contract"
 	pb_monitoring "github.com/DACA-Project/daca-api/internal/api/monitoring"
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/api/unload_excel"
 	auth_impl "github.com/DACA-Project/daca-api/internal/app/auth"
 	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
+	dumping_impl "github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
 	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	unload_excel_impl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
@@ -33,6 +35,7 @@ import (
 	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
+	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
 	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
@@ -40,6 +43,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
+	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
@@ -137,6 +141,7 @@ func main() {
 	authRepo := auth_repo.NewAuthRepository(pool)
 	contractRepo := contract_repo.NewContractRepository(pool)
 	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(pool)
+	dumpingRepo := dumping_repo.NewDumpingContractsRepository(pool)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(contractDiffRepo, customerSupplierRepo)
 	pairSvc := pair.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)
@@ -145,6 +150,7 @@ func main() {
 	authSvc := auth.NewAuthService(authRepo, cfg.AuthSecretKey)
 	contractSvc := contract.NewContractService(contractRepo)
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, contractDiffSvc, pairSvc, problematicSvc, *contractSvc, s3, cfg.Minio)
+	dumpingSvc := dumping.NewDumpingContractsService(dumpingRepo, customerSupplierRepo, cfg.Cron.DumpingPercentageThreshold)
 
 	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractDiffSvc)
 	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
@@ -152,6 +158,7 @@ func main() {
 	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
 	authServiceServer := auth_impl.NewAuthServiceServer(authSvc)
 	unloadExcelServer := unload_excel_impl.NewUnloadExcelServiceServer(unloadExcelSvc)
+	dumpingServiceServer := dumping_impl.NewDumpingContractServiceServer(dumpingSvc)
 
 	grpcServer := grpc.NewServer(
 		grpc.UnaryInterceptor(middleware.AuthInterceptor(authSvc.ValidateToken)),
@@ -163,6 +170,7 @@ func main() {
 	pb_monitoring.RegisterMonitoringServiceServer(grpcServer, monitoringServiceServer)
 	pb_auth.RegisterAuthServiceServer(grpcServer, authServiceServer)
 	pb_unload_excel.RegisterUnloadExcelServiceServer(grpcServer, unloadExcelServer)
+	pb_dumping.RegisterDumpingContractServiceServer(grpcServer, dumpingServiceServer)
 
 	reflection.Register(grpcServer)
 

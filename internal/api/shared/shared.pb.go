@@ -76,6 +76,7 @@ const (
 	SortIndicator_CUSTOMER_SUPPLIER_PAIR SortIndicator = 2
 	SortIndicator_PROBLEMATIC_CONTRACT   SortIndicator = 3
 	SortIndicator_ALL                    SortIndicator = 4
+	SortIndicator_DUMPING_CONTRACT       SortIndicator = 5
 )
 
 // Enum value maps for SortIndicator.
@@ -86,6 +87,7 @@ var (
 		2: "CUSTOMER_SUPPLIER_PAIR",
 		3: "PROBLEMATIC_CONTRACT",
 		4: "ALL",
+		5: "DUMPING_CONTRACT",
 	}
 	SortIndicator_value = map[string]int32{
 		"UNDEFINED":              0,
@@ -93,6 +95,7 @@ var (
 		"CUSTOMER_SUPPLIER_PAIR": 2,
 		"PROBLEMATIC_CONTRACT":   3,
 		"ALL":                    4,
+		"DUMPING_CONTRACT":       5,
 	}
 )
 
@@ -765,13 +768,14 @@ const file_api_shared_shared_proto_rawDesc = "" +
 	"\x12fakt_trade_methods\x18\x01 \x03(\tB\x03\xe0A\x02R\x10faktTradeMethods*\x1e\n" +
 	"\tSortOrder\x12\a\n" +
 	"\x03ASC\x10\x00\x12\b\n" +
-	"\x04DESC\x10\x01*p\n" +
+	"\x04DESC\x10\x01*\x86\x01\n" +
 	"\rSortIndicator\x12\r\n" +
 	"\tUNDEFINED\x10\x00\x12\x11\n" +
 	"\rCONTRACT_DIFF\x10\x01\x12\x1a\n" +
 	"\x16CUSTOMER_SUPPLIER_PAIR\x10\x02\x12\x18\n" +
 	"\x14PROBLEMATIC_CONTRACT\x10\x03\x12\a\n" +
-	"\x03ALL\x10\x04*`\n" +
+	"\x03ALL\x10\x04\x12\x14\n" +
+	"\x10DUMPING_CONTRACT\x10\x05*`\n" +
 	"\x0fIndicatorStatus\x12\x14\n" +
 	"\x10UNDEFINED_STATUS\x10\x00\x12\r\n" +
 	"\tIN_REVIEW\x10\x01\x12\x0f\n" +

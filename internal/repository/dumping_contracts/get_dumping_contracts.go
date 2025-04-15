@@ -1,0 +1,225 @@
+package dumping_contracts
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/Masterminds/squirrel"
+)
+
+func (r *Repository) GetDumpingContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.DumpingContract, error) {
+	op := "Repository.GetDumpingContracts"
+
+	queryBuilder := squirrel.Select(
+		"dc.id",
+		"dc.dumping_percentage",
+		"dc.total_planned_sum",
+		"dc.total_contract_sum",
+		"dc.fakt_trade_name",
+		"dc.customer_bin",
+		"dc.supplier_bin",
+		"dc.region_id",
+		"dc.year",
+		"dc.status",
+		"dc.reason",
+	).From("dumping_contracts dc")
+
+	if !filter.Hidden {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": models.InReview})
+	}
+
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.region_id": filter.Regions})
+	}
+
+	if filter.Year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.year": filter.Year})
+	}
+
+	if filter.FaktTradeMethod != "" {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.fakt_trade_name": filter.FaktTradeMethod})
+	}
+
+	if !filter.SearchText.IsEmpty() {
+		queryBuilder = queryBuilder.Where(squirrel.And{
+			squirrel.ILike{"dc.customer_bin": filter.SearchText.Customer + "%"},
+			squirrel.ILike{"dc.supplier_bin": filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"CAST(dc.id AS TEXT)": filter.SearchText.ID + "%"},
+		})
+	}
+
+	// Apply sorting
+	if !filter.IsFetchAll {
+		if len(filter.SortCriteria) > 0 {
+			for _, criterion := range filter.SortCriteria {
+				queryBuilder = queryBuilder.OrderBy(criterion)
+			}
+		} else {
+			// Default ordering
+			queryBuilder = queryBuilder.OrderBy("dc.id DESC")
+		}
+
+		// Apply pagination
+		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
+	}
+
+	contracts, err := r.fetchDumpingContracts(ctx, queryBuilder)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return contracts, nil
+}
+
+func (r *Repository) fetchDumpingContracts(ctx context.Context, queryBuilder squirrel.SelectBuilder) ([]models.DumpingContract, error) {
+	op := "Repository.fetchDumpingContracts"
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to build SQL: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to execute query: %w", op, err)
+	}
+	defer rows.Close()
+
+	var contracts []models.DumpingContract
+	for rows.Next() {
+		var contract models.DumpingContract
+		err := rows.Scan(
+			&contract.ID,
+			&contract.ContractNumberSys,
+			&contract.DumpingPercentage,
+			&contract.TotalPlannedSum,
+			&contract.TotalContractSum,
+			&contract.FaktTradeName,
+			&contract.CustomerBIN,
+			&contract.SupplierBIN,
+			&contract.RegionID,
+			&contract.Year,
+			&contract.Status,
+			&contract.Reason,
+			&contract.CreatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: failed to scan row: %w", op, err)
+		}
+		contracts = append(contracts, contract)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: error iterating rows: %w", op, err)
+	}
+
+	return contracts, nil
+}
+
+func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	op := "Repository.GetAvailableYears"
+
+	queryBuilder := squirrel.Select("DISTINCT year").From("dumping_contracts").OrderBy("year ASC")
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var years []int32
+	for rows.Next() {
+		var year int32
+		err := rows.Scan(&year)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+		years = append(years, year)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return years, nil
+}
+
+func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	op := "Repository.GetAvailableFaktTradeMethods"
+
+	queryBuilder := squirrel.Select("DISTINCT fakt_trade_name").
+		From("dumping_contracts").
+		Where(squirrel.NotEq{"fakt_trade_name": ""}).
+		OrderBy("fakt_trade_name ASC")
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var faktTradeNames []string
+	for rows.Next() {
+		var faktTradeName string
+		err := rows.Scan(&faktTradeName)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+		faktTradeNames = append(faktTradeNames, faktTradeName)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return faktTradeNames, nil
+}
+
+func (r *Repository) GetTotalDumpingContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
+	queryBuilder := squirrel.Select("COUNT(*)").
+		From("dumping_contracts AS dc")
+
+	if !filter.Hidden {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": models.InReview})
+	}
+
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.region_id": filter.Regions})
+	}
+
+	if filter.Year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.year": filter.Year})
+	}
+
+	if filter.FaktTradeMethod != "" {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.fakt_trade_name": filter.FaktTradeMethod})
+	}
+
+	if !filter.SearchText.IsEmpty() {
+		queryBuilder = queryBuilder.Where(squirrel.And{
+			squirrel.ILike{"dc.customer_bin": filter.SearchText.Customer + "%"},
+			squirrel.ILike{"dc.supplier_bin": filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"CAST(dc.id AS TEXT)": filter.SearchText.ID + "%"},
+		})
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return 0, err
+	}
+
+	var count int64
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	return count, err
+}
