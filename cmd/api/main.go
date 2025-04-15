@@ -2,13 +2,11 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"time"
 
 	"google.golang.org/grpc/reflection"
@@ -49,7 +47,6 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"github.com/pressly/goose/v3"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -71,37 +68,6 @@ func shortHashHandler(w http.ResponseWriter, r *http.Request, _ map[string]strin
 		buildHash = "development"
 	}
 	fmt.Fprintln(w, buildHash)
-}
-
-func runMigrations(dsn string) {
-	db, err := sql.Open("pgx", dsn)
-	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to open database connection for migrations")
-	}
-	defer db.Close()
-
-	migrationsDir := os.Getenv("MIGRATION_PATH")
-	if migrationsDir == "" {
-		migrationsDir = "./migrations"
-	}
-
-	if err := goose.Up(db, migrationsDir); err != nil {
-		log.Fatal().Err(err).Msg("Failed to run migrations")
-	}
-
-	log.Info().Msg("Database migrations applied successfully")
-}
-
-func serveSwaggerUI() {
-	swaggerDir := "./api/swagger"
-
-	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(swaggerDir))))
-	http.Handle("/", http.FileServer(http.Dir(filepath.Join(swaggerDir, "ui"))))
-
-	log.Info().Msgf("Swagger server running on :%d", swaggerPort)
-	if err := http.ListenAndServe(fmt.Sprintf(":%d", swaggerPort), nil); err != nil {
-		log.Fatal().Err(err).Msg("Failed to start Swagger server")
-	}
 }
 
 func main() {
