@@ -7,7 +7,9 @@
       "request": "launch",
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/api/main.go",
-      "dlvFlags": ["--check-go-version=false"],
+      "dlvFlags": [
+        // "--check-go-version=false"
+      ],
       "env": {
         "CONFIG_PATH": "${workspaceFolder}/config/config_local.yaml",
         "MIGRATION_PATH": "${workspaceFolder}/migrations"
@@ -19,7 +21,9 @@
       "request": "launch",
       "mode": "auto",
       "program": "${workspaceFolder}/cmd/cronjobs/main.go",
-      "dlvFlags": ["--check-go-version=false"],
+      "dlvFlags": [
+        // "--check-go-version=false"
+      ],
       "env": {
         "CONFIG_PATH": "${workspaceFolder}/config/config_local.yaml",
         "MIGRATION_PATH": "${workspaceFolder}/migrations"

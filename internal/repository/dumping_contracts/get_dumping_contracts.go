@@ -22,7 +22,7 @@ func (r *Repository) GetDumpingContracts(ctx context.Context, filter models.GetI
 		"dc.region_id",
 		"dc.year",
 		"dc.status",
-		"dc.reason",
+		"COALESCE(dc.reason,'')",
 	).From("dumping_contracts dc")
 
 	if !filter.Hidden {
@@ -91,7 +91,6 @@ func (r *Repository) fetchDumpingContracts(ctx context.Context, queryBuilder squ
 		var contract models.DumpingContract
 		err := rows.Scan(
 			&contract.ID,
-			&contract.ContractNumberSys,
 			&contract.DumpingPercentage,
 			&contract.TotalPlannedSum,
 			&contract.TotalContractSum,
@@ -102,7 +101,6 @@ func (r *Repository) fetchDumpingContracts(ctx context.Context, queryBuilder squ
 			&contract.Year,
 			&contract.Status,
 			&contract.Reason,
-			&contract.CreatedAt,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: failed to scan row: %w", op, err)
