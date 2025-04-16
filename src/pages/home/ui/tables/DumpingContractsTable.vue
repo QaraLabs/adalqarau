@@ -112,17 +112,17 @@ onBeforeUnmount(() => clear());
             </TableHeadSort>
           </TableHead>
           <TableHead class="w-[10vw]">
-            <TableHeadSort v-model="sort" field="CRDATE">
+            <TableHeadSort v-model="sort" field="DUMPING_PERCENTAGE">
               Процент Демпинга
             </TableHeadSort>
           </TableHead>
           <TableHead class="w-[10vw]">
-            <TableHeadSort v-model="sort" field="PAY_DATE">
+            <TableHeadSort v-model="sort" field="TOTAL_PLANNED_SUM">
               Общая плановая сумма
             </TableHeadSort>
           </TableHead>
           <TableHead class="w-[10vw]">
-            <TableHeadSort v-model="sort" field="PAY_SUM">
+            <TableHeadSort v-model="sort" field="TOTAL_CONTRACT_SUM">
               Общая сумма договора
             </TableHeadSort>
           </TableHead>
