@@ -75,6 +75,7 @@ export type SortIndicator =
   | "CONTRACT_DIFF"
   | "CUSTOMER_SUPPLIER_PAIR"
   | "PROBLEMATIC_CONTRACT"
+  | "DUMPING_CONTRACT"
   | "ALL"
   | "UNDEFINED";
 

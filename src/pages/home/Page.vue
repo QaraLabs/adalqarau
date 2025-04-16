@@ -12,30 +12,35 @@ import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/lib/routes";
 import { PageWrapper } from "@/entities/page";
 import type { UnloadIndicator, SortIndicator } from "@/shared/api";
-import { UNLOAD_INDICATOR_LABEL } from "@/shared/bindings";
+import { INDICATOR_LABEL } from "@/shared/bindings";
 import ContractDiffTable from "./ui/tables/ContractDiffTable.vue";
 import PairsTable from "./ui/tables/PairsTable.vue";
 import ProblematicContractTable from "./ui/tables/ProblematicContractTable.vue";
+import DumpingContractsTable from "./ui/tables/DumpingContractsTable.vue";
 
 const INDICATORS: {
-  unloadIndicator: UnloadIndicator;
-  sortIndicator: SortIndicator;
   render: Component;
+  sortIndicator: SortIndicator;
+  unloadIndicator?: UnloadIndicator;
 }[] = [
   {
-    unloadIndicator: "INDICATOR_CONTRACT_DIFFS",
-    sortIndicator: "CONTRACT_DIFF",
     render: ContractDiffTable,
+    sortIndicator: "CONTRACT_DIFF",
+    unloadIndicator: "INDICATOR_CONTRACT_DIFFS",
   },
   {
-    unloadIndicator: "INDICATOR_CUSTOMER_SUPPLIER_PAIRS",
-    sortIndicator: "CUSTOMER_SUPPLIER_PAIR",
     render: PairsTable,
+    sortIndicator: "CUSTOMER_SUPPLIER_PAIR",
+    unloadIndicator: "INDICATOR_CUSTOMER_SUPPLIER_PAIRS",
   },
   {
-    unloadIndicator: "INDICATOR_PROBLEMATIC_CONTRACTS",
-    sortIndicator: "PROBLEMATIC_CONTRACT",
     render: ProblematicContractTable,
+    sortIndicator: "PROBLEMATIC_CONTRACT",
+    unloadIndicator: "INDICATOR_PROBLEMATIC_CONTRACTS",
+  },
+  {
+    render: DumpingContractsTable,
+    sortIndicator: "DUMPING_CONTRACT",
   },
 ] as const;
 
@@ -56,21 +61,21 @@ const tab =
       </Link>
     </template>
 
-    <Tabs v-model="tab" default-value="INDICATOR_CONTRACT_DIFFS">
-      <TabsList class="mb-4 grid w-full grid-cols-3">
+    <Tabs v-model="tab" default-value="CONTRACT_DIFF">
+      <TabsList class="mb-4 grid w-full grid-cols-4">
         <template
           v-for="indicator in INDICATORS"
           :key="indicator.unloadIndicator"
         >
-          <TabsTrigger :value="indicator.unloadIndicator">
-            {{ UNLOAD_INDICATOR_LABEL[indicator.unloadIndicator] }}
+          <TabsTrigger :value="indicator.sortIndicator">
+            {{ INDICATOR_LABEL[indicator.sortIndicator] }}
           </TabsTrigger>
         </template>
       </TabsList>
       <TabsContent
         v-for="indicator in INDICATORS"
-        :key="indicator.unloadIndicator"
-        :value="indicator.unloadIndicator"
+        :key="indicator.sortIndicator"
+        :value="indicator.sortIndicator"
       >
         <component
           :is="indicator.render"

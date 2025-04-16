@@ -196,6 +196,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/dumping_contract/fakt_trade_methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DumpingContractService_GetDumpingContractsFaktTradeMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dumping_contract/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DumpingContractService_UpdateDumpingContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dumping_contract/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DumpingContractService_GetDumpingContractsYears"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/dumping_contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DumpingContractService_GetDumpingContracts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/problematic_contract/fakt_trade_methods": {
         parameters: {
             query?: never;
@@ -426,6 +490,18 @@ export interface components {
         DownloadUnloadResponse: {
             url: string;
         };
+        DumpingContract: {
+            id: string;
+            /** Format: double */
+            dumpingPercentage: number;
+            /** Format: double */
+            totalPlannedSum: number;
+            /** Format: double */
+            totalContractSum: number;
+            faktTradeMethod: string;
+            customer: components["schemas"]["Customer"];
+            supplier: components["schemas"]["Supplier"];
+        };
         FaktTradeMethods: {
             faktTradeMethods: string[];
         };
@@ -462,6 +538,21 @@ export interface components {
         };
         GetCustomerSupplierPairsResponse: {
             pairs: components["schemas"]["CustomerSupplierPair"][];
+            page: components["schemas"]["PageDescriptor"];
+        };
+        GetDumpingContractsRequest: {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            limit?: number;
+            searchText?: components["schemas"]["SortOptions"];
+            /** Format: int32 */
+            year?: number;
+            sortCriteria?: components["schemas"]["SortCriteria"][];
+            faktTradeMethod?: string;
+        };
+        GetDumpingContractsResponse: {
+            contracts: components["schemas"]["DumpingContract"][];
             page: components["schemas"]["PageDescriptor"];
         };
         GetMonitoringInfoResponse: {
@@ -571,7 +662,7 @@ export interface components {
              * Format: enum
              * @enum {string}
              */
-            indicator: "UNDEFINED" | "CONTRACT_DIFF" | "CUSTOMER_SUPPLIER_PAIR" | "PROBLEMATIC_CONTRACT" | "ALL";
+            indicator: "UNDEFINED" | "CONTRACT_DIFF" | "CUSTOMER_SUPPLIER_PAIR" | "PROBLEMATIC_CONTRACT" | "ALL" | "DUMPING_CONTRACT";
             /**
              * Format: enum
              * @enum {string}
@@ -635,6 +726,15 @@ export interface components {
             reason?: string;
         };
         UpdateCustomerSupplierPairRequest: {
+            id: string;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "UNDEFINED_STATUS" | "IN_REVIEW" | "IN_PROGRESS" | "DONE" | "CANCELLED";
+            reason?: string;
+        };
+        UpdateDumpingContractRequest: {
             id: string;
             /**
              * Format: enum
@@ -1038,6 +1138,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetCustomerSupplierPairsResponse"];
+                };
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    DumpingContractService_GetDumpingContractsFaktTradeMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaktTradeMethods"];
+                };
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    DumpingContractService_UpdateDumpingContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDumpingContractRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    DumpingContractService_GetDumpingContractsYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Years"];
+                };
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    DumpingContractService_GetDumpingContracts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetDumpingContractsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetDumpingContractsResponse"];
                 };
             };
             /** @description Default error response */

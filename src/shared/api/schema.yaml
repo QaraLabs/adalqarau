@@ -271,6 +271,87 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Status'
+    /v1/dumping_contract/fakt_trade_methods:
+        get:
+            tags:
+                - DumpingContractService
+            operationId: DumpingContractService_GetDumpingContractsFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/FaktTradeMethods'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/dumping_contract/update:
+        post:
+            tags:
+                - DumpingContractService
+            operationId: DumpingContractService_UpdateDumpingContract
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateDumpingContractRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/dumping_contract/years:
+        get:
+            tags:
+                - DumpingContractService
+            operationId: DumpingContractService_GetDumpingContractsYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Years'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /v1/dumping_contracts:
+        post:
+            tags:
+                - DumpingContractService
+            operationId: DumpingContractService_GetDumpingContracts
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GetDumpingContractsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetDumpingContractsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
     /v1/problematic_contract/fakt_trade_methods:
         get:
             tags:
@@ -675,6 +756,34 @@ components:
             properties:
                 url:
                     type: string
+        DumpingContract:
+            required:
+                - id
+                - dumpingPercentage
+                - totalPlannedSum
+                - totalContractSum
+                - faktTradeMethod
+                - customer
+                - supplier
+            type: object
+            properties:
+                id:
+                    type: string
+                dumpingPercentage:
+                    type: number
+                    format: double
+                totalPlannedSum:
+                    type: number
+                    format: double
+                totalContractSum:
+                    type: number
+                    format: double
+                faktTradeMethod:
+                    type: string
+                customer:
+                    $ref: '#/components/schemas/Customer'
+                supplier:
+                    $ref: '#/components/schemas/Supplier'
         FaktTradeMethods:
             required:
                 - faktTradeMethods
@@ -762,6 +871,38 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/CustomerSupplierPair'
+                page:
+                    $ref: '#/components/schemas/PageDescriptor'
+        GetDumpingContractsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    format: int32
+                limit:
+                    type: integer
+                    format: int32
+                searchText:
+                    $ref: '#/components/schemas/SortOptions'
+                year:
+                    type: integer
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/SortCriteria'
+                faktTradeMethod:
+                    type: string
+        GetDumpingContractsResponse:
+            required:
+                - contracts
+                - page
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DumpingContract'
                 page:
                     $ref: '#/components/schemas/PageDescriptor'
         GetMonitoringInfoResponse:
@@ -1015,6 +1156,7 @@ components:
                         - CUSTOMER_SUPPLIER_PAIR
                         - PROBLEMATIC_CONTRACT
                         - ALL
+                        - DUMPING_CONTRACT
                     type: string
                     format: enum
                 sortOrder:
@@ -1153,6 +1295,25 @@ components:
                     format: enum
                 reason:
                     type: string
+        UpdateDumpingContractRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - UNDEFINED_STATUS
+                        - IN_REVIEW
+                        - IN_PROGRESS
+                        - DONE
+                        - CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
         UpdateProblematicContractRequest:
             required:
                 - id
@@ -1212,6 +1373,7 @@ tags:
     - name: AuthService
     - name: ContractDiffService
     - name: CustomerSupplierPairService
+    - name: DumpingContractService
     - name: MonitoringService
     - name: ProblematicContractService
     - name: UnloadExcelService
