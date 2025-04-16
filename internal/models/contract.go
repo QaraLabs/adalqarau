@@ -56,9 +56,6 @@ func (c *Contract) UnmarshalJSON(data []byte) error {
 	aux := &struct {
 		ContractSum interface{} `json:"contractSum"`
 		FaktSum     interface{} `json:"faktSum"`
-		TrdBuy      struct {
-			TotalSum interface{} `json:"totalSum"`
-		} `json:"TrdBuy"`
 		*Alias
 	}{
 		Alias: (*Alias)(c),
@@ -84,7 +81,6 @@ func (c *Contract) UnmarshalJSON(data []byte) error {
 
 	c.ContractSum = parseFloat(aux.ContractSum)
 	c.FaktSum = parseFloat(aux.FaktSum)
-	c.PlanSum = parseFloat(aux.TrdBuy.TotalSum)
 
 	return nil
 }

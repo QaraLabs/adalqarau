@@ -33,6 +33,8 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 		}
 		contractBatch := contracts[start:end]
 
+		contractBatch = s.enrichPlanSum(contractBatch)
+
 		if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
 			return fmt.Errorf("failed to insert contracts batch: %w", err)
 		}
@@ -179,4 +181,14 @@ func resolveBIN(bin, binFallback, iin, inn, unp string) string {
 		iin = inn
 	}
 	return iin
+}
+
+func (s *Service) enrichPlanSum(contracts []models.Contract) []models.Contract {
+	for i := range len(contracts) {
+		if len(contracts[i].ContractUnits) == 0 {
+			continue
+		}
+		contracts[i].PlanSum = contracts[i].ContractUnits[0].Plans.Price
+	}
+	return contracts
 }
