@@ -11,7 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { formatDate, formatCurrency } from "@/shared/lib/helpers";
+import {
+  formatDate,
+  formatCurrency,
+  formatPercent,
+} from "@/shared/lib/helpers";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,
@@ -141,7 +145,7 @@ onBeforeUnmount(() => clear());
               </Link>
             </TableCell>
             <TableCell>
-              {{ contract.dumpingPercentage }}
+              {{ formatPercent(contract.dumpingPercentage) }}
             </TableCell>
             <TableCell>
               {{ formatCurrency(contract.totalPlannedSum) }}
