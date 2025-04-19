@@ -30,9 +30,9 @@ func (r *Repository) ProcessDumpingContracts(ctx context.Context, threshold floa
 			c.fin_year
 		FROM contracts c
 		INNER JOIN (
-			SELECT contract_id, SUM(price) AS total_price
+			SELECT contract_id, SUM(sum1) AS total_price
 			FROM contract_plans
-			WHERE price > 0
+			WHERE sum1 > 0
 			GROUP BY contract_id
 		) plan_sum ON plan_sum.contract_id = c.id
 		WHERE
