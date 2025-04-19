@@ -17,7 +17,6 @@ type DumpingContract struct {
 	Reason            string    `json:"reason,omitempty" db:"reason"`
 	CreatedAt         time.Time `json:"created_at,omitempty" db:"created_at"`
 
-	// These will be populated by the service layer
 	Customer Company `json:"customer"`
 	Supplier Company `json:"supplier"`
 }

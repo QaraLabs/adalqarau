@@ -3,7 +3,7 @@ package contract_diff
 import (
 	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/samber/lo"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 )
@@ -13,8 +13,8 @@ func repack(diff models.ContractDiff) *pb.ContractDiff {
 		Id:                     diff.ID,
 		LastId:                 diff.LastID,
 		FirstId:                diff.FirstID,
-		ContractSumDiffPercent: tools.Float64Value(diff.ContractSumDiffPercent),
-		FaktSumDiffPercent:     tools.Float64Value(diff.FaktSumDiffPercent),
+		ContractSumDiffPercent: lo.FromPtr(diff.ContractSumDiffPercent),
+		FaktSumDiffPercent:     lo.FromPtr(diff.FaktSumDiffPercent),
 		CustomerBin:            diff.CustomerBIN,
 		SupplierBin:            diff.SupplierBIN,
 		Customer:               repackCustomer(diff.Customer),

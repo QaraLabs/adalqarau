@@ -15,7 +15,7 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 	sum := cfg.Cron.ContractSumThreshold
 	var filteredContracts []models.Contract
 	for _, contract := range contracts {
-		if (contract.ContractSum >= sum || contract.FaktSum >= sum || contract.PlanSum >= sum) && (contract.Supplier.MarkNationalCompany == 0 && contract.Supplier.Qvazi == 0 && contract.Supplier.Organizer == 0) {
+		if (contract.ContractSum >= sum || contract.FaktSum >= sum) && (contract.Supplier.MarkNationalCompany == 0 && contract.Supplier.Qvazi == 0 && contract.Supplier.Organizer == 0) {
 			filteredContracts = append(filteredContracts, contract)
 		}
 	}
@@ -32,8 +32,6 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 			end = totalContracts
 		}
 		contractBatch := contracts[start:end]
-
-		contractBatch = s.enrichPlanSum(contractBatch)
 
 		if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
 			return fmt.Errorf("failed to insert contracts batch: %w", err)
@@ -181,14 +179,4 @@ func resolveBIN(bin, binFallback, iin, inn, unp string) string {
 		iin = inn
 	}
 	return iin
-}
-
-func (s *Service) enrichPlanSum(contracts []models.Contract) []models.Contract {
-	for i := range len(contracts) {
-		if len(contracts[i].ContractUnits) == 0 {
-			continue
-		}
-		contracts[i].PlanSum = contracts[i].ContractUnits[0].Plans.Price
-	}
-	return contracts
 }

@@ -49,18 +49,16 @@ func (r *Repository) GetDumpingContracts(ctx context.Context, filter models.GetI
 		})
 	}
 
-	// Apply sorting
 	if !filter.IsFetchAll {
 		if len(filter.SortCriteria) > 0 {
 			for _, criterion := range filter.SortCriteria {
 				queryBuilder = queryBuilder.OrderBy(criterion)
 			}
 		} else {
-			// Default ordering
+
 			queryBuilder = queryBuilder.OrderBy("dc.id DESC")
 		}
 
-		// Apply pagination
 		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
 	}
 

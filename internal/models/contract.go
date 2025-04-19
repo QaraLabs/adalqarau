@@ -31,7 +31,6 @@ type Contract struct {
 	FaktTradeMethods      FaktTradeMethods  `json:"FaktTradeMethods" db:"-"`
 	FaktTradeName         string            `json:"faktTradeName" db:"fakt_trade_name"`
 	ContractUnits         []ContractUnit    `json:"ContractUnits" db:"-"`
-	PlanSum               float64           `json:"PlanSum" db:"plan_sum"`
 	TrdBuy                TrdBuy            `json:"TrdBuy" db:"-"`
 }
 

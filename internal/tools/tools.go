@@ -1,67 +1,12 @@
 package tools
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
-	"database/sql"
-	"encoding/hex"
-	"errors"
 	"fmt"
 	"math"
-	"time"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
 )
-
-func Float64Value(f *float64) float64 {
-	if f != nil {
-		return float64(*f)
-	}
-	return 0
-}
-
-func GetInt64FromNull(v sql.NullInt64) int64 {
-	if v.Valid {
-		return v.Int64
-	}
-	return 0
-}
-
-func GetIntFromNull(v sql.NullInt64) int {
-	if v.Valid {
-		return int(v.Int64)
-	}
-	return 0
-}
-
-func GetFloat64FromNull(v sql.NullFloat64) *float64 {
-	if v.Valid {
-		return &v.Float64
-	}
-	return nil
-}
-
-func GetFloat64FromNullFloat(v sql.NullFloat64) float64 {
-	if v.Valid {
-		return v.Float64
-	}
-	return 0
-}
-
-func GetStringFromNull(v sql.NullString) string {
-	if v.Valid {
-		return v.String
-	}
-	return ""
-}
-
-func GetTimeFromNull(v sql.NullTime) string {
-	if v.Valid {
-		return v.Time.Format(time.RFC3339)
-	}
-	return ""
-}
 
 func FloatValueOrDash(f *float64) string {
 	if f != nil {
@@ -118,21 +63,6 @@ func RepackGetIndicatorFilter(
 		Year:            year,
 		FaktTradeMethod: faktTradeMethod,
 	}, nil
-}
-
-func GetPasswordHash(password, secretKey string) (string, error) {
-	if password == "" {
-		return "", errors.New("password cannot be empty")
-	}
-	if secretKey == "" {
-		return "", errors.New("secret key cannot be empty")
-	}
-
-	h := hmac.New(sha256.New, []byte(secretKey))
-	h.Write([]byte(password))
-	hash := h.Sum(nil)
-
-	return hex.EncodeToString(hash), nil
 }
 
 func ExtractSortCriteria(criteria []*pb_shared.SortCriteria) ([]models.SortCriteria, error) {

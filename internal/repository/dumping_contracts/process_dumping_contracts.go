@@ -20,8 +20,8 @@ func (r *Repository) ProcessDumpingContracts(ctx context.Context, threshold floa
 		)
 		SELECT
 			c.id,
-			ABS(c.plan_sum - c.contract_sum) / LEAST(c.plan_sum, c.contract_sum) * 100,
-			c.plan_sum,
+			ABS(plan_sum.total_price - c.contract_sum) / LEAST(plan_sum.total_price, c.contract_sum) * 100,
+			plan_sum.total_price AS plan_sum,
 			c.contract_sum,
 			c.fakt_trade_name,
 			c.customer_bin,
@@ -29,11 +29,16 @@ func (r *Repository) ProcessDumpingContracts(ctx context.Context, threshold floa
 			c.region_id,
 			c.fin_year
 		FROM contracts c
+		INNER JOIN (
+			SELECT contract_id, SUM(price) AS total_price
+			FROM contract_plans
+			WHERE price > 0
+			GROUP BY contract_id
+		) plan_sum ON plan_sum.contract_id = c.id
 		WHERE
 			c.id = c.root_id
-			AND c.plan_sum > 0
 			AND c.contract_sum > 0
-			AND ABS(c.plan_sum - c.contract_sum) / LEAST(c.plan_sum, c.contract_sum) >= $1
+			AND ABS(plan_sum.total_price - c.contract_sum) / LEAST(plan_sum.total_price, c.contract_sum) >= $1
 		ON CONFLICT (id) DO UPDATE SET
 			dumping_percentage = EXCLUDED.dumping_percentage,
 			total_planned_sum = EXCLUDED.total_planned_sum,

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
 )
 
 func (s *Service) Register(ctx context.Context, username, password string, regions []int32) (token models.Token, err error) {
@@ -17,7 +16,7 @@ func (s *Service) Register(ctx context.Context, username, password string, regio
 		return models.Token{}, models.ErrUserAlreadyExists
 	}
 
-	passwordHash, err := tools.GetPasswordHash(password, s.secretKey)
+	passwordHash, err := getPasswordHash(password, s.secretKey)
 	if err != nil {
 		return models.Token{}, err
 	}

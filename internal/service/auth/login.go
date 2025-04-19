@@ -2,14 +2,17 @@ package auth
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
 )
 
 func (s *Service) Login(ctx context.Context, username, password string) (token models.Token, regions []int32, err error) {
-	passwordHash, err := tools.GetPasswordHash(password, s.secretKey)
+	passwordHash, err := getPasswordHash(password, s.secretKey)
 	if err != nil {
 		return token, nil, err
 	}
@@ -34,4 +37,19 @@ func (s *Service) Login(ctx context.Context, username, password string) (token m
 	token.ExpiresIn = jwtAliveTime
 
 	return token, regions, nil
+}
+
+func getPasswordHash(password, secretKey string) (string, error) {
+	if password == "" {
+		return "", errors.New("password cannot be empty")
+	}
+	if secretKey == "" {
+		return "", errors.New("secret key cannot be empty")
+	}
+
+	h := hmac.New(sha256.New, []byte(secretKey))
+	h.Write([]byte(password))
+	hash := h.Sum(nil)
+
+	return hex.EncodeToString(hash), nil
 }
