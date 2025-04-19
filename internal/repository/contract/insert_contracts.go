@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	sq "github.com/Masterminds/squirrel"
+	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Contract) error {
@@ -12,7 +12,7 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 		return nil
 	}
 
-	insertBuilder := sq.Insert("contracts").Columns(
+	insertBuilder := squirrel.Insert("contracts").Columns(
 		"id",
 		"contract_sum",
 		"fakt_sum",
@@ -33,7 +33,6 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
 		"customer_legal_address",
 		"region_id",
 		"fakt_trade_name",
-		"plan_sum",
 	)
 
 	for _, contract := range contracts {
@@ -75,17 +74,16 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Con
             ref_contract_year_type_id = EXCLUDED.ref_contract_year_type_id,
             ref_contract_status_id = EXCLUDED.ref_contract_status_id,
             ref_subject_type_id = EXCLUDED.ref_subject_type_id,
-						ref_contract_type_id = EXCLUDED.ref_contract_type_id,
+            ref_contract_type_id = EXCLUDED.ref_contract_type_id,
             organizer = EXCLUDED.organizer,
             contract_number_sys = EXCLUDED.contract_number_sys,
-						supplier_legal_address = EXCLUDED.supplier_legal_address,
-						customer_legal_address = EXCLUDED.customer_legal_address,
-						region_id = EXCLUDED.region_id,
-						fakt_trade_name = EXCLUDED.fakt_trade_name;
+            supplier_legal_address = EXCLUDED.supplier_legal_address,
+            customer_legal_address = EXCLUDED.customer_legal_address,
+            region_id = EXCLUDED.region_id,
+            fakt_trade_name = EXCLUDED.fakt_trade_name
     `)
 
-	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
-
+	query, args, err := insertBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
 		return err
 	}
