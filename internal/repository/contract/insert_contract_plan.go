@@ -71,7 +71,7 @@ func (r *Repository) InsertContractPlan(ctx context.Context, contractID int64, p
 		plan.PlnPointYear,
 		plan.RefAmendmAgreemJustifId,
 	).Suffix(`
-		ON CONFLICT (id) DO UPDATE SET
+		ON CONFLICT (id,contract_id) DO UPDATE SET
 			contract_id = EXCLUDED.contract_id,
 			rootrecord_id = EXCLUDED.rootrecord_id,
 			ref_trade_methods_id = EXCLUDED.ref_trade_methods_id,
