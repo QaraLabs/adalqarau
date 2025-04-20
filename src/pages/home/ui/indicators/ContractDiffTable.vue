@@ -12,6 +12,7 @@ import {
   IndicatorActionMenu,
 } from "@/widgets/indicator-table";
 import { CreateUnloadButton } from "@/features/create-unload";
+import { ContractDiffLabel } from "@/entities/contract";
 import { Link } from "@/shared/ui/link";
 import {
   Table,
@@ -21,30 +22,30 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { formatDate, formatCurrency } from "@/shared/lib/helpers";
+import { formatPercent } from "@/shared/lib/helpers";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,
-  type SortIndicator,
+  type Indicator,
   type UnloadIndicator,
   type IndicatorStatus,
 } from "@/shared/api";
 
 const props = defineProps<{
-  sortIndicator: SortIndicator;
+  indicator: Indicator;
   unloadIndicator: UnloadIndicator;
 }>();
 
 const { page, search, searchVariant, year, method, queryParams, sort, clear } =
   useTable({
-    indicator: props.sortIndicator,
+    indicator: props.indicator,
     defaultSortField: "ID",
   });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "problematicContracts", queryParams],
+  queryKey: ["private", "contractDiffs", queryParams],
   queryFn: async () => {
-    const { data, error } = await client.POST("/v1/problematic_contracts", {
+    const { data, error } = await client.POST("/v1/contract_diffs", {
       body: queryParams.value,
     });
 
@@ -63,12 +64,9 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    const { data, error } = await client.POST(
-      "/v1/problematic_contract/update",
-      {
-        body: event,
-      },
-    );
+    const { data, error } = await client.POST("/v1/contract_diff/update", {
+      body: event,
+    });
 
     if (error) {
       throw error;
@@ -108,68 +106,73 @@ const { mutate: updateStatus } = useMutation({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[8vw]">
+          <TableHead class="w-[100px]">
             <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
           </TableHead>
-          <TableHead class="w-[12vw]">
-            <TableHeadSort v-model="sort" field="CONTRACT_NUMBER_SYS">
-              Номер контракта
+          <TableHead>
+            <TableHeadSort v-model="sort" field="FIRST_ID">
+              Основ. договор
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
-            <TableHeadSort v-model="sort" field="CRDATE">
-              Дата создания
+          <TableHead>
+            <TableHeadSort v-model="sort" field="LAST_ID">
+              Доп. договор
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
-            <TableHeadSort v-model="sort" field="PAY_DATE">
-              Дата оплаты
+          <TableHead>
+            <TableHeadSort v-model="sort" field="CONTRACT_SUM_DIFF_PERCENT">
+              Сумма договора (%)
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
-            <TableHeadSort v-model="sort" field="PAY_SUM">
-              Сумма оплаты
+          <TableHead>
+            <TableHeadSort v-model="sort" field="FAKT_SUM_DIFF_PERCENT">
+              Сумма увеличения (%)
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[15vw]">Типы актов</TableHead>
           <TableHead class="w-[15vw]">
             <TableHeadSort v-model="sort" field="FAKT_TRADE_NAME">
               Факт. способ закупки
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[15vw]">БИН Заказчика</TableHead>
-          <TableHead class="w-[15vw]">БИН Исполнителя</TableHead>
+          <TableHead>БИН Заказчика</TableHead>
+          <TableHead class="text-right">БИН Исполнителя</TableHead>
           <TableHead></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
-        <template v-for="contract in data?.contracts" :key="contract.id">
+        <template v-for="diff in data?.contractDiffs" :key="diff.id">
           <TableRow>
-            <TableCell>{{ contract.id }}</TableCell>
+            <TableCell>{{ diff.id }}</TableCell>
             <TableCell>
-              <Link :to="createContractURL(contract.id)" hover>
-                {{ contract.contractNumberSys }}
+              <Link :to="createContractURL(diff.firstId)" hover>
+                {{ diff.firstId }}
               </Link>
             </TableCell>
             <TableCell>
-              {{ formatDate(contract.crdate, "shortDate") }}
+              <Link :to="createContractURL(diff.lastId)" hover>
+                {{ diff.lastId }}
+              </Link>
             </TableCell>
             <TableCell>
-              {{ formatDate(contract.payDate, "shortDate") }}
+              {{ formatPercent(diff.contractSumDiffPercent) }}
             </TableCell>
-            <TableCell>{{ formatCurrency(contract.paySum) }}</TableCell>
-            <TableCell>{{ contract.actTypes.join(", ") }}</TableCell>
-            <TableCell>{{ contract.faktTradeMethod || "-" }}</TableCell>
             <TableCell>
-              <BinLabel :item="contract.customer" />
+              {{ formatPercent(diff.faktSumDiffPercent) }}
+            </TableCell>
+            <TableCell>{{ diff.faktTradeMethod || "-" }}</TableCell>
+            <TableCell>
+              <BinLabel :item="diff.customer" />
             </TableCell>
             <TableCell class="text-right">
-              <BinLabel :item="contract.supplier" />
+              <BinLabel :item="diff.supplier" />
             </TableCell>
             <TableCell>
-              <IndicatorActionMenu
-                @update="updateStatus({ id: contract.id, ...$event })"
-              />
+              <div class="flex items-center gap-2">
+                <ContractDiffLabel :id="diff.firstId" />
+                <IndicatorActionMenu
+                  @update="updateStatus({ id: diff.id, ...$event })"
+                />
+              </div>
             </TableCell>
           </TableRow>
         </template>

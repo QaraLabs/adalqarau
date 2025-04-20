@@ -12,6 +12,7 @@ import {
   IndicatorActionMenu,
 } from "@/widgets/indicator-table";
 import { CreateUnloadButton } from "@/features/create-unload";
+import { Link } from "@/shared/ui/link";
 import {
   Table,
   TableBody,
@@ -20,28 +21,30 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { formatPercent } from "@/shared/lib/helpers";
+import { formatDate, formatCurrency } from "@/shared/lib/helpers";
+import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,
-  type SortIndicator,
+  type Indicator,
   type UnloadIndicator,
   type IndicatorStatus,
 } from "@/shared/api";
 
 const props = defineProps<{
-  sortIndicator: SortIndicator;
+  indicator: Indicator;
   unloadIndicator: UnloadIndicator;
 }>();
 
-const { page, search, searchVariant, queryParams, sort, clear } = useTable({
-  indicator: props.sortIndicator,
-  defaultSortField: "ID",
-});
+const { page, search, searchVariant, year, method, queryParams, sort, clear } =
+  useTable({
+    indicator: props.indicator,
+    defaultSortField: "ID",
+  });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "pairs", queryParams],
+  queryKey: ["private", "problematicContracts", queryParams],
   queryFn: async () => {
-    const { data, error } = await client.POST("/v1/customer_supplier_pairs", {
+    const { data, error } = await client.POST("/v1/problematic_contracts", {
       body: queryParams.value,
     });
 
@@ -61,7 +64,7 @@ const { mutate: updateStatus } = useMutation({
     reason?: string;
   }) => {
     const { data, error } = await client.POST(
-      "/v1/customer_supplier_pair/update",
+      "/v1/problematic_contract/update",
       {
         body: event,
       },
@@ -84,6 +87,12 @@ const { mutate: updateStatus } = useMutation({
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>
+    <template #year>
+      <YearPicker v-model="year" />
+    </template>
+    <template #method>
+      <MethodPicker v-model="method" />
+    </template>
     <template #unload>
       <CreateUnloadButton
         :indicator="unloadIndicator"
@@ -92,63 +101,74 @@ const { mutate: updateStatus } = useMutation({
         :sort
         :search
         :search-variant
+        :year
         @reset="clear"
       />
     </template>
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[100px]">
-            <TableHeadSort v-model="sort" field="ID"> ID </TableHeadSort>
+          <TableHead class="w-[8vw]">
+            <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
           </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="CUSTOMER_PERCENTAGE">
-              Заказчик (%)
+          <TableHead class="w-[12vw]">
+            <TableHeadSort v-model="sort" field="CONTRACT_NUMBER_SYS">
+              Номер контракта
             </TableHeadSort>
           </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="SUPPLIER_PERCENTAGE">
-              Исполнитель (%)
+          <TableHead class="w-[10vw]">
+            <TableHeadSort v-model="sort" field="CRDATE">
+              Дата создания
             </TableHeadSort>
           </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="COUNT">
-              Количество
+          <TableHead class="w-[10vw]">
+            <TableHeadSort v-model="sort" field="PAY_DATE">
+              Дата оплаты
             </TableHeadSort>
           </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="CUSTOMER_BIN">
-              БИН Заказчика
+          <TableHead class="w-[10vw]">
+            <TableHeadSort v-model="sort" field="PAY_SUM">
+              Сумма оплаты
             </TableHeadSort>
           </TableHead>
-          <TableHead class="flex justify-end">
-            <TableHeadSort v-model="sort" field="SUPPLIER_BIN">
-              БИН Исполнителя
+          <TableHead class="w-[15vw]">Типы актов</TableHead>
+          <TableHead class="w-[15vw]">
+            <TableHeadSort v-model="sort" field="FAKT_TRADE_NAME">
+              Факт. способ закупки
             </TableHeadSort>
           </TableHead>
+          <TableHead class="w-[15vw]">БИН Заказчика</TableHead>
+          <TableHead class="w-[15vw]">БИН Исполнителя</TableHead>
           <TableHead></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
-        <template v-for="pair in data?.pairs" :key="pair.id">
+        <template v-for="contract in data?.contracts" :key="contract.id">
           <TableRow>
-            <TableCell>{{ pair.id }}</TableCell>
+            <TableCell>{{ contract.id }}</TableCell>
             <TableCell>
-              {{ formatPercent(pair.customerPercentage) }}
+              <Link :to="createContractURL(contract.id)" hover>
+                {{ contract.contractNumberSys }}
+              </Link>
             </TableCell>
             <TableCell>
-              {{ formatPercent(pair.supplierPercentage) }}
+              {{ formatDate(contract.crdate, "shortDate") }}
             </TableCell>
-            <TableCell>{{ pair.count }}</TableCell>
             <TableCell>
-              <BinLabel :item="pair.customer" />
+              {{ formatDate(contract.payDate, "shortDate") }}
+            </TableCell>
+            <TableCell>{{ formatCurrency(contract.paySum) }}</TableCell>
+            <TableCell>{{ contract.actTypes.join(", ") }}</TableCell>
+            <TableCell>{{ contract.faktTradeMethod || "-" }}</TableCell>
+            <TableCell>
+              <BinLabel :item="contract.customer" />
             </TableCell>
             <TableCell class="text-right">
-              <BinLabel :item="pair.supplier" />
+              <BinLabel :item="contract.supplier" />
             </TableCell>
             <TableCell>
               <IndicatorActionMenu
-                @update="updateStatus({ id: pair.id, ...$event })"
+                @update="updateStatus({ id: contract.id, ...$event })"
               />
             </TableCell>
           </TableRow>

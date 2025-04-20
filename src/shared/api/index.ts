@@ -71,7 +71,7 @@ export type UnloadIndicator =
   | "INDICATOR_CUSTOMER_SUPPLIER_PAIRS"
   | "INDICATOR_PROBLEMATIC_CONTRACTS";
 
-export type SortIndicator =
+export type Indicator =
   | "CONTRACT_DIFF"
   | "CUSTOMER_SUPPLIER_PAIR"
   | "PROBLEMATIC_CONTRACT"

@@ -1,5 +1,5 @@
 import type {
-  SortIndicator,
+  Indicator,
   UnloadIndicator,
   UnloadPriority,
   UnloadStatus,
@@ -21,7 +21,7 @@ export const INDICATOR_LABEL = {
     UNLOAD_INDICATOR_LABEL.INDICATOR_CUSTOMER_SUPPLIER_PAIRS,
   PROBLEMATIC_CONTRACT: UNLOAD_INDICATOR_LABEL.INDICATOR_PROBLEMATIC_CONTRACTS,
   DUMPING_CONTRACT: "Сверх демпинговые договора",
-} satisfies Record<SortIndicator, string>;
+} satisfies Record<Indicator, string>;
 
 export const UNLOAD_PRIORITY_LABEL = {
   PRIORITY_UNKNOWN: "Неизвестно",

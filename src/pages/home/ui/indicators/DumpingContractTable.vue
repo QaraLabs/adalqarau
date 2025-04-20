@@ -29,19 +29,19 @@ import {
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,
-  type SortIndicator,
+  type Indicator,
   type UnloadIndicator,
   type IndicatorStatus,
 } from "@/shared/api";
 
 const props = defineProps<{
-  sortIndicator: SortIndicator;
+  indicator: Indicator;
   unloadIndicator: UnloadIndicator;
 }>();
 
 const { page, search, searchVariant, year, method, queryParams, sort, clear } =
   useTable({
-    indicator: props.sortIndicator,
+    indicator: props.indicator,
     defaultSortField: "ID",
   });
 

@@ -1,46 +1,40 @@
 <script setup lang="ts">
-import {
-  h,
-  type Component,
-  type ConcreteComponent,
-  type VNode,
-  defineAsyncComponent,
-} from "vue";
+import type { Component } from "vue";
 import { useRouteQuery } from "@vueuse/router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/lib/routes";
 import { PageWrapper } from "@/entities/page";
-import type { UnloadIndicator, SortIndicator } from "@/shared/api";
+import type { UnloadIndicator, Indicator } from "@/shared/api";
 import { INDICATOR_LABEL } from "@/shared/bindings";
-import ContractDiffTable from "./ui/tables/ContractDiffTable.vue";
-import PairsTable from "./ui/tables/PairsTable.vue";
-import ProblematicContractTable from "./ui/tables/ProblematicContractTable.vue";
-import DumpingContractsTable from "./ui/tables/DumpingContractsTable.vue";
+import ContractDiffTable from "./ui/indicators/ContractDiffTable.vue";
+import CustomerSupplierPairTable from "./ui/indicators/CustomerSupplierPairTable.vue";
+import ProblematicContractTable from "./ui/indicators/ProblematicContractTable.vue";
+import DumpingContractTable from "./ui/indicators/DumpingContractTable.vue";
 
 const INDICATORS: {
-  render: Component;
-  sortIndicator: SortIndicator;
+  component: Component;
+  id: Indicator;
   unloadIndicator?: UnloadIndicator;
 }[] = [
   {
-    render: ContractDiffTable,
-    sortIndicator: "CONTRACT_DIFF",
+    component: ContractDiffTable,
+    id: "CONTRACT_DIFF",
     unloadIndicator: "INDICATOR_CONTRACT_DIFFS",
   },
   {
-    render: PairsTable,
-    sortIndicator: "CUSTOMER_SUPPLIER_PAIR",
+    component: CustomerSupplierPairTable,
+    id: "CUSTOMER_SUPPLIER_PAIR",
     unloadIndicator: "INDICATOR_CUSTOMER_SUPPLIER_PAIRS",
   },
   {
-    render: ProblematicContractTable,
-    sortIndicator: "PROBLEMATIC_CONTRACT",
+    component: ProblematicContractTable,
+    id: "PROBLEMATIC_CONTRACT",
     unloadIndicator: "INDICATOR_PROBLEMATIC_CONTRACTS",
   },
   {
-    render: DumpingContractsTable,
-    sortIndicator: "DUMPING_CONTRACT",
+    component: DumpingContractTable,
+    id: "DUMPING_CONTRACT",
   },
 ] as const;
 
@@ -67,19 +61,19 @@ const tab =
           v-for="indicator in INDICATORS"
           :key="indicator.unloadIndicator"
         >
-          <TabsTrigger :value="indicator.sortIndicator">
-            {{ INDICATOR_LABEL[indicator.sortIndicator] }}
+          <TabsTrigger :value="indicator.id">
+            {{ INDICATOR_LABEL[indicator.id] }}
           </TabsTrigger>
         </template>
       </TabsList>
       <TabsContent
         v-for="indicator in INDICATORS"
-        :key="indicator.sortIndicator"
-        :value="indicator.sortIndicator"
+        :key="indicator.id"
+        :value="indicator.id"
       >
         <component
-          :is="indicator.render"
-          :sort-indicator="indicator.sortIndicator"
+          :is="indicator.component"
+          :indicator="indicator.id"
           :unload-indicator="indicator.unloadIndicator"
         />
       </TabsContent>

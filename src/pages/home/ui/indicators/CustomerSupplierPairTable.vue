@@ -12,8 +12,6 @@ import {
   IndicatorActionMenu,
 } from "@/widgets/indicator-table";
 import { CreateUnloadButton } from "@/features/create-unload";
-import { ContractDiffLabel } from "@/entities/contract";
-import { Link } from "@/shared/ui/link";
 import {
   Table,
   TableBody,
@@ -23,29 +21,27 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import { formatPercent } from "@/shared/lib/helpers";
-import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,
-  type SortIndicator,
+  type Indicator,
   type UnloadIndicator,
   type IndicatorStatus,
 } from "@/shared/api";
 
 const props = defineProps<{
-  sortIndicator: SortIndicator;
+  indicator: Indicator;
   unloadIndicator: UnloadIndicator;
 }>();
 
-const { page, search, searchVariant, year, method, queryParams, sort, clear } =
-  useTable({
-    indicator: props.sortIndicator,
-    defaultSortField: "ID",
-  });
+const { page, search, searchVariant, queryParams, sort, clear } = useTable({
+  indicator: props.indicator,
+  defaultSortField: "ID",
+});
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "contractDiffs", queryParams],
+  queryKey: ["private", "pairs", queryParams],
   queryFn: async () => {
-    const { data, error } = await client.POST("/v1/contract_diffs", {
+    const { data, error } = await client.POST("/v1/customer_supplier_pairs", {
       body: queryParams.value,
     });
 
@@ -64,9 +60,12 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    const { data, error } = await client.POST("/v1/contract_diff/update", {
-      body: event,
-    });
+    const { data, error } = await client.POST(
+      "/v1/customer_supplier_pair/update",
+      {
+        body: event,
+      },
+    );
 
     if (error) {
       throw error;
@@ -85,12 +84,6 @@ const { mutate: updateStatus } = useMutation({
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>
-    <template #year>
-      <YearPicker v-model="year" />
-    </template>
-    <template #method>
-      <MethodPicker v-model="method" />
-    </template>
     <template #unload>
       <CreateUnloadButton
         :indicator="unloadIndicator"
@@ -99,7 +92,6 @@ const { mutate: updateStatus } = useMutation({
         :sort
         :search
         :search-variant
-        :year
         @reset="clear"
       />
     </template>
@@ -107,72 +99,57 @@ const { mutate: updateStatus } = useMutation({
       <TableHeader>
         <TableRow>
           <TableHead class="w-[100px]">
-            <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
+            <TableHeadSort v-model="sort" field="ID"> ID </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="FIRST_ID">
-              Основ. договор
-            </TableHeadSort>
-          </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="LAST_ID">
-              Доп. договор
+            <TableHeadSort v-model="sort" field="CUSTOMER_PERCENTAGE">
+              Заказчик (%)
             </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="CONTRACT_SUM_DIFF_PERCENT">
-              Сумма договора (%)
+            <TableHeadSort v-model="sort" field="SUPPLIER_PERCENTAGE">
+              Исполнитель (%)
             </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="FAKT_SUM_DIFF_PERCENT">
-              Сумма увеличения (%)
+            <TableHeadSort v-model="sort" field="COUNT">
+              Количество
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[15vw]">
-            <TableHeadSort v-model="sort" field="FAKT_TRADE_NAME">
-              Факт. способ закупки
+          <TableHead>
+            <TableHeadSort v-model="sort" field="CUSTOMER_BIN">
+              БИН Заказчика
             </TableHeadSort>
           </TableHead>
-          <TableHead>БИН Заказчика</TableHead>
-          <TableHead class="text-right">БИН Исполнителя</TableHead>
+          <TableHead class="flex justify-end">
+            <TableHeadSort v-model="sort" field="SUPPLIER_BIN">
+              БИН Исполнителя
+            </TableHeadSort>
+          </TableHead>
           <TableHead></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
-        <template v-for="diff in data?.contractDiffs" :key="diff.id">
+        <template v-for="pair in data?.pairs" :key="pair.id">
           <TableRow>
-            <TableCell>{{ diff.id }}</TableCell>
+            <TableCell>{{ pair.id }}</TableCell>
             <TableCell>
-              <Link :to="createContractURL(diff.firstId)" hover>
-                {{ diff.firstId }}
-              </Link>
+              {{ formatPercent(pair.customerPercentage) }}
             </TableCell>
             <TableCell>
-              <Link :to="createContractURL(diff.lastId)" hover>
-                {{ diff.lastId }}
-              </Link>
+              {{ formatPercent(pair.supplierPercentage) }}
             </TableCell>
+            <TableCell>{{ pair.count }}</TableCell>
             <TableCell>
-              {{ formatPercent(diff.contractSumDiffPercent) }}
-            </TableCell>
-            <TableCell>
-              {{ formatPercent(diff.faktSumDiffPercent) }}
-            </TableCell>
-            <TableCell>{{ diff.faktTradeMethod || "-" }}</TableCell>
-            <TableCell>
-              <BinLabel :item="diff.customer" />
+              <BinLabel :item="pair.customer" />
             </TableCell>
             <TableCell class="text-right">
-              <BinLabel :item="diff.supplier" />
+              <BinLabel :item="pair.supplier" />
             </TableCell>
             <TableCell>
-              <div class="flex items-center gap-2">
-                <ContractDiffLabel :id="diff.firstId" />
-                <IndicatorActionMenu
-                  @update="updateStatus({ id: diff.id, ...$event })"
-                />
-              </div>
+              <IndicatorActionMenu
+                @update="updateStatus({ id: pair.id, ...$event })"
+              />
             </TableCell>
           </TableRow>
         </template>
