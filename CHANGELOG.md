@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.6.0](https://github.com/DACA-Project/daca-fe/compare/v3.5.3...v3.6.0) (2025-04-20)
+
+
+### Features
+
+* introduce dumping contracts table ([#44](https://github.com/DACA-Project/daca-fe/issues/44)) ([1802768](https://github.com/DACA-Project/daca-fe/commit/18027689dfb05aa1dae9bf722623bf0409376c0e))
+
+
+### Bug Fixes
+
+* change filed titles ([3ad2904](https://github.com/DACA-Project/daca-fe/commit/3ad29045403ab5bac598e7bc09cae1c2cac1c72b))
+* format percent ([6db2bc6](https://github.com/DACA-Project/daca-fe/commit/6db2bc644ccdef990bf19295e5ceb449e3c9ce68))
+
 ## [3.5.3](https://github.com/DACA-Project/daca-fe/compare/v3.5.2...v3.5.3) (2025-04-11)
 
 
