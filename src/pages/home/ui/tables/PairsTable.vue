@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from "vue";
 import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
+import {
+  useTable,
+  TableWrapper,
+  TablePagination,
+  TableHeadSort,
+  YearPicker,
+  MethodPicker,
+  BinLabel,
+  Search,
+  IndicatorActionMenu,
+} from "@/widgets/indicator-table";
 import { CreateUnloadButton } from "@/features/create-unload";
 import {
   Table,
@@ -17,13 +27,6 @@ import {
   type UnloadIndicator,
   type IndicatorStatus,
 } from "@/shared/api";
-import { useTable } from "../../lib/use-table";
-import TableWrapper from "../TableWrapper.vue";
-import TablePagination from "../TablePagination.vue";
-import TableHeadSort from "../TableHeadSort.vue";
-import BinLabel from "../BinLabel.vue";
-import Search from "../Search.vue";
-import IndicatorActionMenu from "../IndicatorActionMenu.vue";
 
 const props = defineProps<{
   sortIndicator: SortIndicator;
@@ -74,8 +77,6 @@ const { mutate: updateStatus } = useMutation({
     refetch();
   },
 });
-
-onBeforeUnmount(() => clear());
 </script>
 
 <template>

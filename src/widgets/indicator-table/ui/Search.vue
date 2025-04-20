@@ -2,11 +2,16 @@
 import { computed } from "vue";
 import { Input } from "@/shared/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
-import { SEARCH_VARIANTS } from "../lib/use-table";
 
 const model = defineModel<string>({ required: true });
 
 const variant = defineModel<string>("searchVariant", { required: true });
+
+const SEARCH_VARIANTS = {
+  id: "ID",
+  customer: "Заказчик",
+  supplier: "Исполнитель",
+} as const;
 
 const selectedVariant = computed(() => {
   return SEARCH_VARIANTS[variant.value as keyof typeof SEARCH_VARIANTS];

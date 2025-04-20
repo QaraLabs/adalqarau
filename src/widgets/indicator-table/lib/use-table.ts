@@ -4,12 +4,6 @@ import type { SortIndicator, SortOrder } from "@/shared/api";
 
 export const SORT_DELIMETER = "::";
 
-export const SEARCH_VARIANTS = {
-  id: "ID",
-  customer: "Заказчик",
-  supplier: "Исполнитель",
-};
-
 export const useTable = (options: {
   indicator: SortIndicator;
   defaultSortField: string;
@@ -69,9 +63,12 @@ export const useTable = (options: {
     page.value = 1;
     sort.value = "";
     search.value = "";
+    searchVariant.value = "id";
     year.value = "";
     method.value = "";
   };
+
+  clear();
 
   return {
     page,
