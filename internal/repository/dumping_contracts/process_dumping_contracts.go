@@ -62,7 +62,7 @@ func (r *Repository) ProcessDumpingContracts(ctx context.Context, threshold floa
             c.id = c.root_id
             AND c.contract_sum > 0
             AND plan_sum.total_planned > c.contract_sum
-            AND (plan_sum.total_planned - c.contract_sum) / plan_sum.total_planned >= $1
+            AND (plan_sum.total_planned - c.contract_sum) / plan_sum.total_planned * 100 >= $1
         ON CONFLICT (id) DO UPDATE SET
             dumping_percentage = EXCLUDED.dumping_percentage,
             total_planned_sum = EXCLUDED.total_planned_sum,
