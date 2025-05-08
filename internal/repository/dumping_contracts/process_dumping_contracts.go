@@ -23,7 +23,7 @@ func (r *Repository) ProcessDumpingContracts(ctx context.Context, threshold floa
                 c.id != c.root_id OR
                 c.contract_sum <= 0 OR
                 plan_sum.total_planned <= c.contract_sum OR
-                (plan_sum.total_planned - c.contract_sum) / plan_sum.total_planned < $1
+                (plan_sum.total_planned - c.contract_sum) / plan_sum.total_planned * 100 < $1
             );
     `
 
