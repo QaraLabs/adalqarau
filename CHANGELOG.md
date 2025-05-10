@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.1](https://github.com/DACA-Project/daca-fe/compare/v3.6.0...v3.6.1) (2025-05-10)
+
+
+### Bug Fixes
+
+* refresh token only for authorized users ([d6a01ba](https://github.com/DACA-Project/daca-fe/commit/d6a01ba4dbe37ebf37549792c509e6f6d72daa3c))
+
 ## [3.6.0](https://github.com/DACA-Project/daca-fe/compare/v3.5.3...v3.6.0) (2025-04-20)
 
 
