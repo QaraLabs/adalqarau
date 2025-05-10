@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.2](https://github.com/DACA-Project/daca-fe/compare/v3.6.1...v3.6.2) (2025-05-10)
+
+
+### Bug Fixes
+
+* align table columns better ([e932cfc](https://github.com/DACA-Project/daca-fe/commit/e932cfc2498e6f0e76d74a93356f42b5643c3b0b))
+
 ## [3.6.1](https://github.com/DACA-Project/daca-fe/compare/v3.6.0...v3.6.1) (2025-05-10)
 
 
