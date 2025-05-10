@@ -324,7 +324,6 @@ func serveSwaggerUI() {
 		fmt.Fprint(w, indexHTML)
 	})
 
-	// Regular static file serving for other assets
 	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(swaggerDir))))
 
 	log.Info().Msgf("Swagger server running on :%d", swaggerPort)

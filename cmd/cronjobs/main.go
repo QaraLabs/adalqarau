@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
+	"os/signal"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
@@ -19,20 +22,24 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
+type CronJob struct {
+	Name     string
+	Run      func(cfg *config.Config, pool *pgxpool.Pool)
+	Interval time.Duration
+	OneTime  bool
+}
+
 func main() {
-	ctx := context.Background()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	cfg, pool, err := initDB(ctx)
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to initialize")
 	}
 	defer pool.Close()
 
-	cronJobs := []struct {
-		name     string
-		run      func(cfg *config.Config, pool *pgxpool.Pool)
-		interval time.Duration
-		oneTime  bool
-	}{
+	jobs := []CronJob{
 		{"process_contract_diff", process_contract_diff.RunContractDiffCron, 10 * time.Minute, false},
 		{"process_pairs", process_pairs.RunProcessPairsCron, 10 * time.Minute, false},
 		{"process_problematic_contracts", process_problematic_contracts.RunProblematicContractsCron, 10 * time.Minute, false},
@@ -43,51 +50,73 @@ func main() {
 		{"process_dumping_contracts", process_dumping_contracts.RunProcessDumpingContractsCron, 10 * time.Minute, false},
 	}
 
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
 	var wg sync.WaitGroup
-
-	for _, job := range cronJobs {
+	for _, job := range jobs {
 		wg.Add(1)
-		go func(job struct {
-			name     string
-			run      func(cfg *config.Config, pool *pgxpool.Pool)
-			interval time.Duration
-			oneTime  bool
-		}) {
-			defer wg.Done()
-			log.Info().Msgf("Starting cron job: %s", job.name)
-			if job.oneTime {
-				job.run(cfg, pool)
-			} else {
-				for {
-					start := time.Now()
-					job.run(cfg, pool)
-					elapsed := time.Since(start)
-					adjustedSleep := job.interval - elapsed
-
-					if adjustedSleep < 0 {
-						adjustedSleep = 0
-					}
-					time.Sleep(adjustedSleep)
-				}
-			}
-		}(job)
+		go runJobLoop(ctx, &wg, job, cfg, pool)
 	}
 
+	<-sigCh
+	log.Info().Msg("Shutdown signal received. Waiting for jobs to complete...")
+	cancel()
 	wg.Wait()
+	log.Info().Msg("All jobs completed. Exiting.")
 }
 
-func initDB(ctx context.Context) (cfg *config.Config, pool *pgxpool.Pool, err error) {
-	cfg, err = config.LoadConfig()
+func runJobLoop(ctx context.Context, wg *sync.WaitGroup, job CronJob, cfg *config.Config, pool *pgxpool.Pool) {
+	defer wg.Done()
+
+	log.Info().Msgf("Starting cron job: %s", job.Name)
+
+	if job.OneTime {
+		job.Run(cfg, pool)
+		return
+	}
+
+	ticker := time.NewTicker(job.Interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			log.Info().Msgf("Cron job %s: context cancelled", job.Name)
+			return
+		default:
+			start := time.Now()
+			job.Run(cfg, pool)
+			log.Info().Msgf("Cron job %s executed in %s", job.Name, time.Since(start))
+		}
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			continue
+		}
+	}
+}
+
+func initDB(ctx context.Context) (*config.Config, *pgxpool.Pool, error) {
+	cfg, err := config.LoadConfig()
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to load configuration: %w", err)
 	}
 
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
-		cfg.Database.User, cfg.Database.Password, cfg.Database.Host, cfg.Database.Port, cfg.Database.DBName)
+		cfg.Database.User,
+		cfg.Database.Password,
+		cfg.Database.Host,
+		cfg.Database.Port,
+		cfg.Database.DBName,
+	)
 
-	pool, err = pgxpool.New(ctx, dsn)
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to connect to database")
+		return nil, nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
-	return
+
+	return cfg, pool, nil
 }
