@@ -110,6 +110,12 @@ func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) models.SortCri
 			SortOrder: pb_shared.SortOrder_DESC,
 			Indicator: pb_shared.SortIndicator_PROBLEMATIC_CONTRACT,
 		}
+	case pb_shared.SortIndicator_DUMPING_CONTRACT:
+		return models.SortCriteria{
+			SortField: "dumping_percentage",
+			SortOrder: pb_shared.SortOrder_DESC,
+			Indicator: pb_shared.SortIndicator_DUMPING_CONTRACT,
+		}
 	default:
 		return models.SortCriteria{}
 	}
