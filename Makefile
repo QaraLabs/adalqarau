@@ -27,6 +27,7 @@ clean:
 
 deploy:
 	docker compose down
+	docker pull ghcr.io/daca-project/daca-api:main
 	git pull
 	docker volume rm daca-api_app_data || true
 	docker compose up -d minio db
