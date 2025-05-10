@@ -51,12 +51,19 @@ func (s *Implementation) GetContractDiffsByRootContractIds(ctx context.Context, 
 			})
 		}
 
+		var contractSumDiffPercent, faktSumDiffPercent float64
+		if contractDiff.ContractSumDiffPercent != nil {
+			contractSumDiffPercent = *contractDiff.ContractSumDiffPercent
+		}
+		if contractDiff.FaktSumDiffPercent != nil {
+			faktSumDiffPercent = *contractDiff.FaktSumDiffPercent
+		}
 		pbContractDiff := &pb.ContractDiff{
 			Id:                     contractDiff.ID,
 			LastId:                 contractDiff.LastID,
 			FirstId:                contractDiff.FirstID,
-			ContractSumDiffPercent: *contractDiff.ContractSumDiffPercent,
-			FaktSumDiffPercent:     *contractDiff.FaktSumDiffPercent,
+			ContractSumDiffPercent: contractSumDiffPercent,
+			FaktSumDiffPercent:     faktSumDiffPercent,
 			CustomerBin:            contractDiff.CustomerBIN,
 			SupplierBin:            contractDiff.SupplierBIN,
 			Customer: &pb_shared.Customer{
