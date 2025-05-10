@@ -109,29 +109,29 @@ const { mutate: updateStatus } = useMutation({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[12vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="ID">
               Основной договор
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="DUMPING_PERCENTAGE">
               Процент Демпинга
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="TOTAL_PLANNED_SUM">
               Общая плановая сумма
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="TOTAL_CONTRACT_SUM">
               Общая сумма договора
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[15vw]">Факт способ закупки</TableHead>
-          <TableHead class="w-[15vw]">БИН Заказчика</TableHead>
-          <TableHead class="w-[15vw]">БИН Исполнителя</TableHead>
+          <TableHead class="w-52">Факт способ закупки</TableHead>
+          <TableHead>БИН Заказчика</TableHead>
+          <TableHead class="text-right">БИН Исполнителя</TableHead>
           <TableHead></TableHead>
         </TableRow>
       </TableHeader>

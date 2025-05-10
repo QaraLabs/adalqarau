@@ -98,31 +98,35 @@ const { mutate: updateStatus } = useMutation({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[100px]">
+          <TableHead class="w-52">
             <TableHeadSort v-model="sort" field="ID"> ID </TableHeadSort>
           </TableHead>
-          <TableHead>
+          <TableHead class="w-52">
             <TableHeadSort v-model="sort" field="CUSTOMER_PERCENTAGE">
               Заказчик (%)
             </TableHeadSort>
           </TableHead>
-          <TableHead>
+          <TableHead class="w-52">
             <TableHeadSort v-model="sort" field="SUPPLIER_PERCENTAGE">
               Исполнитель (%)
             </TableHeadSort>
           </TableHead>
-          <TableHead>
+          <TableHead class="w-44">
             <TableHeadSort v-model="sort" field="COUNT">
               Количество
             </TableHeadSort>
           </TableHead>
-          <TableHead>
+          <TableHead class="w-44">
             <TableHeadSort v-model="sort" field="CUSTOMER_BIN">
               БИН Заказчика
             </TableHeadSort>
           </TableHead>
-          <TableHead class="flex justify-end">
-            <TableHeadSort v-model="sort" field="SUPPLIER_BIN">
+          <TableHead class="w-44">
+            <TableHeadSort
+              v-model="sort"
+              field="SUPPLIER_BIN"
+              class="justify-end"
+            >
               БИН Исполнителя
             </TableHeadSort>
           </TableHead>
@@ -146,7 +150,7 @@ const { mutate: updateStatus } = useMutation({
             <TableCell class="text-right">
               <BinLabel :item="pair.supplier" />
             </TableCell>
-            <TableCell>
+            <TableCell class="flex justify-end">
               <IndicatorActionMenu
                 @update="updateStatus({ id: pair.id, ...$event })"
               />

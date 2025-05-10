@@ -108,37 +108,37 @@ const { mutate: updateStatus } = useMutation({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[8vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
           </TableHead>
-          <TableHead class="w-[12vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="CONTRACT_NUMBER_SYS">
               Номер контракта
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="CRDATE">
               Дата создания
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="PAY_DATE">
               Дата оплаты
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[10vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="PAY_SUM">
               Сумма оплаты
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[15vw]">Типы актов</TableHead>
-          <TableHead class="w-[15vw]">
+          <TableHead class="w-12">Типы актов</TableHead>
+          <TableHead>
             <TableHeadSort v-model="sort" field="FAKT_TRADE_NAME">
               Факт. способ закупки
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[15vw]">БИН Заказчика</TableHead>
-          <TableHead class="w-[15vw]">БИН Исполнителя</TableHead>
+          <TableHead>БИН Заказчика</TableHead>
+          <TableHead class="text-right">БИН Исполнителя</TableHead>
           <TableHead></TableHead>
         </TableRow>
       </TableHeader>

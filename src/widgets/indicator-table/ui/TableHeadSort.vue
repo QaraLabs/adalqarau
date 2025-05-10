@@ -24,7 +24,7 @@ const changeSort = () => {
 </script>
 
 <template>
-  <button class="flex items-center gap-2" @click="changeSort">
+  <button class="flex w-full items-center gap-2" @click="changeSort">
     <slot></slot>
     <component
       :is="

@@ -106,7 +106,7 @@ const { mutate: updateStatus } = useMutation({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead class="w-[100px]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
           </TableHead>
           <TableHead>
@@ -129,7 +129,7 @@ const { mutate: updateStatus } = useMutation({
               Сумма увеличения (%)
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-[15vw]">
+          <TableHead>
             <TableHeadSort v-model="sort" field="FAKT_TRADE_NAME">
               Факт. способ закупки
             </TableHeadSort>
