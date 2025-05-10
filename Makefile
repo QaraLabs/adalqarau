@@ -24,3 +24,10 @@ generate : clean
 
 clean:
 	rm -rf internal/api/*
+
+deploy:
+	docker compose down
+	git pull
+	docker volume rm daca-api_app_data || true
+	docker compose up -d minio db
+	docker compose up
