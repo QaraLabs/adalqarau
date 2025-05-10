@@ -18,9 +18,13 @@ const authenticate: Middleware = {
     return request;
   },
   async onResponse({ response }) {
-    const userStore = useUserStore();
+    if (response.status === 401) {
+      const userStore = useUserStore();
 
-    if (userStore.authorized && response.status === 401) {
+      if (!userStore.authorized) {
+        return;
+      }
+
       const { data, error } = await client.POST("/v1/auth/refresh", {
         body: { refreshToken: userStore.refreshToken },
       });
