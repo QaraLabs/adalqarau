@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/models"
@@ -160,6 +161,30 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 		return fmt.Errorf("failed to get last processed ID: %w", err)
 	}
 
+	var (
+		totalSynced int
+		batchSynced int
+	)
+	ticker := time.NewTicker(1 * time.Minute)
+	defer ticker.Stop()
+
+	done := make(chan struct{})
+	defer close(done)
+
+	go func() {
+		for {
+			select {
+			case <-ticker.C:
+				if batchSynced > 0 {
+					log.Info().Int("synced_last_minute", batchSynced).Int("total_synced", totalSynced).Msg("Progress update")
+					batchSynced = 0
+				}
+			case <-done:
+				return
+			}
+		}
+	}()
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -182,7 +207,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 			if err := s.repo.UpdateLastProcessedID(ctx, "contract", 0); err != nil {
 				return fmt.Errorf("failed to update last processed ID: %w", err)
 			}
-			log.Info().Msg("No more contracts to fetch.")
+			log.Info().Int("total_synced", totalSynced).Msg("No more contracts to fetch.")
 			break
 		}
 
@@ -190,15 +215,17 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 			return fmt.Errorf("error saving contracts: %w", err)
 		}
 
-		log.Info().Int("count", len(contracts)).Msg("Successfully saved contracts")
+		count := len(contracts)
+		totalSynced += count
+		batchSynced += count
 
-		after = contracts[len(contracts)-1].ID
+		after = contracts[count-1].ID
 		if err := s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
 			return fmt.Errorf("failed to update last processed ID: %w", err)
 		}
 
-		if len(contracts) < cfg.Cron.FetchContractsBatchSize {
-			log.Info().Msg("Reached the last page of contracts.")
+		if count < cfg.Cron.FetchContractsBatchSize {
+			log.Info().Int("total_synced", totalSynced).Msg("Reached the last page of contracts.")
 			break
 		}
 	}
@@ -220,16 +247,45 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 	}
 
 	const batchSize = 50
+	var (
+		totalResynced int
+		batchResynced int
+	)
+
+	ticker := time.NewTicker(1 * time.Minute)
+	defer ticker.Stop()
+
+	done := make(chan struct{})
+	defer close(done)
+
+	go func() {
+		for {
+			select {
+			case <-ticker.C:
+				if batchResynced > 0 {
+					log.Info().Int("resynced_last_minute", batchResynced).Int("total_resynced", totalResynced).Msg("Progress update")
+					batchResynced = 0
+				}
+			case <-done:
+				return
+			}
+		}
+	}()
+
 	for i := 0; i < len(ids); i += batchSize {
+		select {
+		case <-ctx.Done():
+			log.Info().Msg("Cron job canceled")
+			return nil
+		default:
+		}
+
 		end := i + batchSize
 		if end > len(ids) {
 			end = len(ids)
 		}
 
-		filter := ContractFilter{
-			IDs: ids[i:end],
-		}
-
+		filter := ContractFilter{IDs: ids[i:end]}
 		contracts, err := s.queryContracts(ctx, cfg, filter)
 		if err != nil {
 			return fmt.Errorf("failed to query contracts: %w", err)
@@ -239,12 +295,11 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 			return fmt.Errorf("error saving resynced contracts: %w", err)
 		}
 
-		log.Info().
-			Int("count", len(contracts)).
-			Int("progress", i+len(contracts)).
-			Int("total", len(ids)).
-			Msg("Successfully resynced contracts")
+		count := len(contracts)
+		totalResynced += count
+		batchResynced += count
 	}
 
+	log.Info().Int("total_resynced", totalResynced).Msg("Resync finished")
 	return nil
 }
