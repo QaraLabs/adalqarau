@@ -26,8 +26,8 @@ clean:
 	rm -rf internal/api/*
 
 deploy:
-	docker compose down && \
-	git pull && \
-	docker volume rm daca-api_app_data || true && \
-	docker compose up -d minio db && \
-	docker compose up -d
+	docker compose down && sleep 2 && \
+	git pull && sleep 2 && \
+	docker volume rm daca-api_app_data || true && sleep 2 && \
+	docker compose up -d minio db && sleep 2 && \
+	docker compose up -d && sleep 2
