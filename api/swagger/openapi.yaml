@@ -994,6 +994,8 @@ components:
                 - refreshToken
                 - expiresIn
                 - regions
+                - username
+                - name
             type: object
             properties:
                 accessToken:
@@ -1007,6 +1009,10 @@ components:
                     items:
                         type: integer
                         format: int32
+                username:
+                    type: string
+                name:
+                    type: string
         PageDescriptor:
             required:
                 - currentPage
@@ -1078,6 +1084,8 @@ components:
                 - refreshToken
                 - expiresIn
                 - regions
+                - username
+                - name
             type: object
             properties:
                 accessToken:
@@ -1091,11 +1099,16 @@ components:
                     items:
                         type: integer
                         format: int32
+                username:
+                    type: string
+                name:
+                    type: string
         RegisterRequest:
             required:
                 - username
                 - password
                 - regions
+                - name
             type: object
             properties:
                 username:
@@ -1107,11 +1120,16 @@ components:
                     items:
                         type: integer
                         format: int32
+                name:
+                    type: string
         RegisterResponse:
             required:
                 - accessToken
                 - refreshToken
                 - expiresIn
+                - regions
+                - username
+                - name
             type: object
             properties:
                 accessToken:
@@ -1119,6 +1137,15 @@ components:
                 refreshToken:
                     type: string
                 expiresIn:
+                    type: string
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                username:
+                    type: string
+                name:
                     type: string
         Request:
             type: object
@@ -1346,6 +1373,7 @@ components:
                 - username
                 - expiresAt
                 - regions
+                - name
             type: object
             properties:
                 valid:
@@ -1359,6 +1387,8 @@ components:
                     items:
                         type: integer
                         format: int32
+                name:
+                    type: string
         Years:
             required:
                 - years

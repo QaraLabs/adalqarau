@@ -14,7 +14,7 @@ const (
 )
 
 type Repository interface {
-	GetUser(ctx context.Context, username, passwordHash string) (models.User, []int32, error)
+	GetUser(ctx context.Context, username, passwordHash string) (models.User, error)
 	UserExists(ctx context.Context, username string) (bool, error)
 	CreateUser(ctx context.Context, user models.User) error
 }
@@ -31,11 +31,12 @@ func NewAuthService(repo Repository, secretKey string) *Service {
 	}
 }
 
-func (s *Service) generateJWT(username string, expiresIn time.Duration, regions []int32) (string, error) {
+func (s *Service) generateJWT(user models.User, expiresIn time.Duration) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"username": username,
+		"username": user.Username,
 		"exp":      jwt.NewNumericDate(time.Now().Add(expiresIn)),
-		"regions":  regions,
+		"regions":  user.Regions,
+		"name":     user.Name,
 	})
 	return token.SignedString([]byte(s.secretKey))
 }

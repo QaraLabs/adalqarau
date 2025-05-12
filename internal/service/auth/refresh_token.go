@@ -8,25 +8,26 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (s *Service) RefreshToken(ctx context.Context, oldRefreshToken string) (token models.Token, regions []int32, err error) {
-	valid, username, _, regions, err := s.ValidateToken(ctx, oldRefreshToken)
+func (s *Service) RefreshToken(ctx context.Context, oldRefreshToken string) (models.Token, models.User, error) {
+	valid, user, _, err := s.ValidateToken(ctx, oldRefreshToken)
 	if err != nil || !valid {
-		return token, nil, fmt.Errorf("invalid refresh token")
+		return models.Token{}, models.User{}, fmt.Errorf("invalid refresh token")
 	}
 
-	accessToken, err := s.generateJWT(username, time.Second*jwtAliveTime, regions)
+	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
 	if err != nil {
-		return token, nil, err
+		return models.Token{}, models.User{}, err
 	}
 
-	refreshToken, err := s.generateJWT(username, time.Second*refreshTokenExpiry, regions)
+	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
 	if err != nil {
-		return token, nil, err
+		return models.Token{}, models.User{}, err
 	}
 
+	token := models.Token{}
 	token.AccessToken = accessToken
 	token.RefreshToken = refreshToken
 	token.ExpiresIn = jwtAliveTime
 
-	return token, regions, nil
+	return token, user, nil
 }

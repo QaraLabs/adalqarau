@@ -80,6 +80,8 @@ type LoginResponse struct {
 	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	ExpiresIn     int64                  `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
 	Regions       []int32                `protobuf:"varint,4,rep,packed,name=regions,proto3" json:"regions,omitempty"`
+	Username      string                 `protobuf:"bytes,5,opt,name=username,proto3" json:"username,omitempty"`
+	Name          string                 `protobuf:"bytes,6,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -142,6 +144,20 @@ func (x *LoginResponse) GetRegions() []int32 {
 	return nil
 }
 
+func (x *LoginResponse) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *LoginResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type RefreshTokenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RefreshToken  string                 `protobuf:"bytes,1,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
@@ -192,6 +208,8 @@ type RefreshTokenResponse struct {
 	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	ExpiresIn     int64                  `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
 	Regions       []int32                `protobuf:"varint,4,rep,packed,name=regions,proto3" json:"regions,omitempty"`
+	Username      string                 `protobuf:"bytes,5,opt,name=username,proto3" json:"username,omitempty"`
+	Name          string                 `protobuf:"bytes,6,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -254,6 +272,20 @@ func (x *RefreshTokenResponse) GetRegions() []int32 {
 	return nil
 }
 
+func (x *RefreshTokenResponse) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *RefreshTokenResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type ValidateTokenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
@@ -304,6 +336,7 @@ type ValidateTokenResponse struct {
 	Username      string                 `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
 	ExpiresAt     int64                  `protobuf:"varint,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	Regions       []int32                `protobuf:"varint,4,rep,packed,name=regions,proto3" json:"regions,omitempty"`
+	Name          string                 `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -366,11 +399,19 @@ func (x *ValidateTokenResponse) GetRegions() []int32 {
 	return nil
 }
 
+func (x *ValidateTokenResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type RegisterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
 	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
 	Regions       []int32                `protobuf:"varint,3,rep,packed,name=regions,proto3" json:"regions,omitempty"`
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -426,11 +467,21 @@ func (x *RegisterRequest) GetRegions() []int32 {
 	return nil
 }
 
+func (x *RegisterRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type RegisterResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
 	RefreshToken  string                 `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	ExpiresIn     int64                  `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	Regions       []int32                `protobuf:"varint,4,rep,packed,name=regions,proto3" json:"regions,omitempty"`
+	Username      string                 `protobuf:"bytes,5,opt,name=username,proto3" json:"username,omitempty"`
+	Name          string                 `protobuf:"bytes,6,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -486,6 +537,27 @@ func (x *RegisterResponse) GetExpiresIn() int64 {
 	return 0
 }
 
+func (x *RegisterResponse) GetRegions() []int32 {
+	if x != nil {
+		return x.Regions
+	}
+	return nil
+}
+
+func (x *RegisterResponse) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *RegisterResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 var File_api_auth_auth_proto protoreflect.FileDescriptor
 
 const file_api_auth_auth_proto_rawDesc = "" +
@@ -493,38 +565,47 @@ const file_api_auth_auth_proto_rawDesc = "" +
 	"\x13api/auth/auth.proto\x12\x04auth\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"P\n" +
 	"\fLoginRequest\x12\x1f\n" +
 	"\busername\x18\x01 \x01(\tB\x03\xe0A\x02R\busername\x12\x1f\n" +
-	"\bpassword\x18\x02 \x01(\tB\x03\xe0A\x02R\bpassword\"\xa4\x01\n" +
+	"\bpassword\x18\x02 \x01(\tB\x03\xe0A\x02R\bpassword\"\xde\x01\n" +
 	"\rLoginResponse\x12&\n" +
 	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\x12(\n" +
 	"\rrefresh_token\x18\x02 \x01(\tB\x03\xe0A\x02R\frefreshToken\x12\"\n" +
 	"\n" +
 	"expires_in\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresIn\x12\x1d\n" +
-	"\aregions\x18\x04 \x03(\x05B\x03\xe0A\x02R\aregions\"?\n" +
+	"\aregions\x18\x04 \x03(\x05B\x03\xe0A\x02R\aregions\x12\x1f\n" +
+	"\busername\x18\x05 \x01(\tB\x03\xe0A\x02R\busername\x12\x17\n" +
+	"\x04name\x18\x06 \x01(\tB\x03\xe0A\x02R\x04name\"?\n" +
 	"\x13RefreshTokenRequest\x12(\n" +
-	"\rrefresh_token\x18\x01 \x01(\tB\x03\xe0A\x02R\frefreshToken\"\xab\x01\n" +
+	"\rrefresh_token\x18\x01 \x01(\tB\x03\xe0A\x02R\frefreshToken\"\xe5\x01\n" +
 	"\x14RefreshTokenResponse\x12&\n" +
 	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\x12(\n" +
 	"\rrefresh_token\x18\x02 \x01(\tB\x03\xe0A\x02R\frefreshToken\x12\"\n" +
 	"\n" +
 	"expires_in\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresIn\x12\x1d\n" +
-	"\aregions\x18\x04 \x03(\x05B\x03\xe0A\x02R\aregions\">\n" +
+	"\aregions\x18\x04 \x03(\x05B\x03\xe0A\x02R\aregions\x12\x1f\n" +
+	"\busername\x18\x05 \x01(\tB\x03\xe0A\x02R\busername\x12\x17\n" +
+	"\x04name\x18\x06 \x01(\tB\x03\xe0A\x02R\x04name\">\n" +
 	"\x14ValidateTokenRequest\x12&\n" +
-	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\"\x96\x01\n" +
+	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\"\xaf\x01\n" +
 	"\x15ValidateTokenResponse\x12\x19\n" +
 	"\x05valid\x18\x01 \x01(\bB\x03\xe0A\x02R\x05valid\x12\x1f\n" +
 	"\busername\x18\x02 \x01(\tB\x03\xe0A\x02R\busername\x12\"\n" +
 	"\n" +
 	"expires_at\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresAt\x12\x1d\n" +
-	"\aregions\x18\x04 \x03(\x05B\x03\xe0A\x02R\aregions\"r\n" +
+	"\aregions\x18\x04 \x03(\x05B\x03\xe0A\x02R\aregions\x12\x17\n" +
+	"\x04name\x18\x05 \x01(\tB\x03\xe0A\x02R\x04name\"\x8b\x01\n" +
 	"\x0fRegisterRequest\x12\x1f\n" +
 	"\busername\x18\x01 \x01(\tB\x03\xe0A\x02R\busername\x12\x1f\n" +
 	"\bpassword\x18\x02 \x01(\tB\x03\xe0A\x02R\bpassword\x12\x1d\n" +
-	"\aregions\x18\x03 \x03(\x05B\x03\xe0A\x02R\aregions\"\x88\x01\n" +
+	"\aregions\x18\x03 \x03(\x05B\x03\xe0A\x02R\aregions\x12\x17\n" +
+	"\x04name\x18\x04 \x01(\tB\x03\xe0A\x02R\x04name\"\xe1\x01\n" +
 	"\x10RegisterResponse\x12&\n" +
 	"\faccess_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vaccessToken\x12(\n" +
 	"\rrefresh_token\x18\x02 \x01(\tB\x03\xe0A\x02R\frefreshToken\x12\"\n" +
 	"\n" +
-	"expires_in\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresIn2\xff\x02\n" +
+	"expires_in\x18\x03 \x01(\x03B\x03\xe0A\x02R\texpiresIn\x12\x1d\n" +
+	"\aregions\x18\x04 \x03(\x05B\x03\xe0A\x02R\aregions\x12\x1f\n" +
+	"\busername\x18\x05 \x01(\tB\x03\xe0A\x02R\busername\x12\x17\n" +
+	"\x04name\x18\x06 \x01(\tB\x03\xe0A\x02R\x04name2\xff\x02\n" +
 	"\vAuthService\x12K\n" +
 	"\x05Login\x12\x12.auth.LoginRequest\x1a\x13.auth.LoginResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth/login\x12b\n" +
 	"\fRefreshToken\x12\x19.auth.RefreshTokenRequest\x1a\x1a.auth.RefreshTokenResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/auth/refresh\x12f\n" +

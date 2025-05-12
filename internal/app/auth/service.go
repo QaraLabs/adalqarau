@@ -8,10 +8,10 @@ import (
 )
 
 type Service interface {
-	Login(ctx context.Context, username, password string) (token models.Token, regions []int32, err error)
-	Register(ctx context.Context, username, password string, regions []int32) (token models.Token, err error)
-	ValidateToken(ctx context.Context, tokenString string) (valid bool, username string, expiresAt int64, regions []int32, err error)
-	RefreshToken(ctx context.Context, oldRefreshToken string) (token models.Token, regions []int32, err error)
+	Login(ctx context.Context, user models.User) (models.Token, models.User, error)
+	Register(ctx context.Context, user models.User) (models.Token, error)
+	ValidateToken(ctx context.Context, tokenString string) (bool, models.User, int64, error)
+	RefreshToken(ctx context.Context, oldRefreshToken string) (models.Token, models.User, error)
 }
 
 type Implementation struct {

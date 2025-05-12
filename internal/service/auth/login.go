@@ -11,32 +11,33 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (s *Service) Login(ctx context.Context, username, password string) (token models.Token, regions []int32, err error) {
-	passwordHash, err := getPasswordHash(password, s.secretKey)
+func (s *Service) Login(ctx context.Context, user models.User) (models.Token, models.User, error) {
+	passwordHash, err := getPasswordHash(user.Password, s.secretKey)
 	if err != nil {
-		return token, nil, err
+		return models.Token{}, models.User{}, err
 	}
 
-	user, regions, err := s.repo.GetUser(ctx, username, passwordHash)
+	user, err = s.repo.GetUser(ctx, user.Username, passwordHash)
 	if err != nil {
-		return token, nil, err
+		return models.Token{}, models.User{}, err
 	}
 
-	accessToken, err := s.generateJWT(user.Username, time.Second*jwtAliveTime, regions)
+	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
 	if err != nil {
-		return token, nil, err
+		return models.Token{}, models.User{}, err
 	}
 
-	refreshToken, err := s.generateJWT(user.Username, time.Second*refreshTokenExpiry, regions)
+	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
 	if err != nil {
-		return token, nil, err
+		return models.Token{}, models.User{}, err
 	}
 
+	token := models.Token{}
 	token.AccessToken = accessToken
 	token.RefreshToken = refreshToken
 	token.ExpiresIn = jwtAliveTime
 
-	return token, regions, nil
+	return token, user, nil
 }
 
 func getPasswordHash(password, secretKey string) (string, error) {

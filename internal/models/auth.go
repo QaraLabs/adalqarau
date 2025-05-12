@@ -4,6 +4,7 @@ type User struct {
 	Username string
 	Password string
 	Regions  []int32
+	Name     string
 }
 
 type Token struct {

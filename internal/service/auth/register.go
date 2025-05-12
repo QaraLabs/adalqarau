@@ -5,10 +5,22 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
-func (s *Service) Register(ctx context.Context, username, password string, regions []int32) (token models.Token, err error) {
-	exists, err := s.repo.UserExists(ctx, username)
+func (s *Service) Register(ctx context.Context, user models.User) (models.Token, error) {
+	if user.Username == "" || user.Password == "" {
+		return models.Token{}, status.Errorf(codes.InvalidArgument, "Username and password are required")
+	}
+
+	if len(user.Regions) == 0 {
+		return models.Token{}, status.Errorf(codes.InvalidArgument, "At least one region is required")
+	}
+	if user.Name == "" {
+		return models.Token{}, status.Errorf(codes.InvalidArgument, "Name is required")
+	}
+	exists, err := s.repo.UserExists(ctx, user.Username)
 	if err != nil {
 		return models.Token{}, err
 	}
@@ -16,30 +28,28 @@ func (s *Service) Register(ctx context.Context, username, password string, regio
 		return models.Token{}, models.ErrUserAlreadyExists
 	}
 
-	passwordHash, err := getPasswordHash(password, s.secretKey)
+	passwordHash, err := getPasswordHash(user.Password, s.secretKey)
 	if err != nil {
 		return models.Token{}, err
 	}
 
-	user := models.User{
-		Username: username,
-		Password: passwordHash,
-		Regions:  regions,
-	}
+	user.Password = passwordHash
+
 	if err = s.repo.CreateUser(ctx, user); err != nil {
 		return models.Token{}, err
 	}
 
-	accessToken, err := s.generateJWT(username, time.Second*jwtAliveTime, regions)
+	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
 	if err != nil {
 		return models.Token{}, err
 	}
 
-	refreshToken, err := s.generateJWT(username, time.Second*refreshTokenExpiry, regions)
+	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
 	if err != nil {
 		return models.Token{}, err
 	}
 
+	token := models.Token{}
 	token.AccessToken = accessToken
 	token.RefreshToken = refreshToken
 	token.ExpiresIn = jwtAliveTime

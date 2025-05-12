@@ -47,6 +47,8 @@ message LoginResponse {
   string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
   int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
   repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
+  string username = 5 [(google.api.field_behavior) = REQUIRED];
+  string name = 6 [(google.api.field_behavior) = REQUIRED];
 }
 
 message RefreshTokenRequest {
@@ -58,6 +60,8 @@ message RefreshTokenResponse {
   string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
   int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
   repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
+  string username = 5 [(google.api.field_behavior) = REQUIRED];
+  string name = 6 [(google.api.field_behavior) = REQUIRED];
 }
 
 message ValidateTokenRequest {
@@ -69,16 +73,21 @@ message ValidateTokenResponse {
   string username = 2 [(google.api.field_behavior) = REQUIRED];
   int64 expires_at = 3 [(google.api.field_behavior) = REQUIRED];
   repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
+  string name = 5 [(google.api.field_behavior) = REQUIRED];
 }
 
 message RegisterRequest {
   string username = 1 [(google.api.field_behavior) = REQUIRED];
   string password = 2 [(google.api.field_behavior) = REQUIRED];
   repeated int32 regions = 3 [(google.api.field_behavior) = REQUIRED];
+  string name = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 message RegisterResponse {
   string access_token = 1 [(google.api.field_behavior) = REQUIRED];
   string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
   int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
+  repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
+  string username = 5 [(google.api.field_behavior) = REQUIRED];
+  string name = 6 [(google.api.field_behavior) = REQUIRED];
 }

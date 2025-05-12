@@ -10,11 +10,13 @@ import (
 )
 
 func (s *Implementation) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
-	if req.Username == "" || req.Password == "" {
-		return nil, status.Errorf(codes.InvalidArgument, "Username and password are required")
+	user := models.User{
+		Username: req.Username,
+		Password: req.Password,
+		Name:     req.Name,
+		Regions:  req.Regions,
 	}
-
-	token, err := s.svc.Register(ctx, req.Username, req.Password, req.Regions)
+	token, err := s.svc.Register(ctx, user)
 	if err != nil {
 		if err == models.ErrUserAlreadyExists {
 			return nil, status.Errorf(codes.AlreadyExists, "User already exists")
@@ -26,5 +28,8 @@ func (s *Implementation) Register(ctx context.Context, req *pb.RegisterRequest) 
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		ExpiresIn:    token.ExpiresIn,
+		Regions:      user.Regions,
+		Username:     user.Username,
+		Name:         user.Name,
 	}, nil
 }

@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (r *Repository) GetUser(ctx context.Context, username, passwordHash string) (models.User, []int32, error) {
+func (r *Repository) GetUser(ctx context.Context, username, passwordHash string) (models.User, error) {
 	query := `
-		SELECT username, password, region_id
+		SELECT username, password, region_id, name
 		FROM users
 		WHERE username = $1 AND password = $2;
 	`
@@ -24,18 +24,18 @@ func (r *Repository) GetUser(ctx context.Context, username, passwordHash string)
 		&user.Username,
 		&user.Password,
 		&regionArray,
+		&user.Name,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return models.User{}, nil, models.ErrUserNotFound
+			return models.User{}, models.ErrUserNotFound
 		}
-		return models.User{}, nil, fmt.Errorf("failed to execute query: %w", err)
+		return models.User{}, fmt.Errorf("failed to execute query: %w", err)
 	}
 
-	var regions []int32
 	if regionArray.Valid {
-		regions = regionArray.Elements
+		user.Regions = regionArray.Elements
 	}
 
-	return user, regions, nil
+	return user, nil
 }
