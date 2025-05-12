@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/DACA-Project/daca-api/internal/app/auth"
+	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -13,7 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func AuthInterceptor(validateTokenFunc func(ctx context.Context, token string) (bool, string, int64, []int32, error)) grpc.UnaryServerInterceptor {
+func AuthInterceptor(validateTokenFunc func(ctx context.Context, token string) (bool, models.User, int64, error)) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
 		"/auth.AuthService/Login":                         true,
 		"/auth.AuthService/Register":                      true,
@@ -41,13 +42,14 @@ func AuthInterceptor(validateTokenFunc func(ctx context.Context, token string) (
 			return nil, status.Errorf(codes.Unauthenticated, "invalid authorization format")
 		}
 
-		valid, username, _, regions, err := validateTokenFunc(ctx, token)
-		if err != nil || !valid || username == "" {
+		valid, user, _, err := validateTokenFunc(ctx, token)
+		if err != nil || !valid || user.Username == "" {
 			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired token")
 		}
 
-		newCtx := context.WithValue(ctx, tools.UsernameContextKey, username)
-		newCtx = context.WithValue(newCtx, tools.RegionsContextKey, regions)
+		newCtx := context.WithValue(ctx, tools.UsernameContextKey, user.Username)
+		newCtx = context.WithValue(newCtx, tools.RegionsContextKey, user.Regions)
+		newCtx = context.WithValue(newCtx, tools.NameContextKey, user.Name)
 
 		return handler(newCtx, req)
 	}
@@ -81,15 +83,16 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 
-		valid, username, _, regions, err := authSvc.ValidateToken(r.Context(), token)
-		if err != nil || !valid || username == "" {
+		valid, user, _, err := authSvc.ValidateToken(r.Context(), token)
+		if err != nil || !valid || user.Username == "" {
 			http.Error(w, "invalid or expired token", http.StatusUnauthorized)
 			return
 		}
 
 		// Add username and regions to the context
-		ctx := context.WithValue(r.Context(), tools.UsernameContextKey, username)
-		ctx = context.WithValue(ctx, tools.RegionsContextKey, regions)
+		ctx := context.WithValue(r.Context(), tools.UsernameContextKey, user.Username)
+		ctx = context.WithValue(ctx, tools.RegionsContextKey, user.Regions)
+		ctx = context.WithValue(ctx, tools.NameContextKey, user.Name)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

@@ -10,6 +10,7 @@ type ContextKey string
 const (
 	UsernameContextKey ContextKey = "username"
 	RegionsContextKey  ContextKey = "regions"
+	NameContextKey     ContextKey = "name"
 )
 
 type ContextInfo struct {
