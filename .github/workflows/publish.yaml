@@ -12,12 +12,18 @@ jobs:
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
           if [ "${{ github.ref_name }}" == "main" ]; then
-            TAGNAME="latest"
+            TAGNAME="main"
           else
             TAGNAME=$(echo "${{ github.ref_name }}" | sed -e 's/[\/-]/_/g')
           fi
-          echo "TAGNAME=${TAGNAME}" >> $GITHUB_OUTPUT
-          echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_OUTPUT
+          echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
+          echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_ENV
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -33,6 +39,6 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/daca-project/daca-api:${{ steps.tag.outputs.TAGNAME }}
+            ghcr.io/daca-project/daca-api:${{ env.TAGNAME }}
           build-args: |
-            BUILD_HASH=${{ steps.tag.outputs.SHORT_SHA }}
+            BUILD_HASH=${{ env.SHORT_SHA }}
