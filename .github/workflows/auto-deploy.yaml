@@ -6,13 +6,34 @@ on:
 jobs:
   deploy:
     runs-on: [self-hosted, ninkear]
+
     steps:
-      - run: |
-          echo "Starting deployment process..."
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Ensure clean workspace and pull latest code
+        run: |
+          echo "Starting deployment on Ninkear..."
           cd /home/rovasilchenko/daca-api
-          git pull
-          make deploy
-      - run: |
-          echo "Deployment completed successfully!"
+          git reset --hard HEAD
+          git clean -fd
+          git pull --ff-only
+
+      - name: Build and deploy the application
+        run: |
           cd /home/rovasilchenko/daca-api
+          echo "🔨 Running make deploy..."
+          if ! make deploy; then
+            echo "make deploy failed"
+            exit 1
+          fi
+
+      - name: Verify Docker containers
+        run: |
+          cd /home/rovasilchenko/daca-api
+          echo "Deployment completed. Showing running containers:"
           docker compose ps
