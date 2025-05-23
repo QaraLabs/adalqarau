@@ -23,6 +23,7 @@ generate: clean
 	goimports -w .
 	golines -w .
 	go mod tidy
+	golangci-lint run
 
 clean:
 	rm -rf internal/api/*
