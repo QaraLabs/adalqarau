@@ -5,7 +5,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, ninkear]
+    runs-on: [self-hosted]
 
     steps:
       - name: Log in to GitHub Container Registry
