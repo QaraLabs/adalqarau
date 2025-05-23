@@ -32,5 +32,5 @@ jobs:
             exit 1
           fi
       - run: |
-          go build -v ./cmd/api
-          go build -v ./cmd/cronjobs
+          go build -v -o daca-api ./cmd/api
+          go build -v -o daca-cronjobs ./cmd/cronjobs
