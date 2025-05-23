@@ -217,7 +217,7 @@ func serveSwaggerUI() {
 	}
 }
 
-// Dependencies holds all the application dependencies
+// Dependencies holds all the application dependencies.
 type Dependencies struct {
 	Services *Services
 	Servers  *Servers
@@ -435,7 +435,7 @@ func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
 	pb_dumping.RegisterDumpingContractServiceServer(grpcServer, servers.Dumping)
 }
 
-func setupHTTPMux(ctx context.Context, authSvc *auth.Service) *runtime.ServeMux {
+func setupHTTPMux(ctx context.Context, _ *auth.Service) *runtime.ServeMux {
 	mux := runtime.NewServeMux()
 	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
 

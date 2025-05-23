@@ -11,24 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-type Filter struct {
-	IDs   []int64 `json:"ids,omitempty"`
-	Limit int     `json:"limit,omitempty"`
-	After int64   `json:"after,omitempty"`
-}
-
-type GraphQLResponse struct {
-	Contract []models.Contract `json:"Contract"`
-}
-
-func (s *Service) queryContracts(
-	ctx context.Context,
-	cfg config.Config,
-	filter Filter,
-) ([]models.Contract, error) {
-	client := graphql.NewClient(cfg.API.BaseURL + "/v3/graphql")
-
-	query := `
+const graphqlQuery = `
 	query Contract($ids: [Int!], $limit: Int, $after: Int) {
 		Contract(filter: { id: $ids }, limit: $limit, after: $after) {
 			id
@@ -132,9 +115,27 @@ func (s *Service) queryContracts(
 				}
 			}
 		}
-	}`
+	}
+`
 
-	req := graphql.NewRequest(query)
+type Filter struct {
+	IDs   []int64 `json:"ids,omitempty"`
+	Limit int     `json:"limit,omitempty"`
+	After int64   `json:"after,omitempty"`
+}
+
+type GraphQLResponse struct {
+	Contract []models.Contract `json:"Contract"`
+}
+
+func (s *Service) queryContracts(
+	ctx context.Context,
+	cfg config.Config,
+	filter Filter,
+) ([]models.Contract, error) {
+	client := graphql.NewClient(cfg.API.BaseURL + "/v3/graphql")
+
+	req := graphql.NewRequest(graphqlQuery)
 
 	if len(filter.IDs) > 0 {
 		req.Var("ids", filter.IDs)
