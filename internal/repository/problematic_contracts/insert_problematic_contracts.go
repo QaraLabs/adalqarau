@@ -8,7 +8,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (r *Repository) ProcessProblematicContracts(ctx context.Context, contract models.ProblematicContract) error {
+func (r *Repository) ProcessProblematicContracts(
+	ctx context.Context,
+	contract models.ProblematicContract,
+) error {
 	queryBuilder := squirrel.Insert("problematic_contracts").
 		Columns(
 			"id",

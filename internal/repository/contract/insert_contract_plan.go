@@ -7,70 +7,59 @@ import (
 	sq "github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) InsertContractPlan(ctx context.Context, contractID int64, plan models.Plan) error {
-	insertBuilder := sq.Insert("contract_plans").Columns(
-		"id",
-		"contract_id",
-		"rootrecord_id",
-		"ref_trade_methods_id",
-		"ref_units_code",
-		"code_gu",
-		"count",
-		"price",
-		"amount",
-		"ref_months_id",
-		"ref_pln_point_status_id",
-		"ref_subject_type_id",
-		"ref_enstru_code",
-		"ref_enstru_id",
-		"date_create",
-		"timestamp",
-		"ref_point_type_id",
-		"desc_ru",
-		"extra_desc_ru",
-		"sum1",
-		"supply_date_ru",
-		"prepayment",
-		"ref_justification_id",
-		"ref_amendment_agreem_type_id",
-		"createdin_act_id",
-		"is_active",
-		"active_act_id",
-		"is_deleted",
-		"pln_point_year",
+func (r *Repository) InsertContractPlan(
+	ctx context.Context,
+	contractID int64,
+	plan models.Plan,
+) error {
+	insertBuilder := r.buildContractPlanInsert(contractID, plan)
+
+	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return err
+	}
+
+	_, err = r.pool.Exec(ctx, query, args...)
+	return err
+}
+
+func (r *Repository) buildContractPlanInsert(contractID int64, plan models.Plan) sq.InsertBuilder {
+	columns := r.getContractPlanColumns()
+	values := r.getContractPlanValues(contractID, plan)
+	conflictSuffix := r.getContractPlanConflictSuffix()
+
+	return sq.Insert("contract_plans").
+		Columns(columns...).
+		Values(values...).
+		Suffix(conflictSuffix)
+}
+
+func (r *Repository) getContractPlanColumns() []string {
+	return []string{
+		"id", "contract_id", "rootrecord_id", "ref_trade_methods_id", "ref_units_code",
+		"code_gu", "count", "price", "amount", "ref_months_id", "ref_pln_point_status_id",
+		"ref_subject_type_id", "ref_enstru_code", "ref_enstru_id", "date_create",
+		"timestamp", "ref_point_type_id", "desc_ru", "extra_desc_ru", "sum1",
+		"supply_date_ru", "prepayment", "ref_justification_id", "ref_amendment_agreem_type_id",
+		"createdin_act_id", "is_active", "active_act_id", "is_deleted", "pln_point_year",
 		"ref_amendm_agreem_justif_id",
-	).Values(
-		plan.ID,
-		contractID,
-		plan.RootrecordID,
-		plan.RefTradeMethodsId,
-		plan.RefUnitsCode,
-		plan.CodeGu,
-		plan.Count,
-		plan.Price,
-		plan.Amount,
-		plan.RefMonthsId,
-		plan.RefPlnPointStatusId,
-		plan.RefSubjectTypeId,
-		plan.RefEnstruCode,
-		plan.RefEnstruId,
-		plan.DateCreate,
-		plan.Timestamp,
-		plan.RefPointTypeId,
-		plan.DescRu,
-		plan.ExtraDescRu,
-		plan.Sum1,
-		plan.SupplyDateRu,
-		plan.Prepayment,
-		plan.RefJustificationId,
-		plan.RefAmendmentAgreemTypeId,
-		plan.CreatedinActId,
-		plan.IsActive,
-		plan.ActiveActId,
-		plan.IsDeleted,
-		plan.PlnPointYear,
-		plan.RefAmendmAgreemJustifId,
-	).Suffix(`
+	}
+}
+
+func (r *Repository) getContractPlanValues(contractID int64, plan models.Plan) []interface{} {
+	return []interface{}{
+		plan.ID, contractID, plan.RootrecordID, plan.RefTradeMethodsID, plan.RefUnitsCode,
+		plan.CodeGu, plan.Count, plan.Price, plan.Amount, plan.RefMonthsID, plan.RefPlnPointStatusID,
+		plan.RefSubjectTypeID, plan.RefEnstruCode, plan.RefEnstruID, plan.DateCreate,
+		plan.Timestamp, plan.RefPointTypeID, plan.DescRu, plan.ExtraDescRu, plan.Sum1,
+		plan.SupplyDateRu, plan.Prepayment, plan.RefJustificationID, plan.RefAmendmentAgreemTypeID,
+		plan.CreatedinActID, plan.IsActive, plan.ActiveActID, plan.IsDeleted, plan.PlnPointYear,
+		plan.RefAmendmAgreemJustifID,
+	}
+}
+
+func (r *Repository) getContractPlanConflictSuffix() string {
+	return `
 		ON CONFLICT (id,contract_id) DO UPDATE SET
 			contract_id = EXCLUDED.contract_id,
 			rootrecord_id = EXCLUDED.rootrecord_id,
@@ -101,13 +90,5 @@ func (r *Repository) InsertContractPlan(ctx context.Context, contractID int64, p
 			is_deleted = EXCLUDED.is_deleted,
 			pln_point_year = EXCLUDED.pln_point_year,
 			ref_amendm_agreem_justif_id = EXCLUDED.ref_amendm_agreem_justif_id;
-	`)
-
-	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
-	if err != nil {
-		return err
-	}
-
-	_, err = r.pool.Exec(ctx, query, args...)
-	return err
+	`
 }

@@ -13,13 +13,16 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (s *Implementation) GetUnloadList(ctx context.Context, req *pb.GetUnloadListRequest) (*pb.GetUnloadListResponse, error) {
-	if req.Login == "" {
+func (s *Implementation) GetUnloadList(
+	ctx context.Context,
+	req *pb.GetUnloadListRequest,
+) (*pb.GetUnloadListResponse, error) {
+	if req.GetLogin() == "" {
 		log.Error().Msg("Missing login in GetUnloadListRequest")
 		return nil, status.Errorf(codes.InvalidArgument, "Login must be provided")
 	}
 
-	unloads, err := s.svc.GetUnloadListByLogin(ctx, req.Login)
+	unloads, err := s.svc.GetUnloadListByLogin(ctx, req.GetLogin())
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to retrieve unload list")
 		return nil, status.Errorf(codes.Internal, "Could not fetch unload list: %v", err)

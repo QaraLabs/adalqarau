@@ -8,22 +8,24 @@ import (
 
 type ContractPayment struct {
 	ContractID int64   `db:"contract_id"`
-	PayDate    string  `json:"payDate" db:"pay_date"`
-	PaySum     float64 `json:"paySum" db:"pay_sum"`
+	PayDate    string  `db:"pay_date"    json:"payDate"`
+	PaySum     float64 `db:"pay_sum"     json:"paySum"`
 }
 
 func (cp *ContractPayment) UnmarshalJSON(data []byte) error {
-	type Alias ContractPayment
-	aux := &struct {
-		PaySum string `json:"paySum"`
-		*Alias
-	}{
-		Alias: (*Alias)(cp),
+	type Alias struct {
+		ContractID int64  `json:"contractId"`
+		PayDate    string `json:"payDate"`
+		PaySum     string `json:"paySum"`
 	}
 
+	var aux Alias
 	if err := json.Unmarshal(data, &aux); err != nil {
 		return err
 	}
+
+	cp.ContractID = aux.ContractID
+	cp.PayDate = aux.PayDate
 
 	if aux.PaySum != "" {
 		var err error

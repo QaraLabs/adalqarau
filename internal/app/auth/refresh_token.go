@@ -8,8 +8,11 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) RefreshToken(ctx context.Context, req *pb.RefreshTokenRequest) (*pb.RefreshTokenResponse, error) {
-	token, user, err := s.svc.RefreshToken(ctx, req.RefreshToken)
+func (s *Implementation) RefreshToken(
+	ctx context.Context,
+	req *pb.RefreshTokenRequest,
+) (*pb.RefreshTokenResponse, error) {
+	token, user, err := s.svc.RefreshToken(ctx, req.GetRefreshToken())
 	if err != nil {
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid refresh token")
 	}

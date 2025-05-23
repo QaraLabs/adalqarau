@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 
+	"errors"
+
 	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
 )
@@ -69,16 +71,16 @@ func ExtractSortCriteria(criteria []*pb_shared.SortCriteria) ([]models.SortCrite
 	var extractedCriteria []models.SortCriteria
 
 	for _, crit := range criteria {
-		indicator := crit.Indicator
-		sortField := crit.SortField
+		indicator := crit.GetIndicator()
+		sortField := crit.GetSortField()
 
 		if sortField == "" {
-			return nil, fmt.Errorf("sort field cannot be empty")
+			return nil, errors.New("sort field cannot be empty")
 		}
 
 		extractedCriteria = append(extractedCriteria, models.SortCriteria{
 			SortField: sortField,
-			SortOrder: crit.SortOrder,
+			SortOrder: crit.GetSortOrder(),
 			Indicator: indicator,
 		})
 	}

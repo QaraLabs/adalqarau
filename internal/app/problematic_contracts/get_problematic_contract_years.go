@@ -10,7 +10,10 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-func (s *Implementation) GetProblematicContractsYears(ctx context.Context, _ *emptypb.Empty) (*pb_shared.Years, error) {
+func (s *Implementation) GetProblematicContractsYears(
+	ctx context.Context,
+	_ *emptypb.Empty,
+) (*pb_shared.Years, error) {
 	years, err := s.svc.GetAvailableYears(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch available years")

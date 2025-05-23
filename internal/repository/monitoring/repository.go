@@ -64,7 +64,8 @@ func (r *Repository) SaveMonitoringInfo(ctx context.Context, info models.Monitor
 		RETURNING id`
 
 	var id int
-	err := r.pool.QueryRow(ctx, query, info.ContractsCount, info.ContractDiffCount, info.CustomerSupplierPairsCount, info.ProblematicContractsCount, info.CalculatedAt).Scan(&id)
+	err := r.pool.QueryRow(ctx, query, info.ContractsCount, info.ContractDiffCount, info.CustomerSupplierPairsCount, info.ProblematicContractsCount, info.CalculatedAt).
+		Scan(&id)
 	if err != nil {
 		return fmt.Errorf("failed to save monitoring info: %w", err)
 	}
@@ -79,7 +80,8 @@ func (r *Repository) GetLatestMonitoringInfo(ctx context.Context) (models.Monito
 		LIMIT 1`
 
 	var info models.MonitoringInfo
-	err := r.pool.QueryRow(ctx, query).Scan(&info.ContractsCount, &info.ContractDiffCount, &info.CustomerSupplierPairsCount, &info.ProblematicContractsCount, &info.CalculatedAt)
+	err := r.pool.QueryRow(ctx, query).
+		Scan(&info.ContractsCount, &info.ContractDiffCount, &info.CustomerSupplierPairsCount, &info.ProblematicContractsCount, &info.CalculatedAt)
 	if err != nil {
 		return models.MonitoringInfo{}, fmt.Errorf("failed to get latest monitoring info: %w", err)
 	}

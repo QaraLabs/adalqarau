@@ -6,7 +6,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (s *Service) GetDumpingContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.DumpingContract, int, error) {
+func (s *Service) GetDumpingContracts(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.DumpingContract, int, error) {
 	contracts, err := s.repo.GetDumpingContracts(ctx, filter)
 	if err != nil {
 		return nil, 0, err
@@ -33,7 +36,10 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 	return s.repo.GetAvailableFaktTradeMethods(ctx)
 }
 
-func (s *Service) EnrichDumpingContracts(ctx context.Context, contracts []models.DumpingContract) ([]models.DumpingContract, error) {
+func (s *Service) EnrichDumpingContracts(
+	ctx context.Context,
+	contracts []models.DumpingContract,
+) ([]models.DumpingContract, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, contract := range contracts {

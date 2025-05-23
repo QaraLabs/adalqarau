@@ -10,12 +10,15 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
+func (s *Implementation) Register(
+	ctx context.Context,
+	req *pb.RegisterRequest,
+) (*pb.RegisterResponse, error) {
 	user := models.User{
-		Username: req.Username,
-		Password: req.Password,
-		Name:     req.Name,
-		Regions:  req.Regions,
+		Username: req.GetUsername(),
+		Password: req.GetPassword(),
+		Name:     req.GetName(),
+		Regions:  req.GetRegions(),
 	}
 	token, err := s.svc.Register(ctx, user)
 	if err != nil {

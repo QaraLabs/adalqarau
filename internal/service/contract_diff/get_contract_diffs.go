@@ -6,7 +6,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (s *Service) GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, int, error) {
+func (s *Service) GetContractDiffs(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.ContractDiff, int, error) {
 	contractDiffs, err := s.repo.GetContractDiffs(ctx, filter)
 	if err != nil {
 		return nil, 0, err
@@ -33,7 +36,10 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 	return s.repo.GetAvailableFaktTradeMethods(ctx)
 }
 
-func (s *Service) EnrichContractDiffs(ctx context.Context, contractDiffs []models.ContractDiff) ([]models.ContractDiff, error) {
+func (s *Service) EnrichContractDiffs(
+	ctx context.Context,
+	contractDiffs []models.ContractDiff,
+) ([]models.ContractDiff, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, diff := range contractDiffs {
@@ -77,8 +83,11 @@ func (s *Service) EnrichContractDiffs(ctx context.Context, contractDiffs []model
 	return contractDiffs, nil
 }
 
-func (s *Service) GetContractDiffsByRootContractId(ctx context.Context, rootContractId int64) (*models.ContractDiff, []models.Contract, error) {
-	contractDiff, err := s.repo.GetContractDiffByRootId(ctx, rootContractId)
+func (s *Service) GetContractDiffsByRootContractID(
+	ctx context.Context,
+	rootContractID int64,
+) (*models.ContractDiff, []models.Contract, error) {
+	contractDiff, err := s.repo.GetContractDiffByRootID(ctx, rootContractID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -87,7 +96,7 @@ func (s *Service) GetContractDiffsByRootContractId(ctx context.Context, rootCont
 		return nil, nil, nil
 	}
 
-	contracts, err := s.repo.GetContractsByRootId(ctx, rootContractId)
+	contracts, err := s.repo.GetContractsByRootID(ctx, rootContractID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -100,10 +109,16 @@ func (s *Service) GetContractDiffsByRootContractId(ctx context.Context, rootCont
 	return &enrichedContractDiff, contracts, nil
 }
 
-func (s *Service) EnrichSingleContractDiff(ctx context.Context, contractDiff models.ContractDiff) (models.ContractDiff, error) {
+func (s *Service) EnrichSingleContractDiff(
+	ctx context.Context,
+	contractDiff models.ContractDiff,
+) (models.ContractDiff, error) {
 	var supplier *models.Company
 	if contractDiff.SupplierBIN != "" {
-		supplierData, err := s.customerSupplierRepository.GetCompanyByBIN(ctx, contractDiff.SupplierBIN)
+		supplierData, err := s.customerSupplierRepository.GetCompanyByBIN(
+			ctx,
+			contractDiff.SupplierBIN,
+		)
 		if err != nil {
 			return contractDiff, err
 		}
@@ -114,7 +129,10 @@ func (s *Service) EnrichSingleContractDiff(ctx context.Context, contractDiff mod
 
 	var customer *models.Company
 	if contractDiff.CustomerBIN != "" {
-		customerData, err := s.customerSupplierRepository.GetCompanyByBIN(ctx, contractDiff.CustomerBIN)
+		customerData, err := s.customerSupplierRepository.GetCompanyByBIN(
+			ctx,
+			contractDiff.CustomerBIN,
+		)
 		if err != nil {
 			return contractDiff, err
 		}

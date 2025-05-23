@@ -10,8 +10,10 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetAllUnloadList(ctx context.Context, req *pb.GetAllUnloadListRequest) (*pb.GetAllUnloadListResponse, error) {
-
+func (s *Implementation) GetAllUnloadList(
+	ctx context.Context,
+	_ *pb.GetAllUnloadListRequest,
+) (*pb.GetAllUnloadListResponse, error) {
 	unloads, err := s.svc.GetUnloadList(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to retrieve unload list")

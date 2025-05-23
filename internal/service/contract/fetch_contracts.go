@@ -11,7 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-type ContractFilter struct {
+type Filter struct {
 	IDs   []int64 `json:"ids,omitempty"`
 	Limit int     `json:"limit,omitempty"`
 	After int64   `json:"after,omitempty"`
@@ -21,7 +21,11 @@ type GraphQLResponse struct {
 	Contract []models.Contract `json:"Contract"`
 }
 
-func (s *Service) queryContracts(ctx context.Context, cfg config.Config, filter ContractFilter) ([]models.Contract, error) {
+func (s *Service) queryContracts(
+	ctx context.Context,
+	cfg config.Config,
+	filter Filter,
+) ([]models.Contract, error) {
 	client := graphql.NewClient(cfg.API.BaseURL + "/v3/graphql")
 
 	query := `
@@ -161,30 +165,51 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 		return fmt.Errorf("failed to get last processed ID: %w", err)
 	}
 
-	var (
-		totalSynced int
-		batchSynced int
-	)
+	progress := s.initProgressTracker()
+	defer close(progress.done)
+
+	return s.fetchContractsLoop(ctx, cfg, after, progress)
+}
+
+type progressTracker struct {
+	totalSynced int
+	batchSynced int
+	done        chan struct{}
+}
+
+func (s *Service) initProgressTracker() *progressTracker {
+	progress := &progressTracker{
+		done: make(chan struct{}),
+	}
+
 	ticker := time.NewTicker(1 * time.Minute)
-	defer ticker.Stop()
-
-	done := make(chan struct{})
-	defer close(done)
-
 	go func() {
+		defer ticker.Stop()
 		for {
 			select {
 			case <-ticker.C:
-				if batchSynced > 0 {
-					log.Info().Int("synced_last_minute", batchSynced).Int("total_synced", totalSynced).Msg("Progress update")
-					batchSynced = 0
+				if progress.batchSynced > 0 {
+					log.Info().
+						Int("synced_last_minute", progress.batchSynced).
+						Int("total_synced", progress.totalSynced).
+						Msg("Progress update")
+					progress.batchSynced = 0
 				}
-			case <-done:
+			case <-progress.done:
 				return
 			}
 		}
 	}()
 
+	return progress
+}
+
+func (s *Service) fetchContractsLoop(
+	ctx context.Context,
+	cfg config.Config,
+	after int64,
+	progress *progressTracker,
+) error {
 	for {
 		select {
 		case <-ctx.Done():
@@ -193,44 +218,78 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 		default:
 		}
 
-		filter := ContractFilter{
-			Limit: cfg.Cron.FetchContractsBatchSize,
-			After: after,
-		}
-
-		contracts, err := s.queryContracts(ctx, cfg, filter)
+		contracts, shouldBreak, err := s.fetchBatch(ctx, cfg, after)
 		if err != nil {
-			return fmt.Errorf("failed to query contracts: %w", err)
+			return err
 		}
 
-		if len(contracts) == 0 {
-			if err := s.repo.UpdateLastProcessedID(ctx, "contract", 0); err != nil {
-				return fmt.Errorf("failed to update last processed ID: %w", err)
-			}
-			log.Info().Int("total_synced", totalSynced).Msg("No more contracts to fetch.")
+		if shouldBreak {
+			log.Info().Int("total_synced", progress.totalSynced).Msg("No more contracts to fetch.")
 			break
 		}
 
-		if err := s.SaveContracts(ctx, cfg, contracts); err != nil {
+		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
 			return fmt.Errorf("error saving contracts: %w", err)
 		}
 
-		count := len(contracts)
-		totalSynced += count
-		batchSynced += count
-
-		after = contracts[count-1].ID
-		if err := s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
-			return fmt.Errorf("failed to update last processed ID: %w", err)
+		after, shouldBreak, err = s.updateProgress(ctx, cfg, contracts, progress)
+		if err != nil {
+			return err
 		}
 
-		if count < cfg.Cron.FetchContractsBatchSize {
-			log.Info().Int("total_synced", totalSynced).Msg("Reached the last page of contracts.")
+		if shouldBreak {
+			log.Info().
+				Int("total_synced", progress.totalSynced).
+				Msg("Reached the last page of contracts.")
 			break
 		}
 	}
 
 	return nil
+}
+
+func (s *Service) fetchBatch(
+	ctx context.Context,
+	cfg config.Config,
+	after int64,
+) ([]models.Contract, bool, error) {
+	filter := Filter{
+		Limit: cfg.Cron.FetchContractsBatchSize,
+		After: after,
+	}
+
+	contracts, err := s.queryContracts(ctx, cfg, filter)
+	if err != nil {
+		return nil, false, fmt.Errorf("failed to query contracts: %w", err)
+	}
+
+	if len(contracts) == 0 {
+		if err = s.repo.UpdateLastProcessedID(ctx, "contract", 0); err != nil {
+			return nil, false, fmt.Errorf("failed to update last processed ID: %w", err)
+		}
+		return nil, true, nil
+	}
+
+	return contracts, false, nil
+}
+
+func (s *Service) updateProgress(
+	ctx context.Context,
+	cfg config.Config,
+	contracts []models.Contract,
+	progress *progressTracker,
+) (int64, bool, error) {
+	count := len(contracts)
+	progress.totalSynced += count
+	progress.batchSynced += count
+
+	after := contracts[count-1].ID
+	if err := s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
+		return 0, false, fmt.Errorf("failed to update last processed ID: %w", err)
+	}
+
+	shouldBreak := count < cfg.Cron.FetchContractsBatchSize
+	return after, shouldBreak, nil
 }
 
 func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error {
@@ -246,31 +305,19 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 		return nil
 	}
 
+	progress := s.initProgressTracker()
+	defer close(progress.done)
+
+	return s.resyncContractsBatch(ctx, cfg, ids, progress)
+}
+
+func (s *Service) resyncContractsBatch(
+	ctx context.Context,
+	cfg config.Config,
+	ids []int64,
+	progress *progressTracker,
+) error {
 	const batchSize = 50
-	var (
-		totalResynced int
-		batchResynced int
-	)
-
-	ticker := time.NewTicker(1 * time.Minute)
-	defer ticker.Stop()
-
-	done := make(chan struct{})
-	defer close(done)
-
-	go func() {
-		for {
-			select {
-			case <-ticker.C:
-				if batchResynced > 0 {
-					log.Info().Int("resynced_last_minute", batchResynced).Int("total_resynced", totalResynced).Msg("Progress update")
-					batchResynced = 0
-				}
-			case <-done:
-				return
-			}
-		}
-	}()
 
 	for i := 0; i < len(ids); i += batchSize {
 		select {
@@ -280,26 +327,40 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 		default:
 		}
 
-		end := i + batchSize
-		if end > len(ids) {
-			end = len(ids)
+		if err := s.processBatchForResync(ctx, cfg, ids, i, batchSize, progress); err != nil {
+			return err
 		}
-
-		filter := ContractFilter{IDs: ids[i:end]}
-		contracts, err := s.queryContracts(ctx, cfg, filter)
-		if err != nil {
-			return fmt.Errorf("failed to query contracts: %w", err)
-		}
-
-		if err := s.SaveContracts(ctx, cfg, contracts); err != nil {
-			return fmt.Errorf("error saving resynced contracts: %w", err)
-		}
-
-		count := len(contracts)
-		totalResynced += count
-		batchResynced += count
 	}
 
-	log.Info().Int("total_resynced", totalResynced).Msg("Resync finished")
+	log.Info().Int("total_resynced", progress.totalSynced).Msg("Resync finished")
+	return nil
+}
+
+func (s *Service) processBatchForResync(
+	ctx context.Context,
+	cfg config.Config,
+	ids []int64,
+	start, batchSize int,
+	progress *progressTracker,
+) error {
+	end := start + batchSize
+	if end > len(ids) {
+		end = len(ids)
+	}
+
+	filter := Filter{IDs: ids[start:end]}
+	contracts, err := s.queryContracts(ctx, cfg, filter)
+	if err != nil {
+		return fmt.Errorf("failed to query contracts: %w", err)
+	}
+
+	if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+		return fmt.Errorf("error saving resynced contracts: %w", err)
+	}
+
+	count := len(contracts)
+	progress.totalSynced += count
+	progress.batchSynced += count
+
 	return nil
 }

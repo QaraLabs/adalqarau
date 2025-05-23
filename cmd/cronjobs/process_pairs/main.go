@@ -2,7 +2,6 @@ package process_pairs
 
 import (
 	"context"
-	"time"
 
 	"github.com/DACA-Project/daca-api/config"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
@@ -12,7 +11,7 @@ import (
 )
 
 func RunProcessPairsCron(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DefaultCronTimeout)
 	defer cancel()
 
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)

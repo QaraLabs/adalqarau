@@ -14,7 +14,9 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func AuthInterceptor(validateTokenFunc func(ctx context.Context, token string) (bool, models.User, int64, error)) grpc.UnaryServerInterceptor {
+func AuthInterceptor(
+	validateTokenFunc func(ctx context.Context, token string) (bool, models.User, int64, error),
+) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
 		"/auth.AuthService/Login":                         true,
 		"/auth.AuthService/Register":                      true,

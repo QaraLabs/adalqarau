@@ -8,8 +8,11 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) ValidateToken(ctx context.Context, req *pb.ValidateTokenRequest) (*pb.ValidateTokenResponse, error) {
-	valid, user, expiresAt, err := s.svc.ValidateToken(ctx, req.AccessToken)
+func (s *Implementation) ValidateToken(
+	ctx context.Context,
+	req *pb.ValidateTokenRequest,
+) (*pb.ValidateTokenResponse, error) {
+	valid, user, expiresAt, err := s.svc.ValidateToken(ctx, req.GetAccessToken())
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to validate token")
 	}

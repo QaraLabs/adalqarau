@@ -10,7 +10,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (r *Repository) GetUser(ctx context.Context, username, passwordHash string) (models.User, error) {
+func (r *Repository) GetUser(
+	ctx context.Context,
+	username, passwordHash string,
+) (models.User, error) {
 	query := `
 		SELECT username, password, region_id, name
 		FROM users

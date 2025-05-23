@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/DACA-Project/daca-api/config"
@@ -63,7 +65,11 @@ const (
 	swaggerPort = 7003
 )
 
-func shortHashHandler(w http.ResponseWriter, r *http.Request, _ map[string]string) {
+const (
+	serverShutdownTimeout = 5 * time.Second
+)
+
+func shortHashHandler(w http.ResponseWriter, _ *http.Request, _ map[string]string) {
 	buildHash := os.Getenv("BUILD_HASH")
 	if buildHash == "" {
 		buildHash = "development"
@@ -72,157 +78,22 @@ func shortHashHandler(w http.ResponseWriter, r *http.Request, _ map[string]strin
 }
 
 func main() {
-	ctx := context.Background()
-	cfg, err := config.LoadConfig()
-	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to load configuration")
-	}
-
-	logger.InitLogger(cfg.IsLocal)
-
-	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
-		cfg.Database.User, cfg.Database.Password, cfg.Database.Host, cfg.Database.Port, cfg.Database.DBName)
-
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to connect to database")
-	}
+	cfg := initializeApp()
+	pool := setupDatabase(*cfg)
 	defer pool.Close()
 
-	runMigrations(dsn)
+	deps := setupDependencies(*cfg, pool)
+	grpcServer := setupGRPCServer(deps)
+	httpServer := setupHTTPServer(deps)
 
-	go serveSwaggerUI()
-
-	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
-	if err != nil {
-		log.Fatal().Err(err).Msg("Error creating minio client")
-	}
-	s3 := adapter.NewAdapter(minioClient)
-
-	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)
-
-	problematicContractRepo := problematic_repo.NewProblematicContractRepository(pool)
-	monitoringRepo := monitoring_repo.NewMonitoringRepository(pool)
-	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(pool)
-	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(pool)
-	authRepo := auth_repo.NewAuthRepository(pool)
-	contractRepo := contract_repo.NewContractRepository(pool)
-	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(pool)
-	dumpingRepo := dumping_repo.NewDumpingContractsRepository(pool)
-
-	contractDiffSvc := contract_diff.NewContractDiffService(contractDiffRepo, customerSupplierRepo)
-	pairSvc := pair.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)
-	problematicSvc := problematic.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
-	monitoringSvc := monitoring.NewMonitoringService(monitoringRepo)
-	authSvc := auth.NewAuthService(authRepo, cfg.AuthSecretKey)
-	contractSvc := contract.NewContractService(contractRepo)
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, contractDiffSvc, pairSvc, problematicSvc, *contractSvc, s3, cfg.Minio)
-	dumpingSvc := dumping.NewDumpingContractsService(dumpingRepo, customerSupplierRepo, cfg.Cron.DumpingPercentageThreshold)
-
-	contractDiffServiceServer := contract_diff_impl.NewContractDiffServiceServer(contractDiffSvc)
-	pairServiceServer := pair_impl.NewCustomerSupplierPairServiceServer(pairSvc)
-	problematicContractServiceServer := problematic_impl.NewProblematicContractServiceServer(problematicSvc)
-	monitoringServiceServer := monitoring_impl.NewMonitoringServiceServer(monitoringSvc)
-	authServiceServer := auth_impl.NewAuthServiceServer(authSvc)
-	unloadExcelServer := unload_excel_impl.NewUnloadExcelServiceServer(unloadExcelSvc)
-	dumpingServiceServer := dumping_impl.NewDumpingContractServiceServer(dumpingSvc)
-
-	grpcServer := grpc.NewServer(
-		grpc.UnaryInterceptor(middleware.AuthInterceptor(authSvc.ValidateToken)),
-	)
-
-	pb_contract.RegisterContractDiffServiceServer(grpcServer, contractDiffServiceServer)
-	pb_pair.RegisterCustomerSupplierPairServiceServer(grpcServer, pairServiceServer)
-	pb_problematic_contract.RegisterProblematicContractServiceServer(grpcServer, problematicContractServiceServer)
-	pb_monitoring.RegisterMonitoringServiceServer(grpcServer, monitoringServiceServer)
-	pb_auth.RegisterAuthServiceServer(grpcServer, authServiceServer)
-	pb_unload_excel.RegisterUnloadExcelServiceServer(grpcServer, unloadExcelServer)
-	pb_dumping.RegisterDumpingContractServiceServer(grpcServer, dumpingServiceServer)
-
-	reflection.Register(grpcServer)
-
-	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", grpcPort))
-	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to listen on port")
-	}
-
-	go func() {
-		log.Info().Msgf("Starting gRPC server on :%d", grpcPort)
-		if err := grpcServer.Serve(lis); err != nil {
-			log.Fatal().Err(err).Msg("Failed to serve gRPC server")
-		}
-	}()
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	mux := runtime.NewServeMux()
-	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
-
-	services := []func(context.Context, *runtime.ServeMux, string, []grpc.DialOption) error{
-		pb_contract.RegisterContractDiffServiceHandlerFromEndpoint,
-		pb_pair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
-		pb_problematic_contract.RegisterProblematicContractServiceHandlerFromEndpoint,
-		pb_monitoring.RegisterMonitoringServiceHandlerFromEndpoint,
-		pb_auth.RegisterAuthServiceHandlerFromEndpoint,
-		pb_unload_excel.RegisterUnloadExcelServiceHandlerFromEndpoint,
-		pb_dumping.RegisterDumpingContractServiceHandlerFromEndpoint,
-	}
-
-	mux.HandlePath("GET", "/short_hash", shortHashHandler)
-
-	for _, register := range services {
-		if err := register(ctx, mux, fmt.Sprintf(":%d", grpcPort), opts); err != nil {
-			log.Fatal().Err(err).Msg("Failed to register gRPC Gateway handler")
-		}
-	}
-
-	c := cors.New(cors.Options{
-		AllowedOrigins:   []string{},
-		AllowOriginFunc:  func(origin string) bool { return true },
-		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Content-Type", "Authorization"},
-		ExposedHeaders:   []string{"Content-Length"},
-		AllowCredentials: true,
-	})
-
-	authMiddleware := middleware.AuthHTTPInterceptor(mux, authSvc)
-
-	handler := c.Handler(authMiddleware)
-
-	httpServer := &http.Server{
-		Addr:    fmt.Sprintf(":%d", httpPort),
-		Handler: handler,
-	}
-
-	go func() {
-		log.Info().Msgf("Starting HTTP server on :%d", httpPort)
-		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatal().Err(err).Msg("Failed to start HTTP server")
-		}
-	}()
-
-	cancelApp := make(chan os.Signal, 1)
-	signal.Notify(cancelApp, os.Interrupt)
-	<-cancelApp
-
-	log.Info().Msg("Shutting down servers...")
-
-	grpcServer.GracefulStop()
-	ctxShutdown, cancelShutdown := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancelShutdown()
-
-	if err := httpServer.Shutdown(ctxShutdown); err != nil {
-		log.Error().Err(err).Msg("HTTP server Shutdown:")
-	}
-
-	log.Info().Msg("Servers exited properly")
+	shutdownServers(grpcServer, httpServer)
 }
 
 func runMigrations(dsn string) {
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to open database connection for migrations")
+		log.Error().Err(err).Msg("Failed to open database connection for migrations")
+		return
 	}
 	defer db.Close()
 
@@ -231,8 +102,9 @@ func runMigrations(dsn string) {
 		migrationsDir = "./migrations"
 	}
 
-	if err := goose.Up(db, migrationsDir); err != nil {
-		log.Fatal().Err(err).Msg("Failed to run migrations")
+	if err = goose.Up(db, migrationsDir); err != nil {
+		log.Error().Err(err).Msg("Failed to run migrations")
+		return
 	}
 
 	log.Info().Msg("Database migrations applied successfully")
@@ -242,11 +114,13 @@ func serveSwaggerUI() {
 	swaggerDir := "./api/swagger"
 
 	// Custom handler for serving a custom swagger-initializer.js with enhanced configuration
-	http.HandleFunc("/swagger/swagger-initializer.js", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/javascript")
+	http.HandleFunc(
+		"/swagger/swagger-initializer.js",
+		func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/javascript")
 
-		// Enhanced swagger initializer with better UI options
-		initializerJS := `window.onload = function() {
+			// Enhanced swagger initializer with better UI options
+			initializerJS := `window.onload = function() {
   window.ui = SwaggerUIBundle({
     urls: [
       { url: "/swagger/openapi.yaml", name: "DACA API" }
@@ -279,8 +153,9 @@ func serveSwaggerUI() {
   });
 };`
 
-		fmt.Fprint(w, initializerJS)
-	})
+			fmt.Fprint(w, initializerJS)
+		},
+	)
 
 	// Custom handler for serving a custom index.html with better styling
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -327,7 +202,318 @@ func serveSwaggerUI() {
 	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(swaggerDir))))
 
 	log.Info().Msgf("Swagger server running on :%d", swaggerPort)
-	if err := http.ListenAndServe(fmt.Sprintf(":%d", swaggerPort), nil); err != nil {
-		log.Fatal().Err(err).Msg("Failed to start Swagger server")
+	swaggerServer := &http.Server{
+		Addr:              fmt.Sprintf(":%d", swaggerPort),
+		Handler:           nil,
+		ReadHeaderTimeout: config.HTTPServerReadHeaderTimeout,
+		ReadTimeout:       config.HTTPServerReadTimeout,
+		WriteTimeout:      config.HTTPServerWriteTimeout,
+		IdleTimeout:       config.HTTPServerIdleTimeout,
 	}
+
+	if err := swaggerServer.ListenAndServe(); err != nil {
+		log.Error().Err(err).Msg("Failed to start Swagger server")
+		return
+	}
+}
+
+// Dependencies holds all the application dependencies
+type Dependencies struct {
+	Services *Services
+	Servers  *Servers
+	AuthSvc  *auth.Service
+	Mux      *runtime.ServeMux
+	CTX      context.Context
+	Cancel   context.CancelFunc
+}
+
+type Services struct {
+	ContractDiff *contract_diff.Service
+	Pair         *pair.Service
+	Problematic  *problematic.Service
+	Monitoring   *monitoring.Service
+	Auth         *auth.Service
+	Contract     *contract.Service
+	UnloadExcel  *unload_excel.Service
+	Dumping      *dumping.Service
+}
+
+type Servers struct {
+	ContractDiff *contract_diff_impl.Implementation
+	Pair         *pair_impl.Implementation
+	Problematic  *problematic_impl.Implementation
+	Monitoring   *monitoring_impl.Implementation
+	Auth         *auth_impl.Implementation
+	UnloadExcel  *unload_excel_impl.Implementation
+	Dumping      *dumping_impl.Implementation
+}
+
+func initializeApp() *config.Config {
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		log.Error().Err(err).Msg("Failed to load configuration")
+		os.Exit(1)
+	}
+
+	logger.InitLogger(cfg.IsLocal)
+	go serveSwaggerUI()
+
+	return cfg
+}
+
+func setupDatabase(cfg config.Config) *pgxpool.Pool {
+	ctx := context.Background()
+	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
+	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
+		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DBName)
+
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		log.Error().Err(err).Msg("Failed to connect to database")
+		os.Exit(1)
+	}
+
+	runMigrations(dsn)
+	return pool
+}
+
+func setupDependencies(cfg config.Config, pool *pgxpool.Pool) *Dependencies {
+	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
+	if err != nil {
+		log.Error().Err(err).Msg("Error creating minio client")
+		os.Exit(1)
+	}
+	s3 := adapter.NewAdapter(minioClient)
+
+	repos := setupRepositories(pool)
+	services := setupServices(cfg, repos, s3)
+	servers := setupServiceServers(services)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	mux := setupHTTPMux(ctx, services.Auth)
+
+	return &Dependencies{
+		Services: services,
+		Servers:  servers,
+		AuthSvc:  services.Auth,
+		Mux:      mux,
+		CTX:      ctx,
+		Cancel:   cancel,
+	}
+}
+
+func setupRepositories(pool *pgxpool.Pool) struct {
+	Pair                *pair_repo.Repository
+	ProblematicContract *problematic_repo.Repository
+	Monitoring          *monitoring_repo.Repository
+	ContractDiff        *contract_diff_repo.Repository
+	CustomerSupplier    *customer_supplier_repo.Repository
+	Auth                *auth_repo.Repository
+	Contract            *contract_repo.Repository
+	UnloadExcel         *unload_excel_repo.Repository
+	Dumping             *dumping_repo.Repository
+} {
+	return struct {
+		Pair                *pair_repo.Repository
+		ProblematicContract *problematic_repo.Repository
+		Monitoring          *monitoring_repo.Repository
+		ContractDiff        *contract_diff_repo.Repository
+		CustomerSupplier    *customer_supplier_repo.Repository
+		Auth                *auth_repo.Repository
+		Contract            *contract_repo.Repository
+		UnloadExcel         *unload_excel_repo.Repository
+		Dumping             *dumping_repo.Repository
+	}{
+		Pair:                pair_repo.NewCustomerSupplierPairRepository(pool),
+		ProblematicContract: problematic_repo.NewProblematicContractRepository(pool),
+		Monitoring:          monitoring_repo.NewMonitoringRepository(pool),
+		ContractDiff:        contract_diff_repo.NewContractDiffRepository(pool),
+		CustomerSupplier:    customer_supplier_repo.NewCustomerSupplierRepository(pool),
+		Auth:                auth_repo.NewAuthRepository(pool),
+		Contract:            contract_repo.NewContractRepository(pool),
+		UnloadExcel:         unload_excel_repo.NewUnloadExcelRepository(pool),
+		Dumping:             dumping_repo.NewDumpingContractsRepository(pool),
+	}
+}
+
+func setupServices(cfg config.Config, repos struct {
+	Pair                *pair_repo.Repository
+	ProblematicContract *problematic_repo.Repository
+	Monitoring          *monitoring_repo.Repository
+	ContractDiff        *contract_diff_repo.Repository
+	CustomerSupplier    *customer_supplier_repo.Repository
+	Auth                *auth_repo.Repository
+	Contract            *contract_repo.Repository
+	UnloadExcel         *unload_excel_repo.Repository
+	Dumping             *dumping_repo.Repository
+}, s3 *adapter.Adapter) *Services {
+	contractDiffSvc := contract_diff.NewContractDiffService(
+		repos.ContractDiff,
+		repos.CustomerSupplier,
+	)
+	pairSvc := pair.NewCustomerSupplierPairService(repos.Pair, repos.CustomerSupplier)
+	problematicSvc := problematic.NewProblematicContractService(
+		repos.ProblematicContract,
+		repos.CustomerSupplier,
+	)
+	monitoringSvc := monitoring.NewMonitoringService(repos.Monitoring)
+	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey)
+	contractSvc := contract.NewContractService(repos.Contract)
+	unloadExcelSvc := unload_excel.NewUnloadExcelService(
+		repos.UnloadExcel,
+		contractDiffSvc,
+		pairSvc,
+		problematicSvc,
+		*contractSvc,
+		s3,
+		cfg.Minio,
+	)
+	dumpingSvc := dumping.NewDumpingContractsService(
+		repos.Dumping,
+		repos.CustomerSupplier,
+		cfg.Cron.DumpingPercentageThreshold,
+	)
+
+	return &Services{
+		ContractDiff: contractDiffSvc,
+		Pair:         pairSvc,
+		Problematic:  problematicSvc,
+		Monitoring:   monitoringSvc,
+		Auth:         authSvc,
+		Contract:     contractSvc,
+		UnloadExcel:  unloadExcelSvc,
+		Dumping:      dumpingSvc,
+	}
+}
+
+func setupServiceServers(services *Services) *Servers {
+	return &Servers{
+		ContractDiff: contract_diff_impl.NewContractDiffServiceServer(services.ContractDiff),
+		Pair:         pair_impl.NewCustomerSupplierPairServiceServer(services.Pair),
+		Problematic:  problematic_impl.NewProblematicContractServiceServer(services.Problematic),
+		Monitoring:   monitoring_impl.NewMonitoringServiceServer(services.Monitoring),
+		Auth:         auth_impl.NewAuthServiceServer(services.Auth),
+		UnloadExcel:  unload_excel_impl.NewUnloadExcelServiceServer(services.UnloadExcel),
+		Dumping:      dumping_impl.NewDumpingContractServiceServer(services.Dumping),
+	}
+}
+
+func setupGRPCServer(deps *Dependencies) *grpc.Server {
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(middleware.AuthInterceptor(deps.AuthSvc.ValidateToken)),
+	)
+
+	registerGRPCServices(grpcServer, deps.Servers)
+	reflection.Register(grpcServer)
+
+	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", grpcPort))
+	if err != nil {
+		log.Error().Err(err).Msg("Failed to listen on port")
+		os.Exit(1)
+	}
+
+	go func() {
+		log.Info().Msgf("Starting gRPC server on :%d", grpcPort)
+		if err = grpcServer.Serve(lis); err != nil {
+			log.Error().Err(err).Msg("Failed to serve gRPC server")
+		}
+	}()
+
+	return grpcServer
+}
+
+func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
+	pb_contract.RegisterContractDiffServiceServer(grpcServer, servers.ContractDiff)
+	pb_pair.RegisterCustomerSupplierPairServiceServer(grpcServer, servers.Pair)
+	pb_problematic_contract.RegisterProblematicContractServiceServer(
+		grpcServer,
+		servers.Problematic,
+	)
+	pb_monitoring.RegisterMonitoringServiceServer(grpcServer, servers.Monitoring)
+	pb_auth.RegisterAuthServiceServer(grpcServer, servers.Auth)
+	pb_unload_excel.RegisterUnloadExcelServiceServer(grpcServer, servers.UnloadExcel)
+	pb_dumping.RegisterDumpingContractServiceServer(grpcServer, servers.Dumping)
+}
+
+func setupHTTPMux(ctx context.Context, authSvc *auth.Service) *runtime.ServeMux {
+	mux := runtime.NewServeMux()
+	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+
+	err := mux.HandlePath("GET", "/short_hash", shortHashHandler)
+	if err != nil {
+		log.Error().Err(err).Msg("Failed to register short hash handler")
+		os.Exit(1)
+	}
+
+	registerHTTPServices(ctx, mux, opts)
+	return mux
+}
+
+func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, opts []grpc.DialOption) {
+	services := []func(context.Context, *runtime.ServeMux, string, []grpc.DialOption) error{
+		pb_contract.RegisterContractDiffServiceHandlerFromEndpoint,
+		pb_pair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
+		pb_problematic_contract.RegisterProblematicContractServiceHandlerFromEndpoint,
+		pb_monitoring.RegisterMonitoringServiceHandlerFromEndpoint,
+		pb_auth.RegisterAuthServiceHandlerFromEndpoint,
+		pb_unload_excel.RegisterUnloadExcelServiceHandlerFromEndpoint,
+		pb_dumping.RegisterDumpingContractServiceHandlerFromEndpoint,
+	}
+
+	for _, register := range services {
+		if err := register(ctx, mux, fmt.Sprintf(":%d", grpcPort), opts); err != nil {
+			log.Error().Err(err).Msg("Failed to register gRPC Gateway handler")
+			os.Exit(1)
+		}
+	}
+}
+
+func setupHTTPServer(deps *Dependencies) *http.Server {
+	c := cors.New(cors.Options{
+		AllowedOrigins:   []string{},
+		AllowOriginFunc:  func(_ string) bool { return true },
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Content-Type", "Authorization"},
+		ExposedHeaders:   []string{"Content-Length"},
+		AllowCredentials: true,
+	})
+
+	authMiddleware := middleware.AuthHTTPInterceptor(deps.Mux, deps.AuthSvc)
+	handler := c.Handler(authMiddleware)
+
+	httpServer := &http.Server{
+		Addr:              fmt.Sprintf(":%d", httpPort),
+		Handler:           handler,
+		ReadHeaderTimeout: config.HTTPServerReadHeaderTimeout,
+		ReadTimeout:       config.HTTPServerReadTimeout,
+		WriteTimeout:      config.HTTPServerWriteTimeout,
+		IdleTimeout:       config.HTTPServerIdleTimeout,
+	}
+
+	go func() {
+		log.Info().Msgf("Starting HTTP server on :%d", httpPort)
+		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error().Err(err).Msg("Failed to start HTTP server")
+		}
+	}()
+
+	return httpServer
+}
+
+func shutdownServers(grpcServer *grpc.Server, httpServer *http.Server) {
+	cancelApp := make(chan os.Signal, 1)
+	signal.Notify(cancelApp, os.Interrupt)
+	<-cancelApp
+
+	log.Info().Msg("Shutting down servers...")
+
+	grpcServer.GracefulStop()
+	ctxShutdown, cancelShutdown := context.WithTimeout(context.Background(), serverShutdownTimeout)
+	defer cancelShutdown()
+
+	if err := httpServer.Shutdown(ctxShutdown); err != nil {
+		log.Error().Err(err).Msg("HTTP server Shutdown:")
+	}
+
+	log.Info().Msg("Servers exited properly")
 }

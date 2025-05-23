@@ -8,7 +8,10 @@ import (
 	"github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) GetDumpingContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.DumpingContract, error) {
+func (r *Repository) GetDumpingContracts(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.DumpingContract, error) {
 	op := "Repository.GetDumpingContracts"
 
 	queryBuilder := squirrel.Select(
@@ -69,7 +72,10 @@ func (r *Repository) GetDumpingContracts(ctx context.Context, filter models.GetI
 	return contracts, nil
 }
 
-func (r *Repository) fetchDumpingContracts(ctx context.Context, queryBuilder squirrel.SelectBuilder) ([]models.DumpingContract, error) {
+func (r *Repository) fetchDumpingContracts(
+	ctx context.Context,
+	queryBuilder squirrel.SelectBuilder,
+) ([]models.DumpingContract, error) {
 	op := "Repository.fetchDumpingContracts"
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
@@ -86,7 +92,7 @@ func (r *Repository) fetchDumpingContracts(ctx context.Context, queryBuilder squ
 	var contracts []models.DumpingContract
 	for rows.Next() {
 		var contract models.DumpingContract
-		err := rows.Scan(
+		err = rows.Scan(
 			&contract.ID,
 			&contract.DumpingPercentage,
 			&contract.TotalPlannedSum,
@@ -105,7 +111,7 @@ func (r *Repository) fetchDumpingContracts(ctx context.Context, queryBuilder squ
 		contracts = append(contracts, contract)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: error iterating rows: %w", op, err)
 	}
 
@@ -131,14 +137,14 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	var years []int32
 	for rows.Next() {
 		var year int32
-		err := rows.Scan(&year)
+		err = rows.Scan(&year)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		years = append(years, year)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -167,21 +173,24 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 	var faktTradeNames []string
 	for rows.Next() {
 		var faktTradeName string
-		err := rows.Scan(&faktTradeName)
+		err = rows.Scan(&faktTradeName)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		faktTradeNames = append(faktTradeNames, faktTradeName)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return faktTradeNames, nil
 }
 
-func (r *Repository) GetTotalDumpingContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
+func (r *Repository) GetTotalDumpingContractsCount(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) (int64, error) {
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("dumping_contracts AS dc")
 

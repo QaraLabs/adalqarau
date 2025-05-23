@@ -7,7 +7,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (r *Repository) UpdateContractDiff(ctx context.Context, updateRequest models.UpdateRequest) error {
+func (r *Repository) UpdateContractDiff(
+	ctx context.Context,
+	updateRequest models.UpdateRequest,
+) error {
 	query := `
 		WITH updated AS (
 			UPDATE contract_diffs

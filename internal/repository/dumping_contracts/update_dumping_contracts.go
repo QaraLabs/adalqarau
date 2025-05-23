@@ -7,7 +7,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (r *Repository) UpdateDumpingContract(ctx context.Context, updateRequest models.UpdateRequest) error {
+func (r *Repository) UpdateDumpingContract(
+	ctx context.Context,
+	updateRequest models.UpdateRequest,
+) error {
 	query := `
 		WITH updated AS (
 			UPDATE dumping_contracts

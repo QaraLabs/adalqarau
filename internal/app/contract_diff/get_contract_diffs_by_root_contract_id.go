@@ -10,28 +10,33 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetContractDiffsByRootContractIds(ctx context.Context, req *pb.GetContractDiffsByRootContractIdsRequest) (*pb.GetContractDiffsByRootContractIdsResponse, error) {
-	if len(req.RootContractIds) == 0 {
+func (s *Implementation) GetContractDiffsByRootContractIds(
+	ctx context.Context,
+	req *pb.GetContractDiffsByRootContractIdsRequest,
+) (*pb.GetContractDiffsByRootContractIdsResponse, error) {
+	if len(req.GetRootContractIds()) == 0 {
 		log.Error().Msg("Empty root_contract_ids")
 		return nil, status.Errorf(codes.InvalidArgument, "root_contract_ids cannot be empty")
 	}
 
 	var responseItems []*pb.ContractDiffsByRootContractIdResponse
 
-	for _, rootContractId := range req.RootContractIds {
-		if rootContractId <= 0 {
-			log.Error().Msgf("Invalid root_contract_id: %d", rootContractId)
+	for _, rootContractID := range req.GetRootContractIds() {
+		if rootContractID <= 0 {
+			log.Error().Msgf("Invalid root_contract_id: %d", rootContractID)
 			continue
 		}
 
-		contractDiff, contracts, err := s.svc.GetContractDiffsByRootContractId(ctx, rootContractId)
+		contractDiff, contracts, err := s.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
 		if err != nil {
-			log.Error().Err(err).Msgf("Failed to fetch contract diffs for root_contract_id: %d", rootContractId)
+			log.Error().
+				Err(err).
+				Msgf("Failed to fetch contract diffs for root_contract_id: %d", rootContractID)
 			continue
 		}
 
 		if contractDiff == nil {
-			log.Warn().Msgf("No contract diff found for root_contract_id: %d", rootContractId)
+			log.Warn().Msgf("No contract diff found for root_contract_id: %d", rootContractID)
 			continue
 		}
 
@@ -83,14 +88,17 @@ func (s *Implementation) GetContractDiffsByRootContractIds(ctx context.Context, 
 		}
 
 		responseItems = append(responseItems, &pb.ContractDiffsByRootContractIdResponse{
-			RootContractId: rootContractId,
+			RootContractId: rootContractID,
 			ContractDiffs:  []*pb.ContractDiff{pbContractDiff},
 			Contracts:      pbContracts,
 		})
 	}
 
 	if len(responseItems) == 0 {
-		return nil, status.Errorf(codes.NotFound, "No contract diffs found for the provided root_contract_ids")
+		return nil, status.Errorf(
+			codes.NotFound,
+			"No contract diffs found for the provided root_contract_ids",
+		)
 	}
 
 	return &pb.GetContractDiffsByRootContractIdsResponse{

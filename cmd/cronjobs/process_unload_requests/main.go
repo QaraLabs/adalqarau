@@ -26,10 +26,16 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(pool)
 
 	problematicContractRepo := problematic_repo.NewProblematicContractRepository(pool)
-	problematicContractService := problematic_service.NewProblematicContractService(problematicContractRepo, customerSupplierRepo)
+	problematicContractService := problematic_service.NewProblematicContractService(
+		problematicContractRepo,
+		customerSupplierRepo,
+	)
 
 	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(pool)
-	contractDiffService := contract_diff.NewContractDiffService(contractDiffRepo, customerSupplierRepo)
+	contractDiffService := contract_diff.NewContractDiffService(
+		contractDiffRepo,
+		customerSupplierRepo,
+	)
 
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)
 	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)
@@ -39,12 +45,21 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 
 	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
 	if err != nil {
-		log.Fatal().Err(err).Msg("Error creating minio client")
+		log.Error().Err(err).Msg("Error creating minio client")
+		return
 	}
 	s3 := adapter.NewAdapter(minioClient)
 
 	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(pool)
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(unloadExcelRepo, contractDiffService, pairService, problematicContractService, *contractService, s3, cfg.Minio)
+	unloadExcelSvc := unload_excel.NewUnloadExcelService(
+		unloadExcelRepo,
+		contractDiffService,
+		pairService,
+		problematicContractService,
+		*contractService,
+		s3,
+		cfg.Minio,
+	)
 
 	if !cfg.Cron.ProcessUnloadRequestsEnabled {
 		log.Info().Msg("Cron job disabled: processing unload requests")
@@ -53,7 +68,7 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 
 	log.Info().Msg("Cron job started: processing unload requests")
 
-	if err := unloadExcelSvc.ProcessUnloadRequests(ctx); err != nil {
+	if err = unloadExcelSvc.ProcessUnloadRequests(ctx); err != nil {
 		log.Error().Err(err).Msg("Error processing unload requests")
 	}
 }

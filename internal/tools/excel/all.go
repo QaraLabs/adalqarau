@@ -1,6 +1,7 @@
 package excel
 
 import (
+	"context"
 	"fmt"
 	"io"
 
@@ -9,9 +10,29 @@ import (
 	"google.golang.org/appengine/log"
 )
 
-const maxExcelRows = 1048576
+// Excel-specific limits and styles.
+const (
+	maxExcelRows     = 1048576
+	headerRowOffset  = 2
+	startRowIndex    = 2
+	defaultSheetName = "Sheet1"
+
+	// Sheet names.
+	sheetContractDiff     = "Индикатор №1"
+	sheetCustomerSupplier = "Индикатор №2"
+	sheetProblematic      = "Индикатор №3"
+	sheetContracts        = "Договоры"
+	sheetPaymentsBase     = "Оплаты"
+
+	// Excel number formats.
+	numFmtText     = 49
+	numFmtCurrency = 511
+	numFmtNumber   = 1
+	numFmtFloat    = 2
+)
 
 func GenerateAllIndicatorsExcelStream(
+	ctx context.Context,
 	contractDiffs []models.ContractDiff,
 	pairs []models.CustomerSupplierPair,
 	problematicContracts []models.ProblematicContract,
@@ -19,29 +40,23 @@ func GenerateAllIndicatorsExcelStream(
 	contractPayments []models.ContractPayment,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
-	err := f.DeleteSheet("Sheet1")
-	if err != nil {
+	if err := f.DeleteSheet(defaultSheetName); err != nil {
 		return nil, fmt.Errorf("failed to delete default sheet: %w", err)
 	}
 
-	sheetContractDiff := "Индикатор №1"
-	sheetCustomerSupplier := "Индикатор №2"
-	sheetProblematic := "Индикатор №3"
-	sheetContracts := "Договоры"
-
-	if err := createSheetContractDiff(f, sheetContractDiff, contractDiffs); err != nil {
+	if err := createSheetContractDiff(ctx, f, sheetContractDiff, contractDiffs); err != nil {
 		return nil, fmt.Errorf("failed to create contract diff sheet: %w", err)
 	}
-	if err := createSheetCustomerSupplierPairs(f, sheetCustomerSupplier, pairs); err != nil {
+	if err := createSheetCustomerSupplierPairs(ctx, f, sheetCustomerSupplier, pairs); err != nil {
 		return nil, fmt.Errorf("failed to create customer supplier pairs sheet: %w", err)
 	}
-	if err := createSheetProblematicContracts(f, sheetProblematic, problematicContracts); err != nil {
+	if err := createSheetProblematicContracts(ctx, f, sheetProblematic, problematicContracts); err != nil {
 		return nil, fmt.Errorf("failed to create problematic contracts sheet: %w", err)
 	}
-	if err := createSheetContracts(f, sheetContracts, contracts); err != nil {
+	if err := createSheetContracts(ctx, f, sheetContracts, contracts); err != nil {
 		return nil, fmt.Errorf("failed to create contracts sheet: %w", err)
 	}
-	if err := createMultipleSheetsForContractPayments(f, "Оплаты", contractPayments); err != nil {
+	if err := createMultipleSheetsForContractPayments(ctx, f, sheetPaymentsBase, contractPayments); err != nil {
 		return nil, fmt.Errorf("failed to create contract payments sheet: %w", err)
 	}
 
@@ -50,10 +65,16 @@ func GenerateAllIndicatorsExcelStream(
 		return nil, fmt.Errorf("failed to get sheet index: %w", err)
 	}
 	f.SetActiveSheet(index)
+
 	return createPipeAndWrite(f)
 }
 
-func createSheetContracts(f *excelize.File, sheet string, contracts []models.Contract) error {
+func createSheetContracts(
+	ctx context.Context,
+	f *excelize.File,
+	sheet string,
+	contracts []models.Contract,
+) error {
 	headers := []string{
 		"ID", "Номер договора", "Дата создания", "Дата обновления", "Сумма договора", "Фактическая сумма",
 		"ID основного договора", "ID родительского договора", "Год", "БИН заказчика", "БИН поставщика", "Адрес заказчика", "Адрес поставщика",
@@ -66,22 +87,22 @@ func createSheetContracts(f *excelize.File, sheet string, contracts []models.Con
 		return fmt.Errorf("failed to set headers: %w", err)
 	}
 
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: 49})
+	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
 	if err != nil {
 		return fmt.Errorf("failed to create text style: %w", err)
 	}
-	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: 511})
+	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
 	if err != nil {
 		return fmt.Errorf("failed to create currency style: %w", err)
 	}
-	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: 1})
+	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
 	if err != nil {
 		return fmt.Errorf("failed to create number style: %w", err)
 	}
 
 	for i, contract := range contracts {
-		rowIndex := i + 2
-		row := []interface{}{
+		rowIndex := i + headerRowOffset
+		row := []any{
 			contract.ID,
 			contract.ContractNumberSys,
 			contract.CrDate,
@@ -99,60 +120,64 @@ func createSheetContracts(f *excelize.File, sheet string, contracts []models.Con
 			contract.FaktTradeName,
 		}
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-		if err := f.SetSheetRow(sheet, cell, &row); err != nil {
+		if err = f.SetSheetRow(sheet, cell, &row); err != nil {
 			return err
 		}
 
-		err := f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("F%d", rowIndex), currencyStyle)
-		if err != nil {
+		if err = f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("F%d", rowIndex), currencyStyle); err != nil {
 			return fmt.Errorf("failed to set currency style: %w", err)
 		}
-
-		err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
-		if err != nil {
+		if err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle); err != nil {
 			return fmt.Errorf("failed to set text style: %w", err)
 		}
-		err = f.SetCellStyle(sheet, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("M%d", rowIndex), textStyle)
-		if err != nil {
+		if err = f.SetCellStyle(sheet, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("M%d", rowIndex), textStyle); err != nil {
 			return fmt.Errorf("failed to set text style: %w", err)
 		}
-
-		err = f.SetCellStyle(sheet, fmt.Sprintf("O%d", rowIndex), fmt.Sprintf("O%d", rowIndex), numberStyle)
-		if err != nil {
+		if err = f.SetCellStyle(sheet, fmt.Sprintf("O%d", rowIndex), fmt.Sprintf("O%d", rowIndex), numberStyle); err != nil {
 			return fmt.Errorf("failed to set number style: %w", err)
 		}
 	}
 
-	setColumnWidths(f, sheet, headers)
+	setColumnWidths(ctx, f, sheet, headers)
 	return nil
 }
 
-func createMultipleSheetsForContractPayments(f *excelize.File, baseSheetName string, contractPayments []models.ContractPayment) error {
+func createMultipleSheetsForContractPayments(
+	ctx context.Context,
+	f *excelize.File,
+	baseSheetName string,
+	contractPayments []models.ContractPayment,
+) error {
 	totalRows := len(contractPayments)
 	if totalRows == 0 {
 		return nil
 	}
 
-	numSheets := (totalRows / (maxExcelRows - 1)) + 1
-	log.Infof("Splitting contract payments into %d sheets...\n", numSheets)
+	rowsPerSheet := maxExcelRows - 1
+	numSheets := (totalRows / rowsPerSheet) + 1
+	log.Infof(ctx, "Splitting contract payments into %d sheets...\n", numSheets)
 
-	for i := 0; i < numSheets; i++ {
-		startIdx := i * (maxExcelRows - 1)
-		endIdx := (i + 1) * (maxExcelRows - 1)
+	for i := range numSheets {
+		startIdx := i * rowsPerSheet
+		endIdx := (i + 1) * rowsPerSheet
 		if endIdx > totalRows {
 			endIdx = totalRows
 		}
 
 		sheetName := fmt.Sprintf("%s_%d", baseSheetName, i+1)
-		err := createSheetContractPayments(f, sheetName, contractPayments[startIdx:endIdx])
-		if err != nil {
+		if err := createSheetContractPayments(ctx, f, sheetName, contractPayments[startIdx:endIdx]); err != nil {
 			return fmt.Errorf("error creating sheet %s: %w", sheetName, err)
 		}
 	}
 	return nil
 }
 
-func createSheetContractPayments(f *excelize.File, sheet string, contractPayments []models.ContractPayment) error {
+func createSheetContractPayments(
+	ctx context.Context,
+	f *excelize.File,
+	sheet string,
+	contractPayments []models.ContractPayment,
+) error {
 	headers := []string{"Contract ID", "Дата оплаты", "Сумма оплаты"}
 	if _, err := f.NewSheet(sheet); err != nil {
 		return fmt.Errorf("failed to create sheet: %w", err)
@@ -161,38 +186,31 @@ func createSheetContractPayments(f *excelize.File, sheet string, contractPayment
 		return fmt.Errorf("failed to set headers: %w", err)
 	}
 
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: 49})
+	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
 	if err != nil {
 		return fmt.Errorf("failed to create text style: %w", err)
 	}
-	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: 511})
+	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
 	if err != nil {
 		return fmt.Errorf("failed to create currency style: %w", err)
 	}
 
-	rowIndex := 2
-	for _, payment := range contractPayments {
+	for rowIndex := startRowIndex; rowIndex < startRowIndex+len(contractPayments); rowIndex++ {
+		payment := contractPayments[rowIndex-startRowIndex]
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-		row := []interface{}{
-			payment.ContractID,
-			payment.PayDate,
-			payment.PaySum,
-		}
-		if err := f.SetSheetRow(sheet, cell, &row); err != nil {
+		row := []interface{}{payment.ContractID, payment.PayDate, payment.PaySum}
+
+		if err = f.SetSheetRow(sheet, cell, &row); err != nil {
 			return err
 		}
-
-		err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
-		if err != nil {
+		if err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle); err != nil {
 			return fmt.Errorf("failed to set text style: %w", err)
 		}
-		err = f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), currencyStyle)
-		if err != nil {
+		if err = f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), currencyStyle); err != nil {
 			return fmt.Errorf("failed to set currency style: %w", err)
 		}
-		rowIndex++
 	}
 
-	setColumnWidths(f, sheet, headers)
+	setColumnWidths(ctx, f, sheet, headers)
 	return nil
 }

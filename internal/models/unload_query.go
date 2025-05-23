@@ -18,7 +18,7 @@ type Unload struct {
 	Indicator   Indicator
 }
 
-func (u Unload) ToRequestJSONB() ([]byte, error) {
+func (u *Unload) ToRequestJSONB() ([]byte, error) {
 	return json.Marshal(u.Request)
 }
 

@@ -20,6 +20,8 @@ generate: clean
 		--openapi_opt=enum_type=string \
 		$(PROTO_FILES)
 	gofmt -s -w .
+	goimports -w .
+	golines -w .
 	go mod tidy
 
 clean:

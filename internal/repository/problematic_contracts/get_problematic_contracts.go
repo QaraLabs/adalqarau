@@ -9,7 +9,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ProblematicContract, error) {
+func (r *Repository) GetProblematicContracts(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.ProblematicContract, error) {
 	op := "Repository.GetProblematicContracts"
 
 	queryBuilder := squirrel.Select(
@@ -67,7 +70,10 @@ func (r *Repository) GetProblematicContracts(ctx context.Context, filter models.
 	return contracts, nil
 }
 
-func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder squirrel.SelectBuilder) ([]models.ProblematicContract, error) {
+func (r *Repository) fetchProblematicContracts(
+	ctx context.Context,
+	queryBuilder squirrel.SelectBuilder,
+) ([]models.ProblematicContract, error) {
 	op := "Repository.fetchProblematicContracts"
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
@@ -86,7 +92,7 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 		var contract models.ProblematicContract
 		var actTypes pgtype.Array[string]
 
-		err := rows.Scan(
+		err = rows.Scan(
 			&contract.ID,
 			&contract.ContractNumberSys,
 			&contract.CrDate,
@@ -112,7 +118,7 @@ func (r *Repository) fetchProblematicContracts(ctx context.Context, queryBuilder
 		contracts = append(contracts, contract)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -138,13 +144,13 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	var years []int32
 	for rows.Next() {
 		var year int32
-		if err := rows.Scan(&year); err != nil {
+		if err = rows.Scan(&year); err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		years = append(years, year)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -172,20 +178,23 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 	var faktTradeMethods []string
 	for rows.Next() {
 		var faktTradeMethod string
-		if err := rows.Scan(&faktTradeMethod); err != nil {
+		if err = rows.Scan(&faktTradeMethod); err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		faktTradeMethods = append(faktTradeMethods, faktTradeMethod)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return faktTradeMethods, nil
 }
 
-func (r *Repository) GetTotalProblematicContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
+func (r *Repository) GetTotalProblematicContractsCount(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) (int64, error) {
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("problematic_contracts")
 

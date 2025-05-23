@@ -7,8 +7,10 @@ import (
 	"github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.Contract, int, error) {
-
+func (r *Repository) GetContracts(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.Contract, int, error) {
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
@@ -20,7 +22,29 @@ func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicato
 	}
 
 	baseQuery := psql.Select(columns...).From("contracts")
+	whereBuilder := applyFilters(baseQuery, filter)
 
+	total, err := r.getContractsCount(ctx, psql, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	if !filter.IsFetchAll {
+		whereBuilder = applyPagination(whereBuilder, filter)
+	}
+
+	contracts, err := r.executeContractsQuery(ctx, whereBuilder)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return contracts, total, nil
+}
+
+func applyFilters(
+	baseQuery squirrel.SelectBuilder,
+	filter models.GetIndicatorFilter,
+) squirrel.SelectBuilder {
 	whereBuilder := baseQuery
 
 	if len(filter.Regions) > 0 {
@@ -35,55 +59,62 @@ func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicato
 		whereBuilder = whereBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
 	}
 
-	// Create a separate count query with the same conditions
+	return whereBuilder
+}
+
+func (r *Repository) getContractsCount(
+	ctx context.Context,
+	psql squirrel.StatementBuilderType,
+	filter models.GetIndicatorFilter,
+) (int, error) {
 	countBuilder := psql.Select("COUNT(*)").From("contracts")
-
-	if len(filter.Regions) > 0 {
-		countBuilder = countBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
-	}
-
-	if filter.Year > 0 {
-		countBuilder = countBuilder.Where(squirrel.Eq{"fin_year": filter.Year})
-	}
-
-	if filter.FaktTradeMethod != "" {
-		countBuilder = countBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
-	}
+	countBuilder = applyFilters(countBuilder, filter)
 
 	countQuery, countArgs, err := countBuilder.ToSql()
 	if err != nil {
-		return nil, 0, err
+		return 0, err
 	}
 
 	var total int
-	if err := r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
-		return nil, 0, err
+	if err = r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
+		return 0, err
 	}
 
-	if !filter.IsFetchAll {
-		if filter.Limit > 0 {
-			whereBuilder = whereBuilder.Limit(uint64(filter.Limit))
-		}
-		if filter.Offset > 0 {
-			whereBuilder = whereBuilder.Offset(uint64(filter.Offset))
-		}
-	}
+	return total, nil
+}
 
+func applyPagination(
+	whereBuilder squirrel.SelectBuilder,
+	filter models.GetIndicatorFilter,
+) squirrel.SelectBuilder {
+	if filter.Limit > 0 {
+		whereBuilder = whereBuilder.Limit(uint64(filter.Limit))
+	}
+	if filter.Offset > 0 {
+		whereBuilder = whereBuilder.Offset(uint64(filter.Offset))
+	}
+	return whereBuilder
+}
+
+func (r *Repository) executeContractsQuery(
+	ctx context.Context,
+	whereBuilder squirrel.SelectBuilder,
+) ([]models.Contract, error) {
 	query, args, err := whereBuilder.ToSql()
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	defer rows.Close()
 
 	var contracts []models.Contract
 	for rows.Next() {
 		var contract models.Contract
-		if err := rows.Scan(
+		if err = rows.Scan(
 			&contract.ID,
 			&contract.ContractNumberSys,
 			&contract.CrDate,
@@ -100,19 +131,21 @@ func (r *Repository) GetContracts(ctx context.Context, filter models.GetIndicato
 			&contract.RegionID,
 			&contract.FaktTradeName,
 		); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		contracts = append(contracts, contract)
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, 0, err
+	if err = rows.Err(); err != nil {
+		return nil, err
 	}
 
-	return contracts, total, nil
+	return contracts, nil
 }
 
-func (r *Repository) GetContractPayments(ctx context.Context) ([]models.ContractPayment, int, error) {
+func (r *Repository) GetContractPayments(
+	ctx context.Context,
+) ([]models.ContractPayment, int, error) {
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
@@ -133,7 +166,7 @@ func (r *Repository) GetContractPayments(ctx context.Context) ([]models.Contract
 	var payments []models.ContractPayment
 	for rows.Next() {
 		var payment models.ContractPayment
-		if err := rows.Scan(
+		if err = rows.Scan(
 			&payment.ContractID,
 			&payment.PayDate,
 			&payment.PaySum,
@@ -143,7 +176,7 @@ func (r *Repository) GetContractPayments(ctx context.Context) ([]models.Contract
 		payments = append(payments, payment)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, 0, err
 	}
 

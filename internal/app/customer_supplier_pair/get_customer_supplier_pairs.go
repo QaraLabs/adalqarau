@@ -12,35 +12,38 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.GetCustomerSupplierPairsRequest) (*pb.GetCustomerSupplierPairsResponse, error) {
+func (s *Implementation) GetCustomerSupplierPairs(
+	ctx context.Context,
+	req *pb.GetCustomerSupplierPairsRequest,
+) (*pb.GetCustomerSupplierPairsResponse, error) {
 	contextInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to get context info")
 		return nil, status.Errorf(codes.Internal, "Failed to get context info")
 	}
 
-	sortCriteria, err := tools.ExtractSortCriteria(req.SortCriteria)
+	sortCriteria, err := tools.ExtractSortCriteria(req.GetSortCriteria())
 	if err != nil {
 		log.Error().Err(err).Msg("Invalid sorting parameters")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
 	searchText := models.SortOption{}
-	if req.SearchText != nil {
+	if req.GetSearchText() != nil {
 		searchText = models.SortOption{
-			Customer: req.SearchText.Customer,
-			Supplier: req.SearchText.Supplier,
-			ID:       req.SearchText.Id,
+			Customer: req.GetSearchText().GetCustomer(),
+			Supplier: req.GetSearchText().GetSupplier(),
+			ID:       req.GetSearchText().GetId(),
 		}
 	}
 
 	filter, err := tools.RepackGetIndicatorFilter(
-		req.Page,
-		req.Limit,
+		req.GetPage(),
+		req.GetLimit(),
 		sortCriteria,
 		searchText,
 		contextInfo.Regions,
-		req.Year,
+		req.GetYear(),
 		pb_shared.SortIndicator_CUSTOMER_SUPPLIER_PAIR,
 		"",
 	)

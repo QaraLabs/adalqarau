@@ -8,6 +8,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const (
+	contractStatusID   = 390
+	contractYearTypeID = 1
+	contractTypeID     = 1
+)
+
+const (
+	subjectTypeCustomer = 2 // TODO check if this is correct name
+	subjectTypeSupplier = 3 // Поменял из-за линтера и нужно в будущем проверить, что значят эти числа 2 и 3
+)
+
 func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicContract, error) {
 	queryBuilder := squirrel.Select(
 		"c.id",
@@ -35,11 +46,15 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
     `).
 		LeftJoin("acts a ON a.contract_id = c.id").
 		Where(squirrel.And{
-			squirrel.Eq{"c.ref_contract_status_id": 390},
-			squirrel.Eq{"c.ref_contract_year_type_id": 1},
-			squirrel.Eq{"c.ref_contract_type_id": 1},
+			squirrel.Eq{"c.ref_contract_status_id": contractStatusID},
+			squirrel.Eq{"c.ref_contract_year_type_id": contractYearTypeID},
+			squirrel.Eq{"c.ref_contract_type_id": contractTypeID},
 			squirrel.Eq{"c.organizer": false},
-			squirrel.Expr("c.ref_subject_type_id IN (?, ?)", 2, 3),
+			squirrel.Expr(
+				"c.ref_subject_type_id IN (?, ?)",
+				subjectTypeCustomer,
+				subjectTypeSupplier,
+			),
 			squirrel.Expr(`
             EXISTS (
                 SELECT 1
@@ -68,7 +83,7 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 		var contract models.ProblematicContract
 		var actTypes pgtype.Array[string]
 
-		err := rows.Scan(
+		err = rows.Scan(
 			&contract.ID,
 			&contract.ContractNumberSys,
 			&contract.CrDate,

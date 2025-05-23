@@ -21,7 +21,7 @@ func (r *Repository) GetAllRegions(ctx context.Context) ([]models.Region, error)
 		var region models.Region
 		var valuesArray pgtype.Array[string]
 
-		if err := rows.Scan(&region.RegionID, &valuesArray); err != nil {
+		if err = rows.Scan(&region.RegionID, &valuesArray); err != nil {
 			return nil, err
 		}
 
@@ -34,7 +34,7 @@ func (r *Repository) GetAllRegions(ctx context.Context) ([]models.Region, error)
 		regions = append(regions, region)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, err
 	}
 

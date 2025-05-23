@@ -9,7 +9,7 @@ func (s *Service) ProcessProblematicContracts(ctx context.Context) error {
 	}
 
 	for _, contract := range contracts {
-		err := s.repo.ProcessProblematicContracts(ctx, contract)
+		err = s.repo.ProcessProblematicContracts(ctx, contract)
 		if err != nil {
 			return err
 		}

@@ -2,8 +2,21 @@ package config
 
 import (
 	"os"
+	"time"
 
 	"gopkg.in/yaml.v2"
+)
+
+const (
+	DefaultCronTimeout = 10 * time.Minute
+	ShortCronTimeout   = 30 * time.Second
+)
+
+const (
+	HTTPServerReadHeaderTimeout = 10 * time.Second
+	HTTPServerReadTimeout       = 30 * time.Second
+	HTTPServerWriteTimeout      = 30 * time.Second
+	HTTPServerIdleTimeout       = 120 * time.Second
 )
 
 type API struct {
@@ -72,7 +85,7 @@ func LoadConfig() (*Config, error) {
 
 	var config Config
 
-	if err := yaml.Unmarshal([]byte(os.ExpandEnv(string(configBytes))), &config); err != nil {
+	if err = yaml.Unmarshal([]byte(os.ExpandEnv(string(configBytes))), &config); err != nil {
 		return nil, err
 	}
 

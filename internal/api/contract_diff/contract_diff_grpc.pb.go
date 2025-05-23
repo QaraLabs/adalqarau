@@ -8,6 +8,7 @@ package contract_diff
 
 import (
 	context "context"
+
 	shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"

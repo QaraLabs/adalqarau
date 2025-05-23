@@ -10,73 +10,148 @@ import (
 	"google.golang.org/appengine/log"
 )
 
-func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contracts []models.Contract) error {
-	batchSize := cfg.Cron.SaveContractsBatchSize
+func (s *Service) SaveContracts(
+	ctx context.Context,
+	cfg config.Config,
+	contracts []models.Contract,
+) error {
+	filteredContracts := s.filterContracts(contracts, cfg.Cron.ContractSumThreshold)
+	enrichedContracts := s.enrichRegionData(ctx, filteredContracts)
+	updatedContracts := s.updateBins(enrichedContracts)
 
-	sum := cfg.Cron.ContractSumThreshold
+	return s.saveContractsBatches(ctx, updatedContracts, cfg.Cron.SaveContractsBatchSize)
+}
+
+func (s *Service) filterContracts(
+	contracts []models.Contract,
+	threshold float64,
+) []models.Contract {
 	var filteredContracts []models.Contract
 	for _, contract := range contracts {
-		if (contract.ContractSum >= sum || contract.FaktSum >= sum) && (contract.Supplier.MarkNationalCompany == 0 && contract.Supplier.Qvazi == 0 && contract.Supplier.Organizer == 0) {
+		if s.shouldIncludeContract(contract, threshold) {
 			filteredContracts = append(filteredContracts, contract)
 		}
 	}
-	contracts = filteredContracts
+	return filteredContracts
+}
+
+func (s *Service) shouldIncludeContract(contract models.Contract, threshold float64) bool {
+	meetsThreshold := contract.ContractSum >= threshold || contract.FaktSum >= threshold
+	isValidSupplier := contract.Supplier.MarkNationalCompany == 0 &&
+		contract.Supplier.Qvazi == 0 &&
+		contract.Supplier.Organizer == 0
+
+	return meetsThreshold && isValidSupplier
+}
+
+func (s *Service) saveContractsBatches(
+	ctx context.Context,
+	contracts []models.Contract,
+	batchSize int,
+) error {
 	totalContracts := len(contracts)
-
-	contracts = s.enrichRegionData(ctx, contracts)
-
-	contracts = s.updateBins(contracts)
 
 	for start := 0; start < totalContracts; start += batchSize {
 		end := start + batchSize
 		if end > totalContracts {
 			end = totalContracts
 		}
-		contractBatch := contracts[start:end]
 
-		if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
-			return fmt.Errorf("failed to insert contracts batch: %w", err)
-		}
-
-		var companies []models.Company
-
-		for _, contract := range contractBatch {
-			for _, act := range contract.Acts {
-				if err := s.repo.InsertAct(ctx, contract.ID, act); err != nil {
-					return fmt.Errorf("failed to insert act for contract %d: %w", contract.ID, err)
-				}
-			}
-
-			for _, payment := range contract.ContractPayments {
-				if err := s.repo.InsertContractPayment(ctx, contract.ID, payment); err != nil {
-					return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
-				}
-			}
-
-			for _, unit := range contract.ContractUnits {
-				if unit.Plans != nil {
-					if err := s.repo.InsertContractPlan(ctx, contract.ID, *unit.Plans); err != nil {
-						return fmt.Errorf("failed to insert contract plan for contract %d: %w", contract.ID, err)
-					}
-				}
-			}
-			companies = append(companies, contract.Customer, contract.Supplier)
-		}
-
-		err := s.repo.InsertCompanies(ctx, companies)
-		if err != nil {
-			return fmt.Errorf("failed to insert suppliers: %w", err)
+		if err := s.saveContractBatch(ctx, contracts[start:end]); err != nil {
+			return err
 		}
 	}
 
 	return nil
 }
 
-func (s Service) enrichRegionData(ctx context.Context, contracts []models.Contract) []models.Contract {
+func (s *Service) saveContractBatch(ctx context.Context, contractBatch []models.Contract) error {
+	if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
+		return fmt.Errorf("failed to insert contracts batch: %w", err)
+	}
+
+	var companies []models.Company
+
+	for _, contract := range contractBatch {
+		if err := s.saveContractDetails(ctx, contract); err != nil {
+			return err
+		}
+		companies = append(companies, contract.Customer, contract.Supplier)
+	}
+
+	if err := s.repo.InsertCompanies(ctx, companies); err != nil {
+		return fmt.Errorf("failed to insert suppliers: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Service) saveContractDetails(ctx context.Context, contract models.Contract) error {
+	if err := s.saveContractActs(ctx, contract); err != nil {
+		return err
+	}
+
+	if err := s.saveContractPayments(ctx, contract); err != nil {
+		return err
+	}
+
+	return s.saveContractPlans(ctx, contract)
+}
+
+func (s *Service) saveContractActs(ctx context.Context, contract models.Contract) error {
+	for _, act := range contract.Acts {
+		if err := s.repo.InsertAct(ctx, contract.ID, act); err != nil {
+			return fmt.Errorf("failed to insert act for contract %d: %w", contract.ID, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) saveContractPayments(ctx context.Context, contract models.Contract) error {
+	for _, payment := range contract.ContractPayments {
+		if err := s.repo.InsertContractPayment(ctx, contract.ID, payment); err != nil {
+			return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) saveContractPlans(ctx context.Context, contract models.Contract) error {
+	for _, unit := range contract.ContractUnits {
+		if unit.Plans != nil {
+			if err := s.repo.InsertContractPlan(ctx, contract.ID, *unit.Plans); err != nil {
+				return fmt.Errorf(
+					"failed to insert contract plan for contract %d: %w",
+					contract.ID,
+					err,
+				)
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Service) enrichRegionData(
+	ctx context.Context,
+	contracts []models.Contract,
+) []models.Contract {
+	regionMap := s.buildRegionMap(ctx)
+	if regionMap == nil {
+		return contracts
+	}
+
+	for i, contract := range contracts {
+		contracts[i].RegionID = s.determineRegionID(contract.CustomerLegalAddress, regionMap)
+	}
+
+	return contracts
+}
+
+func (s *Service) buildRegionMap(ctx context.Context) map[string]int32 {
 	regions, err := s.repo.GetAllRegions(ctx)
 	if err != nil {
-		log.Infof("failed to fetch regions: %v\n", err)
-		return contracts
+		log.Infof(ctx, "failed to fetch regions: %v\n", err)
+		return nil
 	}
 
 	regionMap := make(map[string]int32)
@@ -85,55 +160,59 @@ func (s Service) enrichRegionData(ctx context.Context, contracts []models.Contra
 			regionMap[name] = region.RegionID
 		}
 	}
+	return regionMap
+}
 
-	for i, contract := range contracts {
-		address := strings.TrimSpace(contract.CustomerLegalAddress)
-		if address == "" || isNumeric(address) {
-			contracts[i].RegionID = 0
-			continue
-		}
-
-		parts := strings.Split(address, ",")
-		var firstValidPart string
-		for _, part := range parts {
-			part = strings.TrimSpace(part)
-			if part != "Казахстан" && !isNumeric(part) && part != "" {
-				firstValidPart = part
-				break
-			}
-		}
-
-		if firstValidPart == "" {
-			contracts[i].RegionID = 0
-			continue
-		}
-		words := strings.Fields(firstValidPart)
-		var regionWords []string
-
-		for j := 0; j < len(words); j++ {
-			word := words[j]
-			if word == "Казахстан" || isNumeric(word) {
-				continue
-			}
-			if len(word) < 3 && j+1 < len(words) {
-				word = word + " " + words[j+1]
-				j++
-			}
-			regionWords = append(regionWords, word)
-		}
-
-		var regionName string
-		if len(regionWords) > 0 {
-			regionName = strings.Join(regionWords, " ")
-		}
-		if regionID, exists := regionMap[regionName]; exists {
-			contracts[i].RegionID = regionID
-		} else {
-			contracts[i].RegionID = 0
-		}
+func (s *Service) determineRegionID(address string, regionMap map[string]int32) int32 {
+	address = strings.TrimSpace(address)
+	if address == "" || isNumeric(address) {
+		return 0
 	}
 
-	return contracts
+	firstValidPart := s.extractFirstValidPart(address)
+	if firstValidPart == "" {
+		return 0
+	}
+
+	regionName := s.buildRegionName(firstValidPart)
+	if regionID, exists := regionMap[regionName]; exists {
+		return regionID
+	}
+
+	return 0
+}
+
+func (s *Service) extractFirstValidPart(address string) string {
+	parts := strings.Split(address, ",")
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part != "Казахстан" && !isNumeric(part) && part != "" {
+			return part
+		}
+	}
+	return ""
+}
+
+func (s *Service) buildRegionName(firstValidPart string) string {
+	words := strings.Fields(firstValidPart)
+	var regionWords []string
+
+	for j := 0; j < len(words); j++ {
+		word := words[j]
+		if word == "Казахстан" || isNumeric(word) {
+			continue
+		}
+		if len(word) < 3 && j+1 < len(words) {
+			word = word + " " + words[j+1]
+			j++
+		}
+		regionWords = append(regionWords, word)
+	}
+
+	if len(regionWords) > 0 {
+		return strings.Join(regionWords, " ")
+	}
+	return ""
 }
 
 func isNumeric(s string) bool {

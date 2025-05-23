@@ -32,7 +32,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 			continue
 		}
 
-		if err := s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
+		if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
 			log.Error().Err(err).Msg("Failed to complete unload process")
 			continue
 		}
@@ -41,7 +41,10 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	}
 }
 
-func (s *Service) generateExcelFile(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+func (s *Service) generateExcelFile(
+	ctx context.Context,
+	unload models.Unload,
+) (*io.PipeReader, string, error) {
 	var (
 		reader   *io.PipeReader
 		fileName string
@@ -58,7 +61,9 @@ func (s *Service) generateExcelFile(ctx context.Context, unload models.Unload) (
 	case models.IndicatorAllIndicators:
 		reader, fileName, err = s.handlerAllIndicators(ctx, unload)
 	case models.IndicatorDumpingContracts:
-		return nil, "", fmt.Errorf("dumping contracts indicator is not supported yet") //TODO: implement this
+		return nil, "", errors.New(
+			"dumping contracts indicator is not supported yet",
+		) //TODO: implement this
 	case models.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -68,38 +73,52 @@ func (s *Service) generateExcelFile(ctx context.Context, unload models.Unload) (
 	return reader, fileName, err
 }
 
-func (s *Service) uploadAndCompleteUnload(ctx context.Context, unload models.Unload, reader *io.PipeReader, fileName string) error {
+func (s *Service) uploadAndCompleteUnload(
+	ctx context.Context,
+	unload models.Unload,
+	reader *io.PipeReader,
+	fileName string,
+) error {
 	buf := new(bytes.Buffer)
 	if _, err := io.Copy(buf, reader); err != nil {
 		return fmt.Errorf("failed to read Excel stream: %w", err)
 	}
 
-	key, err := s.s3.UploadFile(ctx, "dacadb", fileName, buf.Bytes(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	key, err := s.s3.UploadFile(
+		ctx,
+		"dacadb",
+		fileName,
+		buf.Bytes(),
+		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	)
 	if err != nil {
 		return fmt.Errorf("failed to upload file to S3: %w", err)
 	}
 
-	url, err := s.s3.GetPermanentFileURL(ctx, "dacadb", key)
+	url, err := s.s3.GetPermanentFileURL("dacadb", key)
 	if err != nil {
 		return fmt.Errorf("failed to get permanent file URL: %w", err)
 	}
 
 	url = convertToPublicURL(url, s.minio.Endpoint, s.minio.PublicURL)
 
-	if err := s.repo.CompleteUnload(ctx, unload.ID, url); err != nil {
+	if err = s.repo.CompleteUnload(ctx, unload.ID, url); err != nil {
 		return fmt.Errorf("failed to update unload status: %w", err)
 	}
 
 	return nil
 }
 
-func (s *Service) handleContractDiff(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+func (s *Service) handleContractDiff(
+	ctx context.Context,
+	unload models.Unload,
+) (*io.PipeReader, string, error) {
 	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, unload.Request)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)
 	}
 
-	reader, err := excel.GenerateContractDiffExcelStream(contractDiffs)
+	reader, err := excel.GenerateContractDiffExcelStream(ctx, contractDiffs)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for contract diffs: %w", err)
 	}
@@ -108,13 +127,16 @@ func (s *Service) handleContractDiff(ctx context.Context, unload models.Unload) 
 	return reader, fileName, nil
 }
 
-func (s *Service) handleCustomerSupplierPairs(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+func (s *Service) handleCustomerSupplierPairs(
+	ctx context.Context,
+	unload models.Unload,
+) (*io.PipeReader, string, error) {
 	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, unload.Request)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
 	}
 
-	reader, err := excel.GenerateCustomerSupplierPairsExcelStream(pairs)
+	reader, err := excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for pairs: %w", err)
 	}
@@ -123,13 +145,19 @@ func (s *Service) handleCustomerSupplierPairs(ctx context.Context, unload models
 	return reader, fileName, nil
 }
 
-func (s *Service) handleProblematicContracts(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
-	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(ctx, unload.Request)
+func (s *Service) handleProblematicContracts(
+	ctx context.Context,
+	unload models.Unload,
+) (*io.PipeReader, string, error) {
+	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(
+		ctx,
+		unload.Request,
+	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
 	}
 
-	reader, err := excel.GenerateProblematicContractsExcelStream(problematicContracts)
+	reader, err := excel.GenerateProblematicContractsExcelStream(ctx, problematicContracts)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for problematic contracts: %w", err)
 	}
@@ -144,7 +172,10 @@ func convertToPublicURL(url, endpoint, publicURL string) string {
 	return url
 }
 
-func (s *Service) handlerAllIndicators(ctx context.Context, unload models.Unload) (*io.PipeReader, string, error) {
+func (s *Service) handlerAllIndicators(
+	ctx context.Context,
+	unload models.Unload,
+) (*io.PipeReader, string, error) {
 	unload.Request.Hidden = true
 	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, unload.Request)
 	if err != nil {
@@ -156,7 +187,10 @@ func (s *Service) handlerAllIndicators(ctx context.Context, unload models.Unload
 		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
 	}
 
-	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(ctx, unload.Request)
+	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(
+		ctx,
+		unload.Request,
+	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
 	}
@@ -171,7 +205,14 @@ func (s *Service) handlerAllIndicators(ctx context.Context, unload models.Unload
 		return nil, "", fmt.Errorf("failed to get contract payments: %w", err)
 	}
 
-	reader, err := excel.GenerateAllIndicatorsExcelStream(contractDiffs, pairs, problematicContracts, contracts, contractPayments)
+	reader, err := excel.GenerateAllIndicatorsExcelStream(
+		ctx,
+		contractDiffs,
+		pairs,
+		problematicContracts,
+		contracts,
+		contractPayments,
+	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for all indicators: %w", err)
 	}

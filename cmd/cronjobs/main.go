@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -35,19 +37,45 @@ func main() {
 
 	cfg, pool, err := initDB(ctx)
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to initialize")
+		log.Error().Err(err).Msg("Failed to initialize")
+		return
 	}
 	defer pool.Close()
 
 	jobs := []CronJob{
-		{"process_contract_diff", process_contract_diff.RunContractDiffCron, 10 * time.Minute, false},
+		{
+			"process_contract_diff",
+			process_contract_diff.RunContractDiffCron,
+			10 * time.Minute,
+			false,
+		},
 		{"process_pairs", process_pairs.RunProcessPairsCron, 10 * time.Minute, false},
-		{"process_problematic_contracts", process_problematic_contracts.RunProblematicContractsCron, 10 * time.Minute, false},
+		{
+			"process_problematic_contracts",
+			process_problematic_contracts.RunProblematicContractsCron,
+			10 * time.Minute,
+			false,
+		},
 		{"sync_contracts", sync_contracts.RunSyncContractsCron, 10 * time.Minute, false},
 		{"resync_contracts", resync_contracts.RunResyncContractsCron, 0, true},
-		{"process_monitoring_info", process_monitoring_info.RunProcessMonitoringInfoCron, 1 * time.Minute, false},
-		{"process_unload_requests", process_unload_requests.RunProcessUnloadRequests, 2 * time.Minute, false},
-		{"process_dumping_contracts", process_dumping_contracts.RunProcessDumpingContractsCron, 10 * time.Minute, false},
+		{
+			"process_monitoring_info",
+			process_monitoring_info.RunProcessMonitoringInfoCron,
+			1 * time.Minute,
+			false,
+		},
+		{
+			"process_unload_requests",
+			process_unload_requests.RunProcessUnloadRequests,
+			2 * time.Minute,
+			false,
+		},
+		{
+			"process_dumping_contracts",
+			process_dumping_contracts.RunProcessDumpingContractsCron,
+			10 * time.Minute,
+			false,
+		},
 	}
 
 	sigCh := make(chan os.Signal, 1)
@@ -66,7 +94,13 @@ func main() {
 	log.Info().Msg("All jobs completed. Exiting.")
 }
 
-func runJobLoop(ctx context.Context, wg *sync.WaitGroup, job CronJob, cfg *config.Config, pool *pgxpool.Pool) {
+func runJobLoop(
+	ctx context.Context,
+	wg *sync.WaitGroup,
+	job CronJob,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) {
 	defer wg.Done()
 
 	log.Info().Msgf("Starting cron job: %s", job.Name)
@@ -105,13 +139,9 @@ func initDB(ctx context.Context) (*config.Config, *pgxpool.Pool, error) {
 		return nil, nil, fmt.Errorf("failed to load configuration: %w", err)
 	}
 
-	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
-		cfg.Database.User,
-		cfg.Database.Password,
-		cfg.Database.Host,
-		cfg.Database.Port,
-		cfg.Database.DBName,
-	)
+	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
+	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
+		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DBName)
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {

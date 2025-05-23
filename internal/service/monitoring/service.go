@@ -25,11 +25,11 @@ func NewMonitoringService(repo Repository) *Service {
 }
 
 func (s *Service) GetMonitoringInfo(ctx context.Context) (models.MonitoringInfo, error) {
-	MonitoringInfo, err := s.repo.GetLatestMonitoringInfo(ctx)
+	monitoringInfo, err := s.repo.GetLatestMonitoringInfo(ctx)
 	if err != nil {
 		return models.MonitoringInfo{}, err
 	}
-	return MonitoringInfo, nil
+	return monitoringInfo, nil
 }
 
 func (s *Service) ProcessMonitoringInfo(ctx context.Context) error {

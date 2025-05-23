@@ -2,7 +2,6 @@ package process_problematic_contracts
 
 import (
 	"context"
-	"time"
 
 	"github.com/DACA-Project/daca-api/config"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
@@ -12,7 +11,7 @@ import (
 )
 
 func RunProblematicContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DefaultCronTimeout)
 	defer cancel()
 
 	contractRepo := problematic_repo.NewProblematicContractRepository(pool)

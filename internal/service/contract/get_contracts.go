@@ -6,7 +6,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (s *Service) GetContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.Contract, int, error) {
+func (s *Service) GetContracts(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.Contract, int, error) {
 	contracts, total, err := s.repo.GetContracts(ctx, filter)
 	if err != nil {
 		return nil, 0, err

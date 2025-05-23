@@ -9,10 +9,13 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
+func (s *Implementation) Login(
+	ctx context.Context,
+	req *pb.LoginRequest,
+) (*pb.LoginResponse, error) {
 	token, user, err := s.svc.Login(ctx, models.User{
-		Username: req.Username,
-		Password: req.Password,
+		Username: req.GetUsername(),
+		Password: req.GetPassword(),
 	})
 	if err != nil {
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid username or password")

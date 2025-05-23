@@ -10,7 +10,10 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-func (s *Implementation) GetProblematicContractsFaktTradeMethods(ctx context.Context, _ *emptypb.Empty) (*pb_shared.FaktTradeMethods, error) {
+func (s *Implementation) GetProblematicContractsFaktTradeMethods(
+	ctx context.Context,
+	_ *emptypb.Empty,
+) (*pb_shared.FaktTradeMethods, error) {
 	faktTradeMethods, err := s.svc.GetAvailableFaktTradeMethods(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch available fakt trade methods")

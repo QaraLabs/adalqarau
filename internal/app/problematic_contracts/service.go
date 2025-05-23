@@ -8,7 +8,10 @@ import (
 )
 
 type Service interface {
-	GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ProblematicContract, int, error)
+	GetProblematicContracts(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) ([]models.ProblematicContract, int, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 	UpdateProblematicContract(ctx context.Context, updateRequest models.UpdateRequest) error

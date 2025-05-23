@@ -8,7 +8,10 @@ import (
 )
 
 type Service interface {
-	GetDumpingContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.DumpingContract, int, error)
+	GetDumpingContracts(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) ([]models.DumpingContract, int, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 	UpdateDumpingContract(ctx context.Context, updateRequest models.UpdateRequest) error

@@ -8,8 +8,14 @@ import (
 
 type Repository interface {
 	ProcessDumpingContracts(ctx context.Context, threshold float64) error
-	GetDumpingContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.DumpingContract, error)
-	GetTotalDumpingContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
+	GetDumpingContracts(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) ([]models.DumpingContract, error)
+	GetTotalDumpingContractsCount(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) (int64, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 	UpdateDumpingContract(ctx context.Context, updateRequest models.UpdateRequest) error
@@ -26,7 +32,11 @@ type Service struct {
 	threshold            float64
 }
 
-func NewDumpingContractsService(repo Repository, customerSupplierRepo CustomerSupplierRepository, threshold float64) *Service {
+func NewDumpingContractsService(
+	repo Repository,
+	customerSupplierRepo CustomerSupplierRepository,
+	threshold float64,
+) *Service {
 	return &Service{
 		repo:                 repo,
 		customerSupplierRepo: customerSupplierRepo,

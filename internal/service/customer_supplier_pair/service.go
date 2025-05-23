@@ -8,8 +8,14 @@ import (
 
 type Repository interface {
 	ProcessContractsForPairs(ctx context.Context) error
-	GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error)
-	GetTotalCustomerSupplierPairsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
+	GetCustomerSupplierPairs(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) ([]models.CustomerSupplierPair, error)
+	GetTotalCustomerSupplierPairsCount(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) (int64, error)
 	UpdateCustomerSupplierPair(ctx context.Context, updateRequest models.UpdateRequest) error
 }
 
@@ -23,7 +29,10 @@ type Service struct {
 	customerSupplierRepo CustomerSupplierRepository
 }
 
-func NewCustomerSupplierPairService(repo Repository, customerSupplierRepo CustomerSupplierRepository) *Service {
+func NewCustomerSupplierPairService(
+	repo Repository,
+	customerSupplierRepo CustomerSupplierRepository,
+) *Service {
 	return &Service{
 		repo:                 repo,
 		customerSupplierRepo: customerSupplierRepo,

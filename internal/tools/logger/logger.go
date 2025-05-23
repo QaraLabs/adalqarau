@@ -5,8 +5,9 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 )
+
+var Logger zerolog.Logger
 
 func InitLogger(isLocal bool) {
 	if isLocal {
@@ -14,8 +15,8 @@ func InitLogger(isLocal bool) {
 			Out:        os.Stderr,
 			TimeFormat: time.RFC3339,
 		}
-		log.Logger = zerolog.New(consoleWriter).With().Timestamp().Logger()
+		Logger = zerolog.New(consoleWriter).With().Timestamp().Logger()
 	} else {
-		log.Logger = zerolog.New(os.Stderr).With().Timestamp().Logger()
+		Logger = zerolog.New(os.Stderr).With().Timestamp().Logger()
 	}
 }

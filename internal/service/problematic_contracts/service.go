@@ -9,8 +9,14 @@ import (
 type Repository interface {
 	FetchContracts(ctx context.Context) ([]models.ProblematicContract, error)
 	ProcessProblematicContracts(ctx context.Context, contract models.ProblematicContract) error
-	GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ProblematicContract, error)
-	GetTotalProblematicContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
+	GetProblematicContracts(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) ([]models.ProblematicContract, error)
+	GetTotalProblematicContractsCount(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) (int64, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 	UpdateProblematicContract(ctx context.Context, updateRequest models.UpdateRequest) error
@@ -26,7 +32,10 @@ type Service struct {
 	customerSupplierRepo CustomerSupplierRepository
 }
 
-func NewProblematicContractService(repo Repository, customerSupplierRepo CustomerSupplierRepository) *Service {
+func NewProblematicContractService(
+	repo Repository,
+	customerSupplierRepo CustomerSupplierRepository,
+) *Service {
 	return &Service{
 		repo:                 repo,
 		customerSupplierRepo: customerSupplierRepo,

@@ -6,7 +6,11 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (r *Repository) InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error {
+func (r *Repository) InsertContractPayment(
+	ctx context.Context,
+	contractID int64,
+	payment models.ContractPayment,
+) error {
 	if payment.PayDate == "" || payment.PaySum == 0 {
 		return nil
 	}

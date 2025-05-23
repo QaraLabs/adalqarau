@@ -14,7 +14,13 @@ func (r *Repository) CreateUser(ctx context.Context, user models.User) error {
 		VALUES ($1, $2, $3);
 	`
 
-	_, err := r.pool.Exec(ctx, query, user.Username, user.Password, pgtype.Array[int32]{Elements: user.Regions, Valid: true})
+	_, err := r.pool.Exec(
+		ctx,
+		query,
+		user.Username,
+		user.Password,
+		pgtype.Array[int32]{Elements: user.Regions, Valid: true},
+	)
 	if err != nil {
 		return fmt.Errorf("failed to execute query: %w", err)
 	}

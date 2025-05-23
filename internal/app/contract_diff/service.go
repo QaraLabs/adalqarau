@@ -9,8 +9,14 @@ import (
 )
 
 type Service interface {
-	GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, int, error)
-	GetContractDiffsByRootContractId(ctx context.Context, rootContractId int64) (*models.ContractDiff, []models.Contract, error)
+	GetContractDiffs(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) ([]models.ContractDiff, int, error)
+	GetContractDiffsByRootContractID(
+		ctx context.Context,
+		rootContractID int64,
+	) (*models.ContractDiff, []models.Contract, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 	UpdateContractDiff(ctx context.Context, updateRequest models.UpdateRequest) error

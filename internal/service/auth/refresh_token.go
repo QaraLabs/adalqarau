@@ -2,16 +2,19 @@ package auth
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (s *Service) RefreshToken(ctx context.Context, oldRefreshToken string) (models.Token, models.User, error) {
+func (s *Service) RefreshToken(
+	ctx context.Context,
+	oldRefreshToken string,
+) (models.Token, models.User, error) {
 	valid, user, _, err := s.ValidateToken(ctx, oldRefreshToken)
 	if err != nil || !valid {
-		return models.Token{}, models.User{}, fmt.Errorf("invalid refresh token")
+		return models.Token{}, models.User{}, errors.New("invalid refresh token")
 	}
 
 	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)

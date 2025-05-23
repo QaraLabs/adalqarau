@@ -1,6 +1,7 @@
 package excel
 
 import (
+	"context"
 	"fmt"
 	"io"
 
@@ -8,15 +9,23 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-func GenerateCustomerSupplierPairsExcelStream(pairs []models.CustomerSupplierPair) (*io.PipeReader, error) {
+func GenerateCustomerSupplierPairsExcelStream(
+	ctx context.Context,
+	pairs []models.CustomerSupplierPair,
+) (*io.PipeReader, error) {
 	f := excelize.NewFile()
-	if err := createSheetCustomerSupplierPairs(f, "Sheet1", pairs); err != nil {
+	if err := createSheetCustomerSupplierPairs(ctx, f, "Sheet1", pairs); err != nil {
 		return nil, err
 	}
 	return createPipeAndWrite(f)
 }
 
-func createSheetCustomerSupplierPairs(f *excelize.File, sheet string, pairs []models.CustomerSupplierPair) error {
+func createSheetCustomerSupplierPairs(
+	ctx context.Context,
+	f *excelize.File,
+	sheet string,
+	pairs []models.CustomerSupplierPair,
+) error {
 	headers := []string{
 		"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок",
 		"Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %",
@@ -29,65 +38,82 @@ func createSheetCustomerSupplierPairs(f *excelize.File, sheet string, pairs []mo
 		return fmt.Errorf("failed to set headers: %w", err)
 	}
 
-	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: 49})
+	styles, err := createCustomerSupplierPairStyles(f)
 	if err != nil {
-		return fmt.Errorf("failed to create text style: %w", err)
-	}
-	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: 1})
-	if err != nil {
-		return fmt.Errorf("failed to create number style: %w", err)
-	}
-	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: 2})
-	if err != nil {
-		return fmt.Errorf("failed to create float style: %w", err)
+		return err
 	}
 
 	for i, pair := range pairs {
-		rowIndex := i + 2
-		row := []interface{}{
-			pair.ID,
-			pair.CustomerBIN,
-			pair.SupplierBIN,
-			pair.Count,
-			fmt.Sprintf("%.2f", pair.CustomerPercentage),
-			fmt.Sprintf("%.2f", pair.SupplierPercentage),
-			pair.Hidden,
-		}
+		rowIndex := i + headerRowOffset
+		row := buildCustomerSupplierPairRow(pair)
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-		if err := f.SetSheetRow(sheet, cell, &row); err != nil {
+		if err = f.SetSheetRow(sheet, cell, &row); err != nil {
 			return err
 		}
 
-		err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), textStyle)
-		if err != nil {
-			return fmt.Errorf("failed to set cell style: %w", err)
-		}
-		err = f.SetCellStyle(sheet, fmt.Sprintf("B%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
-		if err != nil {
-			return fmt.Errorf("failed to set cell style: %w", err)
-		}
-		err = f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), textStyle)
-		if err != nil {
-			return fmt.Errorf("failed to set cell style: %w", err)
-		}
-		err = f.SetCellStyle(sheet, fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("D%d", rowIndex), numberStyle)
-		if err != nil {
-			return fmt.Errorf("failed to set cell style: %w", err)
-		}
-		err = f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
-		if err != nil {
-			return fmt.Errorf("failed to set cell style: %w", err)
-		}
-		err = f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), floatStyle)
-		if err != nil {
-			return fmt.Errorf("failed to set cell style: %w", err)
-		}
-		err = f.SetCellStyle(sheet, fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), textStyle)
-		if err != nil {
-			return fmt.Errorf("failed to set cell style: %w", err)
+		if err = applyCustomerSupplierPairCellStyles(f, sheet, rowIndex, styles); err != nil {
+			return err
 		}
 	}
 
-	setColumnWidths(f, sheet, headers)
+	setColumnWidths(ctx, f, sheet, headers)
 	return nil
+}
+
+type customerSupplierPairStyles struct {
+	textStyle   int
+	numberStyle int
+	floatStyle  int
+}
+
+func createCustomerSupplierPairStyles(f *excelize.File) (*customerSupplierPairStyles, error) {
+	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create text style: %w", err)
+	}
+	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create number style: %w", err)
+	}
+	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create float style: %w", err)
+	}
+
+	return &customerSupplierPairStyles{
+		textStyle:   textStyle,
+		numberStyle: numberStyle,
+		floatStyle:  floatStyle,
+	}, nil
+}
+
+func buildCustomerSupplierPairRow(pair models.CustomerSupplierPair) []interface{} {
+	return []interface{}{
+		pair.ID,
+		pair.CustomerBIN,
+		pair.SupplierBIN,
+		pair.Count,
+		fmt.Sprintf("%.2f", pair.CustomerPercentage),
+		fmt.Sprintf("%.2f", pair.SupplierPercentage),
+		pair.Hidden,
+	}
+}
+
+func applyCustomerSupplierPairCellStyles(
+	f *excelize.File,
+	sheet string,
+	rowIndex int,
+	styles *customerSupplierPairStyles,
+) error {
+	styleRanges := []StyleRange{
+		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("B%d", rowIndex), fmt.Sprintf("B%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("D%d", rowIndex), styles.numberStyle},
+		{fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.floatStyle},
+		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), styles.floatStyle},
+		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), styles.textStyle},
+	}
+
+	return applyCellStyles(f, sheet, styleRanges)
 }

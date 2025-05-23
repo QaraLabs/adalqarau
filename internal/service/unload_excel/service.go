@@ -25,20 +25,33 @@ type Repository interface {
 	CreateUnload(ctx context.Context, unload models.Unload) (int64, error)
 	GetUnloadList(ctx context.Context) ([]models.Unload, error)
 	GetUnloadListByLogin(ctx context.Context, login string) ([]models.Unload, error)
-	GetDownloadURL(ctx context.Context, unloadId int64) (string, error)
-	CancelUnload(ctx context.Context, unloadId int64) error
+	GetDownloadURL(ctx context.Context, unloadID int64) (string, error)
+	CancelUnload(ctx context.Context, unloadID int64) error
 	GetNextUnloadRequest(ctx context.Context) (models.Unload, error)
-	UpdateUnloadStatus(ctx context.Context, unloadId int64, status models.Status) error
-	CompleteUnload(ctx context.Context, unloadId int64, url string) error
+	UpdateUnloadStatus(ctx context.Context, unloadID int64, status models.Status) error
+	CompleteUnload(ctx context.Context, unloadID int64, url string) error
 }
 
 type S3 interface {
-	UploadFile(ctx context.Context, bucket, key string, data []byte, contentType string) (string, error)
+	UploadFile(
+		ctx context.Context,
+		bucket, key string,
+		data []byte,
+		contentType string,
+	) (string, error)
 	GetFile(ctx context.Context, bucket, key string) ([]byte, error)
-	GetPermanentFileURL(ctx context.Context, bucket, key string) (string, error)
+	GetPermanentFileURL(bucket, key string) (string, error)
 }
 
-func NewUnloadExcelService(repo Repository, contractDiff contract_diff.Service, customerSupplierPair customer_supplier_pair.Service, problematicContracts problematic_contracts.Service, contract contract.Service, s3 S3, minio config.Minio) *Service {
+func NewUnloadExcelService(
+	repo Repository,
+	contractDiff contract_diff.Service,
+	customerSupplierPair customer_supplier_pair.Service,
+	problematicContracts problematic_contracts.Service,
+	contract contract.Service,
+	s3 S3,
+	minio config.Minio,
+) *Service {
 	return &Service{
 		repo:                 repo,
 		contractDiff:         contractDiff,

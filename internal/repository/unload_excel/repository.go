@@ -59,7 +59,7 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error)
 		var unload models.Unload
 		var requestJSON []byte
 
-		err := rows.Scan(
+		err = rows.Scan(
 			&unload.ID,
 			&unload.Priority,
 			&requestJSON,
@@ -85,7 +85,10 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error)
 	return unloads, nil
 }
 
-func (r *Repository) GetUnloadListByLogin(ctx context.Context, login string) ([]models.Unload, error) {
+func (r *Repository) GetUnloadListByLogin(
+	ctx context.Context,
+	login string,
+) ([]models.Unload, error) {
 	query := `
 		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
@@ -103,7 +106,7 @@ func (r *Repository) GetUnloadListByLogin(ctx context.Context, login string) ([]
 		var unload models.Unload
 		var requestJSON []byte
 
-		err := rows.Scan(
+		err = rows.Scan(
 			&unload.ID,
 			&unload.Priority,
 			&requestJSON,

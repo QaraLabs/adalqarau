@@ -8,7 +8,10 @@ import (
 )
 
 type Service interface {
-	GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, int, error)
+	GetCustomerSupplierPairs(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) ([]models.CustomerSupplierPair, int, error)
 	UpdateCustomerSupplierPair(ctx context.Context, req models.UpdateRequest) error
 }
 

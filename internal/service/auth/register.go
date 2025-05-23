@@ -11,11 +11,17 @@ import (
 
 func (s *Service) Register(ctx context.Context, user models.User) (models.Token, error) {
 	if user.Username == "" || user.Password == "" {
-		return models.Token{}, status.Errorf(codes.InvalidArgument, "Username and password are required")
+		return models.Token{}, status.Errorf(
+			codes.InvalidArgument,
+			"Username and password are required",
+		)
 	}
 
 	if len(user.Regions) == 0 {
-		return models.Token{}, status.Errorf(codes.InvalidArgument, "At least one region is required")
+		return models.Token{}, status.Errorf(
+			codes.InvalidArgument,
+			"At least one region is required",
+		)
 	}
 	if user.Name == "" {
 		return models.Token{}, status.Errorf(codes.InvalidArgument, "Name is required")

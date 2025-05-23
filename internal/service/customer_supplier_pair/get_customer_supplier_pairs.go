@@ -6,7 +6,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (s *Service) GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, int, error) {
+func (s *Service) GetCustomerSupplierPairs(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.CustomerSupplierPair, int, error) {
 	customerSupplierPairs, err := s.repo.GetCustomerSupplierPairs(ctx, filter)
 	if err != nil {
 		return nil, 0, err
@@ -25,7 +28,10 @@ func (s *Service) GetCustomerSupplierPairs(ctx context.Context, filter models.Ge
 	return customerSupplierPairs, int(totalCount), nil
 }
 
-func (s *Service) EnrichCustomerSupplierPairs(ctx context.Context, pairs []models.CustomerSupplierPair) ([]models.CustomerSupplierPair, error) {
+func (s *Service) EnrichCustomerSupplierPairs(
+	ctx context.Context,
+	pairs []models.CustomerSupplierPair,
+) ([]models.CustomerSupplierPair, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, pair := range pairs {

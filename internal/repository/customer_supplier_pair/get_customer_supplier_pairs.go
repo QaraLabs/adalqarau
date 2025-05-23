@@ -8,7 +8,10 @@ import (
 	"github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error) {
+func (r *Repository) GetCustomerSupplierPairs(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.CustomerSupplierPair, error) {
 	op := "Repository.GetCustomerSupplierPairs"
 
 	queryBuilder := r.sb.Select(
@@ -64,7 +67,7 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 	var pairs []models.CustomerSupplierPair
 	for rows.Next() {
 		var pair models.CustomerSupplierPair
-		if err := rows.Scan(
+		if err = rows.Scan(
 			&pair.ID,
 			&pair.CustomerBIN,
 			&pair.SupplierBIN,
@@ -78,14 +81,17 @@ func (r *Repository) GetCustomerSupplierPairs(ctx context.Context, filter models
 		pairs = append(pairs, pair)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return pairs, nil
 }
 
-func (r *Repository) GetTotalCustomerSupplierPairsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
+func (r *Repository) GetTotalCustomerSupplierPairsCount(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) (int64, error) {
 	queryBuilder := r.sb.Select("COUNT(*)").
 		From("customer_supplier_pairs").
 		Where(squirrel.Eq{"status": models.InReview})

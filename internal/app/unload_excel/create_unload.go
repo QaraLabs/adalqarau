@@ -13,8 +13,11 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) CreateUnload(ctx context.Context, req *pb.CreateUnloadRequest) (*pb.CreateUnloadResponse, error) {
-	if req.Author == "" {
+func (s *Implementation) CreateUnload(
+	ctx context.Context,
+	req *pb.CreateUnloadRequest,
+) (*pb.CreateUnloadResponse, error) {
+	if req.GetAuthor() == "" {
 		log.Error().Msg("Missing required field: Author")
 		return nil, status.Errorf(codes.InvalidArgument, "Author must be provided")
 	}
@@ -25,46 +28,46 @@ func (s *Implementation) CreateUnload(ctx context.Context, req *pb.CreateUnloadR
 		return nil, status.Errorf(codes.Internal, "Failed to get context info")
 	}
 
-	if req.Author != contextInfo.Username {
+	if req.GetAuthor() != contextInfo.Username {
 		log.Error().Msg("Author does not match the context info")
 		return nil, status.Errorf(codes.PermissionDenied, "Author does not match the context info")
 	}
 
-	if req.Indicator == pb.Indicator_INDICATOR_UNKNOWN {
+	if req.GetIndicator() == pb.Indicator_INDICATOR_UNKNOWN {
 		log.Error().Msg("Invalid indicator provided")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid indicator")
 	}
 
-	sortCriteria, err := tools.ExtractSortCriteria(req.Request.SortCriteria)
+	sortCriteria, err := tools.ExtractSortCriteria(req.GetRequest().GetSortCriteria())
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to extract sort criteria")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
 	searchText := models.SortOption{}
-	if req.Request != nil && req.Request.SearchText != nil {
+	if req.GetRequest() != nil && req.GetRequest().GetSearchText() != nil {
 		searchText = models.SortOption{
-			Customer: req.Request.SearchText.Customer,
-			Supplier: req.Request.SearchText.Supplier,
-			ID:       req.Request.SearchText.Id,
+			Customer: req.GetRequest().GetSearchText().GetCustomer(),
+			Supplier: req.GetRequest().GetSearchText().GetSupplier(),
+			ID:       req.GetRequest().GetSearchText().GetId(),
 		}
 	}
 
 	filter, err := tools.RepackGetIndicatorFilter(
-		req.Request.Page,
-		req.Request.Limit,
+		req.GetRequest().GetPage(),
+		req.GetRequest().GetLimit(),
 		sortCriteria,
 		searchText,
 		contextInfo.Regions,
-		req.Request.Year,
-		shared.SortIndicator(req.Indicator),
+		req.GetRequest().GetYear(),
+		shared.SortIndicator(req.GetIndicator()),
 		"",
 	)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to repack request into filter")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
-	filter.IsFetchAll = req.Request.IsFetchAll
+	filter.IsFetchAll = req.GetRequest().GetIsFetchAll()
 
 	unload := repackProtoToUnload(req, filter)
 
@@ -79,12 +82,15 @@ func (s *Implementation) CreateUnload(ctx context.Context, req *pb.CreateUnloadR
 	}, nil
 }
 
-func repackProtoToUnload(req *pb.CreateUnloadRequest, filter models.GetIndicatorFilter) models.Unload {
+func repackProtoToUnload(
+	req *pb.CreateUnloadRequest,
+	filter models.GetIndicatorFilter,
+) models.Unload {
 	return models.Unload{
-		Priority:  int32(req.Priority),
+		Priority:  int32(req.GetPriority()),
 		Status:    models.UnloadStatusCreated,
-		Author:    req.Author,
-		Indicator: models.Indicator(req.Indicator),
+		Author:    req.GetAuthor(),
+		Indicator: models.Indicator(req.GetIndicator()),
 		Request:   filter,
 	}
 }

@@ -10,7 +10,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (s *Implementation) GetMonitoringInfo(ctx context.Context, req *pb.GetMonitoringInfoRequest) (*pb.GetMonitoringInfoResponse, error) {
+func (s *Implementation) GetMonitoringInfo(
+	ctx context.Context,
+	_ *pb.GetMonitoringInfoRequest,
+) (*pb.GetMonitoringInfoResponse, error) {
 	info, err := s.svc.GetMonitoringInfo(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch monitoring info")

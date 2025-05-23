@@ -2,7 +2,6 @@ package process_monitoring_info
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/zerolog/log"
@@ -13,7 +12,7 @@ import (
 )
 
 func RunProcessMonitoringInfoCron(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.ShortCronTimeout)
 	defer cancel()
 
 	monitoringRepo := monitoring_repo.NewMonitoringRepository(pool)

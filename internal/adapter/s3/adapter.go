@@ -50,7 +50,12 @@ func NewMinioClient(cfg *config.Minio) (*minio.Client, error) {
 	return minioClient, nil
 }
 
-func (a *Adapter) UploadFile(ctx context.Context, bucket, key string, data []byte, contentType string) (string, error) {
+func (a *Adapter) UploadFile(
+	ctx context.Context,
+	bucket, key string,
+	data []byte,
+	contentType string,
+) (string, error) {
 	r := bytes.NewReader(data)
 	_, err := a.client.PutObject(ctx, bucket, key, r, int64(len(data)), minio.PutObjectOptions{
 		ContentType: contentType,
@@ -83,7 +88,7 @@ func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 	return nil
 }
 
-func (a *Adapter) GetPermanentFileURL(ctx context.Context, bucket, key string) (string, error) {
+func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
 	url := fmt.Sprintf("%s/%s/%s", a.client.EndpointURL().String(), bucket, key)
 	return url, nil
 }

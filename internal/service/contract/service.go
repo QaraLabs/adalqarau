@@ -12,10 +12,17 @@ type Repository interface {
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
 	InsertAct(ctx context.Context, contractID int64, act models.Act) error
 	InsertCompanies(ctx context.Context, companies []models.Company) error
-	InsertContractPayment(ctx context.Context, contractID int64, payment models.ContractPayment) error
+	InsertContractPayment(
+		ctx context.Context,
+		contractID int64,
+		payment models.ContractPayment,
+	) error
 	GetAllContractIDs(ctx context.Context) ([]int64, error)
 	GetAllRegions(ctx context.Context) ([]models.Region, error)
-	GetContracts(ctx context.Context, filter models.GetIndicatorFilter) ([]models.Contract, int, error)
+	GetContracts(
+		ctx context.Context,
+		filter models.GetIndicatorFilter,
+	) ([]models.Contract, int, error)
 	GetContractPayments(ctx context.Context) ([]models.ContractPayment, int, error)
 	InsertContractPlan(ctx context.Context, contractID int64, plan models.Plan) error
 }

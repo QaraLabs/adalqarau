@@ -2,7 +2,6 @@ package process_dumping_contracts
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/zerolog/log"
@@ -13,11 +12,15 @@ import (
 )
 
 func RunProcessDumpingContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DefaultCronTimeout)
 	defer cancel()
 
 	dumpingRepo := dumping_repo.NewDumpingContractsRepository(pool)
-	dumpingSvc := dumping.NewDumpingContractsService(dumpingRepo, nil, cfg.Cron.DumpingPercentageThreshold)
+	dumpingSvc := dumping.NewDumpingContractsService(
+		dumpingRepo,
+		nil,
+		cfg.Cron.DumpingPercentageThreshold,
+	)
 
 	if !cfg.Cron.ProcessDumpingContractsEnabled {
 		log.Error().Msg("Cron job disabled: processing dumping contracts")

@@ -7,7 +7,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
-func (r *Repository) UpdateProblematicContract(ctx context.Context, updateRequest models.UpdateRequest) error {
+func (r *Repository) UpdateProblematicContract(
+	ctx context.Context,
+	updateRequest models.UpdateRequest,
+) error {
 	query := `
 		WITH updated AS (
 			UPDATE problematic_contracts
@@ -30,7 +33,10 @@ func (r *Repository) UpdateProblematicContract(ctx context.Context, updateReques
 	)
 
 	if err != nil {
-		return fmt.Errorf("failed to update problematic_contract and insert indicator_event: %w", err)
+		return fmt.Errorf(
+			"failed to update problematic_contract and insert indicator_event: %w",
+			err,
+		)
 	}
 
 	return nil
