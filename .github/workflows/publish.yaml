@@ -1,7 +1,11 @@
-name: Publish
+name: Build and Publish to GitHub Container Registry
 
 on:
   workflow_call:
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   build-and-push:
@@ -15,11 +19,13 @@ jobs:
         id: tag
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+
           if [ "${{ github.ref_name }}" == "main" ]; then
             TAGNAME="main"
           else
             TAGNAME=$(echo "${{ github.ref_name }}" | sed -e 's/[\/-]/_/g')
           fi
+
           echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
           echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_ENV
       - name: Log in to GitHub Container Registry
