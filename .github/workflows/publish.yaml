@@ -11,7 +11,7 @@ jobs:
       - id: tag
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
-          if [ "${{ github.ref_name }}" == "master" ]; then
+          if [ "${{ github.ref_name }}" == "main" ]; then
             TAGNAME="latest"
           else
             TAGNAME=$(echo "${{ github.ref_name }}" | sed -e 's/[\/-]/_/g')
