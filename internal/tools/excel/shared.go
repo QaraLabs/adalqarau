@@ -14,7 +14,10 @@ func setColumnWidths(f *excelize.File, sheet string, headers []string) {
 		if width < 9 {
 			width = 9
 		}
-		f.SetColWidth(sheet, column, column, width)
+		err := f.SetColWidth(sheet, column, column, width)
+		if err != nil {
+			fmt.Printf("failed to set column width for %s: %v\n", column, err)
+		}
 	}
 }
 

@@ -28,7 +28,7 @@ func (cp *ContractPayment) UnmarshalJSON(data []byte) error {
 	if aux.PaySum != "" {
 		var err error
 		if cp.PaySum, err = strconv.ParseFloat(aux.PaySum, 64); err != nil {
-			return fmt.Errorf("failed to parse PaySum: %v", err)
+			return fmt.Errorf("failed to parse PaySum: %w", err)
 		}
 	}
 

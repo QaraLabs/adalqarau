@@ -57,6 +57,10 @@ func (s *Service) generateExcelFile(ctx context.Context, unload models.Unload) (
 		reader, fileName, err = s.handleProblematicContracts(ctx, unload)
 	case models.IndicatorAllIndicators:
 		reader, fileName, err = s.handlerAllIndicators(ctx, unload)
+	case models.IndicatorDumpingContracts:
+		return nil, "", fmt.Errorf("dumping contracts indicator is not supported yet") //TODO: implement this
+	case models.IndicatorUnknown:
+		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	}

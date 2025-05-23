@@ -59,7 +59,7 @@ func (s *Implementation) GetContractDiffs(ctx context.Context, req *pb.GetContra
 		return nil, status.Errorf(codes.NotFound, "No contract diffs found")
 	}
 
-	totalPages := tools.GetTotalPages(int(totalCount), filter.Limit)
+	totalPages := tools.GetTotalPages(totalCount, filter.Limit)
 
 	var pbContractDiffs []*pb.ContractDiff
 	for _, diff := range contractDiffs {

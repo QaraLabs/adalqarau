@@ -7,6 +7,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/models"
+	"google.golang.org/appengine/log"
 )
 
 func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contracts []models.Contract) error {
@@ -74,7 +75,7 @@ func (s *Service) SaveContracts(ctx context.Context, cfg config.Config, contract
 func (s Service) enrichRegionData(ctx context.Context, contracts []models.Contract) []models.Contract {
 	regions, err := s.repo.GetAllRegions(ctx)
 	if err != nil {
-		fmt.Printf("failed to fetch regions: %v\n", err)
+		log.Infof("failed to fetch regions: %v\n", err)
 		return contracts
 	}
 

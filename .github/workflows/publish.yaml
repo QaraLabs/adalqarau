@@ -1,60 +1,38 @@
-name: Build and Publish to GitHub Container Registry
+name: Publish
 
 on:
-  push:
-    branches:
-      - main
-  release:
-    types: [published]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  packages: write
+  workflow_call:
 
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Determine tag name
-        id: tag
+      - uses: actions/checkout@v4
+      - id: tag
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
-
-          if [ "${{ github.ref_name }}" == "main" ]; then
-            TAGNAME="main"
+          if [ "${{ github.ref_name }}" == "master" ]; then
+            TAGNAME="latest"
           else
             TAGNAME=$(echo "${{ github.ref_name }}" | sed -e 's/[\/-]/_/g')
           fi
-
-          echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
-          echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_ENV
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+          echo "TAGNAME=${TAGNAME}" >> $GITHUB_OUTPUT
+          echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_OUTPUT
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Extract metadata (tags, labels)
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/metadata-action@v5
         id: meta
-        uses: docker/metadata-action@v5
         with:
           images: ghcr.io/daca-project/daca-api
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
+      - uses: docker/build-push-action@v5
         with:
           context: .
           push: true
           tags: |
-            ghcr.io/daca-project/daca-api:${{ env.TAGNAME }}
+            ghcr.io/daca-project/daca-api:${{ steps.tag.outputs.TAGNAME }}
           build-args: |
-            BUILD_HASH=${{ env.SHORT_SHA }}
+            BUILD_HASH=${{ steps.tag.outputs.SHORT_SHA }}

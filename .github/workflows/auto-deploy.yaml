@@ -1,56 +1,18 @@
-name: Auto Deploy to Production
+name: Deploy
 
 on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  packages: read
+  workflow_call:
 
 jobs:
-  wait-for-publish:
-    runs-on: ubuntu-latest
-    outputs:
-      workflow-conclusion: ${{ steps.wait.outputs.conclusion }}
-    steps:
-      - name: Wait for publish workflow to complete
-        id: wait
-        uses: lewagon/wait-on-check-action@v1.3.4
-        with:
-          ref: ${{ github.sha }}
-          check-name: 'build-and-push'
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          wait-interval: 30
-          allowed-conclusions: success,failure,cancelled
-
-      - name: Check if publish workflow succeeded
-        if: steps.wait.outputs.conclusion != 'success'
-        run: |
-          echo "Publish workflow failed or was cancelled. Skipping deployment."
-          exit 1
-
   deploy:
-    needs: wait-for-publish
     runs-on: [self-hosted, ninkear]
-    if: needs.wait-for-publish.outputs.workflow-conclusion == 'success'
-
     steps:
-      - name: Navigate to deployment directory and deploy
-        run: |
+      - run: |
           echo "Starting deployment process..."
           cd /home/rovasilchenko/daca-api
-          echo "Current directory: $(pwd)"
-          echo "Pulling latest changes..."
           git pull
-          echo "Running deployment via Makefile..."
           make deploy
-
-      - name: Verify deployment
-        run: |
+      - run: |
           echo "Deployment completed successfully!"
-          docker compose up -d
-          echo "Checking Docker containers..."
+          cd /home/rovasilchenko/daca-api
           docker compose ps

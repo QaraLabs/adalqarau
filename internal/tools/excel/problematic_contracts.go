@@ -21,9 +21,11 @@ func createSheetProblematicContracts(f *excelize.File, sheet string, contracts [
 		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя", "Статус", "Причина",
 	}
 
-	f.NewSheet(sheet)
+	if _, err := f.NewSheet(sheet); err != nil {
+		return fmt.Errorf("failed to create sheet: %w", err)
+	}
 	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
-		return err
+		return fmt.Errorf("failed to set headers: %w", err)
 	}
 
 	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: 49})
@@ -61,12 +63,30 @@ func createSheetProblematicContracts(f *excelize.File, sheet string, contracts [
 			return err
 		}
 
-		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), textStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("J%d", rowIndex), textStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("K%d", rowIndex), textStyle)
+		err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set cell style: %w", err)
+		}
+		err = f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set cell style: %w", err)
+		}
+		err = f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), floatStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set cell style: %w", err)
+		}
+		err = f.SetCellStyle(sheet, fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), textStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set cell style: %w", err)
+		}
+		err = f.SetCellStyle(sheet, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("J%d", rowIndex), textStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set cell style: %w", err)
+		}
+		err = f.SetCellStyle(sheet, fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("K%d", rowIndex), textStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set cell style: %w", err)
+		}
 	}
 
 	setColumnWidths(f, sheet, headers)

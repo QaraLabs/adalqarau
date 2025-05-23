@@ -11,10 +11,10 @@ func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
 	}
 	defer func() {
 		if p := recover(); p != nil {
-			tx.Rollback(ctx)
+			err = tx.Rollback(ctx)
 			panic(p)
 		} else if err != nil {
-			tx.Rollback(ctx)
+			err = tx.Rollback(ctx)
 		} else {
 			err = tx.Commit(ctx)
 		}

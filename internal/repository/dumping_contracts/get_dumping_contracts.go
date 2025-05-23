@@ -55,7 +55,6 @@ func (r *Repository) GetDumpingContracts(ctx context.Context, filter models.GetI
 				queryBuilder = queryBuilder.OrderBy(criterion)
 			}
 		} else {
-
 			queryBuilder = queryBuilder.OrderBy("dc.id DESC")
 		}
 

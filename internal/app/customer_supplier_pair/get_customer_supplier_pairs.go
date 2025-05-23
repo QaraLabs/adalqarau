@@ -55,7 +55,7 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 		return nil, status.Errorf(codes.Internal, "Failed to fetch customer supplier pairs")
 	}
 
-	totalPages := tools.GetTotalPages(int(totalCount), filter.Limit)
+	totalPages := tools.GetTotalPages(totalCount, filter.Limit)
 
 	var pbPairs []*pb.CustomerSupplierPair
 	for _, pair := range pairs {
@@ -65,10 +65,10 @@ func (s *Implementation) GetCustomerSupplierPairs(ctx context.Context, req *pb.G
 	return &pb.GetCustomerSupplierPairsResponse{
 		Pairs: pbPairs,
 		Page: &pb_shared.PageDescriptor{
-			CurrentPage:  int32(filter.Page),
+			CurrentPage:  filter.Page,
 			TotalPages:   int32(totalPages),
 			TotalCount:   int32(totalCount),
-			CurrentLimit: int32(filter.Limit),
+			CurrentLimit: filter.Limit,
 		},
 	}, nil
 }

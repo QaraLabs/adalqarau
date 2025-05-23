@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"database/sql"
+	"errors"
 )
 
 func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
@@ -10,7 +11,7 @@ func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) 
 	query := `SELECT last_processed_id FROM cron_info WHERE entity_type = $1`
 	err := r.pool.QueryRow(ctx, query, entityType).Scan(&lastID)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) {
 			return 0, nil
 		}
 		return 0, err

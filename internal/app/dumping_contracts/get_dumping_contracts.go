@@ -55,7 +55,7 @@ func (s *Implementation) GetDumpingContracts(ctx context.Context, req *pb.GetDum
 		return nil, status.Errorf(codes.Internal, "Failed to fetch dumping contracts")
 	}
 
-	totalPages := tools.GetTotalPages(int(totalCount), filter.Limit)
+	totalPages := tools.GetTotalPages(totalCount, filter.Limit)
 
 	var pbContracts []*pb.DumpingContract
 	for _, contract := range contracts {

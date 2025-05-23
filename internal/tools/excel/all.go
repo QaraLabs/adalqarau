@@ -6,6 +6,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/xuri/excelize/v2"
+	"google.golang.org/appengine/log"
 )
 
 const maxExcelRows = 1048576
@@ -18,7 +19,10 @@ func GenerateAllIndicatorsExcelStream(
 	contractPayments []models.ContractPayment,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
-	f.DeleteSheet("Sheet1")
+	err := f.DeleteSheet("Sheet1")
+	if err != nil {
+		return nil, fmt.Errorf("failed to delete default sheet: %w", err)
+	}
 
 	sheetContractDiff := "Индикатор №1"
 	sheetCustomerSupplier := "Индикатор №2"
@@ -55,9 +59,11 @@ func createSheetContracts(f *excelize.File, sheet string, contracts []models.Con
 		"ID основного договора", "ID родительского договора", "Год", "БИН заказчика", "БИН поставщика", "Адрес заказчика", "Адрес поставщика",
 		"Регион ID", "Фактическое торговое наименование",
 	}
-	f.NewSheet(sheet)
+	if _, err := f.NewSheet(sheet); err != nil {
+		return fmt.Errorf("failed to create sheet: %w", err)
+	}
 	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
-		return err
+		return fmt.Errorf("failed to set headers: %w", err)
 	}
 
 	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: 49})
@@ -97,12 +103,24 @@ func createSheetContracts(f *excelize.File, sheet string, contracts []models.Con
 			return err
 		}
 
-		f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("F%d", rowIndex), currencyStyle)
+		err := f.SetCellStyle(sheet, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("F%d", rowIndex), currencyStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set currency style: %w", err)
+		}
 
-		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("M%d", rowIndex), textStyle)
+		err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set text style: %w", err)
+		}
+		err = f.SetCellStyle(sheet, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("M%d", rowIndex), textStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set text style: %w", err)
+		}
 
-		f.SetCellStyle(sheet, fmt.Sprintf("O%d", rowIndex), fmt.Sprintf("O%d", rowIndex), numberStyle)
+		err = f.SetCellStyle(sheet, fmt.Sprintf("O%d", rowIndex), fmt.Sprintf("O%d", rowIndex), numberStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set number style: %w", err)
+		}
 	}
 
 	setColumnWidths(f, sheet, headers)
@@ -116,7 +134,7 @@ func createMultipleSheetsForContractPayments(f *excelize.File, baseSheetName str
 	}
 
 	numSheets := (totalRows / (maxExcelRows - 1)) + 1
-	fmt.Printf("Splitting contract payments into %d sheets...\n", numSheets)
+	log.Infof("Splitting contract payments into %d sheets...\n", numSheets)
 
 	for i := 0; i < numSheets; i++ {
 		startIdx := i * (maxExcelRows - 1)
@@ -136,9 +154,11 @@ func createMultipleSheetsForContractPayments(f *excelize.File, baseSheetName str
 
 func createSheetContractPayments(f *excelize.File, sheet string, contractPayments []models.ContractPayment) error {
 	headers := []string{"Contract ID", "Дата оплаты", "Сумма оплаты"}
-	f.NewSheet(sheet)
+	if _, err := f.NewSheet(sheet); err != nil {
+		return fmt.Errorf("failed to create sheet: %w", err)
+	}
 	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
-		return err
+		return fmt.Errorf("failed to set headers: %w", err)
 	}
 
 	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: 49})
@@ -162,8 +182,14 @@ func createSheetContractPayments(f *excelize.File, sheet string, contractPayment
 			return err
 		}
 
-		f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
-		f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), currencyStyle)
+		err = f.SetCellStyle(sheet, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), textStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set text style: %w", err)
+		}
+		err = f.SetCellStyle(sheet, fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), currencyStyle)
+		if err != nil {
+			return fmt.Errorf("failed to set currency style: %w", err)
+		}
 		rowIndex++
 	}
 

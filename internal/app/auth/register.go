@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 
 	pb "github.com/DACA-Project/daca-api/internal/api/auth"
 	"github.com/DACA-Project/daca-api/internal/models"
@@ -18,7 +19,7 @@ func (s *Implementation) Register(ctx context.Context, req *pb.RegisterRequest) 
 	}
 	token, err := s.svc.Register(ctx, user)
 	if err != nil {
-		if err == models.ErrUserAlreadyExists {
+		if errors.Is(err, models.ErrUserAlreadyExists) {
 			return nil, status.Errorf(codes.AlreadyExists, "User already exists")
 		}
 		return nil, status.Errorf(codes.Internal, "Failed to register user")

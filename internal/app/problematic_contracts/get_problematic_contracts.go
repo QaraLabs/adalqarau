@@ -55,7 +55,7 @@ func (s *Implementation) GetProblematicContracts(ctx context.Context, req *pb.Ge
 		return nil, status.Errorf(codes.Internal, "Failed to fetch problematic contracts")
 	}
 
-	totalPages := tools.GetTotalPages(int(totalCount), filter.Limit)
+	totalPages := tools.GetTotalPages(totalCount, filter.Limit)
 
 	var pbContracts []*pb.ProblematicContract
 	for _, contract := range contracts {

@@ -116,6 +116,10 @@ func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) models.SortCri
 			SortOrder: pb_shared.SortOrder_DESC,
 			Indicator: pb_shared.SortIndicator_DUMPING_CONTRACT,
 		}
+	case pb_shared.SortIndicator_UNDEFINED:
+		return models.SortCriteria{} // No default sort criteria for undefined indicator
+	case pb_shared.SortIndicator_ALL:
+		return models.SortCriteria{} // No default sort criteria for all indicators
 	default:
 		return models.SortCriteria{}
 	}
