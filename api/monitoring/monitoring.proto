@@ -9,6 +9,7 @@ import "google/protobuf/timestamp.proto";
 import "google/api/field_behavior.proto";
 
 service MonitoringService {
+  // GetMonitoringInfo retrieves monitoring information about the system.
   rpc GetMonitoringInfo (GetMonitoringInfoRequest) returns (GetMonitoringInfoResponse) {
     option (google.api.http) = {
       get: "/monitoring"

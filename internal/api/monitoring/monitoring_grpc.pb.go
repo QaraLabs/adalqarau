@@ -27,6 +27,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MonitoringServiceClient interface {
+	// GetMonitoringInfo retrieves monitoring information about the system.
 	GetMonitoringInfo(ctx context.Context, in *GetMonitoringInfoRequest, opts ...grpc.CallOption) (*GetMonitoringInfoResponse, error)
 }
 
@@ -52,6 +53,7 @@ func (c *monitoringServiceClient) GetMonitoringInfo(ctx context.Context, in *Get
 // All implementations must embed UnimplementedMonitoringServiceServer
 // for forward compatibility.
 type MonitoringServiceServer interface {
+	// GetMonitoringInfo retrieves monitoring information about the system.
 	GetMonitoringInfo(context.Context, *GetMonitoringInfoRequest) (*GetMonitoringInfoResponse, error)
 	mustEmbedUnimplementedMonitoringServiceServer()
 }

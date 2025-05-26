@@ -10,6 +10,7 @@ import "api/shared/shared.proto";
 import "google/api/field_behavior.proto";
 
 service ContractDiffService {
+  // GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
   rpc GetContractDiffs (GetContractDiffsRequest) returns (GetContractDiffsResponse) {
     option (google.api.http) = {
       post: "/v1/contract_diffs"
@@ -17,24 +18,28 @@ service ContractDiffService {
     };
   }
 
+  // GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
   rpc GetContractDiffsByRootContractIds (GetContractDiffsByRootContractIdsRequest) returns (GetContractDiffsByRootContractIdsResponse) {
     option (google.api.http) = {
       get: "/v1/contract_diff/root_contract_ids"
     };
   }
 
+  // GetContractDiffYears retrieves the available years for contract differences.
   rpc GetContractDiffYears (google.protobuf.Empty) returns (shared.Years) {
     option (google.api.http) = {
       get: "/v1/contract_diff/years"
     };
   }
 
+  // GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
   rpc GetContractDiffFaktTradeMethods (google.protobuf.Empty) returns (shared.FaktTradeMethods) {
     option (google.api.http) = {
       get: "/v1/contract_diff/fakt_trade_methods"
     };
   }
 
+  // UpdateContractDiff updates the status and reason for a specific contract difference.
   rpc UpdateContractDiff(UpdateContractDiffRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       post: "/v1/contract_diff/update"

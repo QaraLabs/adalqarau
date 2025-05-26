@@ -32,9 +32,13 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ProblematicContractServiceClient interface {
+	// GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
 	GetProblematicContracts(ctx context.Context, in *GetProblematicContractsRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error)
+	// GetProblematicContractsYears retrieves the available years for problematic contracts.
 	GetProblematicContractsYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error)
+	// GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
 	GetProblematicContractsFaktTradeMethods(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.FaktTradeMethods, error)
+	// UpdateProblematicContract updates the status and reason for a specific problematic contract.
 	UpdateProblematicContract(ctx context.Context, in *UpdateProblematicContractRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -90,9 +94,13 @@ func (c *problematicContractServiceClient) UpdateProblematicContract(ctx context
 // All implementations must embed UnimplementedProblematicContractServiceServer
 // for forward compatibility.
 type ProblematicContractServiceServer interface {
+	// GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
 	GetProblematicContracts(context.Context, *GetProblematicContractsRequest) (*GetProblematicContractsResponse, error)
+	// GetProblematicContractsYears retrieves the available years for problematic contracts.
 	GetProblematicContractsYears(context.Context, *emptypb.Empty) (*shared.Years, error)
+	// GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
 	GetProblematicContractsFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error)
+	// UpdateProblematicContract updates the status and reason for a specific problematic contract.
 	UpdateProblematicContract(context.Context, *UpdateProblematicContractRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedProblematicContractServiceServer()
 }

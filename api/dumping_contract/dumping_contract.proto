@@ -10,6 +10,7 @@ import "api/shared/shared.proto";
 import "google/api/field_behavior.proto";
 
 service DumpingContractService {
+  // GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
   rpc GetDumpingContracts(GetDumpingContractsRequest) returns (GetDumpingContractsResponse) {
     option (google.api.http) = {
       post: "/v1/dumping_contracts"
@@ -17,18 +18,21 @@ service DumpingContractService {
     };
   }
 
+  // GetDumpingContractsYears retrieves the available years for dumping contracts.
   rpc GetDumpingContractsYears(google.protobuf.Empty) returns (shared.Years) {
     option (google.api.http) = {
       get: "/v1/dumping_contract/years"
     };
   }
 
+  // GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
   rpc GetDumpingContractsFaktTradeMethods(google.protobuf.Empty) returns (shared.FaktTradeMethods) {
     option (google.api.http) = {
       get: "/v1/dumping_contract/fakt_trade_methods"
     };
   }
 
+  // UpdateDumpingContract updates the status and reason for a specific dumping contract.
   rpc UpdateDumpingContract(UpdateDumpingContractRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       post: "/v1/dumping_contract/update"

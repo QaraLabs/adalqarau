@@ -32,9 +32,13 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type DumpingContractServiceClient interface {
+	// GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
 	GetDumpingContracts(ctx context.Context, in *GetDumpingContractsRequest, opts ...grpc.CallOption) (*GetDumpingContractsResponse, error)
+	// GetDumpingContractsYears retrieves the available years for dumping contracts.
 	GetDumpingContractsYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error)
+	// GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
 	GetDumpingContractsFaktTradeMethods(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.FaktTradeMethods, error)
+	// UpdateDumpingContract updates the status and reason for a specific dumping contract.
 	UpdateDumpingContract(ctx context.Context, in *UpdateDumpingContractRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -90,9 +94,13 @@ func (c *dumpingContractServiceClient) UpdateDumpingContract(ctx context.Context
 // All implementations must embed UnimplementedDumpingContractServiceServer
 // for forward compatibility.
 type DumpingContractServiceServer interface {
+	// GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
 	GetDumpingContracts(context.Context, *GetDumpingContractsRequest) (*GetDumpingContractsResponse, error)
+	// GetDumpingContractsYears retrieves the available years for dumping contracts.
 	GetDumpingContractsYears(context.Context, *emptypb.Empty) (*shared.Years, error)
+	// GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
 	GetDumpingContractsFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error)
+	// UpdateDumpingContract updates the status and reason for a specific dumping contract.
 	UpdateDumpingContract(context.Context, *UpdateDumpingContractRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedDumpingContractServiceServer()
 }

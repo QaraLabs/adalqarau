@@ -10,6 +10,7 @@ import "api/shared/shared.proto";
 import "google/api/field_behavior.proto";
 
 service CustomerSupplierPairService {
+  // GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.
   rpc GetCustomerSupplierPairs (GetCustomerSupplierPairsRequest) returns (GetCustomerSupplierPairsResponse) {
     option (google.api.http) = {
       post: "/v1/customer_supplier_pairs"
@@ -17,6 +18,7 @@ service CustomerSupplierPairService {
     };
   }
 
+  // UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.
   rpc UpdateCustomerSupplierPair(UpdateCustomerSupplierPairRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       post: "/v1/customer_supplier_pair/update"

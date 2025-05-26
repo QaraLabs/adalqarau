@@ -10,6 +10,7 @@ paths:
         get:
             tags:
                 - MonitoringService
+            description: GetMonitoringInfo retrieves monitoring information about the system.
             operationId: MonitoringService_GetMonitoringInfo
             responses:
                 "200":
@@ -28,6 +29,7 @@ paths:
         post:
             tags:
                 - AuthService
+            description: Login authenticates a user and returns access and refresh tokens.
             operationId: AuthService_Login
             requestBody:
                 content:
@@ -52,6 +54,7 @@ paths:
         post:
             tags:
                 - AuthService
+            description: RefreshToken generates new access and refresh tokens using a valid refresh token.
             operationId: AuthService_RefreshToken
             requestBody:
                 content:
@@ -76,6 +79,7 @@ paths:
         post:
             tags:
                 - AuthService
+            description: Register creates a new user account.
             operationId: AuthService_Register
             requestBody:
                 content:
@@ -100,6 +104,7 @@ paths:
         post:
             tags:
                 - AuthService
+            description: ValidateToken checks if an access token is valid.
             operationId: AuthService_ValidateToken
             requestBody:
                 content:
@@ -124,6 +129,7 @@ paths:
         get:
             tags:
                 - ContractDiffService
+            description: GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
             operationId: ContractDiffService_GetContractDiffFaktTradeMethods
             responses:
                 "200":
@@ -142,6 +148,7 @@ paths:
         get:
             tags:
                 - ContractDiffService
+            description: GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
             operationId: ContractDiffService_GetContractDiffsByRootContractIds
             parameters:
                 - name: rootContractIds
@@ -167,6 +174,7 @@ paths:
         post:
             tags:
                 - ContractDiffService
+            description: UpdateContractDiff updates the status and reason for a specific contract difference.
             operationId: ContractDiffService_UpdateContractDiff
             requestBody:
                 content:
@@ -188,6 +196,7 @@ paths:
         get:
             tags:
                 - ContractDiffService
+            description: GetContractDiffYears retrieves the available years for contract differences.
             operationId: ContractDiffService_GetContractDiffYears
             responses:
                 "200":
@@ -206,6 +215,7 @@ paths:
         post:
             tags:
                 - ContractDiffService
+            description: GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
             operationId: ContractDiffService_GetContractDiffs
             requestBody:
                 content:
@@ -230,6 +240,7 @@ paths:
         post:
             tags:
                 - CustomerSupplierPairService
+            description: UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.
             operationId: CustomerSupplierPairService_UpdateCustomerSupplierPair
             requestBody:
                 content:
@@ -251,6 +262,7 @@ paths:
         post:
             tags:
                 - CustomerSupplierPairService
+            description: GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.
             operationId: CustomerSupplierPairService_GetCustomerSupplierPairs
             requestBody:
                 content:
@@ -275,6 +287,7 @@ paths:
         get:
             tags:
                 - DumpingContractService
+            description: GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
             operationId: DumpingContractService_GetDumpingContractsFaktTradeMethods
             responses:
                 "200":
@@ -293,6 +306,7 @@ paths:
         post:
             tags:
                 - DumpingContractService
+            description: UpdateDumpingContract updates the status and reason for a specific dumping contract.
             operationId: DumpingContractService_UpdateDumpingContract
             requestBody:
                 content:
@@ -314,6 +328,7 @@ paths:
         get:
             tags:
                 - DumpingContractService
+            description: GetDumpingContractsYears retrieves the available years for dumping contracts.
             operationId: DumpingContractService_GetDumpingContractsYears
             responses:
                 "200":
@@ -332,6 +347,7 @@ paths:
         post:
             tags:
                 - DumpingContractService
+            description: GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
             operationId: DumpingContractService_GetDumpingContracts
             requestBody:
                 content:
@@ -356,6 +372,7 @@ paths:
         get:
             tags:
                 - ProblematicContractService
+            description: GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
             operationId: ProblematicContractService_GetProblematicContractsFaktTradeMethods
             responses:
                 "200":
@@ -374,6 +391,7 @@ paths:
         post:
             tags:
                 - ProblematicContractService
+            description: UpdateProblematicContract updates the status and reason for a specific problematic contract.
             operationId: ProblematicContractService_UpdateProblematicContract
             requestBody:
                 content:
@@ -395,6 +413,7 @@ paths:
         get:
             tags:
                 - ProblematicContractService
+            description: GetProblematicContractsYears retrieves the available years for problematic contracts.
             operationId: ProblematicContractService_GetProblematicContractsYears
             responses:
                 "200":
@@ -413,6 +432,7 @@ paths:
         post:
             tags:
                 - ProblematicContractService
+            description: GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
             operationId: ProblematicContractService_GetProblematicContracts
             requestBody:
                 content:
@@ -437,6 +457,7 @@ paths:
         post:
             tags:
                 - UnloadExcelService
+            description: CreateUnload creates a new unload request.
             operationId: UnloadExcelService_CreateUnload
             requestBody:
                 content:
@@ -461,6 +482,7 @@ paths:
         get:
             tags:
                 - UnloadExcelService
+            description: GetAllUnloadList retrieves a list of all unload requests.
             operationId: UnloadExcelService_GetAllUnloadList
             responses:
                 "200":
@@ -479,6 +501,7 @@ paths:
         get:
             tags:
                 - UnloadExcelService
+            description: DownloadUnload retrieves the download URL for a completed unload request.
             operationId: UnloadExcelService_DownloadUnload
             parameters:
                 - name: unloadId
@@ -503,6 +526,7 @@ paths:
         get:
             tags:
                 - UnloadExcelService
+            description: GetUnloadList retrieves a list of unload requests for a specific login.
             operationId: UnloadExcelService_GetUnloadList
             parameters:
                 - name: login
@@ -527,6 +551,7 @@ paths:
         post:
             tags:
                 - UnloadExcelService
+            description: CancelUnload cancels an existing unload request.
             operationId: UnloadExcelService_CancelUnload
             parameters:
                 - name: unloadId

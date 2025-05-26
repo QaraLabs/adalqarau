@@ -33,10 +33,15 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ContractDiffServiceClient interface {
+	// GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
 	GetContractDiffs(ctx context.Context, in *GetContractDiffsRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error)
+	// GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
 	GetContractDiffsByRootContractIds(ctx context.Context, in *GetContractDiffsByRootContractIdsRequest, opts ...grpc.CallOption) (*GetContractDiffsByRootContractIdsResponse, error)
+	// GetContractDiffYears retrieves the available years for contract differences.
 	GetContractDiffYears(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.Years, error)
+	// GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
 	GetContractDiffFaktTradeMethods(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*shared.FaktTradeMethods, error)
+	// UpdateContractDiff updates the status and reason for a specific contract difference.
 	UpdateContractDiff(ctx context.Context, in *UpdateContractDiffRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -102,10 +107,15 @@ func (c *contractDiffServiceClient) UpdateContractDiff(ctx context.Context, in *
 // All implementations must embed UnimplementedContractDiffServiceServer
 // for forward compatibility.
 type ContractDiffServiceServer interface {
+	// GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
 	GetContractDiffs(context.Context, *GetContractDiffsRequest) (*GetContractDiffsResponse, error)
+	// GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
 	GetContractDiffsByRootContractIds(context.Context, *GetContractDiffsByRootContractIdsRequest) (*GetContractDiffsByRootContractIdsResponse, error)
+	// GetContractDiffYears retrieves the available years for contract differences.
 	GetContractDiffYears(context.Context, *emptypb.Empty) (*shared.Years, error)
+	// GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
 	GetContractDiffFaktTradeMethods(context.Context, *emptypb.Empty) (*shared.FaktTradeMethods, error)
+	// UpdateContractDiff updates the status and reason for a specific contract difference.
 	UpdateContractDiff(context.Context, *UpdateContractDiffRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedContractDiffServiceServer()
 }

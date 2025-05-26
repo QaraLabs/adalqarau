@@ -10,18 +10,21 @@ import "api/shared/shared.proto";
 import "google/api/field_behavior.proto";
 
 service UnloadExcelService {
+  // GetUnloadList retrieves a list of unload requests for a specific login.
   rpc GetUnloadList(GetUnloadListRequest) returns (GetUnloadListResponse) {
     option (google.api.http) = {
       get: "/v1/unload/{login}"
     };
   }
 
+  // GetAllUnloadList retrieves a list of all unload requests.
   rpc GetAllUnloadList(GetAllUnloadListRequest) returns (GetAllUnloadListResponse) {
     option (google.api.http) = {
       get: "/v1/unload/all"
     };
   }
 
+  // CreateUnload creates a new unload request.
   rpc CreateUnload(CreateUnloadRequest) returns (CreateUnloadResponse) {
     option (google.api.http) = {
       post: "/v1/unload"
@@ -29,12 +32,14 @@ service UnloadExcelService {
     };
   }
 
+  // DownloadUnload retrieves the download URL for a completed unload request.
   rpc DownloadUnload(DownloadUnloadRequest) returns (DownloadUnloadResponse) {
     option (google.api.http) = {
       get: "/v1/unload/download/{unload_id}"
     };
   }
 
+  // CancelUnload cancels an existing unload request.
   rpc CancelUnload(CancelUnloadRequest) returns (CancelUnloadResponse) {
     option (google.api.http) = {
       post: "/v1/unload/{unload_id}/cancel"

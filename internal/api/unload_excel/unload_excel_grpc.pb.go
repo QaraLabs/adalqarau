@@ -31,10 +31,15 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type UnloadExcelServiceClient interface {
+	// GetUnloadList retrieves a list of unload requests for a specific login.
 	GetUnloadList(ctx context.Context, in *GetUnloadListRequest, opts ...grpc.CallOption) (*GetUnloadListResponse, error)
+	// GetAllUnloadList retrieves a list of all unload requests.
 	GetAllUnloadList(ctx context.Context, in *GetAllUnloadListRequest, opts ...grpc.CallOption) (*GetAllUnloadListResponse, error)
+	// CreateUnload creates a new unload request.
 	CreateUnload(ctx context.Context, in *CreateUnloadRequest, opts ...grpc.CallOption) (*CreateUnloadResponse, error)
+	// DownloadUnload retrieves the download URL for a completed unload request.
 	DownloadUnload(ctx context.Context, in *DownloadUnloadRequest, opts ...grpc.CallOption) (*DownloadUnloadResponse, error)
+	// CancelUnload cancels an existing unload request.
 	CancelUnload(ctx context.Context, in *CancelUnloadRequest, opts ...grpc.CallOption) (*CancelUnloadResponse, error)
 }
 
@@ -100,10 +105,15 @@ func (c *unloadExcelServiceClient) CancelUnload(ctx context.Context, in *CancelU
 // All implementations must embed UnimplementedUnloadExcelServiceServer
 // for forward compatibility.
 type UnloadExcelServiceServer interface {
+	// GetUnloadList retrieves a list of unload requests for a specific login.
 	GetUnloadList(context.Context, *GetUnloadListRequest) (*GetUnloadListResponse, error)
+	// GetAllUnloadList retrieves a list of all unload requests.
 	GetAllUnloadList(context.Context, *GetAllUnloadListRequest) (*GetAllUnloadListResponse, error)
+	// CreateUnload creates a new unload request.
 	CreateUnload(context.Context, *CreateUnloadRequest) (*CreateUnloadResponse, error)
+	// DownloadUnload retrieves the download URL for a completed unload request.
 	DownloadUnload(context.Context, *DownloadUnloadRequest) (*DownloadUnloadResponse, error)
+	// CancelUnload cancels an existing unload request.
 	CancelUnload(context.Context, *CancelUnloadRequest) (*CancelUnloadResponse, error)
 	mustEmbedUnimplementedUnloadExcelServiceServer()
 }

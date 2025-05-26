@@ -8,6 +8,7 @@ import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 
 service AuthService {
+  // Login authenticates a user and returns access and refresh tokens.
   rpc Login (LoginRequest) returns (LoginResponse) {
     option (google.api.http) = {
       post: "/v1/auth/login"
@@ -15,6 +16,7 @@ service AuthService {
     };
   }
 
+  // RefreshToken generates new access and refresh tokens using a valid refresh token.
   rpc RefreshToken (RefreshTokenRequest) returns (RefreshTokenResponse) {
     option (google.api.http) = {
       post: "/v1/auth/refresh"
@@ -22,6 +24,7 @@ service AuthService {
     };
   }
 
+  // ValidateToken checks if an access token is valid.
   rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse) {
     option (google.api.http) = {
       post: "/v1/auth/validate"
@@ -29,6 +32,7 @@ service AuthService {
     };
   }
 
+  // Register creates a new user account.
   rpc Register (RegisterRequest) returns (RegisterResponse) {
     option (google.api.http) = {
       post: "/v1/auth/register"
