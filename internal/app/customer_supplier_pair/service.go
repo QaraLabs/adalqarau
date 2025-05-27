@@ -3,8 +3,8 @@ package customer_supplier_pair
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair"
 )
 
 type Service interface {

@@ -3,9 +3,9 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/api/shared"
-	pb "github.com/DACA-Project/daca-api/internal/api/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/pb/shared"
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/tools"
 
 	"github.com/rs/zerolog/log"
@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) CreateUnload(
+func (i *Implementation) CreateUnload(
 	ctx context.Context,
 	req *pb.CreateUnloadRequest,
 ) (*pb.CreateUnloadResponse, error) {
@@ -71,7 +71,7 @@ func (s *Implementation) CreateUnload(
 
 	unload := repackProtoToUnload(req, filter)
 
-	unloadID, err := s.svc.CreateUnload(ctx, unload)
+	unloadID, err := i.svc.CreateUnload(ctx, unload)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to create unload")
 		return nil, status.Errorf(codes.Internal, "Could not create unload: %v", err)

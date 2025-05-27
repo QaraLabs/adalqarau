@@ -3,8 +3,8 @@ package monitoring
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/monitoring"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/monitoring"
 )
 
 type Service interface {

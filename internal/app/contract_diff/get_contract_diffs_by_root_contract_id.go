@@ -3,14 +3,14 @@ package contract_diff
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetContractDiffsByRootContractIds(
+func (i *Implementation) GetContractDiffsByRootContractIds(
 	ctx context.Context,
 	req *pb.GetContractDiffsByRootContractIdsRequest,
 ) (*pb.GetContractDiffsByRootContractIdsResponse, error) {
@@ -27,7 +27,7 @@ func (s *Implementation) GetContractDiffsByRootContractIds(
 			continue
 		}
 
-		contractDiff, contracts, err := s.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
+		contractDiff, contracts, err := i.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
 		if err != nil {
 			log.Error().
 				Err(err).

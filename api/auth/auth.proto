@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package auth;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/api/auth";
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/auth";
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";

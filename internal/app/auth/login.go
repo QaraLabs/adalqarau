@@ -3,17 +3,17 @@ package auth
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/auth"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/auth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) Login(
+func (i *Implementation) Login(
 	ctx context.Context,
 	req *pb.LoginRequest,
 ) (*pb.LoginResponse, error) {
-	token, user, err := s.svc.Login(ctx, models.User{
+	token, user, err := i.svc.Login(ctx, models.User{
 		Username: req.GetUsername(),
 		Password: req.GetPassword(),
 	})

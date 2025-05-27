@@ -3,16 +3,16 @@ package dumping_contracts
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/dumping_contract"
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contract"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetDumpingContracts(
+func (i *Implementation) GetDumpingContracts(
 	ctx context.Context,
 	req *pb.GetDumpingContractsRequest,
 ) (*pb.GetDumpingContractsResponse, error) {
@@ -52,7 +52,7 @@ func (s *Implementation) GetDumpingContracts(
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
 
-	contracts, totalCount, err := s.svc.GetDumpingContracts(ctx, filter)
+	contracts, totalCount, err := i.svc.GetDumpingContracts(ctx, filter)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch dumping contracts")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch dumping contracts")

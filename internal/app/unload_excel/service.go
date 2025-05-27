@@ -3,8 +3,8 @@ package unload_excel
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel"
 )
 
 type Service interface {

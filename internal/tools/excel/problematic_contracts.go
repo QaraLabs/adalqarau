@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/xuri/excelize/v2"
+	excelize "github.com/xuri/excelize/v2"
 )
 
 func GenerateProblematicContractsExcelStream(

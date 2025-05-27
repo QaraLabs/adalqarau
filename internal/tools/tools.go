@@ -6,8 +6,8 @@ import (
 
 	"errors"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 )
 
 func FloatValueOrDash(f *float64) string {

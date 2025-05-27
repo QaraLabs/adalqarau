@@ -2,11 +2,11 @@ syntax = "proto3";
 
 package customer_supplier_pair;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair";
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair";
 
 import "google/api/annotations.proto";
 import "google/protobuf/empty.proto";
-import "api/shared/shared.proto";
+import "shared/shared.proto";
 import "google/api/field_behavior.proto";
 
 service CustomerSupplierPairService {

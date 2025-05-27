@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/golang-jwt/jwt/v5"
+	jwt "github.com/golang-jwt/jwt/v5"
 
 	"github.com/rs/zerolog/log"
 )

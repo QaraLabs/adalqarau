@@ -10,6 +10,7 @@ require (
 	github.com/jackc/pgx/v5 v5.7.1
 	github.com/machinebox/graphql v0.2.2
 	github.com/minio/minio-go/v7 v7.0.77
+	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10
 	github.com/pressly/goose/v3 v3.22.1
 	github.com/rs/cors v1.11.1
 	github.com/rs/zerolog v1.33.0

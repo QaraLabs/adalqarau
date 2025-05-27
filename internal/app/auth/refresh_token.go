@@ -3,16 +3,16 @@ package auth
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/auth"
+	pb "github.com/DACA-Project/daca-api/internal/pb/auth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) RefreshToken(
+func (i *Implementation) RefreshToken(
 	ctx context.Context,
 	req *pb.RefreshTokenRequest,
 ) (*pb.RefreshTokenResponse, error) {
-	token, user, err := s.svc.RefreshToken(ctx, req.GetRefreshToken())
+	token, user, err := i.svc.RefreshToken(ctx, req.GetRefreshToken())
 	if err != nil {
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid refresh token")
 	}

@@ -1,0 +1,364 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "customer_supplier_pair/customer_supplier_pair.proto",
+    "version": "version not set"
+  },
+  "tags": [
+    {
+      "name": "CustomerSupplierPairService"
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/v1/customer_supplier_pair/update": {
+      "post": {
+        "summary": "UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.",
+        "operationId": "CustomerSupplierPairService_UpdateCustomerSupplierPair",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/customer_supplier_pairUpdateCustomerSupplierPairRequest"
+            }
+          }
+        ],
+        "tags": [
+          "CustomerSupplierPairService"
+        ]
+      }
+    },
+    "/v1/customer_supplier_pairs": {
+      "post": {
+        "summary": "GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.",
+        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairs",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/customer_supplier_pairGetCustomerSupplierPairsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "CustomerSupplierPairService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "customer_supplier_pairCustomerSupplierPair": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "customerBin": {
+          "type": "string"
+        },
+        "supplierBin": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "customerPercentage": {
+          "type": "number",
+          "format": "double"
+        },
+        "supplierPercentage": {
+          "type": "number",
+          "format": "double"
+        },
+        "customer": {
+          "$ref": "#/definitions/sharedCustomer"
+        },
+        "supplier": {
+          "$ref": "#/definitions/sharedSupplier"
+        }
+      },
+      "required": [
+        "id",
+        "customerBin",
+        "supplierBin",
+        "count",
+        "customerPercentage",
+        "supplierPercentage",
+        "customer",
+        "supplier"
+      ]
+    },
+    "customer_supplier_pairGetCustomerSupplierPairsRequest": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "searchText": {
+          "$ref": "#/definitions/sharedSortOptions"
+        },
+        "year": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "sortCriteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/sharedSortCriteria"
+          }
+        }
+      }
+    },
+    "customer_supplier_pairGetCustomerSupplierPairsResponse": {
+      "type": "object",
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/customer_supplier_pairCustomerSupplierPair"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/sharedPageDescriptor"
+        }
+      },
+      "required": [
+        "pairs",
+        "page"
+      ]
+    },
+    "customer_supplier_pairUpdateCustomerSupplierPairRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "status": {
+          "$ref": "#/definitions/sharedIndicatorStatus"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "status"
+      ]
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "sharedCustomer": {
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "bin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pid",
+        "bin",
+        "name",
+        "fullName"
+      ]
+    },
+    "sharedIndicatorStatus": {
+      "type": "string",
+      "enum": [
+        "UNDEFINED_STATUS",
+        "IN_REVIEW",
+        "IN_PROGRESS",
+        "DONE",
+        "CANCELLED"
+      ],
+      "default": "UNDEFINED_STATUS"
+    },
+    "sharedPageDescriptor": {
+      "type": "object",
+      "properties": {
+        "currentPage": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "currentLimit": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "required": [
+        "currentPage",
+        "totalPages",
+        "totalCount",
+        "currentLimit"
+      ]
+    },
+    "sharedSortCriteria": {
+      "type": "object",
+      "properties": {
+        "sortField": {
+          "type": "string"
+        },
+        "indicator": {
+          "$ref": "#/definitions/sharedSortIndicator"
+        },
+        "sortOrder": {
+          "$ref": "#/definitions/sharedSortOrder"
+        }
+      },
+      "required": [
+        "sortField",
+        "indicator",
+        "sortOrder"
+      ]
+    },
+    "sharedSortIndicator": {
+      "type": "string",
+      "enum": [
+        "UNDEFINED",
+        "CONTRACT_DIFF",
+        "CUSTOMER_SUPPLIER_PAIR",
+        "PROBLEMATIC_CONTRACT",
+        "ALL",
+        "DUMPING_CONTRACT"
+      ],
+      "default": "UNDEFINED"
+    },
+    "sharedSortOptions": {
+      "type": "object",
+      "properties": {
+        "customer": {
+          "type": "string"
+        },
+        "supplier": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "sharedSortOrder": {
+      "type": "string",
+      "enum": [
+        "ASC",
+        "DESC"
+      ],
+      "default": "ASC"
+    },
+    "sharedSupplier": {
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "bin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pid",
+        "bin",
+        "name",
+        "fullName"
+      ]
+    }
+  }
+}

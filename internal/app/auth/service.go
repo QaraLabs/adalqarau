@@ -3,8 +3,8 @@ package auth
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/auth"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/auth"
 )
 
 type Service interface {

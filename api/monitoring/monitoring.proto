@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package monitoring;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/api/monitoring";
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/monitoring";
 
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";

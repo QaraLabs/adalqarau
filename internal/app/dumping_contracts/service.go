@@ -3,8 +3,8 @@ package dumping_contracts
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/dumping_contract"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contract"
 )
 
 type Service interface {

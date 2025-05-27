@@ -3,18 +3,18 @@ package contract_diff
 import (
 	"context"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-func (s *Implementation) GetContractDiffYears(
+func (i *Implementation) GetContractDiffYears(
 	ctx context.Context,
 	_ *emptypb.Empty,
 ) (*pb_shared.Years, error) {
-	years, err := s.svc.GetAvailableYears(ctx)
+	years, err := i.svc.GetAvailableYears(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch available years")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch available years")

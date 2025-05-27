@@ -30,3 +30,6 @@ go.work.sum
 
 config/config_local.yaml
 main
+vendor.protogen/*
+coverage
+.venv

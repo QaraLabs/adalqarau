@@ -4,15 +4,15 @@ import (
 	"context"
 	"time"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-func (s *Implementation) UpdateContractDiff(
+func (i *Implementation) UpdateContractDiff(
 	ctx context.Context,
 	req *pb.UpdateContractDiffRequest,
 ) (*emptypb.Empty, error) {
@@ -29,7 +29,7 @@ func (s *Implementation) UpdateContractDiff(
 		time.Now(),
 		req.GetReason(),
 	)
-	if err = s.svc.UpdateContractDiff(ctx, updateRequest); err != nil {
+	if err = i.svc.UpdateContractDiff(ctx, updateRequest); err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to update contract diff: %v", err)
 	}
 

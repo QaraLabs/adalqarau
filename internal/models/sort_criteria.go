@@ -1,6 +1,6 @@
 package models
 
-import pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+import pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 
 type SortCriteria struct {
 	SortField string

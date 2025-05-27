@@ -3,18 +3,18 @@ package monitoring
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/monitoring"
+	pb "github.com/DACA-Project/daca-api/internal/pb/monitoring"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (s *Implementation) GetMonitoringInfo(
+func (i *Implementation) GetMonitoringInfo(
 	ctx context.Context,
 	_ *pb.GetMonitoringInfoRequest,
 ) (*pb.GetMonitoringInfoResponse, error) {
-	info, err := s.svc.GetMonitoringInfo(ctx)
+	info, err := i.svc.GetMonitoringInfo(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch monitoring info")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch monitoring info")

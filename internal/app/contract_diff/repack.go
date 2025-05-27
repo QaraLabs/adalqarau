@@ -1,8 +1,8 @@
 package contract_diff
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 	"github.com/samber/lo"
 
 	"github.com/DACA-Project/daca-api/internal/models"

@@ -3,18 +3,18 @@ package problematic_contracts
 import (
 	"context"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-func (s *Implementation) GetProblematicContractsFaktTradeMethods(
+func (i *Implementation) GetProblematicContractsFaktTradeMethods(
 	ctx context.Context,
 	_ *emptypb.Empty,
 ) (*pb_shared.FaktTradeMethods, error) {
-	faktTradeMethods, err := s.svc.GetAvailableFaktTradeMethods(ctx)
+	faktTradeMethods, err := i.svc.GetAvailableFaktTradeMethods(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch available fakt trade methods")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch available fakt trade methods")

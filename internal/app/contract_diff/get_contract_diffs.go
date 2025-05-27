@@ -3,16 +3,16 @@ package contract_diff
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/contract_diff"
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetContractDiffs(
+func (i *Implementation) GetContractDiffs(
 	ctx context.Context,
 	req *pb.GetContractDiffsRequest,
 ) (*pb.GetContractDiffsResponse, error) {
@@ -52,7 +52,7 @@ func (s *Implementation) GetContractDiffs(
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
 
-	contractDiffs, totalCount, err := s.svc.GetContractDiffs(ctx, filter)
+	contractDiffs, totalCount, err := i.svc.GetContractDiffs(ctx, filter)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch contract diffs")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch contract diffs")

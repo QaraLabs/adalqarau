@@ -3,16 +3,16 @@ package customer_supplier_pair
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/customer_supplier_pair"
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetCustomerSupplierPairs(
+func (i *Implementation) GetCustomerSupplierPairs(
 	ctx context.Context,
 	req *pb.GetCustomerSupplierPairsRequest,
 ) (*pb.GetCustomerSupplierPairsResponse, error) {
@@ -52,7 +52,7 @@ func (s *Implementation) GetCustomerSupplierPairs(
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
 
-	pairs, totalCount, err := s.svc.GetCustomerSupplierPairs(ctx, filter)
+	pairs, totalCount, err := i.svc.GetCustomerSupplierPairs(ctx, filter)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch customer supplier pairs")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch customer supplier pairs")

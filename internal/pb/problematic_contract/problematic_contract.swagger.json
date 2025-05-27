@@ -1,0 +1,452 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "problematic_contract/problematic_contract.proto",
+    "version": "version not set"
+  },
+  "tags": [
+    {
+      "name": "ProblematicContractService"
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/v1/problematic_contract/fakt_trade_methods": {
+      "get": {
+        "summary": "GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.",
+        "operationId": "ProblematicContractService_GetProblematicContractsFaktTradeMethods",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/sharedFaktTradeMethods"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "ProblematicContractService"
+        ]
+      }
+    },
+    "/v1/problematic_contract/update": {
+      "post": {
+        "summary": "UpdateProblematicContract updates the status and reason for a specific problematic contract.",
+        "operationId": "ProblematicContractService_UpdateProblematicContract",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/problematic_contractUpdateProblematicContractRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ProblematicContractService"
+        ]
+      }
+    },
+    "/v1/problematic_contract/years": {
+      "get": {
+        "summary": "GetProblematicContractsYears retrieves the available years for problematic contracts.",
+        "operationId": "ProblematicContractService_GetProblematicContractsYears",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/sharedYears"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "ProblematicContractService"
+        ]
+      }
+    },
+    "/v1/problematic_contracts": {
+      "post": {
+        "summary": "GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.",
+        "operationId": "ProblematicContractService_GetProblematicContracts",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/problematic_contractGetProblematicContractsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/problematic_contractGetProblematicContractsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ProblematicContractService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "problematic_contractGetProblematicContractsRequest": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "searchText": {
+          "$ref": "#/definitions/sharedSortOptions"
+        },
+        "year": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "sortCriteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/sharedSortCriteria"
+          }
+        },
+        "faktTradeMethod": {
+          "type": "string"
+        }
+      }
+    },
+    "problematic_contractGetProblematicContractsResponse": {
+      "type": "object",
+      "properties": {
+        "contracts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/problematic_contractProblematicContract"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/sharedPageDescriptor"
+        }
+      },
+      "required": [
+        "contracts",
+        "page"
+      ]
+    },
+    "problematic_contractProblematicContract": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "contractNumberSys": {
+          "type": "string"
+        },
+        "crdate": {
+          "type": "string"
+        },
+        "payDate": {
+          "type": "string"
+        },
+        "actTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "paySum": {
+          "type": "number",
+          "format": "double"
+        },
+        "customer": {
+          "$ref": "#/definitions/sharedCustomer"
+        },
+        "supplier": {
+          "$ref": "#/definitions/sharedSupplier"
+        },
+        "regionId": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "faktTradeMethod": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "contractNumberSys",
+        "crdate",
+        "payDate",
+        "actTypes",
+        "paySum",
+        "customer",
+        "supplier",
+        "regionId",
+        "faktTradeMethod"
+      ]
+    },
+    "problematic_contractUpdateProblematicContractRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "status": {
+          "$ref": "#/definitions/sharedIndicatorStatus"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "status"
+      ]
+    },
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "sharedCustomer": {
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "bin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pid",
+        "bin",
+        "name",
+        "fullName"
+      ]
+    },
+    "sharedFaktTradeMethods": {
+      "type": "object",
+      "properties": {
+        "faktTradeMethods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "faktTradeMethods"
+      ]
+    },
+    "sharedIndicatorStatus": {
+      "type": "string",
+      "enum": [
+        "UNDEFINED_STATUS",
+        "IN_REVIEW",
+        "IN_PROGRESS",
+        "DONE",
+        "CANCELLED"
+      ],
+      "default": "UNDEFINED_STATUS"
+    },
+    "sharedPageDescriptor": {
+      "type": "object",
+      "properties": {
+        "currentPage": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "currentLimit": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "required": [
+        "currentPage",
+        "totalPages",
+        "totalCount",
+        "currentLimit"
+      ]
+    },
+    "sharedSortCriteria": {
+      "type": "object",
+      "properties": {
+        "sortField": {
+          "type": "string"
+        },
+        "indicator": {
+          "$ref": "#/definitions/sharedSortIndicator"
+        },
+        "sortOrder": {
+          "$ref": "#/definitions/sharedSortOrder"
+        }
+      },
+      "required": [
+        "sortField",
+        "indicator",
+        "sortOrder"
+      ]
+    },
+    "sharedSortIndicator": {
+      "type": "string",
+      "enum": [
+        "UNDEFINED",
+        "CONTRACT_DIFF",
+        "CUSTOMER_SUPPLIER_PAIR",
+        "PROBLEMATIC_CONTRACT",
+        "ALL",
+        "DUMPING_CONTRACT"
+      ],
+      "default": "UNDEFINED"
+    },
+    "sharedSortOptions": {
+      "type": "object",
+      "properties": {
+        "customer": {
+          "type": "string"
+        },
+        "supplier": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "sharedSortOrder": {
+      "type": "string",
+      "enum": [
+        "ASC",
+        "DESC"
+      ],
+      "default": "ASC"
+    },
+    "sharedSupplier": {
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "bin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pid",
+        "bin",
+        "name",
+        "fullName"
+      ]
+    },
+    "sharedYears": {
+      "type": "object",
+      "properties": {
+        "years": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "required": [
+        "years"
+      ]
+    }
+  }
+}

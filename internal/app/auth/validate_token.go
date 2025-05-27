@@ -3,16 +3,16 @@ package auth
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/auth"
+	pb "github.com/DACA-Project/daca-api/internal/pb/auth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) ValidateToken(
+func (i *Implementation) ValidateToken(
 	ctx context.Context,
 	req *pb.ValidateTokenRequest,
 ) (*pb.ValidateTokenResponse, error) {
-	valid, user, expiresAt, err := s.svc.ValidateToken(ctx, req.GetAccessToken())
+	valid, user, expiresAt, err := i.svc.ValidateToken(ctx, req.GetAccessToken())
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to validate token")
 	}

@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package shared;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/api/shared";
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/shared";
 
 import "google/api/field_behavior.proto";
 

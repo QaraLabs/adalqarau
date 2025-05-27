@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/auth"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/auth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) Register(
+func (i *Implementation) Register(
 	ctx context.Context,
 	req *pb.RegisterRequest,
 ) (*pb.RegisterResponse, error) {
@@ -20,7 +20,7 @@ func (s *Implementation) Register(
 		Name:     req.GetName(),
 		Regions:  req.GetRegions(),
 	}
-	token, err := s.svc.Register(ctx, user)
+	token, err := i.svc.Register(ctx, user)
 	if err != nil {
 		if errors.Is(err, models.ErrUserAlreadyExists) {
 			return nil, status.Errorf(codes.AlreadyExists, "User already exists")

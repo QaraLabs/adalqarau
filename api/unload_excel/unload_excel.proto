@@ -2,11 +2,11 @@ syntax = "proto3";
 
 package unload_excel;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/api/unload_excel";
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/unload_excel";
 
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
-import "api/shared/shared.proto";
+import "shared/shared.proto";
 import "google/api/field_behavior.proto";
 
 service UnloadExcelService {

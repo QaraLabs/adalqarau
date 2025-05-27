@@ -3,16 +3,16 @@ package problematic_contracts
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/api/problematic_contract"
-	pb_shared "github.com/DACA-Project/daca-api/internal/api/shared"
 	"github.com/DACA-Project/daca-api/internal/models"
+	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contract"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *Implementation) GetProblematicContracts(
+func (i *Implementation) GetProblematicContracts(
 	ctx context.Context,
 	req *pb.GetProblematicContractsRequest,
 ) (*pb.GetProblematicContractsResponse, error) {
@@ -52,7 +52,7 @@ func (s *Implementation) GetProblematicContracts(
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
 
-	contracts, totalCount, err := s.svc.GetProblematicContracts(ctx, filter)
+	contracts, totalCount, err := i.svc.GetProblematicContracts(ctx, filter)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch problematic contracts")
 		return nil, status.Errorf(codes.Internal, "Failed to fetch problematic contracts")
