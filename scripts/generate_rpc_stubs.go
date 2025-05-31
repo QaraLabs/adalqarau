@@ -20,31 +20,33 @@ type RPCMethod struct {
 	Package      string
 }
 
+var skippedCount int
+
 const minArgsRequired = 2
 
 func main() {
 	if len(os.Args) < minArgsRequired {
-		_, _ = fmt.Fprint(os.Stderr, "Usage: go run generate_rpc_stubs.go <proto_dir>\n")
+		fmt.Fprintln(os.Stderr, "Usage: go run generate_rpc_stubs.go <proto_dir>")
 		os.Exit(1)
 	}
 
 	protoDir := os.Args[1]
 	if err := generateRPCStubs(protoDir); err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
+
+	fmt.Printf("Skipped %d existing method implementations\n", skippedCount)
 }
 
 func generateRPCStubs(protoDir string) error {
-	return filepath.Walk(protoDir, func(path string, _ os.FileInfo, err error) error {
+	return filepath.Walk(protoDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
-
 		if !strings.HasSuffix(path, ".proto") {
 			return nil
 		}
-
 		return processProtoFile(path)
 	})
 }
@@ -56,13 +58,8 @@ func processProtoFile(protoPath string) error {
 	}
 
 	for _, method := range methods {
-		if stubErr := generateImplementationStub(method); stubErr != nil {
-			return fmt.Errorf(
-				"failed to generate stub for %s.%s: %w",
-				method.Service,
-				method.Name,
-				stubErr,
-			)
+		if err := generateImplementationStub(method); err != nil {
+			return fmt.Errorf("failed to generate stub for %s.%s: %w", method.Service, method.Name, err)
 		}
 	}
 
@@ -76,36 +73,34 @@ func parseProtoFile(protoPath string) ([]RPCMethod, error) {
 	}
 	defer file.Close()
 
-	var methods []RPCMethod
-	var currentService string
-	var currentFullPackage string // Renamed from currentPackage to store the full versioned name
+	var (
+		methods            []RPCMethod
+		currentService     string
+		currentFullPackage string
+	)
 
 	scanner := bufio.NewScanner(file)
 	serviceRegex := regexp.MustCompile(`^\s*service\s+(\w+)\s*{`)
-	rpcRegex := regexp.MustCompile(
-		`^\s*rpc\s+(\w+)\s*\(\s*([\w.]+)\s*\)\s*returns\s*\(\s*([\w.]+)\s*\)`,
-	)
+	rpcRegex := regexp.MustCompile(`^\s*rpc\s+(\w+)\s*\(\s*([\w.]+)\s*\)\s*returns\s*\(\s*([\w.]+)\s*\)`)
 	packageRegex := regexp.MustCompile(`^\s*package\s+([\w.]+);`)
 
 	for scanner.Scan() {
 		line := scanner.Text()
 
-		if matches := packageRegex.FindStringSubmatch(line); matches != nil {
-			currentFullPackage = matches[1] // e.g., auth.v1, contract_diff.v1
+		if m := packageRegex.FindStringSubmatch(line); m != nil {
+			currentFullPackage = m[1]
 		}
-
-		if matches := serviceRegex.FindStringSubmatch(line); matches != nil {
-			currentService = matches[1]
+		if m := serviceRegex.FindStringSubmatch(line); m != nil {
+			currentService = m[1]
 		}
-
-		if matches := rpcRegex.FindStringSubmatch(line); matches != nil && currentService != "" {
-			basePackage := getBasePackageName(currentFullPackage) // Get base package name
+		if m := rpcRegex.FindStringSubmatch(line); m != nil && currentService != "" {
+			basePackage := getBasePackageName(currentFullPackage)
 			methods = append(methods, RPCMethod{
-				Name:         matches[1],
-				RequestType:  matches[2],
-				ResponseType: matches[3],
+				Name:         m[1],
+				RequestType:  m[2],
+				ResponseType: m[3],
 				Service:      currentService,
-				Package:      basePackage, // Store the base package name (e.g., "auth")
+				Package:      basePackage,
 			})
 		}
 	}
@@ -113,62 +108,42 @@ func parseProtoFile(protoPath string) ([]RPCMethod, error) {
 	return methods, scanner.Err()
 }
 
-// getBasePackageName extracts the base package name from a full package name (e.g., "auth.v1" -> "auth").
-func getBasePackageName(fullPackageName string) string {
-	re := regexp.MustCompile(`^([^.]+)(\.v[0-9]+)?$`) // Matches "name" or "name.v1"
-	matches := re.FindStringSubmatch(fullPackageName)
-	if len(matches) > 1 {
-		// If fullPackageName is something like "google.protobuf", it should return that.
-		// The regex is designed to extract the first part before a potential ".v1" like suffix.
-		// For "auth.v1", matches[1] is "auth".
-		// For "shared.v1", matches[1] is "shared".
-		// For "google.protobuf", matches[1] is "google" if the regex was just ([^.]+)
-		// Let's adjust regex to be more specific for ".v<number>" or return the part before the first dot if no version.
-		// Or, more simply, if it ends with .v<number>, strip it.
-		versionSuffixRegex := regexp.MustCompile(`(.+)\.v[0-9]+$`)
-		suffixMatches := versionSuffixRegex.FindStringSubmatch(fullPackageName)
-		if len(suffixMatches) > 1 {
-			return suffixMatches[1] // "auth" from "auth.v1"
-		}
+func getBasePackageName(full string) string {
+	// Strip trailing ".vX"
+	re := regexp.MustCompile(`^(.+?)(\.v[0-9]+)?$`)
+	if m := re.FindStringSubmatch(full); m != nil && m[1] != "" {
+		return m[1]
 	}
-	// Fallback for packages without a .v<num> suffix, or if the regex doesn't match as expected.
-	// This could be just the name itself if it's not versioned in the "package" directive in that style.
-	// e.g. if a package is just "package google.protobuf", this will return "google.protobuf"
-	return fullPackageName
+	return full
 }
 
-func determinePackageDirectory(
-	packageName string,
-) string { // packageName here is the base package name
-	// Handle specific package naming inconsistencies
-	switch packageName {
+func determinePackageDirectory(pkg string) string {
+	switch pkg {
 	case "dumping_contract":
 		return "dumping_contracts"
 	case "problematic_contract":
 		return "problematic_contracts"
 	default:
-		return packageName
+		return pkg
 	}
 }
 
-func ensureServiceFile(
-	appDir, packageDir, protoPackage string,
-) error { // protoPackage here is the base package name
-	serviceFilePath := filepath.Join(appDir, "service.go")
+func capitalizeServiceName(pkg string) string {
+	if pkg == "" {
+		return "Service"
+	}
+	return strings.ToUpper(pkg[:1]) + pkg[1:] + "Service"
+}
 
-	// Check if service.go already exists
-	if _, err := os.Stat(serviceFilePath); err == nil {
-		// File exists, check if it has the Implementation struct
-		hasImpl, implErr := checkImplementationStruct(serviceFilePath)
-		if implErr != nil {
-			return implErr
-		}
+func ensureServiceFile(appDir, packageDir, protoPackage string) error {
+	path := filepath.Join(appDir, "service.go")
+	if _, err := os.Stat(path); err == nil {
+		hasImpl, _ := checkImplementationStruct(path)
 		if hasImpl {
-			return nil // Already has Implementation struct
+			return nil
 		}
 	}
 
-	// Generate service.go content
 	serviceName := capitalizeServiceName(protoPackage)
 	content := fmt.Sprintf(`package %s
 
@@ -177,7 +152,7 @@ import (
 )
 
 type Service interface {
-	// TODO: Add service interface methods
+	// TODO: Define interface
 }
 
 type Implementation struct {
@@ -186,18 +161,11 @@ type Implementation struct {
 }
 
 func NewImplementation(svc Service) *Implementation {
-	return &Implementation{
-		svc: svc,
-	}
+	return &Implementation{svc: svc}
 }
 `, packageDir, protoPackage, serviceName)
 
-	if err := os.WriteFile(serviceFilePath, []byte(content), 0644); err != nil {
-		return err
-	}
-
-	_, _ = fmt.Fprintf(os.Stdout, "Generated service file: %s\n", serviceFilePath)
-	return nil
+	return os.WriteFile(path, []byte(content), 0644)
 }
 
 func checkImplementationStruct(filename string) (bool, error) {
@@ -206,107 +174,70 @@ func checkImplementationStruct(filename string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-
 	for _, decl := range node.Decls {
-		if genDecl, ok := decl.(*ast.GenDecl); ok && genDecl.Tok == token.TYPE {
-			for _, spec := range genDecl.Specs {
-				if typeSpec, typeOk := spec.(*ast.TypeSpec); typeOk {
-					if typeSpec.Name.Name == "Implementation" {
-						return true, nil
-					}
+		if gd, ok := decl.(*ast.GenDecl); ok && gd.Tok == token.TYPE {
+			for _, spec := range gd.Specs {
+				if ts, ok := spec.(*ast.TypeSpec); ok && ts.Name.Name == "Implementation" {
+					return true, nil
 				}
 			}
 		}
 	}
-
 	return false, nil
 }
 
-func generateImplementationStub(method RPCMethod) error {
-	// Determine the correct package directory
-	// method.Package is already the base package name (e.g., "auth")
-	packageDir := determinePackageDirectory(method.Package)
-	appDir := filepath.Join("internal", "app", packageDir)
+func generateImplementationStub(m RPCMethod) error {
+	pkgDir := determinePackageDirectory(m.Package)
+	appDir := filepath.Join("internal", "app", pkgDir)
 
-	// Create directory if it doesn't exist
 	if err := os.MkdirAll(appDir, 0755); err != nil {
-		return fmt.Errorf("failed to create directory %s: %w", appDir, err)
+		return fmt.Errorf("mkdir: %w", err)
 	}
 
-	// Check if method is already implemented in existing files
-	if methodExists, err := checkMethodExistsInPackage(appDir, method.Name); err != nil {
-		return err
-	} else if methodExists {
-		_, _ = fmt.Fprintf(os.Stdout, "Method %s already implemented in package %s, skipping\n", method.Name, packageDir)
+	if exists, _ := checkMethodExistsInPackage(appDir, m.Name); exists {
+		skippedCount++
 		return nil
 	}
 
-	// Convert RPC name to snake_case for filename
-	filename := toSnakeCase(method.Name) + ".go"
-	filePath := filepath.Join(appDir, filename)
-
-	// Check if file already exists
-	if _, err := os.Stat(filePath); err == nil {
-		_, _ = fmt.Fprintf(os.Stdout, "File %s already exists, skipping\n", filePath)
+	filename := filepath.Join(appDir, toSnakeCase(m.Name)+".go")
+	if _, err := os.Stat(filename); err == nil {
+		skippedCount++
 		return nil
 	}
 
-	// Ensure service.go exists with Implementation struct
-	// method.Package is the base package name (e.g., "auth")
-	if err := ensureServiceFile(appDir, packageDir, method.Package); err != nil {
-		return fmt.Errorf("failed to ensure service file: %w", err)
+	if err := ensureServiceFile(appDir, pkgDir, m.Package); err != nil {
+		return fmt.Errorf("ensure service: %w", err)
 	}
 
-	content := generateFileContent(method, packageDir)
-
-	if err := os.WriteFile(filePath, []byte(content), 0644); err != nil {
-		return err
-	}
-
-	_, _ = fmt.Fprintf(os.Stdout, "Generated stub: %s\n", filePath)
-	return nil
+	content := generateFileContent(m, pkgDir)
+	return os.WriteFile(filename, []byte(content), 0644)
 }
 
-func checkMethodExistsInPackage(packageDir string, methodName string) (bool, error) {
-	files, err := filepath.Glob(filepath.Join(packageDir, "*.go"))
-	if err != nil {
-		return false, err
-	}
-
-	for _, file := range files {
-		exists, existsErr := methodExistsInFile(file, methodName)
-		if existsErr != nil {
-			return false, existsErr
-		}
-		if exists {
+func checkMethodExistsInPackage(dir, method string) (bool, error) {
+	files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+	for _, f := range files {
+		if exists, _ := methodExistsInFile(f, method); exists {
 			return true, nil
 		}
 	}
-
 	return false, nil
 }
 
-func methodExistsInFile(filename string, methodName string) (bool, error) {
+func methodExistsInFile(path, method string) (bool, error) {
 	fset := token.NewFileSet()
-	node, err := parser.ParseFile(fset, filename, nil, parser.ParseComments)
+	node, err := parser.ParseFile(fset, path, nil, parser.AllErrors)
 	if err != nil {
 		return false, err
 	}
-
-	for _, decl := range node.Decls {
-		if fn, ok := decl.(*ast.FuncDecl); ok {
-			if fn.Recv != nil && fn.Name.Name == methodName {
-				// Check if it's a method with receiver (likely our implementation)
-				return true, nil
-			}
+	for _, d := range node.Decls {
+		if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil && fn.Name.Name == method {
+			return true, nil
 		}
 	}
-
 	return false, nil
 }
 
-func generateFileContent(method RPCMethod, packageDir string) string {
-	// method.Package is the base package name (e.g., "auth")
+func generateFileContent(m RPCMethod, pkg string) string {
 	return fmt.Sprintf(`package %s
 
 import (
@@ -318,53 +249,24 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// %s implements the %s RPC method
-func (i *Implementation) %s(
-	ctx context.Context,
-	req *pb.%s,
-) (*pb.%s, error) {
-	// TODO: Implement %s logic
+func (i *Implementation) %s(ctx context.Context, req *pb.%s) (*pb.%s, error) {
 	log.Info().
 		Str("method", "%s").
 		Str("service", "%s").
 		Msg("RPC method called")
 
-	return nil, status.Errorf(codes.Unimplemented, "%s method not implemented")
+	return nil, status.Errorf(codes.Unimplemented, "%s not implemented")
 }
-`, packageDir, method.Package, method.Name, method.Name, method.Name, method.RequestType, method.ResponseType, method.Name, method.Name, method.Service, method.Name)
+`, pkg, m.Package, m.Name, m.RequestType, m.ResponseType, m.Name, m.Service, m.Name)
 }
 
 func toSnakeCase(str string) string {
-	var result []rune
+	var out []rune
 	for i, r := range str {
 		if i > 0 && 'A' <= r && r <= 'Z' {
-			result = append(result, '_')
+			out = append(out, '_')
 		}
-		result = append(result, r)
+		out = append(out, r)
 	}
-	return strings.ToLower(string(result))
-}
-
-func capitalizeServiceName(packageName string) string { // packageName here is the base package name
-	// Convert package name to proper service name
-	switch packageName {
-	case "auth":
-		return "AuthService"
-	case "contract_diff":
-		return "ContractDiffService"
-	case "customer_supplier_pair":
-		return "CustomerSupplierPairService"
-	case "dumping_contract":
-		return "DumpingContractService"
-	case "problematic_contract":
-		return "ProblematicContractService"
-	case "unload_excel":
-		return "UnloadExcelService"
-	default:
-		// Fallback: capitalize first letter and add Service
-		if len(packageName) == 0 {
-			return "Service"
-		}
-		return strings.ToUpper(string(packageName[0])) + packageName[1:] + "Service"
-	}
+	return strings.ToLower(string(out))
 }

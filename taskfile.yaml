@@ -1,43 +1,38 @@
 version: "3"
 
 vars:
-  # Project configuration
   MAIN_BRANCH: "main"
   PROJECT_MODULE: "github.com/DACA-Project/daca-api"
 
-  # Directories
   BIN_DIR: "{{.TASK_DIR}}/bin"
   PROTO_DIR: "api"
   VENDOR_PROTO_DIR: "{{.TASK_DIR}}/vendor.protogen"
   MIGRATIONS_DIR: "{{.TASK_DIR}}/migrations"
   CONFIG_FILE: "{{.TASK_DIR}}/config/config.yaml"
 
-  # Files
   MIGRATION_PATTERN: "./migrations/*.sql"
   COVERAGE_DIR: "{{.TASK_DIR}}/coverage"
   COVERAGE_FILE: "{{.COVERAGE_DIR}}/coverage.out"
   COVERAGE_HTML: "{{.COVERAGE_DIR}}/coverage.html"
-  # Tool versions
+
   BUF_VERSION: "v1.4.0"
   GOLANGCI_LINT_VERSION: "v2.1.6"
 
 tasks:
-  # =================================
-  # SETUP & DEPENDENCIES
-  # =================================
-
   setup:
-    desc: "Complete project setup - install all dependencies"
-    deps: ["deps:go", "deps:protobuf", "deps:tools"]
+    desc: "Install all dependencies (Go, Protobuf, Tools)"
+    deps: ["deps"]
 
-  deps:go:
-    desc: "Install and update Go dependencies"
+  deps:
+    internal: true
     cmds:
       - go mod tidy
       - go mod download
+      - task: deps:protobuf
+      - task: deps:tools
 
   deps:protobuf:
-    desc: "Vendor protobuf dependencies"
+    internal: true
     cmds:
       - task: clean:protobuf
         silent: true
@@ -47,12 +42,10 @@ tasks:
       - task: protobuf:validate
 
   deps:tools:
-    desc: "Install required development tools"
+    internal: true
     env:
       GOBIN: "{{.BIN_DIR}}"
     cmds:
-      - task: tools:squawk
-        silent: true
       - task: clean:tools
         silent: true
       - GOBIN={{.BIN_DIR}} go install github.com/bufbuild/buf/cmd/buf@{{.BUF_VERSION}}
@@ -65,156 +58,84 @@ tasks:
       - GOBIN={{.BIN_DIR}} go install github.com/rakyll/statik@latest
       - GOBIN={{.BIN_DIR}} go install github.com/pressly/goose/v3/cmd/goose@latest
       - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b {{.BIN_DIR}} {{.GOLANGCI_LINT_VERSION}}
-  # =================================
-  # CODE GENERATION
-  # =================================
 
   generate:
-    desc: "Generate code from protobuf files and create RPC implementation stubs"
-    deps: ["generate:proto", "generate:stubs"]
-
-  generate:proto:
-    desc: "Generate protobuf code"
+    desc: "Generate protobuf code and RPC stubs"
     cmds:
       - ./bin/buf generate {{.PROTO_DIR}}
-
-  generate:stubs:
-    desc: "Generate RPC implementation stubs for new methods"
-    cmds:
       - go run scripts/generate_rpc_stubs.go {{.PROTO_DIR}}
 
-  # =================================
-  # LINTING & FORMATTING
-  # =================================
-
-  lint:
-    desc: "Run all linting checks"
-    deps: ["lint:go", "lint:migrations", "lint:protobuf"]
-
-  lint:go:
-    desc: "Lint Go code (changed files only)"
+  generate-full:
+    desc: "Run generate with formatting and full deps"
+    deps: ["deps"]
     cmds:
-      - ./bin/golangci-lint run --new-from-rev=origin/{{.MAIN_BRANCH}} --config=.golangci.pipeline.yaml ./...
-
-  lint:go-all:
-    desc: "Lint all Go code"
-    cmds:
-      - ./bin/golangci-lint run --config=.golangci.pipeline.yaml --max-issues-per-linter=1000 --max-same-issues=1000 ./...
-
-  lint:migrations:
-    desc: "Lint database migration files"
-    cmds:
-      - "{{.TASK_DIR}}/.venv/bin/squawk --exclude=ban-drop-table {{.MIGRATION_PATTERN}}"
-
-  lint:protobuf:
-    desc: "Lint protobuf files"
-    cmds:
-      - ./bin/buf lint {{.PROTO_DIR}}
+      - task: format
+      - task: generate
 
   format:
-    desc: "Format Go code and organize imports"
+    desc: "Format Go code and imports"
     cmds:
       - gofmt -s -w .
       - goimports -w .
       - golines -w .
       - go mod tidy
 
-  # =================================
-  # TESTING
-  # =================================
+  lint:
+    desc: "Run all linters"
+    deps: ["lint:go", "lint:migrations", "lint:protobuf"]
+
+  lint:go:
+    internal: true
+    desc: "Lint Go code (diff-only)"
+    cmds:
+      - ./bin/golangci-lint run --new-from-rev=origin/{{.MAIN_BRANCH}} --config=.golangci.pipeline.yaml ./...
+
+  lint:migrations:
+    internal: true
+    desc: "Lint SQL migration files"
+    cmds:
+      - "{{.TASK_DIR}}/.venv/bin/squawk --exclude=ban-drop-table {{.MIGRATION_PATTERN}}"
+
+  lint:protobuf:
+    internal: true
+    desc: "Lint protobuf files"
+    cmds:
+      - ./bin/buf lint {{.PROTO_DIR}}
 
   test:
-    desc: "Run tests with coverage"
+    desc: "Run all Go tests with coverage"
     cmds:
       - mkdir -p {{.COVERAGE_DIR}}
       - go test -coverpkg='{{.PROJECT_MODULE}}/...' --race -count=1 -coverprofile='{{.COVERAGE_FILE}}' ./...
       - go tool cover -func='{{.COVERAGE_FILE}}' | grep ^total | tr -s '\t'
       - go tool cover -html={{.COVERAGE_FILE}} -o {{.COVERAGE_HTML}}
 
-  test:watch:
-    desc: "Run tests in watch mode (requires fswatch)"
-    cmds:
-      - |
-        while true; do
-          clear
-          echo "Running tests..."
-          go test ./... || true
-          echo "Waiting for changes..."
-          fswatch -o . | head -n 1
-        done
-
-  # =================================
-  # LOCAL DEVELOPMENT
-  # =================================
-
-  run:api:
-    desc: "Run API server locally"
-    env:
-      CONFIG_PATH: "{{.CONFIG_FILE}}"
-      MIGRATION_PATH: "{{.MIGRATIONS_DIR}}"
-    cmds:
-      - go run ./cmd/api/main.go
-
-  run:jobs:
-    desc: "Run cronjobs locally"
-    env:
-      CONFIG_PATH: "{{.CONFIG_FILE}}"
-      MIGRATION_PATH: "{{.MIGRATIONS_DIR}}"
-    cmds:
-      - go run ./cmd/cronjobs/main.go
-
   build:
-    desc: "Build all binaries"
+    desc: "Build daca-api and daca-cronjobs"
     cmds:
       - go build -v -o {{.BIN_DIR}}/daca-api ./cmd/api
       - go build -v -o {{.BIN_DIR}}/daca-cronjobs ./cmd/cronjobs
 
-  # =================================
-  # DEPLOYMENT
-  # =================================
-
-  deploy:
-    desc: "Deploy application using Docker Compose"
-    cmds:
-      - docker compose down && sleep 2
-      - git pull && sleep 2
-      - docker volume rm daca-api_app_data || true
-      - rm -rf ~/.local/share/docker/volumes/daca-api_app_data && sleep 2
-      - docker compose up -d minio db && sleep 5
-      - docker compose up -d && sleep 2
-
-  # =================================
-  # CLEANUP
-  # =================================
-
   clean:
-    desc: "Clean all generated files and dependencies"
-    deps: ["clean:tools", "clean:protobuf", "clean:coverage"]
+    desc: "Clean binaries, proto vendor, and coverage files"
+    cmds:
+      - rm -rf {{.BIN_DIR}} {{.VENDOR_PROTO_DIR}} {{.COVERAGE_FILE}} {{.COVERAGE_HTML}}
 
   clean:tools:
-    desc: "Remove installed tools"
+    internal: true
     cmds:
       - rm -rf {{.BIN_DIR}}
 
   clean:protobuf:
-    desc: "Remove vendored protobuf files"
+    internal: true
     cmds:
       - rm -rf {{.VENDOR_PROTO_DIR}}
 
-  clean:coverage:
-    desc: "Remove test coverage files"
-    cmds:
-      - rm -f {{.COVERAGE_FILE}} {{.COVERAGE_HTML}}
-
-  # =================================
-  # INTERNAL TASKS
-  # =================================
   protobuf:google-core:
     internal: true
     cmds:
       - |
-        git clone -b main --single-branch -n --depth=1 --filter=tree:0 \
-        https://github.com/protocolbuffers/protobuf {{.VENDOR_PROTO_DIR}}/protobuf
+        git clone -b main --single-branch -n --depth=1 --filter=tree:0 https://github.com/protocolbuffers/protobuf {{.VENDOR_PROTO_DIR}}/protobuf
         cd {{.VENDOR_PROTO_DIR}}/protobuf
         git sparse-checkout set --no-cone src/google/protobuf
         git checkout
@@ -226,8 +147,7 @@ tasks:
     internal: true
     cmds:
       - |
-        git clone -b master --single-branch -n --depth=1 --filter=tree:0 \
-        https://github.com/googleapis/googleapis {{.VENDOR_PROTO_DIR}}/googleapis
+        git clone -b master --single-branch -n --depth=1 --filter=tree:0 https://github.com/googleapis/googleapis {{.VENDOR_PROTO_DIR}}/googleapis
         cd {{.VENDOR_PROTO_DIR}}/googleapis
         git sparse-checkout set --no-cone google/api
         git checkout
@@ -239,8 +159,7 @@ tasks:
     internal: true
     cmds:
       - |
-        git clone -b main --single-branch -n --depth=1 --filter=tree:0 \
-        https://github.com/grpc-ecosystem/grpc-gateway {{.VENDOR_PROTO_DIR}}/grpc-ecosystem
+        git clone -b main --single-branch -n --depth=1 --filter=tree:0 https://github.com/grpc-ecosystem/grpc-gateway {{.VENDOR_PROTO_DIR}}/grpc-ecosystem
         cd {{.VENDOR_PROTO_DIR}}/grpc-ecosystem
         git sparse-checkout set --no-cone protoc-gen-openapiv2/options
         git checkout
@@ -252,33 +171,10 @@ tasks:
     internal: true
     cmds:
       - |
-        git clone -b main --single-branch --depth=2 --filter=tree:0 \
-        https://github.com/bufbuild/protoc-gen-validate {{.VENDOR_PROTO_DIR}}/tmp
+        git clone -b main --single-branch --depth=2 --filter=tree:0 https://github.com/bufbuild/protoc-gen-validate {{.VENDOR_PROTO_DIR}}/tmp
         cd {{.VENDOR_PROTO_DIR}}/tmp
         git sparse-checkout set --no-cone validate
         git checkout
       - mkdir -p {{.VENDOR_PROTO_DIR}}/validate
       - mv {{.VENDOR_PROTO_DIR}}/tmp/validate {{.VENDOR_PROTO_DIR}}/
       - rm -rf {{.VENDOR_PROTO_DIR}}/tmp
-
-  tools:squawk:
-    internal: true
-    vars:
-      VENV_DIR: "{{.TASK_DIR}}/.venv"
-    cmds:
-      - |
-        if [ -n "{{.SKIP_SQUAWK}}" ]; then
-          echo "Skipping squawk installation"
-          exit 0
-        fi
-
-        if ! command -v python3 &> /dev/null; then
-          echo "Error: python3 required for squawk. Set SKIP_SQUAWK=true to skip."
-          exit 1
-        fi
-
-        if [ ! -d "{{.VENV_DIR}}" ]; then
-          python3 -m venv {{.VENV_DIR}}
-        fi
-
-        {{.VENV_DIR}}/bin/pip install --upgrade squawk-cli
