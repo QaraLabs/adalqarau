@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package unload_excel.v1;
+
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+import "google/api/field_behavior.proto";
+
+service UnloadExcelService {
+  // GetUnloadList retrieves a list of unload requests for a specific login.
+  rpc GetUnloadList(GetUnloadListRequest) returns (GetUnloadListResponse) {
+    option (google.api.http) = {
+      get: "/v1/unload/{login}"
+    };
+  }
+
+  // GetAllUnloadList retrieves a list of all unload requests.
+  rpc GetAllUnloadList(GetAllUnloadListRequest) returns (GetAllUnloadListResponse) {
+    option (google.api.http) = {
+      get: "/v1/unload/all"
+    };
+  }
+
+  // CreateUnload creates a new unload request.
+  rpc CreateUnload(CreateUnloadRequest) returns (CreateUnloadResponse) {
+    option (google.api.http) = {
+      post: "/v1/unload"
+      body: "*"
+    };
+  }
+
+  // DownloadUnload retrieves the download URL for a completed unload request.
+  rpc DownloadUnload(DownloadUnloadRequest) returns (DownloadUnloadResponse) {
+    option (google.api.http) = {
+      get: "/v1/unload/download/{unload_id}"
+    };
+  }
+
+  // CancelUnload cancels an existing unload request.
+  rpc CancelUnload(CancelUnloadRequest) returns (CancelUnloadResponse) {
+    option (google.api.http) = {
+      post: "/v1/unload/{unload_id}/cancel"
+      body: "*"
+    };
+  }
+}
+
+message GetUnloadListRequest {
+  string login = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetUnloadListResponse {
+  repeated UnloadInfo unloads = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetAllUnloadListRequest {}
+
+message GetAllUnloadListResponse {
+  repeated UnloadInfo unloads = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CreateUnloadRequest {
+  Priority priority = 1 [(google.api.field_behavior) = REQUIRED];
+  Request request = 2 [(google.api.field_behavior) = REQUIRED];
+  string author = 3 [(google.api.field_behavior) = REQUIRED];
+  Indicator indicator = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CreateUnloadResponse {
+  int64 unload_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DownloadUnloadRequest {
+  int64 unload_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DownloadUnloadResponse {
+  string url = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CancelUnloadRequest {
+  int64 unload_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CancelUnloadResponse {
+}
+
+message UnloadInfo {
+  int64 unload_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string author = 2 [(google.api.field_behavior) = REQUIRED];
+  Priority priority = 3 [(google.api.field_behavior) = REQUIRED];
+  Request request = 4 [(google.api.field_behavior) = REQUIRED];
+  UnloadStatus status = 5 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp created_at = 6 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp updated_at = 7 [(google.api.field_behavior) = REQUIRED];
+  Indicator indicator = 8 [(google.api.field_behavior) = REQUIRED];
+}
+
+message Request {
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+  bool is_fetch_all = 3 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortOptions search_text = 4 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.v1.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  int32 year = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+enum UnloadStatus {
+  UNLOAD_STATUS_UNSPECIFIED = 0;
+  UNLOAD_STATUS_PENDING = 1;
+  UNLOAD_STATUS_PROCESSING = 2;
+  UNLOAD_STATUS_COMPLETED = 3;
+  UNLOAD_STATUS_FAILED = 4;
+  UNLOAD_STATUS_CANCELLED = 5;
+}
+
+enum Priority {
+  PRIORITY_UNSPECIFIED = 0;
+  PRIORITY_LOW = 1;
+  PRIORITY_MEDIUM = 2;
+  PRIORITY_HIGH = 3;
+}
+
+enum Indicator {
+  INDICATOR_UNSPECIFIED = 0;
+  INDICATOR_CONTRACT_DIFF = 1;
+  INDICATOR_CUSTOMER_SUPPLIER_PAIR = 2;
+  INDICATOR_PROBLEMATIC_CONTRACT = 3;
+  INDICATOR_ALL = 4;
+  INDICATOR_DUMPING_CONTRACT = 5;
+}

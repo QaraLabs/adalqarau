@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/pb/shared"
-	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel"
+	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"

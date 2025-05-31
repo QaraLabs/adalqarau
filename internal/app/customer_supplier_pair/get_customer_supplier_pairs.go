@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
+	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
@@ -44,7 +44,7 @@ func (i *Implementation) GetCustomerSupplierPairs(
 		searchText,
 		contextInfo.Regions,
 		req.GetYear(),
-		pb_shared.SortIndicator_CUSTOMER_SUPPLIER_PAIR,
+		pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 		"",
 	)
 	if err != nil {

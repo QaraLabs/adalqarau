@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
+//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	ProcessDumpingContracts(ctx context.Context, threshold float64) error
 	GetDumpingContracts(

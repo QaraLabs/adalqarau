@@ -4,7 +4,8 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	pb "github.com/DACA-Project/daca-api/internal/pb/auth"
+	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -21,6 +22,11 @@ func (i *Implementation) Login(
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid username or password")
 	}
 
+	roleIDs := make([]pb_shared.UserRole, len(user.Roles))
+	for i, role := range user.Roles {
+		roleIDs[i] = pb_shared.UserRole(role)
+	}
+
 	return &pb.LoginResponse{
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
@@ -28,5 +34,6 @@ func (i *Implementation) Login(
 		Regions:      user.Regions,
 		Username:     user.Username,
 		Name:         user.Name,
+		Roles:        roleIDs,
 	}, nil
 }

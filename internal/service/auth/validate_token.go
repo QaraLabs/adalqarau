@@ -65,5 +65,31 @@ func (s *Service) ValidateToken(
 		}
 	}
 
-	return true, models.User{Regions: regions, Name: name, Username: username}, int64(exp), nil
+	// Parse roles from token
+	var roles models.UserRoles
+	var roleFloat float64
+	rolesClaim, ok := claims["roles"].([]interface{})
+	if !ok {
+		log.Warn().Msg("No roles in token, defaulting to user role")
+		roles = models.UserRoles{models.UserRoleUser}
+	} else {
+		for _, r := range rolesClaim {
+			if roleFloat, ok = r.(float64); ok {
+				roles = append(roles, models.UserRole(int32(roleFloat)))
+			} else {
+				log.Warn().Msgf("Invalid role type: %v", r)
+			}
+		}
+		// If no valid roles parsed, default to user role
+		if len(roles) == 0 {
+			roles = models.UserRoles{models.UserRoleUser}
+		}
+	}
+
+	return true, models.User{
+		Username: username,
+		Regions:  regions,
+		Name:     name,
+		Roles:    roles,
+	}, int64(exp), nil
 }

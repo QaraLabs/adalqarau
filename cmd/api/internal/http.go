@@ -9,13 +9,12 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/middleware"
-	pb_auth "github.com/DACA-Project/daca-api/internal/pb/auth"
-	pb_contract "github.com/DACA-Project/daca-api/internal/pb/contract_diff"
-	pb_pair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair"
-	pb_dumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contract"
-	pb_monitoring "github.com/DACA-Project/daca-api/internal/pb/monitoring"
-	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contract"
-	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel"
+	pb_auth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	pb_contract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	pb_pair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
+	pb_dumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
+	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/rs/cors"
@@ -44,11 +43,10 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, opts []grp
 	services := []func(context.Context, *runtime.ServeMux, string, []grpc.DialOption) error{
 		pb_contract.RegisterContractDiffServiceHandlerFromEndpoint,
 		pb_pair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
-		pb_problematic_contract.RegisterProblematicContractServiceHandlerFromEndpoint,
-		pb_monitoring.RegisterMonitoringServiceHandlerFromEndpoint,
+		pb_problematic_contract.RegisterProblematicContractsServiceHandlerFromEndpoint,
 		pb_auth.RegisterAuthServiceHandlerFromEndpoint,
 		pb_unload_excel.RegisterUnloadExcelServiceHandlerFromEndpoint,
-		pb_dumping.RegisterDumpingContractServiceHandlerFromEndpoint,
+		pb_dumping.RegisterDumpingContractsServiceHandlerFromEndpoint,
 	}
 
 	for _, register := range services {

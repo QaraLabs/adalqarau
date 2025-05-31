@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
@@ -44,7 +44,7 @@ func (i *Implementation) GetContractDiffs(
 		searchText,
 		contextInfo.Regions,
 		req.GetYear(),
-		pb_shared.SortIndicator_CONTRACT_DIFF,
+		pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 		req.GetFaktTradeMethod(),
 	)
 	if err != nil {

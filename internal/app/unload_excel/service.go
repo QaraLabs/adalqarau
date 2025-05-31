@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel"
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 )
 
 type Service interface {

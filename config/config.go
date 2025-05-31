@@ -38,7 +38,6 @@ type CronSettings struct {
 	ProcessContractsDiffEnabled        bool    `yaml:"process_contracts_diff_enabled"`
 	ProcessContractsForPairsEnabled    bool    `yaml:"process_contracts_for_pairs_enabled"`
 	ProcessProblematicContractsEnabled bool    `yaml:"process_problematic_contracts_enabled"`
-	ProcessMonitoringInfoEnabled       bool    `yaml:"process_monitoring_info_enabled"`
 	ProcessUnloadRequestsEnabled       bool    `yaml:"process_unload_requests_enabled"`
 	FetchContractsBatchSize            int     `yaml:"fetch_contracts_batch_size"`
 	SaveContractsBatchSize             int     `yaml:"save_contracts_batch_size"`

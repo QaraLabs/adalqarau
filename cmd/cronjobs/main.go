@@ -13,7 +13,6 @@ import (
 
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_dumping_contracts"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_monitoring_info"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_pairs"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_problematic_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_unload_requests"
@@ -58,12 +57,6 @@ func main() {
 		},
 		{"sync_contracts", sync_contracts.RunSyncContractsCron, 10 * time.Minute, false},
 		{"resync_contracts", resync_contracts.RunResyncContractsCron, 0, true},
-		{
-			"process_monitoring_info",
-			process_monitoring_info.RunProcessMonitoringInfoCron,
-			1 * time.Minute,
-			false,
-		},
 		{
 			"process_unload_requests",
 			process_unload_requests.RunProcessUnloadRequests,

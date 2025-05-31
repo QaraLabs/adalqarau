@@ -3,7 +3,8 @@ package auth
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/auth"
+	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -17,6 +18,11 @@ func (i *Implementation) RefreshToken(
 		return nil, status.Errorf(codes.Unauthenticated, "Invalid refresh token")
 	}
 
+	roleIDs := make([]pb_shared.UserRole, len(user.Roles))
+	for i, role := range user.Roles {
+		roleIDs[i] = pb_shared.UserRole(role)
+	}
+
 	return &pb.RefreshTokenResponse{
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
@@ -24,5 +30,6 @@ func (i *Implementation) RefreshToken(
 		Regions:      user.Regions,
 		Name:         user.Name,
 		Username:     user.Username,
+		Roles:        roleIDs,
 	}, nil
 }

@@ -2,7 +2,7 @@
 
 ## Overview
 
-DACA API is a backend service likely designed for managing and analyzing contract-related data. Based on the project structure, it seems to handle various aspects of contracts, including differences, customer-supplier relationships, dumping contracts, monitoring, and identifying problematic contracts. The API is built using Go and utilizes Protocol Buffers for defining service contracts. It also includes cron jobs for background processing tasks.
+DACA API is a backend service likely designed for managing and analyzing contract-related data. Based on the project structure, it seems to handle various aspects of contracts, including differences, customer-supplier relationships, dumping contracts, and identifying problematic contracts. The API is built using Go and utilizes Protocol Buffers for defining service contracts. It also includes cron jobs for background processing tasks.
 
 ## Prerequisites
 

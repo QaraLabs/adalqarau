@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
-CREATE TABLE regions (
+CREATE TABLE IF NOT EXISTS regions (
     region_id INT PRIMARY KEY,
     values TEXT[] NOT NULL
 );
@@ -31,5 +31,7 @@ INSERT INTO public.regions (region_id,"values") VALUES
 
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE regions;
+--
+-- DROP TABLE regions;
+--
 -- +goose StatementEnd

@@ -3,7 +3,7 @@ package contract_diff
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 )

@@ -15,19 +15,22 @@ func (r *Repository) GetUser(
 	username, passwordHash string,
 ) (models.User, error) {
 	query := `
-		SELECT username, password, region_id, name
+		SELECT id, username, password, region_id, name, role_ids
 		FROM users
 		WHERE username = $1 AND password = $2;
 	`
 
 	var user models.User
 	var regionArray pgtype.Array[int32]
+	var roleArray pgtype.Array[int32]
 
 	err := r.pool.QueryRow(ctx, query, username, passwordHash).Scan(
+		&user.ID,
 		&user.Username,
 		&user.Password,
 		&regionArray,
 		&user.Name,
+		&roleArray,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -38,6 +41,17 @@ func (r *Repository) GetUser(
 
 	if regionArray.Valid {
 		user.Regions = regionArray.Elements
+	}
+
+	// Convert role_ids array to UserRoles
+	if roleArray.Valid {
+		user.Roles = make(models.UserRoles, len(roleArray.Elements))
+		for i, roleID := range roleArray.Elements {
+			user.Roles[i] = models.UserRole(roleID)
+		}
+	} else {
+		// Default to user role if no roles assigned
+		user.Roles = models.UserRoles{models.UserRoleUser}
 	}
 
 	return user, nil

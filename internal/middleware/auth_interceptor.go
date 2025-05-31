@@ -19,7 +19,6 @@ func AuthInterceptor(
 ) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
 		"/auth.AuthService/Login":                         true,
-		"/auth.AuthService/Register":                      true,
 		"/auth.AuthService/RefreshToken":                  true,
 		"/monitoring.MonitoringService/GetMonitoringInfo": true,
 	}
@@ -52,6 +51,7 @@ func AuthInterceptor(
 		newCtx := context.WithValue(ctx, tools.UsernameContextKey, user.Username)
 		newCtx = context.WithValue(newCtx, tools.RegionsContextKey, user.Regions)
 		newCtx = context.WithValue(newCtx, tools.NameContextKey, user.Name)
+		newCtx = context.WithValue(newCtx, tools.RolesContextKey, user.Roles)
 
 		return handler(newCtx, req)
 	}
@@ -59,11 +59,10 @@ func AuthInterceptor(
 
 func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 	publicRoutes := map[string]bool{
-		"/v1/auth/login":    true,
-		"/v1/auth/register": true,
-		"/v1/auth/refresh":  true,
-		"/monitoring":       true,
-		"/short_hash":       true,
+		"/v1/auth/login":   true,
+		"/v1/auth/refresh": true,
+		"/monitoring":      true,
+		"/short_hash":      true,
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -95,6 +94,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 		ctx := context.WithValue(r.Context(), tools.UsernameContextKey, user.Username)
 		ctx = context.WithValue(ctx, tools.RegionsContextKey, user.Regions)
 		ctx = context.WithValue(ctx, tools.NameContextKey, user.Name)
+		ctx = context.WithValue(ctx, tools.RolesContextKey, user.Roles)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

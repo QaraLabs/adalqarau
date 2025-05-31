@@ -1,0 +1,367 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "customer_supplier_pair/v1/customer_supplier_pair.proto",
+    "version": "version not set"
+  },
+  "tags": [
+    {
+      "name": "CustomerSupplierPairService"
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/v1/customer_supplier_pair/update": {
+      "post": {
+        "summary": "UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.",
+        "operationId": "CustomerSupplierPairService_UpdateCustomerSupplierPair",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateCustomerSupplierPairResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1UpdateCustomerSupplierPairRequest"
+            }
+          }
+        ],
+        "tags": [
+          "CustomerSupplierPairService"
+        ]
+      }
+    },
+    "/v1/customer_supplier_pairs": {
+      "post": {
+        "summary": "GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.",
+        "operationId": "CustomerSupplierPairService_GetCustomerSupplierPairs",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetCustomerSupplierPairsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1GetCustomerSupplierPairsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "CustomerSupplierPairService"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "protobufAny": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "rpcStatus": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/protobufAny"
+          }
+        }
+      }
+    },
+    "v1Customer": {
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "bin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pid",
+        "bin",
+        "name",
+        "fullName"
+      ]
+    },
+    "v1CustomerSupplierPair": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "customerBin": {
+          "type": "string"
+        },
+        "supplierBin": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "customerPercentage": {
+          "type": "number",
+          "format": "double"
+        },
+        "supplierPercentage": {
+          "type": "number",
+          "format": "double"
+        },
+        "customer": {
+          "$ref": "#/definitions/v1Customer"
+        },
+        "supplier": {
+          "$ref": "#/definitions/v1Supplier"
+        }
+      },
+      "required": [
+        "id",
+        "customerBin",
+        "supplierBin",
+        "count",
+        "customerPercentage",
+        "supplierPercentage",
+        "customer",
+        "supplier"
+      ]
+    },
+    "v1GetCustomerSupplierPairsRequest": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "limit": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "searchText": {
+          "$ref": "#/definitions/v1SortOptions"
+        },
+        "year": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "sortCriteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1SortCriteria"
+          }
+        }
+      }
+    },
+    "v1GetCustomerSupplierPairsResponse": {
+      "type": "object",
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CustomerSupplierPair"
+          }
+        },
+        "page": {
+          "$ref": "#/definitions/v1PageDescriptor"
+        }
+      },
+      "required": [
+        "pairs",
+        "page"
+      ]
+    },
+    "v1IndicatorStatus": {
+      "type": "string",
+      "enum": [
+        "INDICATOR_STATUS_UNSPECIFIED",
+        "INDICATOR_STATUS_IN_REVIEW",
+        "INDICATOR_STATUS_IN_PROGRESS",
+        "INDICATOR_STATUS_DONE",
+        "INDICATOR_STATUS_CANCELLED"
+      ],
+      "default": "INDICATOR_STATUS_UNSPECIFIED"
+    },
+    "v1PageDescriptor": {
+      "type": "object",
+      "properties": {
+        "currentPage": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalPages": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "totalCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "currentLimit": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "required": [
+        "currentPage",
+        "totalPages",
+        "totalCount",
+        "currentLimit"
+      ]
+    },
+    "v1SortCriteria": {
+      "type": "object",
+      "properties": {
+        "sortField": {
+          "type": "string"
+        },
+        "indicator": {
+          "$ref": "#/definitions/v1SortIndicator"
+        },
+        "sortOrder": {
+          "$ref": "#/definitions/v1SortOrder"
+        }
+      },
+      "required": [
+        "sortField",
+        "indicator",
+        "sortOrder"
+      ]
+    },
+    "v1SortIndicator": {
+      "type": "string",
+      "enum": [
+        "SORT_INDICATOR_UNSPECIFIED",
+        "SORT_INDICATOR_CONTRACT_DIFF",
+        "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR",
+        "SORT_INDICATOR_PROBLEMATIC_CONTRACT",
+        "SORT_INDICATOR_DUMPING_CONTRACT",
+        "SORT_INDICATOR_ALL"
+      ],
+      "default": "SORT_INDICATOR_UNSPECIFIED"
+    },
+    "v1SortOptions": {
+      "type": "object",
+      "properties": {
+        "customer": {
+          "type": "string"
+        },
+        "supplier": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      }
+    },
+    "v1SortOrder": {
+      "type": "string",
+      "enum": [
+        "SORT_ORDER_UNSPECIFIED",
+        "SORT_ORDER_ASC",
+        "SORT_ORDER_DESC"
+      ],
+      "default": "SORT_ORDER_UNSPECIFIED"
+    },
+    "v1Supplier": {
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "string",
+          "format": "int64"
+        },
+        "bin": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "fullName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pid",
+        "bin",
+        "name",
+        "fullName"
+      ]
+    },
+    "v1UpdateCustomerSupplierPairRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "status": {
+          "$ref": "#/definitions/v1IndicatorStatus"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "status"
+      ]
+    },
+    "v1UpdateCustomerSupplierPairResponse": {
+      "type": "object"
+    }
+  }
+}

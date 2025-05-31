@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair"
+	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 )
 
 type Service interface {

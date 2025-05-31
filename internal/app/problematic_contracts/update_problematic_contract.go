@@ -5,17 +5,16 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contract"
+	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
 	"github.com/DACA-Project/daca-api/internal/tools"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func (i *Implementation) UpdateProblematicContract(
 	ctx context.Context,
 	req *pb.UpdateProblematicContractRequest,
-) (*emptypb.Empty, error) {
+) (*pb.UpdateProblematicContractResponse, error) {
 	ctxInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "Failed to get context info: %v", err)
@@ -33,5 +32,5 @@ func (i *Implementation) UpdateProblematicContract(
 		return nil, status.Errorf(codes.Internal, "Failed to update problematic contract: %v", err)
 	}
 
-	return &emptypb.Empty{}, nil
+	return &pb.UpdateProblematicContractResponse{}, nil
 }

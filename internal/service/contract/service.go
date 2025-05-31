@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
+//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	InsertContracts(ctx context.Context, contracts []models.Contract) error
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)

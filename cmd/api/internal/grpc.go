@@ -6,13 +6,12 @@ import (
 	"os"
 
 	"github.com/DACA-Project/daca-api/internal/middleware"
-	pb_auth "github.com/DACA-Project/daca-api/internal/pb/auth"
-	pb_contract "github.com/DACA-Project/daca-api/internal/pb/contract_diff"
-	pb_pair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair"
-	pb_dumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contract"
-	pb_monitoring "github.com/DACA-Project/daca-api/internal/pb/monitoring"
-	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contract"
-	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel"
+	pb_auth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	pb_contract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	pb_pair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
+	pb_dumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
+	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
@@ -47,12 +46,11 @@ func SetupGRPCServer(deps *Dependencies) *grpc.Server {
 func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
 	pb_contract.RegisterContractDiffServiceServer(grpcServer, servers.ContractDiff)
 	pb_pair.RegisterCustomerSupplierPairServiceServer(grpcServer, servers.Pair)
-	pb_problematic_contract.RegisterProblematicContractServiceServer(
+	pb_problematic_contract.RegisterProblematicContractsServiceServer(
 		grpcServer,
 		servers.Problematic,
 	)
-	pb_monitoring.RegisterMonitoringServiceServer(grpcServer, servers.Monitoring)
 	pb_auth.RegisterAuthServiceServer(grpcServer, servers.Auth)
 	pb_unload_excel.RegisterUnloadExcelServiceServer(grpcServer, servers.UnloadExcel)
-	pb_dumping.RegisterDumpingContractServiceServer(grpcServer, servers.Dumping)
+	pb_dumping.RegisterDumpingContractsServiceServer(grpcServer, servers.Dumping)
 }

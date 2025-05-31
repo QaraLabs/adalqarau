@@ -57,7 +57,12 @@ func processProtoFile(protoPath string) error {
 
 	for _, method := range methods {
 		if stubErr := generateImplementationStub(method); stubErr != nil {
-			return fmt.Errorf("failed to generate stub for %s.%s: %w", method.Service, method.Name, stubErr)
+			return fmt.Errorf(
+				"failed to generate stub for %s.%s: %w",
+				method.Service,
+				method.Name,
+				stubErr,
+			)
 		}
 	}
 
@@ -73,18 +78,20 @@ func parseProtoFile(protoPath string) ([]RPCMethod, error) {
 
 	var methods []RPCMethod
 	var currentService string
-	var currentPackage string
+	var currentFullPackage string // Renamed from currentPackage to store the full versioned name
 
 	scanner := bufio.NewScanner(file)
 	serviceRegex := regexp.MustCompile(`^\s*service\s+(\w+)\s*{`)
-	rpcRegex := regexp.MustCompile(`^\s*rpc\s+(\w+)\s*\(\s*(\w+)\s*\)\s*returns\s*\(\s*(\w+)\s*\)`)
-	packageRegex := regexp.MustCompile(`^\s*package\s+(\w+);`)
+	rpcRegex := regexp.MustCompile(
+		`^\s*rpc\s+(\w+)\s*\(\s*([\w.]+)\s*\)\s*returns\s*\(\s*([\w.]+)\s*\)`,
+	)
+	packageRegex := regexp.MustCompile(`^\s*package\s+([\w.]+);`)
 
 	for scanner.Scan() {
 		line := scanner.Text()
 
 		if matches := packageRegex.FindStringSubmatch(line); matches != nil {
-			currentPackage = matches[1]
+			currentFullPackage = matches[1] // e.g., auth.v1, contract_diff.v1
 		}
 
 		if matches := serviceRegex.FindStringSubmatch(line); matches != nil {
@@ -92,12 +99,13 @@ func parseProtoFile(protoPath string) ([]RPCMethod, error) {
 		}
 
 		if matches := rpcRegex.FindStringSubmatch(line); matches != nil && currentService != "" {
+			basePackage := getBasePackageName(currentFullPackage) // Get base package name
 			methods = append(methods, RPCMethod{
 				Name:         matches[1],
 				RequestType:  matches[2],
 				ResponseType: matches[3],
 				Service:      currentService,
-				Package:      currentPackage,
+				Package:      basePackage, // Store the base package name (e.g., "auth")
 			})
 		}
 	}
@@ -105,7 +113,33 @@ func parseProtoFile(protoPath string) ([]RPCMethod, error) {
 	return methods, scanner.Err()
 }
 
-func determinePackageDirectory(packageName string) string {
+// getBasePackageName extracts the base package name from a full package name (e.g., "auth.v1" -> "auth").
+func getBasePackageName(fullPackageName string) string {
+	re := regexp.MustCompile(`^([^.]+)(\.v[0-9]+)?$`) // Matches "name" or "name.v1"
+	matches := re.FindStringSubmatch(fullPackageName)
+	if len(matches) > 1 {
+		// If fullPackageName is something like "google.protobuf", it should return that.
+		// The regex is designed to extract the first part before a potential ".v1" like suffix.
+		// For "auth.v1", matches[1] is "auth".
+		// For "shared.v1", matches[1] is "shared".
+		// For "google.protobuf", matches[1] is "google" if the regex was just ([^.]+)
+		// Let's adjust regex to be more specific for ".v<number>" or return the part before the first dot if no version.
+		// Or, more simply, if it ends with .v<number>, strip it.
+		versionSuffixRegex := regexp.MustCompile(`(.+)\.v[0-9]+$`)
+		suffixMatches := versionSuffixRegex.FindStringSubmatch(fullPackageName)
+		if len(suffixMatches) > 1 {
+			return suffixMatches[1] // "auth" from "auth.v1"
+		}
+	}
+	// Fallback for packages without a .v<num> suffix, or if the regex doesn't match as expected.
+	// This could be just the name itself if it's not versioned in the "package" directive in that style.
+	// e.g. if a package is just "package google.protobuf", this will return "google.protobuf"
+	return fullPackageName
+}
+
+func determinePackageDirectory(
+	packageName string,
+) string { // packageName here is the base package name
 	// Handle specific package naming inconsistencies
 	switch packageName {
 	case "dumping_contract":
@@ -117,7 +151,9 @@ func determinePackageDirectory(packageName string) string {
 	}
 }
 
-func ensureServiceFile(appDir, packageDir, protoPackage string) error {
+func ensureServiceFile(
+	appDir, packageDir, protoPackage string,
+) error { // protoPackage here is the base package name
 	serviceFilePath := filepath.Join(appDir, "service.go")
 
 	// Check if service.go already exists
@@ -188,6 +224,7 @@ func checkImplementationStruct(filename string) (bool, error) {
 
 func generateImplementationStub(method RPCMethod) error {
 	// Determine the correct package directory
+	// method.Package is already the base package name (e.g., "auth")
 	packageDir := determinePackageDirectory(method.Package)
 	appDir := filepath.Join("internal", "app", packageDir)
 
@@ -215,6 +252,7 @@ func generateImplementationStub(method RPCMethod) error {
 	}
 
 	// Ensure service.go exists with Implementation struct
+	// method.Package is the base package name (e.g., "auth")
 	if err := ensureServiceFile(appDir, packageDir, method.Package); err != nil {
 		return fmt.Errorf("failed to ensure service file: %w", err)
 	}
@@ -268,6 +306,7 @@ func methodExistsInFile(filename string, methodName string) (bool, error) {
 }
 
 func generateFileContent(method RPCMethod, packageDir string) string {
+	// method.Package is the base package name (e.g., "auth")
 	return fmt.Sprintf(`package %s
 
 import (
@@ -306,7 +345,7 @@ func toSnakeCase(str string) string {
 	return strings.ToLower(string(result))
 }
 
-func capitalizeServiceName(packageName string) string {
+func capitalizeServiceName(packageName string) string { // packageName here is the base package name
 	// Convert package name to proper service name
 	switch packageName {
 	case "auth":
@@ -317,8 +356,6 @@ func capitalizeServiceName(packageName string) string {
 		return "CustomerSupplierPairService"
 	case "dumping_contract":
 		return "DumpingContractService"
-	case "monitoring":
-		return "MonitoringService"
 	case "problematic_contract":
 		return "ProblematicContractService"
 	case "unload_excel":

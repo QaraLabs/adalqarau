@@ -3,17 +3,16 @@ package problematic_contracts
 import (
 	"context"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
+	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 func (i *Implementation) GetProblematicContractsYears(
 	ctx context.Context,
-	_ *emptypb.Empty,
-) (*pb_shared.Years, error) {
+	_ *pb.GetProblematicContractsYearsRequest,
+) (*pb.GetProblematicContractsYearsResponse, error) {
 	years, err := i.svc.GetAvailableYears(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch available years")
@@ -25,7 +24,7 @@ func (i *Implementation) GetProblematicContractsYears(
 		return nil, status.Errorf(codes.NotFound, "No available years found")
 	}
 
-	return &pb_shared.Years{
+	return &pb.GetProblematicContractsYearsResponse{
 		Years: years,
 	}, nil
 }

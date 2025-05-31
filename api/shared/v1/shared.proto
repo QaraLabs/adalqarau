@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package shared.v1;
+
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/shared/v1";
+
+import "google/api/field_behavior.proto";
+
+enum SortOrder {
+  SORT_ORDER_UNSPECIFIED = 0;
+  SORT_ORDER_ASC = 1;
+  SORT_ORDER_DESC = 2;
+}
+
+enum SortIndicator {
+  SORT_INDICATOR_UNSPECIFIED = 0;
+  SORT_INDICATOR_CONTRACT_DIFF = 1;
+  SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR = 2;
+  SORT_INDICATOR_PROBLEMATIC_CONTRACT = 3;
+  SORT_INDICATOR_DUMPING_CONTRACT = 4;
+  SORT_INDICATOR_ALL = 99;
+}
+
+enum UserRole {
+  USER_ROLE_UNSPECIFIED = 0;
+  USER_ROLE_USER = 1;
+  USER_ROLE_ADMIN = 2;
+}
+
+message SortCriteria {
+  string sort_field = 1 [(google.api.field_behavior) = REQUIRED];
+  SortIndicator indicator = 2 [(google.api.field_behavior) = REQUIRED];
+  SortOrder sort_order = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message PageDescriptor {
+  int32 current_page = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 total_pages = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 total_count = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 current_limit = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message Supplier {
+  int64 pid = 1 [(google.api.field_behavior) = REQUIRED];
+  string bin = 2 [(google.api.field_behavior) = REQUIRED];
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+  string full_name = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message Customer {
+  int64 pid = 1 [(google.api.field_behavior) = REQUIRED];
+  string bin = 2 [(google.api.field_behavior) = REQUIRED];
+  string name = 3 [(google.api.field_behavior) = REQUIRED];
+  string full_name = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SortOptions {
+  string customer = 1 [(google.api.field_behavior) = OPTIONAL];
+  string supplier = 2 [(google.api.field_behavior) = OPTIONAL];
+  string id = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message Contract {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  double contract_sum = 2 [(google.api.field_behavior) = REQUIRED];
+  double fakt_sum = 3 [(google.api.field_behavior) = REQUIRED];
+  int64 root_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int64 parent_id = 5 [(google.api.field_behavior) = REQUIRED];
+  string customer_bin = 6 [(google.api.field_behavior) = REQUIRED];
+  string supplier_bin = 7 [(google.api.field_behavior) = REQUIRED];
+  string crdate = 8 [(google.api.field_behavior) = REQUIRED];
+  string last_update_date = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 fin_year = 10 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 11 [(google.api.field_behavior) = REQUIRED];
+}
+
+message Years {
+  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message FaktTradeMethods {
+  repeated string fakt_trade_methods = 1
+  [(google.api.field_behavior) = REQUIRED];
+}
+
+enum IndicatorStatus {
+  INDICATOR_STATUS_UNSPECIFIED = 0;
+  INDICATOR_STATUS_IN_REVIEW = 1;
+  INDICATOR_STATUS_IN_PROGRESS = 2;
+  INDICATOR_STATUS_DONE = 3;
+  INDICATOR_STATUS_CANCELLED = 4;
+}

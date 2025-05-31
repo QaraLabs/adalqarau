@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/pb/shared"
-	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel"
+	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/tools"
 
 	"github.com/rs/zerolog/log"
@@ -33,7 +33,7 @@ func (i *Implementation) CreateUnload(
 		return nil, status.Errorf(codes.PermissionDenied, "Author does not match the context info")
 	}
 
-	if req.GetIndicator() == pb.Indicator_INDICATOR_UNKNOWN {
+	if req.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
 		log.Error().Msg("Invalid indicator provided")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid indicator")
 	}

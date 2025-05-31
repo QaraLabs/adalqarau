@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 )
 
+//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	ProcessContractsForPairs(ctx context.Context) error
 	GetCustomerSupplierPairs(

@@ -3,7 +3,7 @@ package unload_excel
 import (
 	"context"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel"
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"

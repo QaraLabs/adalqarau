@@ -21,6 +21,7 @@ type Service struct {
 	minio                config.Minio
 }
 
+//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	CreateUnload(ctx context.Context, unload models.Unload) (int64, error)
 	GetUnloadList(ctx context.Context) ([]models.Unload, error)

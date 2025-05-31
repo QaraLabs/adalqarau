@@ -13,7 +13,6 @@ import (
 	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	dumping_impl "github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
-	monitoring_impl "github.com/DACA-Project/daca-api/internal/app/monitoring"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	unload_excel_impl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
 	auth_repo "github.com/DACA-Project/daca-api/internal/repository/auth"
@@ -22,7 +21,6 @@ import (
 	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
-	monitoring_repo "github.com/DACA-Project/daca-api/internal/repository/monitoring"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
@@ -30,7 +28,6 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
-	monitoring "github.com/DACA-Project/daca-api/internal/service/monitoring"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
@@ -39,7 +36,6 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// Dependencies holds all the application dependencies.
 type Dependencies struct {
 	Services *Services
 	Servers  *Servers
@@ -53,7 +49,6 @@ type Services struct {
 	ContractDiff *contract_diff.Service
 	Pair         *pair.Service
 	Problematic  *problematic.Service
-	Monitoring   *monitoring.Service
 	Auth         *auth.Service
 	Contract     *contract.Service
 	UnloadExcel  *unload_excel.Service
@@ -64,7 +59,6 @@ type Servers struct {
 	ContractDiff *contract_diff_impl.Implementation
 	Pair         *pair_impl.Implementation
 	Problematic  *problematic_impl.Implementation
-	Monitoring   *monitoring_impl.Implementation
 	Auth         *auth_impl.Implementation
 	UnloadExcel  *unload_excel_impl.Implementation
 	Dumping      *dumping_impl.Implementation
@@ -127,7 +121,6 @@ func SetupDependencies(cfg config.Config, pool *pgxpool.Pool) *Dependencies {
 func setupRepositories(pool *pgxpool.Pool) struct {
 	Pair                *pair_repo.Repository
 	ProblematicContract *problematic_repo.Repository
-	Monitoring          *monitoring_repo.Repository
 	ContractDiff        *contract_diff_repo.Repository
 	CustomerSupplier    *customer_supplier_repo.Repository
 	Auth                *auth_repo.Repository
@@ -138,7 +131,6 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 	return struct {
 		Pair                *pair_repo.Repository
 		ProblematicContract *problematic_repo.Repository
-		Monitoring          *monitoring_repo.Repository
 		ContractDiff        *contract_diff_repo.Repository
 		CustomerSupplier    *customer_supplier_repo.Repository
 		Auth                *auth_repo.Repository
@@ -148,7 +140,6 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 	}{
 		Pair:                pair_repo.NewCustomerSupplierPairRepository(pool),
 		ProblematicContract: problematic_repo.NewProblematicContractRepository(pool),
-		Monitoring:          monitoring_repo.NewMonitoringRepository(pool),
 		ContractDiff:        contract_diff_repo.NewContractDiffRepository(pool),
 		CustomerSupplier:    customer_supplier_repo.NewCustomerSupplierRepository(pool),
 		Auth:                auth_repo.NewAuthRepository(pool),
@@ -161,7 +152,6 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 func setupServices(cfg config.Config, repos struct {
 	Pair                *pair_repo.Repository
 	ProblematicContract *problematic_repo.Repository
-	Monitoring          *monitoring_repo.Repository
 	ContractDiff        *contract_diff_repo.Repository
 	CustomerSupplier    *customer_supplier_repo.Repository
 	Auth                *auth_repo.Repository
@@ -178,7 +168,6 @@ func setupServices(cfg config.Config, repos struct {
 		repos.ProblematicContract,
 		repos.CustomerSupplier,
 	)
-	monitoringSvc := monitoring.NewMonitoringService(repos.Monitoring)
 	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey)
 	contractSvc := contract.NewContractService(repos.Contract)
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
@@ -200,7 +189,6 @@ func setupServices(cfg config.Config, repos struct {
 		ContractDiff: contractDiffSvc,
 		Pair:         pairSvc,
 		Problematic:  problematicSvc,
-		Monitoring:   monitoringSvc,
 		Auth:         authSvc,
 		Contract:     contractSvc,
 		UnloadExcel:  unloadExcelSvc,
@@ -213,7 +201,6 @@ func setupServiceServers(services *Services) *Servers {
 		ContractDiff: contract_diff_impl.NewContractDiffServiceServer(services.ContractDiff),
 		Pair:         pair_impl.NewCustomerSupplierPairServiceServer(services.Pair),
 		Problematic:  problematic_impl.NewProblematicContractServiceServer(services.Problematic),
-		Monitoring:   monitoring_impl.NewMonitoringServiceServer(services.Monitoring),
 		Auth:         auth_impl.NewAuthServiceServer(services.Auth),
 		UnloadExcel:  unload_excel_impl.NewUnloadExcelServiceServer(services.UnloadExcel),
 		Dumping:      dumping_impl.NewDumpingContractServiceServer(services.Dumping),

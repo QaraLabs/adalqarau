@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contract"
+	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
 )
 
 type Service interface {
@@ -18,7 +18,7 @@ type Service interface {
 }
 
 type Implementation struct {
-	pb.UnimplementedDumpingContractServiceServer
+	pb.UnimplementedDumpingContractsServiceServer
 	svc Service
 }
 

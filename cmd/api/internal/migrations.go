@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"os"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // pgx driver
 	goose "github.com/pressly/goose/v3"
 	"github.com/rs/zerolog/log"
 )
@@ -19,7 +18,7 @@ func RunMigrations(dsn string) {
 
 	migrationsDir := os.Getenv("MIGRATION_PATH")
 	if migrationsDir == "" {
-		migrationsDir = "./migrations" // Default path
+		migrationsDir = "./migrations"
 	}
 
 	if err = goose.Up(db, migrationsDir); err != nil {

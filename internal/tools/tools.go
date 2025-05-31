@@ -7,7 +7,7 @@ import (
 	"errors"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 func FloatValueOrDash(f *float64) string {
@@ -47,7 +47,10 @@ func RepackGetIndicatorFilter(
 	var sortQueries []string
 	for _, sort := range sortCriteria {
 		order := "ASC NULLS LAST"
-		if sort.SortOrder == pb_shared.SortOrder_DESC {
+		if sort.SortOrder == pb_shared.SortOrder_SORT_ORDER_ASC {
+			order = "ASC NULLS LAST"
+		}
+		if sort.SortOrder == pb_shared.SortOrder_SORT_ORDER_DESC {
 			order = "DESC NULLS LAST"
 		}
 
@@ -94,33 +97,33 @@ func GetTotalPages(totalCount int, limit int32) int {
 
 func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) models.SortCriteria {
 	switch indicator {
-	case pb_shared.SortIndicator_CONTRACT_DIFF:
+	case pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
 		return models.SortCriteria{
 			SortField: "c_last.contract_sum",
-			SortOrder: pb_shared.SortOrder_DESC,
-			Indicator: pb_shared.SortIndicator_CONTRACT_DIFF,
+			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 		}
-	case pb_shared.SortIndicator_CUSTOMER_SUPPLIER_PAIR:
+	case pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
 		return models.SortCriteria{
 			SortField: "customer_percentage",
-			SortOrder: pb_shared.SortOrder_DESC,
-			Indicator: pb_shared.SortIndicator_CUSTOMER_SUPPLIER_PAIR,
+			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 		}
-	case pb_shared.SortIndicator_PROBLEMATIC_CONTRACT:
+	case pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
 		return models.SortCriteria{
 			SortField: "pay_date",
-			SortOrder: pb_shared.SortOrder_DESC,
-			Indicator: pb_shared.SortIndicator_PROBLEMATIC_CONTRACT,
+			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 		}
-	case pb_shared.SortIndicator_DUMPING_CONTRACT:
+	case pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
 		return models.SortCriteria{
 			SortField: "dumping_percentage",
-			SortOrder: pb_shared.SortOrder_DESC,
-			Indicator: pb_shared.SortIndicator_DUMPING_CONTRACT,
+			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 		}
-	case pb_shared.SortIndicator_UNDEFINED:
+	case pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:
 		return models.SortCriteria{} // No default sort criteria for undefined indicator
-	case pb_shared.SortIndicator_ALL:
+	case pb_shared.SortIndicator_SORT_INDICATOR_ALL:
 		return models.SortCriteria{} // No default sort criteria for all indicators
 	default:
 		return models.SortCriteria{}
