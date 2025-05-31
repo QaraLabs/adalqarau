@@ -3,594 +3,658 @@
 
 openapi: 3.0.3
 info:
-    title: ""
-    version: 0.0.1
+    title: DACA API
+    version: 1.0.0
 paths:
-    /monitoring:
-        get:
-            tags:
-                - MonitoringService
-            description: GetMonitoringInfo retrieves monitoring information about the system.
-            operationId: MonitoringService_GetMonitoringInfo
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/GetMonitoringInfoResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Status'
     /v1/auth/login:
         post:
             tags:
                 - AuthService
-            description: Login authenticates a user and returns access and refresh tokens.
+            summary: Login authenticates a user and returns access and refresh tokens.
             operationId: AuthService_Login
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/LoginRequest'
+                            $ref: '#/definitions/v1LoginRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/LoginResponse'
+                                $ref: '#/definitions/v1LoginResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/auth/refresh:
         post:
             tags:
                 - AuthService
-            description: RefreshToken generates new access and refresh tokens using a valid refresh token.
+            summary: RefreshToken generates new access and refresh tokens using a valid refresh token.
             operationId: AuthService_RefreshToken
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/RefreshTokenRequest'
+                            $ref: '#/definitions/v1RefreshTokenRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/RefreshTokenResponse'
+                                $ref: '#/definitions/v1RefreshTokenResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/auth/register:
         post:
             tags:
                 - AuthService
-            description: Register creates a new user account.
+            summary: Register creates a new user account.
             operationId: AuthService_Register
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/RegisterRequest'
+                            $ref: '#/definitions/v1RegisterRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/RegisterResponse'
+                                $ref: '#/definitions/v1RegisterResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
+    /v1/auth/users/{username}/roles:
+        put:
+            tags:
+                - AuthService
+            summary: SetUserRoles sets the roles for a specific user (admin only).
+            operationId: AuthService_SetUserRoles
+            parameters:
+                - name: username
+                  in: path
+                  required: true
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/definitions/AuthServiceSetUserRolesBody'
+                required: true
+            responses:
+                "200":
+                    description: A successful response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/v1SetUserRolesResponse'
+                default:
+                    description: An unexpected error response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/rpcStatus'
     /v1/auth/validate:
         post:
             tags:
                 - AuthService
-            description: ValidateToken checks if an access token is valid.
+            summary: ValidateToken checks if an access token is valid.
             operationId: AuthService_ValidateToken
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/ValidateTokenRequest'
+                            $ref: '#/definitions/v1ValidateTokenRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/ValidateTokenResponse'
+                                $ref: '#/definitions/v1ValidateTokenResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/contract_diff/fakt_trade_methods:
         get:
             tags:
                 - ContractDiffService
-            description: GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
+            summary: GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
             operationId: ContractDiffService_GetContractDiffFaktTradeMethods
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/FaktTradeMethods'
+                                $ref: '#/definitions/v1GetContractDiffFaktTradeMethodsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/contract_diff/root_contract_ids:
         get:
             tags:
                 - ContractDiffService
-            description: GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
+            summary: GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
             operationId: ContractDiffService_GetContractDiffsByRootContractIds
             parameters:
                 - name: rootContractIds
                   in: query
-                  schema:
-                    type: array
-                    items:
-                        type: string
+                  required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/GetContractDiffsByRootContractIdsResponse'
+                                $ref: '#/definitions/v1GetContractDiffsByRootContractIdsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/contract_diff/update:
         post:
             tags:
                 - ContractDiffService
-            description: UpdateContractDiff updates the status and reason for a specific contract difference.
+            summary: UpdateContractDiff updates the status and reason for a specific contract difference.
             operationId: ContractDiffService_UpdateContractDiff
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/UpdateContractDiffRequest'
+                            $ref: '#/definitions/v1UpdateContractDiffRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
-                    content: {}
-                default:
-                    description: Default error response
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/v1UpdateContractDiffResponse'
+                default:
+                    description: An unexpected error response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/rpcStatus'
     /v1/contract_diff/years:
         get:
             tags:
                 - ContractDiffService
-            description: GetContractDiffYears retrieves the available years for contract differences.
+            summary: GetContractDiffYears retrieves the available years for contract differences.
             operationId: ContractDiffService_GetContractDiffYears
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Years'
+                                $ref: '#/definitions/v1GetContractDiffYearsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/contract_diffs:
         post:
             tags:
                 - ContractDiffService
-            description: GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
+            summary: GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
             operationId: ContractDiffService_GetContractDiffs
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/GetContractDiffsRequest'
+                            $ref: '#/definitions/v1GetContractDiffsRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/GetContractDiffsResponse'
+                                $ref: '#/definitions/v1GetContractDiffsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/customer_supplier_pair/update:
         post:
             tags:
                 - CustomerSupplierPairService
-            description: UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.
+            summary: UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.
             operationId: CustomerSupplierPairService_UpdateCustomerSupplierPair
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/UpdateCustomerSupplierPairRequest'
+                            $ref: '#/definitions/v1UpdateCustomerSupplierPairRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
-                    content: {}
-                default:
-                    description: Default error response
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/v1UpdateCustomerSupplierPairResponse'
+                default:
+                    description: An unexpected error response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/rpcStatus'
     /v1/customer_supplier_pairs:
         post:
             tags:
                 - CustomerSupplierPairService
-            description: GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.
+            summary: GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.
             operationId: CustomerSupplierPairService_GetCustomerSupplierPairs
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/GetCustomerSupplierPairsRequest'
+                            $ref: '#/definitions/v1GetCustomerSupplierPairsRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/GetCustomerSupplierPairsResponse'
+                                $ref: '#/definitions/v1GetCustomerSupplierPairsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/dumping_contract/fakt_trade_methods:
         get:
             tags:
-                - DumpingContractService
-            description: GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
-            operationId: DumpingContractService_GetDumpingContractsFaktTradeMethods
+                - DumpingContractsService
+            summary: GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
+            operationId: DumpingContractsService_GetDumpingContractsFaktTradeMethods
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/FaktTradeMethods'
+                                $ref: '#/definitions/v1GetDumpingContractsFaktTradeMethodsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/dumping_contract/update:
         post:
             tags:
-                - DumpingContractService
-            description: UpdateDumpingContract updates the status and reason for a specific dumping contract.
-            operationId: DumpingContractService_UpdateDumpingContract
+                - DumpingContractsService
+            summary: UpdateDumpingContract updates the status and reason for a specific dumping contract.
+            operationId: DumpingContractsService_UpdateDumpingContract
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/UpdateDumpingContractRequest'
+                            $ref: '#/definitions/v1UpdateDumpingContractRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
-                    content: {}
-                default:
-                    description: Default error response
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/v1UpdateDumpingContractResponse'
+                default:
+                    description: An unexpected error response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/rpcStatus'
     /v1/dumping_contract/years:
         get:
             tags:
-                - DumpingContractService
-            description: GetDumpingContractsYears retrieves the available years for dumping contracts.
-            operationId: DumpingContractService_GetDumpingContractsYears
+                - DumpingContractsService
+            summary: GetDumpingContractsYears retrieves the available years for dumping contracts.
+            operationId: DumpingContractsService_GetDumpingContractsYears
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Years'
+                                $ref: '#/definitions/v1GetDumpingContractsYearsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/dumping_contracts:
         post:
             tags:
-                - DumpingContractService
-            description: GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
-            operationId: DumpingContractService_GetDumpingContracts
+                - DumpingContractsService
+            summary: GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
+            operationId: DumpingContractsService_GetDumpingContracts
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/GetDumpingContractsRequest'
+                            $ref: '#/definitions/v1GetDumpingContractsRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/GetDumpingContractsResponse'
+                                $ref: '#/definitions/v1GetDumpingContractsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/problematic_contract/fakt_trade_methods:
         get:
             tags:
-                - ProblematicContractService
-            description: GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
-            operationId: ProblematicContractService_GetProblematicContractsFaktTradeMethods
+                - ProblematicContractsService
+            summary: GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
+            operationId: ProblematicContractsService_GetProblematicContractsFaktTradeMethods
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/FaktTradeMethods'
+                                $ref: '#/definitions/v1GetProblematicContractsFaktTradeMethodsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/problematic_contract/update:
         post:
             tags:
-                - ProblematicContractService
-            description: UpdateProblematicContract updates the status and reason for a specific problematic contract.
-            operationId: ProblematicContractService_UpdateProblematicContract
+                - ProblematicContractsService
+            summary: UpdateProblematicContract updates the status and reason for a specific problematic contract.
+            operationId: ProblematicContractsService_UpdateProblematicContract
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/UpdateProblematicContractRequest'
+                            $ref: '#/definitions/v1UpdateProblematicContractRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
-                    content: {}
-                default:
-                    description: Default error response
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/v1UpdateProblematicContractResponse'
+                default:
+                    description: An unexpected error response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/rpcStatus'
     /v1/problematic_contract/years:
         get:
             tags:
-                - ProblematicContractService
-            description: GetProblematicContractsYears retrieves the available years for problematic contracts.
-            operationId: ProblematicContractService_GetProblematicContractsYears
+                - ProblematicContractsService
+            summary: GetProblematicContractsYears retrieves the available years for problematic contracts.
+            operationId: ProblematicContractsService_GetProblematicContractsYears
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Years'
+                                $ref: '#/definitions/v1GetProblematicContractsYearsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/problematic_contracts:
         post:
             tags:
-                - ProblematicContractService
-            description: GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
-            operationId: ProblematicContractService_GetProblematicContracts
+                - ProblematicContractsService
+            summary: GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
+            operationId: ProblematicContractsService_GetProblematicContracts
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/GetProblematicContractsRequest'
+                            $ref: '#/definitions/v1GetProblematicContractsRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/GetProblematicContractsResponse'
+                                $ref: '#/definitions/v1GetProblematicContractsResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/unload:
         post:
             tags:
                 - UnloadExcelService
-            description: CreateUnload creates a new unload request.
+            summary: CreateUnload creates a new unload request.
             operationId: UnloadExcelService_CreateUnload
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/CreateUnloadRequest'
+                            $ref: '#/definitions/v1CreateUnloadRequest'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CreateUnloadResponse'
+                                $ref: '#/definitions/v1CreateUnloadResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
-    /v1/unload/all:
-        get:
-            tags:
-                - UnloadExcelService
-            description: GetAllUnloadList retrieves a list of all unload requests.
-            operationId: UnloadExcelService_GetAllUnloadList
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/GetAllUnloadListResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Status'
-    /v1/unload/download/{unloadId}:
-        get:
-            tags:
-                - UnloadExcelService
-            description: DownloadUnload retrieves the download URL for a completed unload request.
-            operationId: UnloadExcelService_DownloadUnload
-            parameters:
-                - name: unloadId
-                  in: path
-                  required: true
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/DownloadUnloadResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/unload/{login}:
         get:
             tags:
                 - UnloadExcelService
-            description: GetUnloadList retrieves a list of unload requests for a specific login.
+            summary: GetUnloadList retrieves a list of unload requests for a specific login.
             operationId: UnloadExcelService_GetUnloadList
             parameters:
                 - name: login
                   in: path
                   required: true
-                  schema:
-                    type: string
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/GetUnloadListResponse'
+                                $ref: '#/definitions/v1GetUnloadListResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
     /v1/unload/{unloadId}/cancel:
         post:
             tags:
                 - UnloadExcelService
-            description: CancelUnload cancels an existing unload request.
+            summary: CancelUnload cancels an existing unload request.
             operationId: UnloadExcelService_CancelUnload
             parameters:
                 - name: unloadId
                   in: path
                   required: true
-                  schema:
-                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/CancelUnloadRequest'
+                            $ref: '#/definitions/UnloadExcelServiceCancelUnloadBody'
                 required: true
             responses:
                 "200":
-                    description: OK
+                    description: A successful response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/CancelUnloadResponse'
+                                $ref: '#/definitions/v1CancelUnloadResponse'
                 default:
-                    description: Default error response
+                    description: An unexpected error response.
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/Status'
+                                $ref: '#/definitions/rpcStatus'
+    /v1/unload/all:
+        get:
+            tags:
+                - UnloadExcelService
+            summary: GetAllUnloadList retrieves a list of all unload requests.
+            operationId: UnloadExcelService_GetAllUnloadList
+            responses:
+                "200":
+                    description: A successful response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/v1GetAllUnloadListResponse'
+                default:
+                    description: An unexpected error response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/rpcStatus'
+    /v1/unload/download/{unloadId}:
+        get:
+            tags:
+                - UnloadExcelService
+            summary: DownloadUnload retrieves the download URL for a completed unload request.
+            operationId: UnloadExcelService_DownloadUnload
+            parameters:
+                - name: unloadId
+                  in: path
+                  required: true
+            responses:
+                "200":
+                    description: A successful response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/v1DownloadUnloadResponse'
+                default:
+                    description: An unexpected error response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/definitions/rpcStatus'
 components:
     schemas:
-        CancelUnloadRequest:
-            required:
-                - unloadId
-            type: object
+        AuthServiceSetUserRolesBody:
             properties:
-                unloadId:
-                    type: string
-        CancelUnloadResponse:
+                roles:
+                    items:
+                        $ref: '#/definitions/v1UserRole'
+                    type: array
+            required:
+                - roles
             type: object
-            properties: {}
-        Contract:
+        UnloadExcelServiceCancelUnloadBody:
+            type: object
+        protobufAny:
+            additionalProperties: {}
+            properties:
+                '@type':
+                    type: string
+            type: object
+        rpcStatus:
+            properties:
+                code:
+                    format: int32
+                    type: integer
+                details:
+                    items:
+                        $ref: '#/definitions/protobufAny'
+                        type: object
+                    type: array
+                message:
+                    type: string
+            type: object
+        v1CancelUnloadResponse:
+            type: object
+        v1Contract:
+            properties:
+                contractSum:
+                    format: double
+                    type: number
+                crdate:
+                    type: string
+                customerBin:
+                    type: string
+                faktSum:
+                    format: double
+                    type: number
+                faktTradeMethod:
+                    type: string
+                finYear:
+                    format: int32
+                    type: integer
+                id:
+                    format: int64
+                    type: string
+                lastUpdateDate:
+                    type: string
+                parentId:
+                    format: int64
+                    type: string
+                rootId:
+                    format: int64
+                    type: string
+                supplierBin:
+                    type: string
             required:
                 - id
                 - contractSum
@@ -604,33 +668,39 @@ components:
                 - finYear
                 - faktTradeMethod
             type: object
+        v1ContractDiff:
             properties:
-                id:
-                    type: string
-                contractSum:
-                    type: number
+                contractCount:
+                    format: int32
+                    type: integer
+                contractSumDiffPercent:
                     format: double
-                faktSum:
                     type: number
-                    format: double
-                rootId:
-                    type: string
-                parentId:
-                    type: string
+                customer:
+                    $ref: '#/definitions/v1Customer'
                 customerBin:
                     type: string
-                supplierBin:
-                    type: string
-                crdate:
-                    type: string
-                lastUpdateDate:
-                    type: string
-                finYear:
-                    type: integer
-                    format: int32
+                faktSumDiffPercent:
+                    format: double
+                    type: number
                 faktTradeMethod:
                     type: string
-        ContractDiff:
+                firstId:
+                    format: int64
+                    type: string
+                id:
+                    format: int64
+                    type: string
+                lastId:
+                    format: int64
+                    type: string
+                regionId:
+                    format: int32
+                    type: integer
+                supplier:
+                    $ref: '#/definitions/v1Supplier'
+                supplierBin:
+                    type: string
             required:
                 - id
                 - lastId
@@ -645,105 +715,89 @@ components:
                 - regionId
                 - faktTradeMethod
             type: object
+        v1ContractDiffsByRootContractIdResponse:
             properties:
-                id:
+                contractDiffs:
+                    items:
+                        $ref: '#/definitions/v1ContractDiff'
+                        type: object
+                    type: array
+                contracts:
+                    items:
+                        $ref: '#/definitions/v1Contract'
+                        type: object
+                    type: array
+                rootContractId:
+                    format: int64
                     type: string
-                lastId:
-                    type: string
-                firstId:
-                    type: string
-                contractSumDiffPercent:
-                    type: number
-                    format: double
-                faktSumDiffPercent:
-                    type: number
-                    format: double
-                customerBin:
-                    type: string
-                supplierBin:
-                    type: string
-                customer:
-                    $ref: '#/components/schemas/Customer'
-                supplier:
-                    $ref: '#/components/schemas/Supplier'
-                contractCount:
-                    type: integer
-                    format: int32
-                regionId:
-                    type: integer
-                    format: int32
-                faktTradeMethod:
-                    type: string
-        ContractDiffsByRootContractIdResponse:
             required:
                 - rootContractId
                 - contractDiffs
                 - contracts
             type: object
+        v1CreateUnloadRequest:
             properties:
-                rootContractId:
+                author:
                     type: string
-                contractDiffs:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/ContractDiff'
-                contracts:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/Contract'
-        CreateUnloadRequest:
+                indicator:
+                    $ref: '#/definitions/v1Indicator'
+                priority:
+                    $ref: '#/definitions/v1Priority'
+                request:
+                    $ref: '#/definitions/v1Request'
             required:
                 - priority
                 - request
                 - author
                 - indicator
             type: object
+        v1CreateUnloadResponse:
             properties:
-                priority:
-                    enum:
-                        - PRIORITY_UNKNOWN
-                        - PRIORITY_LOW
-                        - PRIORITY_MEDIUM
-                        - PRIORITY_HIGH
+                unloadId:
+                    format: int64
                     type: string
-                    format: enum
-                request:
-                    $ref: '#/components/schemas/Request'
-                author:
-                    type: string
-                indicator:
-                    enum:
-                        - INDICATOR_UNKNOWN
-                        - INDICATOR_CONTRACT_DIFFS
-                        - INDICATOR_CUSTOMER_SUPPLIER_PAIRS
-                        - INDICATOR_PROBLEMATIC_CONTRACTS
-                        - INDICATOR_ALL
-                    type: string
-                    format: enum
-        CreateUnloadResponse:
             required:
                 - unloadId
             type: object
+        v1Customer:
             properties:
-                unloadId:
+                bin:
                     type: string
-        Customer:
+                fullName:
+                    type: string
+                name:
+                    type: string
+                pid:
+                    format: int64
+                    type: string
             required:
                 - pid
                 - bin
                 - name
                 - fullName
             type: object
+        v1CustomerSupplierPair:
             properties:
-                pid:
+                count:
+                    format: int32
+                    type: integer
+                customer:
+                    $ref: '#/definitions/v1Customer'
+                customerBin:
                     type: string
-                bin:
+                customerPercentage:
+                    format: double
+                    type: number
+                id:
+                    format: int64
                     type: string
-                name:
+                supplier:
+                    $ref: '#/definitions/v1Supplier'
+                supplierBin:
                     type: string
-                fullName:
-                    type: string
-        CustomerSupplierPair:
+                supplierPercentage:
+                    format: double
+                    type: number
             required:
                 - id
                 - customerBin
@@ -754,34 +808,33 @@ components:
                 - customer
                 - supplier
             type: object
-            properties:
-                id:
-                    type: string
-                customerBin:
-                    type: string
-                supplierBin:
-                    type: string
-                count:
-                    type: integer
-                    format: int32
-                customerPercentage:
-                    type: number
-                    format: double
-                supplierPercentage:
-                    type: number
-                    format: double
-                customer:
-                    $ref: '#/components/schemas/Customer'
-                supplier:
-                    $ref: '#/components/schemas/Supplier'
-        DownloadUnloadResponse:
-            required:
-                - url
-            type: object
+        v1DownloadUnloadResponse:
             properties:
                 url:
                     type: string
-        DumpingContract:
+            required:
+                - url
+            type: object
+        v1DumpingContract:
+            properties:
+                customer:
+                    $ref: '#/definitions/v1Customer'
+                dumpingPercentage:
+                    format: double
+                    type: number
+                faktTradeMethod:
+                    type: string
+                id:
+                    format: int64
+                    type: string
+                supplier:
+                    $ref: '#/definitions/v1Supplier'
+                totalContractSum:
+                    format: double
+                    type: number
+                totalPlannedSum:
+                    format: double
+                    type: number
             required:
                 - id
                 - dumpingPercentage
@@ -791,229 +844,266 @@ components:
                 - customer
                 - supplier
             type: object
+        v1GetAllUnloadListResponse:
             properties:
-                id:
-                    type: string
-                dumpingPercentage:
-                    type: number
-                    format: double
-                totalPlannedSum:
-                    type: number
-                    format: double
-                totalContractSum:
-                    type: number
-                    format: double
-                faktTradeMethod:
-                    type: string
-                customer:
-                    $ref: '#/components/schemas/Customer'
-                supplier:
-                    $ref: '#/components/schemas/Supplier'
-        FaktTradeMethods:
-            required:
-                - faktTradeMethods
-            type: object
-            properties:
-                faktTradeMethods:
-                    type: array
+                unloads:
                     items:
-                        type: string
-        GetAllUnloadListResponse:
+                        $ref: '#/definitions/v1UnloadInfo'
+                        type: object
+                    type: array
             required:
                 - unloads
             type: object
+        v1GetContractDiffFaktTradeMethodsResponse:
             properties:
-                unloads:
-                    type: array
+                faktTradeMethods:
                     items:
-                        $ref: '#/components/schemas/UnloadInfo'
-        GetContractDiffsByRootContractIdsResponse:
+                        type: string
+                    type: array
+            type: object
+        v1GetContractDiffYearsResponse:
+            properties:
+                years:
+                    items:
+                        format: int32
+                        type: integer
+                    type: array
+            type: object
+        v1GetContractDiffsByRootContractIdsResponse:
+            properties:
+                contracts:
+                    items:
+                        $ref: '#/definitions/v1ContractDiffsByRootContractIdResponse'
+                        type: object
+                    type: array
             required:
                 - contracts
             type: object
+        v1GetContractDiffsRequest:
             properties:
-                contracts:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/ContractDiffsByRootContractIdResponse'
-        GetContractDiffsRequest:
-            type: object
-            properties:
-                page:
-                    type: integer
-                    format: int32
-                limit:
-                    type: integer
-                    format: int32
-                searchText:
-                    $ref: '#/components/schemas/SortOptions'
-                year:
-                    type: integer
-                    format: int32
-                sortCriteria:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/SortCriteria'
                 faktTradeMethod:
                     type: string
-        GetContractDiffsResponse:
+                limit:
+                    format: int32
+                    type: integer
+                page:
+                    format: int32
+                    type: integer
+                searchText:
+                    $ref: '#/definitions/v1SortOptions'
+                sortCriteria:
+                    items:
+                        $ref: '#/definitions/v1SortCriteria'
+                        type: object
+                    type: array
+                year:
+                    format: int32
+                    type: integer
+            type: object
+        v1GetContractDiffsResponse:
+            properties:
+                contractDiffs:
+                    items:
+                        $ref: '#/definitions/v1ContractDiff'
+                        type: object
+                    type: array
+                page:
+                    $ref: '#/definitions/v1PageDescriptor'
             required:
                 - contractDiffs
                 - page
             type: object
+        v1GetCustomerSupplierPairsRequest:
             properties:
-                contractDiffs:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/ContractDiff'
-                page:
-                    $ref: '#/components/schemas/PageDescriptor'
-        GetCustomerSupplierPairsRequest:
-            type: object
-            properties:
-                page:
-                    type: integer
-                    format: int32
                 limit:
-                    type: integer
                     format: int32
+                    type: integer
+                page:
+                    format: int32
+                    type: integer
                 searchText:
-                    $ref: '#/components/schemas/SortOptions'
-                year:
-                    type: integer
-                    format: int32
+                    $ref: '#/definitions/v1SortOptions'
                 sortCriteria:
-                    type: array
                     items:
-                        $ref: '#/components/schemas/SortCriteria'
-        GetCustomerSupplierPairsResponse:
+                        $ref: '#/definitions/v1SortCriteria'
+                        type: object
+                    type: array
+                year:
+                    format: int32
+                    type: integer
+            type: object
+        v1GetCustomerSupplierPairsResponse:
+            properties:
+                page:
+                    $ref: '#/definitions/v1PageDescriptor'
+                pairs:
+                    items:
+                        $ref: '#/definitions/v1CustomerSupplierPair'
+                        type: object
+                    type: array
             required:
                 - pairs
                 - page
             type: object
+        v1GetDumpingContractsFaktTradeMethodsResponse:
             properties:
-                pairs:
-                    type: array
+                faktTradeMethods:
                     items:
-                        $ref: '#/components/schemas/CustomerSupplierPair'
-                page:
-                    $ref: '#/components/schemas/PageDescriptor'
-        GetDumpingContractsRequest:
+                        type: string
+                    type: array
             type: object
+        v1GetDumpingContractsRequest:
             properties:
-                page:
-                    type: integer
-                    format: int32
-                limit:
-                    type: integer
-                    format: int32
-                searchText:
-                    $ref: '#/components/schemas/SortOptions'
-                year:
-                    type: integer
-                    format: int32
-                sortCriteria:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/SortCriteria'
                 faktTradeMethod:
                     type: string
-        GetDumpingContractsResponse:
+                limit:
+                    format: int32
+                    type: integer
+                page:
+                    format: int32
+                    type: integer
+                searchText:
+                    $ref: '#/definitions/v1SortOptions'
+                sortCriteria:
+                    items:
+                        $ref: '#/definitions/v1SortCriteria'
+                        type: object
+                    type: array
+                year:
+                    format: int32
+                    type: integer
+            type: object
+        v1GetDumpingContractsResponse:
+            properties:
+                contracts:
+                    items:
+                        $ref: '#/definitions/v1DumpingContract'
+                        type: object
+                    type: array
+                page:
+                    $ref: '#/definitions/v1PageDescriptor'
             required:
                 - contracts
                 - page
             type: object
+        v1GetDumpingContractsYearsResponse:
             properties:
-                contracts:
-                    type: array
+                years:
                     items:
-                        $ref: '#/components/schemas/DumpingContract'
-                page:
-                    $ref: '#/components/schemas/PageDescriptor'
-        GetMonitoringInfoResponse:
-            required:
-                - contracts
-                - contractDiffs
-                - customerSupplierPairs
-                - problematicContracts
-                - calculatedAt
-            type: object
-            properties:
-                contracts:
-                    type: integer
-                    format: int32
-                contractDiffs:
-                    type: integer
-                    format: int32
-                customerSupplierPairs:
-                    type: integer
-                    format: int32
-                problematicContracts:
-                    type: integer
-                    format: int32
-                calculatedAt:
-                    type: string
-                    format: date-time
-        GetProblematicContractsRequest:
-            type: object
-            properties:
-                page:
-                    type: integer
-                    format: int32
-                limit:
-                    type: integer
-                    format: int32
-                searchText:
-                    $ref: '#/components/schemas/SortOptions'
-                year:
-                    type: integer
-                    format: int32
-                sortCriteria:
+                        format: int32
+                        type: integer
                     type: array
+            type: object
+        v1GetProblematicContractsFaktTradeMethodsResponse:
+            properties:
+                faktTradeMethods:
                     items:
-                        $ref: '#/components/schemas/SortCriteria'
+                        type: string
+                    type: array
+            type: object
+        v1GetProblematicContractsRequest:
+            properties:
                 faktTradeMethod:
                     type: string
-        GetProblematicContractsResponse:
+                limit:
+                    format: int32
+                    type: integer
+                page:
+                    format: int32
+                    type: integer
+                searchText:
+                    $ref: '#/definitions/v1SortOptions'
+                sortCriteria:
+                    items:
+                        $ref: '#/definitions/v1SortCriteria'
+                        type: object
+                    type: array
+                year:
+                    format: int32
+                    type: integer
+            type: object
+        v1GetProblematicContractsResponse:
+            properties:
+                contracts:
+                    items:
+                        $ref: '#/definitions/v1ProblematicContract'
+                        type: object
+                    type: array
+                page:
+                    $ref: '#/definitions/v1PageDescriptor'
             required:
                 - contracts
                 - page
             type: object
+        v1GetProblematicContractsYearsResponse:
             properties:
-                contracts:
-                    type: array
+                years:
                     items:
-                        $ref: '#/components/schemas/ProblematicContract'
-                page:
-                    $ref: '#/components/schemas/PageDescriptor'
-        GetUnloadListResponse:
+                        format: int32
+                        type: integer
+                    type: array
+            type: object
+        v1GetUnloadListResponse:
+            properties:
+                unloads:
+                    items:
+                        $ref: '#/definitions/v1UnloadInfo'
+                        type: object
+                    type: array
             required:
                 - unloads
             type: object
+        v1Indicator:
+            default: INDICATOR_UNSPECIFIED
+            enum:
+                - INDICATOR_UNSPECIFIED
+                - INDICATOR_CONTRACT_DIFF
+                - INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                - INDICATOR_PROBLEMATIC_CONTRACT
+                - INDICATOR_ALL
+                - INDICATOR_DUMPING_CONTRACT
+            type: string
+        v1IndicatorStatus:
+            default: INDICATOR_STATUS_UNSPECIFIED
+            enum:
+                - INDICATOR_STATUS_UNSPECIFIED
+                - INDICATOR_STATUS_IN_REVIEW
+                - INDICATOR_STATUS_IN_PROGRESS
+                - INDICATOR_STATUS_DONE
+                - INDICATOR_STATUS_CANCELLED
+            type: string
+        v1LoginRequest:
             properties:
-                unloads:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/UnloadInfo'
-        GoogleProtobufAny:
-            type: object
-            properties:
-                '@type':
+                password:
                     type: string
-                    description: The type of the serialized message.
-            additionalProperties: true
-            description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
-        LoginRequest:
+                username:
+                    type: string
             required:
                 - username
                 - password
             type: object
+        v1LoginResponse:
             properties:
+                accessToken:
+                    type: string
+                expiresIn:
+                    format: int64
+                    type: string
+                name:
+                    type: string
+                refreshToken:
+                    type: string
+                regions:
+                    items:
+                        format: int32
+                        type: integer
+                    type: array
+                roles:
+                    items:
+                        $ref: '#/definitions/v1UserRole'
+                    type: array
                 username:
                     type: string
-                password:
-                    type: string
-        LoginResponse:
             required:
                 - accessToken
                 - refreshToken
@@ -1021,44 +1111,63 @@ components:
                 - regions
                 - username
                 - name
+                - roles
             type: object
+        v1PageDescriptor:
             properties:
-                accessToken:
-                    type: string
-                refreshToken:
-                    type: string
-                expiresIn:
-                    type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                username:
-                    type: string
-                name:
-                    type: string
-        PageDescriptor:
+                currentLimit:
+                    format: int32
+                    type: integer
+                currentPage:
+                    format: int32
+                    type: integer
+                totalCount:
+                    format: int32
+                    type: integer
+                totalPages:
+                    format: int32
+                    type: integer
             required:
                 - currentPage
                 - totalPages
                 - totalCount
                 - currentLimit
             type: object
+        v1Priority:
+            default: PRIORITY_UNSPECIFIED
+            enum:
+                - PRIORITY_UNSPECIFIED
+                - PRIORITY_LOW
+                - PRIORITY_MEDIUM
+                - PRIORITY_HIGH
+            type: string
+        v1ProblematicContract:
             properties:
-                currentPage:
-                    type: integer
+                actTypes:
+                    items:
+                        type: string
+                    type: array
+                contractNumberSys:
+                    type: string
+                crdate:
+                    type: string
+                customer:
+                    $ref: '#/definitions/v1Customer'
+                faktTradeMethod:
+                    type: string
+                id:
+                    format: int64
+                    type: string
+                payDate:
+                    type: string
+                paySum:
+                    format: double
+                    type: number
+                regionId:
                     format: int32
-                totalPages:
                     type: integer
-                    format: int32
-                totalCount:
-                    type: integer
-                    format: int32
-                currentLimit:
-                    type: integer
-                    format: int32
-        ProblematicContract:
+                supplier:
+                    $ref: '#/definitions/v1Supplier'
             required:
                 - id
                 - contractNumberSys
@@ -1071,39 +1180,35 @@ components:
                 - regionId
                 - faktTradeMethod
             type: object
-            properties:
-                id:
-                    type: string
-                contractNumberSys:
-                    type: string
-                crdate:
-                    type: string
-                payDate:
-                    type: string
-                actTypes:
-                    type: array
-                    items:
-                        type: string
-                paySum:
-                    type: number
-                    format: double
-                customer:
-                    $ref: '#/components/schemas/Customer'
-                supplier:
-                    $ref: '#/components/schemas/Supplier'
-                regionId:
-                    type: integer
-                    format: int32
-                faktTradeMethod:
-                    type: string
-        RefreshTokenRequest:
-            required:
-                - refreshToken
-            type: object
+        v1RefreshTokenRequest:
             properties:
                 refreshToken:
                     type: string
-        RefreshTokenResponse:
+            required:
+                - refreshToken
+            type: object
+        v1RefreshTokenResponse:
+            properties:
+                accessToken:
+                    type: string
+                expiresIn:
+                    format: int64
+                    type: string
+                name:
+                    type: string
+                refreshToken:
+                    type: string
+                regions:
+                    items:
+                        format: int32
+                        type: integer
+                    type: array
+                roles:
+                    items:
+                        $ref: '#/definitions/v1UserRole'
+                    type: array
+                username:
+                    type: string
             required:
                 - accessToken
                 - refreshToken
@@ -1111,43 +1216,54 @@ components:
                 - regions
                 - username
                 - name
+                - roles
             type: object
+        v1RegisterRequest:
             properties:
-                accessToken:
-                    type: string
-                refreshToken:
-                    type: string
-                expiresIn:
-                    type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                username:
-                    type: string
                 name:
                     type: string
-        RegisterRequest:
+                password:
+                    type: string
+                regions:
+                    items:
+                        format: int32
+                        type: integer
+                    type: array
+                roles:
+                    items:
+                        $ref: '#/definitions/v1UserRole'
+                    title: Optional, defaults to user role if not specified
+                    type: array
+                username:
+                    type: string
             required:
                 - username
                 - password
                 - regions
                 - name
             type: object
+        v1RegisterResponse:
             properties:
-                username:
+                accessToken:
                     type: string
-                password:
+                expiresIn:
+                    format: int64
                     type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
                 name:
                     type: string
-        RegisterResponse:
+                refreshToken:
+                    type: string
+                regions:
+                    items:
+                        format: int32
+                        type: integer
+                    type: array
+                roles:
+                    items:
+                        $ref: '#/definitions/v1UserRole'
+                    type: array
+                username:
+                    type: string
             required:
                 - accessToken
                 - refreshToken
@@ -1155,110 +1271,120 @@ components:
                 - regions
                 - username
                 - name
+                - roles
             type: object
+        v1Request:
             properties:
-                accessToken:
-                    type: string
-                refreshToken:
-                    type: string
-                expiresIn:
-                    type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                username:
-                    type: string
-                name:
-                    type: string
-        Request:
-            type: object
-            properties:
-                page:
-                    type: integer
-                    format: int32
-                limit:
-                    type: integer
-                    format: int32
                 isFetchAll:
                     type: boolean
-                searchText:
-                    $ref: '#/components/schemas/SortOptions'
-                sortCriteria:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/SortCriteria'
-                year:
-                    type: integer
+                limit:
                     format: int32
-        SortCriteria:
+                    type: integer
+                page:
+                    format: int32
+                    type: integer
+                searchText:
+                    $ref: '#/definitions/v1SortOptions'
+                sortCriteria:
+                    items:
+                        $ref: '#/definitions/v1SortCriteria'
+                        type: object
+                    type: array
+                year:
+                    format: int32
+                    type: integer
+            type: object
+        v1SetUserRolesResponse:
+            properties:
+                message:
+                    type: string
+                roles:
+                    items:
+                        $ref: '#/definitions/v1UserRole'
+                    type: array
+                success:
+                    type: boolean
+            required:
+                - success
+                - roles
+            type: object
+        v1SortCriteria:
+            properties:
+                indicator:
+                    $ref: '#/definitions/v1SortIndicator'
+                sortField:
+                    type: string
+                sortOrder:
+                    $ref: '#/definitions/v1SortOrder'
             required:
                 - sortField
                 - indicator
                 - sortOrder
             type: object
-            properties:
-                sortField:
-                    type: string
-                indicator:
-                    enum:
-                        - UNDEFINED
-                        - CONTRACT_DIFF
-                        - CUSTOMER_SUPPLIER_PAIR
-                        - PROBLEMATIC_CONTRACT
-                        - ALL
-                        - DUMPING_CONTRACT
-                    type: string
-                    format: enum
-                sortOrder:
-                    enum:
-                        - ASC
-                        - DESC
-                    type: string
-                    format: enum
-        SortOptions:
-            type: object
+        v1SortIndicator:
+            default: SORT_INDICATOR_UNSPECIFIED
+            enum:
+                - SORT_INDICATOR_UNSPECIFIED
+                - SORT_INDICATOR_CONTRACT_DIFF
+                - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+                - SORT_INDICATOR_DUMPING_CONTRACT
+                - SORT_INDICATOR_ALL
+            type: string
+        v1SortOptions:
             properties:
                 customer:
                     type: string
-                supplier:
-                    type: string
                 id:
                     type: string
-        Status:
-            type: object
-            properties:
-                code:
-                    type: integer
-                    description: The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code].
-                    format: int32
-                message:
+                supplier:
                     type: string
-                    description: A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
-                details:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/GoogleProtobufAny'
-                    description: A list of messages that carry the error details.  There is a common set of message types for APIs to use.
-            description: 'The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors).'
-        Supplier:
+            type: object
+        v1SortOrder:
+            default: SORT_ORDER_UNSPECIFIED
+            enum:
+                - SORT_ORDER_UNSPECIFIED
+                - SORT_ORDER_ASC
+                - SORT_ORDER_DESC
+            type: string
+        v1Supplier:
+            properties:
+                bin:
+                    type: string
+                fullName:
+                    type: string
+                name:
+                    type: string
+                pid:
+                    format: int64
+                    type: string
             required:
                 - pid
                 - bin
                 - name
                 - fullName
             type: object
+        v1UnloadInfo:
             properties:
-                pid:
+                author:
                     type: string
-                bin:
+                createdAt:
+                    format: date-time
                     type: string
-                name:
+                indicator:
+                    $ref: '#/definitions/v1Indicator'
+                priority:
+                    $ref: '#/definitions/v1Priority'
+                request:
+                    $ref: '#/definitions/v1Request'
+                status:
+                    $ref: '#/definitions/v1UnloadStatus'
+                unloadId:
+                    format: int64
                     type: string
-                fullName:
+                updatedAt:
+                    format: date-time
                     type: string
-        UnloadInfo:
             required:
                 - unloadId
                 - author
@@ -1269,166 +1395,122 @@ components:
                 - updatedAt
                 - indicator
             type: object
+        v1UnloadStatus:
+            default: UNLOAD_STATUS_UNSPECIFIED
+            enum:
+                - UNLOAD_STATUS_UNSPECIFIED
+                - UNLOAD_STATUS_PENDING
+                - UNLOAD_STATUS_PROCESSING
+                - UNLOAD_STATUS_COMPLETED
+                - UNLOAD_STATUS_FAILED
+                - UNLOAD_STATUS_CANCELLED
+            type: string
+        v1UpdateContractDiffRequest:
             properties:
-                unloadId:
+                id:
+                    format: int64
                     type: string
-                author:
+                reason:
                     type: string
-                priority:
-                    enum:
-                        - PRIORITY_UNKNOWN
-                        - PRIORITY_LOW
-                        - PRIORITY_MEDIUM
-                        - PRIORITY_HIGH
-                    type: string
-                    format: enum
-                request:
-                    $ref: '#/components/schemas/Request'
                 status:
-                    enum:
-                        - UNLOAD_STATUS_UNKNOWN
-                        - UNLOAD_STATUS_CREATED
-                        - UNLOAD_STATUS_IN_PROGRESS
-                        - UNLOAD_STATUS_COMPLETED
-                        - UNLOAD_STATUS_FAILED
-                        - UNLOAD_STATUS_CANCELLED
-                    type: string
-                    format: enum
-                createdAt:
-                    type: string
-                    format: date-time
-                updatedAt:
-                    type: string
-                    format: date-time
-                indicator:
-                    enum:
-                        - INDICATOR_UNKNOWN
-                        - INDICATOR_CONTRACT_DIFFS
-                        - INDICATOR_CUSTOMER_SUPPLIER_PAIRS
-                        - INDICATOR_PROBLEMATIC_CONTRACTS
-                        - INDICATOR_ALL
-                    type: string
-                    format: enum
-        UpdateContractDiffRequest:
+                    $ref: '#/definitions/v1IndicatorStatus'
             required:
                 - id
                 - status
             type: object
+        v1UpdateContractDiffResponse:
+            type: object
+        v1UpdateCustomerSupplierPairRequest:
             properties:
                 id:
+                    format: int64
                     type: string
-                status:
-                    enum:
-                        - UNDEFINED_STATUS
-                        - IN_REVIEW
-                        - IN_PROGRESS
-                        - DONE
-                        - CANCELLED
-                    type: string
-                    format: enum
                 reason:
                     type: string
-        UpdateCustomerSupplierPairRequest:
+                status:
+                    $ref: '#/definitions/v1IndicatorStatus'
             required:
                 - id
                 - status
             type: object
+        v1UpdateCustomerSupplierPairResponse:
+            type: object
+        v1UpdateDumpingContractRequest:
             properties:
                 id:
+                    format: int64
                     type: string
-                status:
-                    enum:
-                        - UNDEFINED_STATUS
-                        - IN_REVIEW
-                        - IN_PROGRESS
-                        - DONE
-                        - CANCELLED
-                    type: string
-                    format: enum
                 reason:
                     type: string
-        UpdateDumpingContractRequest:
+                status:
+                    $ref: '#/definitions/v1IndicatorStatus'
             required:
                 - id
                 - status
             type: object
+        v1UpdateDumpingContractResponse:
+            type: object
+        v1UpdateProblematicContractRequest:
             properties:
                 id:
+                    format: int64
                     type: string
-                status:
-                    enum:
-                        - UNDEFINED_STATUS
-                        - IN_REVIEW
-                        - IN_PROGRESS
-                        - DONE
-                        - CANCELLED
-                    type: string
-                    format: enum
                 reason:
                     type: string
-        UpdateProblematicContractRequest:
+                status:
+                    $ref: '#/definitions/v1IndicatorStatus'
             required:
                 - id
                 - status
             type: object
-            properties:
-                id:
-                    type: string
-                status:
-                    enum:
-                        - UNDEFINED_STATUS
-                        - IN_REVIEW
-                        - IN_PROGRESS
-                        - DONE
-                        - CANCELLED
-                    type: string
-                    format: enum
-                reason:
-                    type: string
-        ValidateTokenRequest:
-            required:
-                - accessToken
+        v1UpdateProblematicContractResponse:
             type: object
+        v1UserRole:
+            default: USER_ROLE_UNSPECIFIED
+            enum:
+                - USER_ROLE_UNSPECIFIED
+                - USER_ROLE_USER
+                - USER_ROLE_ADMIN
+            type: string
+        v1ValidateTokenRequest:
             properties:
                 accessToken:
                     type: string
-        ValidateTokenResponse:
+            required:
+                - accessToken
+            type: object
+        v1ValidateTokenResponse:
+            properties:
+                expiresAt:
+                    format: int64
+                    type: string
+                name:
+                    type: string
+                regions:
+                    items:
+                        format: int32
+                        type: integer
+                    type: array
+                roles:
+                    items:
+                        $ref: '#/definitions/v1UserRole'
+                    type: array
+                username:
+                    type: string
+                valid:
+                    type: boolean
             required:
                 - valid
                 - username
                 - expiresAt
                 - regions
                 - name
+                - roles
             type: object
-            properties:
-                valid:
-                    type: boolean
-                username:
-                    type: string
-                expiresAt:
-                    type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                name:
-                    type: string
-        Years:
-            required:
-                - years
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
 tags:
     - name: AuthService
     - name: ContractDiffService
     - name: CustomerSupplierPairService
-    - name: DumpingContractService
-    - name: MonitoringService
-    - name: ProblematicContractService
+    - name: DumpingContractsService
+    - name: ProblematicContractsService
     - name: UnloadExcelService

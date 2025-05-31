@@ -58,12 +58,18 @@ tasks:
       - GOBIN={{.BIN_DIR}} go install github.com/rakyll/statik@latest
       - GOBIN={{.BIN_DIR}} go install github.com/pressly/goose/v3/cmd/goose@latest
       - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b {{.BIN_DIR}} {{.GOLANGCI_LINT_VERSION}}
-
   generate:
     desc: "Generate protobuf code and RPC stubs"
     cmds:
       - ./bin/buf generate {{.PROTO_DIR}}
-      - go run scripts/generate_rpc_stubs.go {{.PROTO_DIR}}
+      - go run scripts/generate_rpc_stubs/generate_rpc_stubs.go {{.PROTO_DIR}}
+      - task: generate:openapi
+  generate:openapi:
+    internal: true
+    desc: "Generate consolidated OpenAPI specification from individual swagger files"
+    cmds:
+      - mkdir -p api/swagger
+      - go run scripts/consolidate_openapi/consolidate_openapi.go
 
   generate-full:
     desc: "Run generate with formatting and full deps"

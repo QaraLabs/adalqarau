@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/rs/zerolog/log"
 )
 
 type RPCMethod struct {
@@ -20,50 +22,63 @@ type RPCMethod struct {
 	Package      string
 }
 
-var skippedCount int
-
 const minArgsRequired = 2
 
 func main() {
 	if len(os.Args) < minArgsRequired {
-		fmt.Fprintln(os.Stderr, "Usage: go run generate_rpc_stubs.go <proto_dir>")
+		log.Error().Msg("Usage: go run generate_rpc_stubs.go <proto_dir>")
 		os.Exit(1)
 	}
 
 	protoDir := os.Args[1]
-	if err := generateRPCStubs(protoDir); err != nil {
+	skippedCount, err := generateRPCStubs(protoDir)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 
-	fmt.Printf("Skipped %d existing method implementations\n", skippedCount)
+	log.Info().Int("skipped_count", skippedCount).Msg("Skipped existing method implementations")
 }
 
-func generateRPCStubs(protoDir string) error {
-	return filepath.Walk(protoDir, func(path string, info os.FileInfo, err error) error {
+func generateRPCStubs(protoDir string) (int, error) {
+	var skippedCount int
+	walkErr := filepath.Walk(protoDir, func(path string, _ os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
 		if !strings.HasSuffix(path, ".proto") {
 			return nil
 		}
-		return processProtoFile(path)
+		skipped, processErr := processProtoFile(path)
+		if processErr != nil {
+			return processErr
+		}
+		skippedCount += skipped
+		return nil
 	})
+	return skippedCount, walkErr
 }
 
-func processProtoFile(protoPath string) error {
+func processProtoFile(protoPath string) (int, error) {
 	methods, err := parseProtoFile(protoPath)
 	if err != nil {
-		return fmt.Errorf("failed to parse proto file %s: %w", protoPath, err)
+		return 0, fmt.Errorf("failed to parse proto file %s: %w", protoPath, err)
 	}
 
+	var skippedCount int
 	for _, method := range methods {
-		if err := generateImplementationStub(method); err != nil {
-			return fmt.Errorf("failed to generate stub for %s.%s: %w", method.Service, method.Name, err)
+		skipped, stubErr := generateImplementationStub(method)
+		if stubErr != nil {
+			return skippedCount,
+				fmt.Errorf("failed to generate stub for %s.%s: %w",
+					method.Service, method.Name, stubErr)
+		}
+		if skipped {
+			skippedCount++
 		}
 	}
 
-	return nil
+	return skippedCount, nil
 }
 
 func parseProtoFile(protoPath string) ([]RPCMethod, error) {
@@ -175,9 +190,9 @@ func checkImplementationStruct(filename string) (bool, error) {
 		return false, err
 	}
 	for _, decl := range node.Decls {
-		if gd, ok := decl.(*ast.GenDecl); ok && gd.Tok == token.TYPE {
+		if gd, isGenDecl := decl.(*ast.GenDecl); isGenDecl && gd.Tok == token.TYPE {
 			for _, spec := range gd.Specs {
-				if ts, ok := spec.(*ast.TypeSpec); ok && ts.Name.Name == "Implementation" {
+				if ts, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec && ts.Name.Name == "Implementation" {
 					return true, nil
 				}
 			}
@@ -186,41 +201,39 @@ func checkImplementationStruct(filename string) (bool, error) {
 	return false, nil
 }
 
-func generateImplementationStub(m RPCMethod) error {
+func generateImplementationStub(m RPCMethod) (bool, error) {
 	pkgDir := determinePackageDirectory(m.Package)
 	appDir := filepath.Join("internal", "app", pkgDir)
 
-	if err := os.MkdirAll(appDir, 0755); err != nil {
-		return fmt.Errorf("mkdir: %w", err)
+	if mkdirErr := os.MkdirAll(appDir, 0755); mkdirErr != nil {
+		return false, fmt.Errorf("mkdir: %w", mkdirErr)
 	}
 
-	if exists, _ := checkMethodExistsInPackage(appDir, m.Name); exists {
-		skippedCount++
-		return nil
+	if exists := checkMethodExistsInPackage(appDir, m.Name); exists {
+		return true, nil
 	}
 
 	filename := filepath.Join(appDir, toSnakeCase(m.Name)+".go")
-	if _, err := os.Stat(filename); err == nil {
-		skippedCount++
-		return nil
+	if _, statErr := os.Stat(filename); statErr == nil {
+		return true, nil
 	}
 
-	if err := ensureServiceFile(appDir, pkgDir, m.Package); err != nil {
-		return fmt.Errorf("ensure service: %w", err)
+	if ensureErr := ensureServiceFile(appDir, pkgDir, m.Package); ensureErr != nil {
+		return false, fmt.Errorf("ensure service: %w", ensureErr)
 	}
 
 	content := generateFileContent(m, pkgDir)
-	return os.WriteFile(filename, []byte(content), 0644)
+	return false, os.WriteFile(filename, []byte(content), 0644)
 }
 
-func checkMethodExistsInPackage(dir, method string) (bool, error) {
+func checkMethodExistsInPackage(dir, method string) bool {
 	files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
 	for _, f := range files {
 		if exists, _ := methodExistsInFile(f, method); exists {
-			return true, nil
+			return true
 		}
 	}
-	return false, nil
+	return false
 }
 
 func methodExistsInFile(path, method string) (bool, error) {
