@@ -96,7 +96,9 @@ func parseProtoFile(protoPath string) ([]RPCMethod, error) {
 
 	scanner := bufio.NewScanner(file)
 	serviceRegex := regexp.MustCompile(`^\s*service\s+(\w+)\s*{`)
-	rpcRegex := regexp.MustCompile(`^\s*rpc\s+(\w+)\s*\(\s*([\w.]+)\s*\)\s*returns\s*\(\s*([\w.]+)\s*\)`)
+	rpcRegex := regexp.MustCompile(
+		`^\s*rpc\s+(\w+)\s*\(\s*([\w.]+)\s*\)\s*returns\s*\(\s*([\w.]+)\s*\)`,
+	)
 	packageRegex := regexp.MustCompile(`^\s*package\s+([\w.]+);`)
 
 	for scanner.Scan() {
@@ -192,7 +194,8 @@ func checkImplementationStruct(filename string) (bool, error) {
 	for _, decl := range node.Decls {
 		if gd, isGenDecl := decl.(*ast.GenDecl); isGenDecl && gd.Tok == token.TYPE {
 			for _, spec := range gd.Specs {
-				if ts, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec && ts.Name.Name == "Implementation" {
+				if ts, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec &&
+					ts.Name.Name == "Implementation" {
 					return true, nil
 				}
 			}

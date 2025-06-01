@@ -43,12 +43,12 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 	contractRepo := contract_repo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo)
 
-	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
+	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
 		log.Error().Err(err).Msg("Error creating minio client")
 		return
 	}
-	s3 := adapter.NewAdapter(minioClient)
+	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicURL)
 
 	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(pool)
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(

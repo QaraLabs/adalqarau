@@ -13,7 +13,7 @@ import (
 
 const serverShutdownTimeout = 5 * time.Second
 
-func ShutdownServers(grpcServer *grpc.Server, httpServer *http.Server) {
+func ShutdownServers(ctx context.Context, grpcServer *grpc.Server, httpServer *http.Server) {
 	cancelApp := make(chan os.Signal, 1)
 	signal.Notify(cancelApp, os.Interrupt)
 	<-cancelApp
@@ -21,7 +21,7 @@ func ShutdownServers(grpcServer *grpc.Server, httpServer *http.Server) {
 	log.Info().Msg("Shutting down servers...")
 
 	grpcServer.GracefulStop()
-	ctxShutdown, cancelShutdown := context.WithTimeout(context.Background(), serverShutdownTimeout)
+	ctxShutdown, cancelShutdown := context.WithTimeout(ctx, serverShutdownTimeout)
 	defer cancelShutdown()
 
 	if err := httpServer.Shutdown(ctxShutdown); err != nil {

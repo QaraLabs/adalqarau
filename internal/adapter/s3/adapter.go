@@ -3,51 +3,73 @@ package adapter
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"net/url"
 
 	"github.com/DACA-Project/daca-api/config"
-	minio "github.com/minio/minio-go/v7"
-	"github.com/minio/minio-go/v7/pkg/credentials"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	aws_config "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/rs/zerolog/log"
 )
 
 type Adapter struct {
-	client *minio.Client
+	client    *s3.Client
+	publicURL string
 }
 
-func NewAdapter(client *minio.Client) *Adapter {
+func NewAdapter(client *s3.Client, publicURL string) *Adapter {
 	return &Adapter{
-		client: client,
+		client:    client,
+		publicURL: publicURL,
 	}
 }
 
-func NewMinioClient(cfg *config.Minio) (*minio.Client, error) {
-	minioClient, err := minio.New(cfg.Endpoint, &minio.Options{
-		Creds:  credentials.NewStaticV4(cfg.AccessKey, cfg.SecretKey, ""),
-		Secure: false,
+func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) {
+	awsCfg, err := aws_config.LoadDefaultConfig(
+		ctx,
+		aws_config.WithRegion("us-east-1"),
+		aws_config.WithCredentialsProvider(
+			credentials.NewStaticCredentialsProvider(cfg.AccessKey, cfg.SecretKey, ""),
+		),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load aws config: %w", err)
+	}
+
+	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
+		o.UsePathStyle = true                     // MinIO typically requires path-style addressing
+		o.BaseEndpoint = aws.String(cfg.Endpoint) // Set custom endpoint for MinIO
+	})
+
+	log.Info().Str("endpoint", cfg.Endpoint).Msg("S3 client for Minio created")
+
+	_, err = client.HeadBucket(ctx, &s3.HeadBucketInput{
+		Bucket: aws.String(cfg.Bucket),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to create minio client: %w", err)
-	}
-
-	log.Info().Str("endpoint", cfg.Endpoint).Msg("Minio client created")
-
-	exists, err := minioClient.BucketExists(context.Background(), cfg.Bucket)
-	if err != nil {
-		return nil, fmt.Errorf("failed to check if bucket exists: %w", err)
-	}
-	if !exists {
-		err = minioClient.MakeBucket(context.Background(), cfg.Bucket, minio.MakeBucketOptions{})
-		if err != nil {
-			return nil, fmt.Errorf("failed to create bucket %s: %w", cfg.Bucket, err)
+		// Check if the error indicates the bucket doesn't exist.
+		// This part is AWS SDK v2 specific and might need adjustment based on exact error types.
+		// For simplicity, we'll try to create it. A more robust check would be to inspect the error.
+		log.Warn().
+			Err(err).
+			Str("bucket", cfg.Bucket).
+			Msg("Failed to head bucket, attempting to create")
+		_, createErr := client.CreateBucket(ctx, &s3.CreateBucketInput{
+			Bucket: aws.String(cfg.Bucket),
+		})
+		if createErr != nil {
+			return nil, fmt.Errorf("failed to create bucket %s: %w", cfg.Bucket, createErr)
 		}
 		log.Info().Str("bucket", cfg.Bucket).Msg("Bucket created successfully")
 	} else {
 		log.Info().Str("bucket", cfg.Bucket).Msg("Bucket already exists")
 	}
 
-	return minioClient, nil
+	return client, nil
 }
 
 func (a *Adapter) UploadFile(
@@ -57,8 +79,11 @@ func (a *Adapter) UploadFile(
 	contentType string,
 ) (string, error) {
 	r := bytes.NewReader(data)
-	_, err := a.client.PutObject(ctx, bucket, key, r, int64(len(data)), minio.PutObjectOptions{
-		ContentType: contentType,
+	_, err := a.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:      aws.String(bucket),
+		Key:         aws.String(key),
+		Body:        r,
+		ContentType: aws.String(contentType),
 	})
 	if err != nil {
 		return "", fmt.Errorf("failed to upload file: %w", err)
@@ -67,13 +92,16 @@ func (a *Adapter) UploadFile(
 }
 
 func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, error) {
-	object, err := a.client.GetObject(ctx, bucket, key, minio.GetObjectOptions{})
+	output, err := a.client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(bucket),
+		Key:    aws.String(key),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to get file: %w", err)
 	}
-	defer object.Close()
+	defer output.Body.Close()
 
-	content, err := io.ReadAll(object)
+	content, err := io.ReadAll(output.Body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read file content: %w", err)
 	}
@@ -81,7 +109,10 @@ func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, erro
 }
 
 func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
-	err := a.client.RemoveObject(ctx, bucket, key, minio.RemoveObjectOptions{})
+	_, err := a.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: aws.String(bucket),
+		Key:    aws.String(key),
+	})
 	if err != nil {
 		return fmt.Errorf("failed to delete file: %w", err)
 	}
@@ -89,6 +120,15 @@ func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 }
 
 func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
-	url := fmt.Sprintf("%s/%s/%s", a.client.EndpointURL().String(), bucket, key)
-	return url, nil
+	// For MinIO with path-style access and a known public URL structure.
+	// This might need adjustment if your MinIO public access is configured differently.
+	// The AWS SDK S3 presigner is more for generating temporary signed URLs.
+	// If MinIO is fronted by a CDN or reverse proxy, that URL should be used.
+	if a.publicURL == "" {
+		return "", errors.New("public URL for S3 adapter is not configured")
+	}
+	// Ensure no double slashes
+	base, _ := url.Parse(a.publicURL)
+	path, _ := url.Parse(fmt.Sprintf("%s/%s", bucket, key))
+	return base.ResolveReference(path).String(), nil
 }

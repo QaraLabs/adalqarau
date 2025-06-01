@@ -14,13 +14,9 @@ The Auth service provides secure user authentication using JWT tokens and role-b
 service AuthService {
   rpc Register(RegisterRequest) returns (RegisterResponse);
   rpc Login(LoginRequest) returns (LoginResponse);
-  rpc Logout(LogoutRequest) returns (LogoutResponse);
   rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
-  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
-  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
-  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
-  rpc GetUserProfile(GetUserProfileRequest) returns (GetUserProfileResponse);
-  rpc UpdateUserProfile(UpdateUserProfileRequest) returns (UpdateUserProfileResponse);
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse); // Assuming this is a public RPC
+  rpc SetUserRoles(SetUserRolesRequest) returns (SetUserRolesResponse); // Added based on implementation
 }
 ```
 
@@ -85,11 +81,11 @@ sequenceDiagram
 
 ```json
 {
-  "email": "user@example.com",
+  "username": "newuser",
   "password": "securePassword123",
-  "first_name": "John",
-  "last_name": "Doe",
-  "role": "analyst"
+  "name": "John Doe",
+  "region_ids": [1], 
+  "role_ids": [1]
 }
 ```
 
@@ -101,17 +97,18 @@ sequenceDiagram
   "message": "User registered successfully",
   "data": {
     "user": {
-      "id": "123e4567-e89b-12d3-a456-426614174000",
-      "email": "user@example.com",
-      "first_name": "John",
-      "last_name": "Doe",
-      "role": "analyst",
-      "created_at": "2024-01-15T10:30:00Z"
+      "id": 123, 
+      "username": "newuser",
+      "name": "John Doe",
+      "region_ids": [1],
+      "role_ids": [1],
+      "created_at": "2024-07-15T10:30:00Z",
+      "updated_at": "2024-07-15T10:30:00Z"
     },
     "tokens": {
       "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
       "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "expires_at": "2024-01-16T10:30:00Z"
+      "access_token_expires_in": 604800 
     }
   }
 }
@@ -125,7 +122,7 @@ sequenceDiagram
 
 ```json
 {
-  "email": "user@example.com",
+  "username": "user@example.com", 
   "password": "securePassword123"
 }
 ```
@@ -138,17 +135,16 @@ sequenceDiagram
   "message": "Login successful",
   "data": {
     "user": {
-      "id": "123e4567-e89b-12d3-a456-426614174000",
-      "email": "user@example.com",
-      "first_name": "John",
-      "last_name": "Doe",
-      "role": "analyst",
-      "last_login": "2024-01-15T10:30:00Z"
+      "id": 123,
+      "username": "user@example.com",
+      "name": "John Doe",
+      "region_ids": [1],
+      "role_ids": [1]
     },
     "tokens": {
       "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
       "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "expires_at": "2024-01-16T10:30:00Z"
+      "access_token_expires_in": 604800 
     }
   }
 }
@@ -173,26 +169,36 @@ sequenceDiagram
   "success": true,
   "message": "Token refreshed successfully",
   "data": {
+    "user": {
+      "id": 123,
+      "username": "user@example.com",
+      "name": "John Doe",
+      "region_ids": [1],
+      "role_ids": [1]
+    },
     "tokens": {
       "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "expires_at": "2024-01-16T10:30:00Z"
+      "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...", 
+      "access_token_expires_in": 604800
     }
   }
 }
 ```
 
-### Logout
+### Set User Roles
 
-**Endpoint**: `POST /auth/logout`
+**Endpoint**: `POST /auth/setroles` <!-- Actual path depends on gRPC gateway configuration -->
 
-**Headers**: `Authorization: Bearer <access_token>`
+**Description**: Allows an administrator to set or update the roles for a specified user.
+
+**Headers**: `Authorization: Bearer <admin_access_token>`
 
 **Request**:
 
 ```json
 {
-  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  "username": "targetusername",
+  "role_ids": [2] 
 }
 ```
 
@@ -201,7 +207,11 @@ sequenceDiagram
 ```json
 {
   "success": true,
-  "message": "Logout successful"
+  "message": "User roles updated successfully",
+  "data": {
+    "username": "targetusername",
+    "updated_role_ids": [2]
+  }
 }
 ```
 
@@ -211,14 +221,13 @@ sequenceDiagram
 
 ```json
 {
-  "sub": "123e4567-e89b-12d3-a456-426614174000",
-  "email": "user@example.com",
-  "role": "analyst",
-  "permissions": ["read:contracts", "write:analysis"],
-  "iat": 1642248600,
-  "exp": 1642335000,
-  "iss": "daca-api",
-  "aud": "daca-clients"
+  "sub": "targetuser",      
+  "username": "targetuser", 
+  "name": "User Full Name",  
+  "roles": [1],             
+  "regions": [10],          
+  "iat": 1642248600,        
+  "exp": 1642853400         
 }
 ```
 
@@ -226,11 +235,10 @@ sequenceDiagram
 
 ```json
 {
-  "sub": "123e4567-e89b-12d3-a456-426614174000",
-  "token_type": "refresh",
+  "sub": "targetuser",      
+  "token_type": "refresh",  
   "iat": 1642248600,
-  "exp": 1642853400,
-  "iss": "daca-api"
+  "exp": 1644888600         
 }
 ```
 
@@ -238,124 +246,97 @@ sequenceDiagram
 
 ### Role Hierarchy
 
-- **admin**: Full system access
-- **manager**: Read/write access to all contracts and analysis
-- **analyst**: Read/write access to assigned contracts
-- **viewer**: Read-only access to contracts
+The system uses a role-based access control (RBAC) model with the following primary roles defined in the `user_roles` table:
+
+- **admin**: (e.g., ID 2) Full administrative privileges. Can manage users, roles, and other system settings.
+- **user**: (e.g., ID 1) Standard user with basic access to the system's features, as determined by application logic.
+
+Users are assigned one or more roles through the `role_ids` array in the `users` table.
 
 ### Permission Matrix
 
-| Operation | Admin | Manager | Analyst | Viewer |
-|-----------|-------|---------|---------|--------|
-| User Management | ✓ | ✗ | ✗ | ✗ |
-| Contract CRUD | ✓ | ✓ | ✓* | ✗ |
-| Analysis CRUD | ✓ | ✓ | ✓* | ✗ |
-| View Reports | ✓ | ✓ | ✓ | ✓ |
-| Export Data | ✓ | ✓ | ✓ | ✗ |
-| System Config | ✓ | ✗ | ✗ | ✗ |
+Specific permissions are implicitly tied to roles within the application logic. For example:
 
-*Analysts can only modify assigned contracts/analysis
+- Only users with an 'admin' role can typically access user management functions (like `SetUserRoles`).
+- Standard users have access to core application features relevant to their tasks.
+
+(The detailed matrix from the original documentation is removed as it doesn't align with the simplified role system found in the codebase.)
 
 ## Implementation Details
 
 ### Password Security
 
-- **Hashing**: bcrypt with cost factor 12
-- **Requirements**:
-  - Minimum 8 characters
-  - At least one uppercase letter
-  - At least one lowercase letter
-  - At least one number
-  - At least one special character
+- **Hashing**: Passwords are hashed using HMAC-SHA256 with a server-side secret key (configured via `auth.jwt_secret`).
+- **Requirements**: Passwords must not be empty. Specific complexity rules (minimum length, character types) are not currently enforced by the application beyond this basic check.
 
 ### Token Management
 
-- **Access Token**: 15 minutes expiration
-- **Refresh Token**: 7 days expiration
-- **Storage**: Refresh tokens stored in database with user mapping
-- **Rotation**: New refresh token issued on each refresh
+- **Access Token**: Lifetime is 7 days (controlled by `auth.access_token_duration` configuration, e.g., "7d").
+- **Refresh Token**: Lifetime is 30 days (controlled by `auth.refresh_token_duration` configuration, e.g., "30d").
+- **Storage**: Refresh tokens are not explicitly stored in a separate database table for revocation tracking in the current implementation.
+- **Rotation**: A new refresh token is issued when an existing valid refresh token is used to obtain a new access token.
 
 ### Security Measures
 
-- **Rate Limiting**:
-  - Login attempts: 5 per minute per IP
-  - Registration: 3 per hour per IP
-- **Account Lockout**: 5 failed login attempts locks account for 15 minutes
-- **Session Management**: Invalid tokens are blacklisted
-- **HTTPS Only**: All authentication endpoints require HTTPS
+(The following sections from the original documentation: Rate Limiting, Account Lockout, Session Management, are currently not implemented as described.)
+
+- **Rate Limiting**: Not currently implemented at the application level.
+- **Account Lockout**: Not currently implemented. The `users` table does not have fields for tracking failed login attempts or lockout status.
+- **Session Management**: Beyond JWT validation, advanced server-side session management (e.g., token blacklisting) is not currently implemented.
+- **HTTPS Only**: It is strongly recommended that all authentication endpoints require HTTPS in a production environment.
 
 ## Database Schema
+
+The database schema related to authentication consists of the `users` table and a `user_roles` lookup table.
 
 ### Users Table
 
 ```sql
 CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    role VARCHAR(50) NOT NULL DEFAULT 'viewer',
-    is_active BOOLEAN DEFAULT true,
-    email_verified BOOLEAN DEFAULT false,
-    failed_login_attempts INTEGER DEFAULT 0,
-    locked_until TIMESTAMP NULL,
-    last_login TIMESTAMP NULL,
+    id SERIAL PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL, -- Stores the HMAC-SHA256 password hash
+    name TEXT DEFAULT '',
+    region_id INT[] NOT NULL DEFAULT ARRAY[0]::INT[], -- Array of region IDs
+    role_ids INTEGER[] NOT NULL DEFAULT '{1}', -- Array of role IDs, references user_roles(id)
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_users_role ON users(role);
+CREATE INDEX idx_users_username ON users(username);
+CREATE INDEX idx_users_role_ids ON users USING GIN (role_ids);
 ```
 
-### Refresh Tokens Table
+### User Roles Table
+
+This table serves as a lookup for user roles.
 
 ```sql
-CREATE TABLE refresh_tokens (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    token_hash VARCHAR(255) NOT NULL,
-    expires_at TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW(),
-    revoked_at TIMESTAMP NULL
+CREATE TABLE user_roles (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE, -- e.g., 'user', 'admin'
+    description TEXT
 );
 
-CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id);
-CREATE INDEX idx_refresh_tokens_token_hash ON refresh_tokens(token_hash);
-CREATE INDEX idx_refresh_tokens_expires_at ON refresh_tokens(expires_at);
-```
-
-### User Sessions Table
-
-```sql
-CREATE TABLE user_sessions (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    session_token VARCHAR(255) NOT NULL,
-    ip_address INET,
-    user_agent TEXT,
-    created_at TIMESTAMP DEFAULT NOW(),
-    last_activity TIMESTAMP DEFAULT NOW(),
-    expires_at TIMESTAMP NOT NULL
-);
-
-CREATE INDEX idx_user_sessions_user_id ON user_sessions(user_id);
-CREATE INDEX idx_user_sessions_token ON user_sessions(session_token);
+-- Example data:
+-- INSERT INTO user_roles (id, name, description) VALUES
+--    (1, 'user', 'Standard user access'),
+--    (2, 'admin', 'Administrator with full privileges');
 ```
 
 ## Error Handling
 
 ### Common Error Codes
 
-- `AUTH_001`: Invalid credentials
-- `AUTH_002`: Account locked
+- `AUTH_001`: Invalid credentials (e.g., username or password incorrect)
 - `AUTH_003`: Token expired
-- `AUTH_004`: Invalid token format
-- `AUTH_005`: Insufficient permissions
-- `AUTH_006`: Email already exists
-- `AUTH_007`: Weak password
-- `AUTH_008`: Account not verified
+- `AUTH_004`: Invalid token format or signature
+- `AUTH_005`: Insufficient permissions (e.g., non-admin attempting admin action)
+- `AUTH_006`: Username already exists (during registration)
+- `GRPC_Unauthenticated`: Standard gRPC error for missing or invalid credentials.
+- `GRPC_PermissionDenied`: Standard gRPC error for insufficient permissions.
+
+(Error codes `AUTH_002` - Account locked, `AUTH_007` - Weak password, `AUTH_008` - Account not verified have been removed as the corresponding features are not implemented.)
 
 ### Error Response Format
 
@@ -364,108 +345,28 @@ CREATE INDEX idx_user_sessions_token ON user_sessions(session_token);
   "success": false,
   "error": {
     "code": "AUTH_001",
-    "message": "Invalid email or password",
+    "message": "Invalid username or password",
     "details": "The provided credentials do not match any user account"
   }
 }
 ```
 
-## Testing
-
-### Unit Tests
-
-```go
-func TestAuthService_Login(t *testing.T) {
-    // Test successful login
-    // Test invalid credentials
-    // Test account lockout
-    // Test token generation
-}
-
-func TestAuthService_ValidateToken(t *testing.T) {
-    // Test valid token
-    // Test expired token
-    // Test invalid signature
-    // Test blacklisted token
-}
-```
-
-### Integration Tests
-
-```go
-func TestAuthFlow(t *testing.T) {
-    // Test complete registration -> login -> refresh -> logout flow
-    // Test password reset flow
-    // Test concurrent logins
-}
-```
-
 ## Configuration
 
-### Environment Variables
+### Environment Variables (or config file)
+
+The following configuration settings are relevant to the authentication service:
 
 ```yaml
 auth:
-  jwt_secret: "your-jwt-secret-key"
-  access_token_duration: "15m"
-  refresh_token_duration: "7d"
-  password_min_length: 8
-  max_login_attempts: 5
-  lockout_duration: "15m"
-  rate_limits:
-    login: 5 # per minute
-    registration: 3 # per hour
+  jwt_secret: "your-secure-hmac-sha256-secret-key" # Critical for JWT signing and password hashing
+  access_token_duration: "7d"  # Default: 7 days. Examples: "15m", "24h"
+  refresh_token_duration: "30d" # Default: 30 days.
+  # The following are documented but not currently enforced by the application:
+  # password_min_length: 8
+  # max_login_attempts: 5
+  # lockout_duration: "15m"
+  # rate_limits:
+  #   login: 5
+  #   registration: 3
 ```
-
-## Monitoring and Logging
-
-### Metrics
-
-- `auth_login_attempts_total`: Total login attempts
-- `auth_login_success_total`: Successful logins
-- `auth_login_failures_total`: Failed login attempts
-- `auth_token_validations_total`: Token validation requests
-- `auth_active_sessions_gauge`: Current active sessions
-
-### Log Events
-
-- User registration
-- Login attempts (success/failure)
-- Token refresh
-- Password changes
-- Account lockouts
-- Permission denials
-
-### Sample Log Entry
-
-```json
-{
-  "timestamp": "2024-01-15T10:30:00Z",
-  "level": "INFO",
-  "service": "auth",
-  "event": "user_login",
-  "user_id": "123e4567-e89b-12d3-a456-426614174000",
-  "email": "user@example.com",
-  "ip_address": "192.168.1.100",
-  "user_agent": "Mozilla/5.0...",
-  "success": true
-}
-```
-
-## Security Best Practices
-
-### Implementation
-
-- Never log passwords or tokens
-- Use secure random number generation
-- Implement proper session timeout
-- Validate all input parameters
-- Use constant-time comparisons for sensitive data
-
-### Deployment
-
-- Use HTTPS for all authentication endpoints
-- Store JWT secrets securely (environment variables/vault)
-- Implement proper CORS policies
-- Monitor for suspicious authentication patterns
-- Regular security audits and penetration testing

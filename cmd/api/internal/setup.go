@@ -77,8 +77,7 @@ func InitializeApp() *config.Config {
 	return cfg
 }
 
-func SetupDatabase(cfg config.Config) *pgxpool.Pool {
-	ctx := context.Background()
+func SetupDatabase(ctx context.Context, cfg config.Config) *pgxpool.Pool {
 	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DBName)
@@ -93,19 +92,19 @@ func SetupDatabase(cfg config.Config) *pgxpool.Pool {
 	return pool
 }
 
-func SetupDependencies(cfg config.Config, pool *pgxpool.Pool) *Dependencies {
-	minioClient, err := adapter.NewMinioClient(&cfg.Minio)
+func SetupDependencies(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) *Dependencies {
+	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
 		log.Error().Err(err).Msg("Error creating minio client")
 		os.Exit(1)
 	}
-	s3 := adapter.NewAdapter(minioClient)
+	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicURL)
 
 	repos := setupRepositories(pool)
 	services := setupServices(cfg, repos, s3)
 	servers := setupServiceServers(services)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(ctx)
 	mux := SetupHTTPMux(ctx, services.Auth)
 
 	return &Dependencies{

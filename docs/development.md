@@ -88,7 +88,6 @@ The project uses [Task](https://taskfile.dev/) for build automation. Here are th
 | `task generate` | Generate code from protobuf files |
 | `task test` | Run tests with coverage |
 | `task lint` | Run all linting checks |
-| `task format` | Format code and organize imports |
 | `task build` | Build all binaries |
 | `task run:api` | Run API server locally |
 | `task run:jobs` | Run cron jobs locally |
@@ -248,16 +247,6 @@ task lint
 task lint:go        # Go code
 task lint:protobuf  # Protocol buffers
 task lint:migrations # Database migrations
-```
-
-#### Formatting
-
-```bash
-# Format all code
-task format
-
-# Format specific files
-gofmt -w internal/app/auth/
 ```
 
 ## 🐛 Debugging

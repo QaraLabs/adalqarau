@@ -52,18 +52,20 @@ tasks:
       - GOBIN={{.BIN_DIR}} go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
       - GOBIN={{.BIN_DIR}} go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
       - GOBIN={{.BIN_DIR}} go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@latest
-      - GOBIN={{.BIN_DIR}} go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2@latest
-      - GOBIN={{.BIN_DIR}} go install github.com/envoyproxy/protoc-gen-validate@latest
+      - GOBIN={{.BIN_DIR}} go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2@latest      - GOBIN={{.BIN_DIR}} go install github.com/envoyproxy/protoc-gen-validate@latest
       - GOBIN={{.BIN_DIR}} go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@latest
       - GOBIN={{.BIN_DIR}} go install github.com/rakyll/statik@latest
       - GOBIN={{.BIN_DIR}} go install github.com/pressly/goose/v3/cmd/goose@latest
       - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b {{.BIN_DIR}} {{.GOLANGCI_LINT_VERSION}}
+
   generate:
-    desc: "Generate protobuf code and RPC stubs"
+    desc: "Generate protobuf code, RPC stubs, mocks and with formatting"
     cmds:
       - ./bin/buf generate {{.PROTO_DIR}}
       - go run scripts/generate_rpc_stubs/generate_rpc_stubs.go {{.PROTO_DIR}}
       - task: generate:openapi
+      - go generate ./...
+      - task: format
   generate:openapi:
     internal: true
     desc: "Generate consolidated OpenAPI specification from individual swagger files"
@@ -72,13 +74,13 @@ tasks:
       - go run scripts/consolidate_openapi/consolidate_openapi.go
 
   generate-full:
-    desc: "Run generate with formatting and full deps"
+    desc: "Run generate full deps installation"
     deps: ["deps"]
     cmds:
-      - task: format
       - task: generate
 
   format:
+    internal: true
     desc: "Format Go code and imports"
     cmds:
       - gofmt -s -w .
