@@ -1,10 +1,14 @@
 deploy:
-	docker compose down && sleep 2 && \
+	docker compose -f docker-compose.apps.yaml down && sleep 2 && \
 	git pull && sleep 2 && \
-	docker volume rm daca-api_app_data || true &&  \
+	docker volume rm daca-api_app_data || true && \
 	rm -rf ~/.local/share/docker/volumes/daca-api_app_data && sleep 2 && \
-	docker compose up -d minio db && sleep 5 && \
-	docker compose up -d && sleep 2
+	docker compose -f docker-compose.apps.yaml up -d && sleep 2
+
+deploy-databases:
+	docker compose -f docker-compose.databases.yaml down && sleep 2 && \
+	git pull && sleep 2 && \
+	docker compose -f docker-compose.databases.yaml up -d && sleep 5
 
 tag:
 	@echo "Current branch: $$(git branch --show-current)"
