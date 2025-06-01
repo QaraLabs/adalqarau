@@ -1,4 +1,5 @@
 -- +goose Up
+-- +goose NO TRANSACTION
 CREATE TABLE IF NOT EXISTS problematic_contracts (
   id BIGINT PRIMARY KEY,
   contract_number_sys TEXT UNIQUE,

@@ -1,4 +1,5 @@
 -- +goose Up
+-- +goose NO TRANSACTION
 CREATE TABLE
   IF NOT EXISTS contracts (
     id BIGINT PRIMARY KEY,

@@ -1,4 +1,5 @@
 -- +goose Up
+-- +goose NO TRANSACTION
 CREATE TABLE
     IF NOT EXISTS dumping_contracts (
         id SERIAL PRIMARY KEY,

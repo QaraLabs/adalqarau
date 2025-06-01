@@ -1,4 +1,5 @@
 -- +goose Up
+-- +goose NO TRANSACTION
 CREATE TABLE
   IF NOT EXISTS contract_diffs (
     id SERIAL PRIMARY KEY,

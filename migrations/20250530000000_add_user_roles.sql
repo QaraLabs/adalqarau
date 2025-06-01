@@ -1,5 +1,5 @@
--- filepath: /Users/rovasilchenko/Development/Personal/daca-api/migrations/20250530143000_add_user_roles.sql
 -- +goose Up
+-- +goose NO TRANSACTION
 
 -- Создаем таблицу ролей пользователей (справочник)
 CREATE TABLE IF NOT EXISTS user_roles (
