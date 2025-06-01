@@ -6,24 +6,27 @@ x-app-base: &app-base
     DB_USER: ${DB_USER}
     DB_PASSWORD: ${DB_PASSWORD}
     DB_NAME: ${DB_NAME}
-    DB_HOST: localhost
+    DB_HOST: db
     MINIO_ACCESS_KEY: ${MINIO_ACCESS}
     MINIO_SECRET_KEY: ${MINIO_SECRET}
   volumes:
     - app_data:/app
   restart: always
-  network_mode: host
+  networks:
+    - daca-network
 
 services:
   api:
     <<: *app-base
     command: ./daca-api
-    restart: always
 
   jobs:
     <<: *app-base
     command: ./daca-jobs
-    restart: always
 
 volumes:
   app_data:
+
+networks:
+  daca-network:
+    external: true
