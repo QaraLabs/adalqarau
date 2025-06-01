@@ -105,7 +105,6 @@ The project uses Protocol Buffers for API definitions and Task for build automat
 
    This command performs a complete generation workflow:
    - Updates all dependencies (`task deps`)
-   - Formats code (`task format`)
    - Runs full code generation (`task generate`)
 
 ### Building Binaries
@@ -157,35 +156,23 @@ The project enforces code quality through automated linting and formatting.
 
 ### Linting
 
-1. **Run all linting checks:**
+**Run all linting checks:**
 
    ```bash
    task lint
    ```
 
    This runs comprehensive quality checks:
-   - **Go code linting** - Uses golangci-lint with diff-only checking (new changes from main branch)
-   - **Database migration linting** - SQL migration validation using Squawk
-   - **Protocol Buffer linting** - Protobuf file validation using buf
+
+- **Go code linting** - Uses golangci-lint with diff-only checking (new changes from main branch)
+- **Database migration linting** - SQL migration validation using Squawk
+- **Protocol Buffer linting** - Protobuf file validation using buf
 
    Each linter targets specific aspects:
-   - Go linter checks code style, potential bugs, and performance issues
-   - Migration linter ensures safe database schema changes
-   - Protobuf linter validates API definitions and compatibility
 
-### Code Formatting
-
-2. **Format code:**
-
-   ```bash
-   task format
-   ```
-
-   This command applies consistent formatting:
-   - Format Go code using `gofmt` with simplification (`-s`)
-   - Organize imports using `goimports`
-   - Apply line length formatting using `golines`
-   - Tidy Go module dependencies with `go mod tidy`
+- Go linter checks code style, potential bugs, and performance issues
+- Migration linter ensures safe database schema changes
+- Protobuf linter validates API definitions and compatibility
 
 ## Deployment
 
@@ -249,7 +236,6 @@ Refer to the [configuration documentation](./docs/configuration.md) for detailed
 
    ```bash
    task lint
-   task format
    ```
 
 5. **Build binaries:**
@@ -270,7 +256,6 @@ Run `task --list` to see all available commands. Here are the main tasks:
 | `task build` | Build daca-api and daca-cronjobs binaries |
 | `task test` | Run all Go tests with coverage reporting |
 | `task lint` | Run all linters (Go, migrations, Protocol Buffers) |
-| `task format` | Format Go code and organize imports |
 | `task clean` | Clean binaries, proto vendor, and coverage files |
 
 ### Protocol Buffer Workflow
@@ -374,10 +359,9 @@ When contributing to the DACA API project:
 ### Development Standards
 
 1. **Read the documentation:** Start with [Development Guide](./docs/development.md)
-2. **Follow coding standards:** Use `task format` and `task lint` before commits
-3. **Write tests:** Maintain test coverage for new functionality
-4. **Update documentation:** Keep API and service documentation current
-5. **Protocol Buffer changes:** Use `task generate` after modifying `.proto` files
+2. **Write tests:** Maintain test coverage for new functionality
+3. **Update documentation:** Keep API and service documentation current
+4. **Protocol Buffer changes:** Use `task generate` after modifying `.proto` files
 
 ### Quality Assurance
 
@@ -393,7 +377,7 @@ When contributing to the DACA API project:
 3. **Implement changes:** Follow coding standards and patterns
 4. **Test thoroughly:** `task test` and manual testing
 5. **Generate code:** `task generate` for Protocol Buffer changes
-6. **Quality checks:** `task lint` and `task format`
+6. **Quality checks:** `task lint`
 7. **Update documentation:** As needed for changes
 8. **Submit pull request:** With clear description and testing notes
 
