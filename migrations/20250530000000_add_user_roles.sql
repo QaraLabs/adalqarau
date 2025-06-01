@@ -1,6 +1,5 @@
 -- filepath: /Users/rovasilchenko/Development/Personal/daca-api/migrations/20250530143000_add_user_roles.sql
 -- +goose Up
--- +goose StatementBegin
 
 -- Создаем таблицу ролей пользователей (справочник)
 CREATE TABLE IF NOT EXISTS user_roles (
@@ -26,10 +25,8 @@ UPDATE users SET role_ids = '{1}' WHERE role_ids IS NULL OR role_ids = '{}';
 -- Назначаем роль администратора существующим пользователям с полным доступом
 UPDATE users SET role_ids = '{1,2}' WHERE username IN ('MamyrkulovD', 'DevOpsNariman');
 
--- +goose StatementEnd
 
 -- +goose Down
--- +goose StatementBegin
 
 -- Удаляем индекс
 DROP INDEX CONCURRENTLY IF EXISTS idx_users_role_ids;
@@ -39,5 +36,3 @@ DROP INDEX CONCURRENTLY IF EXISTS idx_users_role_ids;
 
 -- Удаляем таблицу ролей
 -- DROP TABLE IF EXISTS user_roles;
-
--- +goose StatementEnd

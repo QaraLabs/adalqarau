@@ -1,5 +1,4 @@
 -- +goose Up
--- +goose StatementBegin
 CREATE TABLE
     IF NOT EXISTS company (
         pid BIGINT PRIMARY KEY,
@@ -39,10 +38,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_company_inclusive ON company (bin) I
     company_type
 );
 
--- +goose StatementEnd
 -- +goose Down
--- +goose StatementBegin
 --
 -- DROP TABLE IF EXISTS company;
 --
--- +goose StatementEnd

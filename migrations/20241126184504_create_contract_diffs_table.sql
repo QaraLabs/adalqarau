@@ -1,5 +1,4 @@
 -- +goose Up
--- +goose StatementBegin
 CREATE TABLE
   IF NOT EXISTS contract_diffs (
     id SERIAL PRIMARY KEY,
@@ -41,9 +40,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contract_diffs_inclusive ON contract
   contract_count
 );
 
--- +goose StatementEnd
 -- +goose Down
--- +goose StatementBegin
 DROP INDEX CONCURRENTLY IF EXISTS idx_contract_diffs_unique;
 
 DROP INDEX CONCURRENTLY IF EXISTS idx_contract_diffs_calculated_at;
@@ -59,4 +56,3 @@ DROP INDEX CONCURRENTLY IF EXISTS idx_contract_diffs_inclusive;
 --
 -- DROP TABLE IF EXISTS contract_diffs;
 --
--- +goose StatementEnd

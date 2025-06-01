@@ -1,5 +1,4 @@
 -- +goose Up
--- +goose StatementBegin
 CREATE TABLE
   IF NOT EXISTS customer_supplier_pairs (
     id SERIAL PRIMARY KEY,
@@ -27,9 +26,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_customer_supplier_pairs_inclusive ON
   customer_percentage
 );
 
--- +goose StatementEnd
 -- +goose Down
--- +goose StatementBegin
 DROP INDEX CONCURRENTLY IF EXISTS idx_customer_supplier_pairs_unique;
 
 DROP INDEX CONCURRENTLY IF EXISTS idx_customer_supplier_pairs_customer_bin_supplier_bin;
@@ -39,4 +36,3 @@ DROP INDEX CONCURRENTLY IF EXISTS idx_customer_supplier_pairs_inclusive;
 --
 -- DROP TABLE IF EXISTS customer_supplier_pairs;
 --
--- +goose StatementEnd

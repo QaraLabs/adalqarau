@@ -1,5 +1,4 @@
 -- +goose Up
--- +goose StatementBegin
 CREATE TABLE
   IF NOT EXISTS contract_payments (
     id SERIAL PRIMARY KEY,
@@ -11,12 +10,9 @@ CREATE TABLE
 
 CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS idx_contract_payments_contract_id_pay_date ON contract_payments (contract_id, pay_date);
 
--- +goose StatementEnd
 -- +goose Down
--- +goose StatementBegin
 DROP INDEX CONCURRENTLY IF EXISTS idx_contract_payments_contract_id_pay_date;
 
 --
 -- DROP TABLE IF EXISTS contract_payments;
 --
--- +goose StatementEnd

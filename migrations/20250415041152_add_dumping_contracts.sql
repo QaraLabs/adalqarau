@@ -1,5 +1,4 @@
 -- +goose Up
--- +goose StatementBegin
 CREATE TABLE
     IF NOT EXISTS dumping_contracts (
         id SERIAL PRIMARY KEY,
@@ -28,11 +27,8 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_dumping_contracts_customer_bin ON du
 
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_dumping_contracts_supplier_bin ON dumping_contracts (supplier_bin);
 
--- +goose StatementEnd
 -- +goose Down
--- +goose StatementBegin
 --
 -- DROP TABLE IF EXISTS dumping_contracts;
 -- ALTER TABLE contracts DROP COLUMN IF EXISTS plan_sum;
 --
--- +goose StatementEnd

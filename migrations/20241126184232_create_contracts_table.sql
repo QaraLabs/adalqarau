@@ -1,5 +1,4 @@
 -- +goose Up
--- +goose StatementBegin
 CREATE TABLE
   IF NOT EXISTS contracts (
     id BIGINT PRIMARY KEY,
@@ -29,9 +28,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contracts_ref_type_id ON contracts (
 
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contracts_crdate ON contracts (crdate);
 
--- +goose StatementEnd
 -- +goose Down
--- +goose StatementBegin
 DROP INDEX CONCURRENTLY IF EXISTS idx_contracts_customer_supplier_bin;
 
 DROP INDEX CONCURRENTLY IF EXISTS idx_contracts_root_id_parent_id;
@@ -43,4 +40,3 @@ DROP INDEX CONCURRENTLY IF EXISTS idx_contracts_crdate;
 --
 -- DROP TABLE IF EXISTS contracts;
 --
--- +goose StatementEnd
