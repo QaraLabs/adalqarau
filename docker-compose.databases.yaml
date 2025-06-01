@@ -1,10 +1,6 @@
-version: "3.8"
-
 services:
   db:
     image: postgres:latest
-    ports:
-      - "5432:5432"
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_USER: ${DB_USER}
@@ -18,13 +14,11 @@ services:
       timeout: 10s
       retries: 5
     restart: always
+    network_mode: host
 
   minio:
     image: quay.io/minio/minio:RELEASE.2025-02-18T16-25-55Z
     command: server --console-address ":9001" /minio-data
-    ports:
-      - "9000:9000"
-      - "9001:9001"
     env_file:
       - .env
     environment:
@@ -38,6 +32,7 @@ services:
       timeout: 5s
       retries: 5
     restart: always
+    network_mode: host
 
 volumes:
   db_data:

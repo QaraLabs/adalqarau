@@ -1,5 +1,3 @@
-version: "3.8"
-
 x-app-base: &app-base
   image: ghcr.io/daca-project/daca-api:main
   env_file:
@@ -8,13 +6,13 @@ x-app-base: &app-base
     DB_USER: ${DB_USER}
     DB_PASSWORD: ${DB_PASSWORD}
     DB_NAME: ${DB_NAME}
-    DB_HOST: localhost  # Changed from 'db' to 'localhost' since databases run separately
+    DB_HOST: localhost
     MINIO_ACCESS_KEY: ${MINIO_ACCESS}
     MINIO_SECRET_KEY: ${MINIO_SECRET}
   volumes:
     - app_data:/app
   restart: always
-  network_mode: host  # Use host network to connect to databases running separately
+  network_mode: host
 
 services:
   api:
