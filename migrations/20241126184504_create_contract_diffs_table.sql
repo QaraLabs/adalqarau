@@ -12,7 +12,11 @@ CREATE TABLE
     calculated_at TIMESTAMP NOT NULL DEFAULT NOW (),
     is_deleted BOOLEAN DEFAULT false,
     contract_count INT NOT NULL DEFAULT 2,
+    region_id INT NOT NULL DEFAULT 0,
+    "year" INT NOT NULL DEFAULT 0,
+    fakt_trade_name TEXT NOT NULL DEFAULT '',
     status INTEGER NOT NULL DEFAULT 1,
+    reason TEXT,
     UNIQUE (last_id, first_id)
   );
 

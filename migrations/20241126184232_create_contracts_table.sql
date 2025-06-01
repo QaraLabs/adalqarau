@@ -17,6 +17,9 @@ CREATE TABLE
     last_update_date TIMESTAMP,
     fin_year INTEGER,
     ref_contract_year_type_id BIGINT,
+    ref_contract_status_id BIGINT,
+    ref_subject_type_id BIGINT,
+    ref_contract_type_id BIGINT,
     organizer BOOLEAN,
     fakt_trade_name TEXT NOT NULL DEFAULT ''
   );
