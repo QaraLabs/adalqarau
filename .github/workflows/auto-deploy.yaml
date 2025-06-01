@@ -36,4 +36,5 @@ jobs:
         run: |
           cd /home/rovasilchenko/daca-api
           echo "Deployment completed. Showing running containers:"
-          docker compose ps
+          docker compose -f docker-compose.apps.yaml ps
+          docker compose -f docker-compose.databases.yaml ps
