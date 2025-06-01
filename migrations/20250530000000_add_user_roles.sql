@@ -16,23 +16,12 @@ INSERT INTO user_roles (id, name, description) VALUES
 -- Добавляем поле role_ids как массив целых чисел в таблицу users
 ALTER TABLE users ADD COLUMN IF NOT EXISTS role_ids INTEGER[] NOT NULL DEFAULT '{1}';
 
--- Создаем индекс для поля role_ids (GIN индекс для массивов)
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_role_ids ON users USING GIN (role_ids);
-
 -- Назначаем базовую роль пользователя всем существующим пользователям
 UPDATE users SET role_ids = '{1}' WHERE role_ids IS NULL OR role_ids = '{}';
 
 -- Назначаем роль администратора существующим пользователям с полным доступом
 UPDATE users SET role_ids = '{1,2}' WHERE username IN ('MamyrkulovD', 'DevOpsNariman');
 
-
 -- +goose Down
-
--- Удаляем индекс
-DROP INDEX CONCURRENTLY IF EXISTS idx_users_role_ids;
-
--- Удаляем поле role_ids
 -- ALTER TABLE users DROP COLUMN IF EXISTS role_ids;
-
--- Удаляем таблицу ролей
 -- DROP TABLE IF EXISTS user_roles;

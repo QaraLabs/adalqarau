@@ -8,11 +8,5 @@ CREATE TABLE
     UNIQUE (contract_id, type_act)
   );
 
-CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS idx_acts_contract_id_type_act ON acts (contract_id, type_act);
-
 -- +goose Down
-DROP INDEX CONCURRENTLY IF EXISTS idx_acts_contract_id_type_act;
-
---
--- DROP TABLE IF EXISTS acts;
---
+DROP TABLE IF EXISTS acts;

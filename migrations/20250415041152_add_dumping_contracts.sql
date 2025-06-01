@@ -18,18 +18,6 @@ CREATE TABLE
 ALTER TABLE contracts
 ADD COLUMN IF NOT EXISTS plan_sum NUMERIC;
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_dumping_contracts_year ON dumping_contracts (year);
-
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_dumping_contracts_status ON dumping_contracts (status);
-
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_dumping_contracts_fakt_trade_name ON dumping_contracts (fakt_trade_name);
-
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_dumping_contracts_customer_bin ON dumping_contracts (customer_bin);
-
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_dumping_contracts_supplier_bin ON dumping_contracts (supplier_bin);
-
 -- +goose Down
---
--- DROP TABLE IF EXISTS dumping_contracts;
+DROP TABLE IF EXISTS dumping_contracts;
 -- ALTER TABLE contracts DROP COLUMN IF EXISTS plan_sum;
---
