@@ -18,9 +18,9 @@ func AuthInterceptor(
 	validateTokenFunc func(ctx context.Context, token string) (bool, models.User, int64, error),
 ) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
-		"/auth.v1.AuthService/Login":        true,
-		"/auth.v1.AuthService/RefreshToken": true,
-		"/auth.v1.AuthService/Register":     true,
+		"/auth.v1.AuthService/Login":         true,
+		"/auth.v1.AuthService/RefreshToken":  true,
+		"/auth.v1.AuthService/Register":      true,
 		"/auth.v1.AuthService/ValidateToken": true,
 	}
 
