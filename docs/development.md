@@ -25,7 +25,7 @@ Before you begin, ensure you have the following installed:
 2. **Install dependencies and tools:**
 
    ```bash
-   task setup
+   make setup
    ```
 
    This command will:
@@ -42,8 +42,8 @@ Before you begin, ensure you have the following installed:
 4. **Start development environment:**
 
    ```bash
-   docker-compose up -d db minio  # Start dependencies
-   task run:api                   # Start API server
+   make deploy-databases
+   make deploy
    ```
 
 ## 🛠️ Development Environment
@@ -84,14 +84,14 @@ The project uses [Task](https://taskfile.dev/) for build automation. Here are th
 
 | Command | Description |
 |---------|-------------|
-| `task setup` | Complete project setup |
-| `task generate` | Generate code from protobuf files |
-| `task test` | Run tests with coverage |
-| `task lint` | Run all linting checks |
-| `task build` | Build all binaries |
-| `task run:api` | Run API server locally |
-| `task run:jobs` | Run cron jobs locally |
-| `task clean` | Clean generated files |
+| `make setup` | Complete project setup |
+| `make generate` | Generate code from protobuf files |
+| `make test` | Run tests with coverage |
+| `make lint` | Run all linting checks |
+| `make build` | Build all binaries |
+| `make deploy` | Run API server locally |
+| `make deploy-databases` | Run cron jobs locally |
+| `make clean` | Clean generated files |
 
 ### Environment Variables
 
@@ -123,9 +123,9 @@ MIGRATION_PATH="./migrations"
 When modifying API definitions:
 
 1. **Edit .proto files** in the `api/` directory
-2. **Generate code** with `task generate`
+2. **Generate code** with `make generate`
 3. **Update implementations** in the service layers
-4. **Test your changes** with `task test`
+4. **Test your changes** with `make test`
 
 **Example workflow:**
 
@@ -134,13 +134,13 @@ When modifying API definitions:
 vim api/auth/v1/auth.proto
 
 # Generate code
-task generate
+make generate
 
 # Implement service methods
 vim internal/app/auth/service.go
 
 # Test changes
-task test
+make test
 ```
 
 ### 2. Adding New Services
@@ -157,7 +157,7 @@ To add a new service:
 2. **Generate code:**
 
    ```bash
-   task generate
+   make generate
    ```
 
 3. **Implement service:**
@@ -197,7 +197,7 @@ For database schema changes:
 
    ```bash
    # Migrations run automatically on startup
-   task run:api
+   make deploy
    ```
 
 ### 4. Testing Strategy
@@ -206,7 +206,7 @@ For database schema changes:
 
 ```bash
 # Run all tests
-task test
+make test
 
 # Run specific package tests
 go test ./internal/app/auth/...
@@ -229,7 +229,7 @@ go test -tags=integration ./...
 
 ```bash
 # Generate coverage report
-task test
+make test
 
 # View coverage in browser
 open coverage/coverage.html
@@ -241,12 +241,12 @@ open coverage/coverage.html
 
 ```bash
 # Run all linting checks
-task lint
+make lint
 
 # Run specific linters
-task lint:go        # Go code
-task lint:protobuf  # Protocol buffers
-task lint:migrations # Database migrations
+make lint:go        # Go code
+make lint:protobuf  # Protocol buffers
+make lint:migrations # Database migrations
 ```
 
 ## 🐛 Debugging
@@ -311,8 +311,8 @@ log.Error().
 
    ```bash
    # Clean and regenerate
-   task clean
-   task generate
+   make clean
+   make generate
    ```
 
 ## 🧪 Testing Guidelines
@@ -365,7 +365,7 @@ internal/app/auth/
 
 ```bash
 # Build all binaries
-task build
+make build
 
 # Build specific binary
 go build -o bin/api ./cmd/api

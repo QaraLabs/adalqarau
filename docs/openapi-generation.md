@@ -66,13 +66,13 @@ The consolidated OpenAPI specification includes the following services:
 ### Generate Everything
 
 ```bash
-task generate
+make generate
 ```
 
 ### Generate Only Protobuf + OpenAPI
 
 ```bash
-task generate
+make generate
 ```
 
 ### Check Generated Content
@@ -119,4 +119,4 @@ The consolidation script automatically adapts to:
 - Changes in existing service definitions
 - Schema updates and new operations
 
-Simply run `task generate` to update the consolidated OpenAPI specification.
+Simply run `make generate` to update the consolidated OpenAPI specification.

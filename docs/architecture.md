@@ -309,11 +309,11 @@ Protocol Buffers → Go Code Generation → gRPC Services + HTTP Gateway
 
 ### Build Process
 
-1. **Code Generation**: `task generate`
-2. **Testing**: `task test`
-3. **Linting**: `task lint`
-4. **Building**: `task build`
-5. **Deployment**: `task deploy`
+1. **Code Generation**: `make generate`
+2. **Testing**: `make test`
+3. **Linting**: `make lint`
+4. **Building**: `make build`
+5. **Deployment**: `make deploy`
 
 ### Project Structure
 

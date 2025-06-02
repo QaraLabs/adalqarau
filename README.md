@@ -36,7 +36,7 @@ Before you begin, ensure you have the following installed:
    Install all project dependencies and development tools:
 
    ```bash
-   task setup
+   make setup
    ```
 
    This command will:
@@ -88,7 +88,7 @@ The project uses Protocol Buffers for API definitions and Task for build automat
 1. **Generate protobuf code and RPC stubs:**
 
    ```bash
-   task generate
+   make generate
    ```
 
    This command will:
@@ -100,19 +100,19 @@ The project uses Protocol Buffers for API definitions and Task for build automat
 2. **Full generation with dependencies and formatting:**
 
    ```bash
-   task generate-full
+   make generate-full
    ```
 
    This command performs a complete generation workflow:
-   - Updates all dependencies (`task deps`)
-   - Runs full code generation (`task generate`)
+   - Updates all dependencies (`make deps`)
+   - Runs full code generation (`make generate`)
 
 ### Building Binaries
 
 Build the main application binaries:
 
 ```bash
-task build
+make build
 ```
 
 This creates:
@@ -125,7 +125,7 @@ This creates:
 Remove all generated files, binaries, and coverage reports:
 
 ```bash
-task clean
+make clean
 ```
 
 ## Testing
@@ -135,7 +135,7 @@ The project includes comprehensive testing with coverage reporting and quality a
 1. **Run tests with coverage:**
 
    ```bash
-   task test
+   make test
    ```
 
    This command will:
@@ -159,7 +159,7 @@ The project enforces code quality through automated linting and formatting.
 **Run all linting checks:**
 
    ```bash
-   task lint
+   make lint
    ```
 
    This runs comprehensive quality checks:
@@ -217,56 +217,56 @@ Refer to the [configuration documentation](./docs/configuration.md) for detailed
 1. **Initial setup:**
 
    ```bash
-   task setup
+   make setup
    ```
 
 2. **Generate code after changing .proto files:**
 
    ```bash
-   task generate
+   make generate
    ```
 
 3. **Run tests:**
 
    ```bash
-   task test
+   make test
    ```
 
 4. **Check code quality:**
 
    ```bash
-   task lint
+   make lint
    ```
 
 5. **Build binaries:**
 
    ```bash
-   task build
+   make build
    ```
 
 ### Available Task Commands
 
-Run `task --list` to see all available commands. Here are the main tasks:
+Run `make help` to see all available commands. Here are the main tasks:
 
 | Task | Description |
 |------|-------------|
-| `task setup` | Install all dependencies (Go, Protocol Buffer tools, linters) |
-| `task generate` | Generate Protocol Buffer code and RPC stubs |
-| `task generate-full` | Full generation with dependencies and formatting |
-| `task build` | Build daca-api and daca-cronjobs binaries |
-| `task test` | Run all Go tests with coverage reporting |
-| `task lint` | Run all linters (Go, migrations, Protocol Buffers) |
-| `task clean` | Clean binaries, proto vendor, and coverage files |
+| `make setup` | Install all dependencies (Go, Protocol Buffer tools, linters) |
+| `make generate` | Generate Protocol Buffer code and RPC stubs |
+| `make generate-full` | Full generation with dependencies and formatting |
+| `make build` | Build daca-api and daca-cronjobs binaries |
+| `make test` | Run all Go tests with coverage reporting |
+| `make lint` | Run all linters (Go, migrations, Protocol Buffers) |
+| `make clean` | Clean binaries, proto vendor, and coverage files |
 
 ### Protocol Buffer Workflow
 
 When working with API definitions:
 
 1. **Edit `.proto` files** in the `api/` directory
-2. **Generate code** with `task generate`
+2. **Generate code** with `make generate`
 3. **Implement service methods** in the corresponding Go files
-4. **Test changes** with `task test`
-5. **Validate quality** with `task lint`
+4. **Test changes** with `make test`
+5. **Validate quality** with `make lint`
 
 ## API Documentation
 
@@ -303,7 +303,7 @@ Database schema changes are managed through SQL migration files using the Goose 
 ### Migration Management
 
 - **Migration Files:** Located in the `migrations/` directory
-- **Migration Tool:** Goose (automatically installed via `task setup`)
+- **Migration Tool:** Goose (automatically installed via `make setup`)
 - **Auto-Application:** Migrations are applied automatically on application startup
 - **Version Control:** Sequential migration files ensure consistent schema evolution
 
@@ -361,23 +361,23 @@ When contributing to the DACA API project:
 1. **Read the documentation:** Start with [Development Guide](./docs/development.md)
 2. **Write tests:** Maintain test coverage for new functionality
 3. **Update documentation:** Keep API and service documentation current
-4. **Protocol Buffer changes:** Use `task generate` after modifying `.proto` files
+4. **Protocol Buffer changes:** Use `make generate` after modifying `.proto` files
 
 ### Quality Assurance
 
-- **Code Quality:** All code must pass `task lint` checks
-- **Test Coverage:** Maintain comprehensive test coverage with `task test`
+- **Code Quality:** All code must pass `make lint` checks
+- **Test Coverage:** Maintain comprehensive test coverage with `make test`
 - **Documentation:** Update relevant documentation for any changes
 - **Migration Safety:** Use safe SQL practices for database changes
 
 ### Workflow
 
-1. **Setup development environment:** `task setup`
+1. **Setup development environment:** `make setup`
 2. **Create feature branch:** From the main branch
 3. **Implement changes:** Follow coding standards and patterns
-4. **Test thoroughly:** `task test` and manual testing
-5. **Generate code:** `task generate` for Protocol Buffer changes
-6. **Quality checks:** `task lint`
+4. **Test thoroughly:** `make test` and manual testing
+5. **Generate code:** `make generate` for Protocol Buffer changes
+6. **Quality checks:** `make lint`
 7. **Update documentation:** As needed for changes
 8. **Submit pull request:** With clear description and testing notes
 

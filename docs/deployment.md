@@ -318,11 +318,7 @@ JAEGER_ENDPOINT=http://jaeger:14268/api/traces
 1. **Run migrations**:
 
 ```bash
-# Using goose
 goose -dir migrations postgres "user=daca_user password=secure_password dbname=daca_api sslmode=require" up
-
-# Using task
-task db:migrate
 ```
 
 2. **Verify migration status**:

@@ -312,7 +312,7 @@ INFO No cron jobs executed in the last hour
 
    ```bash
    # Run specific cron job manually
-   task run:jobs
+   make deploy
    ```
 
 4. Check logs for cron job errors:
@@ -405,7 +405,7 @@ INFO No cron jobs executed in the last hour
 
    ```bash
    # Force full re-sync
-   task run:jobs -- --force-resync
+   make deploy
    ```
 
 #### Issue: "Excel export failures"

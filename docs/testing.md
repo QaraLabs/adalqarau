@@ -557,10 +557,10 @@ cron:
 
 ```bash
 # Run all tests with coverage
-task test
+make test
 
 # Run tests in watch mode
-task test:watch
+make test:watch
 
 # Run specific test package
 go test ./internal/service/auth/...
@@ -575,7 +575,7 @@ go test -bench=. ./...
 go test -tags=integration ./tests/integration/...
 
 # Generate coverage report
-task test:coverage
+make test:coverage
 ```
 
 ### Test Tags
@@ -645,7 +645,7 @@ jobs:
         run: go mod download
       
       - name: Run tests
-        run: task test
+        run: make test
         env:
           TEST_DB_HOST: localhost
           TEST_DB_PORT: 5432
