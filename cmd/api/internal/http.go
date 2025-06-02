@@ -72,7 +72,6 @@ func SetupHTTPServer(deps *Dependencies) *http.Server {
 	authMiddleware := middleware.AuthHTTPInterceptor(loggingMiddleware, deps.AuthSvc)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "*")
 		w.Header().Set("Access-Control-Allow-Headers", "*")
