@@ -18,15 +18,12 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/rs/zerolog/log"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 const HTTPPort = 7000
 
-func SetupHTTPMux(ctx context.Context, _ *auth.Service) *runtime.ServeMux {
+func SetupHTTPMux(ctx context.Context, _ *auth.Service, servers *Servers) *runtime.ServeMux {
 	mux := runtime.NewServeMux()
-	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
 
 	err := mux.HandlePath("GET", "/short_hash", ShortHashHandler)
 	if err != nil {
@@ -34,42 +31,53 @@ func SetupHTTPMux(ctx context.Context, _ *auth.Service) *runtime.ServeMux {
 		os.Exit(1)
 	}
 
-	registerHTTPServices(ctx, mux, opts)
+	registerHTTPServices(ctx, mux, servers)
 	return mux
 }
 
-func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, opts []grpc.DialOption) {
-	services := []func(context.Context, *runtime.ServeMux, string, []grpc.DialOption) error{
-		pb_contract.RegisterContractDiffServiceHandlerFromEndpoint,
-		pb_pair.RegisterCustomerSupplierPairServiceHandlerFromEndpoint,
-		pb_problematic_contract.RegisterProblematicContractsServiceHandlerFromEndpoint,
-		pb_auth.RegisterAuthServiceHandlerFromEndpoint,
-		pb_unload_excel.RegisterUnloadExcelServiceHandlerFromEndpoint,
-		pb_dumping.RegisterDumpingContractsServiceHandlerFromEndpoint,
+func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *Servers) {
+	if err := pb_contract.RegisterContractDiffServiceHandlerServer(ctx, mux, servers.ContractDiff); err != nil {
+		log.Error().Err(err).Msg("Failed to register ContractDiff gRPC Gateway handler")
+		os.Exit(1)
 	}
 
-	for _, register := range services {
-		if err := register(ctx, mux, fmt.Sprintf(":%d", GrpcPort), opts); err != nil {
-			log.Error().Err(err).Msg("Failed to register gRPC Gateway handler")
-			os.Exit(1)
-		}
+	if err := pb_pair.RegisterCustomerSupplierPairServiceHandlerServer(ctx, mux, servers.Pair); err != nil {
+		log.Error().Err(err).Msg("Failed to register CustomerSupplierPair gRPC Gateway handler")
+		os.Exit(1)
+	}
+
+	if err := pb_problematic_contract.RegisterProblematicContractsServiceHandlerServer(ctx, mux, servers.Problematic); err != nil {
+		log.Error().Err(err).Msg("Failed to register ProblematicContracts gRPC Gateway handler")
+		os.Exit(1)
+	}
+
+	if err := pb_auth.RegisterAuthServiceHandlerServer(ctx, mux, servers.Auth); err != nil {
+		log.Error().Err(err).Msg("Failed to register Auth gRPC Gateway handler")
+		os.Exit(1)
+	}
+
+	if err := pb_unload_excel.RegisterUnloadExcelServiceHandlerServer(ctx, mux, servers.UnloadExcel); err != nil {
+		log.Error().Err(err).Msg("Failed to register UnloadExcel gRPC Gateway handler")
+		os.Exit(1)
+	}
+
+	if err := pb_dumping.RegisterDumpingContractsServiceHandlerServer(ctx, mux, servers.Dumping); err != nil {
+		log.Error().Err(err).Msg("Failed to register DumpingContracts gRPC Gateway handler")
+		os.Exit(1)
 	}
 }
 
 func SetupHTTPServer(deps *Dependencies) *http.Server {
-	// Create middleware chain: logging -> auth
 	loggingMiddleware := middleware.LoggingHTTPMiddleware(deps.Mux)
 	authMiddleware := middleware.AuthHTTPInterceptor(loggingMiddleware, deps.AuthSvc)
 
-	// Add CORS headers manually to allow any origin
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Set CORS headers to allow any origin
+
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "*")
 		w.Header().Set("Access-Control-Allow-Headers", "*")
 		w.Header().Set("Access-Control-Expose-Headers", "*")
 
-		// Handle preflight OPTIONS requests
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return

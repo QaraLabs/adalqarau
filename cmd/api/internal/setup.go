@@ -105,7 +105,7 @@ func SetupDependencies(ctx context.Context, cfg config.Config, pool *pgxpool.Poo
 	servers := setupServiceServers(services)
 
 	ctx, cancel := context.WithCancel(ctx)
-	mux := SetupHTTPMux(ctx, services.Auth)
+	mux := SetupHTTPMux(ctx, services.Auth, servers)
 
 	return &Dependencies{
 		Services: services,
