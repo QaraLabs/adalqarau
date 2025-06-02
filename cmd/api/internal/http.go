@@ -17,7 +17,6 @@ import (
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"github.com/rs/cors"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -58,16 +57,26 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, opts []grp
 }
 
 func SetupHTTPServer(deps *Dependencies) *http.Server {
-	c := cors.New(cors.Options{
-		AllowedOrigins:   []string{"*"},
-		AllowedMethods:   []string{"*"},
-		AllowedHeaders:   []string{"*"},
-		ExposedHeaders:   []string{"*"},
-		AllowCredentials: false,
-	})
+	// Create middleware chain: logging -> auth
+	loggingMiddleware := middleware.LoggingHTTPMiddleware(deps.Mux)
+	authMiddleware := middleware.AuthHTTPInterceptor(loggingMiddleware, deps.AuthSvc)
 
-	authMiddleware := middleware.AuthHTTPInterceptor(deps.Mux, deps.AuthSvc)
-	handler := c.Handler(authMiddleware)
+	// Add CORS headers manually to allow any origin
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Set CORS headers to allow any origin
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "*")
+		w.Header().Set("Access-Control-Expose-Headers", "*")
+
+		// Handle preflight OPTIONS requests
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		authMiddleware.ServeHTTP(w, r)
+	})
 
 	httpServer := &http.Server{
 		Addr:              fmt.Sprintf(":%d", HTTPPort),

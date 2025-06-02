@@ -15,7 +15,6 @@ require (
 	github.com/machinebox/graphql v0.2.2
 	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10
 	github.com/pressly/goose/v3 v3.22.1
-	github.com/rs/cors v1.11.1
 	github.com/rs/zerolog v1.33.0
 	github.com/samber/lo v1.47.0
 	github.com/xuri/excelize/v2 v2.8.1

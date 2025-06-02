@@ -19,6 +19,9 @@ services:
   api:
     <<: *app-base
     command: ./daca-api
+    ports:
+      - "7000:7000"
+      - "7003:7003"
 
   jobs:
     <<: *app-base
