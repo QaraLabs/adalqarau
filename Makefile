@@ -89,6 +89,7 @@ clean: ## Remove built artefacts, vendor protos & coverage files
 # Existing deployment helpers (kept intact)
 # ---------------------------------------------------------------------------
 deploy: ## Re-deploy app containers (compose.apps)
+	docker pull ghcr.io/daca-project/daca-api:main && \
 	docker compose -f docker-compose.apps.yaml down && sleep 2 && \
 	docker volume rm -f daca-api_app_data || true && \
 	rm -rf ~/.local/share/docker/volumes/daca-api_app_data && sleep 2 && \
@@ -96,6 +97,7 @@ deploy: ## Re-deploy app containers (compose.apps)
 	docker compose -f docker-compose.apps.yaml up -d && sleep 2
 
 deploy-databases: ## Re-deploy DB containers (compose.databases)
+	docker pull ghcr.io/daca-project/daca-api:main && \
 	docker compose -f docker-compose.databases.yaml down && sleep 2 && \
 	git pull && sleep 2 && \
 	docker compose -f docker-compose.databases.yaml up -d && sleep 5

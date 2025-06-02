@@ -59,10 +59,9 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, opts []grp
 
 func SetupHTTPServer(deps *Dependencies) *http.Server {
 	c := cors.New(cors.Options{
-		AllowedOrigins:   []string{},
-		AllowOriginFunc:  func(_ string) bool { return true },
+		AllowedOrigins:   []string{"https://daca.kz"},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Content-Type", "Authorization"},
+		AllowedHeaders:   []string{"Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"},
 		ExposedHeaders:   []string{"Content-Length"},
 		AllowCredentials: true,
 	})
