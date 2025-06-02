@@ -18,8 +18,10 @@ func AuthInterceptor(
 	validateTokenFunc func(ctx context.Context, token string) (bool, models.User, int64, error),
 ) grpc.UnaryServerInterceptor {
 	publicMethods := map[string]bool{
-		"/auth.AuthService/Login":        true,
-		"/auth.AuthService/RefreshToken": true,
+		"/auth.v1.AuthService/Login":        true,
+		"/auth.v1.AuthService/RefreshToken": true,
+		"/auth.v1.AuthService/Register":     true,
+		"/auth.v1.AuthService/ValidateToken": true,
 	}
 
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
@@ -58,9 +60,11 @@ func AuthInterceptor(
 
 func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 	publicRoutes := map[string]bool{
-		"/v1/auth/login":   true,
-		"/v1/auth/refresh": true,
-		"/short_hash":      true,
+		"/v1/auth/login":    true,
+		"/v1/auth/refresh":  true,
+		"/v1/auth/register": true,
+		"/v1/auth/validate": true,
+		"/short_hash":       true,
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
