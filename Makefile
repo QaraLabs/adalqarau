@@ -49,7 +49,6 @@ deps: ## Go modules + proto & toolchain deps
 generate: ## Generate protobuf, stubs, mocks, OpenAPI & run go:generate
 	./bin/buf generate $(PROTO_DIR)
 	go run scripts/generate_rpc_stubs/generate_rpc_stubs.go $(PROTO_DIR)
-	$(MAKE) _generate_openapi
 	go generate ./...
 	$(MAKE) format
 
@@ -141,11 +140,8 @@ _deps_tools:
 	GOBIN=$(BIN_DIR) go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@latest
 	GOBIN=$(BIN_DIR) go install github.com/rakyll/statik@latest
 	GOBIN=$(BIN_DIR) go install github.com/pressly/goose/v3/cmd/goose@latest
+	GOBIN=$(BIN_DIR) go install github.com/google/gnostic/cmd/protoc-gen-openapi@latest
 	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(BIN_DIR) $(GOLANGCI_LINT_VERSION)
-
-_generate_openapi:
-	mkdir -p api/swagger
-	go run scripts/consolidate_openapi/consolidate_openapi.go
 
 _clean_tools:
 	rm -rf $(BIN_DIR)
@@ -187,5 +183,5 @@ _protobuf_validate:
 ###############################################################################
 .PHONY: help setup deps generate generate-full format lint lint-go lint-migrations \
         lint-protobuf test build clean deploy deploy-databases tag \
-        _deps_protobuf _deps_tools _generate_openapi _clean_tools _clean_protobuf \
+        _deps_protobuf _deps_tools _clean_tools _clean_protobuf \
         _protobuf_google_core _protobuf_google_api _protobuf_grpc_gateway _protobuf_validate
