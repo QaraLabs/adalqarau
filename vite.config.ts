@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import vueDevTools from "vite-plugin-vue-devtools";
-import { ValidateEnv as validateEnv } from "@julr/vite-plugin-validate-env";
+import { ValidateEnv } from "@julr/vite-plugin-validate-env";
 import packageJson from "./package.json";
 
 export default defineConfig((config) => {
@@ -17,7 +17,12 @@ export default defineConfig((config) => {
   };
 
   return {
-    plugins: [vue(), vueDevTools(), validateEnv(), tailwindcss()],
+    plugins: [
+      vue(),
+      vueDevTools(),
+      tailwindcss(),
+      ValidateEnv({ configFile: "env" }),
+    ],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
