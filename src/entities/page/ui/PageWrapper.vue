@@ -13,7 +13,7 @@
         </div>
         <div class="pb-16"></div>
       </div>
-      <div class="-mt-8 bg-background py-3 lg:py-6">
+      <div class="bg-background -mt-8 py-3 lg:py-6">
         <div class="container mx-auto">
           <slot></slot>
         </div>

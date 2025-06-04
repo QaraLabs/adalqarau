@@ -7,7 +7,7 @@ const props = defineProps<SelectLabelProps & { class?: string }>();
 
 <template>
   <SelectLabel
-    :class="cn('py-1.5 pl-8 pr-2 text-sm font-semibold', props.class)"
+    :class="cn('py-1.5 pr-2 pl-8 text-sm font-semibold', props.class)"
   >
     <slot />
   </SelectLabel>

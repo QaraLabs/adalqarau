@@ -22,14 +22,14 @@ const userStore = useUserStore();
 
 <template>
   <header
-    class="top-0 z-[20] flex h-16 w-full flex-none justify-center bg-background shadow-sm"
+    class="bg-background top-0 z-[20] flex h-16 w-full flex-none justify-center shadow-sm"
     :class="{ sticky: !route.meta.unstickyHeader }"
   >
     <div class="container flex h-full w-full items-center justify-between">
       <div class="inline-flex w-1/2 items-center justify-between">
         <Link :to="{ name: RouteName.Home }"> DACA </Link>
       </div>
-      <div class="flex-shrink-1 flex items-center justify-end gap-x-6">
+      <div class="flex flex-shrink-1 items-center justify-end gap-x-6">
         <DropdownMenu v-if="userStore.user" :modal="false">
           <DropdownMenuTrigger>
             <div class="flex items-center gap-x-2">
