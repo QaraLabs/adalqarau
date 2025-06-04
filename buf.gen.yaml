@@ -32,7 +32,7 @@ plugins:
       - description=Digital Anti-Corruption Analysis
       - naming=json
       - enum_type=string
-      # - fq_schema_naming=true
+      - fq_schema_naming=true
 
   - name: go-vtproto
     out: internal/pb
