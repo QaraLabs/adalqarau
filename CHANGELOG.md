@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.6.3](https://github.com/DACA-Project/daca-fe/compare/v3.6.2...v3.6.3) (2025-06-04)
+
+
+### Bug Fixes
+
+* trigger release ([91ec359](https://github.com/DACA-Project/daca-fe/commit/91ec3596816672e7024ea2f5550b1a9200b9cb53))
+
+
+### Reverts
+
+* undo stuff to trigger release ([ff69fca](https://github.com/DACA-Project/daca-fe/commit/ff69fca7f4c85c79969f946f7f0e03e09a5b29cb))
+
 ## [3.6.2](https://github.com/DACA-Project/daca-fe/compare/v3.6.1...v3.6.2) (2025-05-10)
 
 
