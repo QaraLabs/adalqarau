@@ -21,9 +21,7 @@ export default defineConfig((config) => {
       vue(),
       vueDevTools(),
       tailwindcss(),
-      ValidateEnv({
-        configFile: "env",
-      }),
+      ValidateEnv({ configFile: "env" }),
     ],
     resolve: {
       alias: {
