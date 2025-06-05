@@ -8,7 +8,7 @@ defineProps<{
 }>();
 
 const PRIORITY_VARIANTS = {
-  PRIORITY_UNKNOWN: "destructive",
+  PRIORITY_UNSPECIFIED: "destructive",
   PRIORITY_LOW: "secondary",
   PRIORITY_MEDIUM: "secondary",
   PRIORITY_HIGH: "outline",

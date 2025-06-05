@@ -2,12 +2,13 @@
 import { computed } from "vue";
 import { Input } from "@/shared/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import type { SortOptions } from "@/shared/api";
 
 const model = defineModel<string>({ required: true });
 
 const variant = defineModel<string>("searchVariant", { required: true });
 
-const SEARCH_VARIANTS = {
+const SEARCH_VARIANTS: Record<SortOptions, string> = {
   id: "ID",
   customer: "Заказчик",
   supplier: "Исполнитель",

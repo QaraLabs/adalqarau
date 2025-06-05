@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import { useRouteQuery } from "@vueuse/router";
+import { objectEntries } from "@/shared/lib/helpers";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/lib/routes";
@@ -12,34 +13,36 @@ import CustomerSupplierPairTable from "./ui/indicators/CustomerSupplierPairTable
 import ProblematicContractTable from "./ui/indicators/ProblematicContractTable.vue";
 import DumpingContractTable from "./ui/indicators/DumpingContractTable.vue";
 
-const INDICATORS: {
-  component: Component;
-  id: Indicator;
-  unloadIndicator?: UnloadIndicator;
-}[] = [
-  {
-    component: ContractDiffTable,
-    id: "CONTRACT_DIFF",
-    unloadIndicator: "INDICATOR_CONTRACT_DIFFS",
-  },
-  {
-    component: CustomerSupplierPairTable,
-    id: "CUSTOMER_SUPPLIER_PAIR",
-    unloadIndicator: "INDICATOR_CUSTOMER_SUPPLIER_PAIRS",
-  },
-  {
-    component: ProblematicContractTable,
-    id: "PROBLEMATIC_CONTRACT",
-    unloadIndicator: "INDICATOR_PROBLEMATIC_CONTRACTS",
-  },
-  {
-    component: DumpingContractTable,
-    id: "DUMPING_CONTRACT",
-  },
-] as const;
+type UiIndicator = Exclude<
+  Indicator,
+  "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_ALL"
+>;
 
-const tab =
-  useRouteQuery<(typeof INDICATORS)[number]["unloadIndicator"]>("tab");
+const INDICATORS: Record<
+  UiIndicator,
+  {
+    component: Component;
+    unloadIndicator?: UnloadIndicator;
+  }
+> = {
+  SORT_INDICATOR_CONTRACT_DIFF: {
+    component: ContractDiffTable,
+    unloadIndicator: "INDICATOR_CONTRACT_DIFF",
+  },
+  SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR: {
+    component: CustomerSupplierPairTable,
+    unloadIndicator: "INDICATOR_CUSTOMER_SUPPLIER_PAIR",
+  },
+  SORT_INDICATOR_PROBLEMATIC_CONTRACT: {
+    component: ProblematicContractTable,
+    unloadIndicator: "INDICATOR_PROBLEMATIC_CONTRACT",
+  },
+  SORT_INDICATOR_DUMPING_CONTRACT: {
+    component: DumpingContractTable,
+  },
+};
+
+const tab = useRouteQuery<UiIndicator>("tab", "SORT_INDICATOR_CONTRACT_DIFF");
 </script>
 
 <template>
@@ -54,26 +57,22 @@ const tab =
         Выгрузки →
       </Link>
     </template>
-
-    <Tabs v-model="tab" default-value="CONTRACT_DIFF">
+    <Tabs v-model="tab">
       <TabsList class="mb-4 grid w-full grid-cols-4">
-        <template
-          v-for="indicator in INDICATORS"
-          :key="indicator.unloadIndicator"
-        >
-          <TabsTrigger :value="indicator.id">
-            {{ INDICATOR_LABEL[indicator.id] }}
+        <template v-for="[id] in objectEntries(INDICATORS)" :key="id">
+          <TabsTrigger :value="id">
+            {{ INDICATOR_LABEL[id] }}
           </TabsTrigger>
         </template>
       </TabsList>
       <TabsContent
-        v-for="indicator in INDICATORS"
-        :key="indicator.id"
-        :value="indicator.id"
+        v-for="[id, indicator] in objectEntries(INDICATORS)"
+        :key="id"
+        :value="id"
       >
         <component
           :is="indicator.component"
-          :indicator="indicator.id"
+          :indicator="id"
           :unload-indicator="indicator.unloadIndicator"
         />
       </TabsContent>

@@ -50,16 +50,22 @@ const form = useForm({
   validationSchema: formSchema,
 });
 
+const showDialog = ref(false);
+
+const chosenStatus =
+  ref<
+    Extract<
+      IndicatorStatus,
+      "INDICATOR_STATUS_CANCELLED" | "INDICATOR_STATUS_DONE"
+    >
+  >();
+
 const onSubmit = form.handleSubmit((values) => {
-  if (dialogStatus.value) {
-    emit("update", { status: dialogStatus.value, reason: values.reason });
+  if (chosenStatus.value) {
+    emit("update", { status: chosenStatus.value, reason: values.reason });
     showDialog.value = false;
   }
 });
-
-const showDialog = ref(false);
-
-const dialogStatus = ref<Extract<IndicatorStatus, "CANCELLED" | "DONE">>();
 </script>
 
 <template>
@@ -80,17 +86,24 @@ const dialogStatus = ref<Extract<IndicatorStatus, "CANCELLED" | "DONE">>();
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end">
-        <!-- TODO: Remmove -->
-        <!-- <DropdownMenuItem @click="emit('update', { status: 'IN_REVIEW' })">
-          В работу
-        </DropdownMenuItem> -->
+        <!-- 
         <DialogTrigger as-child>
-          <DropdownMenuItem @click="dialogStatus = 'DONE'">
+          <DropdownMenuItem
+            @click="chosenStatus = 'INDICATOR_STATUS_IN_REVIEW'"
+          >
+            В работу
+          </DropdownMenuItem>
+        </DialogTrigger> 
+        -->
+        <DialogTrigger as-child>
+          <DropdownMenuItem @click="chosenStatus = 'INDICATOR_STATUS_DONE'">
             Решено
           </DropdownMenuItem>
         </DialogTrigger>
         <DialogTrigger as-child>
-          <DropdownMenuItem @click="dialogStatus = 'CANCELLED'">
+          <DropdownMenuItem
+            @click="chosenStatus = 'INDICATOR_STATUS_CANCELLED'"
+          >
             Отменить
           </DropdownMenuItem>
         </DialogTrigger>

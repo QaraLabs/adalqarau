@@ -21,20 +21,10 @@ const authenticate: Middleware = {
     if (response.status === 401) {
       const userStore = useUserStore();
 
-      if (!userStore.authorized) {
+      if (userStore.authorized) {
+        userStore.logout();
         return;
       }
-
-      const { data, error } = await client.POST("/v1/auth/refresh", {
-        body: { refreshToken: userStore.refreshToken },
-      });
-
-      if (error) {
-        userStore.logout();
-        throw error;
-      }
-
-      userStore.setTokens(data.accessToken, data.refreshToken);
     }
 
     return response;
@@ -51,44 +41,52 @@ client.use(authenticate);
 export { client };
 
 export type Company =
-  | components["schemas"]["Customer"]
-  | components["schemas"]["Supplier"];
+  | components["schemas"]["shared.v1.Customer"]
+  | components["schemas"]["shared.v1.Supplier"];
 
-export type Contract = components["schemas"]["Contract"];
+export type Contract = components["schemas"]["shared.v1.Contract"];
 
 export type IndicatorStatus =
-  | "IN_REVIEW"
-  | "IN_PROGRESS"
-  | "DONE"
-  | "CANCELLED";
-
-export type UnloadPriority =
-  | "PRIORITY_UNKNOWN"
-  | "PRIORITY_LOW"
-  | "PRIORITY_MEDIUM"
-  | "PRIORITY_HIGH";
-
-export type UnloadIndicator =
-  | "INDICATOR_ALL"
-  | "INDICATOR_UNKNOWN"
-  | "INDICATOR_CONTRACT_DIFFS"
-  | "INDICATOR_CUSTOMER_SUPPLIER_PAIRS"
-  | "INDICATOR_PROBLEMATIC_CONTRACTS";
+  components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"]["status"];
 
 export type Indicator =
-  | "CONTRACT_DIFF"
-  | "CUSTOMER_SUPPLIER_PAIR"
-  | "PROBLEMATIC_CONTRACT"
-  | "DUMPING_CONTRACT"
-  | "ALL"
-  | "UNDEFINED";
+  components["schemas"]["shared.v1.SortCriteria"]["indicator"];
 
-export type SortOrder = "ASC" | "DESC";
+export type SortOrder =
+  components["schemas"]["shared.v1.SortCriteria"]["sortOrder"];
+
+export type SortOptions = keyof components["schemas"]["shared.v1.SortOptions"];
+
+export type UnloadPriority =
+  components["schemas"]["unload_excel.v1.UnloadInfo"]["priority"];
+
+export type UnloadIndicator =
+  components["schemas"]["unload_excel.v1.UnloadInfo"]["indicator"];
 
 export type UnloadStatus =
-  | "UNLOAD_STATUS_UNKNOWN"
-  | "UNLOAD_STATUS_CREATED"
-  | "UNLOAD_STATUS_IN_PROGRESS"
-  | "UNLOAD_STATUS_COMPLETED"
-  | "UNLOAD_STATUS_FAILED"
-  | "UNLOAD_STATUS_CANCELLED";
+  components["schemas"]["unload_excel.v1.UnloadInfo"]["status"];
+
+export type SortField =
+  // shared
+  | "ID"
+  //
+  | "FIRST_ID"
+  | "LAST_ID"
+  | "CONTRACT_SUM_DIFF_PERCENT"
+  | "FAKT_SUM_DIFF_PERCENT"
+  | "FAKT_TRADE_NAME"
+  //
+  | "CUSTOMER_PERCENTAGE"
+  | "SUPPLIER_PERCENTAGE"
+  | "COUNT"
+  | "CUSTOMER_BIN"
+  | "SUPPLIER_BIN"
+  //
+  | "CONTRACT_NUMBER_SYS"
+  | "CRDATE"
+  | "PAY_DATE"
+  | "PAY_SUM"
+  //
+  | "DUMPING_PERCENTAGE"
+  | "TOTAL_PLANNED_SUM"
+  | "TOTAL_CONTRACT_SUM";

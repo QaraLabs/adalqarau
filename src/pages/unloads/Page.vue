@@ -144,8 +144,8 @@ watch(data, (value) => {
                 <div class="min-h-9">
                   <template
                     v-if="
-                      unload.status === 'UNLOAD_STATUS_CREATED' ||
-                      unload.status === 'UNLOAD_STATUS_IN_PROGRESS'
+                      unload.status === 'UNLOAD_STATUS_PENDING' ||
+                      unload.status === 'UNLOAD_STATUS_PROCESSING'
                     "
                   >
                     <CancelButton
@@ -167,7 +167,7 @@ watch(data, (value) => {
                     <DownloadButton :unload-id="unload.unloadId" />
                   </template>
                   <template
-                    v-else-if="unload.status === 'UNLOAD_STATUS_UNKNOWN'"
+                    v-else-if="unload.status === 'UNLOAD_STATUS_UNSPECIFIED'"
                   >
                     <!-- help -->
                   </template>

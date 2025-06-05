@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-vue-next";
+import type { SortField } from "@/shared/api";
 import { SORT_DELIMETER } from "../lib/use-table";
 
 const props = defineProps<{
-  field: string;
+  field: SortField;
 }>();
 
 const sort = defineModel<string>({ default: "" });
