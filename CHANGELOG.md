@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.6.4](https://github.com/DACA-Project/daca-fe/compare/v3.6.3...v3.6.4) (2025-06-05)
+
+
+### Bug Fixes
+
+* change api bindings ([c4c2288](https://github.com/DACA-Project/daca-fe/commit/c4c22882bc2efc24fe1bf33b7a8533d5e0626618))
+* regenerate api schema ([2df47f7](https://github.com/DACA-Project/daca-fe/commit/2df47f7a0b83d0792faf8f8db833fa87edc7e073))
+* use swagger url for typegen ([3ba3af0](https://github.com/DACA-Project/daca-fe/commit/3ba3af05c62d111df59aad32322b385ef6803d2e))
+
 ## [3.6.3](https://github.com/DACA-Project/daca-fe/compare/v3.6.2...v3.6.3) (2025-06-04)
 
 
