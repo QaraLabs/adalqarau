@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.6](https://github.com/DACA-Project/daca-fe/compare/v3.6.5...v3.6.6) (2025-06-05)
+
+
+### Bug Fixes
+
+* correct eslint errors ([cb487d4](https://github.com/DACA-Project/daca-fe/commit/cb487d4903b0076043cce8fcfef056884e7a4389))
+
 ## [3.6.5](https://github.com/DACA-Project/daca-fe/compare/v3.6.4...v3.6.5) (2025-06-05)
 
 
