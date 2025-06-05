@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.5](https://github.com/DACA-Project/daca-fe/compare/v3.6.4...v3.6.5) (2025-06-05)
+
+
+### Bug Fixes
+
+* **deps:** remove tailwindcss-animate ([83e668f](https://github.com/DACA-Project/daca-fe/commit/83e668f515c5e478f7603f2b0970f3e97b64c125))
+
 ## [3.6.4](https://github.com/DACA-Project/daca-fe/compare/v3.6.3...v3.6.4) (2025-06-05)
 
 
