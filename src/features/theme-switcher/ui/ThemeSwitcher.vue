@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { Sun, Moon } from "lucide-vue-next";
 import { useSettingsStore } from "@/shared/stores/settings";
-import { Icon } from "@/shared/ui/icon";
 import { Button } from "@/shared/ui/button";
 
 const settingsStore = useSettingsStore();
@@ -13,9 +13,9 @@ const toggleTheme = () => {
 <template>
   <slot :toggle-theme="toggleTheme" :theme="settingsStore.theme">
     <Button variant="ghost" size="icon" @click="toggleTheme">
-      <Icon
+      <component
+        :is="settingsStore.theme === 'light' ? Sun : Moon"
         class="h-5 w-5"
-        :name="settingsStore.theme === 'light' ? 'sun' : 'moon'"
       />
     </Button>
   </slot>

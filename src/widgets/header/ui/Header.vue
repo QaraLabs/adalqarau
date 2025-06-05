@@ -11,9 +11,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { Separator } from "@/shared/ui/separator";
-import { Icon } from "@/shared/ui/icon";
-import { Button } from "@/shared/ui/button";
 
 const route = useRoute();
 

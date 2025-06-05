@@ -41,7 +41,6 @@
     "zod": "^3.25.51"
   },
   "devDependencies": {
-    "@iconify/vue": "^5.0.0",
     "@julr/vite-plugin-validate-env": "^2.1.0",
     "@tailwindcss/vite": "^4.1.8",
     "@tsconfig/node22": "^22.0.2",
