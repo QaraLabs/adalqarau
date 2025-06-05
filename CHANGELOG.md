@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.7](https://github.com/DACA-Project/daca-fe/compare/v3.6.6...v3.6.7) (2025-06-05)
+
+
+### Bug Fixes
+
+* use actual sortOrder ([5914c16](https://github.com/DACA-Project/daca-fe/commit/5914c16c8d7a36c28151a690a972229da0b69d82))
+
 ## [3.6.6](https://github.com/DACA-Project/daca-fe/compare/v3.6.5...v3.6.6) (2025-06-05)
 
 
