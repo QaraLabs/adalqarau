@@ -50,9 +50,11 @@ export const useTable = (options: {
         sortCriteria: [
           {
             sortField: sort.value.split(SORT_DELIMETER)[0] || defaultSortField,
-            sortOrder: (sort.value.split(SORT_DELIMETER)[1] ||
-              defaultSortOrder) as SortOrder,
             indicator: options.indicator,
+            sortOrder: ((sort.value.split(SORT_DELIMETER)[1] ||
+              defaultSortOrder) === "ASC"
+              ? "SORT_ORDER_ASC"
+              : "SORT_ORDER_DESC") as SortOrder,
           },
         ],
       }),
