@@ -21,15 +21,12 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 import {
-  Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from "@/shared/ui/form";
-import { Textarea } from "@/shared/ui/textarea";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 

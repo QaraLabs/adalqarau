@@ -15,7 +15,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { client } from "@/shared/api";
 
-const { data, isFetching, isPending } = useQuery({
+const { data } = useQuery({
   queryKey: ["private", "methods"],
   queryFn: async () => {
     const { data, error } = await client.GET(
@@ -40,7 +40,7 @@ const options = computed(() => {
 
 const open = ref(false);
 
-const method = defineModel({ default: "" });
+const method = defineModel<string>({ default: "" });
 </script>
 
 <template>

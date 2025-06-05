@@ -4,29 +4,21 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
-import { Link } from "@/shared/ui/link";
-import { createContractURL } from "@/shared/lib/goszakup";
 import ContractDiffContent from "./ContractDiffContent.vue";
 
-const props = defineProps<{
+defineProps<{
   id: string;
 }>();
 </script>
 
 <template>
-  <!-- <div class="flex items-center gap-2"> -->
   <Dialog>
     <DialogTrigger as-child>
-      <!-- <button class="text-muted-foreground">
-          <FileClock class="h-5 w-5" />
-        </button> -->
-      <!-- <slot></slot> -->
       <Button variant="secondary" size="icon">
         <FileClock class="h-5 w-5" />
       </Button>
@@ -45,5 +37,4 @@ const props = defineProps<{
       </div>
     </DialogContent>
   </Dialog>
-  <!-- </div> -->
 </template>

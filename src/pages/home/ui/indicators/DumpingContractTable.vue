@@ -11,7 +11,6 @@ import {
   Search,
   IndicatorActionMenu,
 } from "@/widgets/indicator-table";
-import { CreateUnloadButton } from "@/features/create-unload";
 import { Link } from "@/shared/ui/link";
 import {
   Table,
@@ -21,11 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import {
-  formatDate,
-  formatCurrency,
-  formatPercent,
-} from "@/shared/lib/formatters";
+import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,
@@ -39,7 +34,7 @@ const props = defineProps<{
   unloadIndicator: UnloadIndicator;
 }>();
 
-const { page, search, searchVariant, year, method, queryParams, sort, clear } =
+const { page, search, searchVariant, year, method, queryParams, sort } =
   useTable({
     indicator: props.indicator,
     defaultSortField: "ID",

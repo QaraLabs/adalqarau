@@ -22,7 +22,7 @@ withDefaults(
   },
 );
 
-const page = defineModel({ default: 1 });
+const page = defineModel<number>({ default: 1 });
 </script>
 
 <template>

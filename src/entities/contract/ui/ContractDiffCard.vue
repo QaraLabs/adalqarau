@@ -5,7 +5,7 @@ import { formatDate, formatCurrency } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import ContractDiffCardDelta from "./ContractDiffCardDelta.vue";
 
-const props = defineProps<{
+defineProps<{
   contract: Contract;
   previousContract?: Contract;
 }>();

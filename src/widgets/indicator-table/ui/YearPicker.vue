@@ -28,7 +28,7 @@ const options = years.map((year) => ({
 
 const open = ref(false);
 
-const year = defineModel({ default: "" });
+const year = defineModel<string>({ default: "" });
 </script>
 
 <template>

@@ -8,7 +8,7 @@ import { Link } from "@/shared/ui/link";
 import { createSupplierURL } from "@/shared/lib/goszakup";
 import type { Company } from "@/shared/api";
 
-const props = defineProps<{
+defineProps<{
   item?: Company;
 }>();
 </script>

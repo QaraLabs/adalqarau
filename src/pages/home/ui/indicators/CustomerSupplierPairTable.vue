@@ -5,8 +5,6 @@ import {
   TableWrapper,
   TablePagination,
   TableHeadSort,
-  YearPicker,
-  MethodPicker,
   BinLabel,
   Search,
   IndicatorActionMenu,
