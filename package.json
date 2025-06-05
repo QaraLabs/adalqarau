@@ -19,8 +19,8 @@
   "dependencies": {
     "@boringer-avatars/vue3": "^0.2.1",
     "@radix-icons/vue": "^1.0.0",
-    "@tanstack/vue-query": "^5.80.2",
-    "@tanstack/vue-query-devtools": "^5.80.2",
+    "@tanstack/vue-query": "^5.80.5",
+    "@tanstack/vue-query-devtools": "^5.80.5",
     "@tanstack/vue-table": "^8.21.3",
     "@vee-validate/zod": "^4.15.0",
     "@vueuse/core": "^13.3.0",
