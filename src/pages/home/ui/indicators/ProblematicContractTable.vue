@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { formatDate, formatCurrency } from "@/shared/lib/helpers";
+import { formatDate, formatCurrency } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,

@@ -2,7 +2,7 @@
 import { Settings } from "lucide-vue-next";
 import { useLocalStorage } from "@vueuse/core";
 import { IS_PROD, SERVER_URL, AVAILABLE_SEVERS } from "@/shared/config";
-import { getDevToolsKey, getDevSettings } from "@/shared/lib/helpers";
+import { getDevToolsKey, getDevSettings } from "@/shared/lib/devtools";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";

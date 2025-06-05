@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Contract } from "@/shared/api";
 import { Link } from "@/shared/ui/link";
-import { formatDate, formatCurrency } from "@/shared/lib/helpers";
+import { formatDate, formatCurrency } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import ContractDiffCardDelta from "./ContractDiffCardDelta.vue";
 

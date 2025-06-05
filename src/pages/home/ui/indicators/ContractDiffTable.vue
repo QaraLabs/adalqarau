@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { formatPercent } from "@/shared/lib/helpers";
+import { formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,

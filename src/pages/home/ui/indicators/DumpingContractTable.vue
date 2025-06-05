@@ -25,7 +25,7 @@ import {
   formatDate,
   formatCurrency,
   formatPercent,
-} from "@/shared/lib/helpers";
+} from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   client,

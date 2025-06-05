@@ -5,7 +5,10 @@ import { useRoute, useRouter } from "vue-router";
 import { PageWrapper } from "@/entities/page";
 import { UnloadPriorityBadge, UnloadStatusBadge } from "@/entities/unload";
 import { RouteName } from "@/shared/lib/routes";
-import { UNLOAD_INDICATOR_LABEL } from "@/shared/bindings";
+import { UNLOAD_INDICATOR_LABEL } from "@/shared/lib/bindings";
+import { formatDate } from "@/shared/lib/formatters";
+import { client } from "@/shared/api";
+import { useUserStore } from "@/shared/stores/user";
 import { Link } from "@/shared/ui/link";
 import {
   Table,
@@ -15,9 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { formatDate } from "@/shared/lib/helpers";
-import { client } from "@/shared/api";
-import { useUserStore } from "@/shared/stores/user";
 import TableWrapper from "./ui/TableWrapper.vue";
 import DownloadButton from "./ui/DownloadButton.vue";
 import CancelButton from "./ui/CancelButton.vue";

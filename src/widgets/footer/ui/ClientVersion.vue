@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isDefined } from "@/shared/lib/helpers";
+import { isDefined } from "@/shared/lib/utils";
 import { MODE } from "@/shared/config";
 
 const getBuildInfo = () => {

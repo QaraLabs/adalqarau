@@ -5,7 +5,7 @@ import { Footer } from "@/widgets/footer";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
-import { vFocus } from "@/shared/lib/helpers";
+import { vFocus } from "@/shared/lib/v-focus";
 import { client } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
 import { useToast } from "@/shared/ui/toast/use-toast";
