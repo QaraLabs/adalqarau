@@ -23,7 +23,7 @@ func GenerateContractDiffExcelStream(
 }
 
 func createSheetContractDiff(
-	ctx context.Context,
+	_ context.Context,
 	f *excelize.File,
 	baseSheet string,
 	contractDiffs []models.ContractDiff,
