@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.8](https://github.com/DACA-Project/daca-fe/compare/v3.6.7...v3.6.8) (2025-06-07)
+
+
+### Bug Fixes
+
+* update posthog api host ([6cb284a](https://github.com/DACA-Project/daca-fe/commit/6cb284a88895b9d24be61658b1bc1464f50cb3ad))
+
 ## [3.6.7](https://github.com/DACA-Project/daca-fe/compare/v3.6.6...v3.6.7) (2025-06-05)
 
 
