@@ -93,7 +93,7 @@ func (r *Repository) GetUnloadListByLogin(
 		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
 		WHERE author = $1
-		ORDER BY updated_at DESC`
+		ORDER BY id DESC`
 
 	rows, err := r.pool.Query(ctx, query, login)
 	if err != nil {
