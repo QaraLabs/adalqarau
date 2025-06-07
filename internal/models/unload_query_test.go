@@ -135,7 +135,7 @@ func TestUnload_CompletedAtNilHandling(t *testing.T) {
 	// Test JSON marshaling with nil CompletedAt
 	data, err := json.Marshal(unload)
 	require.NoError(t, err)
-	assert.Contains(t, string(data), `"CompletedAt":null`)
+	assert.Contains(t, string(data), `"completed_at":null`)
 
 	// Test unmarshaling preserves nil CompletedAt
 	var unmarshaled models.Unload
