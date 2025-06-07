@@ -23,14 +23,15 @@ COVERAGE_HTML        := $(COVERAGE_DIR)/coverage.html
 
 BUF_VERSION          ?= v1.4.0
 GOLANGCI_LINT_VERSION?= v2.1.6
+SQUAWK_VERSION       ?= v2.11.0        # update when new release appears
 
 # ---------------------------------------------------------------------------
 # Helper – coloured help output (default target)
 # ---------------------------------------------------------------------------
 help: ## Show all available tasks (default target)
 	@echo -e "\n\033[1mAvailable tasks\033[0m"; \
-	grep -E '^[a-zA-Z0-9_-]+:.*##' $(MAKEFILE_LIST) \
-		| grep -vE '^_' \
+	grep -E '^[a-zA-Z0-9_.-]+:.*##' $(MAKEFILE_LIST) \
+		| grep -vE '^\.' \
 		| awk 'BEGIN {FS=":.*##"} {printf "  \033[36m%-30s\033[0m %s\n", $$1, $$2}' ; \
 	echo ""
 
@@ -43,10 +44,11 @@ setup: deps ## Install all dependencies (Go, Protobuf, tools)
 deps: ## Go modules + proto & toolchain deps
 	go mod tidy
 	go mod download
-	$(MAKE) _deps_protobuf
-	$(MAKE) _deps_tools
+	$(MAKE) .deps_protobuf
+	$(MAKE) .deps_tools
 
 generate: ## Generate protobuf, stubs, mocks, OpenAPI & run go:generate
+	$(MAKE) .inject_openapi_version
 	./bin/buf generate $(PROTO_DIR)
 	go run scripts/generate_rpc_stubs/generate_rpc_stubs.go $(PROTO_DIR)
 	go generate ./...
@@ -66,7 +68,7 @@ lint-go: ## golangci-lint (diff-only vs origin/main)
 	./bin/golangci-lint run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
 
 lint-migrations: ## SQL migration linter
-	$(CURDIR)/.venv/bin/squawk --exclude=ban-drop-table $(MIGRATION_PATTERN)
+	$(BIN_DIR)/squawk --exclude=ban-drop-table $(MIGRATION_PATTERN)
 
 lint-protobuf: ## buf protobuf linter
 	./bin/buf lint $(PROTO_DIR)
@@ -120,17 +122,34 @@ tag: ## Create git tag + GitHub release
 	echo "GitHub release created successfully!"
 
 ###############################################################################
-# INTERNAL TASKS (hidden from `make help` – all names start with “_”)
+# INTERNAL TASKS (hidden from `make help` – all names start with “.”)
 ###############################################################################
-_deps_protobuf:
-	$(MAKE) _clean_protobuf
-	$(MAKE) _protobuf_google_core
-	$(MAKE) _protobuf_google_api
-	$(MAKE) _protobuf_grpc_gateway
-	$(MAKE) _protobuf_validate
 
-_deps_tools:
-	$(MAKE) _clean_tools
+.inject_openapi_version:
+	@echo "🔧 Injecting OpenAPI version into buf.gen.yaml"
+	@VERSION=$$(git describe --tags --always); \
+	if grep -q 'name: openapi' buf.gen.yaml; then \
+		sed -i.bak -E "s/(version=)[^ ]+/\1$$VERSION/" buf.gen.yaml; \
+		rm -f buf.gen.yaml.bak; \
+		echo "✅ Set OpenAPI version to $$VERSION"; \
+	else \
+		echo "⚠️  openapi plugin not found in buf.gen.yaml"; \
+	fi
+
+.deps_protobuf:
+	$(MAKE) .clean_protobuf
+	$(MAKE) .protobuf_google_core
+	$(MAKE) .protobuf_google_api
+	$(MAKE) .protobuf_grpc_gateway
+	$(MAKE) .protobuf_validate
+
+.deps_tools:
+	$(MAKE) .clean_tools
+	@mkdir -p $(BIN_DIR)
+
+	# -----------------------------------------------------------------------
+	# Go-based toolchain
+	# -----------------------------------------------------------------------
 	GOBIN=$(BIN_DIR) go install github.com/bufbuild/buf/cmd/buf@$(BUF_VERSION)
 	GOBIN=$(BIN_DIR) go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
 	GOBIN=$(BIN_DIR) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
@@ -143,35 +162,59 @@ _deps_tools:
 	GOBIN=$(BIN_DIR) go install github.com/google/gnostic/cmd/protoc-gen-openapi@latest
 	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(BIN_DIR) $(GOLANGCI_LINT_VERSION)
 
-_clean_tools:
+	# -----------------------------------------------------------------------
+	# Rust-based SQL migration linter (Squawk) – installed into $(BIN_DIR)
+	# -----------------------------------------------------------------------
+	@echo "📦 Installing Squawk $(strip $(SQUAWK_VERSION))"
+	@ARCH=$$(uname -m); \
+	OS=$$(uname -s | tr '[:upper:]' '[:lower:]'); \
+	VER=$(strip $(SQUAWK_VERSION)); \
+	case $$OS in \
+		darwin) \
+			if [ "$$ARCH" = "arm64" ] || [ "$$ARCH" = "aarch64" ]; then \
+				FILE=squawk-darwin-arm64 ; \
+			else \
+				FILE=squawk-darwin-x64 ; \
+			fi ;; \
+		linux) \
+			FILE=squawk-linux-x64 ;; \
+		*) \
+			echo "Unsupported OS: $$OS" >&2; exit 1 ;; \
+	esac; \
+	URL="https://github.com/sbdchd/squawk/releases/download/$$VER/$$FILE"; \
+	echo "🔗 $$URL"; \
+	curl -sSLf "$$URL" -o $(BIN_DIR)/squawk; \
+	chmod +x $(BIN_DIR)/squawk; \
+	echo "✅ Squawk installed successfully at $(BIN_DIR)/squawk"
+
+.clean_tools:
 	rm -rf $(BIN_DIR)
 
-_clean_protobuf:
+.clean_protobuf:
 	rm -rf $(VENDOR_PROTO_DIR)
 
-# --- Protobuf vendoring ------------------------------------------------------
-_protobuf_google_core:
+.protobuf_google_core:
 	git clone -b main --single-branch -n --depth=1 --filter=tree:0 https://github.com/protocolbuffers/protobuf $(VENDOR_PROTO_DIR)/protobuf
 	cd $(VENDOR_PROTO_DIR)/protobuf && git sparse-checkout set --no-cone src/google/protobuf && git checkout
 	mkdir -p $(VENDOR_PROTO_DIR)/google
 	mv $(VENDOR_PROTO_DIR)/protobuf/src/google/protobuf $(VENDOR_PROTO_DIR)/google
 	rm -rf $(VENDOR_PROTO_DIR)/protobuf
 
-_protobuf_google_api:
+.protobuf_google_api:
 	git clone -b master --single-branch -n --depth=1 --filter=tree:0 https://github.com/googleapis/googleapis $(VENDOR_PROTO_DIR)/googleapis
 	cd $(VENDOR_PROTO_DIR)/googleapis && git sparse-checkout set --no-cone google/api && git checkout
 	mkdir -p $(VENDOR_PROTO_DIR)/google
 	mv $(VENDOR_PROTO_DIR)/googleapis/google/api $(VENDOR_PROTO_DIR)/google
 	rm -rf $(VENDOR_PROTO_DIR)/googleapis
 
-_protobuf_grpc_gateway:
+.protobuf_grpc_gateway:
 	git clone -b main --single-branch -n --depth=1 --filter=tree:0 https://github.com/grpc-ecosystem/grpc-gateway $(VENDOR_PROTO_DIR)/grpc-ecosystem
 	cd $(VENDOR_PROTO_DIR)/grpc-ecosystem && git sparse-checkout set --no-cone protoc-gen-openapiv2/options && git checkout
 	mkdir -p $(VENDOR_PROTO_DIR)/protoc-gen-openapiv2
 	mv $(VENDOR_PROTO_DIR)/grpc-ecosystem/protoc-gen-openapiv2/options $(VENDOR_PROTO_DIR)/protoc-gen-openapiv2
 	rm -rf $(VENDOR_PROTO_DIR)/grpc-ecosystem
 
-_protobuf_validate:
+.protobuf_validate:
 	git clone -b main --single-branch --depth=2 --filter=tree:0 https://github.com/bufbuild/protoc-gen-validate $(VENDOR_PROTO_DIR)/tmp
 	cd $(VENDOR_PROTO_DIR)/tmp && git sparse-checkout set --no-cone validate && git checkout
 	mkdir -p $(VENDOR_PROTO_DIR)/validate
@@ -183,5 +226,6 @@ _protobuf_validate:
 ###############################################################################
 .PHONY: help setup deps generate generate-full format lint lint-go lint-migrations \
         lint-protobuf test build clean deploy deploy-databases tag \
-        _deps_protobuf _deps_tools _clean_tools _clean_protobuf \
-        _protobuf_google_core _protobuf_google_api _protobuf_grpc_gateway _protobuf_validate
+        .inject_openapi_version \
+        .deps_protobuf .deps_tools .clean_tools .clean_protobuf \
+        .protobuf_google_core .protobuf_google_api .protobuf_grpc_gateway .protobuf_validate

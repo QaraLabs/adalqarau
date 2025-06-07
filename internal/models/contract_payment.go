@@ -7,7 +7,7 @@ import (
 )
 
 type ContractPayment struct {
-	ContractID int64   `db:"contract_id"`
+	ContractID int64   `db:"contract_id" json:"contractId"`
 	PayDate    string  `db:"pay_date"    json:"payDate"`
 	PaySum     float64 `db:"pay_sum"     json:"paySum"`
 }

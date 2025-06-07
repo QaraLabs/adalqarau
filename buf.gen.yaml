@@ -27,7 +27,7 @@ plugins:
     out: api/swagger
     strategy: all
     opt:
-      - version=1.0.0
+      - version=v1.0.3-2-g23318aa
       - title=DACA API
       - description=Digital Anti-Corruption Analysis
       - naming=json
@@ -41,17 +41,3 @@ plugins:
       - paths=source_relative
     path: bin/protoc-gen-go-vtproto
     strategy: directory
-# version: v1
-# plugins:
-#   - plugin: buf.build/protocolbuffers/go:v1.31.0
-#     out: internal
-#     opt: paths=source_relative
-#   - plugin: buf.build/grpc/go:v1.3.0
-#     out: internal
-#     opt: paths=source_relative,require_unimplemented_servers=false
-#   - plugin: buf.build/grpc-ecosystem/grpc-gateway:v2.18.0
-#     out: internal
-#     opt: paths=source_relative
-#   - plugin: buf.build/community/pseudomuto-openapi-generator:v1.4.0
-#     out: api/swagger
-#     opt: enum_type=string

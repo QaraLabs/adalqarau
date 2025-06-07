@@ -6,16 +6,16 @@ import (
 )
 
 type Unload struct {
-	ID          int64
-	Priority    int32
-	Status      Status
-	URL         string
-	Author      string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	CompletedAt *time.Time
-	Request     GetIndicatorFilter
-	Indicator   Indicator
+	ID          int64              `json:"id"`
+	Priority    int32              `json:"priority"`
+	Status      Status             `json:"status"`
+	URL         string             `json:"url"`
+	Author      string             `json:"author"`
+	CreatedAt   time.Time          `json:"created_at"`
+	UpdatedAt   time.Time          `json:"updated_at"`
+	CompletedAt *time.Time         `json:"completed_at"`
+	Request     GetIndicatorFilter `json:"request"`
+	Indicator   Indicator          `json:"indicator"`
 }
 
 func (u *Unload) ToRequestJSONB() ([]byte, error) {

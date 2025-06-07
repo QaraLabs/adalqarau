@@ -20,5 +20,6 @@ jobs:
     uses: ./.github/workflows/publish.yaml
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: publish
     uses: ./.github/workflows/auto-deploy.yaml
