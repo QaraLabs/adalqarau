@@ -60,7 +60,7 @@ func main() {
 		{
 			"process_unload_requests",
 			process_unload_requests.RunProcessUnloadRequests,
-			2 * time.Minute,
+			30 * time.Second,
 			false,
 		},
 		{

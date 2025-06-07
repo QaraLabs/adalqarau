@@ -127,8 +127,8 @@ func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
 	if a.publicURL == "" {
 		return "", errors.New("public URL for S3 adapter is not configured")
 	}
-	// Ensure no double slashes
+	// Ensure no double slashes and include bucket in path
 	base, _ := url.Parse(a.publicURL)
-	path, _ := url.Parse(fmt.Sprintf("%s/%s", bucket, key))
+	path, _ := url.Parse(bucket + "/" + key)
 	return base.ResolveReference(path).String(), nil
 }
