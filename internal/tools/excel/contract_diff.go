@@ -47,46 +47,97 @@ func createSheetContractDiff(
 	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
 
 	for sheetIndex := range numSheets {
-		start := sheetIndex * maxRowsPerSheet
-		end := min(start+maxRowsPerSheet, total)
-
-		sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
-		if sheetIndex == 0 {
-			// Переименовываем стандартный Sheet1
-			err = f.SetSheetName("Sheet1", sheetName)
-			if err != nil {
-				return fmt.Errorf("failed to rename Sheet1: %w", err)
-			}
-		} else {
-			if _, err = f.NewSheet(sheetName); err != nil {
-				return fmt.Errorf("failed to create sheet: %w", err)
-			}
+		if err = processSheet(f, baseSheet, sheetIndex, maxRowsPerSheet, total, contractDiffs, headers, styles); err != nil {
+			return err
 		}
-
-		if err = f.SetSheetRow(sheetName, "A1", &headers); err != nil {
-			return fmt.Errorf("failed to set headers: %w", err)
-		}
-
-		for i := start; i < end; i++ {
-			rowIndex := (i - start) + headerRowOffset
-			diff := contractDiffs[i]
-
-			row := buildContractDiffRow(diff)
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
-				return err
-			}
-			if err = applyContractDiffCellStyles(f, sheetName, rowIndex, styles); err != nil {
-				return err
-			}
-			if err = setContractDiffHyperlinks(f, sheetName, rowIndex, diff); err != nil {
-				return err
-			}
-		}
-
-		setColumnWidths(ctx, f, sheetName, headers)
 	}
 
+	return nil
+}
+
+func processSheet(
+	f *excelize.File,
+	baseSheet string,
+	sheetIndex, maxRowsPerSheet, total int,
+	contractDiffs []models.ContractDiff,
+	headers []string,
+	styles *contractDiffStyles,
+) error {
+	start := sheetIndex * maxRowsPerSheet
+	end := min(start+maxRowsPerSheet, total)
+
+	sheetName, err := createOrRenameSheet(f, baseSheet, sheetIndex)
+	if err != nil {
+		return err
+	}
+
+	if err = setSheetHeaders(f, sheetName, headers); err != nil {
+		return err
+	}
+
+	if err = populateSheetData(f, sheetName, contractDiffs[start:end], styles); err != nil {
+		return err
+	}
+
+	setColumnWidths(context.Background(), f, sheetName, headers)
+	return nil
+}
+
+func createOrRenameSheet(f *excelize.File, baseSheet string, sheetIndex int) (string, error) {
+	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
+
+	if sheetIndex == 0 {
+		// Переименовываем стандартный Sheet1
+		err := f.SetSheetName("Sheet1", sheetName)
+		if err != nil {
+			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
+		}
+	} else {
+		if _, err := f.NewSheet(sheetName); err != nil {
+			return "", fmt.Errorf("failed to create sheet: %w", err)
+		}
+	}
+
+	return sheetName, nil
+}
+
+func setSheetHeaders(f *excelize.File, sheetName string, headers []string) error {
+	if err := f.SetSheetRow(sheetName, "A1", &headers); err != nil {
+		return fmt.Errorf("failed to set headers: %w", err)
+	}
+	return nil
+}
+
+func populateSheetData(
+	f *excelize.File,
+	sheetName string,
+	contractDiffs []models.ContractDiff,
+	styles *contractDiffStyles,
+) error {
+	for i, diff := range contractDiffs {
+		rowIndex := i + headerRowOffset
+
+		if err := setRowData(f, sheetName, rowIndex, diff); err != nil {
+			return err
+		}
+
+		if err := applyContractDiffCellStyles(f, sheetName, rowIndex, styles); err != nil {
+			return err
+		}
+
+		if err := setContractDiffHyperlinks(f, sheetName, rowIndex, diff); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func setRowData(f *excelize.File, sheetName string, rowIndex int, diff models.ContractDiff) error {
+	row := buildContractDiffRow(diff)
+	cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
+	if err := f.SetSheetRow(sheetName, cell, &row); err != nil {
+		return err
+	}
 	return nil
 }
 
