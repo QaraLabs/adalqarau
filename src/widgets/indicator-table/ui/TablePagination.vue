@@ -6,6 +6,8 @@ import {
   PaginationItem,
   PaginationNext,
   PaginationPrevious,
+  PaginationFirst,
+  PaginationLast,
 } from "@/shared/ui/pagination";
 
 withDefaults(
@@ -32,6 +34,7 @@ const page = defineModel<number>({ default: 1 });
     show-edges
   >
     <PaginationContent v-slot="{ items }">
+      <PaginationFirst />
       <PaginationPrevious />
 
       <template v-for="(item, index) in items" :key="index">
@@ -47,6 +50,7 @@ const page = defineModel<number>({ default: 1 });
       <PaginationEllipsis :index="4" />
 
       <PaginationNext />
+      <PaginationLast />
     </PaginationContent>
   </Pagination>
 </template>
