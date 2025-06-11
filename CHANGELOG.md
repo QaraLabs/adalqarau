@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.7.0](https://github.com/DACA-Project/daca-fe/compare/v3.6.8...v3.7.0) (2025-06-11)
+
+
+### Features
+
+* upgrade ui ([bae7f6a](https://github.com/DACA-Project/daca-fe/commit/bae7f6a52d812e61be66b76d861acc3461fa45d7))
+
+
+### Bug Fixes
+
+* change pagination ([8e2dfe7](https://github.com/DACA-Project/daca-fe/commit/8e2dfe7afa1ae5fff44dc6300a17ab70acdc1b4e))
+
 ## [3.6.8](https://github.com/DACA-Project/daca-fe/compare/v3.6.7...v3.6.8) (2025-06-07)
 
 
