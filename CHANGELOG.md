@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.7.1](https://github.com/DACA-Project/daca-fe/compare/v3.7.0...v3.7.1) (2025-06-11)
+
+
+### Bug Fixes
+
+* format classes ([69e4e3a](https://github.com/DACA-Project/daca-fe/commit/69e4e3ae5329078ff5b0b694808eda0616fc5cb7))
+
 ## [3.7.0](https://github.com/DACA-Project/daca-fe/compare/v3.6.8...v3.7.0) (2025-06-11)
 
 
