@@ -51,7 +51,7 @@ const reload = () => {
                 <RadioGroupItem :id="key" :value="url" />
                 <Label :for="key">
                   {{ key }}
-                  <p class="text-muted-foreground text-xs">
+                  <p class="text-xs text-muted-foreground">
                     {{ url }}
                   </p>
                 </Label>

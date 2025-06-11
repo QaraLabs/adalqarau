@@ -19,7 +19,7 @@ const userStore = useUserStore();
 
 <template>
   <header
-    class="bg-background top-0 z-[20] flex h-16 w-full flex-none justify-center shadow-sm"
+    class="top-0 z-[20] flex h-16 w-full flex-none justify-center bg-background shadow-sm"
     :class="{ sticky: !route.meta.unstickyHeader }"
   >
     <div class="container flex h-full w-full items-center justify-between">

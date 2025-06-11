@@ -9,7 +9,7 @@ import ClientVersion from "./ClientVersion.vue";
     <div
       class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t py-4"
     >
-      <div class="text-muted-foreground flex flex-wrap gap-2 text-xs">
+      <div class="flex flex-wrap gap-2 text-xs text-muted-foreground">
         <ClientVersion />
       </div>
     </div>

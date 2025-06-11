@@ -40,10 +40,10 @@ const contracts = computed(() => {
 
 <template>
   <div class="space-y-4">
-    <div v-if="isPending" class="text-muted-foreground text-center">
+    <div v-if="isPending" class="text-center text-muted-foreground">
       Загрузка...
     </div>
-    <div v-else-if="error" class="text-destructive text-center">
+    <div v-else-if="error" class="text-center text-destructive">
       Ошибка загрузки данных
     </div>
     <template v-else>

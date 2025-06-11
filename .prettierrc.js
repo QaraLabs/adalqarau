@@ -1,5 +1,5 @@
 const config = {
-  tailwindConfig: "./tailwind.config.ts",
+  tailwindStylesheet: "./src/shared/assets/base.css",
   plugins: ["prettier-plugin-tailwindcss"],
 };
 

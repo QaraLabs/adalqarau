@@ -17,7 +17,7 @@ defineProps<{
       <Link :to="createContractURL(contract.id)" class="font-medium" hover>
         #{{ contract.id }}
       </Link>
-      <span class="text-muted-foreground text-sm">
+      <span class="text-sm text-muted-foreground">
         {{ formatDate(contract.crdate, "medium") }}
       </span>
     </div>
