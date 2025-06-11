@@ -22,6 +22,7 @@ const selectedVariant = computed(() => {
 <template>
   <ToggleGroup
     type="single"
+    variant="outline"
     :model-value="variant"
     @update:model-value="
       (val) => {
@@ -32,7 +33,7 @@ const selectedVariant = computed(() => {
     "
   >
     <template v-for="(label, value) in SEARCH_VARIANTS" :key="value">
-      <ToggleGroupItem :value="value">
+      <ToggleGroupItem :value="value" class="min-w-28">
         {{ label }}
       </ToggleGroupItem>
     </template>

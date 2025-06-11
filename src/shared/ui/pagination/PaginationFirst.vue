@@ -1,30 +1,43 @@
 <script setup lang="ts">
-import { Button } from "@/shared/ui/button";
+import type { PaginationFirstProps } from "reka-ui";
+import type { HTMLAttributes } from "vue";
+import { reactiveOmit } from "@vueuse/core";
+import { ChevronLeftIcon } from "lucide-vue-next";
+import { PaginationFirst, useForwardProps } from "reka-ui";
 import { cn } from "@/shared/ui/utils";
-import { DoubleArrowLeftIcon } from "@radix-icons/vue";
-import { PaginationFirst, type PaginationFirstProps } from "reka-ui";
-import { computed, type HTMLAttributes } from "vue";
+import { buttonVariants, type ButtonVariants } from "@/shared/ui/button";
 
 const props = withDefaults(
-  defineProps<PaginationFirstProps & { class?: HTMLAttributes["class"] }>(),
+  defineProps<
+    PaginationFirstProps & {
+      size?: ButtonVariants["size"];
+      class?: HTMLAttributes["class"];
+    }
+  >(),
   {
-    asChild: true,
+    size: "default",
   },
 );
 
-const delegatedProps = computed(() => {
-  const { class: _, ...delegated } = props;
-
-  return delegated;
-});
+const delegatedProps = reactiveOmit(props, "class", "size");
+const forwarded = useForwardProps(delegatedProps);
 </script>
 
 <template>
-  <PaginationFirst v-bind="delegatedProps">
-    <Button :class="cn('h-9 w-9 p-0', props.class)" variant="outline">
-      <slot>
-        <DoubleArrowLeftIcon />
-      </slot>
-    </Button>
+  <PaginationFirst
+    data-slot="pagination-first"
+    :class="
+      cn(
+        buttonVariants({ variant: 'ghost', size }),
+        'gap-1 px-2.5 sm:pr-2.5',
+        props.class,
+      )
+    "
+    v-bind="forwarded"
+  >
+    <slot>
+      <ChevronLeftIcon />
+      <span class="hidden sm:block">First</span>
+    </slot>
   </PaginationFirst>
 </template>

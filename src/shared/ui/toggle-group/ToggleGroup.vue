@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import type { toggleVariants } from "@/shared/ui/toggle";
 import type { VariantProps } from "class-variance-authority";
-import { cn } from "@/shared/ui/utils";
+import type { toggleVariants } from "@/shared/ui/toggle";
+import { reactiveOmit } from "@vueuse/core";
 import {
   ToggleGroupRoot,
   type ToggleGroupRootEmits,
   type ToggleGroupRootProps,
   useForwardPropsEmits,
 } from "reka-ui";
-import { computed, type HTMLAttributes, provide } from "vue";
+import { type HTMLAttributes, provide } from "vue";
+import { cn } from "@/shared/ui/utils";
 
 type ToggleGroupVariants = VariantProps<typeof toggleVariants>;
 
@@ -26,19 +27,24 @@ provide("toggleGroup", {
   size: props.size,
 });
 
-const delegatedProps = computed(() => {
-  const { class: _, ...delegated } = props;
-  return delegated;
-});
-
+const delegatedProps = reactiveOmit(props, "class", "size", "variant");
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
 </script>
 
 <template>
   <ToggleGroupRoot
+    v-slot="slotProps"
+    data-slot="toggle-group"
+    :data-size="size"
+    :data-variant="variant"
     v-bind="forwarded"
-    :class="cn('flex items-center justify-center gap-1', props.class)"
+    :class="
+      cn(
+        'group/toggle-group flex w-fit items-center rounded-md data-[variant=outline]:shadow-xs',
+        props.class,
+      )
+    "
   >
-    <slot />
+    <slot v-bind="slotProps" />
   </ToggleGroupRoot>
 </template>

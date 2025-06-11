@@ -58,7 +58,7 @@ const tab = useRouteQuery<UiIndicator>("tab", "SORT_INDICATOR_CONTRACT_DIFF");
       </Link>
     </template>
     <Tabs v-model="tab">
-      <TabsList class="mb-4 grid w-full grid-cols-4">
+      <TabsList class="flex h-fit w-full flex-wrap [&>*]:flex-grow">
         <template v-for="[id] in objectEntries(INDICATORS)" :key="id">
           <TabsTrigger :value="id">
             {{ INDICATOR_LABEL[id] }}

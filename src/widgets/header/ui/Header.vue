@@ -32,7 +32,7 @@ const userStore = useUserStore();
             <div class="flex items-center gap-x-2">
               {{ userStore.user.login }}
               <Avatar>
-                <AvatarFallback> N/A </AvatarFallback>
+                <AvatarFallback> </AvatarFallback>
               </Avatar>
             </div>
           </DropdownMenuTrigger>

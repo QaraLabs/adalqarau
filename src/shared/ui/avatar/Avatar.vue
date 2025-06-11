@@ -1,24 +1,23 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { AvatarRoot } from "reka-ui";
-import { type AvatarVariants, avatarVariant } from ".";
 import { cn } from "@/shared/ui/utils";
 
-const props = withDefaults(
-  defineProps<{
-    class?: HTMLAttributes["class"];
-    size?: AvatarVariants["size"];
-    shape?: AvatarVariants["shape"];
-  }>(),
-  {
-    size: "sm",
-    shape: "circle",
-  },
-);
+const props = defineProps<{
+  class?: HTMLAttributes["class"];
+}>();
 </script>
 
 <template>
-  <AvatarRoot :class="cn(avatarVariant({ size, shape }), props.class)">
+  <AvatarRoot
+    data-slot="avatar"
+    :class="
+      cn(
+        'relative flex size-8 shrink-0 overflow-hidden rounded-full',
+        props.class,
+      )
+    "
+  >
     <slot />
   </AvatarRoot>
 </template>

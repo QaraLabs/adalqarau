@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { Button } from "@/shared/ui/button";
 import {
   Pagination,
+  PaginationContent,
   PaginationEllipsis,
-  PaginationFirst,
-  PaginationLast,
-  PaginationList,
-  PaginationListItem,
+  PaginationItem,
   PaginationNext,
-  PaginationPrev,
+  PaginationPrevious,
 } from "@/shared/ui/pagination";
 
 withDefaults(
@@ -34,32 +31,22 @@ const page = defineModel<number>({ default: 1 });
     :items-per-page="3"
     show-edges
   >
-    <PaginationList
-      v-slot="{ items }"
-      class="flex items-center justify-center gap-1"
-    >
-      <PaginationFirst />
-      <PaginationPrev />
+    <PaginationContent v-slot="{ items }">
+      <PaginationPrevious />
 
-      <template v-for="(item, index) in items">
-        <PaginationListItem
+      <template v-for="(item, index) in items" :key="index">
+        <PaginationItem
           v-if="item.type === 'page'"
-          :key="index"
           :value="item.value"
-          as-child
+          :is-active="item.value === currentPage"
         >
-          <Button
-            class="h-9 w-9 p-0"
-            :variant="item.value === currentPage ? 'default' : 'outline'"
-          >
-            {{ item.value }}
-          </Button>
-        </PaginationListItem>
-        <PaginationEllipsis v-else :key="item.type" :index="index" />
+          {{ item.value }}
+        </PaginationItem>
       </template>
 
+      <PaginationEllipsis :index="4" />
+
       <PaginationNext />
-      <PaginationLast />
-    </PaginationList>
+    </PaginationContent>
   </Pagination>
 </template>

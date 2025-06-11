@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { SelectGroup, type SelectGroupProps } from "reka-ui";
-import { cn } from "@/shared/ui/utils";
 
-const props = defineProps<SelectGroupProps & { class?: string }>();
+const props = defineProps<SelectGroupProps>();
 </script>
 
 <template>
-  <SelectGroup :class="cn('w-full p-1', props.class)" v-bind="props">
+  <SelectGroup data-slot="select-group" v-bind="props">
     <slot />
   </SelectGroup>
 </template>

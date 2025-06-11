@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import type { LabelProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import { Label } from "@/shared/ui/label";
 import { cn } from "@/shared/ui/utils";
+import { Label } from "@/shared/ui/label";
 import { useFormField } from "./useFormField";
 
 const props = defineProps<LabelProps & { class?: HTMLAttributes["class"] }>();
@@ -12,7 +12,9 @@ const { error, formItemId } = useFormField();
 
 <template>
   <Label
-    :class="cn(error && 'text-destructive', props.class)"
+    data-slot="form-label"
+    :data-error="!!error"
+    :class="cn('data-[error=true]:text-destructive-foreground', props.class)"
     :for="formItemId"
   >
     <slot />
