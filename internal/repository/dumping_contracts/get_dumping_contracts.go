@@ -12,7 +12,7 @@ func (r *Repository) GetDumpingContracts(
 	ctx context.Context,
 	filter models.GetIndicatorFilter,
 ) ([]models.DumpingContract, error) {
-	op := "Repository.GetDumpingContracts"
+	const op = "Repository.GetDumpingContracts"
 
 	queryBuilder := squirrel.Select(
 		"dc.id",
@@ -76,7 +76,7 @@ func (r *Repository) fetchDumpingContracts(
 	ctx context.Context,
 	queryBuilder squirrel.SelectBuilder,
 ) ([]models.DumpingContract, error) {
-	op := "Repository.fetchDumpingContracts"
+	const op = "Repository.fetchDumpingContracts"
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
@@ -119,7 +119,7 @@ func (r *Repository) fetchDumpingContracts(
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	op := "Repository.GetAvailableYears"
+	const op = "Repository.GetAvailableYears"
 
 	queryBuilder := squirrel.Select("DISTINCT year").From("dumping_contracts").OrderBy("year ASC")
 
@@ -152,7 +152,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	op := "Repository.GetAvailableFaktTradeMethods"
+	const op = "Repository.GetAvailableFaktTradeMethods"
 
 	queryBuilder := squirrel.Select("DISTINCT fakt_trade_name").
 		From("dumping_contracts").

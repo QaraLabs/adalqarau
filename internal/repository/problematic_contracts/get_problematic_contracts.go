@@ -13,7 +13,7 @@ func (r *Repository) GetProblematicContracts(
 	ctx context.Context,
 	filter models.GetIndicatorFilter,
 ) ([]models.ProblematicContract, error) {
-	op := "Repository.GetProblematicContracts"
+	const op = "Repository.GetProblematicContracts"
 
 	queryBuilder := squirrel.Select(
 		"id",
@@ -74,7 +74,7 @@ func (r *Repository) fetchProblematicContracts(
 	ctx context.Context,
 	queryBuilder squirrel.SelectBuilder,
 ) ([]models.ProblematicContract, error) {
-	op := "Repository.fetchProblematicContracts"
+	const op = "Repository.fetchProblematicContracts"
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
@@ -126,7 +126,7 @@ func (r *Repository) fetchProblematicContracts(
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	op := "Repository.GetAvailableYears"
+	const op = "Repository.GetAvailableYears"
 
 	query := squirrel.Select("DISTINCT year").From("problematic_contracts")
 
@@ -158,13 +158,12 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	op := "Repository.GetAvailableFaktTradeMethods"
+	const op = "Repository.GetAvailableFaktTradeMethods"
 
 	query, args, err := squirrel.Select("DISTINCT fakt_trade_name").
 		From("problematic_contracts").
 		Where(squirrel.NotEq{"fakt_trade_name": ""}).
 		PlaceholderFormat(squirrel.Dollar).ToSql()
-
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

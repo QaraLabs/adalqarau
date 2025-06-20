@@ -12,7 +12,7 @@ func (r *Repository) GetContractDiffs(
 	ctx context.Context,
 	filter models.GetIndicatorFilter,
 ) ([]models.ContractDiff, error) {
-	op := "Repository.GetContractDiffs"
+	const op = "Repository.GetContractDiffs"
 
 	queryBuilder := squirrel.Select(
 		"cd.id",
@@ -77,7 +77,7 @@ func (r *Repository) fetchContractDiffs(
 	ctx context.Context,
 	queryBuilder squirrel.SelectBuilder,
 ) ([]models.ContractDiff, error) {
-	op := "Repository.fetchContractDiffs"
+	const op = "Repository.fetchContractDiffs"
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
@@ -127,7 +127,7 @@ func (r *Repository) GetContractDiffByRootID(
 	ctx context.Context,
 	rootContractID int64,
 ) (*models.ContractDiff, error) {
-	op := "Repository.GetContractDiffByRootID"
+	const op = "Repository.GetContractDiffByRootID"
 
 	queryBuilder := squirrel.Select(
 		"cd.id",
@@ -173,7 +173,7 @@ func (r *Repository) GetContractsByRootID(
 	ctx context.Context,
 	rootContractID int64,
 ) ([]models.Contract, error) {
-	op := "Repository.GetContractsByRootID"
+	const op = "Repository.GetContractsByRootID"
 
 	queryBuilder := squirrel.Select(
 		"c.id",
@@ -232,7 +232,7 @@ func (r *Repository) GetContractsByRootID(
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	op := "Repository.GetAvailableYears"
+	const op = "Repository.GetAvailableYears"
 
 	queryBuilder := squirrel.Select("DISTINCT year").From("contract_diffs").OrderBy("year ASC")
 
@@ -265,7 +265,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	op := "Repository.GetAvailableFaktTradeMethods"
+	const op = "Repository.GetAvailableFaktTradeMethods"
 
 	queryBuilder := squirrel.Select("DISTINCT fakt_trade_name").
 		From("contract_diffs").

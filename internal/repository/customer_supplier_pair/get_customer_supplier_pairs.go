@@ -12,7 +12,7 @@ func (r *Repository) GetCustomerSupplierPairs(
 	ctx context.Context,
 	filter models.GetIndicatorFilter,
 ) ([]models.CustomerSupplierPair, error) {
-	op := "Repository.GetCustomerSupplierPairs"
+	const op = "Repository.GetCustomerSupplierPairs"
 
 	queryBuilder := r.sb.Select(
 		"id",

@@ -65,12 +65,12 @@ func (roles UserRoles) Strings() []string {
 }
 
 type User struct {
-	ID       int32 // Добавляем ID для связи с таблицей ролей.
+	ID       int32
 	Username string
 	Password string
 	Regions  []int32
 	Name     string
-	Roles    UserRoles // Изменяем на множественное число.
+	Roles    UserRoles
 }
 
 type Token struct {

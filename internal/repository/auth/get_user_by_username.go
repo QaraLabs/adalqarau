@@ -10,17 +10,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// GetUserByUsername retrieves user information by username only (without password check).
+// GetUserByUsername retrieves user information by username (no password check).
 func (r *Repository) GetUserByUsername(ctx context.Context, username string) (models.User, error) {
-	query := `
+	const query = `
 		SELECT id, username, password, region_id, name, role_ids
 		FROM users
 		WHERE username = $1;
 	`
 
-	var user models.User
-	var regionArray pgtype.Array[int32]
-	var roleArray pgtype.Array[int32]
+	var (
+		user        models.User
+		regionArray pgtype.Array[int32]
+		roleArray   pgtype.Array[int32]
+	)
 
 	err := r.pool.QueryRow(ctx, query, username).Scan(
 		&user.ID,
@@ -34,25 +36,24 @@ func (r *Repository) GetUserByUsername(ctx context.Context, username string) (mo
 		if errors.Is(err, pgx.ErrNoRows) {
 			return models.User{}, models.ErrUserNotFound
 		}
-		return models.User{}, fmt.Errorf("failed to execute query: %w", err)
+		return models.User{}, fmt.Errorf("auth.GetUserByUsername: query failed: %w", err)
 	}
 
 	if regionArray.Valid {
 		user.Regions = regionArray.Elements
 	}
 
-	// Convert role_ids array to UserRoles
-	if roleArray.Valid {
+	switch {
+	case roleArray.Valid:
 		user.Roles = make(models.UserRoles, len(roleArray.Elements))
 		for i, roleID := range roleArray.Elements {
 			user.Roles[i] = models.UserRole(roleID)
 		}
-	} else {
-		// Default to user role if no roles assigned
+	default:
 		user.Roles = models.UserRoles{models.UserRoleUser}
 	}
 
-	// Clear the password for security when not needed for authentication
+	// Remove sensitive info
 	user.Password = ""
 
 	return user, nil
