@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.7.2](https://github.com/DACA-Project/daca-fe/compare/v3.7.1...v3.7.2) (2025-06-20)
+
+
+### Bug Fixes
+
+* set as-child ([611624d](https://github.com/DACA-Project/daca-fe/commit/611624d10de6246b7d309e1397fae3e77b3db067))
+
 ## [3.7.1](https://github.com/DACA-Project/daca-fe/compare/v3.7.0...v3.7.1) (2025-06-11)
 
 
