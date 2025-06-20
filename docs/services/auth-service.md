@@ -12,11 +12,20 @@ The Auth service provides secure user authentication using JWT tokens and role-b
 
 ```protobuf
 service AuthService {
-  rpc Register(RegisterRequest) returns (RegisterResponse);
-  rpc Login(LoginRequest) returns (LoginResponse);
-  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
-  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse); // Assuming this is a public RPC
-  rpc SetUserRoles(SetUserRolesRequest) returns (SetUserRolesResponse); // Added based on implementation
+  // Login authenticates a user and returns access and refresh tokens.
+  rpc Login (LoginRequest) returns (LoginResponse) {}
+
+  // RefreshToken generates new access and refresh tokens using a valid refresh token.
+  rpc RefreshToken (RefreshTokenRequest) returns (RefreshTokenResponse) {}
+
+  // ValidateToken checks if an access token is valid.
+  rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse) {}
+
+  // Register creates a new user account.
+  rpc Register (RegisterRequest) returns (RegisterResponse) {}
+
+  // SetUserRoles sets the roles for a specific user (admin only).
+  rpc SetUserRoles (SetUserRolesRequest) returns (SetUserRolesResponse) {}
 }
 ```
 
@@ -30,7 +39,7 @@ sequenceDiagram
     participant AuthService
     participant Database
     
-    Client->>AuthService: Register(email, password, profile)
+    Client->>AuthService: Register(username, password, name, regions, roles)
     AuthService->>Database: Check if user exists
     Database-->>AuthService: User status
     AuthService->>Database: Create user record
@@ -47,7 +56,7 @@ sequenceDiagram
     participant AuthService
     participant Database
     
-    Client->>AuthService: Login(email, password)
+    Client->>AuthService: Login(username, password)
     AuthService->>Database: Validate credentials
     Database-->>AuthService: User data
     AuthService->>AuthService: Generate JWT tokens
@@ -75,7 +84,7 @@ sequenceDiagram
 
 ### Register User
 
-**Endpoint**: `POST /auth/register`
+**Endpoint**: `POST /v1/auth/register`
 
 **Request**:
 
@@ -84,8 +93,8 @@ sequenceDiagram
   "username": "newuser",
   "password": "securePassword123",
   "name": "John Doe",
-  "region_ids": [1], 
-  "role_ids": [1]
+  "regions": [1], 
+  "roles": ["USER"]
 }
 ```
 
@@ -93,30 +102,19 @@ sequenceDiagram
 
 ```json
 {
-  "success": true,
-  "message": "User registered successfully",
-  "data": {
-    "user": {
-      "id": 123, 
-      "username": "newuser",
-      "name": "John Doe",
-      "region_ids": [1],
-      "role_ids": [1],
-      "created_at": "2024-07-15T10:30:00Z",
-      "updated_at": "2024-07-15T10:30:00Z"
-    },
-    "tokens": {
-      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "access_token_expires_in": 604800 
-    }
-  }
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expires_in": 604800,
+  "regions": [1],
+  "username": "newuser",
+  "name": "John Doe",
+  "roles": ["USER"]
 }
 ```
 
 ### Login User
 
-**Endpoint**: `POST /auth/login`
+**Endpoint**: `POST /v1/auth/login`
 
 **Request**:
 
@@ -131,28 +129,19 @@ sequenceDiagram
 
 ```json
 {
-  "success": true,
-  "message": "Login successful",
-  "data": {
-    "user": {
-      "id": 123,
-      "username": "user@example.com",
-      "name": "John Doe",
-      "region_ids": [1],
-      "role_ids": [1]
-    },
-    "tokens": {
-      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "access_token_expires_in": 604800 
-    }
-  }
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expires_in": 604800,
+  "regions": [1],
+  "username": "user@example.com",
+  "name": "John Doe",
+  "roles": ["USER"]
 }
 ```
 
 ### Refresh Token
 
-**Endpoint**: `POST /auth/refresh`
+**Endpoint**: `POST /v1/auth/refresh`
 
 **Request**:
 
@@ -166,28 +155,19 @@ sequenceDiagram
 
 ```json
 {
-  "success": true,
-  "message": "Token refreshed successfully",
-  "data": {
-    "user": {
-      "id": 123,
-      "username": "user@example.com",
-      "name": "John Doe",
-      "region_ids": [1],
-      "role_ids": [1]
-    },
-    "tokens": {
-      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-      "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...", 
-      "access_token_expires_in": 604800
-    }
-  }
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "expires_in": 604800,
+  "regions": [1],
+  "username": "user@example.com",
+  "name": "John Doe",
+  "roles": ["USER"]
 }
 ```
 
 ### Set User Roles
 
-**Endpoint**: `POST /auth/setroles` <!-- Actual path depends on gRPC gateway configuration -->
+**Endpoint**: `PUT /v1/auth/users/{username}/roles`
 
 **Description**: Allows an administrator to set or update the roles for a specified user.
 
@@ -197,22 +177,14 @@ sequenceDiagram
 
 ```json
 {
-  "username": "targetusername",
-  "role_ids": [2] 
+  "roles": ["ADMIN"] 
 }
 ```
 
 **Response**:
 
 ```json
-{
-  "success": true,
-  "message": "User roles updated successfully",
-  "data": {
-    "username": "targetusername",
-    "updated_role_ids": [2]
-  }
-}
+{}
 ```
 
 ## JWT Token Structure
@@ -224,7 +196,7 @@ sequenceDiagram
   "sub": "targetuser",      
   "username": "targetuser", 
   "name": "User Full Name",  
-  "roles": [1],             
+  "roles": ["USER"],             
   "regions": [10],          
   "iat": 1642248600,        
   "exp": 1642853400         
@@ -248,8 +220,8 @@ sequenceDiagram
 
 The system uses a role-based access control (RBAC) model with the following primary roles defined in the `user_roles` table:
 
-- **admin**: (e.g., ID 2) Full administrative privileges. Can manage users, roles, and other system settings.
-- **user**: (e.g., ID 1) Standard user with basic access to the system's features, as determined by application logic.
+- **ADMIN**: Full administrative privileges. Can manage users, roles, and other system settings.
+- **USER**: Standard user with basic access to the system's features, as determined by application logic.
 
 Users are assigned one or more roles through the `role_ids` array in the `users` table.
 
@@ -257,10 +229,8 @@ Users are assigned one or more roles through the `role_ids` array in the `users`
 
 Specific permissions are implicitly tied to roles within the application logic. For example:
 
-- Only users with an 'admin' role can typically access user management functions (like `SetUserRoles`).
+- Only users with an 'ADMIN' role can typically access user management functions (like `SetUserRoles`).
 - Standard users have access to core application features relevant to their tasks.
-
-(The detailed matrix from the original documentation is removed as it doesn't align with the simplified role system found in the codebase.)
 
 ## Implementation Details
 
@@ -277,8 +247,6 @@ Specific permissions are implicitly tied to roles within the application logic. 
 - **Rotation**: A new refresh token is issued when an existing valid refresh token is used to obtain a new access token.
 
 ### Security Measures
-
-(The following sections from the original documentation: Rate Limiting, Account Lockout, Session Management, are currently not implemented as described.)
 
 - **Rate Limiting**: Not currently implemented at the application level.
 - **Account Lockout**: Not currently implemented. The `users` table does not have fields for tracking failed login attempts or lockout status.
@@ -297,7 +265,7 @@ CREATE TABLE users (
     username TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL, -- Stores the HMAC-SHA256 password hash
     name TEXT DEFAULT '',
-    region_id INT[] NOT NULL DEFAULT ARRAY[0]::INT[], -- Array of region IDs
+    region_ids INT[] NOT NULL DEFAULT ARRAY[0]::INT[], -- Array of region IDs
     role_ids INTEGER[] NOT NULL DEFAULT '{1}', -- Array of role IDs, references user_roles(id)
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
@@ -314,14 +282,14 @@ This table serves as a lookup for user roles.
 ```sql
 CREATE TABLE user_roles (
     id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL UNIQUE, -- e.g., 'user', 'admin'
+    name TEXT NOT NULL UNIQUE, -- e.g., 'USER', 'ADMIN'
     description TEXT
 );
 
 -- Example data:
 -- INSERT INTO user_roles (id, name, description) VALUES
---    (1, 'user', 'Standard user access'),
---    (2, 'admin', 'Administrator with full privileges');
+--    (1, 'USER', 'Standard user access'),
+--    (2, 'ADMIN', 'Administrator with full privileges');
 ```
 
 ## Error Handling
@@ -336,18 +304,12 @@ CREATE TABLE user_roles (
 - `GRPC_Unauthenticated`: Standard gRPC error for missing or invalid credentials.
 - `GRPC_PermissionDenied`: Standard gRPC error for insufficient permissions.
 
-(Error codes `AUTH_002` - Account locked, `AUTH_007` - Weak password, `AUTH_008` - Account not verified have been removed as the corresponding features are not implemented.)
-
 ### Error Response Format
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "AUTH_001",
-    "message": "Invalid username or password",
-    "details": "The provided credentials do not match any user account"
-  }
+  "error": "invalid_grant",
+  "error_description": "invalid username or password"
 }
 ```
 
@@ -362,11 +324,4 @@ auth:
   jwt_secret: "your-secure-hmac-sha256-secret-key" # Critical for JWT signing and password hashing
   access_token_duration: "7d"  # Default: 7 days. Examples: "15m", "24h"
   refresh_token_duration: "30d" # Default: 30 days.
-  # The following are documented but not currently enforced by the application:
-  # password_min_length: 8
-  # max_login_attempts: 5
-  # lockout_duration: "15m"
-  # rate_limits:
-  #   login: 5
-  #   registration: 3
 ```
