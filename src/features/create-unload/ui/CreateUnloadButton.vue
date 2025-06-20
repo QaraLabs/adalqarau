@@ -115,7 +115,7 @@ const {
       }
     "
   >
-    <DialogTrigger>
+    <DialogTrigger as-child>
       <Button :disabled @click="validateParams"> Запросить выгрузку </Button>
     </DialogTrigger>
     <DialogContent v-if="userStore.user">
