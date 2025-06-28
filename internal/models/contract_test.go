@@ -5,9 +5,13 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestContract_UnmarshalJSON(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		json    string
@@ -104,43 +108,25 @@ func TestContract_UnmarshalJSON(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var contract models.Contract
 			err := json.Unmarshal([]byte(tt.json), &contract)
 
-			if (err != nil) != tt.wantErr {
-				t.Errorf("Contract.UnmarshalJSON() error = %v, wantErr %v", err, tt.wantErr)
+			if tt.wantErr {
+				assert.Error(t, err)
 				return
 			}
 
-			if !tt.wantErr {
-				assertContractFields(t, contract, tt.want)
-			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, contract)
 		})
 	}
 }
 
-func assertContractFields(t *testing.T, actual, expected models.Contract) {
-	if actual.ID != expected.ID {
-		t.Errorf("Contract.ID = %v, want %v", actual.ID, expected.ID)
-	}
-	if actual.ContractSum != expected.ContractSum {
-		t.Errorf("Contract.ContractSum = %v, want %v", actual.ContractSum, expected.ContractSum)
-	}
-	if actual.FaktSum != expected.FaktSum {
-		t.Errorf("Contract.FaktSum = %v, want %v", actual.FaktSum, expected.FaktSum)
-	}
-	if actual.RootID != expected.RootID {
-		t.Errorf("Contract.RootID = %v, want %v", actual.RootID, expected.RootID)
-	}
-	if actual.CustomerBIN != expected.CustomerBIN {
-		t.Errorf("Contract.CustomerBIN = %v, want %v", actual.CustomerBIN, expected.CustomerBIN)
-	}
-	if actual.SupplierBIN != expected.SupplierBIN {
-		t.Errorf("Contract.SupplierBIN = %v, want %v", actual.SupplierBIN, expected.SupplierBIN)
-	}
-}
-
 func TestContract_Fields(t *testing.T) {
+	t.Parallel()
+
 	contract := models.Contract{
 		ID:          1,
 		ContractSum: 1000.50,
@@ -156,64 +142,77 @@ func TestContract_Fields(t *testing.T) {
 		},
 	}
 
-	if contract.ID != 1 {
-		t.Errorf("Contract.ID = %v, want %v", contract.ID, 1)
+	expected := models.Contract{
+		ID:          1,
+		ContractSum: 1000.50,
+		Supplier: models.Company{
+			BIN:    "987654321098",
+			NameRu: "Supplier Name",
+		},
+		Acts: []models.Act{
+			{TypeAct: 1},
+		},
+		ContractPayments: []models.ContractPayment{
+			{ContractID: 1, PaySum: 500.0},
+		},
 	}
-	if contract.ContractSum != 1000.50 {
-		t.Errorf("Contract.ContractSum = %v, want %v", contract.ContractSum, 1000.50)
-	}
-	if contract.Supplier.BIN != "987654321098" {
-		t.Errorf("Contract.Supplier.BIN = %v, want %v", contract.Supplier.BIN, "987654321098")
-	}
-	if len(contract.Acts) != 1 {
-		t.Errorf("Contract.Acts length = %v, want %v", len(contract.Acts), 1)
-	}
-	if len(contract.ContractPayments) != 1 {
-		t.Errorf(
-			"Contract.ContractPayments length = %v, want %v",
-			len(contract.ContractPayments),
-			1,
-		)
-	}
+
+	assert.Equal(t, expected, contract)
 }
 
 func TestTrdBuy_Fields(t *testing.T) {
+	t.Parallel()
+
 	trdBuy := models.TrdBuy{
 		TotalSum: 1500.75,
 	}
 
-	if trdBuy.TotalSum != 1500.75 {
-		t.Errorf("TrdBuy.TotalSum = %v, want %v", trdBuy.TotalSum, 1500.75)
+	expected := models.TrdBuy{
+		TotalSum: 1500.75,
 	}
+
+	assert.Equal(t, expected, trdBuy)
 }
 
 func TestFaktTradeMethods_Fields(t *testing.T) {
+	t.Parallel()
+
 	methods := models.FaktTradeMethods{
 		NameRu: "Method Name",
 	}
 
-	if methods.NameRu != "Method Name" {
-		t.Errorf("FaktTradeMethods.NameRu = %v, want %v", methods.NameRu, "Method Name")
+	expected := models.FaktTradeMethods{
+		NameRu: "Method Name",
 	}
+
+	assert.Equal(t, expected, methods)
 }
 
 func TestAct_Fields(t *testing.T) {
+	t.Parallel()
+
 	act := models.Act{
 		TypeAct: 123,
 	}
 
-	if act.TypeAct != 123 {
-		t.Errorf("Act.TypeAct = %v, want %v", act.TypeAct, 123)
+	expected := models.Act{
+		TypeAct: 123,
 	}
+
+	assert.Equal(t, expected, act)
 }
 
 func TestContractUnit_Fields(t *testing.T) {
+	t.Parallel()
+
 	plan := &models.Plan{ID: 123}
 	unit := models.ContractUnit{
 		Plans: plan,
 	}
 
-	if unit.Plans.ID != 123 {
-		t.Errorf("ContractUnit.Plans.ID = %v, want %v", unit.Plans.ID, 123)
+	expected := models.ContractUnit{
+		Plans: &models.Plan{ID: 123},
 	}
+
+	assert.Equal(t, expected, unit)
 }

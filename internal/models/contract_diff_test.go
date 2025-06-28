@@ -5,9 +5,13 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestContractDiff_JSONUnmarshal(t *testing.T) {
+	t.Parallel()
+
 	jsonData := `{
 		"id": 123,
 		"last_id": 456,
@@ -41,40 +45,54 @@ func TestContractDiff_JSONUnmarshal(t *testing.T) {
 
 	var diff models.ContractDiff
 	err := json.Unmarshal([]byte(jsonData), &diff)
-	if err != nil {
-		t.Errorf("Failed to unmarshal ContractDiff: %v", err)
+	require.NoError(t, err)
+
+	contractSumDiff := 15.5
+	faktSumDiff := 12.3
+	maxDiff := 20.0
+	firstContractSum := 1000000.50
+	lastContractSum := 1155000.75
+	firstFaktSum := 900000.25
+	lastFaktSum := 1010700.50
+	reason := "No significant discrepancies found"
+
+	expected := models.ContractDiff{
+		ID:                     123,
+		LastID:                 456,
+		FirstID:                789,
+		ContractSumDiffPercent: &contractSumDiff,
+		FaktSumDiffPercent:     &faktSumDiff,
+		MaxDiffPercent:         &maxDiff,
+		CalculatedAt:           "2023-06-15T10:30:00Z",
+		CustomerBIN:            "123456789123",
+		SupplierBIN:            "987654321987",
+		FirstContractSum:       &firstContractSum,
+		LastContractSum:        &lastContractSum,
+		FirstFaktSum:           &firstFaktSum,
+		LastFaktSum:            &lastFaktSum,
+		Customer: models.Company{
+			PID:    1,
+			BIN:    "123456789123",
+			NameRu: "Customer Company",
+		},
+		Supplier: models.Company{
+			PID:    2,
+			BIN:    "987654321987",
+			NameRu: "Supplier Company",
+		},
+		ContractCount: 5,
+		RegionID:      10,
+		FaktTradeName: "Test Product",
+		Status:        models.Done,
+		Reason:        &reason,
 	}
 
-	if diff.ID != 123 {
-		t.Errorf("Expected ID to be 123, got %d", diff.ID)
-	}
-	if diff.LastID != 456 {
-		t.Errorf("Expected LastID to be 456, got %d", diff.LastID)
-	}
-	if diff.FirstID != 789 {
-		t.Errorf("Expected FirstID to be 789, got %d", diff.FirstID)
-	}
-	if diff.ContractSumDiffPercent == nil || *diff.ContractSumDiffPercent != 15.5 {
-		t.Errorf("Expected ContractSumDiffPercent to be 15.5, got %v", diff.ContractSumDiffPercent)
-	}
-	if diff.Customer.BIN != "123456789123" {
-		t.Errorf("Expected Customer BIN to be '123456789123', got '%s'", diff.Customer.BIN)
-	}
-	if diff.Supplier.BIN != "987654321987" {
-		t.Errorf("Expected Supplier BIN to be '987654321987', got '%s'", diff.Supplier.BIN)
-	}
-	if diff.ContractCount != 5 {
-		t.Errorf("Expected ContractCount to be 5, got %d", diff.ContractCount)
-	}
-	if diff.Status != models.Done {
-		t.Errorf("Expected Status to be Done, got %v", diff.Status)
-	}
-	if diff.Reason == nil || *diff.Reason != "No significant discrepancies found" {
-		t.Errorf("Expected Reason to be 'No significant discrepancies found', got %v", diff.Reason)
-	}
+	assert.Equal(t, expected, diff)
 }
 
 func TestContractDiff_JSONMarshal(t *testing.T) {
+	t.Parallel()
+
 	contractSumDiff := 15.5
 	faktSumDiff := 12.3
 	maxDiff := 20.0
@@ -116,33 +134,18 @@ func TestContractDiff_JSONMarshal(t *testing.T) {
 	}
 
 	jsonData, err := json.Marshal(diff)
-	if err != nil {
-		t.Errorf("Failed to marshal ContractDiff: %v", err)
-	}
+	require.NoError(t, err)
 
 	var unmarshaled models.ContractDiff
 	err = json.Unmarshal(jsonData, &unmarshaled)
-	if err != nil {
-		t.Errorf("Failed to unmarshal marshaled ContractDiff: %v", err)
-	}
+	require.NoError(t, err)
 
-	if unmarshaled.ID != diff.ID {
-		t.Errorf(
-			"ID mismatch after marshal/unmarshal: expected %d, got %d",
-			diff.ID,
-			unmarshaled.ID,
-		)
-	}
-	if unmarshaled.ContractCount != diff.ContractCount {
-		t.Errorf(
-			"ContractCount mismatch after marshal/unmarshal: expected %d, got %d",
-			diff.ContractCount,
-			unmarshaled.ContractCount,
-		)
-	}
+	assert.Equal(t, diff, unmarshaled)
 }
 
 func TestContractDiff_NilPointerFields(t *testing.T) {
+	t.Parallel()
+
 	jsonData := `{
 		"id": 123,
 		"last_id": 456,
@@ -157,17 +160,23 @@ func TestContractDiff_NilPointerFields(t *testing.T) {
 
 	var diff models.ContractDiff
 	err := json.Unmarshal([]byte(jsonData), &diff)
-	if err != nil {
-		t.Errorf("Failed to unmarshal ContractDiff with nil pointers: %v", err)
+	require.NoError(t, err)
+
+	expected := models.ContractDiff{
+		ID:      123,
+		LastID:  456,
+		FirstID: 789,
+		Customer: models.Company{
+			PID: 1,
+		},
+		Supplier: models.Company{
+			PID: 2,
+		},
+		ContractCount: 5,
+		RegionID:      10,
+		FaktTradeName: "Test Product",
+		Status:        models.Done,
 	}
 
-	if diff.ContractSumDiffPercent != nil {
-		t.Errorf("Expected ContractSumDiffPercent to be nil, got %v", diff.ContractSumDiffPercent)
-	}
-	if diff.Reason != nil {
-		t.Errorf("Expected Reason to be nil, got %v", diff.Reason)
-	}
-	if diff.FirstContractSum != nil {
-		t.Errorf("Expected FirstContractSum to be nil, got %v", diff.FirstContractSum)
-	}
+	assert.Equal(t, expected, diff)
 }

@@ -10,6 +10,8 @@ import (
 )
 
 func TestContractPayment_UnmarshalJSON(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		json    string
@@ -67,6 +69,8 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			var payment models.ContractPayment
 			err := json.Unmarshal([]byte(tt.json), &payment)
 
@@ -84,6 +88,8 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 }
 
 func TestContractPayment_Fields(t *testing.T) {
+	t.Parallel()
+
 	payment := models.ContractPayment{
 		ContractID: 123,
 		PayDate:    "2023-01-01",
@@ -96,6 +102,8 @@ func TestContractPayment_Fields(t *testing.T) {
 }
 
 func TestContractPayment_JSONMarshaling(t *testing.T) {
+	t.Parallel()
+
 	payment := models.ContractPayment{
 		ContractID: 456,
 		PayDate:    "2023-12-31",
@@ -120,6 +128,8 @@ func TestContractPayment_JSONMarshaling(t *testing.T) {
 }
 
 func TestContractPayment_ZeroValues(t *testing.T) {
+	t.Parallel()
+
 	var payment models.ContractPayment
 
 	assert.Equal(t, int64(0), payment.ContractID)

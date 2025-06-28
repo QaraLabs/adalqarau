@@ -11,6 +11,8 @@ import (
 )
 
 func TestSortCriteria_FieldValidation(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name     string
 		criteria models.SortCriteria
@@ -91,6 +93,8 @@ func TestSortCriteria_FieldValidation(t *testing.T) {
 }
 
 func TestSortCriteria_JSONMarshaling(t *testing.T) {
+	t.Parallel()
+
 	criteria := models.SortCriteria{
 		SortField: "contract_id",
 		SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
@@ -108,6 +112,8 @@ func TestSortCriteria_JSONMarshaling(t *testing.T) {
 }
 
 func TestSortCriteria_ZeroValues(t *testing.T) {
+	t.Parallel()
+
 	var criteria models.SortCriteria
 
 	assert.Empty(t, criteria.SortField)
@@ -125,6 +131,8 @@ func TestSortCriteria_ZeroValues(t *testing.T) {
 }
 
 func TestSortCriteria_EnumValues(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name      string
 		sortOrder pb_shared.SortOrder
@@ -181,6 +189,8 @@ func TestSortCriteria_EnumValues(t *testing.T) {
 }
 
 func TestSortCriteria_SortFieldValues(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name      string
 		sortField string

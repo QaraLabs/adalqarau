@@ -5,9 +5,13 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPlan_JSONUnmarshal(t *testing.T) {
+	t.Parallel()
+
 	jsonData := `{
 		"id": 123,
 		"contractId": 456,
@@ -43,40 +47,47 @@ func TestPlan_JSONUnmarshal(t *testing.T) {
 
 	var plan models.Plan
 	err := json.Unmarshal([]byte(jsonData), &plan)
-	if err != nil {
-		t.Errorf("Failed to unmarshal Plan: %v", err)
+	require.NoError(t, err)
+
+	expected := models.Plan{
+		ID:                       123,
+		ContractID:               456,
+		RootrecordID:             789,
+		RefTradeMethodsID:        1,
+		RefUnitsCode:             "PCE",
+		CodeGu:                   "12345",
+		Count:                    100.5,
+		Price:                    1500.75,
+		Amount:                   150825.375,
+		RefMonthsID:              6,
+		RefPlnPointStatusID:      2,
+		RefSubjectTypeID:         3,
+		RefEnstruCode:            "ENSTRU001",
+		RefEnstruID:              10,
+		DateCreate:               "2023-06-15",
+		Timestamp:                "2023-06-15T10:30:00Z",
+		RefPointTypeID:           1,
+		DescRu:                   "Test product description",
+		ExtraDescRu:              "Additional description",
+		Sum1:                     150825.375,
+		SupplyDateRu:             "2023-12-31",
+		Prepayment:               30000.0,
+		RefJustificationID:       5,
+		RefAmendmentAgreemTypeID: 2,
+		CreatedinActID:           100,
+		IsActive:                 1,
+		ActiveActID:              200,
+		IsDeleted:                0,
+		PlnPointYear:             2023,
+		RefAmendmAgreemJustifID:  7,
 	}
 
-	if plan.ID != 123 {
-		t.Errorf("Expected ID to be 123, got %d", plan.ID)
-	}
-	if plan.ContractID != 456 {
-		t.Errorf("Expected ContractID to be 456, got %d", plan.ContractID)
-	}
-	if plan.RefUnitsCode != "PCE" {
-		t.Errorf("Expected RefUnitsCode to be 'PCE', got '%s'", plan.RefUnitsCode)
-	}
-	if plan.Count != 100.5 {
-		t.Errorf("Expected Count to be 100.5, got %f", plan.Count)
-	}
-	if plan.Price != 1500.75 {
-		t.Errorf("Expected Price to be 1500.75, got %f", plan.Price)
-	}
-	if plan.Amount != 150825.375 {
-		t.Errorf("Expected Amount to be 150825.375, got %f", plan.Amount)
-	}
-	if plan.DescRu != "Test product description" {
-		t.Errorf("Expected DescRu to be 'Test product description', got '%s'", plan.DescRu)
-	}
-	if plan.IsActive != 1 {
-		t.Errorf("Expected IsActive to be 1, got %d", plan.IsActive)
-	}
-	if plan.PlnPointYear != 2023 {
-		t.Errorf("Expected PlnPointYear to be 2023, got %d", plan.PlnPointYear)
-	}
+	assert.Equal(t, expected, plan)
 }
 
 func TestPlan_JSONMarshal(t *testing.T) {
+	t.Parallel()
+
 	plan := models.Plan{
 		ID:                       123,
 		ContractID:               456,
@@ -111,47 +122,18 @@ func TestPlan_JSONMarshal(t *testing.T) {
 	}
 
 	jsonData, err := json.Marshal(plan)
-	if err != nil {
-		t.Errorf("Failed to marshal Plan: %v", err)
-	}
+	require.NoError(t, err)
 
 	var unmarshaled models.Plan
 	err = json.Unmarshal(jsonData, &unmarshaled)
-	if err != nil {
-		t.Errorf("Failed to unmarshal marshaled Plan: %v", err)
-	}
+	require.NoError(t, err)
 
-	if unmarshaled.ID != plan.ID {
-		t.Errorf(
-			"ID mismatch after marshal/unmarshal: expected %d, got %d",
-			plan.ID,
-			unmarshaled.ID,
-		)
-	}
-	if unmarshaled.ContractID != plan.ContractID {
-		t.Errorf(
-			"ContractID mismatch after marshal/unmarshal: expected %d, got %d",
-			plan.ContractID,
-			unmarshaled.ContractID,
-		)
-	}
-	if unmarshaled.Count != plan.Count {
-		t.Errorf(
-			"Count mismatch after marshal/unmarshal: expected %f, got %f",
-			plan.Count,
-			unmarshaled.Count,
-		)
-	}
-	if unmarshaled.Price != plan.Price {
-		t.Errorf(
-			"Price mismatch after marshal/unmarshal: expected %f, got %f",
-			plan.Price,
-			unmarshaled.Price,
-		)
-	}
+	assert.Equal(t, plan, unmarshaled)
 }
 
 func TestPlan_ZeroValues(t *testing.T) {
+	t.Parallel()
+
 	jsonData := `{
 		"id": 0,
 		"contractId": 0,
@@ -165,20 +147,18 @@ func TestPlan_ZeroValues(t *testing.T) {
 
 	var plan models.Plan
 	err := json.Unmarshal([]byte(jsonData), &plan)
-	if err != nil {
-		t.Errorf("Failed to unmarshal Plan with zero values: %v", err)
+	require.NoError(t, err)
+
+	expected := models.Plan{
+		ID:           0,
+		ContractID:   0,
+		Count:        0.0,
+		Price:        0.0,
+		Amount:       0.0,
+		IsActive:     0,
+		IsDeleted:    0,
+		PlnPointYear: 0,
 	}
 
-	if plan.ID != 0 {
-		t.Errorf("Expected ID to be 0, got %d", plan.ID)
-	}
-	if plan.Count != 0.0 {
-		t.Errorf("Expected Count to be 0.0, got %f", plan.Count)
-	}
-	if plan.Price != 0.0 {
-		t.Errorf("Expected Price to be 0.0, got %f", plan.Price)
-	}
-	if plan.IsActive != 0 {
-		t.Errorf("Expected IsActive to be 0, got %d", plan.IsActive)
-	}
+	assert.Equal(t, expected, plan)
 }

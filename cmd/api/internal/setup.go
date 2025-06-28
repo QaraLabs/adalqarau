@@ -169,19 +169,20 @@ func setupServices(cfg config.Config, repos struct {
 	)
 	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey)
 	contractSvc := contract.NewContractService(repos.Contract)
+	dumpingSvc := dumping.NewDumpingContractsService(
+		repos.Dumping,
+		repos.CustomerSupplier,
+		cfg.Cron.DumpingPercentageThreshold,
+	)
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,
 		contractDiffSvc,
 		pairSvc,
 		problematicSvc,
+		dumpingSvc,
 		*contractSvc,
 		s3,
 		cfg.Minio,
-	)
-	dumpingSvc := dumping.NewDumpingContractsService(
-		repos.Dumping,
-		repos.CustomerSupplier,
-		cfg.Cron.DumpingPercentageThreshold,
 	)
 
 	return &Services{

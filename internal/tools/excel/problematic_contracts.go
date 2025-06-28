@@ -23,40 +23,77 @@ func GenerateProblematicContractsExcelStream(
 func createSheetProblematicContracts(
 	ctx context.Context,
 	f *excelize.File,
-	sheet string,
+	baseSheet string,
 	contracts []models.ProblematicContract,
 ) error {
+	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
+
 	headers := []string{
 		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя", "Статус", "Причина",
 	}
 
-	if _, err := f.NewSheet(sheet); err != nil {
-		return fmt.Errorf("failed to create sheet: %w", err)
-	}
-	if err := f.SetSheetRow(sheet, "A1", &headers); err != nil {
-		return fmt.Errorf("failed to set headers: %w", err)
+	total := len(contracts)
+	if total == 0 {
+		return nil
 	}
 
-	styles, err := createProblematicContractStyles(f)
-	if err != nil {
-		return err
-	}
+	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
 
-	for i, contract := range contracts {
-		rowIndex := i + headerRowOffset
-		row := buildProblematicContractRow(contract)
-		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-		if err = f.SetSheetRow(sheet, cell, &row); err != nil {
+	for sheetIndex := range numSheets {
+		start := sheetIndex * maxRowsPerSheet
+		end := min(start+maxRowsPerSheet, total)
+
+		sheetName, err := createOrRenameProblematicSheet(f, baseSheet, sheetIndex)
+		if err != nil {
 			return err
 		}
 
-		if err = applyProblematicContractCellStyles(f, sheet, rowIndex, styles); err != nil {
+		if err = f.SetSheetRow(sheetName, "A1", &headers); err != nil {
+			return fmt.Errorf("failed to set headers: %w", err)
+		}
+
+		styles, err := createProblematicContractStyles(f)
+		if err != nil {
 			return err
 		}
-	}
 
-	setColumnWidths(ctx, f, sheet, headers)
+		for i, contract := range contracts[start:end] {
+			rowIndex := i + headerRowOffset
+			row := buildProblematicContractRow(contract)
+			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
+			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
+				return err
+			}
+
+			if err = applyProblematicContractCellStyles(f, sheetName, rowIndex, styles); err != nil {
+				return err
+			}
+		}
+
+		setColumnWidths(ctx, f, sheetName, headers)
+	}
 	return nil
+}
+
+func createOrRenameProblematicSheet(
+	f *excelize.File,
+	baseSheet string,
+	sheetIndex int,
+) (string, error) {
+	sheetName := fmt.Sprintf("%s_%d", baseSheet, sheetIndex+1)
+
+	if sheetIndex == 0 {
+		err := f.SetSheetName("Sheet1", sheetName)
+		if err != nil {
+			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
+		}
+	} else {
+		if _, err := f.NewSheet(sheetName); err != nil {
+			return "", fmt.Errorf("failed to create sheet: %w", err)
+		}
+	}
+
+	return sheetName, nil
 }
 
 type problematicContractStyles struct {

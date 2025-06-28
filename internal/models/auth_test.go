@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestUserRole_String(t *testing.T) {
@@ -31,9 +32,8 @@ func TestUserRole_String(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.role.String(); got != tt.want {
-				t.Errorf("UserRole.String() = %v, want %v", got, tt.want)
-			}
+			t.Parallel()
+			assert.Equal(t, tt.want, tt.role.String())
 		})
 	}
 }

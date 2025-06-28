@@ -5,10 +5,13 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestErrorDefinitions(t *testing.T) {
-	// Verify that all error variables are properly defined and have expected messages
+	t.Parallel()
+
 	testCases := []struct {
 		name        string
 		err         error
@@ -33,19 +36,17 @@ func TestErrorDefinitions(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.err == nil {
-				t.Errorf("Expected error %s to be defined, but got nil", tc.name)
-				return
-			}
-			if tc.err.Error() != tc.expectedMsg {
-				t.Errorf("Expected error message '%s', got '%s'", tc.expectedMsg, tc.err.Error())
-			}
+			t.Parallel()
+
+			require.Error(t, tc.err)
+			assert.Equal(t, tc.expectedMsg, tc.err.Error())
 		})
 	}
 }
 
 func TestErrorComparison(t *testing.T) {
-	// Test that errors can be compared using errors.Is
+	t.Parallel()
+
 	testCases := []struct {
 		name     string
 		err      error
@@ -86,22 +87,17 @@ func TestErrorComparison(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			result := errors.Is(tc.err, tc.target)
-			if result != tc.expected {
-				t.Errorf(
-					"Expected errors.Is(%v, %v) to be %t, got %t",
-					tc.err,
-					tc.target,
-					tc.expected,
-					result,
-				)
-			}
+			assert.Equal(t, tc.expected, result)
 		})
 	}
 }
 
 func TestErrorTypes(t *testing.T) {
-	// Test that all errors are of the correct type
+	t.Parallel()
+
 	testCases := []struct {
 		name string
 		err  error
@@ -113,16 +109,16 @@ func TestErrorTypes(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			// Check if the error has a non-empty message
-			if tc.err.Error() == "" {
-				t.Errorf("Expected %s to have a non-empty error message", tc.name)
-			}
+			t.Parallel()
+
+			assert.NotEmpty(t, tc.err.Error())
 		})
 	}
 }
 
 func TestErrorWrapping(t *testing.T) {
-	// Test that errors can be wrapped and unwrapped properly
+	t.Parallel()
+
 	testCases := []struct {
 		name        string
 		baseErr     error
@@ -147,18 +143,12 @@ func TestErrorWrapping(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			// Create a wrapped error
-			wrappedErr := errors.New(tc.wrapMessage + ": " + tc.baseErr.Error())
+			t.Parallel()
 
-			// Verify the wrapped error contains the expected message
+			wrappedErr := errors.New(tc.wrapMessage + ": " + tc.baseErr.Error())
 			expectedMsg := tc.wrapMessage + ": " + tc.baseErr.Error()
-			if wrappedErr.Error() != expectedMsg {
-				t.Errorf(
-					"Expected wrapped error message '%s', got '%s'",
-					expectedMsg,
-					wrappedErr.Error(),
-				)
-			}
+
+			assert.Equal(t, expectedMsg, wrappedErr.Error())
 		})
 	}
 }

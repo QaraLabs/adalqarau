@@ -11,6 +11,8 @@ import (
 )
 
 func TestUnload_JSONBMethods(t *testing.T) {
+	t.Parallel()
+
 	filter := models.GetIndicatorFilter{
 		Limit:  10,
 		Offset: 0,
@@ -42,6 +44,8 @@ func TestUnload_JSONBMethods(t *testing.T) {
 }
 
 func TestUnload_JSONBMethodsWithComplexFilter(t *testing.T) {
+	t.Parallel()
+
 	filter := models.GetIndicatorFilter{
 		Limit:  100,
 		Offset: 50,
@@ -77,6 +81,8 @@ func TestUnload_JSONBMethodsWithComplexFilter(t *testing.T) {
 }
 
 func TestUnload_JSONBMethodsWithEmptyFilter(t *testing.T) {
+	t.Parallel()
+
 	unload := models.Unload{
 		Request: models.GetIndicatorFilter{},
 	}
@@ -94,6 +100,8 @@ func TestUnload_JSONBMethodsWithEmptyFilter(t *testing.T) {
 }
 
 func TestUnload_FieldValidation(t *testing.T) {
+	t.Parallel()
+
 	now := time.Now()
 	completedAt := now.Add(time.Hour)
 
@@ -124,6 +132,8 @@ func TestUnload_FieldValidation(t *testing.T) {
 }
 
 func TestUnload_CompletedAtNilHandling(t *testing.T) {
+	t.Parallel()
+
 	unload := models.Unload{
 		ID:          1,
 		Status:      models.UnloadStatusInProgress,
@@ -145,6 +155,8 @@ func TestUnload_CompletedAtNilHandling(t *testing.T) {
 }
 
 func TestStatus_EnumValues(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name     string
 		status   models.Status
@@ -166,6 +178,8 @@ func TestStatus_EnumValues(t *testing.T) {
 }
 
 func TestIndicator_EnumValues(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name      string
 		indicator models.Indicator
@@ -187,6 +201,8 @@ func TestIndicator_EnumValues(t *testing.T) {
 }
 
 func TestUnload_JSONMarshalingWithAllFields(t *testing.T) {
+	t.Parallel()
+
 	now := time.Now()
 	completedAt := now.Add(2 * time.Hour)
 
@@ -226,6 +242,8 @@ func TestUnload_JSONMarshalingWithAllFields(t *testing.T) {
 }
 
 func TestUnload_ZeroValues(t *testing.T) {
+	t.Parallel()
+
 	var unload models.Unload
 
 	assert.Equal(t, int64(0), unload.ID)
@@ -241,6 +259,8 @@ func TestUnload_ZeroValues(t *testing.T) {
 }
 
 func TestUnload_JSONBMethodsErrorHandling(t *testing.T) {
+	t.Parallel()
+
 	// Test FromRequestJSONB with invalid JSON
 	var unload models.Unload
 	err := unload.FromRequestJSONB([]byte("invalid json"))
@@ -257,6 +277,8 @@ func TestUnload_JSONBMethodsErrorHandling(t *testing.T) {
 }
 
 func TestUnload_StatusTransitions(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name                  string
 		initialStatus         models.Status

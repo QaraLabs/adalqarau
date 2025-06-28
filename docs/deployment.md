@@ -32,8 +32,8 @@ This guide covers the deployment of the DACA API in production environments.
 - Docker 20.10+
 - Docker Compose 2.0+
 - PostgreSQL 13+
-- Redis 6.0+
 - MinIO/S3 compatible storage
+- Make build tool
 
 ## Docker Deployment
 
@@ -42,81 +42,109 @@ This guide covers the deployment of the DACA API in production environments.
 1. **Clone the repository**:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/DACA-Project/daca-api.git
 cd daca-api
 ```
 
 2. **Configure environment**:
 
 ```bash
-cp config/config.yaml config/config_prod.yaml
-# Edit config_prod.yaml with production values
+# Create .env file with required environment variables
+cp .env.example .env
+# Edit .env with your production values
 ```
 
-3. **Build and deploy**:
+3. **Deploy databases**:
 
 ```bash
-docker-compose -f docker-compose.prod.yml up -d
+make deploy-databases
 ```
 
-### Multi-Service Docker Deployment
+4. **Deploy applications**:
+
+```bash
+make deploy
+```
+
+### Using Docker Compose Directly
+
+The project provides separate compose files for different services:
+
+```bash
+# Start databases (PostgreSQL + MinIO)
+docker-compose -f docker-compose.databases.yaml up -d
+
+# Start applications (API server + background jobs)
+docker-compose -f docker-compose.apps.yaml up -d
+```
+
+### Production Docker Deployment
+
+The project uses a multi-container architecture:
+
+#### Database Services (docker-compose.databases.yaml)
 
 ```yaml
-# docker-compose.prod.yml
-version: '3.8'
-
 services:
-  daca-api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    ports:
-      - "8080:8080"
-      - "9090:9090"
-    environment:
-      - CONFIG_PATH=/app/config/config_prod.yaml
-    volumes:
-      - ./config:/app/config
-    depends_on:
-      - postgres
-      - redis
-      - minio
-
-  postgres:
-    image: postgres:13
-    environment:
-      POSTGRES_DB: daca_api
-      POSTGRES_USER: daca_user
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./migrations:/docker-entrypoint-initdb.d
+  db:
+    image: postgres:latest
     ports:
       - "5432:5432"
-
-  redis:
-    image: redis:6-alpine
-    ports:
-      - "6379:6379"
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_DB: ${DB_NAME}
+      PGDATA: /data/postgres
     volumes:
-      - redis_data:/data
+      - db_data:/data/postgres
+    networks:
+      - daca-network
 
   minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+    image: quay.io/minio/minio:RELEASE.2025-02-18T16-25-55Z
+    command: server --console-address ":9001" /minio-data
     ports:
       - "9000:9000"
       - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
-      - minio_data:/data
+      - minio-data:/minio-data
+    networks:
+      - daca-network
+```
 
-volumes:
-  postgres_data:
-  redis_data:
-  minio_data:
+#### Application Services (docker-compose.apps.yaml)
+
+```yaml
+services:
+  api:
+    image: ghcr.io/daca-project/daca-api:main
+    command: ./daca-api
+    ports:
+      - "7000:7000"  # HTTP server
+      - "7003:7003"  # gRPC server
+    environment:
+      DB_HOST: db
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS}
+      MINIO_SECRET_KEY: ${MINIO_SECRET}
+    networks:
+      - daca-network
+
+  jobs:
+    image: ghcr.io/daca-project/daca-api:main
+    command: ./daca-jobs  # Background job processor
+    environment:
+      DB_HOST: db
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+    networks:
+      - daca-network
 ```
 
 ## Kubernetes Deployment
@@ -275,57 +303,64 @@ spec:
 ### Production Environment Variables
 
 ```bash
-# Database
+# Database Configuration
 DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=daca_api
 DB_USER=daca_user
 DB_PASSWORD=secure_password
-DB_SSL_MODE=require
+DB_NAME=daca_api
 
-# Redis
-REDIS_HOST=localhost
-REDIS_PORT=6379
-REDIS_PASSWORD=redis_password
+# MinIO Configuration
+MINIO_ENDPOINT=localhost:9000
+MINIO_ACCESS_KEY=your_access_key
+MINIO_SECRET_KEY=your_secret_key
+MINIO_BUCKET=daca-files
+MINIO_PUBLIC_URL=http://localhost:9000
 
-# S3/MinIO
-S3_ENDPOINT=https://s3.amazonaws.com
-S3_REGION=us-east-1
-S3_ACCESS_KEY=your_access_key
-S3_SECRET_KEY=your_secret_key
-S3_BUCKET=daca-api-storage
+# For docker-compose.databases.yaml
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=minioadmin
 
-# JWT
-JWT_SECRET=your_jwt_secret_key
-JWT_EXPIRATION=24h
+# For docker-compose.apps.yaml  
+MINIO_ACCESS=minioadmin
+MINIO_SECRET=minioadmin
 
-# Server
-SERVER_ENV=production
-LOG_LEVEL=info
-GRPC_PORT=9090
-HTTP_PORT=8080
+# External API Configuration (Government Data)
+GZ_BASE_URL=https://api.goszakup.gov.kz
+GZ_TOKEN=your_government_api_token
 
-# Monitoring
-METRICS_ENABLED=true
-TRACING_ENABLED=true
-JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+# JWT Authentication
+JWT_AUTH_KEY=your_jwt_secret_key
+
+# Application Configuration
+CONFIG_PATH=/app/config/config.yaml  # For containerized deployment
 ```
 
 ## Database Setup
 
 ### Migration Process
 
-1. **Run migrations**:
+Migrations are automatically applied when the application starts. The project uses Goose for database migrations.
+
+**Manual migration management:**
+
+1. **Run migrations manually**:
 
 ```bash
-goose -dir migrations postgres "user=daca_user password=secure_password dbname=daca_api sslmode=require" up
+# Using goose directly
+goose -dir migrations postgres "user=daca_user password=secure_password dbname=daca_api sslmode=disable" up
+
+# Or using the application's migration functionality
+./daca-api -migrate
 ```
 
 2. **Verify migration status**:
 
 ```bash
-goose -dir migrations postgres "user=daca_user password=secure_password dbname=daca_api sslmode=require" status
+goose -dir migrations postgres "user=daca_user password=secure_password dbname=daca_api sslmode=disable" status
 ```
+
+**Migration files are located in `migrations/` directory with the pattern:**
+- `YYYYMMDDHHMMSS_description.sql`
 
 ### Database Tuning
 
@@ -345,15 +380,17 @@ max_connections = 100
 ```nginx
 # /etc/nginx/sites-available/daca-api
 upstream daca_api_backend {
-    server 127.0.0.1:8080;
-    server 127.0.0.1:8081;
-    server 127.0.0.1:8082;
+    server 127.0.0.1:7000;  # HTTP API port
+    # Add more instances for load balancing
+    # server 127.0.0.1:7001;
+    # server 127.0.0.1:7002;
 }
 
 upstream daca_grpc_backend {
-    server 127.0.0.1:9090;
-    server 127.0.0.1:9091;
-    server 127.0.0.1:9092;
+    server 127.0.0.1:7003;  # gRPC API port
+    # Add more instances for load balancing
+    # server 127.0.0.1:7004;
+    # server 127.0.0.1:7005;
 }
 
 server {
@@ -414,7 +451,7 @@ global:
 scrape_configs:
   - job_name: 'daca-api'
     static_configs:
-      - targets: ['localhost:8080']
+      - targets: ['localhost:7000']  # Correct HTTP port
     metrics_path: '/metrics'
     scrape_interval: 10s
 ```
@@ -466,11 +503,14 @@ aws s3 sync s3://daca-api-storage s3://daca-api-backup/$(date +%Y%m%d) --delete
 
 ```bash
 # UFW configuration
-sudo ufw allow 22/tcp    # SSH
-sudo ufw allow 80/tcp    # HTTP
-sudo ufw allow 443/tcp   # HTTPS
-sudo ufw deny 5432/tcp   # PostgreSQL (internal only)
-sudo ufw deny 6379/tcp   # Redis (internal only)
+sudo ufw allow 22/tcp     # SSH
+sudo ufw allow 80/tcp     # HTTP
+sudo ufw allow 443/tcp    # HTTPS
+sudo ufw allow 7000/tcp   # DACA API HTTP (if exposed directly)
+sudo ufw allow 7003/tcp   # DACA API gRPC (if exposed directly)
+sudo ufw deny 5432/tcp    # PostgreSQL (internal only)
+sudo ufw deny 9000/tcp    # MinIO (internal only)
+sudo ufw deny 9001/tcp    # MinIO console (internal only)
 sudo ufw enable
 ```
 
@@ -590,9 +630,10 @@ LIMIT 10;
 
 ### Application Health Endpoints
 
-- `GET /health` - Basic health check
-- `GET /ready` - Readiness check
-- `GET /metrics` - Prometheus metrics
+The DACA API provides these monitoring endpoints:
+
+- `GET /swagger/` - API documentation (Swagger UI)
+- gRPC health checks can be performed using grpcurl
 
 ### Monitoring Script
 
@@ -602,8 +643,8 @@ LIMIT 10;
 
 API_URL="https://api.daca.example.com"
 
-# Check HTTP endpoint
-if curl -f -s "$API_URL/health" > /dev/null; then
+# Check HTTP endpoint (Swagger UI)
+if curl -f -s "$API_URL/swagger/" > /dev/null; then
     echo "✓ HTTP API is healthy"
 else
     echo "✗ HTTP API is down"
@@ -611,10 +652,18 @@ else
 fi
 
 # Check gRPC endpoint
-if grpcurl -plaintext $API_URL:9090 list > /dev/null; then
+if grpcurl -plaintext $API_URL:7003 list > /dev/null 2>&1; then
     echo "✓ gRPC API is healthy"
 else
     echo "✗ gRPC API is down"
+    exit 1
+fi
+
+# Check database connectivity
+if docker exec daca-api-db pg_isready -U daca_user > /dev/null 2>&1; then
+    echo "✓ Database is healthy"
+else
+    echo "✗ Database is down"
     exit 1
 fi
 ```

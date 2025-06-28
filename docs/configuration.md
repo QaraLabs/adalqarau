@@ -37,44 +37,47 @@ database:
 - `DB_USER` - Database username
 - `DB_PASSWORD` - Database password
 
-### API Configuration
+### External API Configuration
 
 ```yaml
 api:
-  base_url: ${API_BASE_URL}  # Base URL for external API calls
-  token: ${API_TOKEN}        # Authentication token for external APIs
+  base_url: ${GZ_BASE_URL}   # Base URL for external GZ API calls
+  token: ${GZ_TOKEN}         # Authentication token for GZ API
 ```
 
 **Environment Variables:**
 
-- `API_BASE_URL` - External API base URL
-- `API_TOKEN` - Authentication token
+- `GZ_BASE_URL` - External government API base URL
+- `GZ_TOKEN` - Authentication token for government data access
 
 ### Authentication
 
 ```yaml
-auth_secret_key: ${AUTH_SECRET_KEY}  # Secret key for JWT token generation
+auth_secret_key: ${JWT_AUTH_KEY}     # Secret key for JWT token generation
 ```
 
 **Environment Variables:**
 
-- `AUTH_SECRET_KEY` - JWT secret key (required)
+- `JWT_AUTH_KEY` - JWT secret key (required)
 
 ### MinIO/S3 Storage Configuration
 
 ```yaml
 minio:
-  endpoint: localhost:9000                    # MinIO server endpoint
+  endpoint: ${MINIO_ENDPOINT}                # MinIO server endpoint
   access_key: ${MINIO_ACCESS_KEY}            # MinIO access key
   secret_key: ${MINIO_SECRET_KEY}            # MinIO secret key
-  bucket: dacadb                             # Default bucket name
-  public_url: http://localhost:9000          # Public URL for file access
+  bucket: ${MINIO_BUCKET}                    # Default bucket name
+  public_url: ${MINIO_PUBLIC_URL}            # Public URL for file access
 ```
 
 **Environment Variables:**
 
+- `MINIO_ENDPOINT` - MinIO server endpoint
 - `MINIO_ACCESS_KEY` - MinIO access key
 - `MINIO_SECRET_KEY` - MinIO secret key
+- `MINIO_BUCKET` - Default bucket name
+- `MINIO_PUBLIC_URL` - Public URL for file access
 
 ### Cron Job Settings
 
@@ -121,7 +124,7 @@ database:
 
 api:
   base_url: http://localhost:8080
-  token: dev_token
+  token: dev_gz_token
 
 auth_secret_key: dev_secret_key_change_in_production
 
@@ -134,16 +137,17 @@ minio:
 
 cron:
   sync_contracts_enabled: true
+  resync_contract_enabled: false
   process_contracts_diff_enabled: true
   process_contracts_for_pairs_enabled: true
   process_problematic_contracts_enabled: true
   process_unload_requests_enabled: true
   process_dumping_contracts_enabled: true
-  fetch_contracts_batch_size: 100
-  save_contracts_batch_size: 50
-  contract_sum_threshold: 10000.0
-  contract_diff_percentage_threshold: 5.0
-  dumping_percentage_threshold: 15.0
+  fetch_contracts_batch_size: 30
+  save_contracts_batch_size: 30
+  contract_sum_threshold: 10000000
+  contract_diff_percentage_threshold: 15
+  dumping_percentage_threshold: 30
 ```
 
 ### Production Configuration
@@ -154,14 +158,14 @@ database:
   user: ${DB_USER}
   password: ${DB_PASSWORD}
   host: ${DB_HOST}
-  port: ${DB_PORT}
+  port: 5432
   dbname: ${DB_NAME}
 
 api:
-  base_url: ${API_BASE_URL}
-  token: ${API_TOKEN}
+  base_url: ${GZ_BASE_URL}
+  token: ${GZ_TOKEN}
 
-auth_secret_key: ${AUTH_SECRET_KEY}
+auth_secret_key: ${JWT_AUTH_KEY}
 
 minio:
   endpoint: ${MINIO_ENDPOINT}
@@ -172,17 +176,17 @@ minio:
 
 cron:
   sync_contracts_enabled: true
-  resync_contract_enabled: false
+  resync_contract_enabled: true
   process_contracts_diff_enabled: true
   process_contracts_for_pairs_enabled: true
   process_problematic_contracts_enabled: true
   process_unload_requests_enabled: true
   process_dumping_contracts_enabled: true
-  fetch_contracts_batch_size: 5000
-  save_contracts_batch_size: 1000
-  contract_sum_threshold: 1000000.0
-  contract_diff_percentage_threshold: 10.0
-  dumping_percentage_threshold: 20.0
+  fetch_contracts_batch_size: 30
+  save_contracts_batch_size: 30
+  contract_sum_threshold: 10000000
+  contract_diff_percentage_threshold: 15
+  dumping_percentage_threshold: 30
 ```
 
 ## Security Considerations

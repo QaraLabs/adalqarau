@@ -6,9 +6,13 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestIndicatorStatus_Constants(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name     string
 		status   models.IndicatorStatus
@@ -23,19 +27,15 @@ func TestIndicatorStatus_Constants(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			if int(tc.status) != tc.expected {
-				t.Errorf(
-					"Expected %s to have value %d, got %d",
-					tc.name,
-					tc.expected,
-					int(tc.status),
-				)
-			}
+			t.Parallel()
+			assert.Equal(t, tc.expected, int(tc.status))
 		})
 	}
 }
 
 func TestIndicatorStatus_String(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name     string
 		status   models.IndicatorStatus
@@ -50,20 +50,16 @@ func TestIndicatorStatus_String(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			result := tc.status.String()
-			if result != tc.expected {
-				t.Errorf(
-					"Expected %s.String() to return '%s', got '%s'",
-					tc.name,
-					tc.expected,
-					result,
-				)
-			}
+			assert.Equal(t, tc.expected, result)
 		})
 	}
 }
 
 func TestUpdateRequest_JSONMarshal(t *testing.T) {
+	t.Parallel()
+
 	createdAt := time.Date(2023, 6, 15, 10, 30, 0, 0, time.UTC)
 	reason := "Test reason for update"
 
@@ -77,42 +73,22 @@ func TestUpdateRequest_JSONMarshal(t *testing.T) {
 	}
 
 	jsonData, err := json.Marshal(request)
-	if err != nil {
-		t.Errorf("Failed to marshal UpdateRequest: %v", err)
-	}
+	require.NoError(t, err)
 
 	var unmarshaled models.UpdateRequest
 	err = json.Unmarshal(jsonData, &unmarshaled)
-	if err != nil {
-		t.Errorf("Failed to unmarshal marshaled UpdateRequest: %v", err)
-	}
+	require.NoError(t, err)
 
-	if unmarshaled.Indicator != request.Indicator {
-		t.Errorf(
-			"Indicator mismatch: expected %v, got %v",
-			request.Indicator,
-			unmarshaled.Indicator,
-		)
-	}
-	if unmarshaled.IndicatorID != request.IndicatorID {
-		t.Errorf(
-			"IndicatorID mismatch: expected %d, got %d",
-			request.IndicatorID,
-			unmarshaled.IndicatorID,
-		)
-	}
-	if unmarshaled.Status != request.Status {
-		t.Errorf("Status mismatch: expected %v, got %v", request.Status, unmarshaled.Status)
-	}
-	if unmarshaled.Login != request.Login {
-		t.Errorf("Login mismatch: expected %s, got %s", request.Login, unmarshaled.Login)
-	}
-	if unmarshaled.Reason == nil || *unmarshaled.Reason != *request.Reason {
-		t.Errorf("Reason mismatch: expected %v, got %v", request.Reason, unmarshaled.Reason)
-	}
+	assert.Equal(t, request.Indicator, unmarshaled.Indicator)
+	assert.Equal(t, request.IndicatorID, unmarshaled.IndicatorID)
+	assert.Equal(t, request.Status, unmarshaled.Status)
+	assert.Equal(t, request.Login, unmarshaled.Login)
+	assert.Equal(t, request.Reason, unmarshaled.Reason)
 }
 
 func TestUpdateRequest_JSONUnmarshal(t *testing.T) {
+	t.Parallel()
+
 	jsonData := `{
 		"indicator": 1,
 		"indicator_id": 12345,
@@ -124,28 +100,25 @@ func TestUpdateRequest_JSONUnmarshal(t *testing.T) {
 
 	var request models.UpdateRequest
 	err := json.Unmarshal([]byte(jsonData), &request)
-	if err != nil {
-		t.Errorf("Failed to unmarshal UpdateRequest: %v", err)
+	require.NoError(t, err)
+
+	createdAt, _ := time.Parse(time.RFC3339, "2023-06-15T10:30:00Z")
+	reason := "Test reason for update"
+	expected := models.UpdateRequest{
+		Indicator:   1,
+		IndicatorID: 12345,
+		Status:      2,
+		Login:       "testuser",
+		CreatedAt:   createdAt,
+		Reason:      &reason,
 	}
 
-	if request.Indicator != 1 {
-		t.Errorf("Expected Indicator to be 1, got %v", request.Indicator)
-	}
-	if request.IndicatorID != 12345 {
-		t.Errorf("Expected IndicatorID to be 12345, got %d", request.IndicatorID)
-	}
-	if request.Status != 2 {
-		t.Errorf("Expected Status to be 2, got %v", request.Status)
-	}
-	if request.Login != "testuser" {
-		t.Errorf("Expected Login to be 'testuser', got '%s'", request.Login)
-	}
-	if request.Reason == nil || *request.Reason != "Test reason for update" {
-		t.Errorf("Expected Reason to be 'Test reason for update', got %v", request.Reason)
-	}
+	assert.Equal(t, expected, request)
 }
 
 func TestGetUpdateRequest(t *testing.T) {
+	t.Parallel()
+
 	createdAt := time.Date(2023, 6, 15, 10, 30, 0, 0, time.UTC)
 
 	testCases := []struct {
@@ -182,6 +155,7 @@ func TestGetUpdateRequest(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			result := models.GetUpdateRequest(
 				tc.indicator,
 				tc.indicatorID,
@@ -207,29 +181,11 @@ func assertBasicFields(t *testing.T, result models.UpdateRequest, tc struct {
 	reason       string
 	expectReason bool
 }) {
-	if result.Indicator != tc.indicator {
-		t.Errorf("Expected Indicator to be %v, got %v", tc.indicator, result.Indicator)
-	}
-	if result.IndicatorID != tc.indicatorID {
-		t.Errorf(
-			"Expected IndicatorID to be %d, got %d",
-			tc.indicatorID,
-			result.IndicatorID,
-		)
-	}
-	if result.Status != models.IndicatorStatus(tc.status) {
-		t.Errorf(
-			"Expected Status to be %v, got %v",
-			models.IndicatorStatus(tc.status),
-			result.Status,
-		)
-	}
-	if result.Login != tc.login {
-		t.Errorf("Expected Login to be '%s', got '%s'", tc.login, result.Login)
-	}
-	if !result.CreatedAt.Equal(tc.createdAt) {
-		t.Errorf("Expected CreatedAt to be %v, got %v", tc.createdAt, result.CreatedAt)
-	}
+	assert.Equal(t, tc.indicator, result.Indicator)
+	assert.Equal(t, tc.indicatorID, result.IndicatorID)
+	assert.Equal(t, models.IndicatorStatus(tc.status), result.Status)
+	assert.Equal(t, tc.login, result.Login)
+	assert.True(t, result.CreatedAt.Equal(tc.createdAt))
 }
 
 func assertReasonField(t *testing.T, result models.UpdateRequest, tc struct {
@@ -243,19 +199,16 @@ func assertReasonField(t *testing.T, result models.UpdateRequest, tc struct {
 	expectReason bool
 }) {
 	if tc.expectReason {
-		if result.Reason == nil {
-			t.Errorf("Expected Reason to be set, got nil")
-		} else if *result.Reason != tc.reason {
-			t.Errorf("Expected Reason to be '%s', got '%s'", tc.reason, *result.Reason)
-		}
+		require.NotNil(t, result.Reason)
+		assert.Equal(t, tc.reason, *result.Reason)
 	} else {
-		if result.Reason != nil {
-			t.Errorf("Expected Reason to be nil, got %v", result.Reason)
-		}
+		assert.Nil(t, result.Reason)
 	}
 }
 
 func TestUpdateRequest_NilReason(t *testing.T) {
+	t.Parallel()
+
 	jsonData := `{
 		"indicator": 1,
 		"indicator_id": 12345,
@@ -266,11 +219,17 @@ func TestUpdateRequest_NilReason(t *testing.T) {
 
 	var request models.UpdateRequest
 	err := json.Unmarshal([]byte(jsonData), &request)
-	if err != nil {
-		t.Errorf("Failed to unmarshal UpdateRequest with nil reason: %v", err)
+	require.NoError(t, err)
+
+	createdAt, _ := time.Parse(time.RFC3339, "2023-06-15T10:30:00Z")
+	expected := models.UpdateRequest{
+		Indicator:   1,
+		IndicatorID: 12345,
+		Status:      2,
+		Login:       "testuser",
+		CreatedAt:   createdAt,
+		Reason:      nil,
 	}
 
-	if request.Reason != nil {
-		t.Errorf("Expected Reason to be nil, got %v", request.Reason)
-	}
+	assert.Equal(t, expected, request)
 }

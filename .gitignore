@@ -33,3 +33,6 @@ main
 vendor.protogen/*
 coverage
 .venv
+.idea
+CLAUDE.md
+.claude

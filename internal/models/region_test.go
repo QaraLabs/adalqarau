@@ -10,6 +10,8 @@ import (
 )
 
 func TestRegion_JSONMarshaling(t *testing.T) {
+	t.Parallel()
+
 	region := models.Region{
 		RegionID: 123,
 		Values:   []string{"value1", "value2", "value3"},
@@ -28,6 +30,8 @@ func TestRegion_JSONMarshaling(t *testing.T) {
 }
 
 func TestRegion_JSONMarshalingEmptyValues(t *testing.T) {
+	t.Parallel()
+
 	region := models.Region{
 		RegionID: 456,
 		Values:   []string{},
@@ -46,6 +50,8 @@ func TestRegion_JSONMarshalingEmptyValues(t *testing.T) {
 }
 
 func TestRegion_JSONMarshalingNilValues(t *testing.T) {
+	t.Parallel()
+
 	region := models.Region{
 		RegionID: 789,
 		Values:   nil,
@@ -64,6 +70,8 @@ func TestRegion_JSONMarshalingNilValues(t *testing.T) {
 }
 
 func TestRegion_JSONMarshalingZeroValues(t *testing.T) {
+	t.Parallel()
+
 	region := models.Region{}
 
 	data, err := json.Marshal(region)
@@ -79,6 +87,8 @@ func TestRegion_JSONMarshalingZeroValues(t *testing.T) {
 }
 
 func TestRegion_FieldValidation(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name     string
 		region   models.Region
@@ -138,6 +148,8 @@ func TestRegion_FieldValidation(t *testing.T) {
 }
 
 func TestRegion_JSONUnmarshalingInvalidData(t *testing.T) {
+	t.Parallel()
+
 	testCases := []struct {
 		name     string
 		jsonData string

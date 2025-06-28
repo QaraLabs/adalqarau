@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	"github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
+	"github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
 	"github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
@@ -16,6 +17,7 @@ type Service struct {
 	contractDiff         contract_diff.Service
 	customerSupplierPair customer_supplier_pair.Service
 	problematicContracts problematic_contracts.Service
+	dumpingContracts     dumping_contracts.Service
 	contract             contract.Service
 	s3                   S3
 	minio                config.Minio
@@ -49,6 +51,7 @@ func NewUnloadExcelService(
 	contractDiff contract_diff.Service,
 	customerSupplierPair customer_supplier_pair.Service,
 	problematicContracts problematic_contracts.Service,
+	dumpingContracts dumping_contracts.Service,
 	contract contract.Service,
 	s3 S3,
 	minio config.Minio,
@@ -58,6 +61,7 @@ func NewUnloadExcelService(
 		contractDiff:         contractDiff,
 		customerSupplierPair: customerSupplierPair,
 		problematicContracts: problematicContracts,
+		dumpingContracts:     dumpingContracts,
 		contract:             contract,
 		s3:                   s3,
 		minio:                minio,
