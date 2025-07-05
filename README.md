@@ -20,6 +20,8 @@ Before you begin, ensure you have the following installed:
 - **User Management**: JWT-based authentication with role-based access control and regional permissions
 - **Real-time Processing**: Background jobs for continuous data processing and analysis
 - **Dual API Support**: Both gRPC and REST APIs via gRPC-Gateway for flexible integration
+- **Telegram Integration**: Real-time notifications and user account linking via Telegram bot
+- **Secure Secrets Management**: HashiCorp Vault integration for secure storage of temporary data
 - **Comprehensive Documentation**: Full API reference and service documentation
 
 ## Getting Started
@@ -188,10 +190,12 @@ docker-compose up -d
 
 This will start:
 
-- **API Server** - Main DACA API service
-- **Cron Jobs** - Background processing workers
-- **PostgreSQL Database** - Primary data storage
-- **MinIO** - S3-compatible object storage for file uploads
+- **API Server** - Main DACA API service with gRPC and REST endpoints
+- **Background Jobs** - Cronjob processors for data analysis and export generation
+- **Telegram Bot** - Real-time notification and user account linking service
+- **PostgreSQL Database** - Primary data storage with advanced indexing
+- **MinIO** - S3-compatible object storage for file uploads and exports
+- **HashiCorp Vault** - Secure secrets management and temporary data storage
 
 To stop all services:
 
@@ -207,6 +211,8 @@ Ensure your production configuration is properly set up:
 2. **Storage Configuration** - MinIO/S3 credentials and bucket settings  
 3. **Authentication** - JWT signing keys and session management
 4. **Regional Settings** - Access control and data filtering by region
+5. **Telegram Configuration** - Bot token and notification settings
+6. **Vault Configuration** - HashiCorp Vault connection and security settings
 
 Refer to the [configuration documentation](./docs/configuration.md) for detailed setup instructions.
 
@@ -288,6 +294,7 @@ Detailed documentation for each service is available in the `docs/services/` dir
 - **[Dumping Contracts Service](./docs/services/dumping-contracts-service.md)** - Anti-dumping detection and analysis
 - **[Problematic Contracts Service](./docs/services/problematic-contracts-service.md)** - Contract issue identification
 - **[Unload Excel Service](./docs/services/unload-excel-service.md)** - Data export and Excel generation
+- **[Telegram Service](./docs/services/telegram-service.md)** - Bot integration and notification system
 
 ### Additional Documentation
 
@@ -295,6 +302,8 @@ Detailed documentation for each service is available in the `docs/services/` dir
 - **[API Reference](./docs/api-reference.md)** - Complete gRPC and REST API documentation
 - **[Development Guide](./docs/development.md)** - Development environment setup
 - **[Database Schema](./docs/database.md)** - Database design and migrations
+- **[Telegram Integration](./docs/telegram-integration.md)** - Bot setup and notification configuration
+- **[Vault Integration](./docs/vault-integration.md)** - HashiCorp Vault setup and security
 
 ## Database Migrations
 
@@ -318,6 +327,8 @@ The project includes migrations for all core tables:
 - `20241208102123_add_users_table.sql` - User management
 - `20241227151507_add_unload_requests_table.sql` - Excel export requests
 - `20250415041152_add_dumping_contracts.sql` - Anti-dumping detection
+- `20250530000000_add_user_roles.sql` - Role-based access control
+- `20250705145340_add_telegram_id_to_users.sql` - Telegram integration
 - And more...
 
 ### Configuration
@@ -350,7 +361,13 @@ Database migration path is configured via the `MIGRATION_PATH` environment varia
 
 - **[JWT](https://jwt.io/)** - JSON Web Tokens for stateless authentication
 - **Role-Based Access Control** - Granular permissions and regional access
+- **[HashiCorp Vault](https://www.vaultproject.io/)** - Secure secrets management and temporary data storage
 - **TLS/SSL** - Secure communication protocols
+
+### External Integrations
+
+- **[Telegram Bot API](https://core.telegram.org/bots/api)** - Real-time notifications and user account linking
+- **Secure Code Generation** - Temporary authentication codes with automatic expiration
 
 ## Contributing
 

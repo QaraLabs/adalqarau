@@ -33,16 +33,25 @@ The DACA API follows a microservices-inspired modular architecture built with Go
                     │  │ Problematic     │   │
                     │  ├─────────────────┤   │
                     │  │ Unload Excel    │   │
+                    │  ├─────────────────┤   │
+                    │  │ Telegram Bot    │   │
                     │  └─────────────────┘   │
                     └─────────────┬───────────┘
                                   │
           ┌───────────────────────┼───────────────────────┐
           │                       │                       │
     ┌─────────────┐     ┌─────────────┐        ┌─────────────┐
-    │ PostgreSQL  │     │ Cron Jobs   │        │   MinIO     │
-    │  Database   │     │ Background  │        │ S3 Storage  │
-    │             │     │ Processing  │        │             │
-    └─────────────┘     └─────────────┘        └─────────────┘
+    │ PostgreSQL  │     │ Background  │        │   MinIO     │
+    │  Database   │     │ Services    │        │ S3 Storage  │
+    │             │     │ + Telegram  │        │             │
+    └─────────────┘     │   Bot       │        └─────────────┘
+                        └─────────────┘
+                               │
+                        ┌─────────────┐
+                        │ HashiCorp   │
+                        │   Vault     │
+                        │ (Secrets)   │
+                        └─────────────┘
 ```
 
 ## 🔧 Technology Stack
@@ -56,6 +65,8 @@ The DACA API follows a microservices-inspired modular architecture built with Go
 | **Database** | PostgreSQL | Primary data storage |
 | **Storage** | MinIO (S3-compatible) | File storage for exports |
 | **Authentication** | JWT | Stateless authentication |
+| **Secrets** | HashiCorp Vault | Secure storage for temporary data |
+| **Notifications** | Telegram Bot API | Real-time user notifications |
 | **Migration** | Goose | Database schema management |
 | **Documentation** | OpenAPI/Swagger | API documentation |
 
@@ -70,6 +81,7 @@ The DACA API follows a microservices-inspired modular architecture built with Go
 | `xuri/excelize/v2` | Excel file generation | v2.8.1 |
 | `rs/zerolog` | Structured logging | v1.33.0 |
 | `rs/cors` | CORS handling | v1.11.1 |
+| `hashicorp/vault/api` | Vault client | v1.14.0 |
 
 ## 📊 Data Flow Architecture
 
@@ -159,6 +171,17 @@ The DACA API follows a microservices-inspired modular architecture built with Go
   - Priority queuing
   - Download management
 - **Formats**: Excel (XLSX), CSV support
+- **Notifications**: Telegram integration for status updates
+
+#### 7. Telegram Service (`telegram/v1`)
+
+- **Purpose**: Real-time notifications and user account linking
+- **Key Features**:
+  - Secure account linking with temporary codes
+  - Automated status notifications
+  - Multi-language bot interface
+  - Integration with all major workflows
+- **Security**: Vault-based temporary code storage
 
 ### Shared Components
 
