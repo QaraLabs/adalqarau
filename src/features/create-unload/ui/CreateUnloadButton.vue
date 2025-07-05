@@ -175,7 +175,7 @@ const {
                           page,
                           limit,
                         }),
-                    author: userStore.user.login,
+                    author: userStore.user.username,
                   })
                 "
               >
