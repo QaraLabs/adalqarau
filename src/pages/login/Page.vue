@@ -34,7 +34,9 @@ const { mutate: submit, isPending } = useMutation({
 
   onSuccess: (data) => {
     userStore.login(data.accessToken, data.refreshToken, {
-      login: form.value.username,
+      name: data.name,
+      username: data.username,
+      roles: data.roles,
     });
   },
   onError: () => {

@@ -7,7 +7,9 @@ import { getStorageKey } from "@/shared/lib/storage";
 import { usePosthog } from "@/shared/services/posthog";
 
 type IUser = {
-  login: string;
+  name: string;
+  username: string;
+  roles: string[];
 };
 
 export const useUserStore = defineStore("user", () => {
@@ -29,7 +31,7 @@ export const useUserStore = defineStore("user", () => {
 
   watchEffect(() => {
     if (user.value) {
-      posthog.identify(user.value.login);
+      posthog.identify(user.value.username);
     }
   });
 

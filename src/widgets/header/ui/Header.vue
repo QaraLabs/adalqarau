@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useRoute } from "vue-router";
-import { ThemeSwitcher } from "@/features/theme-switcher";
 import { Link } from "@/shared/ui/link";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
@@ -9,6 +8,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 
@@ -33,21 +34,24 @@ const userStore = useUserStore();
         <div class="flex flex-shrink-1 items-center justify-end gap-x-6">
           <DropdownMenu v-if="userStore.user" :modal="false">
             <DropdownMenuTrigger>
-              <div class="flex items-center gap-x-2">
-                {{ userStore.user.login }}
-                <Avatar>
-                  <AvatarFallback> </AvatarFallback>
-                </Avatar>
-              </div>
+              <Avatar class="size-9 border">
+                <AvatarFallback>
+                  {{
+                    userStore.user.roles.includes("USER_ROLE_USER") ? "U" : "A"
+                  }}
+                </AvatarFallback>
+              </Avatar>
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="bottom" align="end" :side-offset="6">
+            <DropdownMenuContent side="bottom" align="end">
+              <DropdownMenuLabel>
+                {{ userStore.user.username }}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
               <DropdownMenuItem @click="userStore.logout()">
                 Выход
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          <ThemeSwitcher />
         </div>
       </div>
       <div class="container flex items-center gap-6">
