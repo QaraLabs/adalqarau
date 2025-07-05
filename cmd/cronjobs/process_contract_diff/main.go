@@ -15,7 +15,7 @@ func RunContractDiffCron(cfg *config.Config, pool *pgxpool.Pool) {
 	defer cancel()
 
 	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(pool)
-	contractDiffService := contract_diff.NewContractDiffService(contractDiffRepo, nil)
+	contractDiffService := contract_diff.NewContractDiffService(contractDiffRepo, nil, nil)
 
 	if !cfg.Cron.ProcessContractsDiffEnabled {
 		log.Error().Msg("Cron job disabled: processing contracts diff")

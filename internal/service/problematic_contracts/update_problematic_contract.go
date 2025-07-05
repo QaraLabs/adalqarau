@@ -10,5 +10,13 @@ func (s *Service) UpdateProblematicContract(
 	ctx context.Context,
 	updateRequest models.UpdateRequest,
 ) error {
-	return s.repo.UpdateProblematicContract(ctx, updateRequest)
+	if err := s.repo.UpdateProblematicContract(ctx, updateRequest); err != nil {
+		return err
+	}
+
+	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
+		return err
+	}
+
+	return nil
 }

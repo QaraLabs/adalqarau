@@ -7,5 +7,13 @@ import (
 )
 
 func (s *Service) UpdateCustomerSupplierPair(ctx context.Context, req models.UpdateRequest) error {
-	return s.repo.UpdateCustomerSupplierPair(ctx, req)
+	if err := s.repo.UpdateCustomerSupplierPair(ctx, req); err != nil {
+		return err
+	}
+
+	if err := s.telegramService.NotifyCloseIndicator(ctx, req); err != nil {
+		return err
+	}
+
+	return nil
 }

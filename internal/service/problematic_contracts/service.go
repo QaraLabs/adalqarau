@@ -28,17 +28,24 @@ type CustomerSupplierRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error)
 }
 
+type TelegramService interface {
+	NotifyCloseIndicator(ctx context.Context, updateReq models.UpdateRequest) error
+}
+
 type Service struct {
 	repo                 Repository
 	customerSupplierRepo CustomerSupplierRepository
+	telegramService      TelegramService
 }
 
 func NewProblematicContractService(
 	repo Repository,
 	customerSupplierRepo CustomerSupplierRepository,
+	telegramService TelegramService,
 ) *Service {
 	return &Service{
 		repo:                 repo,
 		customerSupplierRepo: customerSupplierRepo,
+		telegramService:      telegramService,
 	}
 }

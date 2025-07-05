@@ -162,14 +162,20 @@ func setupServices(cfg config.Config, repos struct {
 	UnloadExcel         *unload_excel_repo.Repository
 	Dumping             *dumping_repo.Repository
 }, s3 *adapter.Adapter) *Services {
+	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
+	telegramSvc := telegram.New(telegramAdapter)
+	telegramAppSvc := telegram_impl.New(telegramSvc)
+
 	contractDiffSvc := contract_diff.NewContractDiffService(
 		repos.ContractDiff,
 		repos.CustomerSupplier,
+		telegramSvc,
 	)
-	pairSvc := pair.NewCustomerSupplierPairService(repos.Pair, repos.CustomerSupplier)
+	pairSvc := pair.NewCustomerSupplierPairService(repos.Pair, repos.CustomerSupplier, telegramSvc)
 	problematicSvc := problematic.NewProblematicContractService(
 		repos.ProblematicContract,
 		repos.CustomerSupplier,
+		telegramSvc,
 	)
 	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey)
 	contractSvc := contract.NewContractService(repos.Contract)
@@ -177,11 +183,8 @@ func setupServices(cfg config.Config, repos struct {
 		repos.Dumping,
 		repos.CustomerSupplier,
 		cfg.Cron.DumpingPercentageThreshold,
+		telegramSvc,
 	)
-
-	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
-	telegramSvc := telegram.New(telegramAdapter)
-	telegramAppSvc := telegram_impl.New(telegramSvc)
 
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,

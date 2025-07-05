@@ -70,8 +70,8 @@ func (s *Service) getStatusName(status models.Status) string {
 	case models.UnloadStatusCanceled:
 		return "Отменена"
 	case models.UnloadStatusUnknown:
-		return "Неизвестный статус"
+		return unknownStatus
 	default:
-		return "Неизвестный статус"
+		return unknownStatus
 	}
 }

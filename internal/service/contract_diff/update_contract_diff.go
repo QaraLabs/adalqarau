@@ -13,5 +13,10 @@ func (s *Service) UpdateContractDiff(
 	if err := s.repo.UpdateContractDiff(ctx, updateRequest); err != nil {
 		return err
 	}
+
+	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
+		return err
+	}
+
 	return nil
 }

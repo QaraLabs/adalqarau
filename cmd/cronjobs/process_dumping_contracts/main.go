@@ -20,6 +20,7 @@ func RunProcessDumpingContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
 		dumpingRepo,
 		nil,
 		cfg.Cron.DumpingPercentageThreshold,
+		nil,
 	)
 
 	if !cfg.Cron.ProcessDumpingContractsEnabled {

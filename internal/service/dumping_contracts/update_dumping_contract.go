@@ -10,5 +10,13 @@ func (s *Service) UpdateDumpingContract(
 	ctx context.Context,
 	updateRequest models.UpdateRequest,
 ) error {
-	return s.repo.UpdateDumpingContract(ctx, updateRequest)
+	if err := s.repo.UpdateDumpingContract(ctx, updateRequest); err != nil {
+		return err
+	}
+
+	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
+		return err
+	}
+
+	return nil
 }

@@ -34,16 +34,18 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 	problematicContractService := problematic_service.NewProblematicContractService(
 		problematicContractRepo,
 		customerSupplierRepo,
+		nil,
 	)
 
 	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(pool)
 	contractDiffService := contract_diff.NewContractDiffService(
 		contractDiffRepo,
 		customerSupplierRepo,
+		nil,
 	)
 
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)
-	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo)
+	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo, nil)
 
 	contractRepo := contract_repo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo)
@@ -53,6 +55,7 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 		dumpingRepo,
 		customerSupplierRepo,
 		cfg.Cron.DumpingPercentageThreshold,
+		nil,
 	)
 
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
