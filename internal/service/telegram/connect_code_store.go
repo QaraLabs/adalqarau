@@ -3,9 +3,11 @@ package telegram
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
+	"strconv"
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/adapter/vault"
@@ -155,16 +157,42 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 		return 0, false
 	}
 
-	telegramIDFloat, ok := codeMap["telegram_id"].(float64)
+	telegramIDInterface, ok := codeMap["TelegramID"]
+	if !ok {
+		log.Error().
+			Str("code", code).
+			Msg("Missing telegram_id in connect code")
+		return 0, false
+	}
+
+	var telegramIDString string
+	switch v := telegramIDInterface.(type) {
+	case json.Number:
+		telegramIDString = string(v)
+	default:
+		log.Error().
+			Str("code", code).
+			Interface("telegram_id_type", v).
+			Msg("Unexpected telegram_id type in connect code")
+		return 0, false
+	}
 	if !ok {
 		log.Error().
 			Str("code", code).
 			Msg("Invalid telegram_id format in connect code")
 		return 0, false
 	}
-	telegramID := int64(telegramIDFloat)
+	telegramID, err := strconv.ParseInt(telegramIDString, 10, 64)
+	if err != nil {
+		log.Error().
+			Err(err).
+			Str("code", code).
+			Str("telegram_id", telegramIDString).
+			Msg("Failed to parse telegram_id from connect code")
+		return 0, false
+	}
 
-	expiresAtStr, ok := codeMap["expires_at"].(string)
+	expiresAtStr, ok := codeMap["ExpiresAt"].(string)
 	if !ok {
 		log.Error().
 			Str("code", code).

@@ -49,6 +49,6 @@ func (s *Service) Connect(
 
 	return &telegramPb.ConnectResponse{
 		Success: true,
-		Message: "Successfully connected to Telegram",
+		Message: "Успешно подключено к Telegram",
 	}, nil
 }
