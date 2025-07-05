@@ -3,6 +3,15 @@ import { useUserStore } from "@/shared/stores/user";
 import { API } from "../config";
 import type { components, paths } from "./schema";
 
+declare module "@tanstack/vue-query" {
+  interface Register {
+    defaultError: {
+      code: number;
+      message: string;
+    };
+  }
+}
+
 const client = createClient<paths>({
   baseUrl: API.url,
 });

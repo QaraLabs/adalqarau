@@ -1,9 +1,10 @@
-import { useQueryClient } from "@tanstack/vue-query";
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, watchEffect } from "vue";
 import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
 import { getStorageKey } from "@/shared/lib/storage";
+import { client } from "@/shared/api";
 import { usePosthog } from "@/shared/services/posthog";
 
 type IUser = {
@@ -13,15 +14,15 @@ type IUser = {
 };
 
 export const useUserStore = defineStore("user", () => {
-  const accessToken = useStorage(getStorageKey("accessToken"), "");
-  const refreshToken = useStorage(getStorageKey("refreshToken"), "");
-
   const user: RemovableRef<IUser | undefined> = useStorage(
     getStorageKey("user"),
     null,
     undefined,
     { serializer: StorageSerializers.object },
   );
+
+  const accessToken = useStorage(getStorageKey("accessToken"), "");
+  const refreshToken = useStorage(getStorageKey("refreshToken"), "");
 
   const authorized = computed(() => {
     return !!user.value && !!accessToken.value && !!refreshToken.value;
@@ -32,6 +33,38 @@ export const useUserStore = defineStore("user", () => {
   watchEffect(() => {
     if (user.value) {
       posthog.identify(user.value.username);
+    }
+  });
+
+  const {
+    data: profile,
+    isPending,
+    error,
+  } = useQuery({
+    queryKey: ["private", "user"],
+    queryFn: async () => {
+      const { data, error } = await client.POST("/v1/auth/validate", {
+        body: {
+          accessToken: accessToken.value,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      return {
+        name: data.name,
+        username: data.username,
+        roles: data.roles,
+      };
+    },
+    enabled: authorized,
+  });
+
+  watchEffect(() => {
+    if (profile.value) {
+      user.value = profile.value;
     }
   });
 
@@ -67,6 +100,8 @@ export const useUserStore = defineStore("user", () => {
     accessToken,
     refreshToken,
     authorized,
+    isPending,
+    error,
     login,
     logout,
   };
