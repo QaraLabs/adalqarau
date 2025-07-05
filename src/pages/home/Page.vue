@@ -3,11 +3,9 @@ import type { Component } from "vue";
 import { useRouteQuery } from "@vueuse/router";
 import { objectEntries } from "@/shared/lib/utils";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
-import { RouteName } from "@/shared/lib/routes";
 import { PageWrapper } from "@/entities/page";
 import type { UnloadIndicator, Indicator } from "@/shared/api";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { Link } from "@/shared/ui/link";
 import ContractDiffTable from "./ui/indicators/ContractDiffTable.vue";
 import CustomerSupplierPairTable from "./ui/indicators/CustomerSupplierPairTable.vue";
 import ProblematicContractTable from "./ui/indicators/ProblematicContractTable.vue";
@@ -48,15 +46,6 @@ const tab = useRouteQuery<UiIndicator>("tab", "SORT_INDICATOR_CONTRACT_DIFF");
 <template>
   <PageWrapper>
     <template #title> Индикаторы </template>
-    <template #subtitle>
-      <Link
-        class="text-muted-foreground"
-        :to="{ name: RouteName.Unloads }"
-        underline
-      >
-        Выгрузки →
-      </Link>
-    </template>
     <Tabs v-model="tab">
       <TabsList class="flex h-fit w-full flex-wrap [&>*]:flex-grow">
         <template v-for="[id] in objectEntries(INDICATORS)" :key="id">

@@ -4,12 +4,10 @@ import { useQuery } from "@tanstack/vue-query";
 import { useRoute, useRouter } from "vue-router";
 import { PageWrapper } from "@/entities/page";
 import { UnloadPriorityBadge, UnloadStatusBadge } from "@/entities/unload";
-import { RouteName } from "@/shared/lib/routes";
 import { UNLOAD_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatDate } from "@/shared/lib/formatters";
 import { client } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
-import { Link } from "@/shared/ui/link";
 import {
   Table,
   TableBody,
@@ -79,15 +77,6 @@ watch(data, (value) => {
 <template>
   <PageWrapper>
     <template #title>Выгрузки</template>
-    <template #subtitle>
-      <Link
-        class="text-muted-foreground"
-        :to="{ name: RouteName.Home }"
-        underline
-      >
-        ← Индикаторы
-      </Link>
-    </template>
     <TableWrapper :is-pending>
       <Table>
         <TableHeader>
