@@ -2,9 +2,10 @@ export const MODE = import.meta.env.MODE;
 export const IS_PROD = import.meta.env.MODE === "production";
 export const IS_DEV = import.meta.env.MODE === "development";
 
-export const SERVER_URL = import.meta.env.VITE_SERVER_URL;
+export const PRODUCTION_API_URL = "https://api.daca.kz";
 
-export const AVAILABLE_SEVERS = {
-  production: "https://api.daca.kz/",
-  stage: "https://dev-api.daca.kz/",
-} as const;
+export const CUSTOM_API_URL = import.meta.env.VITE_SERVER_URL;
+
+export const API = {
+  url: CUSTOM_API_URL || PRODUCTION_API_URL,
+};

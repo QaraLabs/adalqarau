@@ -1,22 +1,27 @@
 <script setup lang="ts">
 import { Settings } from "lucide-vue-next";
 import { useLocalStorage } from "@vueuse/core";
-import { IS_PROD, SERVER_URL, AVAILABLE_SEVERS } from "@/shared/config";
-import { getDevToolsKey, getDevSettings } from "@/shared/lib/devtools";
+import { IS_PROD, CUSTOM_API_URL } from "@/shared/config";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { getDevToolsKey, getDevSettings } from "../lib";
 
 const devSettings = useLocalStorage(getDevToolsKey, getDevSettings());
+
+const AVAILABLE_SEVERS = {
+  production: "https://api.daca.kz/",
+  stage: "https://dev-api.daca.kz/",
+} as const;
 
 const API_LIST: Record<string, string> = {
   ...AVAILABLE_SEVERS,
 };
 
-if (SERVER_URL && !Object.values(API_LIST).includes(SERVER_URL)) {
-  API_LIST[new URL(SERVER_URL).hostname] = SERVER_URL;
+if (CUSTOM_API_URL && !Object.values(API_LIST).includes(CUSTOM_API_URL)) {
+  API_LIST[new URL(CUSTOM_API_URL).hostname] = CUSTOM_API_URL;
 }
 
 const reload = () => {
