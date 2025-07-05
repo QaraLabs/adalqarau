@@ -10,6 +10,10 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
+const (
+	loggerTokenLength = 10
+)
+
 var ErrKeyNotFound = errors.New("key not found")
 
 type Client struct {
@@ -19,7 +23,7 @@ type Client struct {
 func NewClient(address, token string) (*Client, error) {
 	log.Info().
 		Str("address", address).
-		Str("token", token[:min(len(token), 10)]+"...").
+		Str("token", token[:min(len(token), loggerTokenLength)]+"...").
 		Msg("Creating Vault client")
 
 	config := &api.Config{
