@@ -1,0 +1,73 @@
+package telegram
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/rs/zerolog/log"
+)
+
+type Message struct {
+	ChatID          int64  `json:"chat_id"`
+	Text            string `json:"text"`
+	MessageThreadID *int   `json:"message_thread_id,omitempty"` // Optional, used for topics in groups
+}
+
+type Adapter struct {
+	token  string
+	chatID int64
+	client *http.Client
+}
+
+func New(token string, chatID int64) *Adapter {
+	const timeoutSeconds = 10
+	return &Adapter{
+		token:  token,
+		chatID: chatID,
+		client: &http.Client{
+			Timeout: timeoutSeconds * time.Second,
+		},
+	}
+}
+
+func (a *Adapter) SendMessage(ctx context.Context, text string, topicID *int) error {
+	msg := Message{
+		ChatID:          a.chatID,
+		Text:            text,
+		MessageThreadID: topicID,
+	}
+
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return fmt.Errorf("failed to marshal message: %w", err)
+	}
+
+	url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", a.token)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return fmt.Errorf("failed to create request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := a.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("failed to send message: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("telegram API returned status %d", resp.StatusCode)
+	}
+
+	log.Info().
+		Str("chat_id", strconv.FormatInt(a.chatID, 10)).
+		Msg("Telegram message sent successfully")
+
+	return nil
+}

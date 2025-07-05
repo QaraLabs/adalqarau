@@ -80,19 +80,64 @@ func createSheetContracts(
 	baseSheet string,
 	contracts []models.Contract,
 ) error {
-	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
+	if len(contracts) == 0 {
+		return nil
+	}
 
-	headers := []string{
+	headers := getContractHeaders()
+	styles, err := createContractStyles(f)
+	if err != nil {
+		return err
+	}
+
+	return createContractSheets(ctx, f, baseSheet, contracts, headers, styles)
+}
+
+func getContractHeaders() []string {
+	return []string{
 		"ID", "Номер договора", "Дата создания", "Дата обновления", "Сумма договора", "Фактическая сумма",
 		"ID основного договора", "ID родительского договора", "Год", "БИН заказчика", "БИН поставщика", "Адрес заказчика", "Адрес поставщика",
 		"Регион ID", "Фактическое торговое наименование",
 	}
+}
 
-	total := len(contracts)
-	if total == 0 {
-		return nil
+type contractStyles struct {
+	text     int
+	currency int
+	number   int
+}
+
+func createContractStyles(f *excelize.File) (*contractStyles, error) {
+	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create text style: %w", err)
+	}
+	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create currency style: %w", err)
+	}
+	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create number style: %w", err)
 	}
 
+	return &contractStyles{
+		text:     textStyle,
+		currency: currencyStyle,
+		number:   numberStyle,
+	}, nil
+}
+
+func createContractSheets(
+	ctx context.Context,
+	f *excelize.File,
+	baseSheet string,
+	contracts []models.Contract,
+	headers []string,
+	styles *contractStyles,
+) error {
+	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
+	total := len(contracts)
 	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
 
 	for sheetIndex := range numSheets {
@@ -108,58 +153,78 @@ func createSheetContracts(
 			return fmt.Errorf("failed to set headers: %w", err)
 		}
 
-		textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
-		if err != nil {
-			return fmt.Errorf("failed to create text style: %w", err)
-		}
-		currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
-		if err != nil {
-			return fmt.Errorf("failed to create currency style: %w", err)
-		}
-		numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
-		if err != nil {
-			return fmt.Errorf("failed to create number style: %w", err)
-		}
-
-		for i, contract := range contracts[start:end] {
-			rowIndex := i + headerRowOffset
-			row := []any{
-				contract.ID,
-				contract.ContractNumberSys,
-				contract.CrDate,
-				contract.LastUpdateDate,
-				contract.ContractSum,
-				contract.FaktSum,
-				contract.RootID,
-				contract.ParentID,
-				contract.FinYear,
-				contract.CustomerBIN,
-				contract.SupplierBIN,
-				contract.CustomerLegalAddress,
-				contract.SupplierLegalAddress,
-				contract.RegionID,
-				contract.FaktTradeName,
-			}
-			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
-			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
-				return err
-			}
-
-			if err = f.SetCellStyle(sheetName, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("F%d", rowIndex), currencyStyle); err != nil {
-				return fmt.Errorf("failed to set currency style: %w", err)
-			}
-			if err = f.SetCellStyle(sheetName, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("D%d", rowIndex), textStyle); err != nil {
-				return fmt.Errorf("failed to set text style: %w", err)
-			}
-			if err = f.SetCellStyle(sheetName, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("M%d", rowIndex), textStyle); err != nil {
-				return fmt.Errorf("failed to set text style: %w", err)
-			}
-			if err = f.SetCellStyle(sheetName, fmt.Sprintf("O%d", rowIndex), fmt.Sprintf("O%d", rowIndex), numberStyle); err != nil {
-				return fmt.Errorf("failed to set number style: %w", err)
-			}
+		if err = populateContractData(f, sheetName, contracts[start:end], styles); err != nil {
+			return err
 		}
 
 		setColumnWidths(ctx, f, sheetName, headers)
+	}
+	return nil
+}
+
+func populateContractData(
+	f *excelize.File,
+	sheetName string,
+	contracts []models.Contract,
+	styles *contractStyles,
+) error {
+	for i, contract := range contracts {
+		rowIndex := i + headerRowOffset
+		row := buildContractRow(contract)
+
+		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
+		if err := f.SetSheetRow(sheetName, cell, &row); err != nil {
+			return err
+		}
+
+		if err := applyContractRowStyles(f, sheetName, rowIndex, styles); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func buildContractRow(contract models.Contract) []any {
+	return []any{
+		contract.ID,
+		contract.ContractNumberSys,
+		contract.CrDate,
+		contract.LastUpdateDate,
+		contract.ContractSum,
+		contract.FaktSum,
+		contract.RootID,
+		contract.ParentID,
+		contract.FinYear,
+		contract.CustomerBIN,
+		contract.SupplierBIN,
+		contract.CustomerLegalAddress,
+		contract.SupplierLegalAddress,
+		contract.RegionID,
+		contract.FaktTradeName,
+	}
+}
+
+func applyContractRowStyles(
+	f *excelize.File,
+	sheetName string,
+	rowIndex int,
+	styles *contractStyles,
+) error {
+	// Currency style for contract amounts
+	if err := f.SetCellStyle(sheetName, fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("F%d", rowIndex), styles.currency); err != nil {
+		return fmt.Errorf("failed to set currency style: %w", err)
+	}
+	// Text style for IDs and dates
+	if err := f.SetCellStyle(sheetName, fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("D%d", rowIndex), styles.text); err != nil {
+		return fmt.Errorf("failed to set text style: %w", err)
+	}
+	// Text style for BINs and addresses
+	if err := f.SetCellStyle(sheetName, fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("M%d", rowIndex), styles.text); err != nil {
+		return fmt.Errorf("failed to set text style: %w", err)
+	}
+	// Number style for region ID
+	if err := f.SetCellStyle(sheetName, fmt.Sprintf("O%d", rowIndex), fmt.Sprintf("O%d", rowIndex), styles.number); err != nil {
+		return fmt.Errorf("failed to set number style: %w", err)
 	}
 	return nil
 }

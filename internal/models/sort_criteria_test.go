@@ -87,6 +87,7 @@ func TestSortCriteria_FieldValidation(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			assert.Equal(t, tc.expected, tc.criteria)
 		})
 	}
@@ -167,6 +168,7 @@ func TestSortCriteria_EnumValues(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			criteria := models.SortCriteria{
 				SortField: "test_field",
 				SortOrder: tc.sortOrder,
@@ -227,6 +229,7 @@ func TestSortCriteria_SortFieldValues(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			criteria := models.SortCriteria{
 				SortField: tc.sortField,
 				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,

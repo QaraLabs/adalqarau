@@ -5,6 +5,8 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
+	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
+	telegram_impl "github.com/DACA-Project/daca-api/internal/app/telegram"
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
@@ -17,6 +19,7 @@ import (
 	pair_service "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumping_service "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
+	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/zerolog/log"
@@ -59,6 +62,10 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicURL)
 
+	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
+	telegramSvc := telegram.New(telegramAdapter)
+	telegramAppSvc := telegram_impl.New(telegramSvc)
+
 	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(pool)
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		unloadExcelRepo,
@@ -69,6 +76,7 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 		*contractService,
 		s3,
 		cfg.Minio,
+		*telegramAppSvc,
 	)
 
 	if !cfg.Cron.ProcessUnloadRequestsEnabled {

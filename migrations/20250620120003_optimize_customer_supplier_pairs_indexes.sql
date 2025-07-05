@@ -50,7 +50,7 @@ WHERE
   supplier_bin IS NOT NULL AND supplier_bin != '';
 
 -- Functional index for ID text search (handles CAST(id AS TEXT) ILIKE operations)
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_customer_supplier_pairs_id_text_trgm ON customer_supplier_pairs USING GIN(id::text gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_customer_supplier_pairs_id_text_trgm ON customer_supplier_pairs USING GIN((id::text) gin_trgm_ops);
 
 -- Combined text search index for when all three search fields are used together
 -- This avoids multiple index scans when doing AND operations on text searches
@@ -117,10 +117,8 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_customer_supplier_pairs_status_updat
 WHERE
   status IN (1, 2, 3, 4);
 
--- InReview, InProgress, Done, Cancelled
 -- ADDITIONAL OPTIMIZATION: Index on contracts table for ProcessContractsForPairs
 -- This optimizes the complex CTE queries in ProcessContractsForPairs function
--- NOTE: This assumes the contracts table doesn't already have this specific index
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contracts_process_pairs_optimization ON contracts(root_id, parent_id, ref_contract_year_type_id, ref_contract_type_id, customer_bin, supplier_bin)
 WHERE
   root_id IS NOT NULL AND parent_id = 0 AND ref_contract_year_type_id = 1 AND ref_contract_type_id = 1 AND customer_bin IS NOT NULL AND supplier_bin IS NOT NULL;

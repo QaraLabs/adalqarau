@@ -54,43 +54,6 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_company_bin_prefix ON company(bin te
 WHERE
   bin IS NOT NULL AND length(bin) >= 3;
 
--- Ensure the primary key constraint is properly set (if it doesn't exist)
--- Note: This will fail if the constraint already exists, which is expected behavior
-DO $$
-BEGIN
-  IF NOT EXISTS(
-    SELECT
-      1
-    FROM
-      information_schema.table_constraints
-    WHERE
-      constraint_name = 'pk_company_pid'
-      AND table_name = 'company') THEN
-  ALTER TABLE company
-    ADD CONSTRAINT pk_company_pid PRIMARY KEY(pid);
-END IF;
-END
-$$;
-
--- Add constraints to ensure data quality
-DO $$
-BEGIN
-  IF NOT EXISTS(
-    SELECT
-      1
-    FROM
-      information_schema.table_constraints
-    WHERE
-      constraint_name = 'chk_company_bin_not_empty'
-      AND table_name = 'company') THEN
-  ALTER TABLE company
-    ADD CONSTRAINT chk_company_bin_not_empty CHECK(bin IS NOT NULL AND bin != '') NOT VALID;
-  -- Validate the constraint without blocking
-  ALTER TABLE company VALIDATE CONSTRAINT chk_company_bin_not_empty;
-END IF;
-END
-$$;
-
 -- +goose Down
 -- Remove the indexes and constraints in reverse order
 ALTER TABLE company

@@ -2,14 +2,15 @@ package auth_test
 
 import (
 	"context"
+	"testing"
+	"time"
+
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
-	"testing"
-	"time"
 )
 
 func TestService_ValidateToken(t *testing.T) {

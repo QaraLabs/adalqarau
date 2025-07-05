@@ -47,6 +47,11 @@ type CronSettings struct {
 	DumpingPercentageThreshold         float64 `yaml:"dumping_percentage_threshold"`
 }
 
+type Telegram struct {
+	Token  string `yaml:"token"`
+	ChatID int64  `yaml:"chat_id"`
+}
+
 type Config struct {
 	Database struct {
 		User     string `yaml:"user"`
@@ -59,6 +64,7 @@ type Config struct {
 	Cron          CronSettings `yaml:"cron"`
 	AuthSecretKey string       `yaml:"auth_secret_key"`
 	Minio         Minio        `yaml:"minio"`
+	Telegram      Telegram     `yaml:"telegram"`
 	IsLocal       bool         `yaml:"-"`
 }
 

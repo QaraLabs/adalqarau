@@ -59,7 +59,7 @@ WHERE
   supplier_bin IS NOT NULL AND supplier_bin != '';
 
 -- Functional index for ID text search (handles CAST(id AS TEXT) ILIKE operations)
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_problematic_contracts_id_text_trgm ON problematic_contracts USING GIN(id::text gin_trgm_ops);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_problematic_contracts_id_text_trgm ON problematic_contracts USING GIN((id::text) gin_trgm_ops);
 
 -- Combined text search index for when all three search fields are used together
 -- This avoids multiple index scans when doing AND operations on text searches

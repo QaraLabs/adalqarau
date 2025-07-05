@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	"github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
 	"github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
+	"github.com/DACA-Project/daca-api/internal/app/telegram"
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 )
@@ -21,6 +22,7 @@ type Service struct {
 	contract             contract.Service
 	s3                   S3
 	minio                config.Minio
+	telegram             telegram.Service
 }
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -55,6 +57,7 @@ func NewUnloadExcelService(
 	contract contract.Service,
 	s3 S3,
 	minio config.Minio,
+	telegram telegram.Service,
 ) *Service {
 	return &Service{
 		repo:                 repo,
@@ -65,5 +68,6 @@ func NewUnloadExcelService(
 		contract:             contract,
 		s3:                   s3,
 		minio:                minio,
+		telegram:             telegram,
 	}
 }

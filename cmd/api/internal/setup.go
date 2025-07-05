@@ -9,11 +9,13 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
+	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	auth_impl "github.com/DACA-Project/daca-api/internal/app/auth"
 	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	dumping_impl "github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
+	telegram_impl "github.com/DACA-Project/daca-api/internal/app/telegram"
 	unload_excel_impl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
 	auth_repo "github.com/DACA-Project/daca-api/internal/repository/auth"
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
@@ -29,6 +31,7 @@ import (
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
+	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -53,6 +56,7 @@ type Services struct {
 	Contract     *contract.Service
 	UnloadExcel  *unload_excel.Service
 	Dumping      *dumping.Service
+	Telegram     *telegram_impl.Service
 }
 
 type Servers struct {
@@ -174,6 +178,11 @@ func setupServices(cfg config.Config, repos struct {
 		repos.CustomerSupplier,
 		cfg.Cron.DumpingPercentageThreshold,
 	)
+
+	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
+	telegramSvc := telegram.New(telegramAdapter)
+	telegramAppSvc := telegram_impl.New(telegramSvc)
+
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,
 		contractDiffSvc,
@@ -183,6 +192,7 @@ func setupServices(cfg config.Config, repos struct {
 		*contractSvc,
 		s3,
 		cfg.Minio,
+		*telegramAppSvc,
 	)
 
 	return &Services{
@@ -193,6 +203,7 @@ func setupServices(cfg config.Config, repos struct {
 		Contract:     contractSvc,
 		UnloadExcel:  unloadExcelSvc,
 		Dumping:      dumpingSvc,
+		Telegram:     telegramAppSvc,
 	}
 }
 

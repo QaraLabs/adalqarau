@@ -172,6 +172,7 @@ func TestStatus_EnumValues(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			assert.Equal(t, tc.expected, tc.status)
 		})
 	}
@@ -195,6 +196,7 @@ func TestIndicator_EnumValues(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			assert.Equal(t, tc.expected, tc.indicator)
 		})
 	}
@@ -313,6 +315,7 @@ func TestUnload_StatusTransitions(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			unload := models.Unload{
 				Status: tc.initialStatus,
 			}

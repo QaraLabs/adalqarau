@@ -102,6 +102,12 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("failed to update unload status: %w", err)
 	}
 
+	unload.Status = models.UnloadStatusCompleted
+	unload.URL = url
+	if notifyErr := s.telegram.NotifyUnloadCompleted(ctx, unload); notifyErr != nil {
+		log.Error().Err(notifyErr).Msg("Failed to send telegram notification for unload completion")
+	}
+
 	return nil
 }
 

@@ -142,6 +142,7 @@ func TestRegion_FieldValidation(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			assert.Equal(t, tc.expected, tc.region)
 		})
 	}
@@ -170,6 +171,7 @@ func TestRegion_JSONUnmarshalingInvalidData(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var region models.Region
 			err := json.Unmarshal([]byte(tc.jsonData), &region)
 			assert.Error(t, err)
