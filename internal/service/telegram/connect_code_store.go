@@ -136,6 +136,50 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 		Str("code", code).
 		Msg("Validating and consuming connect code")
 
+	// Retrieve and validate code data from Vault
+	codeMap, err := s.retrieveCodeData(ctx, code)
+	if err != nil {
+		return 0, false
+	}
+
+	// Parse the ConnectCode from the retrieved data
+	telegramID, expiresAt, err := s.parseConnectCode(code, codeMap)
+	if err != nil {
+		return 0, false
+	}
+
+	// Check if code has expired
+	if time.Now().After(expiresAt) {
+		log.Warn().
+			Str("code", code).
+			Int64("telegram_id", telegramID).
+			Time("expires_at", expiresAt).
+			Msg("Connect code has expired")
+		s.cleanupCode(ctx, code, telegramID)
+		return 0, false
+	}
+
+	log.Info().
+		Str("code", code).
+		Int64("telegram_id", telegramID).
+		Msg("Connect code is valid, consuming it")
+
+	// Code is valid, consume it
+	s.cleanupCode(ctx, code, telegramID)
+
+	log.Info().
+		Str("code", code).
+		Int64("telegram_id", telegramID).
+		Msg("Successfully validated and consumed connect code")
+
+	return telegramID, true
+}
+
+// retrieveCodeData retrieves and validates the basic structure of code data from Vault.
+func (s *ConnectCodeStore) retrieveCodeData(
+	ctx context.Context,
+	code string,
+) (map[string]interface{}, error) {
 	codeKey := fmt.Sprintf("telegram_code_%s", code)
 
 	data, err := s.vaultClient.Get(ctx, codeKey)
@@ -145,24 +189,32 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 			Str("code", code).
 			Str("code_key", codeKey).
 			Msg("Failed to get code from Vault")
-		return 0, false
+		return nil, err
 	}
 
-	// Parse the stored ConnectCode
 	codeMap, ok := data.(map[string]interface{})
 	if !ok {
 		log.Error().
 			Str("code", code).
 			Msg("Invalid data format in Vault for connect code")
-		return 0, false
+		return nil, errors.New("invalid data format")
 	}
 
+	return codeMap, nil
+}
+
+// parseConnectCode parses and validates the ConnectCode from the retrieved data.
+func (s *ConnectCodeStore) parseConnectCode(
+	code string,
+	codeMap map[string]interface{},
+) (int64, time.Time, error) {
+	// Parse telegram ID
 	telegramIDInterface, ok := codeMap["TelegramID"]
 	if !ok {
 		log.Error().
 			Str("code", code).
 			Msg("Missing telegram_id in connect code")
-		return 0, false
+		return 0, time.Time{}, errors.New("missing telegram_id")
 	}
 
 	var telegramIDString string
@@ -174,14 +226,9 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 			Str("code", code).
 			Interface("telegram_id_type", v).
 			Msg("Unexpected telegram_id type in connect code")
-		return 0, false
+		return 0, time.Time{}, errors.New("invalid telegram_id type")
 	}
-	if !ok {
-		log.Error().
-			Str("code", code).
-			Msg("Invalid telegram_id format in connect code")
-		return 0, false
-	}
+
 	telegramID, err := strconv.ParseInt(telegramIDString, 10, 64)
 	if err != nil {
 		log.Error().
@@ -189,15 +236,16 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 			Str("code", code).
 			Str("telegram_id", telegramIDString).
 			Msg("Failed to parse telegram_id from connect code")
-		return 0, false
+		return 0, time.Time{}, err
 	}
 
+	// Parse expiration time
 	expiresAtStr, ok := codeMap["ExpiresAt"].(string)
 	if !ok {
 		log.Error().
 			Str("code", code).
 			Msg("Invalid expires_at format in connect code")
-		return 0, false
+		return 0, time.Time{}, errors.New("invalid expires_at format")
 	}
 
 	expiresAt, err := time.Parse(time.RFC3339, expiresAtStr)
@@ -207,36 +255,19 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 			Str("code", code).
 			Str("expires_at", expiresAtStr).
 			Msg("Failed to parse expires_at from connect code")
-		return 0, false
+		return 0, time.Time{}, err
 	}
 
-	if time.Now().After(expiresAt) {
-		log.Warn().
-			Str("code", code).
-			Int64("telegram_id", telegramID).
-			Time("expires_at", expiresAt).
-			Msg("Connect code has expired")
-		// Code expired, remove it
-		_ = s.vaultClient.Delete(ctx, codeKey)
-		_ = s.vaultClient.Delete(ctx, fmt.Sprintf("telegram_user_%d", telegramID))
-		return 0, false
-	}
+	return telegramID, expiresAt, nil
+}
 
-	log.Info().
-		Str("code", code).
-		Int64("telegram_id", telegramID).
-		Msg("Connect code is valid, consuming it")
+// cleanupCode removes the code and user mapping from Vault.
+func (s *ConnectCodeStore) cleanupCode(ctx context.Context, code string, telegramID int64) {
+	codeKey := fmt.Sprintf("telegram_code_%s", code)
+	userKey := fmt.Sprintf("telegram_user_%d", telegramID)
 
-	// Code is valid, consume it
 	_ = s.vaultClient.Delete(ctx, codeKey)
-	_ = s.vaultClient.Delete(ctx, fmt.Sprintf("telegram_user_%d", telegramID))
-
-	log.Info().
-		Str("code", code).
-		Int64("telegram_id", telegramID).
-		Msg("Successfully validated and consumed connect code")
-
-	return telegramID, true
+	_ = s.vaultClient.Delete(ctx, userKey)
 }
 
 func (s *ConnectCodeStore) generateSixDigitCode() (string, error) {
