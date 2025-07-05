@@ -1,24 +1,18 @@
 <script setup lang="ts">
 import { VueQueryDevtools } from "@tanstack/vue-query-devtools";
-import { watch, onMounted } from "vue";
+import { watch } from "vue";
 import { storeToRefs } from "pinia";
 import { RouterView, useRoute, useRouter } from "vue-router";
 import { DevTools } from "@/features/dev-tools";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/lib/routes";
-import Toaster from "@/shared/ui/toast/Toaster.vue";
+import { Toaster } from "@/shared/ui/toast";
 
 const route = useRoute();
 const router = useRouter();
 
 const userStore = useUserStore();
 const { authorized } = storeToRefs(userStore);
-
-onMounted(() => {
-  if (userStore.authorized && userStore.user) {
-    userStore.identify(userStore.user);
-  }
-});
 
 watch(authorized, async (now, was) => {
   if (was && !now && route.meta.auth === "required") {

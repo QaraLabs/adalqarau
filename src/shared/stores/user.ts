@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/vue-query";
-import { computed } from "vue";
+import { computed, watchEffect } from "vue";
 import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
@@ -25,15 +25,17 @@ export const useUserStore = defineStore("user", () => {
     return !!user.value && !!accessToken.value && !!refreshToken.value;
   });
 
+  const posthog = usePosthog();
+
+  watchEffect(() => {
+    if (user.value) {
+      posthog.identify(user.value.login);
+    }
+  });
+
   const setTokens = (newAccessToken: string, newRefreshToken: string) => {
     accessToken.value = newAccessToken;
     refreshToken.value = newRefreshToken;
-  };
-
-  const posthog = usePosthog();
-
-  const identify = (data: { login: string }) => {
-    posthog.identify(data.login);
   };
 
   const login = (
@@ -43,7 +45,6 @@ export const useUserStore = defineStore("user", () => {
   ) => {
     setTokens(newAccessToken, newRefreshToken);
     user.value = userData;
-    identify(user.value);
   };
 
   const queryClient = useQueryClient();
@@ -64,7 +65,6 @@ export const useUserStore = defineStore("user", () => {
     accessToken,
     refreshToken,
     authorized,
-    identify,
     login,
     logout,
   };
