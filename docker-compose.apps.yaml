@@ -11,8 +11,6 @@ x-app-base: &app-base
     MINIO_SECRET_KEY: ${MINIO_SECRET}
     VAULT_ADDR: http://vault:8200
     VAULT_TOKEN: ${VAULT_TOKEN:-root}
-  volumes:
-    - app_data:/app
   restart: always
   networks:
     - daca-network
@@ -32,9 +30,6 @@ services:
   telegram-bot:
     <<: *app-base
     command: ./daca-telegram-bot
-
-volumes:
-  app_data:
 
 networks:
   daca-network:

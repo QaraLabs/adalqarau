@@ -37,3 +37,14 @@ dist/
 buf.*
 docs
 coverage
+
+# Test files
+*_test.go
+testdata/
+
+# Development files
+*.log
+
+# README and markdown files
+README.md
+*.md
