@@ -52,6 +52,11 @@ type Telegram struct {
 	ChatID int64  `yaml:"chat_id"`
 }
 
+type Vault struct {
+	Address string `yaml:"address"`
+	Token   string `yaml:"token"`
+}
+
 type Config struct {
 	Database struct {
 		User     string `yaml:"user"`
@@ -65,6 +70,7 @@ type Config struct {
 	AuthSecretKey string       `yaml:"auth_secret_key"`
 	Minio         Minio        `yaml:"minio"`
 	Telegram      Telegram     `yaml:"telegram"`
+	Vault         Vault        `yaml:"vault"`
 	IsLocal       bool         `yaml:"-"`
 }
 

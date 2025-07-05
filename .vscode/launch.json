@@ -28,6 +28,20 @@
         "CONFIG_PATH": "${workspaceFolder}/config/config_local.yaml",
         "MIGRATION_PATH": "${workspaceFolder}/migrations"
       }
-    }
+    },
+    {
+      "name": "Run Telegram Bot",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/cronjobs/telegram_bot/main.go",
+      "dlvFlags": [
+        // "--check-go-version=false"
+      ],
+      "env": {
+        "CONFIG_PATH": "${workspaceFolder}/config/config_local.yaml",
+        "MIGRATION_PATH": "${workspaceFolder}/migrations"
+      }
+    },
   ]
 }

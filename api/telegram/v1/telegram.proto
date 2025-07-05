@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package telegram.v1;
+
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/telegram/v1";
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+service TelegramService {
+  // Connect links a Telegram user to a DACA user account using a code.
+  rpc Connect (ConnectRequest) returns (ConnectResponse) {
+    option (google.api.http) = {
+      post: "/v1/telegram/auth/connect"
+      body: "*"
+    };
+  }
+}
+
+message ConnectRequest {
+  string code = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ConnectResponse {
+  bool success = 1 [(google.api.field_behavior) = REQUIRED];
+  string message = 2 [(google.api.field_behavior) = REQUIRED];
+}

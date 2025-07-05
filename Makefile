@@ -82,6 +82,7 @@ test: ## Run Go tests with race & coverage, output both summary and HTML
 build: ## Build daca-api & daca-cronjobs binaries
 	go build -v -o $(BIN_DIR)/daca-api ./cmd/api
 	go build -v -o $(BIN_DIR)/daca-cronjobs ./cmd/cronjobs
+	go build -v -o $(BIN_DIR)/telegram-bot ./cmd/cronjobs/telegram_bot
 
 clean: ## Remove built artefacts, vendor protos & coverage files
 	rm -rf $(BIN_DIR) $(VENDOR_PROTO_DIR) $(COVERAGE_FILE) $(COVERAGE_HTML)

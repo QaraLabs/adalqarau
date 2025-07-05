@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis
-    version: v1.0.4-2-g97f1b3b
+    version: v1.0.4-3-g29951af
 paths:
     /v1/auth/login:
         post:
@@ -472,6 +472,31 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/google.rpc.Status'
+    /v1/telegram/auth/connect:
+        post:
+            tags:
+                - TelegramService
+            description: Connect links a Telegram user to a DACA user account using a code.
+            operationId: TelegramService_Connect
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/telegram.v1.ConnectRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/telegram.v1.ConnectResponse'
                 default:
                     description: Default error response
                     content:
@@ -1407,6 +1432,23 @@ components:
                     type: string
                 fullName:
                     type: string
+        telegram.v1.ConnectRequest:
+            required:
+                - code
+            type: object
+            properties:
+                code:
+                    type: string
+        telegram.v1.ConnectResponse:
+            required:
+                - success
+                - message
+            type: object
+            properties:
+                success:
+                    type: boolean
+                message:
+                    type: string
         unload_excel.v1.CancelUnloadRequest:
             required:
                 - unloadId
@@ -1557,4 +1599,5 @@ tags:
     - name: CustomerSupplierPairService
     - name: DumpingContractsService
     - name: ProblematicContractsService
+    - name: TelegramService
     - name: UnloadExcelService

@@ -29,11 +29,28 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 		if err != nil {
 			log.Error().Err(err).Msg("Excel file generation failed")
 			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, models.UnloadStatusFailed)
+
+			// Send notification about failed unload
+			unload.Status = models.UnloadStatusFailed
+			if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
+				log.Error().
+					Err(notifyErr).
+					Msg("Failed to send personal telegram notification for unload failure")
+			}
 			continue
 		}
 
 		if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
 			log.Error().Err(err).Msg("Failed to complete unload process")
+			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, models.UnloadStatusFailed)
+
+			// Send notification about failed unload
+			unload.Status = models.UnloadStatusFailed
+			if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
+				log.Error().
+					Err(notifyErr).
+					Msg("Failed to send personal telegram notification for unload failure")
+			}
 			continue
 		}
 
@@ -104,8 +121,17 @@ func (s *Service) uploadAndCompleteUnload(
 
 	unload.Status = models.UnloadStatusCompleted
 	unload.URL = url
+
+	// Send notification to general channel
 	if notifyErr := s.telegram.NotifyUnloadCompleted(ctx, unload); notifyErr != nil {
 		log.Error().Err(notifyErr).Msg("Failed to send telegram notification for unload completion")
+	}
+
+	// Send personal notification to user
+	if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
+		log.Error().
+			Err(notifyErr).
+			Msg("Failed to send personal telegram notification for unload completion")
 	}
 
 	return nil

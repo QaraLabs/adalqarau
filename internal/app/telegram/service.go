@@ -4,27 +4,45 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	telegramPb "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 )
 
 type NotificationService interface {
 	NotifyUnloadCreated(ctx context.Context, unload models.Unload) error
 	NotifyUnloadCompleted(ctx context.Context, unload models.Unload) error
+	NotifyUserUnloadCompleted(ctx context.Context, unload models.Unload) error
+	GenerateConnectCode(ctx context.Context, telegramID int64) (string, error)
+	ConnectUser(ctx context.Context, code string, username string) error
 }
 
 type Service struct {
+	telegramPb.UnimplementedTelegramServiceServer
 	telegramService NotificationService
 }
 
 func New(telegramService NotificationService) *Service {
 	return &Service{
-		telegramService: telegramService,
+		UnimplementedTelegramServiceServer: telegramPb.UnimplementedTelegramServiceServer{},
+		telegramService:                    telegramService,
 	}
 }
 
-func (s *Service) NotifyUnloadCreated(ctx context.Context, unload models.Unload) error {
-	return s.telegramService.NotifyUnloadCreated(ctx, unload)
+func (i *Service) NotifyUnloadCreated(ctx context.Context, unload models.Unload) error {
+	return i.telegramService.NotifyUnloadCreated(ctx, unload)
 }
 
-func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload models.Unload) error {
-	return s.telegramService.NotifyUnloadCompleted(ctx, unload)
+func (i *Service) NotifyUnloadCompleted(ctx context.Context, unload models.Unload) error {
+	return i.telegramService.NotifyUnloadCompleted(ctx, unload)
+}
+
+func (i *Service) GenerateConnectCode(ctx context.Context, telegramID int64) (string, error) {
+	return i.telegramService.GenerateConnectCode(ctx, telegramID)
+}
+
+func (i *Service) ConnectUser(ctx context.Context, code string, username string) error {
+	return i.telegramService.ConnectUser(ctx, code, username)
+}
+
+func (i *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.Unload) error {
+	return i.telegramService.NotifyUserUnloadCompleted(ctx, unload)
 }

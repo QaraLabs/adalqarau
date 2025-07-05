@@ -57,6 +57,52 @@ func (s *Service) getIndicatorName(indicator models.Indicator) string {
 	}
 }
 
+func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.Unload) error {
+	indicatorName := s.getIndicatorName(unload.Indicator)
+	statusName := s.getStatusName(unload.Status)
+
+	var message string
+	switch unload.Status {
+	case models.UnloadStatusCompleted:
+		message = fmt.Sprintf(
+			"✅ Ваша выгрузка завершена!\n\n"+
+				"Индикатор: %s\n"+
+				"Статус: %s\n"+
+				"Ссылка для скачивания: %s",
+			indicatorName,
+			statusName,
+			unload.URL,
+		)
+	case models.UnloadStatusFailed:
+		message = fmt.Sprintf(
+			"❌ Ошибка при обработке выгрузки!\n\n"+
+				"Индикатор: %s\n"+
+				"Статус: %s\n"+
+				"Обратитесь к администратору для решения проблемы.",
+			indicatorName,
+			statusName,
+		)
+	case models.UnloadStatusCanceled:
+		message = fmt.Sprintf(
+			"🚫 Выгрузка отменена\n\n"+
+				"Индикатор: %s\n"+
+				"Статус: %s",
+			indicatorName,
+			statusName,
+		)
+	case models.UnloadStatusUnknown, models.UnloadStatusCreated, models.UnloadStatusInProgress:
+		message = fmt.Sprintf(
+			"📋 Обновление статуса выгрузки\n\n"+
+				"Индикатор: %s\n"+
+				"Статус: %s",
+			indicatorName,
+			statusName,
+		)
+	}
+
+	return s.SendNotificationToUser(ctx, unload.Author, message)
+}
+
 func (s *Service) getStatusName(status models.Status) string {
 	switch status {
 	case models.UnloadStatusCreated:

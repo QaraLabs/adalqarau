@@ -10,6 +10,7 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
+	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
 	auth_impl "github.com/DACA-Project/daca-api/internal/app/auth"
 	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
@@ -24,6 +25,7 @@ import (
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
+	telegram_repo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
@@ -66,6 +68,7 @@ type Servers struct {
 	Auth         *auth_impl.Implementation
 	UnloadExcel  *unload_excel_impl.Implementation
 	Dumping      *dumping_impl.Implementation
+	Telegram     *telegram_impl.Service
 }
 
 func InitializeApp() *config.Config {
@@ -104,8 +107,14 @@ func SetupDependencies(ctx context.Context, cfg config.Config, pool *pgxpool.Poo
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicURL)
 
+	vaultClient, err := vaultAdapter.NewClient(cfg.Vault.Address, cfg.Vault.Token)
+	if err != nil {
+		log.Error().Err(err).Msg("Error creating vault client")
+		os.Exit(1)
+	}
+
 	repos := setupRepositories(pool)
-	services := setupServices(cfg, repos, s3)
+	services := setupServices(cfg, repos, s3, vaultClient)
 	servers := setupServiceServers(services)
 
 	ctx, cancel := context.WithCancel(ctx)
@@ -130,6 +139,7 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 	Contract            *contract_repo.Repository
 	UnloadExcel         *unload_excel_repo.Repository
 	Dumping             *dumping_repo.Repository
+	Telegram            telegram_repo.Repository
 } {
 	return struct {
 		Pair                *pair_repo.Repository
@@ -140,6 +150,7 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 		Contract            *contract_repo.Repository
 		UnloadExcel         *unload_excel_repo.Repository
 		Dumping             *dumping_repo.Repository
+		Telegram            telegram_repo.Repository
 	}{
 		Pair:                pair_repo.NewCustomerSupplierPairRepository(pool),
 		ProblematicContract: problematic_repo.NewProblematicContractRepository(pool),
@@ -149,6 +160,7 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 		Contract:            contract_repo.NewContractRepository(pool),
 		UnloadExcel:         unload_excel_repo.NewUnloadExcelRepository(pool),
 		Dumping:             dumping_repo.NewDumpingContractsRepository(pool),
+		Telegram:            telegram_repo.New(pool),
 	}
 }
 
@@ -161,9 +173,10 @@ func setupServices(cfg config.Config, repos struct {
 	Contract            *contract_repo.Repository
 	UnloadExcel         *unload_excel_repo.Repository
 	Dumping             *dumping_repo.Repository
-}, s3 *adapter.Adapter) *Services {
+	Telegram            telegram_repo.Repository
+}, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client) *Services {
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
-	telegramSvc := telegram.New(telegramAdapter)
+	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient)
 	telegramAppSvc := telegram_impl.New(telegramSvc)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(
@@ -218,5 +231,6 @@ func setupServiceServers(services *Services) *Servers {
 		Auth:         auth_impl.NewAuthServiceServer(services.Auth),
 		UnloadExcel:  unload_excel_impl.NewUnloadExcelServiceServer(services.UnloadExcel),
 		Dumping:      dumping_impl.NewDumpingContractServiceServer(services.Dumping),
+		Telegram:     services.Telegram,
 	}
 }

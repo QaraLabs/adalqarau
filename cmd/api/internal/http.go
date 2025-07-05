@@ -14,6 +14,7 @@ import (
 	pb_pair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	pb_dumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	pb_telegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -63,6 +64,11 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 
 	if err := pb_dumping.RegisterDumpingContractsServiceHandlerServer(ctx, mux, servers.Dumping); err != nil {
 		log.Error().Err(err).Msg("Failed to register DumpingContracts gRPC Gateway handler")
+		os.Exit(1)
+	}
+
+	if err := pb_telegram.RegisterTelegramServiceHandlerServer(ctx, mux, servers.Telegram); err != nil {
+		log.Error().Err(err).Msg("Failed to register Telegram gRPC Gateway handler")
 		os.Exit(1)
 	}
 }

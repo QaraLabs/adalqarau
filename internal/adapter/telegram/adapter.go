@@ -35,6 +35,10 @@ func New(token string, chatID int64) *Adapter {
 	}
 }
 
+func (a *Adapter) GetToken() string {
+	return a.token
+}
+
 func (a *Adapter) SendMessage(ctx context.Context, text string, topicID *int) error {
 	msg := Message{
 		ChatID:          a.chatID,
