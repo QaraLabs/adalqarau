@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.7.3](https://github.com/DACA-Project/daca-fe/compare/v3.7.2...v3.7.3) (2025-07-06)
+
+
+### Bug Fixes
+
+* adapt auth schema changes ([9f8e4c2](https://github.com/DACA-Project/daca-fe/commit/9f8e4c2511d11311968ee5cddf8f4bb242874707))
+* add missing catch error handler ([7f35394](https://github.com/DACA-Project/daca-fe/commit/7f353946b641c45ed55886611f789e4cfdd83e4c))
+* change header and layout ([2476071](https://github.com/DACA-Project/daca-fe/commit/24760710dc1045ccbfef162ca2f4147d7899ab22))
+* change user dropdown ([7c615b5](https://github.com/DACA-Project/daca-fe/commit/7c615b586470c6921d0e81f29bccafbebb5dd059))
+* fetch user on mount ([ec8fd13](https://github.com/DACA-Project/daca-fe/commit/ec8fd13e2914d9bd052e4eb9ab4a95fc9d661a32))
+* simplify identify ([5ebef0b](https://github.com/DACA-Project/daca-fe/commit/5ebef0b47a2305eb66fd79aa93a039d64fd09374))
+* tsc ([34a90dd](https://github.com/DACA-Project/daca-fe/commit/34a90ddb486be468c0c039dc28e21fd7305633ca))
+* update css config ([5387d22](https://github.com/DACA-Project/daca-fe/commit/5387d225b1bd6f9ddd95aeb2e1d98cc9dd737439))
+
 ## [3.7.2](https://github.com/DACA-Project/daca-fe/compare/v3.7.1...v3.7.2) (2025-06-20)
 
 
