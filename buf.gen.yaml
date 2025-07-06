@@ -27,7 +27,7 @@ plugins:
     out: api/swagger
     strategy: all
     opt:
-      - version=v1.0.5-1-g74931ac
+      - version=v1.0.5-3-gb807b2e
       - title=DACA API
       - description=Digital Anti-Corruption Analysis
       - naming=json

@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis
-    version: v1.0.5-1-g74931ac
+    version: v1.0.5-3-gb807b2e
 paths:
     /v1/auth/login:
         post:
@@ -645,10 +645,7 @@ components:
                 - accessToken
                 - refreshToken
                 - expiresIn
-                - regions
-                - username
-                - name
-                - roles
+                - user
             type: object
             properties:
                 accessToken:
@@ -657,24 +654,8 @@ components:
                     type: string
                 expiresIn:
                     type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                username:
-                    type: string
-                name:
-                    type: string
-                roles:
-                    type: array
-                    items:
-                        enum:
-                            - USER_ROLE_UNSPECIFIED
-                            - USER_ROLE_USER
-                            - USER_ROLE_ADMIN
-                        type: string
-                        format: enum
+                user:
+                    $ref: '#/components/schemas/auth.v1.User'
         auth.v1.RefreshTokenRequest:
             required:
                 - refreshToken
@@ -687,10 +668,7 @@ components:
                 - accessToken
                 - refreshToken
                 - expiresIn
-                - regions
-                - username
-                - name
-                - roles
+                - user
             type: object
             properties:
                 accessToken:
@@ -699,24 +677,8 @@ components:
                     type: string
                 expiresIn:
                     type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                username:
-                    type: string
-                name:
-                    type: string
-                roles:
-                    type: array
-                    items:
-                        enum:
-                            - USER_ROLE_UNSPECIFIED
-                            - USER_ROLE_USER
-                            - USER_ROLE_ADMIN
-                        type: string
-                        format: enum
+                user:
+                    $ref: '#/components/schemas/auth.v1.User'
         auth.v1.RegisterRequest:
             required:
                 - username
@@ -750,10 +712,7 @@ components:
                 - accessToken
                 - refreshToken
                 - expiresIn
-                - regions
-                - username
-                - name
-                - roles
+                - user
             type: object
             properties:
                 accessToken:
@@ -762,24 +721,8 @@ components:
                     type: string
                 expiresIn:
                     type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                username:
-                    type: string
-                name:
-                    type: string
-                roles:
-                    type: array
-                    items:
-                        enum:
-                            - USER_ROLE_UNSPECIFIED
-                            - USER_ROLE_USER
-                            - USER_ROLE_ADMIN
-                        type: string
-                        format: enum
+                user:
+                    $ref: '#/components/schemas/auth.v1.User'
         auth.v1.SetUserRolesRequest:
             required:
                 - username
@@ -816,6 +759,34 @@ components:
                             - USER_ROLE_ADMIN
                         type: string
                         format: enum
+        auth.v1.User:
+            required:
+                - username
+                - name
+                - roles
+                - regions
+            type: object
+            properties:
+                username:
+                    type: string
+                name:
+                    type: string
+                roles:
+                    type: array
+                    items:
+                        enum:
+                            - USER_ROLE_UNSPECIFIED
+                            - USER_ROLE_USER
+                            - USER_ROLE_ADMIN
+                        type: string
+                        format: enum
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                telegramConnected:
+                    type: boolean
         auth.v1.ValidateTokenRequest:
             required:
                 - accessToken
@@ -828,9 +799,7 @@ components:
                 - valid
                 - username
                 - expiresAt
-                - regions
-                - name
-                - roles
+                - user
             type: object
             properties:
                 valid:
@@ -839,22 +808,8 @@ components:
                     type: string
                 expiresAt:
                     type: string
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                name:
-                    type: string
-                roles:
-                    type: array
-                    items:
-                        enum:
-                            - USER_ROLE_UNSPECIFIED
-                            - USER_ROLE_USER
-                            - USER_ROLE_ADMIN
-                        type: string
-                        format: enum
+                user:
+                    $ref: '#/components/schemas/auth.v1.User'
         contract_diff.v1.ContractDiff:
             required:
                 - id

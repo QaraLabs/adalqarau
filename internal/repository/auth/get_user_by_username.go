@@ -13,7 +13,7 @@ import (
 // GetUserByUsername retrieves user information by username (no password check).
 func (r *Repository) GetUserByUsername(ctx context.Context, username string) (models.User, error) {
 	const query = `
-		SELECT id, username, password, region_id, name, role_ids
+		SELECT id, username, region_id, name, role_ids, telegram_id
 		FROM users
 		WHERE username = $1;
 	`
@@ -22,15 +22,16 @@ func (r *Repository) GetUserByUsername(ctx context.Context, username string) (mo
 		user        models.User
 		regionArray pgtype.Array[int32]
 		roleArray   pgtype.Array[int32]
+		telegramID  pgtype.Int8
 	)
 
 	err := r.pool.QueryRow(ctx, query, username).Scan(
 		&user.ID,
 		&user.Username,
-		&user.Password,
 		&regionArray,
 		&user.Name,
 		&roleArray,
+		&telegramID,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -55,6 +56,7 @@ func (r *Repository) GetUserByUsername(ctx context.Context, username string) (mo
 
 	// Remove sensitive info
 	user.Password = ""
+	user.TelegramConnected = telegramID.Valid
 
 	return user, nil
 }

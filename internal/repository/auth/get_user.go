@@ -16,7 +16,7 @@ func (r *Repository) GetUser(
 	username, passwordHash string,
 ) (models.User, error) {
 	const query = `
-		SELECT id, username, password, region_id, name, role_ids
+		SELECT id, username, password, region_id, name, role_ids, telegram_id
 		FROM users
 		WHERE username = $1 AND password = $2;
 	`
@@ -25,6 +25,7 @@ func (r *Repository) GetUser(
 		user        models.User
 		regionArray pgtype.Array[int32]
 		roleArray   pgtype.Array[int32]
+		telegramID  pgtype.Int8
 	)
 
 	err := r.pool.QueryRow(ctx, query, username, passwordHash).Scan(
@@ -34,6 +35,7 @@ func (r *Repository) GetUser(
 		&regionArray,
 		&user.Name,
 		&roleArray,
+		&telegramID,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -54,6 +56,8 @@ func (r *Repository) GetUser(
 	} else {
 		user.Roles = models.UserRoles{models.UserRoleUser}
 	}
+
+	user.TelegramConnected = telegramID.Valid
 
 	return user, nil
 }

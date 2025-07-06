@@ -14,7 +14,7 @@ import (
 // ValidateToken checks if the provided JWT token is valid and extracts user information from it.
 // valid, user, exp, err := ValidateToken(ctx, tokenString).
 func (s *Service) ValidateToken(
-	_ context.Context,
+	ctx context.Context,
 	tokenString string,
 ) (bool, models.User, int64, error) {
 	token, err := jwt.Parse(tokenString, func(_ *jwt.Token) (interface{}, error) {
@@ -43,53 +43,15 @@ func (s *Service) ValidateToken(
 		return false, models.User{}, 0, errors.New("invalid expiration in token")
 	}
 
-	regionsClaim, ok := claims["regions"].([]interface{})
-	if !ok {
-		log.Warn().Msg("No regions in token")
-		return true, models.User{Username: username}, int64(exp), nil
-	}
-
-	name, ok := claims["name"].(string)
-	if !ok {
-		log.Warn().Msg("No name in token")
-		return true, models.User{Username: username}, int64(exp), nil
-	}
-
-	var regions []int32
-	var region float64
-	for _, r := range regionsClaim {
-		if region, ok = r.(float64); ok {
-			regions = append(regions, int32(region))
-		} else {
-			log.Warn().Msgf("Invalid region type: %v", r)
+	user, err := s.repo.GetUserByUsername(ctx, username)
+	if err != nil {
+		if errors.Is(err, models.ErrUserNotFound) {
+			log.Warn().Msgf("User %s not found in database, but token is valid", username)
+			return true, models.User{Username: username}, int64(exp), nil
 		}
+		log.Error().Err(err).Msgf("Error fetching user %s from database", username)
+		return false, models.User{}, 0, fmt.Errorf("error fetching user %s: %w", username, err)
 	}
 
-	// Parse roles from token
-	var roles models.UserRoles
-	var roleFloat float64
-	rolesClaim, ok := claims["roles"].([]interface{})
-	if !ok {
-		log.Warn().Msg("No roles in token, defaulting to user role")
-		roles = models.UserRoles{models.UserRoleUser}
-	} else {
-		for _, r := range rolesClaim {
-			if roleFloat, ok = r.(float64); ok {
-				roles = append(roles, models.UserRole(int32(roleFloat)))
-			} else {
-				log.Warn().Msgf("Invalid role type: %v", r)
-			}
-		}
-		// If no valid roles parsed, default to user role
-		if len(roles) == 0 {
-			roles = models.UserRoles{models.UserRoleUser}
-		}
-	}
-
-	return true, models.User{
-		Username: username,
-		Regions:  regions,
-		Name:     name,
-		Roles:    roles,
-	}, int64(exp), nil
+	return true, user, int64(exp), nil
 }

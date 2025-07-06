@@ -27,8 +27,12 @@ func (i *Implementation) ValidateToken(
 		Valid:     valid,
 		Username:  user.Username,
 		ExpiresAt: expiresAt,
-		Regions:   user.Regions,
-		Name:      user.Name,
-		Roles:     roleIDs,
+		User: &pb.User{
+			Username:          user.Username,
+			Name:              user.Name,
+			Roles:             roleIDs,
+			Regions:           user.Regions,
+			TelegramConnected: user.TelegramConnected,
+		},
 	}, nil
 }

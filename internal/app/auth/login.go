@@ -31,9 +31,12 @@ func (i *Implementation) Login(
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		ExpiresIn:    token.ExpiresIn,
-		Regions:      user.Regions,
-		Username:     user.Username,
-		Name:         user.Name,
-		Roles:        roleIDs,
+		User: &pb.User{
+			Username:          user.Username,
+			Name:              user.Name,
+			Roles:             roleIDs,
+			Regions:           user.Regions,
+			TelegramConnected: user.TelegramConnected,
+		},
 	}, nil
 }

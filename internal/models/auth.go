@@ -65,12 +65,13 @@ func (roles UserRoles) Strings() []string {
 }
 
 type User struct {
-	ID       int32
-	Username string
-	Password string
-	Regions  []int32
-	Name     string
-	Roles    UserRoles
+	ID                int32
+	Username          string
+	Password          string
+	Regions           []int32
+	Name              string
+	Roles             UserRoles
+	TelegramConnected bool // Indicates if the user has connected their Telegram account
 }
 
 type Token struct {

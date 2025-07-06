@@ -27,9 +27,12 @@ func (i *Implementation) RefreshToken(
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		ExpiresIn:    token.ExpiresIn,
-		Regions:      user.Regions,
-		Name:         user.Name,
-		Username:     user.Username,
-		Roles:        roleIDs,
+		User: &pb.User{
+			Username:          user.Username,
+			Name:              user.Name,
+			Roles:             roleIDs,
+			Regions:           user.Regions,
+			TelegramConnected: user.TelegramConnected,
+		},
 	}, nil
 }
