@@ -16,6 +16,7 @@ export function getDevSettings(): DevSettings {
 
     return Object.assign({}, DEFAULT_DEV_TOOLS_SETTINGS, savedSettings);
   } catch (error) {
+    console.error(error);
     return DEFAULT_DEV_TOOLS_SETTINGS;
   }
 }
