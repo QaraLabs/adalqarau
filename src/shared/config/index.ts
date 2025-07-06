@@ -9,3 +9,5 @@ export const CUSTOM_API_URL = import.meta.env.VITE_SERVER_URL;
 export const API = {
   url: CUSTOM_API_URL || PRODUCTION_API_URL,
 };
+
+export const TELEGRAM_BOT_URL = "https://t.me/daca_info_bot";

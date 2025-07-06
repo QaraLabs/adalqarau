@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/ui/dialog";
+import { TELEGRAM_BOT_URL } from "@/shared/config";
 import { useToast } from "@/shared/ui/toast";
 import { client } from "@/shared/api";
 import ConnectLayout from "./ConnectLayout.vue";
@@ -18,8 +19,6 @@ import ConnectLayout from "./ConnectLayout.vue";
 defineProps<{
   telegramConnected: boolean;
 }>();
-
-const TELEGRAM_BOT_URL = "https://t.me/daca_info_bot";
 
 const otp = ref<string>("");
 const showOtpModal = ref(false);
