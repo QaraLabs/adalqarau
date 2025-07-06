@@ -11,3 +11,7 @@ export const API = {
 };
 
 export const TELEGRAM_BOT_URL = "https://t.me/daca_info_bot";
+
+export const NEWS_URL = "https://t.me/daca_news";
+
+export const SUPPORT_URL = "https://t.me/daca_news_chat";
