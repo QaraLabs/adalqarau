@@ -7,7 +7,7 @@ const userStore = useUserStore();
 </script>
 
 <template>
-  <SectionLayout v-if="userStore.user">
+  <SectionLayout v-if="userStore.user" class="md:max-w-sm">
     <template #title> Подключенные аккаунты </template>
     <template #description>
       Подключите аккаунты для получения уведомлений
