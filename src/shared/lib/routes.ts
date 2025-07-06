@@ -3,4 +3,5 @@ export enum RouteName {
   Unloads = "unloads",
   Login = "login",
   NotFound = "404",
+  Account = "account",
 }

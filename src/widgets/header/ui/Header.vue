@@ -47,6 +47,10 @@ const userStore = useUserStore();
                 {{ userStore.user.username }}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem as-child>
+                <Link :to="{ name: RouteName.Account }"> Аккаунт </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem @click="userStore.logout()">
                 Выход
               </DropdownMenuItem>

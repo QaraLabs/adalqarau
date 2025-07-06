@@ -9,6 +9,7 @@ import NotFoundPage from "@/pages/404/Page.vue";
 import HomePage from "@/pages/home/Page.vue";
 import LoginPage from "@/pages/login/Page.vue";
 import UnloadsPage from "@/pages/unloads/Page.vue";
+import AccountPage from "@/pages/account/Page.vue";
 import DashboardLayout from "../layouts/DashboardLayout.vue";
 
 declare module "vue-router" {
@@ -26,6 +27,7 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: "", name: RouteName.Home, component: HomePage },
       { path: "unloads", name: RouteName.Unloads, component: UnloadsPage },
+      { path: "account", name: RouteName.Account, component: AccountPage },
     ],
   },
   {
