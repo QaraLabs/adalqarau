@@ -9,7 +9,7 @@ const props = defineProps<{
 }>();
 
 const { data, isPending, error } = useQuery({
-  queryKey: ["private", "contractDiffs", props.id],
+  queryKey: ["private", "contract_diff", props.id],
   queryFn: async () => {
     const { data, error } = await client.GET(
       "/v1/contract_diff/root_contract_ids",

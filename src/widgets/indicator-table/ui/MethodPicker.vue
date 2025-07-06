@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { client } from "@/shared/api";
 
 const { data } = useQuery({
-  queryKey: ["private", "methods"],
+  queryKey: ["private", "fakt_trade_methods"],
   queryFn: async () => {
     const { data, error } = await client.GET(
       "/v1/contract_diff/fakt_trade_methods",

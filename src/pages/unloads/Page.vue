@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { useRoute, useRouter } from "vue-router";
 import { PageWrapper } from "@/entities/page";
@@ -25,17 +25,19 @@ const userStore = useUserStore();
 const route = useRoute();
 const router = useRouter();
 
+const username = computed(() => userStore.user?.username || "");
+
 const {
   data,
   isFetching,
   isPending,
   refetch: refetchUnloads,
 } = useQuery({
-  queryKey: ["private", "unloadAll", userStore.user],
+  queryKey: ["private", "unloads", username],
   queryFn: async () => {
     const { data, error } = await client.GET("/v1/unload/{login}", {
       params: {
-        path: { login: userStore.user?.username || "" },
+        path: { login: username.value },
       },
     });
 

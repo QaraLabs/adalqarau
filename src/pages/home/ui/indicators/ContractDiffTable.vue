@@ -43,7 +43,7 @@ const { page, search, searchVariant, year, method, queryParams, sort, clear } =
   });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "contractDiffs", queryParams],
+  queryKey: ["private", "contract_diffs", queryParams],
   queryFn: async () => {
     const { data, error } = await client.POST("/v1/contract_diffs", {
       body: queryParams.value,

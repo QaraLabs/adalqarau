@@ -37,7 +37,7 @@ const { page, search, searchVariant, queryParams, sort, clear } = useTable({
 });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "pairs", queryParams],
+  queryKey: ["private", "customer_supplier_pairs", queryParams],
   queryFn: async () => {
     const { data, error } = await client.POST("/v1/customer_supplier_pairs", {
       body: queryParams.value,
