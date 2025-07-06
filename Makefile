@@ -104,6 +104,11 @@ deploy-databases: ## Re-deploy DB containers (compose.databases)
 	git pull && sleep 2 && \
 	docker compose -f docker-compose.databases.yaml up -d && sleep 5
 
+deploy-swagger: ## Deploy Swagger UI container (compose.swagger)
+	docker compose -f docker-compose.swagger.yaml down && sleep 2 && \
+	git pull && sleep 2 && \
+	docker compose -f docker-compose.swagger.yaml up -d && sleep 2
+
 tag: ## Create git tag + GitHub release
 	@echo "Current branch: $$(git branch --show-current)"
 	@read -p "Enter tag name: " tag_name; \
@@ -226,7 +231,7 @@ tag: ## Create git tag + GitHub release
 # PHONY declarations
 ###############################################################################
 .PHONY: help setup deps generate generate-full format lint lint-go lint-migrations \
-        lint-protobuf test build clean deploy deploy-databases tag \
+        lint-protobuf test build clean deploy deploy-databases deploy-swagger tag \
         .inject_openapi_version \
         .deps_protobuf .deps_tools .clean_tools .clean_protobuf \
         .protobuf_google_core .protobuf_google_api .protobuf_grpc_gateway .protobuf_validate
