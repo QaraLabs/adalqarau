@@ -44,6 +44,9 @@ func TestService_ValidateToken(t *testing.T) {
 					Roles:    models.UserRoles{models.UserRoleUser},
 				}
 				validToken := generateTestToken("test-secret", user, time.Now().Add(time.Hour))
+
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(user, nil)
+
 				return repo, validToken
 			},
 			wantValid: true,
@@ -67,6 +70,12 @@ func TestService_ValidateToken(t *testing.T) {
 					"exp":      jwt.NewNumericDate(time.Now().Add(time.Hour)),
 				})
 				tokenString, _ := token.SignedString([]byte("test-secret"))
+
+				user := models.User{
+					Username: "testuser",
+				}
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(user, nil)
+
 				return repo, tokenString
 			},
 			wantValid: true,
@@ -89,6 +98,15 @@ func TestService_ValidateToken(t *testing.T) {
 					"name":     "Test User",
 				})
 				tokenString, _ := token.SignedString([]byte("test-secret"))
+
+				user := models.User{
+					Username: "testuser",
+					Regions:  []int32{1, 2},
+					Name:     "Test User",
+					Roles:    models.UserRoles{models.UserRoleUser},
+				}
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(user, nil)
+
 				return repo, tokenString
 			},
 			wantValid: true,
