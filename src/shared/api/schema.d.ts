@@ -344,6 +344,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/telegram/auth/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Connect links a Telegram user to a DACA user account using a code. */
+        post: operations["TelegramService_Connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/unload": {
         parameters: {
             query?: never;
@@ -441,10 +458,7 @@ export interface components {
             accessToken: string;
             refreshToken: string;
             expiresIn: string;
-            regions: number[];
-            username: string;
-            name: string;
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            user: components["schemas"]["auth.v1.User"];
         };
         "auth.v1.RefreshTokenRequest": {
             refreshToken: string;
@@ -453,10 +467,7 @@ export interface components {
             accessToken: string;
             refreshToken: string;
             expiresIn: string;
-            regions: number[];
-            username: string;
-            name: string;
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            user: components["schemas"]["auth.v1.User"];
         };
         "auth.v1.RegisterRequest": {
             username: string;
@@ -469,10 +480,7 @@ export interface components {
             accessToken: string;
             refreshToken: string;
             expiresIn: string;
-            regions: number[];
-            username: string;
-            name: string;
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            user: components["schemas"]["auth.v1.User"];
         };
         "auth.v1.SetUserRolesRequest": {
             username: string;
@@ -483,6 +491,13 @@ export interface components {
             message?: string;
             roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
         };
+        "auth.v1.User": {
+            username: string;
+            name: string;
+            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            regions: number[];
+            telegramConnected?: boolean;
+        };
         "auth.v1.ValidateTokenRequest": {
             accessToken: string;
         };
@@ -490,9 +505,7 @@ export interface components {
             valid: boolean;
             username: string;
             expiresAt: string;
-            regions: number[];
-            name: string;
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            user: components["schemas"]["auth.v1.User"];
         };
         "contract_diff.v1.ContractDiff": {
             id: string;
@@ -750,6 +763,13 @@ export interface components {
             bin: string;
             name: string;
             fullName: string;
+        };
+        "telegram.v1.ConnectRequest": {
+            code: string;
+        };
+        "telegram.v1.ConnectResponse": {
+            success: boolean;
+            message: string;
         };
         "unload_excel.v1.CancelUnloadRequest": {
             unloadId: string;
@@ -1448,6 +1468,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["problematic_contracts.v1.GetProblematicContractsResponse"];
+                };
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["google.rpc.Status"];
+                };
+            };
+        };
+    };
+    TelegramService_Connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["telegram.v1.ConnectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["telegram.v1.ConnectResponse"];
                 };
             };
             /** @description Default error response */

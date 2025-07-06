@@ -14,7 +14,7 @@
     "lint": "run-s lint:*",
     "format": "prettier --write src/",
     "postinstall": "stale-dep -u",
-    "openapi": "openapi-typescript https://swagger.daca.kz/swagger/openapi.yaml -o ./src/shared/api/schema.d.ts"
+    "openapi": "openapi-typescript https://swagger.daca.kz/openapi.yaml -o ./src/shared/api/schema.d.ts"
   },
   "dependencies": {
     "@radix-icons/vue": "^1.0.0",
