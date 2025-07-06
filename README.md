@@ -1,3 +1,3 @@
-# daca frontend
+# daca-fe
 
 stage - https://stage-fe.daca.kz
