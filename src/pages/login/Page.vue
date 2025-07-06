@@ -31,13 +31,8 @@ const { mutate: submit, isPending } = useMutation({
 
     return data;
   },
-
   onSuccess: (data) => {
-    userStore.login(data.accessToken, data.refreshToken, {
-      name: data.name,
-      username: data.username,
-      roles: data.roles,
-    });
+    userStore.login(data.accessToken, data.refreshToken, data.user);
   },
   onError: () => {
     toast({

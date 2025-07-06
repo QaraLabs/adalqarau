@@ -35,7 +35,7 @@ const {
   queryFn: async () => {
     const { data, error } = await client.GET("/v1/unload/{login}", {
       params: {
-        path: { login: userStore.user?.login || "" },
+        path: { login: userStore.user?.username || "" },
       },
     });
 

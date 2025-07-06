@@ -4,17 +4,11 @@ import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
 import { getStorageKey } from "@/shared/lib/storage";
-import { client } from "@/shared/api";
+import { client, type User } from "@/shared/api";
 import { usePosthog } from "@/shared/services/posthog";
 
-type IUser = {
-  name: string;
-  username: string;
-  roles: string[];
-};
-
 export const useUserStore = defineStore("user", () => {
-  const user: RemovableRef<IUser | undefined> = useStorage(
+  const user: RemovableRef<User | undefined> = useStorage(
     getStorageKey("user"),
     null,
     undefined,
@@ -53,11 +47,7 @@ export const useUserStore = defineStore("user", () => {
         throw error;
       }
 
-      return {
-        name: data.name,
-        username: data.username,
-        roles: data.roles,
-      };
+      return data.user;
     },
     enabled: authorized,
   });
@@ -68,17 +58,13 @@ export const useUserStore = defineStore("user", () => {
     }
   });
 
-  const setTokens = (newAccessToken: string, newRefreshToken: string) => {
-    accessToken.value = newAccessToken;
-    refreshToken.value = newRefreshToken;
-  };
-
   const login = (
     newAccessToken: string,
     newRefreshToken: string,
-    userData: IUser,
+    userData: User,
   ) => {
-    setTokens(newAccessToken, newRefreshToken);
+    accessToken.value = newAccessToken;
+    refreshToken.value = newRefreshToken;
     user.value = userData;
   };
 
@@ -96,7 +82,6 @@ export const useUserStore = defineStore("user", () => {
 
   return {
     user,
-    setTokens,
     accessToken,
     refreshToken,
     authorized,

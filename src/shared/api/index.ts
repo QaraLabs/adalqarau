@@ -49,6 +49,8 @@ client.use(authenticate);
 
 export { client };
 
+export type User = components["schemas"]["auth.v1.User"];
+
 export type Company =
   | components["schemas"]["shared.v1.Customer"]
   | components["schemas"]["shared.v1.Supplier"];
