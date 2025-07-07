@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.8.1](https://github.com/DACA-Project/daca-fe/compare/v3.8.0...v3.8.1) (2025-07-07)
+
+
+### Bug Fixes
+
+* add missing import ([eacf17b](https://github.com/DACA-Project/daca-fe/commit/eacf17bcac88bb268f77723264bf80ed8fa5a094))
+
 ## [3.8.0](https://github.com/DACA-Project/daca-fe/compare/v3.7.3...v3.8.0) (2025-07-06)
 
 
