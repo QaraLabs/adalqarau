@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.8.0](https://github.com/DACA-Project/daca-fe/compare/v3.7.3...v3.8.0) (2025-07-06)
+
+
+### Features
+
+* add settings page with connected accounts section ([#63](https://github.com/DACA-Project/daca-fe/issues/63)) ([fefdf8d](https://github.com/DACA-Project/daca-fe/commit/fefdf8de5316d9ad4723ab18a620240e61c72e0f))
+* show news support and tgbot urls in footer ([22e7eab](https://github.com/DACA-Project/daca-fe/commit/22e7eab454111578d5ec926a3fc9e8aad67f54fa))
+
 ## [3.7.3](https://github.com/DACA-Project/daca-fe/compare/v3.7.2...v3.7.3) (2025-07-06)
 
 
