@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
+import { Separator } from "@/shared/ui/separator";
 import { cn } from "@/shared/ui/utils";
 
 const props = defineProps<{
