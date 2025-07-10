@@ -1,3 +1,3 @@
 <template>
-  <span class="font-mono font-medium lg:text-lg"> DACA </span>
+  <span class="font-mono font-medium lg:text-lg"> AdalQarau </span>
 </template>

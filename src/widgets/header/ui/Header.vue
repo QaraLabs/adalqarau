@@ -28,7 +28,7 @@ const userStore = useUserStore();
       <div class="container flex h-full w-full items-center justify-between">
         <div class="flex w-1/2 items-center gap-6">
           <Link :to="{ name: RouteName.Home }">
-            <span class="font-mono text-lg tracking-widest"> DACA </span>
+            <span class="font-mono text-lg tracking-widest"> AdalQarau </span>
           </Link>
         </div>
         <div class="flex flex-shrink-1 items-center justify-end gap-x-6">
