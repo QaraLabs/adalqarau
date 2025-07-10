@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.8.2](https://github.com/DACA-Project/daca-fe/compare/v3.8.1...v3.8.2) (2025-07-10)
+
+
+### Bug Fixes
+
+* change wording ([b6749b3](https://github.com/DACA-Project/daca-fe/commit/b6749b3bccbfe9cdad45ffc16309f9f021c23712))
+* remove unused shit ([9c94712](https://github.com/DACA-Project/daca-fe/commit/9c947129210756770f1afea84b8232ec9243c772))
+* rename DACA to AdalQarau ([3a2ead1](https://github.com/DACA-Project/daca-fe/commit/3a2ead163cc247e0fcd93620f26a428ae1f21e32))
+
 ## [3.8.1](https://github.com/DACA-Project/daca-fe/compare/v3.8.0...v3.8.1) (2025-07-07)
 
 
