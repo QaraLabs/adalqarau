@@ -121,9 +121,7 @@ const {
     <DialogContent v-if="userStore.user">
       <DialogHeader>
         <DialogTitle>Выгрузка</DialogTitle>
-        <DialogDescription>
-          Подтвердите выгрузку данных из DACA.
-        </DialogDescription>
+        <DialogDescription> Подтвердите выгрузку данных </DialogDescription>
       </DialogHeader>
       <template v-if="unloadId">
         Выгрузка успешно запущена. ID запроса: {{ unloadId }}
