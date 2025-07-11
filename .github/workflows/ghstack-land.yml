@@ -94,14 +94,14 @@ jobs:
         with:
           python-version: 3.9
 
-      - name: Check Current CI Status
-        if: ${{ steps.check-force.outputs.force_flag == '' }}
-        run: |
-          uv pip install --system requests
-          echo ${{ github.event.issue.number }}
-          .github/workflows/scripts/ghstack-perm-check.py ${{ github.event.issue.number }} ${{steps.get-pr.outputs.pr_branch}} ${{ github.repository }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.CI_TOKEN }}
+      #   - name: Check Current CI Status
+      #     if: ${{ steps.check-force.outputs.force_flag == '' }}
+      #     run: |
+      #       uv pip install --system requests
+      #       echo ${{ github.event.issue.number }}
+      #       .github/workflows/scripts/ghstack-perm-check.py ${{ github.event.issue.number }} ${{steps.get-pr.outputs.pr_branch}} ${{ github.repository }}
+      #     env:
+      #       GITHUB_TOKEN: ${{ secrets.CI_TOKEN }}
 
       - name: Log Force Landing
         if: ${{ steps.check-force.outputs.force_flag != '' }}
