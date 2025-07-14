@@ -182,7 +182,7 @@ func NewImplementation(svc Service) *Implementation {
 }
 `, packageDir, protoPackage, serviceName)
 
-	return os.WriteFile(path, []byte(content), 0o644)
+	return os.WriteFile(path, []byte(content), 0644)
 }
 
 func checkImplementationStruct(filename string) (bool, error) {
@@ -208,7 +208,7 @@ func generateImplementationStub(m RPCMethod) (bool, error) {
 	pkgDir := determinePackageDirectory(m.Package)
 	appDir := filepath.Join("internal", "app", pkgDir)
 
-	if mkdirErr := os.MkdirAll(appDir, 0o755); mkdirErr != nil {
+	if mkdirErr := os.MkdirAll(appDir, 0755); mkdirErr != nil {
 		return false, fmt.Errorf("mkdir: %w", mkdirErr)
 	}
 
@@ -226,7 +226,7 @@ func generateImplementationStub(m RPCMethod) (bool, error) {
 	}
 
 	content := generateFileContent(m, pkgDir)
-	return false, os.WriteFile(filename, []byte(content), 0o644)
+	return false, os.WriteFile(filename, []byte(content), 0644)
 }
 
 func checkMethodExistsInPackage(dir, method string) bool {

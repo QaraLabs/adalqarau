@@ -180,8 +180,7 @@ func assertBasicFields(t *testing.T, result models.UpdateRequest, tc struct {
 	createdAt    time.Time
 	reason       string
 	expectReason bool
-},
-) {
+}) {
 	assert.Equal(t, tc.indicator, result.Indicator)
 	assert.Equal(t, tc.indicatorID, result.IndicatorID)
 	assert.Equal(t, models.IndicatorStatus(tc.status), result.Status)
@@ -198,8 +197,7 @@ func assertReasonField(t *testing.T, result models.UpdateRequest, tc struct {
 	createdAt    time.Time
 	reason       string
 	expectReason bool
-},
-) {
+}) {
 	if tc.expectReason {
 		require.NotNil(t, result.Reason)
 		assert.Equal(t, tc.reason, *result.Reason)

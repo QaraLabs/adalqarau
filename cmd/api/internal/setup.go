@@ -174,8 +174,7 @@ func setupServices(cfg config.Config, repos struct {
 	UnloadExcel         *unload_excel_repo.Repository
 	Dumping             *dumping_repo.Repository
 	Telegram            telegram_repo.Repository
-}, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client,
-) *Services {
+}, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client) *Services {
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
 	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient)
 	telegramAppSvc := telegram_impl.New(telegramSvc)

@@ -60,7 +60,6 @@ format: ## Run all code formatters
 	gofmt -s -w .
 	goimports -w .
 	golines -w .
-	gofumpt -w .
 	go mod tidy
 
 lint: lint-go lint-migrations lint-protobuf ## Run all linters

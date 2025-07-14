@@ -31,6 +31,7 @@ func (r *Repository) UpdateDumpingContract(
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
 	)
+
 	if err != nil {
 		return fmt.Errorf("failed to update dumping_contracts and insert indicator_event: %w", err)
 	}

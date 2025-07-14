@@ -1,9 +1,10 @@
 package tools
 
 import (
-	"errors"
 	"fmt"
 	"math"
+
+	"errors"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"

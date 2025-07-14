@@ -31,8 +31,7 @@ func GetUpdateRequest(
 	status int,
 	login string,
 	createdAt time.Time,
-	reason string,
-) UpdateRequest {
+	reason string) UpdateRequest {
 	var reasonStr *string
 	if reason == "" {
 		reasonStr = nil

@@ -46,6 +46,7 @@ func (r *repository) GetUserByUsername(ctx context.Context, username string) (*U
 		&user.Username,
 		&user.TelegramID,
 	)
+
 	if err != nil {
 		return nil, err
 	}

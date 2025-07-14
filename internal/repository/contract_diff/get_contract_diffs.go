@@ -30,12 +30,9 @@ func (r *Repository) GetContractDiffs(
 		"c_last.fakt_sum AS last_fakt_sum",
 		"cd.status",
 		"cd.reason",
-		"c_last.crdate::text AS last_contract_date",
-		"STRING_AGG(DISTINCT COALESCE(c_all.id::text, '') || ':' || COALESCE(c_all.crdate::text, ''), ',' ORDER BY c_all.id::text || ':' || c_all.crdate::text) AS all_contract_dates",
 	).From("contract_diffs AS cd").
 		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
-		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
-		LeftJoin("contracts AS c_all ON c_all.root_id = c_first.id")
+		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id")
 
 	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": models.InReview})
@@ -53,17 +50,9 @@ func (r *Repository) GetContractDiffs(
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.fakt_trade_name": filter.FaktTradeMethod})
 	}
 
-	queryBuilder = queryBuilder.GroupBy(
-		"cd.id", "cd.last_id", "cd.first_id", "cd.contract_sum_diff_percent",
-		"cd.fakt_sum_diff_percent", "cd.fakt_trade_name", "cd.customer_bin",
-		"cd.supplier_bin", "cd.contract_count", "c_first.contract_sum",
-		"c_last.contract_sum", "c_first.fakt_sum", "c_last.fakt_sum",
-		"cd.status", "cd.reason", "c_last.crdate",
-	)
-
 	if !filter.IsFetchAll {
 		if !filter.SearchText.IsEmpty() {
-			queryBuilder = queryBuilder.Having(squirrel.And{
+			queryBuilder = queryBuilder.Where(squirrel.And{
 				squirrel.ILike{"cd.customer_bin": filter.SearchText.Customer + "%"},
 				squirrel.ILike{"cd.supplier_bin": filter.SearchText.Supplier + "%"},
 				squirrel.ILike{"CAST(cd.id AS TEXT)": filter.SearchText.ID + "%"},
@@ -120,8 +109,6 @@ func (r *Repository) fetchContractDiffs(
 			&contractDiff.LastFaktSum,
 			&contractDiff.Status,
 			&contractDiff.Reason,
-			&contractDiff.LastContractDate,
-			&contractDiff.AllContractDates,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)

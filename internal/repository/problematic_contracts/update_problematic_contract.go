@@ -31,6 +31,7 @@ func (r *Repository) UpdateProblematicContract(
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
 	)
+
 	if err != nil {
 		return fmt.Errorf(
 			"failed to update problematic_contract and insert indicator_event: %w",
