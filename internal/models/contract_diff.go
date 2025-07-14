@@ -21,4 +21,5 @@ type ContractDiff struct {
 	FaktTradeName          string          `json:"fakt_trade_name"`
 	Status                 IndicatorStatus `json:"status"`
 	Reason                 *string         `json:"reason,omitempty"`
+	LastContractDate       *string         `json:"last_contract_date,omitempty"`
 }

@@ -6,6 +6,7 @@ import (
 	"io"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	excelize "github.com/xuri/excelize/v2"
 )
 
@@ -32,6 +33,7 @@ func createSheetDumpingContracts(
 		"ID", "Номер договора", "Процент демпинга %", "Запланированная сумма",
 		"Сумма договора", "Фактическое торговое наименование", "БИН Заказчика",
 		"БИН Исполнителя", "Регион ID", "Год", "Статус", "Причина", "Дата создания",
+		"Дата заключения последнего договора",
 	}
 
 	total := len(dumpingContracts)
@@ -148,8 +150,9 @@ func buildDumpingContractRow(contract models.DumpingContract) []interface{} {
 		contract.RegionID,
 		contract.Year,
 		contract.Status,
-		contract.Reason,
+		tools.StringValueOrDash(&contract.Reason),
 		contract.CreatedAt,
+		tools.StringValueOrDash(contract.LastContractDate),
 	}
 }
 
@@ -202,6 +205,11 @@ func applyDumpingContractCellStyles(
 			fmt.Sprintf("M%d", rowIndex),
 			styles.textStyle,
 		}, // Дата создания
+		{
+			fmt.Sprintf("N%d", rowIndex),
+			fmt.Sprintf("N%d", rowIndex),
+			styles.textStyle,
+		}, // Дата заключения последнего договора
 	}
 
 	return applyCellStyles(f, sheet, styleRanges)

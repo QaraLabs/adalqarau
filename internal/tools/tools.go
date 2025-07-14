@@ -17,6 +17,13 @@ func FloatValueOrDash(f *float64) string {
 	return "-"
 }
 
+func StringValueOrDash(s *string) string {
+	if s != nil && *s != "" {
+		return *s
+	}
+	return "-"
+}
+
 func RepackGetIndicatorFilter(
 	page int32,
 	limit int32,

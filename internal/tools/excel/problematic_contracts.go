@@ -6,6 +6,7 @@ import (
 	"io"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	excelize "github.com/xuri/excelize/v2"
 )
 
@@ -29,7 +30,7 @@ func createSheetProblematicContracts(
 	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
 
 	headers := []string{
-		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя", "Статус", "Причина",
+		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты", "Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя", "Статус", "Причина", "Дата заключения последнего договора",
 	}
 
 	total := len(contracts)
@@ -136,7 +137,8 @@ func buildProblematicContractRow(contract models.ProblematicContract) []interfac
 		contract.CustomerBIN,
 		contract.SupplierBIN,
 		statusText,
-		contract.Reason,
+		tools.StringValueOrDash(contract.Reason),
+		tools.StringValueOrDash(contract.LastContractDate),
 	}
 }
 
@@ -152,7 +154,7 @@ func applyProblematicContractCellStyles(
 		{fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.floatStyle},
 		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), styles.textStyle},
 		{fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("J%d", rowIndex), styles.textStyle},
-		{fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("K%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.textStyle},
 	}
 
 	return applyCellStyles(f, sheet, styleRanges)

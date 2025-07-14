@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -16,42 +17,44 @@ func (r *Repository) GetProblematicContracts(
 	const op = "Repository.GetProblematicContracts"
 
 	queryBuilder := squirrel.Select(
-		"id",
-		"contract_number_sys",
-		"crdate::text",
-		"pay_date::text",
-		"pay_sum",
-		"COALESCE(act_types, ARRAY[]::text[]) AS act_types",
-		"customer_bin",
-		"supplier_bin",
-		"fakt_trade_name",
-		"status",
-		"reason",
+		"pc.id",
+		"pc.contract_number_sys",
+		"pc.crdate::text",
+		"pc.pay_date::text",
+		"pc.pay_sum",
+		"COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types",
+		"pc.customer_bin",
+		"pc.supplier_bin",
+		"pc.fakt_trade_name",
+		"pc.status",
+		"pc.reason",
+		"c.crdate::text AS last_contract_date",
 	).
-		From("problematic_contracts")
+		From("problematic_contracts pc").
+		LeftJoin("contracts c ON pc.id = c.id")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": models.InReview})
 	}
 
 	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.region_id": filter.Regions})
 	}
 
 	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.year": filter.Year})
 	}
 
 	if filter.FaktTradeMethod != "" {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.fakt_trade_name": filter.FaktTradeMethod})
 	}
 
 	if !filter.IsFetchAll {
 		if !filter.SearchText.IsEmpty() {
 			queryBuilder = queryBuilder.Where(squirrel.And{
-				squirrel.ILike{"customer_bin": filter.SearchText.Customer + "%"},
-				squirrel.ILike{"supplier_bin": filter.SearchText.Supplier + "%"},
-				squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
+				squirrel.ILike{"pc.customer_bin": filter.SearchText.Customer + "%"},
+				squirrel.ILike{"pc.supplier_bin": filter.SearchText.Supplier + "%"},
+				squirrel.ILike{"CAST(pc.id AS TEXT)": filter.SearchText.ID + "%"},
 			})
 		}
 
@@ -103,7 +106,8 @@ func (r *Repository) fetchProblematicContracts(
 			&contract.SupplierBIN,
 			&contract.FaktTradeName,
 			&contract.Status,
-			&contract.Reason,
+			tools.StringValueOrDash(contract.Reason),
+			&contract.LastContractDate,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
@@ -195,29 +199,29 @@ func (r *Repository) GetTotalProblematicContractsCount(
 	filter models.GetIndicatorFilter,
 ) (int64, error) {
 	queryBuilder := squirrel.Select("COUNT(*)").
-		From("problematic_contracts")
+		From("problematic_contracts pc")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": models.InReview})
 	}
 
 	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.region_id": filter.Regions})
 	}
 
 	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.year": filter.Year})
 	}
 
 	if filter.FaktTradeMethod != "" {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"fakt_trade_name": filter.FaktTradeMethod})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.fakt_trade_name": filter.FaktTradeMethod})
 	}
 
 	if !filter.SearchText.IsEmpty() {
 		queryBuilder = queryBuilder.Where(squirrel.And{
-			squirrel.ILike{"customer_bin": filter.SearchText.Customer + "%"},
-			squirrel.ILike{"supplier_bin": filter.SearchText.Supplier + "%"},
-			squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
+			squirrel.ILike{"pc.customer_bin": filter.SearchText.Customer + "%"},
+			squirrel.ILike{"pc.supplier_bin": filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"CAST(pc.id AS TEXT)": filter.SearchText.ID + "%"},
 		})
 	}
 

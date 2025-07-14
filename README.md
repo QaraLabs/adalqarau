@@ -10,13 +10,13 @@ Before you begin, ensure you have the following installed:
 
 - **[Go](https://golang.org/doc/install)** (version 1.24.3 or later as specified in `go.mod`)
 - **[Docker](https://docs.docker.com/get-docker/)** and **[Docker Compose](https://docs.docker.com/compose/install/)**
-- **[Task](https://taskfile.dev/installation/)** - Modern task runner for build automation
+- **[Make](https://www.gnu.org/software/make/)** - Build automation tool (usually pre-installed on Unix systems)
 - **Git** - For version control and dependency management
 
 ## Key Features
 
 - **Contract Analysis**: Advanced algorithms for detecting contract anomalies and dumping practices
-- **Data Export**: Flexible Excel export functionality with customizable filters and background processing
+- **Data Export**: Flexible Excel export functionality with customizable filters, background processing, and comprehensive date information including last contract dates
 - **User Management**: JWT-based authentication with role-based access control and regional permissions
 - **Real-time Processing**: Background jobs for continuous data processing and analysis
 - **Dual API Support**: Both gRPC and REST APIs via gRPC-Gateway for flexible integration
@@ -83,7 +83,7 @@ The project includes a `docker-compose.yaml` file for easy setup of the applicat
 
 ## Building and Code Generation
 
-The project uses Protocol Buffers for API definitions and Task for build automation. The build system supports both incremental and full code generation workflows.
+The project uses Protocol Buffers for API definitions and Make for build automation. The build system supports both incremental and full code generation workflows.
 
 ### Code Generation
 
@@ -250,7 +250,7 @@ Refer to the [configuration documentation](./docs/configuration.md) for detailed
    make build
    ```
 
-### Available Task Commands
+### Available Make Commands
 
 Run `make help` to see all available commands. Here are the main tasks:
 
@@ -353,7 +353,7 @@ Database migration path is configured via the `MIGRATION_PATH` environment varia
 ### Development Tools
 
 - **[Buf](https://buf.build/)** - Protocol Buffer build system and linting
-- **[Task](https://taskfile.dev/)** - Modern task runner for build automation
+- **[Make](https://www.gnu.org/software/make/)** - Build automation tool
 - **[golangci-lint](https://golangci-lint.run/)** - Fast Go linters runner
 - **[Squawk](https://squawkhq.com/)** - SQL migration linting (requires Python3)
 
@@ -400,4 +400,4 @@ When contributing to the DACA API project:
 
 ---
 
-*This README provides a comprehensive guide for working with the DACA API project. For detailed technical documentation, refer to the `docs/` directory. The Task-based workflow ensures consistent development practices and automated quality assurance.*
+*This README provides a comprehensive guide for working with the DACA API project. For detailed technical documentation, refer to the `docs/` directory. The Make-based workflow ensures consistent development practices and automated quality assurance.*

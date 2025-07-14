@@ -388,7 +388,8 @@ func buildProblematicContractRow(contract models.ProblematicContract) []interfac
         contract.CustomerBIN,
         contract.SupplierBIN,
         statusText,
-        contract.Reason,
+        tools.StringValueOrDash(contract.Reason),
+        tools.StringValueOrDash(contract.LastContractDate),
     }
 }
 ```

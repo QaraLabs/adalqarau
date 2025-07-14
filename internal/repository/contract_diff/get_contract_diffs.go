@@ -30,6 +30,7 @@ func (r *Repository) GetContractDiffs(
 		"c_last.fakt_sum AS last_fakt_sum",
 		"cd.status",
 		"cd.reason",
+		"c_last.crdate::text AS last_contract_date",
 	).From("contract_diffs AS cd").
 		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id")
@@ -109,6 +110,7 @@ func (r *Repository) fetchContractDiffs(
 			&contractDiff.LastFaktSum,
 			&contractDiff.Status,
 			&contractDiff.Reason,
+			&contractDiff.LastContractDate,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)

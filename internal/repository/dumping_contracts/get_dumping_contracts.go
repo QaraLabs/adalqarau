@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/Masterminds/squirrel"
 )
 
@@ -26,7 +27,9 @@ func (r *Repository) GetDumpingContracts(
 		"dc.year",
 		"dc.status",
 		"COALESCE(dc.reason,'')",
-	).From("dumping_contracts dc")
+		"c.crdate::text AS last_contract_date",
+	).From("dumping_contracts dc").
+		LeftJoin("contracts c ON dc.id = c.id")
 
 	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": models.InReview})
@@ -103,7 +106,8 @@ func (r *Repository) fetchDumpingContracts(
 			&contract.RegionID,
 			&contract.Year,
 			&contract.Status,
-			&contract.Reason,
+			tools.StringValueOrDash(&contract.Reason),
+			&contract.LastContractDate,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: failed to scan row: %w", op, err)

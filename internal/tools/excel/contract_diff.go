@@ -35,7 +35,7 @@ func createSheetContractDiff(
 		"ID", "Первый договор", "Финальный договор", "Начальная сумма", "Финальная сумма",
 		"Разница суммы контракта в %", "Фактическая начальная сумма", "Фактическая финальная сумма",
 		"Фактическая разница суммы в %", "БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
-		"Статус", "Причина",
+		"Статус", "Причина", "Дата заключения последнего договора",
 	}
 
 	styles, err := createContractDiffStyles(f)
@@ -197,6 +197,7 @@ func buildContractDiffRow(diff models.ContractDiff) []interface{} {
 		diff.ContractCount - 1,
 		statusText,
 		diff.Reason,
+		tools.StringValueOrDash(diff.LastContractDate),
 	}
 }
 
@@ -213,7 +214,7 @@ func applyContractDiffCellStyles(
 		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("H%d", rowIndex), styles.currencyStyle},
 		{fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("K%d", rowIndex), styles.textStyle},
 		{fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.numberStyle},
-		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("N%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("O%d", rowIndex), styles.textStyle},
 	}
 
 	return applyCellStyles(f, sheet, styleRanges)

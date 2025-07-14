@@ -7,12 +7,13 @@ The Unload Excel Service is a sophisticated background processing system that ha
 ## Key Features
 
 - **Asynchronous Processing**: Background Excel generation to handle large datasets
-- **Multiple Data Indicators**: Support for various data types (contract diffs, customer-supplier pairs, problematic contracts, etc.)
+- **Multiple Data Indicators**: Support for various data types (contract diffs, customer-supplier pairs, problematic contracts, dumping contracts)
 - **Priority Queue System**: Prioritized processing of unload requests
 - **File Storage Integration**: S3-compatible storage for generated Excel files
 - **Real-time Status Tracking**: Monitor unload request progress and completion
 - **User-based Access Control**: Filtered access to unload requests by user
 - **Flexible Filtering**: Advanced search and filtering capabilities for data export
+- **Comprehensive Date Information**: All Excel exports include last contract dates for enhanced analysis
 
 ## Service Architecture
 
@@ -231,6 +232,7 @@ The service supports multiple data indicators, each with specialized Excel gener
 
 - Exports contract difference analysis data
 - Includes comparison metrics and variance calculations
+- **NEW**: Includes last contract date showing the creation date of the final contract in the chain
 - Generated using `excel.GenerateContractDiffExcelStream()`
 
 #### 2. Customer-Supplier Pair Indicator
@@ -243,6 +245,7 @@ The service supports multiple data indicators, each with specialized Excel gener
 
 - Exports contracts flagged as problematic
 - Includes issue classifications and resolution status
+- **NEW**: Includes last contract date showing the creation date of the contract
 - Generated using `excel.GenerateProblematicContractsExcelStream()`
 
 #### 4. All Indicators
@@ -255,7 +258,8 @@ The service supports multiple data indicators, each with specialized Excel gener
 #### 5. Dumping Contracts Indicator
 
 - Exports anti-dumping analysis data
-- **Note**: Currently not implemented (TODO in codebase)
+- **NEW**: Includes last contract date showing the creation date of the contract
+- Generated using `excel.GenerateDumpingContractsExcelStream()`
 
 ### Priority Processing
 
@@ -643,6 +647,6 @@ Performance testing scenarios:
 
 ---
 
-**Last Updated**: May 31, 2025  
-**Version**: 1.0  
+**Last Updated**: July 14, 2025  
+**Version**: 1.1  
 **Maintainer**: DACA Development Team
