@@ -2,8 +2,10 @@ package excel
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
@@ -35,7 +37,7 @@ func createSheetContractDiff(
 		"ID", "Первый договор", "Финальный договор", "Начальная сумма", "Финальная сумма",
 		"Разница суммы контракта в %", "Фактическая начальная сумма", "Фактическая финальная сумма",
 		"Фактическая разница суммы в %", "БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
-		"Статус", "Причина",
+		"Статус", "Причина", "Дата заключения последнего договора", "Все даты заключений договоров",
 	}
 
 	styles, err := createContractDiffStyles(f)
@@ -174,7 +176,7 @@ func createContractDiffStyles(f *excelize.File) (*contractDiffStyles, error) {
 	}, nil
 }
 
-func buildContractDiffRow(diff models.ContractDiff) []interface{} {
+func buildContractDiffRow(diff models.ContractDiff) []any {
 	var statusText string
 	if diff.Status >= 0 && int(diff.Status) <= 4 {
 		statusText = diff.Status.String()
@@ -182,7 +184,17 @@ func buildContractDiffRow(diff models.ContractDiff) []interface{} {
 		statusText = "Не определен"
 	}
 
-	return []interface{}{
+	lastContractDate := ""
+	if diff.LastContractDate != nil {
+		lastContractDate = *diff.LastContractDate
+	}
+
+	allContractDatesJSON := ""
+	if diff.AllContractDates != nil {
+		allContractDatesJSON = formatContractDatesAsJSON(*diff.AllContractDates)
+	}
+
+	return []any{
 		diff.ID,
 		diff.FirstID,
 		diff.LastID,
@@ -197,7 +209,39 @@ func buildContractDiffRow(diff models.ContractDiff) []interface{} {
 		diff.ContractCount - 1,
 		statusText,
 		diff.Reason,
+		lastContractDate,
+		allContractDatesJSON,
 	}
+}
+
+func formatContractDatesAsJSON(allContractDates string) string {
+	if allContractDates == "" {
+		return "{}"
+	}
+
+	contractDatesMap := make(map[string]string)
+
+	pairs := strings.Split(allContractDates, ",")
+	for _, pair := range pairs {
+		if pair != "" {
+			parts := strings.Split(pair, ":")
+			const expectedParts = 2
+			if len(parts) == expectedParts {
+				contractID := parts[0]
+				contractDate := parts[1]
+				if contractID != "" && contractDate != "" {
+					contractDatesMap[contractID] = contractDate
+				}
+			}
+		}
+	}
+
+	jsonBytes, err := json.Marshal(contractDatesMap)
+	if err != nil {
+		return "{}"
+	}
+
+	return string(jsonBytes)
 }
 
 func applyContractDiffCellStyles(
@@ -213,7 +257,7 @@ func applyContractDiffCellStyles(
 		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("H%d", rowIndex), styles.currencyStyle},
 		{fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("K%d", rowIndex), styles.textStyle},
 		{fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.numberStyle},
-		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("N%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("P%d", rowIndex), styles.textStyle},
 	}
 
 	return applyCellStyles(f, sheet, styleRanges)

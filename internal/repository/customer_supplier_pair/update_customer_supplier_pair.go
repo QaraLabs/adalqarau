@@ -31,7 +31,6 @@ func (r *Repository) UpdateCustomerSupplierPair(
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
 	)
-
 	if err != nil {
 		return fmt.Errorf(
 			"failed to update customer_supplier_pair and insert indicator_event: %w",
