@@ -1,0 +1,169 @@
+package unload_excel
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/stretchr/testify/assert"
+)
+
+// MockRepository mocks the unload excel repository
+type MockRepository struct {
+	createUnload            func(ctx context.Context, unload models.Unload) (int64, error)
+	getUnloadList           func(ctx context.Context) ([]models.Unload, error)
+	getUnloadListByLogin    func(ctx context.Context, login string) ([]models.Unload, error)
+	getDownloadURL          func(ctx context.Context, unloadID int64) (string, error)
+	cancelUnload            func(ctx context.Context, unloadID int64) error
+	getNextUnloadRequest    func(ctx context.Context) (models.Unload, error)
+	updateUnloadStatus      func(ctx context.Context, unloadID int64, status models.Status) error
+	completeUnload          func(ctx context.Context, unloadID int64, url string) error
+}
+
+func (m *MockRepository) CreateUnload(ctx context.Context, unload models.Unload) (int64, error) {
+	if m.createUnload != nil {
+		return m.createUnload(ctx, unload)
+	}
+	return 0, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetUnloadList(ctx context.Context) ([]models.Unload, error) {
+	if m.getUnloadList != nil {
+		return m.getUnloadList(ctx)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetUnloadListByLogin(ctx context.Context, login string) ([]models.Unload, error) {
+	if m.getUnloadListByLogin != nil {
+		return m.getUnloadListByLogin(ctx, login)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetDownloadURL(ctx context.Context, unloadID int64) (string, error) {
+	if m.getDownloadURL != nil {
+		return m.getDownloadURL(ctx, unloadID)
+	}
+	return "", errors.New("not implemented")
+}
+
+func (m *MockRepository) CancelUnload(ctx context.Context, unloadID int64) error {
+	if m.cancelUnload != nil {
+		return m.cancelUnload(ctx, unloadID)
+	}
+	return errors.New("not implemented")
+}
+
+func (m *MockRepository) GetNextUnloadRequest(ctx context.Context) (models.Unload, error) {
+	if m.getNextUnloadRequest != nil {
+		return m.getNextUnloadRequest(ctx)
+	}
+	return models.Unload{}, errors.New("not implemented")
+}
+
+func (m *MockRepository) UpdateUnloadStatus(ctx context.Context, unloadID int64, status models.Status) error {
+	if m.updateUnloadStatus != nil {
+		return m.updateUnloadStatus(ctx, unloadID, status)
+	}
+	return errors.New("not implemented")
+}
+
+func (m *MockRepository) CompleteUnload(ctx context.Context, unloadID int64, url string) error {
+	if m.completeUnload != nil {
+		return m.completeUnload(ctx, unloadID, url)
+	}
+	return errors.New("not implemented")
+}
+
+// MockS3 mocks the S3 interface
+type MockS3 struct {
+	uploadFile           func(ctx context.Context, bucket, key string, data []byte, contentType string) (string, error)
+	getFile              func(ctx context.Context, bucket, key string) ([]byte, error)
+	getPermanentFileURL  func(bucket, key string) (string, error)
+}
+
+func (m *MockS3) UploadFile(ctx context.Context, bucket, key string, data []byte, contentType string) (string, error) {
+	if m.uploadFile != nil {
+		return m.uploadFile(ctx, bucket, key, data, contentType)
+	}
+	return "", errors.New("not implemented")
+}
+
+func (m *MockS3) GetFile(ctx context.Context, bucket, key string) ([]byte, error) {
+	if m.getFile != nil {
+		return m.getFile(ctx, bucket, key)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockS3) GetPermanentFileURL(bucket, key string) (string, error) {
+	if m.getPermanentFileURL != nil {
+		return m.getPermanentFileURL(bucket, key)
+	}
+	return "", errors.New("not implemented")
+}
+
+func TestUnloadExcelService_Types(t *testing.T) {
+	repo := &MockRepository{}
+	s3 := &MockS3{}
+	minio := config.Minio{
+		Endpoint: "localhost:9000",
+		Bucket:   "test-bucket",
+	}
+
+	// Test that the types are properly structured
+	assert.NotNil(t, repo)
+	assert.NotNil(t, s3)
+	assert.NotEmpty(t, minio.Endpoint)
+	assert.NotEmpty(t, minio.Bucket)
+}
+
+func TestMockRepository_Methods(t *testing.T) {
+	repo := &MockRepository{}
+	ctx := context.Background()
+
+	// Test that mock methods return errors when not implemented
+	_, err := repo.CreateUnload(ctx, models.Unload{})
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not implemented")
+
+	_, err = repo.GetUnloadList(ctx)
+	assert.Error(t, err)
+
+	_, err = repo.GetUnloadListByLogin(ctx, "testuser")
+	assert.Error(t, err)
+
+	_, err = repo.GetDownloadURL(ctx, 1)
+	assert.Error(t, err)
+
+	err = repo.CancelUnload(ctx, 1)
+	assert.Error(t, err)
+
+	_, err = repo.GetNextUnloadRequest(ctx)
+	assert.Error(t, err)
+
+	err = repo.UpdateUnloadStatus(ctx, 1, models.UnloadStatusCompleted)
+	assert.Error(t, err)
+
+	err = repo.CompleteUnload(ctx, 1, "http://example.com")
+	assert.Error(t, err)
+}
+
+func TestMockS3_Methods(t *testing.T) {
+	s3 := &MockS3{}
+	ctx := context.Background()
+
+	// Test that mock methods return errors when not implemented
+	_, err := s3.UploadFile(ctx, "bucket", "key", []byte("data"), "text/plain")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not implemented")
+
+	_, err = s3.GetFile(ctx, "bucket", "key")
+	assert.Error(t, err)
+
+	_, err = s3.GetPermanentFileURL("bucket", "key")
+	assert.Error(t, err)
+}

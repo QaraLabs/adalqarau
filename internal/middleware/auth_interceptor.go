@@ -49,7 +49,8 @@ func AuthInterceptor(
 			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired token")
 		}
 
-		newCtx := context.WithValue(ctx, tools.UsernameContextKey, user.Username)
+		newCtx := context.WithValue(ctx, tools.UserIDContextKey, user.ID)
+		newCtx = context.WithValue(newCtx, tools.UsernameContextKey, user.Username)
 		newCtx = context.WithValue(newCtx, tools.RegionsContextKey, user.Regions)
 		newCtx = context.WithValue(newCtx, tools.NameContextKey, user.Name)
 		newCtx = context.WithValue(newCtx, tools.RolesContextKey, user.Roles)
@@ -92,8 +93,9 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 			return
 		}
 
-		// Add username and regions to the context
-		ctx := context.WithValue(r.Context(), tools.UsernameContextKey, user.Username)
+		// Add user info to the context
+		ctx := context.WithValue(r.Context(), tools.UserIDContextKey, user.ID)
+		ctx = context.WithValue(ctx, tools.UsernameContextKey, user.Username)
 		ctx = context.WithValue(ctx, tools.RegionsContextKey, user.Regions)
 		ctx = context.WithValue(ctx, tools.NameContextKey, user.Name)
 		ctx = context.WithValue(ctx, tools.RolesContextKey, user.Roles)

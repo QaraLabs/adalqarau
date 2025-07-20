@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"strings"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	aws_config "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/rs/zerolog/log"
 )
 
@@ -45,31 +47,110 @@ func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) 
 		o.BaseEndpoint = aws.String(cfg.Endpoint) // Set custom endpoint for MinIO
 	})
 
-	log.Info().Str("endpoint", cfg.Endpoint).Msg("S3 client for Minio created")
+	log.Info().
+		Str("endpoint", cfg.Endpoint).
+		Str("bucket", cfg.Bucket).
+		Str("access_key", cfg.AccessKey).
+		Msg("S3 client for MinIO created")
 
-	_, err = client.HeadBucket(ctx, &s3.HeadBucketInput{
-		Bucket: aws.String(cfg.Bucket),
-	})
+	// Check if bucket exists, create if it doesn't
+	err = ensureBucketExists(ctx, client, cfg.Bucket)
 	if err != nil {
-		// Check if the error indicates the bucket doesn't exist.
-		// This part is AWS SDK v2 specific and might need adjustment based on exact error types.
-		// For simplicity, we'll try to create it. A more robust check would be to inspect the error.
-		log.Warn().
-			Err(err).
-			Str("bucket", cfg.Bucket).
-			Msg("Failed to head bucket, attempting to create")
-		_, createErr := client.CreateBucket(ctx, &s3.CreateBucketInput{
-			Bucket: aws.String(cfg.Bucket),
-		})
-		if createErr != nil {
-			return nil, fmt.Errorf("failed to create bucket %s: %w", cfg.Bucket, createErr)
-		}
-		log.Info().Str("bucket", cfg.Bucket).Msg("Bucket created successfully")
-	} else {
-		log.Info().Str("bucket", cfg.Bucket).Msg("Bucket already exists")
+		return nil, fmt.Errorf("failed to ensure bucket exists: %w", err)
 	}
 
 	return client, nil
+}
+
+// ensureBucketExists checks if a bucket exists and creates it if it doesn't.
+func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName string) error {
+	// Validate bucket name
+	if bucketName == "" {
+		return errors.New("bucket name cannot be empty - check MINIO_BUCKET environment variable")
+	}
+
+	log.Info().Str("bucket", bucketName).Msg("Checking if bucket exists")
+
+	// Try to check if bucket exists
+	_, err := client.HeadBucket(ctx, &s3.HeadBucketInput{
+		Bucket: aws.String(bucketName),
+	})
+
+	if err != nil {
+		// Check if this is a "bucket not found" error
+		if isBucketNotFoundError(err) {
+			log.Info().
+				Str("bucket", bucketName).
+				Msg("Bucket does not exist, creating it")
+
+			// Create the bucket
+			_, createErr := client.CreateBucket(ctx, &s3.CreateBucketInput{
+				Bucket: aws.String(bucketName),
+			})
+			if createErr != nil {
+				// Check if bucket already exists (race condition)
+				if isBucketAlreadyExistsError(createErr) {
+					log.Info().
+						Str("bucket", bucketName).
+						Msg("Bucket was created by another process")
+					return nil
+				}
+				return fmt.Errorf("failed to create bucket %s: %w", bucketName, createErr)
+			}
+
+			log.Info().Str("bucket", bucketName).Msg("Bucket created successfully")
+			return nil
+		}
+
+		// Other errors (permission issues, network problems, etc.)
+		return fmt.Errorf("failed to check bucket %s: %w", bucketName, err)
+	}
+
+	log.Info().Str("bucket", bucketName).Msg("Bucket already exists")
+	return nil
+}
+
+// isBucketNotFoundError checks if the error indicates the bucket doesn't exist.
+func isBucketNotFoundError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	// Check for AWS SDK v2 error types
+	var notFound *types.NotFound
+	var noSuchBucket *types.NoSuchBucket
+
+	if errors.As(err, &notFound) || errors.As(err, &noSuchBucket) {
+		return true
+	}
+
+	// Fallback to string matching for MinIO-specific errors
+	errStr := strings.ToLower(err.Error())
+	return strings.Contains(errStr, "notfound") ||
+		strings.Contains(errStr, "nosuchbucket") ||
+		strings.Contains(errStr, "bucket does not exist") ||
+		strings.Contains(errStr, "404")
+}
+
+// isBucketAlreadyExistsError checks if the error indicates the bucket already exists.
+func isBucketAlreadyExistsError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	// Check for AWS SDK v2 error types
+	var bucketExists *types.BucketAlreadyExists
+	var bucketOwnedByYou *types.BucketAlreadyOwnedByYou
+
+	if errors.As(err, &bucketExists) || errors.As(err, &bucketOwnedByYou) {
+		return true
+	}
+
+	// Fallback to string matching for MinIO-specific errors
+	errStr := strings.ToLower(err.Error())
+	return strings.Contains(errStr, "bucketalreadyexists") ||
+		strings.Contains(errStr, "bucketalreadyownedby") ||
+		strings.Contains(errStr, "bucket already exists")
 }
 
 func (a *Adapter) UploadFile(

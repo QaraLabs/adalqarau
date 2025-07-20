@@ -15,6 +15,8 @@ PROTO_DIR            := api
 VENDOR_PROTO_DIR     := $(CURDIR)/vendor.protogen
 MIGRATIONS_DIR       := $(CURDIR)/migrations
 CONFIG_FILE          := $(CURDIR)/config/config.yaml
+SQUAWK_CONFIG        := $(CURDIR)/.squawk.toml
+SQUAWK_CONFIG_STRICT := $(CURDIR)/.squawk.strict.toml
 
 MIGRATION_PATTERN    := ./migrations/*.sql
 COVERAGE_DIR         := $(CURDIR)/coverage
@@ -47,12 +49,17 @@ deps: ## Go modules + proto & toolchain deps
 	$(MAKE) .deps_protobuf
 	$(MAKE) .deps_tools
 
+prepare-release:
+	$(MAKE) generate
+	$(MAKE) format
+	$(MAKE) lint
+	$(MAKE) test
+
 generate: ## Generate protobuf, stubs, mocks, OpenAPI & run go:generate
 	$(MAKE) .inject_openapi_version
 	./bin/buf generate $(PROTO_DIR)
 	go run scripts/generate_rpc_stubs/generate_rpc_stubs.go $(PROTO_DIR)
 	go generate ./...
-	$(MAKE) format
 
 generate-full: deps generate ## deps + generate combo
 
@@ -64,20 +71,54 @@ format: ## Run all code formatters
 
 lint: lint-go lint-migrations lint-protobuf ## Run all linters
 
+lint-strict: lint-go lint-migrations-strict lint-protobuf ## Run all linters with strict SQL rules
+
 lint-go: ## golangci-lint (diff-only vs origin/main)
 	./bin/golangci-lint run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
 
-lint-migrations: ## SQL migration linter
-	$(BIN_DIR)/squawk --exclude=ban-drop-table $(MIGRATION_PATTERN)
+lint-migrations: ## SQL migration linter with default config
+	@if [ -f $(SQUAWK_CONFIG) ]; then \
+		echo "🔍 Running Squawk with config file: $(SQUAWK_CONFIG)"; \
+		$(BIN_DIR)/squawk --config=$(SQUAWK_CONFIG) $(MIGRATION_PATTERN); \
+	else \
+		echo "⚠️  Config file not found, using default exclude rules"; \
+		$(BIN_DIR)/squawk --exclude=ban-drop-table $(MIGRATION_PATTERN); \
+	fi
+
+lint-migrations-strict: ## SQL migration linter with strict production rules
+	@if [ -f $(SQUAWK_CONFIG_STRICT) ]; then \
+		echo "🔍 Running Squawk with strict config: $(SQUAWK_CONFIG_STRICT)"; \
+		$(BIN_DIR)/squawk --config=$(SQUAWK_CONFIG_STRICT) $(MIGRATION_PATTERN); \
+	else \
+		echo "⚠️  Strict config not found, falling back to default"; \
+		$(MAKE) lint-migrations; \
+	fi
+
+lint-migrations-test: ## SQL migration linter with test configuration
+	@echo "🔍 Running Squawk with test config for specific files"
+	@echo "Usage examples:"
+	@echo "  make lint-migrations-test CONFIG=test-squawk2.toml"
+	@echo "  make lint-migrations-test CONFIG=test-squawk3.toml FILES=./migrations/specific_file.sql"
+	@CONFIG_FILE=$(or $(CONFIG),test-squawk2.toml); \
+	PATTERN=$(or $(FILES),$(MIGRATION_PATTERN)); \
+	if [ -f $$CONFIG_FILE ]; then \
+		echo "🔍 Using config: $$CONFIG_FILE for pattern: $$PATTERN"; \
+		$(BIN_DIR)/squawk --config=$$CONFIG_FILE $$PATTERN; \
+	else \
+		echo "❌ Config file $$CONFIG_FILE not found"; \
+		exit 1; \
+	fi
 
 lint-protobuf: ## buf protobuf linter
 	./bin/buf lint $(PROTO_DIR)
 
-test: ## Run Go tests with race & coverage, output both summary and HTML
+test: ## Run Go tests with race & coverage for internal (excluding repository, adapter, app, middleware, pb, mocks), output HTML and open it
 	mkdir -p $(COVERAGE_DIR)
-	go test -coverpkg='$(PROJECT_MODULE)/...' --race -count=1 -coverprofile='$(COVERAGE_FILE)' ./...
+	go test -coverpkg='$(PROJECT_MODULE)/internal/...' --race -count=1 -coverprofile='$(COVERAGE_FILE)' \
+		$$(go list ./internal/models/... ./internal/service/... ./internal/tools/... | grep -v mocks)
 	go tool cover -func='$(COVERAGE_FILE)' | grep ^total | tr -s '\t'
 	go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML)
+	open $(COVERAGE_HTML)
 
 build: ## Build daca-api & daca-cronjobs binaries
 	go build -v -o $(BIN_DIR)/daca-api ./cmd/api

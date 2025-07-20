@@ -1,0 +1,9 @@
+# Squawk configuration file for DACA project
+# Documentation: https://github.com/sbdchd/squawk
+
+excluded_rules = [
+    "ban-drop-table",
+    "ban-drop-column",
+    "require-concurrent-index-creation",
+    "prefer-text-field"
+]

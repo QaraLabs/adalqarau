@@ -7,8 +7,8 @@ x-app-base: &app-base
     DB_PASSWORD: ${DB_PASSWORD}
     DB_NAME: ${DB_NAME}
     DB_HOST: db
-    MINIO_ACCESS_KEY: ${MINIO_ACCESS}
-    MINIO_SECRET_KEY: ${MINIO_SECRET}
+    MINIO_ACCESS: ${MINIO_ACCESS}
+    MINIO_SECRET: ${MINIO_SECRET}
     VAULT_ADDR: http://vault:8200
     VAULT_TOKEN: ${VAULT_TOKEN:-root}
   restart: always
