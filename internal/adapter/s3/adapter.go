@@ -79,27 +79,7 @@ func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName strin
 	if err != nil {
 		// Check if this is a "bucket not found" error
 		if isBucketNotFoundError(err) {
-			log.Info().
-				Str("bucket", bucketName).
-				Msg("Bucket does not exist, creating it")
-
-			// Create the bucket
-			_, createErr := client.CreateBucket(ctx, &s3.CreateBucketInput{
-				Bucket: aws.String(bucketName),
-			})
-			if createErr != nil {
-				// Check if bucket already exists (race condition)
-				if isBucketAlreadyExistsError(createErr) {
-					log.Info().
-						Str("bucket", bucketName).
-						Msg("Bucket was created by another process")
-					return nil
-				}
-				return fmt.Errorf("failed to create bucket %s: %w", bucketName, createErr)
-			}
-
-			log.Info().Str("bucket", bucketName).Msg("Bucket created successfully")
-			return nil
+			return createBucketIfNotExists(ctx, client, bucketName)
 		}
 
 		// Other errors (permission issues, network problems, etc.)
@@ -107,6 +87,31 @@ func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName strin
 	}
 
 	log.Info().Str("bucket", bucketName).Msg("Bucket already exists")
+	return nil
+}
+
+// createBucketIfNotExists attempts to create a bucket, handling race conditions.
+func createBucketIfNotExists(ctx context.Context, client *s3.Client, bucketName string) error {
+	log.Info().
+		Str("bucket", bucketName).
+		Msg("Bucket does not exist, creating it")
+
+	// Create the bucket
+	_, createErr := client.CreateBucket(ctx, &s3.CreateBucketInput{
+		Bucket: aws.String(bucketName),
+	})
+	if createErr != nil {
+		// Check if bucket already exists (race condition)
+		if isBucketAlreadyExistsError(createErr) {
+			log.Info().
+				Str("bucket", bucketName).
+				Msg("Bucket was created by another process")
+			return nil
+		}
+		return fmt.Errorf("failed to create bucket %s: %w", bucketName, createErr)
+	}
+
+	log.Info().Str("bucket", bucketName).Msg("Bucket created successfully")
 	return nil
 }
 

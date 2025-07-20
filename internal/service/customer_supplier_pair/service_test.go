@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// MockRepository mocks the customer supplier pair repository
+// MockRepository mocks the customer supplier pair repository.
 type MockRepository struct {
-	processContractsForPairs            func(ctx context.Context) error
-	getCustomerSupplierPairs            func(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error)
-	getTotalCustomerSupplierPairsCount  func(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
-	updateCustomerSupplierPair          func(ctx context.Context, updateRequest models.UpdateRequest) error
+	processContractsForPairs           func(ctx context.Context) error
+	getCustomerSupplierPairs           func(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error)
+	getTotalCustomerSupplierPairsCount func(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
+	updateCustomerSupplierPair         func(ctx context.Context, updateRequest models.UpdateRequest) error
 }
 
 func (m *MockRepository) ProcessContractsForPairs(ctx context.Context) error {
@@ -24,53 +24,71 @@ func (m *MockRepository) ProcessContractsForPairs(ctx context.Context) error {
 	return errors.New("not implemented")
 }
 
-func (m *MockRepository) GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error) {
+func (m *MockRepository) GetCustomerSupplierPairs(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.CustomerSupplierPair, error) {
 	if m.getCustomerSupplierPairs != nil {
 		return m.getCustomerSupplierPairs(ctx, filter)
 	}
 	return nil, errors.New("not implemented")
 }
 
-func (m *MockRepository) GetTotalCustomerSupplierPairsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error) {
+func (m *MockRepository) GetTotalCustomerSupplierPairsCount(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) (int64, error) {
 	if m.getTotalCustomerSupplierPairsCount != nil {
 		return m.getTotalCustomerSupplierPairsCount(ctx, filter)
 	}
 	return 0, errors.New("not implemented")
 }
 
-func (m *MockRepository) UpdateCustomerSupplierPair(ctx context.Context, updateRequest models.UpdateRequest) error {
+func (m *MockRepository) UpdateCustomerSupplierPair(
+	ctx context.Context,
+	updateRequest models.UpdateRequest,
+) error {
 	if m.updateCustomerSupplierPair != nil {
 		return m.updateCustomerSupplierPair(ctx, updateRequest)
 	}
 	return errors.New("not implemented")
 }
 
-// MockCustomerSupplierRepository mocks the customer supplier repository
+// MockCustomerSupplierRepository mocks the customer supplier repository.
 type MockCustomerSupplierRepository struct {
 	getCompanyByBIN    func(ctx context.Context, bin string) (*models.Company, error)
 	getCompaniesByBINs func(ctx context.Context, bins []string) (map[string]*models.Company, error)
 }
 
-func (m *MockCustomerSupplierRepository) GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error) {
+func (m *MockCustomerSupplierRepository) GetCompanyByBIN(
+	ctx context.Context,
+	bin string,
+) (*models.Company, error) {
 	if m.getCompanyByBIN != nil {
 		return m.getCompanyByBIN(ctx, bin)
 	}
 	return nil, errors.New("not implemented")
 }
 
-func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error) {
+func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
+	ctx context.Context,
+	bins []string,
+) (map[string]*models.Company, error) {
 	if m.getCompaniesByBINs != nil {
 		return m.getCompaniesByBINs(ctx, bins)
 	}
 	return nil, errors.New("not implemented")
 }
 
-// MockTelegramService mocks the telegram service
+// MockTelegramService mocks the telegram service.
 type MockTelegramService struct {
 	notifyCloseIndicator func(ctx context.Context, updateReq models.UpdateRequest) error
 }
 
-func (m *MockTelegramService) NotifyCloseIndicator(ctx context.Context, updateReq models.UpdateRequest) error {
+func (m *MockTelegramService) NotifyCloseIndicator(
+	ctx context.Context,
+	updateReq models.UpdateRequest,
+) error {
 	if m.notifyCloseIndicator != nil {
 		return m.notifyCloseIndicator(ctx, updateReq)
 	}

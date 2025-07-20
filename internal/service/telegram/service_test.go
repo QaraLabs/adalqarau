@@ -9,22 +9,30 @@ import (
 	"github.com/DACA-Project/daca-api/internal/adapter/vault"
 	telegramRepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-// MockTelegramRepo mocks the telegram repository
+// MockTelegramRepo mocks the telegram repository.
 type MockTelegramRepo struct {
-	getUser func(ctx context.Context, username string) (*telegramRepo.User, error)
+	getUser          func(ctx context.Context, username string) (*telegramRepo.User, error)
 	updateTelegramID func(ctx context.Context, username string, telegramID int64) error
 }
 
-func (m *MockTelegramRepo) GetUserByUsername(ctx context.Context, username string) (*telegramRepo.User, error) {
+func (m *MockTelegramRepo) GetUserByUsername(
+	ctx context.Context,
+	username string,
+) (*telegramRepo.User, error) {
 	if m.getUser != nil {
 		return m.getUser(ctx, username)
 	}
 	return nil, errors.New("not implemented")
 }
 
-func (m *MockTelegramRepo) UpdateUserTelegramID(ctx context.Context, username string, telegramID int64) error {
+func (m *MockTelegramRepo) UpdateUserTelegramID(
+	ctx context.Context,
+	username string,
+	telegramID int64,
+) error {
 	if m.updateTelegramID != nil {
 		return m.updateTelegramID(ctx, username, telegramID)
 	}
@@ -45,30 +53,30 @@ func TestNew(t *testing.T) {
 }
 
 func TestService_SendNotificationToUser_UserNotFound(t *testing.T) {
-	ctx := context.Background()
-	
+	ctx := t.Context()
+
 	telegramAdapter := telegram.New("test-token", 0)
 	telegramRepo := &MockTelegramRepo{
-		getUser: func(ctx context.Context, username string) (*telegramRepo.User, error) {
+		getUser: func(_ context.Context, _ string) (*telegramRepo.User, error) {
 			return nil, errors.New("user not found")
 		},
 	}
 	vaultClient := (*vault.Client)(nil)
 
 	service := New(telegramAdapter, telegramRepo, vaultClient)
-	
+
 	err := service.SendNotificationToUser(ctx, "nonexistent", "test message")
-	
-	assert.Error(t, err)
+
+	require.Error(t, err)
 	assert.Contains(t, err.Error(), "user not found")
 }
 
 func TestService_SendNotificationToUser_NoTelegramID(t *testing.T) {
-	ctx := context.Background()
-	
+	ctx := t.Context()
+
 	telegramAdapter := telegram.New("test-token", 0)
 	telegramRepo := &MockTelegramRepo{
-		getUser: func(ctx context.Context, username string) (*telegramRepo.User, error) {
+		getUser: func(_ context.Context, _ string) (*telegramRepo.User, error) {
 			return &telegramRepo.User{
 				ID:         1,
 				Username:   "testuser",
@@ -79,23 +87,23 @@ func TestService_SendNotificationToUser_NoTelegramID(t *testing.T) {
 	vaultClient := (*vault.Client)(nil)
 
 	service := New(telegramAdapter, telegramRepo, vaultClient)
-	
+
 	err := service.SendNotificationToUser(ctx, "testuser", "test message")
-	
-	assert.Error(t, err)
+
+	require.Error(t, err)
 	assert.Contains(t, err.Error(), "user has no telegram ID connected")
 }
 
 func TestMockTelegramRepo_Methods(t *testing.T) {
 	repo := &MockTelegramRepo{}
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test default implementations return errors
 	_, err := repo.GetUserByUsername(ctx, "test")
-	assert.Error(t, err)
+	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not implemented")
 
 	err = repo.UpdateUserTelegramID(ctx, "test", 123)
-	assert.Error(t, err)
+	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not implemented")
 }

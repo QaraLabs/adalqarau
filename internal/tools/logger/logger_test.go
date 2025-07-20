@@ -1,56 +1,57 @@
-package logger
+package logger_test
 
 import (
 	"testing"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestInitLogger_Local(t *testing.T) {
-	InitLogger(true)
-	
-	assert.NotNil(t, Logger)
-	
+	logger.InitLogger(true)
+
+	assert.NotNil(t, logger.Logger)
+
 	// Test that logger is working
-	Logger.Info().Msg("Test local logger")
-	
+	logger.Logger.Info().Msg("Test local logger")
+
 	// Verify logger level can be set
 	originalLevel := zerolog.GlobalLevel()
 	defer zerolog.SetGlobalLevel(originalLevel)
-	
+
 	zerolog.SetGlobalLevel(zerolog.DebugLevel)
-	Logger.Debug().Msg("Debug message")
+	logger.Logger.Debug().Msg("Debug message")
 }
 
 func TestInitLogger_Production(t *testing.T) {
-	InitLogger(false)
-	
-	assert.NotNil(t, Logger)
-	
+	logger.InitLogger(false)
+
+	assert.NotNil(t, logger.Logger)
+
 	// Test that logger is working
-	Logger.Info().Msg("Test production logger")
-	
+	logger.Logger.Info().Msg("Test production logger")
+
 	// Verify logger level can be set
 	originalLevel := zerolog.GlobalLevel()
 	defer zerolog.SetGlobalLevel(originalLevel)
-	
+
 	zerolog.SetGlobalLevel(zerolog.WarnLevel)
-	Logger.Warn().Msg("Warning message")
+	logger.Logger.Warn().Msg("Warning message")
 }
 
-func TestLogger_Functionality(t *testing.T) {
-	InitLogger(true)
-	
+func TestLogger_Functionality(_ *testing.T) {
+	logger.InitLogger(true)
+
 	// Test different log levels
-	Logger.Trace().Msg("Trace message")
-	Logger.Debug().Msg("Debug message")
-	Logger.Info().Msg("Info message")
-	Logger.Warn().Msg("Warn message")
-	Logger.Error().Msg("Error message")
-	
+	logger.Logger.Trace().Msg("Trace message")
+	logger.Logger.Debug().Msg("Debug message")
+	logger.Logger.Info().Msg("Info message")
+	logger.Logger.Warn().Msg("Warn message")
+	logger.Logger.Error().Msg("Error message")
+
 	// Test structured logging
-	Logger.Info().
+	logger.Logger.Info().
 		Str("key", "value").
 		Int("number", 42).
 		Bool("flag", true).
@@ -58,16 +59,16 @@ func TestLogger_Functionality(t *testing.T) {
 }
 
 func TestLogger_WithFields(t *testing.T) {
-	InitLogger(false)
-	
+	logger.InitLogger(false)
+
 	// Test logger with context
-	contextLogger := Logger.With().
+	contextLogger := logger.Logger.With().
 		Str("component", "test").
 		Str("function", "TestLogger_WithFields").
 		Logger()
-	
+
 	contextLogger.Info().Msg("Message with context")
-	
+
 	// Verify the logger is still functional
 	assert.NotNil(t, contextLogger)
 }
