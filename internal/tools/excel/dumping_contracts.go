@@ -18,7 +18,7 @@ func GenerateDumpingContractsExcelStream(
 	if err := createSheetDumpingContracts(ctx, f, "Sheet1", dumpingContracts); err != nil {
 		return nil, err
 	}
-	return createPipeAndWrite(f)
+	return CreatePipeAndWrite(f)
 }
 
 func createSheetDumpingContracts(
@@ -78,7 +78,7 @@ func createSheetDumpingContracts(
 			}
 		}
 
-		setColumnWidths(ctx, f, sheetName, headers)
+		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
 }
@@ -212,7 +212,7 @@ func applyDumpingContractCellStyles(
 		}, // Дата заключения последнего договора
 	}
 
-	return applyCellStyles(f, sheet, styleRanges)
+	return ApplyCellStyles(f, sheet, styleRanges)
 }
 
 func setDumpingContractHyperlinks(

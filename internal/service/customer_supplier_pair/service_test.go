@@ -1,4 +1,4 @@
-package service
+package service_test
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	customer_supplier_pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -100,10 +101,11 @@ func TestNewCustomerSupplierPairService(t *testing.T) {
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
 	telegramService := &MockTelegramService{}
 
-	service := NewCustomerSupplierPairService(repo, customerSupplierRepo, telegramService)
+	service := customer_supplier_pair.NewCustomerSupplierPairService(
+		repo,
+		customerSupplierRepo,
+		telegramService,
+	)
 
 	assert.NotNil(t, service)
-	assert.Equal(t, repo, service.repo)
-	assert.Equal(t, customerSupplierRepo, service.customerSupplierRepo)
-	assert.Equal(t, telegramService, service.telegramService)
 }

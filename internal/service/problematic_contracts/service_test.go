@@ -1,4 +1,4 @@
-package problematic_contracts
+package problematic_contracts_test
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -127,10 +128,11 @@ func TestNewProblematicContractService(t *testing.T) {
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
 	telegramService := &MockTelegramService{}
 
-	service := NewProblematicContractService(repo, customerSupplierRepo, telegramService)
+	service := problematic_contracts.NewProblematicContractService(
+		repo,
+		customerSupplierRepo,
+		telegramService,
+	)
 
 	assert.NotNil(t, service)
-	assert.Equal(t, repo, service.repo)
-	assert.Equal(t, customerSupplierRepo, service.customerSupplierRepo)
-	assert.Equal(t, telegramService, service.telegramService)
 }

@@ -10,15 +10,15 @@ import (
 )
 
 const (
-	columnPadding  = 2
-	minColumnWidth = 9
+	ColumnPadding  = 2
+	MinColumnWidth = 9
 )
 
-func setColumnWidths(ctx context.Context, f *excelize.File, sheet string, headers []string) {
+func SetColumnWidths(ctx context.Context, f *excelize.File, sheet string, headers []string) {
 	for colIndex, header := range headers {
 		column, _ := excelize.ColumnNumberToName(colIndex + 1)
-		width := float64(len(header) + columnPadding)
-		width = max(width, minColumnWidth)
+		width := float64(len(header) + ColumnPadding)
+		width = max(width, MinColumnWidth)
 		err := f.SetColWidth(sheet, column, column, width)
 		if err != nil {
 			log.Infof(ctx, "failed to set column width for %s: %v\n", column, err)
@@ -26,7 +26,7 @@ func setColumnWidths(ctx context.Context, f *excelize.File, sheet string, header
 	}
 }
 
-func createPipeAndWrite(f *excelize.File) (*io.PipeReader, error) {
+func CreatePipeAndWrite(f *excelize.File) (*io.PipeReader, error) {
 	reader, writer := io.Pipe()
 	go func() {
 		defer writer.Close()
@@ -44,8 +44,8 @@ type StyleRange struct {
 	Style int
 }
 
-// applyCellStyles applies the given style ranges to the specified row in the Excel sheet.
-func applyCellStyles(f *excelize.File, sheet string, styleRanges []StyleRange) error {
+// ApplyCellStyles applies the given style ranges to the specified row in the Excel sheet.
+func ApplyCellStyles(f *excelize.File, sheet string, styleRanges []StyleRange) error {
 	for _, sr := range styleRanges {
 		if err := f.SetCellStyle(sheet, sr.Start, sr.End, sr.Style); err != nil {
 			return fmt.Errorf("failed to set cell style: %w", err)

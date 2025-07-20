@@ -1,4 +1,4 @@
-package telegram
+package telegram_test
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	"github.com/DACA-Project/daca-api/internal/adapter/vault"
 	telegramRepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
+	telegramService "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -44,12 +45,9 @@ func TestNew(t *testing.T) {
 	telegramRepo := &MockTelegramRepo{}
 	vaultClient := (*vault.Client)(nil)
 
-	service := New(telegramAdapter, telegramRepo, vaultClient)
+	service := telegramService.New(telegramAdapter, telegramRepo, vaultClient)
 
 	assert.NotNil(t, service)
-	assert.NotNil(t, service.telegram)
-	assert.NotNil(t, service.codeStore)
-	assert.NotNil(t, service.telegramRepo)
 }
 
 func TestService_SendNotificationToUser_UserNotFound(t *testing.T) {
@@ -63,7 +61,7 @@ func TestService_SendNotificationToUser_UserNotFound(t *testing.T) {
 	}
 	vaultClient := (*vault.Client)(nil)
 
-	service := New(telegramAdapter, telegramRepo, vaultClient)
+	service := telegramService.New(telegramAdapter, telegramRepo, vaultClient)
 
 	err := service.SendNotificationToUser(ctx, "nonexistent", "test message")
 
@@ -86,7 +84,7 @@ func TestService_SendNotificationToUser_NoTelegramID(t *testing.T) {
 	}
 	vaultClient := (*vault.Client)(nil)
 
-	service := New(telegramAdapter, telegramRepo, vaultClient)
+	service := telegramService.New(telegramAdapter, telegramRepo, vaultClient)
 
 	err := service.SendNotificationToUser(ctx, "testuser", "test message")
 

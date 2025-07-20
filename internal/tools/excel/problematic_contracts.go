@@ -18,7 +18,7 @@ func GenerateProblematicContractsExcelStream(
 	if err := createSheetProblematicContracts(ctx, f, "Sheet1", contracts); err != nil {
 		return nil, err
 	}
-	return createPipeAndWrite(f)
+	return CreatePipeAndWrite(f)
 }
 
 func createSheetProblematicContracts(
@@ -71,7 +71,7 @@ func createSheetProblematicContracts(
 			}
 		}
 
-		setColumnWidths(ctx, f, sheetName, headers)
+		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
 }
@@ -157,5 +157,5 @@ func applyProblematicContractCellStyles(
 		{fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.textStyle},
 	}
 
-	return applyCellStyles(f, sheet, styleRanges)
+	return ApplyCellStyles(f, sheet, styleRanges)
 }

@@ -19,7 +19,7 @@ func GenerateContractDiffExcelStream(
 	if err := createSheetContractDiff(ctx, f, "Sheet1", contractDiffs); err != nil {
 		return nil, err
 	}
-	return createPipeAndWrite(f)
+	return CreatePipeAndWrite(f)
 }
 
 func createSheetContractDiff(
@@ -79,7 +79,7 @@ func processSheet(
 		return err
 	}
 
-	setColumnWidths(context.Background(), f, sheetName, headers)
+	SetColumnWidths(context.Background(), f, sheetName, headers)
 	return nil
 }
 
@@ -217,7 +217,7 @@ func applyContractDiffCellStyles(
 		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("O%d", rowIndex), styles.textStyle},
 	}
 
-	return applyCellStyles(f, sheet, styleRanges)
+	return ApplyCellStyles(f, sheet, styleRanges)
 }
 
 func setContractDiffHyperlinks(

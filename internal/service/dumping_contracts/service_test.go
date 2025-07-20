@@ -1,4 +1,4 @@
-package dumping_contracts
+package dumping_contracts_test
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -117,11 +118,12 @@ func TestNewDumpingContractsService(t *testing.T) {
 	telegramService := &MockTelegramService{}
 	threshold := 0.5
 
-	service := NewDumpingContractsService(repo, customerSupplierRepo, threshold, telegramService)
+	service := dumping_contracts.NewDumpingContractsService(
+		repo,
+		customerSupplierRepo,
+		threshold,
+		telegramService,
+	)
 
 	assert.NotNil(t, service)
-	assert.Equal(t, repo, service.repo)
-	assert.Equal(t, customerSupplierRepo, service.customerSupplierRepo)
-	assert.InEpsilon(t, threshold, service.threshold, 0.0001)
-	assert.Equal(t, telegramService, service.telegramService)
 }

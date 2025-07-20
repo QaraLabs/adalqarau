@@ -71,7 +71,7 @@ func GenerateAllIndicatorsExcelStream(
 	}
 	f.SetActiveSheet(index)
 
-	return createPipeAndWrite(f)
+	return CreatePipeAndWrite(f)
 }
 
 func createSheetContracts(
@@ -157,7 +157,7 @@ func createContractSheets(
 			return err
 		}
 
-		setColumnWidths(ctx, f, sheetName, headers)
+		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
 }
@@ -319,6 +319,6 @@ func createSheetContractPayments(
 		}
 	}
 
-	setColumnWidths(ctx, f, sheet, headers)
+	SetColumnWidths(ctx, f, sheet, headers)
 	return nil
 }

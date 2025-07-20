@@ -1,8 +1,9 @@
-package excel
+package excel_test
 
 import (
 	"testing"
 
+	"github.com/DACA-Project/daca-api/internal/tools/excel"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	excelize "github.com/xuri/excelize/v2"
@@ -16,7 +17,7 @@ func TestSetColumnWidths(t *testing.T) {
 	headers := []string{"Short", "Very Long Header Name", "Medium Header"}
 
 	// This function doesn't return errors, so we just test it doesn't panic
-	setColumnWidths(ctx, f, sheet, headers)
+	excel.SetColumnWidths(ctx, f, sheet, headers)
 
 	// Verify the file is still valid
 	assert.NotNil(t, f)
@@ -24,7 +25,7 @@ func TestSetColumnWidths(t *testing.T) {
 	// Try to get column width to verify it was set
 	width, err := f.GetColWidth(sheet, "A")
 	require.NoError(t, err)
-	assert.GreaterOrEqual(t, width, float64(minColumnWidth))
+	assert.GreaterOrEqual(t, width, float64(excel.MinColumnWidth))
 }
 
 func TestCreatePipeAndWrite(t *testing.T) {
@@ -34,7 +35,7 @@ func TestCreatePipeAndWrite(t *testing.T) {
 	err := f.SetCellValue("Sheet1", "A1", "Test Data")
 	require.NoError(t, err)
 
-	reader, err := createPipeAndWrite(f)
+	reader, err := excel.CreatePipeAndWrite(f)
 	require.NoError(t, err)
 	assert.NotNil(t, reader)
 
@@ -61,7 +62,7 @@ func TestApplyCellStyles(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	styleRanges := []StyleRange{
+	styleRanges := []excel.StyleRange{
 		{
 			Start: "A1",
 			End:   "B1",
@@ -74,7 +75,7 @@ func TestApplyCellStyles(t *testing.T) {
 		},
 	}
 
-	err = applyCellStyles(f, sheet, styleRanges)
+	err = excel.ApplyCellStyles(f, sheet, styleRanges)
 	require.NoError(t, err)
 
 	// Verify styles were applied by checking if we can get the style
@@ -88,7 +89,7 @@ func TestApplyCellStyles_Error(t *testing.T) {
 	sheet := "NonExistentSheet"
 
 	// Create an invalid style range
-	styleRanges := []StyleRange{
+	styleRanges := []excel.StyleRange{
 		{
 			Start: "INVALID",
 			End:   "RANGE",
@@ -96,13 +97,13 @@ func TestApplyCellStyles_Error(t *testing.T) {
 		},
 	}
 
-	err := applyCellStyles(f, sheet, styleRanges)
+	err := excel.ApplyCellStyles(f, sheet, styleRanges)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to set cell style")
 }
 
 func TestStyleRange(t *testing.T) {
-	sr := StyleRange{
+	sr := excel.StyleRange{
 		Start: "A1",
 		End:   "B2",
 		Style: 1,

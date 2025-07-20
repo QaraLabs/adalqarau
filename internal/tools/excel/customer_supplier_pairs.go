@@ -17,7 +17,7 @@ func GenerateCustomerSupplierPairsExcelStream(
 	if err := createSheetCustomerSupplierPairs(ctx, f, "Sheet1", pairs); err != nil {
 		return nil, err
 	}
-	return createPipeAndWrite(f)
+	return CreatePipeAndWrite(f)
 }
 
 func createSheetCustomerSupplierPairs(
@@ -72,7 +72,7 @@ func createSheetCustomerSupplierPairs(
 			}
 		}
 
-		setColumnWidths(ctx, f, sheetName, headers)
+		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
 }
@@ -153,5 +153,5 @@ func applyCustomerSupplierPairCellStyles(
 		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), styles.textStyle},
 	}
 
-	return applyCellStyles(f, sheet, styleRanges)
+	return ApplyCellStyles(f, sheet, styleRanges)
 }
