@@ -3,9 +3,9 @@ import { computed, watchEffect } from "vue";
 import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
-import { getStorageKey } from "@/shared/lib/storage";
+import { getStorageKey } from "@/shared/lib/utils";
 import { client, type User } from "@/shared/api";
-import { usePosthog } from "@/shared/services/posthog";
+import { usePosthog } from "@/shared/lib/posthog";
 
 export const useUserStore = defineStore("user", () => {
   const user: RemovableRef<User | undefined> = useStorage(

@@ -10,7 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Link } from "@/shared/ui/link";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { RouteName } from "@/shared/lib/routes";
+import { RouteName } from "@/shared/router/pages";
 import {
   Dialog,
   DialogContent,

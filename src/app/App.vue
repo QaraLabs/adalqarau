@@ -5,7 +5,7 @@ import { storeToRefs } from "pinia";
 import { RouterView, useRoute, useRouter } from "vue-router";
 import { DevTools } from "@/features/dev-tools";
 import { useUserStore } from "@/shared/stores/user";
-import { RouteName } from "@/shared/lib/routes";
+import { RouteName } from "@/shared/router/pages";
 import { Toaster } from "@/shared/ui/toast";
 
 const route = useRoute();

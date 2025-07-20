@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from "@/shared/ui/link";
-import { RouteName } from "@/shared/lib/routes";
+import { RouteName } from "@/shared/router/pages";
 </script>
 
 <template>

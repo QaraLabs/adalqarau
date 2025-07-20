@@ -1,5 +1,5 @@
 import { API } from "@/shared/config";
-import { getStorageKey } from "@/shared/lib/storage";
+import { getStorageKey } from "@/shared/lib/utils";
 
 export function getDevToolsKey() {
   return getStorageKey("dev-tools");

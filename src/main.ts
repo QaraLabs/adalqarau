@@ -9,7 +9,7 @@ import {
 
 import App from "./app/App.vue";
 import router from "./app/router";
-import { createPosthog } from "./shared/services/posthog";
+import { createPosthog } from "./shared/lib/posthog";
 
 const app = createApp(App);
 

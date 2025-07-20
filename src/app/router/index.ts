@@ -4,7 +4,7 @@ import {
   type RouteRecordRaw,
 } from "vue-router";
 import { useUserStore } from "@/shared/stores/user";
-import { RouteName } from "@/shared/lib/routes";
+import { RouteName } from "@/shared/router/pages";
 import NotFoundPage from "@/pages/404/Page.vue";
 import HomePage from "@/pages/home/Page.vue";
 import LoginPage from "@/pages/login/Page.vue";

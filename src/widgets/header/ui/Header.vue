@@ -2,7 +2,7 @@
 import { useRoute } from "vue-router";
 import { Link } from "@/shared/ui/link";
 import { useUserStore } from "@/shared/stores/user";
-import { RouteName } from "@/shared/lib/routes";
+import { RouteName } from "@/shared/router/pages";
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import {
   DropdownMenu,

@@ -1,4 +1,4 @@
-import { dayjs, type TDate } from "../services/dayjs";
+import { dayjs, type TDate } from "./dayjs";
 
 const DATE_FORMAT_OPTIONS = {
   short: "L, LT",

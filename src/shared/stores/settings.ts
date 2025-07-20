@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import { defineStore } from "pinia";
 import { useColorMode } from "@vueuse/core";
-import { getStorageKey } from "@/shared/lib/storage";
+import { getStorageKey } from "@/shared/lib/utils";
 
 export const useSettingsStore = defineStore("settings", () => {
   const { store: storedTheme, system: systemTheme } = useColorMode({
