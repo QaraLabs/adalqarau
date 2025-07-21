@@ -2,6 +2,7 @@ package contract_diff
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 )
@@ -10,36 +11,50 @@ func (s *Service) GetContractDiffs(
 	ctx context.Context,
 	filter models.GetIndicatorFilter,
 ) ([]models.ContractDiff, int, error) {
+	const op = "Service.GetContractDiffs"
+
 	contractDiffs, err := s.repo.GetContractDiffs(ctx, filter)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	totalCount, err := s.repo.GetTotalContractDiffsCount(ctx, filter)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	contractDiffs, err = s.EnrichContractDiffs(ctx, contractDiffs)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return contractDiffs, int(totalCount), nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	return s.repo.GetAvailableYears(ctx)
+	const op = "Service.GetAvailableYears"
+	years, err := s.repo.GetAvailableYears(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return years, nil
 }
 
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	return s.repo.GetAvailableFaktTradeMethods(ctx)
+	const op = "Service.GetAvailableFaktTradeMethods"
+	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return methods, nil
 }
 
 func (s *Service) EnrichContractDiffs(
 	ctx context.Context,
 	contractDiffs []models.ContractDiff,
 ) ([]models.ContractDiff, error) {
+	const op = "Service.EnrichContractDiffs"
+
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, diff := range contractDiffs {
@@ -63,12 +78,12 @@ func (s *Service) EnrichContractDiffs(
 
 	suppliers, err := s.customerSupplierRepository.GetCompaniesByBINs(ctx, supplierBINList)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	customers, err := s.customerSupplierRepository.GetCompaniesByBINs(ctx, customerBINList)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	for i, diff := range contractDiffs {

@@ -10,6 +10,8 @@ import (
 
 // AddUserRole добавляет роль пользователю, если она ещё не задана.
 func (r *Repository) AddUserRole(ctx context.Context, userID int32, role models.UserRole) error {
+	const op = "Repository.AddUserRole"
+
 	const query = `
 		UPDATE users
 		SET role_ids = array_append(role_ids, $2)
@@ -17,12 +19,7 @@ func (r *Repository) AddUserRole(ctx context.Context, userID int32, role models.
 	`
 
 	if _, err := r.pool.Exec(ctx, query, userID, int32(role)); err != nil {
-		return fmt.Errorf(
-			"auth.AddUserRole: failed to add role %v to user %d: %w",
-			role,
-			userID,
-			err,
-		)
+		return fmt.Errorf("%s: failed to add role %v to user %d: %w", op, role, userID, err)
 	}
 
 	return nil
@@ -30,6 +27,8 @@ func (r *Repository) AddUserRole(ctx context.Context, userID int32, role models.
 
 // RemoveUserRole удаляет указанную роль у пользователя.
 func (r *Repository) RemoveUserRole(ctx context.Context, userID int32, role models.UserRole) error {
+	const op = "Repository.RemoveUserRole"
+
 	const query = `
 		UPDATE users
 		SET role_ids = array_remove(role_ids, $2)
@@ -37,12 +36,7 @@ func (r *Repository) RemoveUserRole(ctx context.Context, userID int32, role mode
 	`
 
 	if _, err := r.pool.Exec(ctx, query, userID, int32(role)); err != nil {
-		return fmt.Errorf(
-			"auth.RemoveUserRole: failed to remove role %v from user %d: %w",
-			role,
-			userID,
-			err,
-		)
+		return fmt.Errorf("%s: failed to remove role %v from user %d: %w", op, role, userID, err)
 	}
 
 	return nil
@@ -51,6 +45,8 @@ func (r *Repository) RemoveUserRole(ctx context.Context, userID int32, role mode
 // GetUserRoles возвращает список ролей пользователя по ID.
 // Если роли не заданы, возвращает [UserRoleUser] по умолчанию.
 func (r *Repository) GetUserRoles(ctx context.Context, userID int32) (models.UserRoles, error) {
+	const op = "Repository.GetUserRoles"
+
 	const query = `
 		SELECT role_ids
 		FROM users
@@ -59,11 +55,7 @@ func (r *Repository) GetUserRoles(ctx context.Context, userID int32) (models.Use
 
 	var roleArray pgtype.Array[int32]
 	if err := r.pool.QueryRow(ctx, query, userID).Scan(&roleArray); err != nil {
-		return nil, fmt.Errorf(
-			"auth.GetUserRoles: failed to get roles for user %d: %w",
-			userID,
-			err,
-		)
+		return nil, fmt.Errorf("%s: failed to get roles for user %d: %w", op, userID, err)
 	}
 
 	if !roleArray.Valid {
@@ -80,6 +72,8 @@ func (r *Repository) GetUserRoles(ctx context.Context, userID int32) (models.Use
 
 // SetUserRoles устанавливает новые роли пользователю (перезаписывает существующие).
 func (r *Repository) SetUserRoles(ctx context.Context, userID int32, roles models.UserRoles) error {
+	const op = "Repository.SetUserRoles"
+
 	roleIDs := make([]int32, len(roles))
 	for i, role := range roles {
 		roleIDs[i] = int32(role)
@@ -98,7 +92,7 @@ func (r *Repository) SetUserRoles(ctx context.Context, userID int32, roles model
 	array := pgtype.Array[int32]{Elements: roleIDs, Valid: true}
 
 	if _, err := r.pool.Exec(ctx, query, userID, array); err != nil {
-		return fmt.Errorf("auth.SetUserRoles: failed to set roles for user %d: %w", userID, err)
+		return fmt.Errorf("%s: failed to set roles for user %d: %w", op, userID, err)
 	}
 
 	return nil

@@ -1,7 +1,7 @@
 package models
 
 import (
-	"errors"
+	"github.com/pkg/errors"
 )
 
 var (

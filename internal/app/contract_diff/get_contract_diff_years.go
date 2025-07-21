@@ -4,24 +4,32 @@ import (
 	"context"
 
 	pb_contract_diff "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
-	"github.com/rs/zerolog/log"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetContractDiffYears(
 	ctx context.Context,
 	_ *pb_contract_diff.GetContractDiffYearsRequest,
 ) (*pb_contract_diff.GetContractDiffYearsResponse, error) {
+	const op = "GetContractDiffYears"
+
 	years, err := i.svc.GetAvailableYears(ctx)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to fetch available years")
-		return nil, status.Errorf(codes.Internal, "Failed to fetch available years")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить доступные годы для сравнения договоров",
+			human_error.Internal,
+		)
 	}
 
 	if len(years) == 0 {
-		log.Warn().Msg("No available years found")
-		return nil, status.Errorf(codes.NotFound, "No available years found")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить доступные годы для сравнения договоров",
+			human_error.NotFound,
+		)
 	}
 
 	return &pb_contract_diff.GetContractDiffYearsResponse{

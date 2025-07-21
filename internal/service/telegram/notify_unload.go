@@ -10,6 +10,8 @@ import (
 var unloadTopic = 4 //nolint:gochecknoglobals // unloadTopic is the topic ID for unload notifications in Telegram.
 
 func (s *Service) NotifyUnloadCreated(ctx context.Context, unload models.Unload) error {
+	const op = "Service.NotifyUnloadCreated"
+
 	indicatorName := s.getIndicatorName(unload.Indicator)
 	statusName := s.getStatusName(unload.Status)
 
@@ -20,10 +22,17 @@ func (s *Service) NotifyUnloadCreated(ctx context.Context, unload models.Unload)
 		statusName,
 	)
 
-	return s.telegram.SendMessage(ctx, message, &unloadTopic)
+	err := s.telegram.SendMessage(ctx, message, &unloadTopic)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload models.Unload) error {
+	const op = "Service.NotifyUnloadCompleted"
+
 	indicatorName := s.getIndicatorName(unload.Indicator)
 	statusName := s.getStatusName(unload.Status)
 
@@ -35,7 +44,12 @@ func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload models.Unloa
 		unload.URL,
 	)
 
-	return s.telegram.SendMessage(ctx, message, &unloadTopic)
+	err := s.telegram.SendMessage(ctx, message, &unloadTopic)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (s *Service) getIndicatorName(indicator models.Indicator) string {
@@ -58,6 +72,8 @@ func (s *Service) getIndicatorName(indicator models.Indicator) string {
 }
 
 func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.Unload) error {
+	const op = "Service.NotifyUserUnloadCompleted"
+
 	indicatorName := s.getIndicatorName(unload.Indicator)
 	statusName := s.getStatusName(unload.Status)
 
@@ -100,7 +116,12 @@ func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.U
 		)
 	}
 
-	return s.SendNotificationToUser(ctx, unload.Author, message)
+	err := s.SendNotificationToUser(ctx, unload.Author, message)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (s *Service) getStatusName(status models.Status) string {

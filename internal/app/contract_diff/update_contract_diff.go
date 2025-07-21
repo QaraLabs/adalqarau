@@ -7,17 +7,23 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	"github.com/DACA-Project/daca-api/internal/tools"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) UpdateContractDiff(
 	ctx context.Context,
 	req *pb.UpdateContractDiffRequest,
 ) (*pb.UpdateContractDiffResponse, error) {
+	const op = "UpdateContractDiff"
+
 	ctxInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "Failed to get context info: %v", err)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о контексте запроса",
+			human_error.Internal,
+		)
 	}
 	login := ctxInfo.Username
 	updateRequest := models.GetUpdateRequest(
@@ -29,7 +35,12 @@ func (i *Implementation) UpdateContractDiff(
 		req.GetReason(),
 	)
 	if err = i.svc.UpdateContractDiff(ctx, updateRequest); err != nil {
-		return nil, status.Errorf(codes.Internal, "Failed to update contract diff: %v", err)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось обновить 'Увеличение суммы договора'",
+			human_error.Internal,
+		)
 	}
 
 	return &pb.UpdateContractDiffResponse{}, nil

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/jackc/pgx"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -15,6 +16,8 @@ func (r *Repository) GetUser(
 	ctx context.Context,
 	username, passwordHash string,
 ) (models.User, error) {
+	const op = "Repository.GetUser"
+
 	const query = `
 		SELECT id, username, password, region_id, name, role_ids, telegram_id
 		FROM users
@@ -39,7 +42,10 @@ func (r *Repository) GetUser(
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return models.User{}, models.ErrUserNotFound
+			return models.User{}, human_error.Unauthorized(
+				fmt.Errorf("%s: %w", op, err),
+				"Пользователь не найден или неверный пароль",
+			)
 		}
 		return models.User{}, fmt.Errorf("auth.GetUser: query failed: %w", err)
 	}

@@ -2,12 +2,11 @@ package auth
 
 import (
 	"context"
-	"errors"
+	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 // SetUserRoles sets the roles for a specific user (admin only).
@@ -16,43 +15,31 @@ func (s *Service) SetUserRoles(
 	username string,
 	roles models.UserRoles,
 ) (models.UserRoles, error) {
+	const op = "Service.SetUserRoles"
+
 	// Check if the current user has admin privileges
 	contextInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
-		return nil, status.Errorf(
-			codes.PermissionDenied,
-			"Authentication required to set user roles",
+		return nil, human_error.AccessDenied(
+			err,
+			"Доступ запрещен: требуется администраторские права",
 		)
 	}
 
 	if !contextInfo.Roles.IsAdmin() {
-		return nil, status.Errorf(
-			codes.PermissionDenied,
-			"Only administrators can set user roles",
+		return nil, human_error.AccessDenied(
+			err,
+			"Доступ запрещен: требуется администраторские права",
 		)
 	}
-
 	if username == "" {
-		return nil, status.Errorf(
-			codes.InvalidArgument,
-			"Username is required",
-		)
+		return nil, human_error.BadRequest(err, "Имя пользователя обязательно")
 	}
 
 	// Get user by username to find their ID
 	user, err := s.repo.GetUserByUsername(ctx, username)
 	if err != nil {
-		if errors.Is(err, models.ErrUserNotFound) {
-			return nil, status.Errorf(
-				codes.NotFound,
-				"User not found",
-			)
-		}
-		return nil, status.Errorf(
-			codes.Internal,
-			"Failed to get user: %v",
-			err,
-		)
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// If no roles specified, default to user role
@@ -63,11 +50,7 @@ func (s *Service) SetUserRoles(
 	// Set the user's roles
 	err = s.repo.SetUserRoles(ctx, user.ID, roles)
 	if err != nil {
-		return nil, status.Errorf(
-			codes.Internal,
-			"Failed to set user roles: %v",
-			err,
-		)
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return roles, nil

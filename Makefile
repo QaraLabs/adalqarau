@@ -1,34 +1,57 @@
 ###############################################################################
 # DACA-API – unified Makefile (Good Makefiles + deploy helpers)
-###############################################################################
+#####################################################################################################
+# HIDDEN COMMANDS (not visible in help - sorted alphabetically)
+#####################################################################################################################################
 SHELL                := /usr/bin/env bash
 .DEFAULT_GOAL        := help
 
+###############################################################################
+# VARIABLES
+###############################################################################
+
 # ---------------------------------------------------------------------------
-# Project-wide variables
+# Project configuration
 # ---------------------------------------------------------------------------
 MAIN_BRANCH          ?= main
 PROJECT_MODULE       ?= github.com/DACA-Project/daca-api
 
+# ---------------------------------------------------------------------------
+# Directory paths
+# ---------------------------------------------------------------------------
 BIN_DIR              := $(CURDIR)/bin
 PROTO_DIR            := api
 VENDOR_PROTO_DIR     := $(CURDIR)/vendor.protogen
 MIGRATIONS_DIR       := $(CURDIR)/migrations
+COVERAGE_DIR         := $(CURDIR)/coverage
+
+# ---------------------------------------------------------------------------
+# File paths
+# ---------------------------------------------------------------------------
 CONFIG_FILE          := $(CURDIR)/config/config.yaml
 SQUAWK_CONFIG        := $(CURDIR)/.squawk.toml
 SQUAWK_CONFIG_STRICT := $(CURDIR)/.squawk.strict.toml
-
-MIGRATION_PATTERN    := ./migrations/*.sql
-COVERAGE_DIR         := $(CURDIR)/coverage
 COVERAGE_FILE        := $(COVERAGE_DIR)/coverage.out
 COVERAGE_HTML        := $(COVERAGE_DIR)/coverage.html
 
+# ---------------------------------------------------------------------------
+# Patterns and globs
+# ---------------------------------------------------------------------------
+MIGRATION_PATTERN    := ./migrations/*.sql
+
+# ---------------------------------------------------------------------------
+# Tool versions
+# ---------------------------------------------------------------------------
 BUF_VERSION          ?= v1.4.0
 GOLANGCI_LINT_VERSION?= v2.1.6
 SQUAWK_VERSION       ?= v2.11.0        # update when new release appears
 
+###############################################################################
+# PUBLIC COMMANDS (visible in help - sorted alphabetically)
+###############################################################################
+
 # ---------------------------------------------------------------------------
-# Helper – coloured help output (default target)
+# Help command (default target)
 # ---------------------------------------------------------------------------
 help: ## Show all available tasks (default target)
 	@echo -e "\n\033[1mAvailable tasks\033[0m"; \
@@ -37,99 +60,22 @@ help: ## Show all available tasks (default target)
 		| awk 'BEGIN {FS=":.*##"} {printf "  \033[36m%-30s\033[0m %s\n", $$1, $$2}' ; \
 	echo ""
 
-###############################################################################
-# PUBLIC TASKS (visible in help)
-###############################################################################
-
-setup: deps ## Install all dependencies (Go, Protobuf, tools)
-
-deps: ## Go modules + proto & toolchain deps
-	go mod tidy
-	go mod download
-	$(MAKE) .deps_protobuf
-	$(MAKE) .deps_tools
-
-prepare-release:
-	$(MAKE) generate
-	$(MAKE) format
-	$(MAKE) lint
-	$(MAKE) test
-
-generate: ## Generate protobuf, stubs, mocks, OpenAPI & run go:generate
-	$(MAKE) .inject_openapi_version
-	./bin/buf generate $(PROTO_DIR)
-	go run scripts/generate_rpc_stubs/generate_rpc_stubs.go $(PROTO_DIR)
-	go generate ./...
-
-generate-full: deps generate ## deps + generate combo
-
-format: ## Run all code formatters
-	gofmt -s -w .
-	goimports -w .
-	golines -w .
-	go mod tidy
-
-lint: lint-go lint-migrations lint-protobuf ## Run all linters
-
-lint-strict: lint-go lint-migrations-strict lint-protobuf ## Run all linters with strict SQL rules
-
-lint-go: ## golangci-lint (diff-only vs origin/main)
-	./bin/golangci-lint run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
-
-lint-migrations: ## SQL migration linter with default config
-	@if [ -f $(SQUAWK_CONFIG) ]; then \
-		echo "🔍 Running Squawk with config file: $(SQUAWK_CONFIG)"; \
-		$(BIN_DIR)/squawk --config=$(SQUAWK_CONFIG) $(MIGRATION_PATTERN); \
-	else \
-		echo "⚠️  Config file not found, using default exclude rules"; \
-		$(BIN_DIR)/squawk --exclude=ban-drop-table $(MIGRATION_PATTERN); \
-	fi
-
-lint-migrations-strict: ## SQL migration linter with strict production rules
-	@if [ -f $(SQUAWK_CONFIG_STRICT) ]; then \
-		echo "🔍 Running Squawk with strict config: $(SQUAWK_CONFIG_STRICT)"; \
-		$(BIN_DIR)/squawk --config=$(SQUAWK_CONFIG_STRICT) $(MIGRATION_PATTERN); \
-	else \
-		echo "⚠️  Strict config not found, falling back to default"; \
-		$(MAKE) lint-migrations; \
-	fi
-
-lint-migrations-test: ## SQL migration linter with test configuration
-	@echo "🔍 Running Squawk with test config for specific files"
-	@echo "Usage examples:"
-	@echo "  make lint-migrations-test CONFIG=test-squawk2.toml"
-	@echo "  make lint-migrations-test CONFIG=test-squawk3.toml FILES=./migrations/specific_file.sql"
-	@CONFIG_FILE=$(or $(CONFIG),test-squawk2.toml); \
-	PATTERN=$(or $(FILES),$(MIGRATION_PATTERN)); \
-	if [ -f $$CONFIG_FILE ]; then \
-		echo "🔍 Using config: $$CONFIG_FILE for pattern: $$PATTERN"; \
-		$(BIN_DIR)/squawk --config=$$CONFIG_FILE $$PATTERN; \
-	else \
-		echo "❌ Config file $$CONFIG_FILE not found"; \
-		exit 1; \
-	fi
-
-lint-protobuf: ## buf protobuf linter
-	./bin/buf lint $(PROTO_DIR)
-
-test: ## Run Go tests with race & coverage for internal (excluding repository, adapter, app, middleware, pb, mocks), output HTML and open it
-	mkdir -p $(COVERAGE_DIR)
-	go test -coverpkg='$(PROJECT_MODULE)/internal/...' --race -count=1 -coverprofile='$(COVERAGE_FILE)' \
-		$$(go list ./internal/models/... ./internal/service/... ./internal/tools/... | grep -v mocks)
-	go tool cover -func='$(COVERAGE_FILE)' | grep ^total | tr -s '\t'
-	go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML)
-	open $(COVERAGE_HTML)
-
+# ---------------------------------------------------------------------------
+# Build and compilation commands
+# ---------------------------------------------------------------------------
 build: ## Build daca-api & daca-cronjobs binaries
 	go build -v -o $(BIN_DIR)/daca-api ./cmd/api
 	go build -v -o $(BIN_DIR)/daca-cronjobs ./cmd/cronjobs
 	go build -v -o $(BIN_DIR)/telegram-bot ./cmd/cronjobs/telegram_bot
 
+# ---------------------------------------------------------------------------
+# Clean up commands
+# ---------------------------------------------------------------------------
 clean: ## Remove built artefacts, vendor protos & coverage files
 	rm -rf $(BIN_DIR) $(VENDOR_PROTO_DIR) $(COVERAGE_FILE) $(COVERAGE_HTML)
 
 # ---------------------------------------------------------------------------
-# Existing deployment helpers (kept intact)
+# Deployment commands
 # ---------------------------------------------------------------------------
 deploy: ## Re-deploy app containers (compose.apps)
 	docker pull ghcr.io/daca-project/daca-api:main && \
@@ -150,6 +96,47 @@ deploy-swagger: ## Deploy Swagger UI container (compose.swagger)
 	git pull && sleep 2 && \
 	docker compose -f docker-compose.swagger.yaml up -d && sleep 2
 
+# ---------------------------------------------------------------------------
+# Code formatting commands
+# ---------------------------------------------------------------------------
+format: ## Run all code formatters
+	gofmt -s -w .
+	goimports -w .
+	golines -w .
+	go mod tidy
+
+# ---------------------------------------------------------------------------
+# Code generation commands
+# ---------------------------------------------------------------------------
+generate: ## Generate protobuf, stubs, mocks, OpenAPI & run go:generate
+	$(MAKE) .inject_openapi_version
+	./bin/buf generate $(PROTO_DIR)
+	go generate ./...
+
+generate-full: deps generate ## deps + generate combo
+
+# ---------------------------------------------------------------------------
+# Linting commands
+# ---------------------------------------------------------------------------
+lint: .lint-go .lint-migrations .lint-protobuf ## Run all linters
+
+# ---------------------------------------------------------------------------
+# Release preparation commands
+# ---------------------------------------------------------------------------
+prepare-release: ## Prepare release (generate, format, lint, test)
+	$(MAKE) generate
+	$(MAKE) format
+	$(MAKE) lint
+	$(MAKE) test
+
+# ---------------------------------------------------------------------------
+# Setup and dependency commands
+# ---------------------------------------------------------------------------
+setup: deps ## Install all dependencies (Go, Protobuf, tools)
+
+# ---------------------------------------------------------------------------
+# Git and release commands
+# ---------------------------------------------------------------------------
 tag: ## Create git tag + GitHub release
 	@echo "Current branch: $$(git branch --show-current)"
 	@read -p "Enter tag name: " tag_name; \
@@ -167,6 +154,17 @@ tag: ## Create git tag + GitHub release
 	else \
 		gh release create $$tag_name --title "Release $$tag_name" --notes "$$release_notes"; fi && \
 	echo "GitHub release created successfully!"
+
+# ---------------------------------------------------------------------------
+# Testing commands
+# ---------------------------------------------------------------------------
+test: ## Run Go tests with race & coverage, output HTML and open it
+	mkdir -p $(COVERAGE_DIR)
+	go test -coverpkg='$(PROJECT_MODULE)/internal/...' --race -count=1 -coverprofile='$(COVERAGE_FILE)' \
+		$$(go list ./internal/models/... ./internal/service/... ./internal/tools/... | grep -v mocks)
+	go tool cover -func='$(COVERAGE_FILE)' | grep ^total | tr -s '\t'
+	go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML)
+# 	open $(COVERAGE_HTML)
 
 ###############################################################################
 # INTERNAL TASKS (hidden from `make help` – all names start with “.”)
@@ -268,11 +266,43 @@ tag: ## Create git tag + GitHub release
 	mv $(VENDOR_PROTO_DIR)/tmp/validate $(VENDOR_PROTO_DIR)/
 	rm -rf $(VENDOR_PROTO_DIR)/tmp
 
+# ---------------------------------------------------------------------------
+# Dependency management commands
+# ---------------------------------------------------------------------------
+deps: .deps
+
+.deps: ## Install Go modules and protobuf dependencies
+	go mod tidy
+	go mod download
+	$(MAKE) .deps_protobuf
+	$(MAKE) .deps_tools
+
+# ---------------------------------------------------------------------------
+# Linting sub-commands
+# ---------------------------------------------------------------------------
+.lint-go: ## Run golangci-lint (diff-only vs origin/main)
+	./bin/golangci-lint run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
+
+.lint-migrations: ## Run SQL migration linter with Squawk
+	@if [ -f $(SQUAWK_CONFIG) ]; then \
+		echo "🔍 Running Squawk with config file: $(SQUAWK_CONFIG)"; \
+		$(BIN_DIR)/squawk --config=$(SQUAWK_CONFIG) $(MIGRATION_PATTERN); \
+	else \
+		echo "⚠️  Config file not found, using default exclude rules"; \
+		$(BIN_DIR)/squawk --exclude=ban-drop-table $(MIGRATION_PATTERN); \
+	fi
+
+.lint-protobuf: ## Run buf protobuf linter
+	./bin/buf lint $(PROTO_DIR)
+
 ###############################################################################
-# PHONY declarations
+# PHONY DECLARATIONS
 ###############################################################################
-.PHONY: help setup deps generate generate-full format lint lint-go lint-migrations \
-        lint-protobuf test build clean deploy deploy-databases deploy-swagger tag \
+.PHONY: help setup generate generate-full format lint \
+        test build clean deploy deploy-databases deploy-swagger tag \
+        prepare-release deps \
+        .deps .deps_protobuf .deps_tools \
         .inject_openapi_version \
-        .deps_protobuf .deps_tools .clean_tools .clean_protobuf \
+        .lint-go .lint-migrations .lint-protobuf \
+        .clean_protobuf .clean_tools \
         .protobuf_google_core .protobuf_google_api .protobuf_grpc_gateway .protobuf_validate

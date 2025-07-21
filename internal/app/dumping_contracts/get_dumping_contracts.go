@@ -7,25 +7,33 @@ import (
 	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools"
-	"github.com/rs/zerolog/log"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetDumpingContracts(
 	ctx context.Context,
 	req *pb.GetDumpingContractsRequest,
 ) (*pb.GetDumpingContractsResponse, error) {
+	const op = "GetDumpingContracts"
+
 	contextInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to get context info")
-		return nil, status.Errorf(codes.Internal, "Failed to get context info")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о контексте запроса",
+			human_error.Internal,
+		)
 	}
 
 	sortCriteria, err := tools.ExtractSortCriteria(req.GetSortCriteria())
 	if err != nil {
-		log.Error().Err(err).Msg("Invalid sorting parameters")
-		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Неверные параметры сортировки",
+			human_error.BadRequest,
+		)
 	}
 
 	searchText := models.SortOption{}
@@ -48,14 +56,31 @@ func (i *Implementation) GetDumpingContracts(
 		req.GetFaktTradeMethod(),
 	)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to parse request into filter")
-		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Неверные параметры запроса",
+			human_error.BadRequest,
+		)
 	}
 
 	contracts, totalCount, err := i.svc.GetDumpingContracts(ctx, filter)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to fetch dumping contracts")
-		return nil, status.Errorf(codes.Internal, "Failed to fetch dumping contracts")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить 'Сверх демпинговые договоры'",
+			human_error.Internal,
+		)
+	}
+
+	if len(contracts) == 0 {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Нет доступных 'Сверх демпинговых договоров'",
+			human_error.NotFound,
+		)
 	}
 
 	totalPages := tools.GetTotalPages(totalCount, filter.Limit)

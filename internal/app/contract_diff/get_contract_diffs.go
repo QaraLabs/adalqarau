@@ -7,25 +7,33 @@ import (
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools"
-	"github.com/rs/zerolog/log"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetContractDiffs(
 	ctx context.Context,
 	req *pb.GetContractDiffsRequest,
 ) (*pb.GetContractDiffsResponse, error) {
+	const op = "GetContractDiffs"
+
 	contextInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to get context info")
-		return nil, status.Errorf(codes.Internal, "Failed to get context info")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о контексте запроса",
+			human_error.Internal,
+		)
 	}
 
 	sortCriteria, err := tools.ExtractSortCriteria(req.GetSortCriteria())
 	if err != nil {
-		log.Error().Err(err).Msg("Invalid sorting parameters")
-		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Некорректные параметры сортировки",
+			human_error.BadRequest,
+		)
 	}
 
 	searchText := models.SortOption{}
@@ -48,18 +56,31 @@ func (i *Implementation) GetContractDiffs(
 		req.GetFaktTradeMethod(),
 	)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to parse request into filter")
-		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Некорректные параметры запроса",
+			human_error.BadRequest,
+		)
 	}
 
 	contractDiffs, totalCount, err := i.svc.GetContractDiffs(ctx, filter)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to fetch contract diffs")
-		return nil, status.Errorf(codes.Internal, "Failed to fetch contract diffs")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить список 'Увеличение суммы договора'",
+			human_error.Internal,
+		)
 	}
 
 	if len(contractDiffs) == 0 {
-		return nil, status.Errorf(codes.NotFound, "No contract diffs found")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			nil,
+			"Не удалось найти 'Увеличение суммы договора' по указанным критериям",
+			human_error.NotFound,
+		)
 	}
 
 	totalPages := tools.GetTotalPages(totalCount, filter.Limit)

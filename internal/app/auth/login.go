@@ -6,20 +6,26 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) Login(
 	ctx context.Context,
 	req *pb.LoginRequest,
 ) (*pb.LoginResponse, error) {
+	const op = "Login"
+
 	token, user, err := i.svc.Login(ctx, models.User{
 		Username: req.GetUsername(),
 		Password: req.GetPassword(),
 	})
 	if err != nil {
-		return nil, status.Errorf(codes.Unauthenticated, "Invalid username or password")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Внутренняя ошибка при входе в систему. Обратитесь к администратору.",
+			human_error.Internal,
+		)
 	}
 
 	roleIDs := make([]pb_shared.UserRole, len(user.Roles))

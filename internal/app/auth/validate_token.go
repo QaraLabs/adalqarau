@@ -5,17 +5,23 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) ValidateToken(
 	ctx context.Context,
 	req *pb.ValidateTokenRequest,
 ) (*pb.ValidateTokenResponse, error) {
+	const op = "ValidateToken"
+
 	valid, user, expiresAt, err := i.svc.ValidateToken(ctx, req.GetAccessToken())
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "Failed to validate token")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Неверный токен авторизации",
+			human_error.Internal,
+		)
 	}
 
 	roleIDs := make([]pb_shared.UserRole, len(user.Roles))

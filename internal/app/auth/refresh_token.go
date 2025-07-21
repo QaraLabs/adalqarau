@@ -5,17 +5,23 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) RefreshToken(
 	ctx context.Context,
 	req *pb.RefreshTokenRequest,
 ) (*pb.RefreshTokenResponse, error) {
+	const op = "RefreshToken"
+
 	token, user, err := i.svc.RefreshToken(ctx, req.GetRefreshToken())
 	if err != nil {
-		return nil, status.Errorf(codes.Unauthenticated, "Invalid refresh token")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Ошибка обновления токена",
+			human_error.Internal,
+		)
 	}
 
 	roleIDs := make([]pb_shared.UserRole, len(user.Roles))

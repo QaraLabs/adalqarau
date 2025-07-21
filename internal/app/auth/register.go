@@ -2,20 +2,19 @@ package auth
 
 import (
 	"context"
-	"errors"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) Register(
 	ctx context.Context,
 	req *pb.RegisterRequest,
 ) (*pb.RegisterResponse, error) {
-	// Convert role IDs from protobuf to UserRoles
+	const op = "Register"
+
 	var roles models.UserRoles
 	if len(req.GetRoles()) > 0 {
 		roles = make(models.UserRoles, len(req.GetRoles()))
@@ -34,10 +33,12 @@ func (i *Implementation) Register(
 	}
 	token, err := i.svc.Register(ctx, user)
 	if err != nil {
-		if errors.Is(err, models.ErrUserAlreadyExists) {
-			return nil, status.Errorf(codes.AlreadyExists, "User already exists")
-		}
-		return nil, status.Errorf(codes.Internal, "Failed to register user: %v", err)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Ошибка регистрации пользователя",
+			human_error.Internal,
+		)
 	}
 
 	roleIDs := make([]pb_shared.UserRole, len(user.Roles))

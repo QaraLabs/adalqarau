@@ -12,6 +12,8 @@ var userActionTopic = 2 //nolint:gochecknoglobals // userActionTopic is the topi
 const unknownStatus = "Неизвестный статус"
 
 func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq models.UpdateRequest) error {
+	const op = "Service.NotifyCloseIndicator"
+
 	indicatorName := s.getIndicatorName(updateReq.Indicator)
 	statusName := s.getIndicatorStatusName(updateReq.Status)
 
@@ -28,7 +30,12 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq models.Upd
 		message += fmt.Sprintf("\nПричина: %s", *updateReq.Reason)
 	}
 
-	return s.telegram.SendMessage(ctx, message, &userActionTopic)
+	err := s.telegram.SendMessage(ctx, message, &userActionTopic)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
 }
 
 func (s *Service) getIndicatorStatusName(status models.IndicatorStatus) string {

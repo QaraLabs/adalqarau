@@ -42,12 +42,13 @@ import (
 )
 
 type Dependencies struct {
-	Services *Services
-	Servers  *Servers
-	AuthSvc  *auth.Service
-	Mux      *runtime.ServeMux
-	CTX      context.Context
-	Cancel   context.CancelFunc
+	Services    *Services
+	Servers     *Servers
+	AuthSvc     *auth.Service
+	TelegramSvc *telegram.Service
+	Mux         *runtime.ServeMux
+	CTX         context.Context
+	Cancel      context.CancelFunc
 }
 
 type Services struct {
@@ -59,6 +60,7 @@ type Services struct {
 	UnloadExcel  *unload_excel.Service
 	Dumping      *dumping.Service
 	Telegram     *telegram_impl.Service
+	TelegramSvc  *telegram.Service // Add the underlying service for middleware
 }
 
 type Servers struct {
@@ -121,12 +123,13 @@ func SetupDependencies(ctx context.Context, cfg config.Config, pool *pgxpool.Poo
 	mux := SetupHTTPMux(ctx, services.Auth, servers)
 
 	return &Dependencies{
-		Services: services,
-		Servers:  servers,
-		AuthSvc:  services.Auth,
-		Mux:      mux,
-		CTX:      ctx,
-		Cancel:   cancel,
+		Services:    services,
+		Servers:     servers,
+		AuthSvc:     services.Auth,
+		TelegramSvc: services.TelegramSvc,
+		Mux:         mux,
+		CTX:         ctx,
+		Cancel:      cancel,
 	}
 }
 
@@ -174,7 +177,8 @@ func setupServices(cfg config.Config, repos struct {
 	UnloadExcel         *unload_excel_repo.Repository
 	Dumping             *dumping_repo.Repository
 	Telegram            telegram_repo.Repository
-}, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client) *Services {
+}, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client,
+) *Services {
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
 	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient)
 	telegramAppSvc := telegram_impl.New(telegramSvc)
@@ -220,6 +224,7 @@ func setupServices(cfg config.Config, repos struct {
 		UnloadExcel:  unloadExcelSvc,
 		Dumping:      dumpingSvc,
 		Telegram:     telegramAppSvc,
+		TelegramSvc:  telegramSvc,
 	}
 }
 

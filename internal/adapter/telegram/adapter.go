@@ -16,6 +16,7 @@ type Message struct {
 	ChatID          int64  `json:"chat_id"`
 	Text            string `json:"text"`
 	MessageThreadID *int   `json:"message_thread_id,omitempty"` // Optional, used for topics in groups
+	ParseMode       string `json:"parse_mode,omitempty"`        // Optional, for formatting (Markdown, HTML)
 }
 
 type Adapter struct {
@@ -40,10 +41,20 @@ func (a *Adapter) GetToken() string {
 }
 
 func (a *Adapter) SendMessage(ctx context.Context, text string, topicID *int) error {
+	return a.SendMessageWithFormat(ctx, text, topicID, "")
+}
+
+func (a *Adapter) SendMessageWithFormat(
+	ctx context.Context,
+	text string,
+	topicID *int,
+	parseMode string,
+) error {
 	msg := Message{
 		ChatID:          a.chatID,
 		Text:            text,
 		MessageThreadID: topicID,
+		ParseMode:       parseMode,
 	}
 
 	jsonData, err := json.Marshal(msg)

@@ -17,6 +17,7 @@ import (
 	pb_telegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/rs/zerolog/log"
 )
@@ -24,7 +25,9 @@ import (
 const HTTPPort = 7000
 
 func SetupHTTPMux(ctx context.Context, _ *auth.Service, servers *Servers) *runtime.ServeMux {
-	mux := runtime.NewServeMux()
+	mux := runtime.NewServeMux(
+		runtime.WithErrorHandler(human_error.ErrHandler),
+	)
 
 	err := mux.HandlePath("GET", "/short_hash", ShortHashHandler)
 	if err != nil {
@@ -74,7 +77,11 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 }
 
 func SetupHTTPServer(deps *Dependencies) *http.Server {
-	loggingMiddleware := middleware.LoggingHTTPMiddleware(deps.Mux)
+	errorNotificationMiddleware := middleware.ErrorNotificationHTTPMiddleware(
+		deps.Mux,
+		deps.TelegramSvc,
+	)
+	loggingMiddleware := middleware.LoggingHTTPMiddleware(errorNotificationMiddleware)
 	authMiddleware := middleware.AuthHTTPInterceptor(loggingMiddleware, deps.AuthSvc)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -2,21 +2,23 @@ package middleware
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/DACA-Project/daca-api/internal/app/auth"
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 )
 
 func AuthInterceptor(
 	validateTokenFunc func(ctx context.Context, token string) (bool, models.User, int64, error),
 ) grpc.UnaryServerInterceptor {
+	const op = "AuthInterceptor"
+
 	publicMethods := map[string]bool{
 		"/auth.v1.AuthService/Login":         true,
 		"/auth.v1.AuthService/RefreshToken":  true,
@@ -31,22 +33,34 @@ func AuthInterceptor(
 
 		md, ok := metadata.FromIncomingContext(ctx)
 		if !ok {
-			return nil, status.Errorf(codes.Unauthenticated, "missing metadata")
+			return nil, human_error.Unauthorized(
+				fmt.Errorf("%s: missing metadata", op),
+				"Отсутствует авторизация",
+			)
 		}
 
 		authHeader, ok := md["authorization"]
 		if !ok || len(authHeader) == 0 {
-			return nil, status.Errorf(codes.Unauthenticated, "missing authorization token")
+			return nil, human_error.Unauthorized(
+				fmt.Errorf("%s: missing authorization header", op),
+				"Отсутствует токен авторизации",
+			)
 		}
 
 		token := strings.TrimPrefix(authHeader[0], "Bearer ")
 		if token == authHeader[0] {
-			return nil, status.Errorf(codes.Unauthenticated, "invalid authorization format")
+			return nil, human_error.Unauthorized(
+				fmt.Errorf("%s: invalid authorization format", op),
+				"Неверный формат авторизации",
+			)
 		}
 
 		valid, user, _, err := validateTokenFunc(ctx, token)
 		if err != nil || !valid || user.Username == "" {
-			return nil, status.Errorf(codes.Unauthenticated, "invalid or expired token")
+			return nil, human_error.Unauthorized(
+				fmt.Errorf("%s: invalid token: %w", op, err),
+				"Неверный или истекший токен",
+			)
 		}
 
 		newCtx := context.WithValue(ctx, tools.UserIDContextKey, user.ID)
@@ -60,6 +74,8 @@ func AuthInterceptor(
 }
 
 func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
+	const op = "AuthHTTPInterceptor"
+
 	publicRoutes := map[string]bool{
 		"/v1/auth/login":    true,
 		"/v1/auth/refresh":  true,
@@ -76,12 +92,24 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
-			http.Error(w, "missing authorization token", http.StatusUnauthorized)
+			human_error.SetHTTPError(
+				w,
+				human_error.Unauthorized(
+					fmt.Errorf("%s: missing authorization header", op),
+					"Отсутствует токен авторизации",
+				),
+			)
 			return
 		}
 
 		if !strings.HasPrefix(authHeader, "Bearer ") {
-			http.Error(w, "invalid authorization format", http.StatusUnauthorized)
+			human_error.SetHTTPError(
+				w,
+				human_error.Unauthorized(
+					fmt.Errorf("%s: invalid authorization format", op),
+					"Неверный формат авторизации",
+				),
+			)
 			return
 		}
 
@@ -89,7 +117,13 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 
 		valid, user, _, err := authSvc.ValidateToken(r.Context(), token)
 		if err != nil || !valid || user.Username == "" {
-			http.Error(w, "invalid or expired token", http.StatusUnauthorized)
+			human_error.SetHTTPError(
+				w,
+				human_error.Unauthorized(
+					fmt.Errorf("%s: invalid token: %w", op, err),
+					"Неверный или истекший токен",
+				),
+			)
 			return
 		}
 

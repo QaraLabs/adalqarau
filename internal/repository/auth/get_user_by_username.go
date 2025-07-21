@@ -6,12 +6,15 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/jackc/pgx"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // GetUserByUsername retrieves user information by username (no password check).
 func (r *Repository) GetUserByUsername(ctx context.Context, username string) (models.User, error) {
+	const op = "Repository.GetUserByUsername"
+
 	const query = `
 		SELECT id, username, region_id, name, role_ids, telegram_id
 		FROM users
@@ -35,9 +38,12 @@ func (r *Repository) GetUserByUsername(ctx context.Context, username string) (mo
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return models.User{}, models.ErrUserNotFound
+			return models.User{}, human_error.Unauthorized(
+				fmt.Errorf("%s: %w", op, err),
+				"Пользователь не найден",
+			)
 		}
-		return models.User{}, fmt.Errorf("auth.GetUserByUsername: query failed: %w", err)
+		return models.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	if regionArray.Valid {

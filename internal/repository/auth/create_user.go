@@ -10,6 +10,8 @@ import (
 
 // CreateUser inserts a new user into the database.
 func (r *Repository) CreateUser(ctx context.Context, user models.User) error {
+	const op = "Repository.CreateUser"
+
 	const query = `
 		INSERT INTO users (username, password, region_id, name, role_ids)
 		VALUES ($1, $2, $3, $4, $5);
@@ -36,7 +38,7 @@ func (r *Repository) CreateUser(ctx context.Context, user models.User) error {
 		pgtype.Array[int32]{Elements: roleIDs, Valid: true},
 	)
 	if err != nil {
-		return fmt.Errorf("failed to execute CreateUser query: %w", err)
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	return nil

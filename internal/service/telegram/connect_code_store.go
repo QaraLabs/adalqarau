@@ -38,6 +38,8 @@ func NewConnectCodeStore(vaultClient *vault.Client) *ConnectCodeStore {
 }
 
 func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (string, error) {
+	const op = "ConnectCodeStore.GenerateCode"
+
 	log.Info().
 		Int64("telegram_id", telegramID).
 		Msg("Generating connect code for Telegram user")
@@ -64,7 +66,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 			Err(err).
 			Int64("telegram_id", telegramID).
 			Msg("Failed to generate six digit code")
-		return "", err
+		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
 	log.Debug().
@@ -86,7 +88,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 			log.Error().
 				Err(err).
 				Msg("Failed to regenerate six digit code")
-			return "", err
+			return "", fmt.Errorf("%s: %w", op, err)
 		}
 	}
 
@@ -105,7 +107,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 			Str("code", code).
 			Int64("telegram_id", telegramID).
 			Msg("Failed to store code in Vault")
-		return "", fmt.Errorf("failed to store code: %w", err)
+		return "", fmt.Errorf("%s: failed to store code: %w", op, err)
 	}
 
 	// Also store user -> code mapping
@@ -119,7 +121,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 			Str("user_key", userKey).
 			Str("code", code).
 			Msg("Failed to store user code mapping in Vault")
-		return "", fmt.Errorf("failed to store user code mapping: %w", err)
+		return "", fmt.Errorf("%s: failed to store user code mapping: %w", op, err)
 	}
 
 	log.Info().
@@ -180,6 +182,7 @@ func (s *ConnectCodeStore) retrieveCodeData(
 	ctx context.Context,
 	code string,
 ) (map[string]interface{}, error) {
+	const op = "ConnectCodeStore.retrieveCodeData"
 	codeKey := fmt.Sprintf("telegram_code_%s", code)
 
 	data, err := s.vaultClient.Get(ctx, codeKey)
@@ -189,7 +192,7 @@ func (s *ConnectCodeStore) retrieveCodeData(
 			Str("code", code).
 			Str("code_key", codeKey).
 			Msg("Failed to get code from Vault")
-		return nil, err
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	codeMap, ok := data.(map[string]interface{})
@@ -197,7 +200,7 @@ func (s *ConnectCodeStore) retrieveCodeData(
 		log.Error().
 			Str("code", code).
 			Msg("Invalid data format in Vault for connect code")
-		return nil, errors.New("invalid data format")
+		return nil, fmt.Errorf("%s: invalid data format", op)
 	}
 
 	return codeMap, nil
@@ -208,13 +211,14 @@ func (s *ConnectCodeStore) parseConnectCode(
 	code string,
 	codeMap map[string]interface{},
 ) (int64, time.Time, error) {
+	const op = "ConnectCodeStore.parseConnectCode"
 	// Parse telegram ID
 	telegramIDInterface, ok := codeMap["TelegramID"]
 	if !ok {
 		log.Error().
 			Str("code", code).
 			Msg("Missing telegram_id in connect code")
-		return 0, time.Time{}, errors.New("missing telegram_id")
+		return 0, time.Time{}, fmt.Errorf("%s: missing telegram_id", op)
 	}
 
 	var telegramIDString string
@@ -226,7 +230,7 @@ func (s *ConnectCodeStore) parseConnectCode(
 			Str("code", code).
 			Interface("telegram_id_type", v).
 			Msg("Unexpected telegram_id type in connect code")
-		return 0, time.Time{}, errors.New("invalid telegram_id type")
+		return 0, time.Time{}, fmt.Errorf("%s: invalid telegram_id type", op)
 	}
 
 	telegramID, err := strconv.ParseInt(telegramIDString, 10, 64)
@@ -236,7 +240,7 @@ func (s *ConnectCodeStore) parseConnectCode(
 			Str("code", code).
 			Str("telegram_id", telegramIDString).
 			Msg("Failed to parse telegram_id from connect code")
-		return 0, time.Time{}, err
+		return 0, time.Time{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// Parse expiration time
@@ -245,7 +249,7 @@ func (s *ConnectCodeStore) parseConnectCode(
 		log.Error().
 			Str("code", code).
 			Msg("Invalid expires_at format in connect code")
-		return 0, time.Time{}, errors.New("invalid expires_at format")
+		return 0, time.Time{}, fmt.Errorf("%s: invalid expires_at format", op)
 	}
 
 	expiresAt, err := time.Parse(time.RFC3339, expiresAtStr)
@@ -255,7 +259,7 @@ func (s *ConnectCodeStore) parseConnectCode(
 			Str("code", code).
 			Str("expires_at", expiresAtStr).
 			Msg("Failed to parse expires_at from connect code")
-		return 0, time.Time{}, err
+		return 0, time.Time{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return telegramID, expiresAt, nil
@@ -271,11 +275,12 @@ func (s *ConnectCodeStore) cleanupCode(ctx context.Context, code string, telegra
 }
 
 func (s *ConnectCodeStore) generateSixDigitCode() (string, error) {
+	const op = "ConnectCodeStore.generateSixDigitCode"
 	// Generate a random 6-digit number
 	maxValue := big.NewInt(maxSixDigitCode - minSixDigitCode + 1) // 999999 - 100000 + 1
 	n, err := rand.Int(rand.Reader, maxValue)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
 	code := n.Int64() + minSixDigitCode // Add 100000 to ensure it's at least 6 digits

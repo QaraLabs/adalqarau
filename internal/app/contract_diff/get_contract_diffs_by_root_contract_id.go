@@ -5,25 +5,30 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/rs/zerolog/log"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func (i *Implementation) GetContractDiffsByRootContractIds(
 	ctx context.Context,
 	req *pb.GetContractDiffsByRootContractIdsRequest,
 ) (*pb.GetContractDiffsByRootContractIdsResponse, error) {
+	const op = "GetContractDiffsByRootContractIds"
+
 	if len(req.GetRootContractIds()) == 0 {
-		log.Error().Msg("Empty root_contract_ids")
-		return nil, status.Errorf(codes.InvalidArgument, "root_contract_ids cannot be empty")
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			nil,
+			"Пустой список root_contract_ids",
+			human_error.BadRequest,
+		)
 	}
 
 	var responseItems []*pb.ContractDiffsByRootContractIdResponse
 
 	for _, rootContractID := range req.GetRootContractIds() {
 		if rootContractID <= 0 {
-			log.Error().Msgf("Invalid root_contract_id: %d", rootContractID)
+			log.Error().Msgf("%s: Invalid root_contract_id: %d", op, rootContractID)
 			continue
 		}
 
@@ -31,12 +36,13 @@ func (i *Implementation) GetContractDiffsByRootContractIds(
 		if err != nil {
 			log.Error().
 				Err(err).
-				Msgf("Failed to fetch contract diffs for root_contract_id: %d", rootContractID)
+				Msgf("%s: Failed to fetch contract diffs for root_contract_id: %d", op, rootContractID)
 			continue
 		}
 
 		if contractDiff == nil {
-			log.Warn().Msgf("No contract diff found for root_contract_id: %d", rootContractID)
+			log.Warn().
+				Msgf("%s: No contract diff found for root_contract_id: %d", op, rootContractID)
 			continue
 		}
 
@@ -95,9 +101,11 @@ func (i *Implementation) GetContractDiffsByRootContractIds(
 	}
 
 	if len(responseItems) == 0 {
-		return nil, status.Errorf(
-			codes.NotFound,
-			"No contract diffs found for the provided root_contract_ids",
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			nil,
+			"Не удалось найти договоры по указанным идентификаторам основных договоров",
+			human_error.NotFound,
 		)
 	}
 

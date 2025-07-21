@@ -7,17 +7,23 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	"github.com/DACA-Project/daca-api/internal/tools"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) UpdateCustomerSupplierPair(
 	ctx context.Context,
 	req *pb.UpdateCustomerSupplierPairRequest,
 ) (*pb.UpdateCustomerSupplierPairResponse, error) {
+	const op = "UpdateCustomerSupplierPair"
+
 	ctxInfo, err := tools.GetContextInfo(ctx)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "Failed to get context info: %v", err)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о контексте запроса",
+			human_error.Internal,
+		)
 	}
 	login := ctxInfo.Username
 	updateRequest := models.GetUpdateRequest(
@@ -29,10 +35,11 @@ func (i *Implementation) UpdateCustomerSupplierPair(
 		req.GetReason(),
 	)
 	if err = i.svc.UpdateCustomerSupplierPair(ctx, updateRequest); err != nil {
-		return nil, status.Errorf(
-			codes.Internal,
-			"Failed to update customer supplier pair: %v",
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
 			err,
+			"Не удалось обновить пару 'Заказчик - Поставщик'",
+			human_error.Internal,
 		)
 	}
 

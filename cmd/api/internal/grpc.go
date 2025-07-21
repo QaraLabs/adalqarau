@@ -25,6 +25,7 @@ func SetupGRPCServer(deps *Dependencies) *grpc.Server {
 		grpc.ChainUnaryInterceptor(
 			middleware.LoggingInterceptor(),
 			middleware.AuthInterceptor(deps.AuthSvc.ValidateToken),
+			middleware.ErrorNotificationInterceptor(deps.TelegramSvc),
 		),
 	)
 

@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 // SetUserRoles sets the roles for a specific user (admin only).
@@ -13,7 +14,8 @@ func (i *Implementation) SetUserRoles(
 	ctx context.Context,
 	req *pb.SetUserRolesRequest,
 ) (*pb.SetUserRolesResponse, error) {
-	// Convert role IDs from protobuf to UserRoles
+	const op = "SetUserRoles"
+
 	var roles models.UserRoles
 	if len(req.GetRoles()) > 0 {
 		roles = make(models.UserRoles, len(req.GetRoles()))
@@ -29,7 +31,7 @@ func (i *Implementation) SetUserRoles(
 			Success: false,
 			Message: err.Error(),
 			Roles:   []pb_shared.UserRole{},
-		}, err
+		}, human_error.GetHumanErrorOrWrap(op, err, "Ошибка при установке ролей пользователя", human_error.Internal)
 	}
 
 	// Convert UserRoles back to int32 array for protobuf response
