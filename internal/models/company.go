@@ -1,5 +1,9 @@
 package models
 
+import (
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+)
+
 type Company struct {
 	PID                 int64  `json:"pid"                 db:"pid"`
 	BIN                 string `json:"bin"                 db:"bin"`
@@ -19,4 +23,22 @@ type Company struct {
 	Year                int    `json:"year"                db:"year"`
 	Supplier            int    `json:"supplier"            db:"supplier"`
 	TypeSupplier        int    `json:"typeSupplier"        db:"type_supplier"`
+}
+
+func (c *Company) ToProtoCustomer() *pb_shared.Customer {
+	return &pb_shared.Customer{
+		Pid:      c.PID,
+		Bin:      c.BIN,
+		Name:     c.NameRu,
+		FullName: c.FullNameRu,
+	}
+}
+
+func (c *Company) ToProtoSupplier() *pb_shared.Supplier {
+	return &pb_shared.Supplier{
+		Pid:      c.PID,
+		Bin:      c.BIN,
+		Name:     c.NameRu,
+		FullName: c.FullNameRu,
+	}
 }

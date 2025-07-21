@@ -69,7 +69,8 @@ func (i *Implementation) CreateUnload(
 	}
 	filter.IsFetchAll = req.GetRequest().GetIsFetchAll()
 
-	unload := repackProtoToUnload(req, filter)
+	var unload models.Unload
+	unload.FromProto(req, filter)
 
 	unloadID, err := i.svc.CreateUnload(ctx, unload)
 	if err != nil {
@@ -80,17 +81,4 @@ func (i *Implementation) CreateUnload(
 	return &pb.CreateUnloadResponse{
 		UnloadId: unloadID,
 	}, nil
-}
-
-func repackProtoToUnload(
-	req *pb.CreateUnloadRequest,
-	filter models.GetIndicatorFilter,
-) models.Unload {
-	return models.Unload{
-		Priority:  int32(req.GetPriority()),
-		Status:    models.UnloadStatusCreated,
-		Author:    req.GetAuthor(),
-		Indicator: models.Indicator(req.GetIndicator()),
-		Request:   filter,
-	}
 }

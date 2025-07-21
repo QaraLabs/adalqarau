@@ -87,8 +87,7 @@ func (i *Implementation) GetContractDiffs(
 
 	var pbContractDiffs []*pb.ContractDiff
 	for _, diff := range contractDiffs {
-		pbDiff := repack(diff)
-		pbContractDiffs = append(pbContractDiffs, pbDiff)
+		pbContractDiffs = append(pbContractDiffs, diff.ToProto())
 	}
 
 	return &pb.GetContractDiffsResponse{

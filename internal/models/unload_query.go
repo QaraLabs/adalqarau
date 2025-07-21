@@ -3,6 +3,9 @@ package models
 import (
 	"encoding/json"
 	"time"
+
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Unload struct {
@@ -16,6 +19,27 @@ type Unload struct {
 	CompletedAt *time.Time         `json:"completed_at"`
 	Request     GetIndicatorFilter `json:"request"`
 	Indicator   Indicator          `json:"indicator"`
+}
+
+func (u *Unload) ToProto() *pb.UnloadInfo {
+	return &pb.UnloadInfo{
+		UnloadId:  u.ID,
+		Author:    u.Author,
+		Priority:  pb.Priority(u.Priority),
+		Request:   (&u.Request).ToProto(),
+		Status:    pb.UnloadStatus(u.Status),
+		CreatedAt: timestamppb.New(u.CreatedAt),
+		UpdatedAt: timestamppb.New(u.UpdatedAt),
+		Indicator: pb.Indicator(u.Indicator),
+	}
+}
+
+func (u *Unload) FromProto(req *pb.CreateUnloadRequest, filter GetIndicatorFilter) {
+	u.Priority = int32(req.GetPriority())
+	u.Status = UnloadStatusCreated
+	u.Author = req.GetAuthor()
+	u.Indicator = Indicator(req.GetIndicator())
+	u.Request = filter
 }
 
 func (u *Unload) ToRequestJSONB() ([]byte, error) {

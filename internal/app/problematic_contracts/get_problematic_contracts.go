@@ -87,7 +87,7 @@ func (i *Implementation) GetProblematicContracts(
 
 	var pbContracts []*pb.ProblematicContract
 	for _, contract := range contracts {
-		pbContracts = append(pbContracts, repackProblematicContract(contract))
+		pbContracts = append(pbContracts, contract.ToProto())
 	}
 
 	return &pb.GetProblematicContractsResponse{
@@ -99,37 +99,4 @@ func (i *Implementation) GetProblematicContracts(
 			CurrentLimit: filter.Limit,
 		},
 	}, nil
-}
-
-func repackProblematicContract(contract models.ProblematicContract) *pb.ProblematicContract {
-	return &pb.ProblematicContract{
-		Id:                contract.ID,
-		ContractNumberSys: contract.ContractNumberSys,
-		Crdate:            contract.CrDate,
-		PayDate:           contract.PayDate,
-		ActTypes:          contract.ActTypes,
-		PaySum:            contract.PaySum,
-		Supplier:          repackSupplier(contract.Supplier),
-		Customer:          repackCustomer(contract.Customer),
-		RegionId:          contract.RegionID,
-		FaktTradeMethod:   contract.FaktTradeName,
-	}
-}
-
-func repackSupplier(s models.Company) *pb_shared.Supplier {
-	return &pb_shared.Supplier{
-		Pid:      s.PID,
-		Bin:      s.BIN,
-		Name:     s.NameRu,
-		FullName: s.FullNameRu,
-	}
-}
-
-func repackCustomer(c models.Company) *pb_shared.Customer {
-	return &pb_shared.Customer{
-		Pid:      c.PID,
-		Bin:      c.BIN,
-		Name:     c.NameRu,
-		FullName: c.FullNameRu,
-	}
 }

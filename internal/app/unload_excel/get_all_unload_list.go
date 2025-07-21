@@ -22,7 +22,7 @@ func (i *Implementation) GetAllUnloadList(
 
 	var unloadInfos []*pb.UnloadInfo
 	for _, unload := range unloads {
-		unloadInfos = append(unloadInfos, mapUnloadToProto(unload))
+		unloadInfos = append(unloadInfos, unload.ToProto())
 	}
 
 	return &pb.GetAllUnloadListResponse{

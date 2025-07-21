@@ -1,6 +1,11 @@
 package models
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+)
 
 type GetIndicatorFilter struct {
 	Page            int32      `json:"page"`
@@ -15,7 +20,20 @@ type GetIndicatorFilter struct {
 	Hidden          bool       `json:"hidden"`
 }
 
-func (f GetIndicatorFilter) ToJSONB() ([]byte, error) {
+func (f *GetIndicatorFilter) ToProto() *pb.Request {
+	return &pb.Request{
+		Page:       f.Page,
+		Limit:      f.Limit,
+		IsFetchAll: f.IsFetchAll,
+		SearchText: &shared.SortOptions{
+			Customer: f.SearchText.Customer,
+			Supplier: f.SearchText.Supplier,
+			Id:       f.SearchText.ID,
+		},
+	}
+}
+
+func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {
 	return json.Marshal(f)
 }
 

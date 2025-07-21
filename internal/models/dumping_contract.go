@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
+)
 
 type DumpingContract struct {
 	ID                int64     `json:"id"                           db:"id"`
@@ -20,4 +24,16 @@ type DumpingContract struct {
 
 	Customer Company `json:"customer"`
 	Supplier Company `json:"supplier"`
+}
+
+func (d *DumpingContract) ToProto() *pb.DumpingContract {
+	return &pb.DumpingContract{
+		Id:                d.ID,
+		DumpingPercentage: d.DumpingPercentage,
+		TotalPlannedSum:   d.TotalPlannedSum,
+		TotalContractSum:  d.TotalContractSum,
+		FaktTradeMethod:   d.FaktTradeName,
+		Customer:          d.Customer.ToProtoCustomer(),
+		Supplier:          d.Supplier.ToProtoSupplier(),
+	}
 }

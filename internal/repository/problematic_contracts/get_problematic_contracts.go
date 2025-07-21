@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -106,7 +105,7 @@ func (r *Repository) fetchProblematicContracts(
 			&contract.SupplierBIN,
 			&contract.FaktTradeName,
 			&contract.Status,
-			tools.StringValueOrDash(contract.Reason),
+			&contract.Reason,
 			&contract.LastContractDate,
 		)
 		if err != nil {

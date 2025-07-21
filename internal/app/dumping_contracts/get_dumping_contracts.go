@@ -87,7 +87,7 @@ func (i *Implementation) GetDumpingContracts(
 
 	var pbContracts []*pb.DumpingContract
 	for _, contract := range contracts {
-		pbContracts = append(pbContracts, repackDumpingContract(contract))
+		pbContracts = append(pbContracts, contract.ToProto())
 	}
 
 	return &pb.GetDumpingContractsResponse{
@@ -99,34 +99,4 @@ func (i *Implementation) GetDumpingContracts(
 			CurrentLimit: filter.Limit,
 		},
 	}, nil
-}
-
-func repackDumpingContract(contract models.DumpingContract) *pb.DumpingContract {
-	return &pb.DumpingContract{
-		Id:                contract.ID,
-		DumpingPercentage: contract.DumpingPercentage,
-		TotalPlannedSum:   contract.TotalPlannedSum,
-		TotalContractSum:  contract.TotalContractSum,
-		FaktTradeMethod:   contract.FaktTradeName,
-		Customer:          repackCustomer(contract.Customer),
-		Supplier:          repackSupplier(contract.Supplier),
-	}
-}
-
-func repackSupplier(s models.Company) *pb_shared.Supplier {
-	return &pb_shared.Supplier{
-		Pid:      s.PID,
-		Bin:      s.BIN,
-		Name:     s.NameRu,
-		FullName: s.FullNameRu,
-	}
-}
-
-func repackCustomer(c models.Company) *pb_shared.Customer {
-	return &pb_shared.Customer{
-		Pid:      c.PID,
-		Bin:      c.BIN,
-		Name:     c.NameRu,
-		FullName: c.FullNameRu,
-	}
 }

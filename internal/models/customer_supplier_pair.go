@@ -1,5 +1,9 @@
 package models
 
+import (
+	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
+)
+
 type CustomerSupplierPair struct {
 	ID                 int64           `json:"id"                  db:"id"`
 	CustomerBIN        string          `json:"customer_bin"        db:"customer_bin"`
@@ -12,4 +16,17 @@ type CustomerSupplierPair struct {
 	Status             IndicatorStatus `json:"status"`
 	Reason             *string         `json:"reason,omitempty"`
 	Hidden             bool            `json:"hidden"              db:"hidden"`
+}
+
+func (p *CustomerSupplierPair) ToProto() *pb.CustomerSupplierPair {
+	return &pb.CustomerSupplierPair{
+		Id:                 p.ID,
+		CustomerBin:        p.CustomerBIN,
+		SupplierBin:        p.SupplierBIN,
+		Count:              int32(p.Count),
+		CustomerPercentage: p.CustomerPercentage,
+		SupplierPercentage: p.SupplierPercentage,
+		Supplier:           p.Supplier.ToProtoSupplier(),
+		Customer:           p.Customer.ToProtoCustomer(),
+	}
 }

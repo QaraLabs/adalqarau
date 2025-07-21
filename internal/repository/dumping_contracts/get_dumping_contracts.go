@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/Masterminds/squirrel"
 )
 
@@ -95,6 +94,7 @@ func (r *Repository) fetchDumpingContracts(
 	var contracts []models.DumpingContract
 	for rows.Next() {
 		var contract models.DumpingContract
+
 		err = rows.Scan(
 			&contract.ID,
 			&contract.DumpingPercentage,
@@ -106,12 +106,13 @@ func (r *Repository) fetchDumpingContracts(
 			&contract.RegionID,
 			&contract.Year,
 			&contract.Status,
-			tools.StringValueOrDash(&contract.Reason),
+			&contract.Reason,
 			&contract.LastContractDate,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: failed to scan row: %w", op, err)
 		}
+
 		contracts = append(contracts, contract)
 	}
 

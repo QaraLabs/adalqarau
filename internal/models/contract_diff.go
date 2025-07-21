@@ -1,5 +1,10 @@
 package models
 
+import (
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	"github.com/samber/lo"
+)
+
 type ContractDiff struct {
 	ID                     int64           `json:"id"`
 	LastID                 int64           `json:"last_id"`
@@ -22,4 +27,20 @@ type ContractDiff struct {
 	Status                 IndicatorStatus `json:"status"`
 	Reason                 *string         `json:"reason,omitempty"`
 	LastContractDate       *string         `json:"last_contract_date,omitempty"`
+}
+
+func (d *ContractDiff) ToProto() *pb.ContractDiff {
+	return &pb.ContractDiff{
+		Id:                     d.ID,
+		LastId:                 d.LastID,
+		FirstId:                d.FirstID,
+		ContractSumDiffPercent: lo.FromPtr(d.ContractSumDiffPercent),
+		FaktSumDiffPercent:     lo.FromPtr(d.FaktSumDiffPercent),
+		CustomerBin:            d.CustomerBIN,
+		SupplierBin:            d.SupplierBIN,
+		Customer:               d.Customer.ToProtoCustomer(),
+		Supplier:               d.Supplier.ToProtoSupplier(),
+		RegionId:               d.RegionID,
+		FaktTradeMethod:        d.FaktTradeName,
+	}
 }

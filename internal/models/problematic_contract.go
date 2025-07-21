@@ -1,5 +1,9 @@
 package models
 
+import (
+	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+)
+
 type ProblematicContract struct {
 	ID                int64           `json:"id"                           db:"id"`
 	ContractNumberSys string          `json:"contract_number_sys"          db:"contract_number_sys"`
@@ -17,4 +21,19 @@ type ProblematicContract struct {
 	Status            IndicatorStatus `json:"status"`
 	Reason            *string         `json:"reason,omitempty"`
 	LastContractDate  *string         `json:"last_contract_date,omitempty"`
+}
+
+func (p *ProblematicContract) ToProto() *pb.ProblematicContract {
+	return &pb.ProblematicContract{
+		Id:                p.ID,
+		ContractNumberSys: p.ContractNumberSys,
+		Crdate:            p.CrDate,
+		PayDate:           p.PayDate,
+		ActTypes:          p.ActTypes,
+		PaySum:            p.PaySum,
+		Supplier:          p.Supplier.ToProtoSupplier(),
+		Customer:          p.Customer.ToProtoCustomer(),
+		RegionId:          p.RegionID,
+		FaktTradeMethod:   p.FaktTradeName,
+	}
 }

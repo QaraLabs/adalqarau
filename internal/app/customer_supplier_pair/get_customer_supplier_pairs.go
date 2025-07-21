@@ -87,7 +87,7 @@ func (i *Implementation) GetCustomerSupplierPairs(
 
 	var pbPairs []*pb.CustomerSupplierPair
 	for _, pair := range pairs {
-		pbPairs = append(pbPairs, repackCustomerSupplierPair(pair))
+		pbPairs = append(pbPairs, pair.ToProto())
 	}
 
 	return &pb.GetCustomerSupplierPairsResponse{
@@ -99,35 +99,4 @@ func (i *Implementation) GetCustomerSupplierPairs(
 			CurrentLimit: filter.Limit,
 		},
 	}, nil
-}
-
-func repackCustomerSupplierPair(pair models.CustomerSupplierPair) *pb.CustomerSupplierPair {
-	return &pb.CustomerSupplierPair{
-		Id:                 pair.ID,
-		CustomerBin:        pair.CustomerBIN,
-		SupplierBin:        pair.SupplierBIN,
-		Count:              int32(pair.Count),
-		CustomerPercentage: pair.CustomerPercentage,
-		SupplierPercentage: pair.SupplierPercentage,
-		Supplier:           repackSupplier(pair.Supplier),
-		Customer:           repackCustomer(pair.Customer),
-	}
-}
-
-func repackSupplier(s models.Company) *pb_shared.Supplier {
-	return &pb_shared.Supplier{
-		Pid:      s.PID,
-		Bin:      s.BIN,
-		Name:     s.NameRu,
-		FullName: s.FullNameRu,
-	}
-}
-
-func repackCustomer(c models.Company) *pb_shared.Customer {
-	return &pb_shared.Customer{
-		Pid:      c.PID,
-		Bin:      c.BIN,
-		Name:     c.NameRu,
-		FullName: c.FullNameRu,
-	}
 }
