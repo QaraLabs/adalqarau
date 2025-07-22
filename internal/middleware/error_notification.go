@@ -124,43 +124,59 @@ func (w *errorCapturingWriter) WriteHeader(statusCode int) {
 	w.ResponseWriter.WriteHeader(statusCode)
 
 	// Check if this is a 5xx Server Error
-	if statusCode >= 500 && statusCode < 600 && !w.errorSent {
+	if w.shouldSendNotification(statusCode) {
 		w.errorSent = true
-		go func() {
-			// Use background context to avoid cancellation
-			notifyCtx, cancel := context.WithTimeout(
-				context.Background(),
-				telegramNotificationTimeout,
-			)
-			defer cancel()
-
-			// Wait a bit to capture the response body
-			time.Sleep(responseBodyCaptureDelay)
-
-			errorMsg := ""
-			if len(w.errorBody) > 0 {
-				errorMsg = string(w.errorBody)
-				// Limit error message length to avoid very long Telegram messages
-				if len(errorMsg) > maxErrorMessageLength {
-					errorMsg = errorMsg[:maxErrorMessageLength] + "..."
-				}
-			}
-
-			message := formatHTTPErrorMessage(w.request, statusCode, errorMsg)
-			if err := w.telegramSvc.SendNotificationToAdminChat(notifyCtx, message); err != nil {
-				log.Error().
-					Err(err).
-					Str("operation", w.operation).
-					Str("path", w.request.URL.Path).
-					Msg("Failed to send HTTP error notification to Telegram")
-			} else {
-				log.Info().
-					Str("operation", w.operation).
-					Str("path", w.request.URL.Path).
-					Msg("HTTP 5xx error notification sent to Telegram")
-			}
-		}()
+		go w.sendErrorNotification(statusCode)
 	}
+}
+
+// shouldSendNotification checks if we should send a notification for this status code.
+func (w *errorCapturingWriter) shouldSendNotification(statusCode int) bool {
+	return statusCode >= http.StatusInternalServerError && !w.errorSent
+}
+
+// sendErrorNotification sends the error notification to Telegram.
+func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
+	// Use background context to avoid cancellation
+	notifyCtx, cancel := context.WithTimeout(
+		context.Background(),
+		telegramNotificationTimeout,
+	)
+	defer cancel()
+
+	// Wait a bit to capture the response body
+	time.Sleep(responseBodyCaptureDelay)
+
+	errorMsg := w.extractErrorMessage()
+	message := formatHTTPErrorMessage(w.request, statusCode, errorMsg)
+
+	if err := w.telegramSvc.SendNotificationToAdminChat(notifyCtx, message); err != nil {
+		log.Error().
+			Err(err).
+			Str("operation", w.operation).
+			Str("path", w.request.URL.Path).
+			Msg("Failed to send HTTP error notification to Telegram")
+	} else {
+		log.Info().
+			Str("operation", w.operation).
+			Str("path", w.request.URL.Path).
+			Msg("HTTP 5xx error notification sent to Telegram")
+	}
+}
+
+// extractErrorMessage extracts and formats the error message from the response body.
+func (w *errorCapturingWriter) extractErrorMessage() string {
+	if len(w.errorBody) == 0 {
+		return ""
+	}
+
+	errorMsg := string(w.errorBody)
+	// Limit error message length to avoid very long Telegram messages
+	if len(errorMsg) > maxErrorMessageLength {
+		errorMsg = errorMsg[:maxErrorMessageLength] + "..."
+	}
+
+	return errorMsg
 }
 
 // shouldNotifyTelegram checks if the error should trigger a Telegram notification.
