@@ -105,5 +105,8 @@ func GetHumanErrorOrWrap(op string, err error, msg string, fn WrapperFunc) error
 	}
 
 	// If not a HumanError - wrap using provided wrapper function
+	if err == nil {
+		return fn(errors.New(op), msg)
+	}
 	return fn(fmt.Errorf("%s: %w", op, err), msg)
 }
