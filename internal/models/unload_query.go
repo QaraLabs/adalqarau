@@ -70,4 +70,5 @@ const (
 	IndicatorProblematicContracts
 	IndicatorAllIndicators
 	IndicatorDumpingContracts
+	IndicatorMinimalDumpingContracts
 )

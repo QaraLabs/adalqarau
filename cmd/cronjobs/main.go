@@ -13,6 +13,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_dumping_contracts"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_minimal_dumping_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_pairs"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_problematic_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_unload_requests"
@@ -66,6 +67,12 @@ func main() {
 		{
 			"process_dumping_contracts",
 			process_dumping_contracts.RunProcessDumpingContractsCron,
+			10 * time.Minute,
+			false,
+		},
+		{
+			"process_minimal_dumping_contracts",
+			process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron,
 			10 * time.Minute,
 			false,
 		},

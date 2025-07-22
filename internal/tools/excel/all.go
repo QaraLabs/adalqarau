@@ -18,12 +18,13 @@ const (
 	defaultSheetName = "Sheet1"
 
 	// Sheet names.
-	sheetContractDiff     = "Индикатор №1"
-	sheetCustomerSupplier = "Индикатор №2"
-	sheetProblematic      = "Индикатор №3"
-	sheetDumpingContracts = "Индикатор №4"
-	sheetContracts        = "Договоры"
-	sheetPaymentsBase     = "Оплаты"
+	sheetContractDiff           = "Индикатор №1"
+	sheetCustomerSupplier       = "Индикатор №2"
+	sheetProblematic            = "Индикатор №3"
+	sheetDumpingContracts       = "Индикатор №4"
+	sheetMinimalDumpingContract = "Индикатор №5"
+	sheetContracts              = "Договоры"
+	sheetPaymentsBase           = "Оплаты"
 
 	// Excel number formats.
 	numFmtText     = 49
@@ -38,6 +39,7 @@ func GenerateAllIndicatorsExcelStream(
 	pairs []models.CustomerSupplierPair,
 	problematicContracts []models.ProblematicContract,
 	dumpingContracts []models.DumpingContract,
+	minimalDumpingContracts []models.MinimalDumpingContract,
 	contracts []models.Contract,
 	contractPayments []models.ContractPayment,
 ) (*io.PipeReader, error) {
@@ -57,6 +59,9 @@ func GenerateAllIndicatorsExcelStream(
 	}
 	if err := createSheetDumpingContracts(ctx, f, sheetDumpingContracts, dumpingContracts); err != nil {
 		return nil, fmt.Errorf("failed to create dumping contracts sheet: %w", err)
+	}
+	if err := createSheetMinimalDumpingContracts(ctx, f, sheetMinimalDumpingContract, minimalDumpingContracts); err != nil {
+		return nil, fmt.Errorf("failed to create minimal dumping contracts sheet: %w", err)
 	}
 	if err := createSheetContracts(ctx, f, sheetContracts, contracts); err != nil {
 		return nil, fmt.Errorf("failed to create contracts sheet: %w", err)

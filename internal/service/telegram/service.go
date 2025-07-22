@@ -10,6 +10,8 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
+var errorsTopic = 3 //nolint:gochecknoglobals // errorsTopic is the topic ID for error notifications in Telegram.
+
 type Service struct {
 	telegram     *telegram.Adapter
 	codeStore    *ConnectCodeStore
@@ -94,7 +96,7 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 	const op = "Service.SendNotificationToAdminChat"
 
 	// Send the message with Markdown parsing
-	err := s.telegram.SendMessageWithFormat(ctx, message, nil, "Markdown")
+	err := s.telegram.SendMessageWithFormat(ctx, message, &errorsTopic, "Markdown")
 	if err != nil {
 		return fmt.Errorf("%s: failed to send admin notification: %w", op, err)
 	}

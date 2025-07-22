@@ -15,6 +15,7 @@ import (
 	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	dumping_impl "github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
+	minimal_dumping_impl "github.com/DACA-Project/daca-api/internal/app/minimal_dumping_contracts"
 	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	telegram_impl "github.com/DACA-Project/daca-api/internal/app/telegram"
 	unload_excel_impl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
@@ -24,6 +25,7 @@ import (
 	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
+	minimal_dumping_repo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	telegram_repo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
@@ -32,6 +34,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
+	minimal_dumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
@@ -52,25 +55,27 @@ type Dependencies struct {
 }
 
 type Services struct {
-	ContractDiff *contract_diff.Service
-	Pair         *pair.Service
-	Problematic  *problematic.Service
-	Auth         *auth.Service
-	Contract     *contract.Service
-	UnloadExcel  *unload_excel.Service
-	Dumping      *dumping.Service
-	Telegram     *telegram_impl.Service
-	TelegramSvc  *telegram.Service // Add the underlying service for middleware
+	ContractDiff   *contract_diff.Service
+	Pair           *pair.Service
+	Problematic    *problematic.Service
+	Auth           *auth.Service
+	Contract       *contract.Service
+	UnloadExcel    *unload_excel.Service
+	Dumping        *dumping.Service
+	MinimalDumping *minimal_dumping.Service
+	Telegram       *telegram_impl.Service
+	TelegramSvc    *telegram.Service // Add the underlying service for middleware
 }
 
 type Servers struct {
-	ContractDiff *contract_diff_impl.Implementation
-	Pair         *pair_impl.Implementation
-	Problematic  *problematic_impl.Implementation
-	Auth         *auth_impl.Implementation
-	UnloadExcel  *unload_excel_impl.Implementation
-	Dumping      *dumping_impl.Implementation
-	Telegram     *telegram_impl.Service
+	ContractDiff   *contract_diff_impl.Implementation
+	Pair           *pair_impl.Implementation
+	Problematic    *problematic_impl.Implementation
+	Auth           *auth_impl.Implementation
+	UnloadExcel    *unload_excel_impl.Implementation
+	Dumping        *dumping_impl.Implementation
+	MinimalDumping *minimal_dumping_impl.Implementation
+	Telegram       *telegram_impl.Service
 }
 
 func InitializeApp() *config.Config {
@@ -142,6 +147,7 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 	Contract            *contract_repo.Repository
 	UnloadExcel         *unload_excel_repo.Repository
 	Dumping             *dumping_repo.Repository
+	MinimalDumping      *minimal_dumping_repo.Repository
 	Telegram            telegram_repo.Repository
 } {
 	return struct {
@@ -153,6 +159,7 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 		Contract            *contract_repo.Repository
 		UnloadExcel         *unload_excel_repo.Repository
 		Dumping             *dumping_repo.Repository
+		MinimalDumping      *minimal_dumping_repo.Repository
 		Telegram            telegram_repo.Repository
 	}{
 		Pair:                pair_repo.NewCustomerSupplierPairRepository(pool),
@@ -163,6 +170,7 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 		Contract:            contract_repo.NewContractRepository(pool),
 		UnloadExcel:         unload_excel_repo.NewUnloadExcelRepository(pool),
 		Dumping:             dumping_repo.NewDumpingContractsRepository(pool),
+		MinimalDumping:      minimal_dumping_repo.NewRepository(pool),
 		Telegram:            telegram_repo.New(pool),
 	}
 }
@@ -176,6 +184,7 @@ func setupServices(cfg config.Config, repos struct {
 	Contract            *contract_repo.Repository
 	UnloadExcel         *unload_excel_repo.Repository
 	Dumping             *dumping_repo.Repository
+	MinimalDumping      *minimal_dumping_repo.Repository
 	Telegram            telegram_repo.Repository
 }, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client,
 ) *Services {
@@ -202,6 +211,12 @@ func setupServices(cfg config.Config, repos struct {
 		cfg.Cron.DumpingPercentageThreshold,
 		telegramSvc,
 	)
+	minimalDumpingSvc := minimal_dumping.NewMinimalDumpingContractsService(
+		repos.MinimalDumping,
+		repos.CustomerSupplier,
+		cfg.Cron.MinimalDumpingPercentageThreshold,
+		telegramSvc,
+	)
 
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,
@@ -209,6 +224,7 @@ func setupServices(cfg config.Config, repos struct {
 		pairSvc,
 		problematicSvc,
 		dumpingSvc,
+		minimalDumpingSvc,
 		*contractSvc,
 		s3,
 		cfg.Minio,
@@ -216,15 +232,16 @@ func setupServices(cfg config.Config, repos struct {
 	)
 
 	return &Services{
-		ContractDiff: contractDiffSvc,
-		Pair:         pairSvc,
-		Problematic:  problematicSvc,
-		Auth:         authSvc,
-		Contract:     contractSvc,
-		UnloadExcel:  unloadExcelSvc,
-		Dumping:      dumpingSvc,
-		Telegram:     telegramAppSvc,
-		TelegramSvc:  telegramSvc,
+		ContractDiff:   contractDiffSvc,
+		Pair:           pairSvc,
+		Problematic:    problematicSvc,
+		Auth:           authSvc,
+		Contract:       contractSvc,
+		UnloadExcel:    unloadExcelSvc,
+		Dumping:        dumpingSvc,
+		MinimalDumping: minimalDumpingSvc,
+		Telegram:       telegramAppSvc,
+		TelegramSvc:    telegramSvc,
 	}
 }
 
@@ -236,6 +253,9 @@ func setupServiceServers(services *Services) *Servers {
 		Auth:         auth_impl.NewAuthServiceServer(services.Auth),
 		UnloadExcel:  unload_excel_impl.NewUnloadExcelServiceServer(services.UnloadExcel),
 		Dumping:      dumping_impl.NewDumpingContractServiceServer(services.Dumping),
-		Telegram:     services.Telegram,
+		MinimalDumping: minimal_dumping_impl.NewMinimalDumpingContractServiceServer(
+			services.MinimalDumping,
+		),
+		Telegram: services.Telegram,
 	}
 }

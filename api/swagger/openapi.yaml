@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis
-    version: v1.0.5-16-g96198dd
+    version: v1.0.5-17-g8a8140c
 paths:
     /v1/auth/login:
         post:
@@ -384,6 +384,94 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/google.rpc.Status'
+    /v1/minimal_dumping_contract/fakt_trade_methods:
+        get:
+            tags:
+                - MinimalDumpingContractsService
+            description: GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for minimal dumping contracts.
+            operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/google.rpc.Status'
+    /v1/minimal_dumping_contract/update:
+        post:
+            tags:
+                - MinimalDumpingContractsService
+            description: UpdateMinimalDumpingContract updates the status and reason for a specific minimal dumping contract.
+            operationId: MinimalDumpingContractsService_UpdateMinimalDumpingContract
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/google.rpc.Status'
+    /v1/minimal_dumping_contract/years:
+        get:
+            tags:
+                - MinimalDumpingContractsService
+            description: GetMinimalDumpingContractsYears retrieves the available years for minimal dumping contracts.
+            operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/google.rpc.Status'
+    /v1/minimal_dumping_contracts:
+        post:
+            tags:
+                - MinimalDumpingContractsService
+            description: GetMinimalDumpingContracts retrieves a paginated list of minimal dumping contracts (less than 5% dumping).
+            operationId: MinimalDumpingContractsService_GetMinimalDumpingContracts
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse'
                 default:
                     description: Default error response
                     content:
@@ -1153,6 +1241,104 @@ components:
                         $ref: '#/components/schemas/google.protobuf.Any'
                     description: A list of messages that carry the error details.  There is a common set of message types for APIs to use.
             description: 'The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors).'
+        minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    format: int32
+                limit:
+                    type: integer
+                    format: int32
+                searchText:
+                    $ref: '#/components/schemas/shared.v1.SortOptions'
+                year:
+                    type: integer
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                faktTradeMethod:
+                    type: string
+        minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse:
+            required:
+                - contracts
+                - page
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/minimal_dumping_contracts.v1.MinimalDumpingContract'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        minimal_dumping_contracts.v1.MinimalDumpingContract:
+            required:
+                - id
+                - dumpingPercentage
+                - totalPlannedSum
+                - totalContractSum
+                - faktTradeMethod
+                - customer
+                - supplier
+            type: object
+            properties:
+                id:
+                    type: string
+                dumpingPercentage:
+                    type: number
+                    description: Dumping percentage (0% - 5%)
+                    format: double
+                totalPlannedSum:
+                    type: number
+                    format: double
+                totalContractSum:
+                    type: number
+                    format: double
+                faktTradeMethod:
+                    type: string
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+        minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse:
+            type: object
+            properties: {}
         problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse:
             type: object
             properties:
@@ -1352,6 +1538,7 @@ components:
                         - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
                         - SORT_INDICATOR_PROBLEMATIC_CONTRACT
                         - SORT_INDICATOR_DUMPING_CONTRACT
+                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_ALL
                     type: string
                     format: enum
@@ -1553,6 +1740,7 @@ tags:
     - name: ContractDiffService
     - name: CustomerSupplierPairService
     - name: DumpingContractsService
+    - name: MinimalDumpingContractsService
     - name: ProblematicContractsService
     - name: TelegramService
     - name: UnloadExcelService

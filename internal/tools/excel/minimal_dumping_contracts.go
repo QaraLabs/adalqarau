@@ -1,0 +1,35 @@
+package excel
+
+import (
+	"context"
+	"io"
+
+	"github.com/DACA-Project/daca-api/internal/models"
+	excelize "github.com/xuri/excelize/v2"
+)
+
+func GenerateMinimalDumpingContractsExcelStream(
+	ctx context.Context,
+	minimalDumpingContracts []models.MinimalDumpingContract,
+) (*io.PipeReader, error) {
+	// Convert slice of values to slice of pointers for generic function
+	pointers := make([]*models.MinimalDumpingContract, len(minimalDumpingContracts))
+	for i := range minimalDumpingContracts {
+		pointers[i] = &minimalDumpingContracts[i]
+	}
+	return GenerateDumpingContractsExcelStreamGeneric(ctx, pointers, "Sheet1")
+}
+
+func createSheetMinimalDumpingContracts(
+	ctx context.Context,
+	f *excelize.File,
+	baseSheet string,
+	minimalDumpingContracts []models.MinimalDumpingContract,
+) error {
+	// Convert slice of values to slice of pointers for generic function
+	pointers := make([]*models.MinimalDumpingContract, len(minimalDumpingContracts))
+	for i := range minimalDumpingContracts {
+		pointers[i] = &minimalDumpingContracts[i]
+	}
+	return createSheetDumpingContractsGeneric(ctx, f, baseSheet, pointers, "Sheet1")
+}

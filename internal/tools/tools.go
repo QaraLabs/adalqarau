@@ -45,9 +45,9 @@ func RepackGetIndicatorFilter(
 	offset := (page - 1) * limit
 
 	if len(sortCriteria) == 0 {
-		defaultSort := SelectDefaultSortCriteria(indicator)
-		if defaultSort.SortField != "" {
-			sortCriteria = []models.SortCriteria{defaultSort}
+		defaultSorts := SelectDefaultSortCriteria(indicator)
+		if len(defaultSorts) > 0 {
+			sortCriteria = defaultSorts
 		}
 	}
 
@@ -102,37 +102,78 @@ func GetTotalPages(totalCount int, limit int32) int {
 	return int(math.Ceil(float64(totalCount) / float64(limit)))
 }
 
-func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) models.SortCriteria {
+func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []models.SortCriteria {
 	switch indicator {
 	case pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
-		return models.SortCriteria{
-			SortField: "c_last.contract_sum",
-			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+		return []models.SortCriteria{
+			{
+				SortField: "CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			},
+			{
+				SortField: "c_last.contract_sum",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
-		return models.SortCriteria{
-			SortField: "customer_percentage",
-			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+		return []models.SortCriteria{
+			{
+				SortField: "CASE WHEN customer_bin IS NULL OR TRIM(customer_bin) = '' OR supplier_bin IS NULL OR TRIM(supplier_bin) = '' THEN 1 ELSE 0 END",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+			},
+			{
+				SortField: "customer_percentage",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
-		return models.SortCriteria{
-			SortField: "pay_date",
-			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+		return []models.SortCriteria{
+			{
+				SortField: "CASE WHEN pc.customer_bin IS NULL OR TRIM(pc.customer_bin) = '' OR pc.supplier_bin IS NULL OR TRIM(pc.supplier_bin) = '' THEN 1 ELSE 0 END",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+			},
+			{
+				SortField: "pc.pay_date",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
-		return models.SortCriteria{
-			SortField: "dumping_percentage",
-			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+		return []models.SortCriteria{
+			{
+				SortField: "CASE WHEN dc.customer_bin IS NULL OR TRIM(dc.customer_bin) = '' OR dc.supplier_bin IS NULL OR TRIM(dc.supplier_bin) = '' THEN 1 ELSE 0 END",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			},
+			{
+				SortField: "dc.dumping_percentage",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			},
+		}
+	case pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
+		return []models.SortCriteria{
+			{
+				SortField: "CASE WHEN mdc.customer_bin IS NULL OR TRIM(mdc.customer_bin) = '' OR mdc.supplier_bin IS NULL OR TRIM(mdc.supplier_bin) = '' THEN 1 ELSE 0 END",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+			},
+			{
+				SortField: "mdc.dumping_percentage",
+				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:
-		return models.SortCriteria{} // No default sort criteria for undefined indicator
+		return []models.SortCriteria{} // No default sort criteria for undefined indicator
 	case pb_shared.SortIndicator_SORT_INDICATOR_ALL:
-		return models.SortCriteria{} // No default sort criteria for all indicators
+		return []models.SortCriteria{} // No default sort criteria for all indicators
 	default:
-		return models.SortCriteria{}
+		return []models.SortCriteria{}
 	}
 }

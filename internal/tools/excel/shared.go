@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/DACA-Project/daca-api/internal/tools"
 	excelize "github.com/xuri/excelize/v2"
 	"google.golang.org/appengine/log"
 )
@@ -51,5 +52,250 @@ func ApplyCellStyles(f *excelize.File, sheet string, styleRanges []StyleRange) e
 			return fmt.Errorf("failed to set cell style: %w", err)
 		}
 	}
+	return nil
+}
+
+// DumpingContractLike interface for contracts that share the same structure.
+type DumpingContractLike interface {
+	GetID() int64
+	GetContractNumberSys() string
+	GetDumpingPercentage() float64
+	GetTotalPlannedSum() float64
+	GetTotalContractSum() float64
+	GetFaktTradeName() string
+	GetCustomerBIN() string
+	GetSupplierBIN() string
+	GetRegionID() int
+	GetYear() int
+	GetStatus() int
+	GetReason() string
+	GetCreatedAt() string
+	GetLastContractDate() *string
+}
+
+type genericDumpingContractStyles struct {
+	textStyle     int
+	numberStyle   int
+	currencyStyle int
+	floatStyle    int
+}
+
+func createDumpingContractStylesGeneric(f *excelize.File) (*genericDumpingContractStyles, error) {
+	textStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtText})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create text style: %w", err)
+	}
+	numberStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtNumber})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create number style: %w", err)
+	}
+	currencyStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtCurrency})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create currency style: %w", err)
+	}
+	floatStyle, err := f.NewStyle(&excelize.Style{NumFmt: numFmtFloat})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create float style: %w", err)
+	}
+
+	return &genericDumpingContractStyles{
+		textStyle:     textStyle,
+		numberStyle:   numberStyle,
+		currencyStyle: currencyStyle,
+		floatStyle:    floatStyle,
+	}, nil
+}
+
+func GenerateDumpingContractsExcelStreamGeneric[T DumpingContractLike](
+	ctx context.Context,
+	contracts []T,
+	sheetPrefix string,
+) (*io.PipeReader, error) {
+	f := excelize.NewFile()
+	if err := createSheetDumpingContractsGeneric(ctx, f, "Sheet1", contracts, sheetPrefix); err != nil {
+		return nil, err
+	}
+	return CreatePipeAndWrite(f)
+}
+
+func createSheetDumpingContractsGeneric[T DumpingContractLike](
+	ctx context.Context,
+	f *excelize.File,
+	baseSheet string,
+	contracts []T,
+	sheetPrefix string,
+) error {
+	const maxRowsPerSheet = 66530 // Excel hyperlink limit per sheet
+
+	headers := []string{
+		"ID", "Номер договора", "Процент демпинга %", "Запланированная сумма",
+		"Сумма договора", "Фактическое торговое наименование", "БИН Заказчика",
+		"БИН Исполнителя", "Регион ID", "Год", "Статус", "Причина", "Дата создания",
+		"Дата заключения последнего договора",
+	}
+
+	total := len(contracts)
+	if total == 0 {
+		return nil
+	}
+
+	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
+
+	for sheetIndex := range numSheets {
+		start := sheetIndex * maxRowsPerSheet
+		end := min(start+maxRowsPerSheet, total)
+
+		sheetName, err := createOrRenameSheetGeneric(f, baseSheet, sheetIndex, sheetPrefix)
+		if err != nil {
+			return err
+		}
+
+		if err = f.SetSheetRow(sheetName, "A1", &headers); err != nil {
+			return fmt.Errorf("failed to set headers: %w", err)
+		}
+
+		styles, err := createDumpingContractStylesGeneric(f)
+		if err != nil {
+			return err
+		}
+
+		for i, contract := range contracts[start:end] {
+			rowIndex := i + headerRowOffset
+			row := buildDumpingContractRowGeneric(contract)
+			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
+			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
+				return err
+			}
+
+			if err = applyDumpingContractCellStylesGeneric(f, sheetName, rowIndex, styles); err != nil {
+				return err
+			}
+
+			if err = setDumpingContractHyperlinksGeneric(f, sheetName, rowIndex, contract); err != nil {
+				return err
+			}
+		}
+
+		SetColumnWidths(ctx, f, sheetName, headers)
+	}
+	return nil
+}
+
+func createOrRenameSheetGeneric(
+	f *excelize.File,
+	_ string,
+	sheetIndex int,
+	sheetPrefix string,
+) (string, error) {
+	sheetName := fmt.Sprintf("%s_%d", sheetPrefix, sheetIndex+1)
+
+	if sheetIndex == 0 {
+		err := f.SetSheetName("Sheet1", sheetName)
+		if err != nil {
+			return "", fmt.Errorf("failed to rename Sheet1: %w", err)
+		}
+	} else {
+		if _, err := f.NewSheet(sheetName); err != nil {
+			return "", fmt.Errorf("failed to create sheet: %w", err)
+		}
+	}
+
+	return sheetName, nil
+}
+
+func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
+	reason := contract.GetReason()
+	return []any{
+		contract.GetID(),
+		contract.GetContractNumberSys(),
+		fmt.Sprintf("%.2f", contract.GetDumpingPercentage()),
+		contract.GetTotalPlannedSum(),
+		contract.GetTotalContractSum(),
+		contract.GetFaktTradeName(),
+		contract.GetCustomerBIN(),
+		contract.GetSupplierBIN(),
+		contract.GetRegionID(),
+		contract.GetYear(),
+		contract.GetStatus(),
+		tools.StringValueOrDash(&reason),
+		contract.GetCreatedAt(),
+		tools.StringValueOrDash(contract.GetLastContractDate()),
+	}
+}
+
+func applyDumpingContractCellStylesGeneric(
+	f *excelize.File,
+	sheet string,
+	rowIndex int,
+	styles *genericDumpingContractStyles,
+) error {
+	styleRanges := []StyleRange{
+		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), styles.textStyle}, // ID
+		{
+			fmt.Sprintf("B%d", rowIndex),
+			fmt.Sprintf("B%d", rowIndex),
+			styles.textStyle,
+		}, // Номер договора
+		{
+			fmt.Sprintf("C%d", rowIndex),
+			fmt.Sprintf("C%d", rowIndex),
+			styles.floatStyle,
+		}, // Процент демпинга
+		{fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.currencyStyle}, // Суммы
+		{
+			fmt.Sprintf("F%d", rowIndex),
+			fmt.Sprintf("F%d", rowIndex),
+			styles.textStyle,
+		}, // Фактическое торговое наименование
+		{
+			fmt.Sprintf("G%d", rowIndex),
+			fmt.Sprintf("H%d", rowIndex),
+			styles.textStyle,
+		}, // БИН заказчика и поставщика
+		{
+			fmt.Sprintf("I%d", rowIndex),
+			fmt.Sprintf("J%d", rowIndex),
+			styles.numberStyle,
+		}, // Регион ID и Год
+		{
+			fmt.Sprintf("K%d", rowIndex),
+			fmt.Sprintf("K%d", rowIndex),
+			styles.numberStyle,
+		}, // Статус
+		{
+			fmt.Sprintf("L%d", rowIndex),
+			fmt.Sprintf("L%d", rowIndex),
+			styles.textStyle,
+		}, // Причина
+		{
+			fmt.Sprintf("M%d", rowIndex),
+			fmt.Sprintf("M%d", rowIndex),
+			styles.textStyle,
+		}, // Дата создания
+		{
+			fmt.Sprintf("N%d", rowIndex),
+			fmt.Sprintf("N%d", rowIndex),
+			styles.textStyle,
+		}, // Дата заключения последнего договора
+	}
+
+	return ApplyCellStyles(f, sheet, styleRanges)
+}
+
+func setDumpingContractHyperlinksGeneric[T DumpingContractLike](
+	f *excelize.File,
+	sheet string,
+	rowIndex int,
+	contract T,
+) error {
+	contractCell := fmt.Sprintf("B%d", rowIndex)
+	contractURL := fmt.Sprintf(
+		"https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d",
+		contract.GetID(),
+	)
+	if err := f.SetCellHyperLink(sheet, contractCell, contractURL, "External"); err != nil {
+		return fmt.Errorf("failed to set contract hyperlink: %w", err)
+	}
+
 	return nil
 }

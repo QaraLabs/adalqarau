@@ -62,6 +62,8 @@ func (s *Service) getIndicatorName(indicator models.Indicator) string {
 		return "Ускоренное согласование оплаты"
 	case models.IndicatorDumpingContracts:
 		return "Сверх демпинговые договора"
+	case models.IndicatorMinimalDumpingContracts:
+		return "Минимальные демпинговые договора"
 	case models.IndicatorAllIndicators:
 		return "Все индикаторы"
 	case models.IndicatorUnknown:

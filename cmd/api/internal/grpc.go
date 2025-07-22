@@ -10,6 +10,7 @@ import (
 	pb_contract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	pb_pair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	pb_dumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
+	pb_minimal_dumping "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
 	pb_telegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
@@ -58,5 +59,9 @@ func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
 	pb_auth.RegisterAuthServiceServer(grpcServer, servers.Auth)
 	pb_unload_excel.RegisterUnloadExcelServiceServer(grpcServer, servers.UnloadExcel)
 	pb_dumping.RegisterDumpingContractsServiceServer(grpcServer, servers.Dumping)
+	pb_minimal_dumping.RegisterMinimalDumpingContractsServiceServer(
+		grpcServer,
+		servers.MinimalDumping,
+	)
 	pb_telegram.RegisterTelegramServiceServer(grpcServer, servers.Telegram)
 }

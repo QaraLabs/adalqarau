@@ -79,6 +79,8 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handlerAllIndicators(ctx, unload)
 	case models.IndicatorDumpingContracts:
 		reader, fileName, err = s.handleDumpingContracts(ctx, unload)
+	case models.IndicatorMinimalDumpingContracts:
+		reader, fileName, err = s.handleMinimalDumpingContracts(ctx, unload)
 	case models.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -222,6 +224,14 @@ func (s *Service) handlerAllIndicators(
 		return nil, "", fmt.Errorf("failed to get dumping contracts: %w", err)
 	}
 
+	minimalDumpingContracts, _, err := s.minimalDumpingContracts.GetMinimalDumpingContracts(
+		ctx,
+		unload.Request,
+	)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get minimal dumping contracts: %w", err)
+	}
+
 	contracts, _, err := s.contract.GetContracts(ctx, unload.Request)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get contracts: %w", err)
@@ -238,6 +248,7 @@ func (s *Service) handlerAllIndicators(
 		pairs,
 		problematicContracts,
 		dumpingContracts,
+		minimalDumpingContracts,
 		contracts,
 		contractPayments,
 	)
@@ -264,5 +275,29 @@ func (s *Service) handleDumpingContracts(
 	}
 
 	fileName := fmt.Sprintf("dumping_contracts_%d.xlsx", unload.ID)
+	return reader, fileName, nil
+}
+
+func (s *Service) handleMinimalDumpingContracts(
+	ctx context.Context,
+	unload models.Unload,
+) (*io.PipeReader, string, error) {
+	minimalDumpingContracts, _, err := s.minimalDumpingContracts.GetMinimalDumpingContracts(
+		ctx,
+		unload.Request,
+	)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get minimal dumping contracts: %w", err)
+	}
+
+	reader, err := excel.GenerateMinimalDumpingContractsExcelStream(ctx, minimalDumpingContracts)
+	if err != nil {
+		return nil, "", fmt.Errorf(
+			"failed to generate Excel for minimal dumping contracts: %w",
+			err,
+		)
+	}
+
+	fileName := fmt.Sprintf("minimal_dumping_contracts_%d.xlsx", unload.ID)
 	return reader, fileName, nil
 }

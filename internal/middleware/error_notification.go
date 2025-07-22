@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/DACA-Project/daca-api/internal/tools"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
@@ -18,6 +19,9 @@ import (
 const (
 	telegramNotificationTimeout = 10 * time.Second
 	httpErrorThreshold          = 400
+	responseBodyCaptureDelay    = 100 * time.Millisecond
+	maxErrorMessageLength       = 1000
+	astanaTimezoneOffset        = 6 * time.Hour
 )
 
 // TelegramNotifier interface for sending error notifications.
@@ -31,7 +35,6 @@ func ErrorNotificationInterceptor(telegramSvc TelegramNotifier) grpc.UnaryServer
 
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		resp, err := handler(ctx, req)
-
 		// Log all errors
 		if err != nil {
 			log.Error().
@@ -50,7 +53,7 @@ func ErrorNotificationInterceptor(telegramSvc TelegramNotifier) grpc.UnaryServer
 					)
 					defer cancel()
 
-					message := formatErrorMessage("gRPC", info.FullMethod, err)
+					message := formatGRPCErrorMessage(ctx, info.FullMethod, err)
 					if notifyErr := telegramSvc.SendNotificationToAdminChat(notifyCtx, message); notifyErr != nil {
 						log.Error().
 							Err(notifyErr).
@@ -105,6 +108,15 @@ type errorCapturingWriter struct {
 	operation   string
 	errorSent   bool
 	statusCode  int
+	errorBody   []byte
+}
+
+func (w *errorCapturingWriter) Write(data []byte) (int, error) {
+	// Capture error response body if it's a 5xx error
+	if w.statusCode >= 500 && w.statusCode < 600 {
+		w.errorBody = append(w.errorBody, data...)
+	}
+	return w.ResponseWriter.Write(data)
 }
 
 func (w *errorCapturingWriter) WriteHeader(statusCode int) {
@@ -122,7 +134,19 @@ func (w *errorCapturingWriter) WriteHeader(statusCode int) {
 			)
 			defer cancel()
 
-			message := formatHTTPErrorMessage(w.request, statusCode)
+			// Wait a bit to capture the response body
+			time.Sleep(responseBodyCaptureDelay)
+
+			errorMsg := ""
+			if len(w.errorBody) > 0 {
+				errorMsg = string(w.errorBody)
+				// Limit error message length to avoid very long Telegram messages
+				if len(errorMsg) > maxErrorMessageLength {
+					errorMsg = errorMsg[:maxErrorMessageLength] + "..."
+				}
+			}
+
+			message := formatHTTPErrorMessage(w.request, statusCode, errorMsg)
 			if err := w.telegramSvc.SendNotificationToAdminChat(notifyCtx, message); err != nil {
 				log.Error().
 					Err(err).
@@ -184,33 +208,94 @@ func is5xxEquivalentGRPCCode(code codes.Code) bool {
 	}
 }
 
-// formatErrorMessage creates a formatted message for Telegram notification.
-func formatErrorMessage(protocol, method string, err error) string {
+// getAstanaTime returns current time in Astana timezone.
+func getAstanaTime() string {
+	astanaLocation, err := time.LoadLocation("Asia/Almaty")
+	if err != nil {
+		// Fallback to UTC+6 if timezone loading fails
+		return time.Now().UTC().Add(astanaTimezoneOffset).Format("2006-01-02 15:04:05")
+	}
+	return time.Now().In(astanaLocation).Format("2006-01-02 15:04:05")
+}
+
+// extractUsername extracts username from context or returns "Неизвестно" if not found.
+func extractUsername(ctx context.Context) string {
+	if ctx == nil {
+		return "Неизвестно"
+	}
+
+	contextInfo, err := tools.GetContextInfo(ctx)
+	if err != nil || contextInfo.Username == "" {
+		return "Неизвестно"
+	}
+
+	return contextInfo.Username
+}
+
+// extractRealIP extracts the real client IP from request headers.
+func extractRealIP(r *http.Request) string {
+	// Check X-Forwarded-For header first
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		// Take the first IP in the chain
+		if ips := strings.Split(xff, ","); len(ips) > 0 {
+			return strings.TrimSpace(ips[0])
+		}
+	}
+
+	// Check X-Real-IP header
+	if xri := r.Header.Get("X-Real-IP"); xri != "" {
+		return xri
+	}
+
+	// Fallback to RemoteAddr
+	return r.RemoteAddr
+}
+
+// formatGRPCErrorMessage creates a formatted message for gRPC errors in Russian.
+func formatGRPCErrorMessage(ctx context.Context, method string, err error) string {
 	var sb strings.Builder
 
-	sb.WriteString("🚨 *5XX ERROR DETECTED*\n\n")
-	sb.WriteString(fmt.Sprintf("**Protocol:** %s\n", protocol))
-	sb.WriteString(fmt.Sprintf("**Method:** `%s`\n", method))
-	sb.WriteString(fmt.Sprintf("**Time:** %s\n", time.Now().Format("2006-01-02 15:04:05 MST")))
-	sb.WriteString(fmt.Sprintf("**Error:** ```\n%s\n```", err.Error()))
+	sb.WriteString("🚨 *ОШИБКА СЕРВЕРА 5XX*\n")
+	sb.WriteString("━━━━━━━━━━━━━━━━━━━━━\n\n")
+	sb.WriteString("📊 **Детали запроса:**\n")
+	sb.WriteString("• **Протокол:** gRPC\n")
+	sb.WriteString(fmt.Sprintf("• **Метод:** `%s`\n", method))
+	sb.WriteString("• **Код статуса:** 5XX (Внутренняя ошибка)\n")
+
+	sb.WriteString(fmt.Sprintf("\n👤 **Пользователь:** %s\n", extractUsername(ctx)))
+	sb.WriteString(fmt.Sprintf("🕒 **Время (Астана):** %s\n\n", getAstanaTime()))
+
+	sb.WriteString("💥 **Сообщение об ошибке:**\n")
+	sb.WriteString(fmt.Sprintf("```\n%s\n```", err.Error()))
 
 	return sb.String()
 }
 
-// formatHTTPErrorMessage creates a formatted message for HTTP errors.
-func formatHTTPErrorMessage(r *http.Request, statusCode int) string {
+// formatHTTPErrorMessage creates a formatted message for HTTP errors in Russian.
+func formatHTTPErrorMessage(r *http.Request, statusCode int, errorMsg string) string {
 	var sb strings.Builder
 
-	sb.WriteString("🚨 *HTTP 5XX ERROR*\n\n")
-	sb.WriteString(fmt.Sprintf("**Method:** %s\n", r.Method))
-	sb.WriteString(fmt.Sprintf("**Path:** `%s`\n", r.URL.Path))
+	sb.WriteString("🚨 *ОШИБКА СЕРВЕРА 5XX*\n")
+	sb.WriteString("━━━━━━━━━━━━━━━━━━━━━\n\n")
+
+	sb.WriteString("📊 **Детали запроса:**\n")
+	sb.WriteString(fmt.Sprintf("• **Метод:** %s\n", r.Method))
+	sb.WriteString(fmt.Sprintf("• **Путь:** `%s`\n", r.URL.Path))
 	if r.URL.RawQuery != "" {
-		sb.WriteString(fmt.Sprintf("**Query:** `%s`\n", r.URL.RawQuery))
+		sb.WriteString(fmt.Sprintf("• **Параметры:** `%s`\n", r.URL.RawQuery))
 	}
-	sb.WriteString(fmt.Sprintf("**Status Code:** %d\n", statusCode))
-	sb.WriteString(fmt.Sprintf("**User Agent:** %s\n", r.UserAgent()))
-	sb.WriteString(fmt.Sprintf("**Remote IP:** %s\n", r.RemoteAddr))
-	sb.WriteString(fmt.Sprintf("**Time:** %s", time.Now().Format("2006-01-02 15:04:05 MST")))
+	sb.WriteString(fmt.Sprintf("• **Код статуса:** %d\n", statusCode))
+
+	sb.WriteString("\n🌐 **Информация о клиенте:**\n")
+	sb.WriteString(fmt.Sprintf("• **User Agent:** `%s`\n", r.UserAgent()))
+	sb.WriteString(fmt.Sprintf("• **IP адрес:** %s\n", extractRealIP(r)))
+
+	sb.WriteString(fmt.Sprintf("\n👤 **Пользователь:** %s\n", extractUsername(r.Context())))
+	sb.WriteString(fmt.Sprintf("🕒 **Время (Астана):** %s\n", getAstanaTime()))
+
+	if errorMsg != "" {
+		sb.WriteString(fmt.Sprintf("\n💥 **Сообщение об ошибке:**\n```\n%s\n```", errorMsg))
+	}
 
 	return sb.String()
 }

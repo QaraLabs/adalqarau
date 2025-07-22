@@ -33,18 +33,20 @@ type Minio struct {
 }
 
 type CronSettings struct {
-	SyncContractsEnabled               bool    `yaml:"sync_contracts_enabled"`
-	ResyncContractEnabled              bool    `yaml:"resync_contract_enabled"`
-	ProcessContractsDiffEnabled        bool    `yaml:"process_contracts_diff_enabled"`
-	ProcessContractsForPairsEnabled    bool    `yaml:"process_contracts_for_pairs_enabled"`
-	ProcessProblematicContractsEnabled bool    `yaml:"process_problematic_contracts_enabled"`
-	ProcessUnloadRequestsEnabled       bool    `yaml:"process_unload_requests_enabled"`
-	FetchContractsBatchSize            int     `yaml:"fetch_contracts_batch_size"`
-	SaveContractsBatchSize             int     `yaml:"save_contracts_batch_size"`
-	ContractSumThreshold               float64 `yaml:"contract_sum_threshold"`
-	ContractDiffPercentageThreshold    float64 `yaml:"contract_diff_percentage_threshold"`
-	ProcessDumpingContractsEnabled     bool    `yaml:"process_dumping_contracts_enabled"`
-	DumpingPercentageThreshold         float64 `yaml:"dumping_percentage_threshold"`
+	SyncContractsEnabled                  bool    `yaml:"sync_contracts_enabled"`
+	ResyncContractEnabled                 bool    `yaml:"resync_contract_enabled"`
+	ProcessContractsDiffEnabled           bool    `yaml:"process_contracts_diff_enabled"`
+	ProcessContractsForPairsEnabled       bool    `yaml:"process_contracts_for_pairs_enabled"`
+	ProcessProblematicContractsEnabled    bool    `yaml:"process_problematic_contracts_enabled"`
+	ProcessUnloadRequestsEnabled          bool    `yaml:"process_unload_requests_enabled"`
+	FetchContractsBatchSize               int     `yaml:"fetch_contracts_batch_size"`
+	SaveContractsBatchSize                int     `yaml:"save_contracts_batch_size"`
+	ContractSumThreshold                  float64 `yaml:"contract_sum_threshold"`
+	ContractDiffPercentageThreshold       float64 `yaml:"contract_diff_percentage_threshold"`
+	ProcessDumpingContractsEnabled        bool    `yaml:"process_dumping_contracts_enabled"`
+	ProcessMinimalDumpingContractsEnabled bool    `yaml:"process_minimal_dumping_contracts_enabled"`
+	DumpingPercentageThreshold            float64 `yaml:"dumping_percentage_threshold"`
+	MinimalDumpingPercentageThreshold     float64 `yaml:"minimal_dumping_percentage_threshold"`
 }
 
 type Telegram struct {

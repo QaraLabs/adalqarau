@@ -47,30 +47,32 @@ func TestDumpingContract_JSONUnmarshal(t *testing.T) {
 
 	createdAt, _ := time.Parse(time.RFC3339, "2023-06-15T10:30:00Z")
 	expected := models.DumpingContract{
-		ID:                123,
-		ContractNumberSys: "SYS-2023-12345",
-		DumpingPercentage: 25.5,
-		TotalPlannedSum:   1000000.50,
-		TotalContractSum:  750000.75,
-		FaktTradeName:     "Construction Materials",
-		CustomerBIN:       "123456789123",
-		SupplierBIN:       "987654321987",
-		RegionID:          10,
-		Year:              2023,
-		Status:            1,
-		Reason:            "Price significantly below market average",
-		CreatedAt:         createdAt,
-		Customer: models.Company{
-			PID:    1,
-			BIN:    "123456789123",
-			NameRu: "Customer Company",
-			Email:  "customer@example.com",
-		},
-		Supplier: models.Company{
-			PID:    2,
-			BIN:    "987654321987",
-			NameRu: "Supplier Company",
-			Email:  "supplier@example.com",
+		DumpingContractBase: models.DumpingContractBase{
+			ID:                123,
+			ContractNumberSys: "SYS-2023-12345",
+			DumpingPercentage: 25.5,
+			TotalPlannedSum:   1000000.50,
+			TotalContractSum:  750000.75,
+			FaktTradeName:     "Construction Materials",
+			CustomerBIN:       "123456789123",
+			SupplierBIN:       "987654321987",
+			RegionID:          10,
+			Year:              2023,
+			Status:            1,
+			Reason:            "Price significantly below market average",
+			CreatedAt:         createdAt,
+			Customer: models.Company{
+				PID:    1,
+				BIN:    "123456789123",
+				NameRu: "Customer Company",
+				Email:  "customer@example.com",
+			},
+			Supplier: models.Company{
+				PID:    2,
+				BIN:    "987654321987",
+				NameRu: "Supplier Company",
+				Email:  "supplier@example.com",
+			},
 		},
 	}
 
@@ -83,30 +85,32 @@ func TestDumpingContract_JSONMarshal(t *testing.T) {
 	createdAt, _ := time.Parse(time.RFC3339, "2023-06-15T10:30:00Z")
 
 	contract := models.DumpingContract{
-		ID:                123,
-		ContractNumberSys: "SYS-2023-12345",
-		DumpingPercentage: 25.5,
-		TotalPlannedSum:   1000000.50,
-		TotalContractSum:  750000.75,
-		FaktTradeName:     "Construction Materials",
-		CustomerBIN:       "123456789123",
-		SupplierBIN:       "987654321987",
-		RegionID:          10,
-		Year:              2023,
-		Status:            1,
-		Reason:            "Price significantly below market average",
-		CreatedAt:         createdAt,
-		Customer: models.Company{
-			PID:    1,
-			BIN:    "123456789123",
-			NameRu: "Customer Company",
-			Email:  "customer@example.com",
-		},
-		Supplier: models.Company{
-			PID:    2,
-			BIN:    "987654321987",
-			NameRu: "Supplier Company",
-			Email:  "supplier@example.com",
+		DumpingContractBase: models.DumpingContractBase{
+			ID:                123,
+			ContractNumberSys: "SYS-2023-12345",
+			DumpingPercentage: 25.5,
+			TotalPlannedSum:   1000000.50,
+			TotalContractSum:  750000.75,
+			FaktTradeName:     "Construction Materials",
+			CustomerBIN:       "123456789123",
+			SupplierBIN:       "987654321987",
+			RegionID:          10,
+			Year:              2023,
+			Status:            1,
+			Reason:            "Price significantly below market average",
+			CreatedAt:         createdAt,
+			Customer: models.Company{
+				PID:    1,
+				BIN:    "123456789123",
+				NameRu: "Customer Company",
+				Email:  "customer@example.com",
+			},
+			Supplier: models.Company{
+				PID:    2,
+				BIN:    "987654321987",
+				NameRu: "Supplier Company",
+				Email:  "supplier@example.com",
+			},
 		},
 	}
 
@@ -144,21 +148,23 @@ func TestDumpingContract_EmptyOptionalFields(t *testing.T) {
 	require.NoError(t, err)
 
 	expected := models.DumpingContract{
-		ID:                123,
-		ContractNumberSys: "SYS-2023-12345",
-		DumpingPercentage: 25.5,
-		TotalPlannedSum:   1000000.50,
-		TotalContractSum:  750000.75,
-		FaktTradeName:     "Construction Materials",
-		CustomerBIN:       "123456789123",
-		SupplierBIN:       "987654321987",
-		RegionID:          10,
-		Year:              2023,
-		Status:            1,
-		Reason:            "",
-		CreatedAt:         time.Time{},
-		Customer:          models.Company{PID: 1},
-		Supplier:          models.Company{PID: 2},
+		DumpingContractBase: models.DumpingContractBase{
+			ID:                123,
+			ContractNumberSys: "SYS-2023-12345",
+			DumpingPercentage: 25.5,
+			TotalPlannedSum:   1000000.50,
+			TotalContractSum:  750000.75,
+			FaktTradeName:     "Construction Materials",
+			CustomerBIN:       "123456789123",
+			SupplierBIN:       "987654321987",
+			RegionID:          10,
+			Year:              2023,
+			Status:            1,
+			Reason:            "",
+			CreatedAt:         time.Time{},
+			Customer:          models.Company{PID: 1},
+			Supplier:          models.Company{PID: 2},
+		},
 	}
 
 	assert.Equal(t, expected, contract)
@@ -188,21 +194,23 @@ func TestDumpingContract_ZeroValues(t *testing.T) {
 	require.NoError(t, err)
 
 	expected := models.DumpingContract{
-		ID:                0,
-		ContractNumberSys: "",
-		DumpingPercentage: 0.0,
-		TotalPlannedSum:   0.0,
-		TotalContractSum:  0.0,
-		FaktTradeName:     "",
-		CustomerBIN:       "",
-		SupplierBIN:       "",
-		RegionID:          0,
-		Year:              0,
-		Status:            0,
-		Reason:            "",
-		CreatedAt:         time.Time{},
-		Customer:          models.Company{},
-		Supplier:          models.Company{},
+		DumpingContractBase: models.DumpingContractBase{
+			ID:                0,
+			ContractNumberSys: "",
+			DumpingPercentage: 0.0,
+			TotalPlannedSum:   0.0,
+			TotalContractSum:  0.0,
+			FaktTradeName:     "",
+			CustomerBIN:       "",
+			SupplierBIN:       "",
+			RegionID:          0,
+			Year:              0,
+			Status:            0,
+			Reason:            "",
+			CreatedAt:         time.Time{},
+			Customer:          models.Company{},
+			Supplier:          models.Company{},
+		},
 	}
 
 	assert.Equal(t, expected, contract)

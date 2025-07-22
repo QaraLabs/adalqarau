@@ -5,35 +5,9 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/rs/zerolog/log"
 )
-
-func (i *Implementation) convertContractsToPb(contracts []models.Contract) []*pb_shared.Contract {
-	var pbContracts []*pb_shared.Contract
-	for _, contract := range contracts {
-		pbContracts = append(pbContracts, &pb_shared.Contract{
-			Id:             contract.ID,
-			ContractSum:    contract.ContractSum,
-			FaktSum:        contract.FaktSum,
-			RootId:         contract.RootID,
-			ParentId:       contract.ParentID,
-			CustomerBin:    contract.CustomerBIN,
-			SupplierBin:    contract.SupplierBIN,
-			Crdate:         contract.CrDate,
-			LastUpdateDate: contract.LastUpdateDate,
-			FinYear:        int32(contract.FinYear),
-		})
-	}
-	return pbContracts
-}
-
-func (i *Implementation) convertContractDiffToPb(
-	contractDiff *models.ContractDiff,
-) *pb.ContractDiff {
-	return contractDiff.ToProto()
-}
 
 func (i *Implementation) processRootContractID(
 	ctx context.Context,
@@ -59,13 +33,10 @@ func (i *Implementation) processRootContractID(
 		return nil
 	}
 
-	pbContracts := i.convertContractsToPb(contracts)
-	pbContractDiff := i.convertContractDiffToPb(contractDiff)
-
 	return &pb.ContractDiffsByRootContractIdResponse{
 		RootContractId: rootContractID,
-		ContractDiffs:  []*pb.ContractDiff{pbContractDiff},
-		Contracts:      pbContracts,
+		ContractDiffs:  []*pb.ContractDiff{contractDiff.ToProto()},
+		Contracts:      new(models.Contract).ToContractsProto(contracts),
 	}
 }
 

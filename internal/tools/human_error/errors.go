@@ -98,12 +98,12 @@ type WrapperFunc func(error, string) error
 
 // GetHumanErrorOrWrap checks if err is already a HumanError, if yes - wraps it with operation name,
 // if no - wraps it using the provided wrapper function.
-func GetHumanErrorOrWrap(op string, err error, msg string, wrapperFunc WrapperFunc) error {
+func GetHumanErrorOrWrap(op string, err error, msg string, fn WrapperFunc) error {
 	var humanErr *HumanError
 	if errors.As(err, &humanErr) {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	// If not a HumanError - wrap using provided wrapper function
-	return wrapperFunc(fmt.Errorf("%s: %w", op, err), msg)
+	return fn(fmt.Errorf("%s: %w", op, err), msg)
 }

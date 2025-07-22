@@ -3,6 +3,8 @@ package models
 import (
 	"encoding/json"
 	"strconv"
+
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 type Contract struct {
@@ -129,4 +131,25 @@ func (c *Contract) UnmarshalJSON(data []byte) error {
 	}
 
 	return nil
+}
+
+func (c *Contract) ToContractsProto(
+	contracts []Contract,
+) []*pb_shared.Contract {
+	pbContracts := make([]*pb_shared.Contract, len(contracts))
+	for i, contract := range contracts {
+		pbContracts[i] = &pb_shared.Contract{
+			Id:             contract.ID,
+			ContractSum:    contract.ContractSum,
+			FaktSum:        contract.FaktSum,
+			RootId:         contract.RootID,
+			ParentId:       contract.ParentID,
+			CustomerBin:    contract.CustomerBIN,
+			SupplierBin:    contract.SupplierBIN,
+			Crdate:         contract.CrDate,
+			LastUpdateDate: contract.LastUpdateDate,
+			FinYear:        int32(contract.FinYear),
+		}
+	}
+	return pbContracts
 }

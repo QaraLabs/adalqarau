@@ -1,0 +1,289 @@
+package minimal_dumping_contracts
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/DACA-Project/daca-api/internal/models"
+)
+
+func (r *Repository) GetMinimalDumpingContracts(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) ([]models.MinimalDumpingContract, error) {
+	query, args := r.buildQuery(filter)
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute query: %w", err)
+	}
+	defer rows.Close()
+
+	return r.scanContracts(rows)
+}
+
+func (r *Repository) buildQuery(filter models.GetIndicatorFilter) (string, []any) {
+	whereClause, args := r.buildWhereClause(filter)
+	orderClause := r.buildOrderClause(filter)
+	limitClause, offsetClause, paginationArgs := r.buildPaginationClauses(filter, len(args))
+
+	args = append(args, paginationArgs...)
+
+	return fmt.Sprintf(`
+		SELECT
+			mdc.id,
+			mdc.dumping_percentage,
+			mdc.total_planned_sum,
+			mdc.total_contract_sum,
+			mdc.fakt_trade_name,
+			mdc.customer_bin,
+			mdc.supplier_bin,
+			mdc.region_id,
+			mdc.year,
+			mdc.status,
+			mdc.reason,
+			mdc.created_at,
+			c.crdate::text AS last_contract_date,
+			COALESCE(customer.name_ru, '') AS customer_name,
+			COALESCE(supplier.name_ru, '') AS supplier_name
+		FROM minimal_dumping_contracts mdc
+		LEFT JOIN contracts c ON c.id = mdc.id
+		LEFT JOIN company customer ON customer.bin = mdc.customer_bin
+		LEFT JOIN company supplier ON supplier.bin = mdc.supplier_bin
+		%s
+		%s
+		%s %s
+	`, whereClause, orderClause, limitClause, offsetClause), args
+}
+
+func (r *Repository) buildWhereClause(filter models.GetIndicatorFilter) (string, []any) {
+	var whereClauses []string
+	var args []any
+	argCounter := 1
+
+	if filter.Year != 0 {
+		whereClauses = append(whereClauses, fmt.Sprintf("mdc.year = $%d", argCounter))
+		args = append(args, filter.Year)
+		argCounter++
+	}
+
+	if filter.FaktTradeMethod != "" {
+		whereClauses = append(
+			whereClauses,
+			fmt.Sprintf("LOWER(mdc.fakt_trade_name) = LOWER($%d)", argCounter),
+		)
+		args = append(args, filter.FaktTradeMethod)
+		argCounter++
+	}
+
+	if len(filter.Regions) > 0 {
+		placeholders := make([]string, len(filter.Regions))
+		for i, regionID := range filter.Regions {
+			placeholders[i] = fmt.Sprintf("$%d", argCounter)
+			args = append(args, regionID)
+			argCounter++
+		}
+		whereClauses = append(
+			whereClauses,
+			fmt.Sprintf("mdc.region_id IN (%s)", strings.Join(placeholders, ",")),
+		)
+	}
+
+	whereClause := ""
+	if len(whereClauses) > 0 {
+		whereClause = "WHERE " + strings.Join(whereClauses, " AND ")
+	}
+
+	return whereClause, args
+}
+
+func (r *Repository) buildOrderClause(filter models.GetIndicatorFilter) string {
+	if len(filter.SortCriteria) > 0 {
+		return "ORDER BY " + strings.Join(filter.SortCriteria, ", ")
+	}
+	return "ORDER BY mdc.id ASC"
+}
+
+func (r *Repository) buildPaginationClauses(
+	filter models.GetIndicatorFilter,
+	argsCount int,
+) (string, string, []any) {
+	var paginationArgs []any
+	limitClause := ""
+	offsetClause := ""
+	argCounter := argsCount + 1
+
+	if filter.Limit > 0 {
+		limitClause = fmt.Sprintf("LIMIT $%d", argCounter)
+		paginationArgs = append(paginationArgs, filter.Limit)
+		argCounter++
+	}
+
+	if filter.Offset > 0 {
+		offsetClause = fmt.Sprintf("OFFSET $%d", argCounter)
+		paginationArgs = append(paginationArgs, filter.Offset)
+	}
+
+	return limitClause, offsetClause, paginationArgs
+}
+
+func (r *Repository) scanContracts(
+	rows interface {
+		Next() bool
+		Scan(...any) error
+		Err() error
+	},
+) ([]models.MinimalDumpingContract, error) {
+	var contracts []models.MinimalDumpingContract
+	for rows.Next() {
+		var contract models.MinimalDumpingContract
+		var customerName, supplierName string
+
+		scanErr := rows.Scan(
+			&contract.ID,
+			&contract.DumpingPercentage,
+			&contract.TotalPlannedSum,
+			&contract.TotalContractSum,
+			&contract.FaktTradeName,
+			&contract.CustomerBIN,
+			&contract.SupplierBIN,
+			&contract.RegionID,
+			&contract.Year,
+			&contract.Status,
+			&contract.Reason,
+			&contract.CreatedAt,
+			&contract.LastContractDate,
+			&customerName,
+			&supplierName,
+		)
+		if scanErr != nil {
+			return nil, fmt.Errorf("failed to scan row: %w", scanErr)
+		}
+
+		contract.Customer = models.Company{
+			BIN:    contract.CustomerBIN,
+			NameRu: customerName,
+		}
+		contract.Supplier = models.Company{
+			BIN:    contract.SupplierBIN,
+			NameRu: supplierName,
+		}
+
+		contracts = append(contracts, contract)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration error: %w", err)
+	}
+
+	return contracts, nil
+}
+
+func (r *Repository) GetTotalMinimalDumpingContractsCount(
+	ctx context.Context,
+	filter models.GetIndicatorFilter,
+) (int64, error) {
+	var whereClauses []string
+	var args []interface{}
+	argCounter := 1
+
+	if filter.Year != 0 {
+		whereClauses = append(whereClauses, fmt.Sprintf("year = $%d", argCounter))
+		args = append(args, filter.Year)
+		argCounter++
+	}
+
+	if filter.FaktTradeMethod != "" {
+		whereClauses = append(
+			whereClauses,
+			fmt.Sprintf("LOWER(fakt_trade_name) = LOWER($%d)", argCounter),
+		)
+		args = append(args, filter.FaktTradeMethod)
+		argCounter++
+	}
+
+	if len(filter.Regions) > 0 {
+		placeholders := make([]string, len(filter.Regions))
+		for i, regionID := range filter.Regions {
+			placeholders[i] = fmt.Sprintf("$%d", argCounter)
+			args = append(args, regionID)
+			argCounter++
+		}
+		whereClauses = append(
+			whereClauses,
+			fmt.Sprintf("region_id IN (%s)", strings.Join(placeholders, ",")),
+		)
+	}
+
+	whereClause := ""
+	if len(whereClauses) > 0 {
+		whereClause = "WHERE " + strings.Join(whereClauses, " AND ")
+	}
+
+	query := fmt.Sprintf("SELECT COUNT(*) FROM minimal_dumping_contracts %s", whereClause)
+
+	var count int64
+	err := r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, nil
+		}
+		return 0, fmt.Errorf("failed to get total count: %w", err)
+	}
+
+	return count, nil
+}
+
+func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	query := "SELECT DISTINCT year FROM minimal_dumping_contracts ORDER BY year DESC"
+
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get available years: %w", err)
+	}
+	defer rows.Close()
+
+	var years []int32
+	for rows.Next() {
+		var year int32
+		if scanErr := rows.Scan(&year); scanErr != nil {
+			return nil, fmt.Errorf("failed to scan year: %w", scanErr)
+		}
+		years = append(years, year)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration error: %w", err)
+	}
+
+	return years, nil
+}
+
+func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	query := "SELECT DISTINCT fakt_trade_name FROM minimal_dumping_contracts ORDER BY fakt_trade_name"
+
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get available fakt trade methods: %w", err)
+	}
+	defer rows.Close()
+
+	var methods []string
+	for rows.Next() {
+		var method string
+		if scanErr := rows.Scan(&method); scanErr != nil {
+			return nil, fmt.Errorf("failed to scan fakt trade method: %w", scanErr)
+		}
+		methods = append(methods, method)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration error: %w", err)
+	}
+
+	return methods, nil
+}

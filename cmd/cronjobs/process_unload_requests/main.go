@@ -13,6 +13,7 @@ import (
 	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
+	minimal_dumping_repo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	telegram_repo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
@@ -20,6 +21,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair_service "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumping_service "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
+	minimal_dumping_service "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
@@ -60,6 +62,14 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 		nil,
 	)
 
+	minimalDumpingRepo := minimal_dumping_repo.NewRepository(pool)
+	minimalDumpingService := minimal_dumping_service.NewMinimalDumpingContractsService(
+		minimalDumpingRepo,
+		customerSupplierRepo,
+		cfg.Cron.MinimalDumpingPercentageThreshold,
+		nil,
+	)
+
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
 		log.Error().Err(err).Msg("Error creating minio client")
@@ -87,6 +97,7 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 		pairService,
 		problematicContractService,
 		dumpingService,
+		minimalDumpingService,
 		*contractService,
 		s3,
 		cfg.Minio,
