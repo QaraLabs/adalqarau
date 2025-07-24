@@ -26,30 +26,3 @@ func New(pool *pgxpool.Pool) Repository {
 		pool: pool,
 	}
 }
-
-func (r *repository) UpdateUserTelegramID(
-	ctx context.Context,
-	username string,
-	telegramID int64,
-) error {
-	query := `UPDATE users SET telegram_id = $1, updated_at = NOW() WHERE username = $2`
-	_, err := r.pool.Exec(ctx, query, telegramID, username)
-	return err
-}
-
-func (r *repository) GetUserByUsername(ctx context.Context, username string) (*User, error) {
-	query := `SELECT id, username, telegram_id FROM users WHERE username = $1`
-
-	var user User
-	err := r.pool.QueryRow(ctx, query, username).Scan(
-		&user.ID,
-		&user.Username,
-		&user.TelegramID,
-	)
-
-	if err != nil {
-		return nil, err
-	}
-
-	return &user, nil
-}

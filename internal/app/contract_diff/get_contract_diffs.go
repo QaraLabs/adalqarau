@@ -6,8 +6,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
+	"github.com/DACA-Project/daca-api/internal/tools/filters"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/pagination"
 )
 
 func (i *Implementation) GetContractDiffs(
@@ -16,7 +18,7 @@ func (i *Implementation) GetContractDiffs(
 ) (*pb.GetContractDiffsResponse, error) {
 	const op = "GetContractDiffs"
 
-	contextInfo, err := tools.GetContextInfo(ctx)
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -26,7 +28,7 @@ func (i *Implementation) GetContractDiffs(
 		)
 	}
 
-	sortCriteria, err := tools.ExtractSortCriteria(req.GetSortCriteria())
+	sortCriteria, err := new(models.SortCriteria).FromProto(req.GetSortCriteria())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -45,7 +47,7 @@ func (i *Implementation) GetContractDiffs(
 		}
 	}
 
-	filter, err := tools.RepackGetIndicatorFilter(
+	filter, err := filters.RepackGetIndicatorFilter(
 		req.GetPage(),
 		req.GetLimit(),
 		sortCriteria,
@@ -83,7 +85,7 @@ func (i *Implementation) GetContractDiffs(
 		)
 	}
 
-	totalPages := tools.GetTotalPages(totalCount, filter.Limit)
+	totalPages := pagination.GetTotalPages(totalCount, filter.Limit)
 
 	var pbContractDiffs []*pb.ContractDiff
 	for _, diff := range contractDiffs {

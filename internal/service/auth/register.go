@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -14,7 +14,7 @@ func (s *Service) Register(ctx context.Context, user models.User) (models.Token,
 	const op = "Service.Register"
 
 	// Check if the current user has admin privileges to register new users
-	contextInfo, err := tools.GetContextInfo(ctx)
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		// If no context info, this might be a bootstrap scenario (first admin user)
 		// For now, we'll require admin privileges for all registrations

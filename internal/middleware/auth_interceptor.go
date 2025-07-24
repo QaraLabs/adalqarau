@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/DACA-Project/daca-api/internal/app/auth"
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	auth_service "github.com/DACA-Project/daca-api/internal/service/auth"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
@@ -63,17 +63,17 @@ func AuthInterceptor(
 			)
 		}
 
-		newCtx := context.WithValue(ctx, tools.UserIDContextKey, user.ID)
-		newCtx = context.WithValue(newCtx, tools.UsernameContextKey, user.Username)
-		newCtx = context.WithValue(newCtx, tools.RegionsContextKey, user.Regions)
-		newCtx = context.WithValue(newCtx, tools.NameContextKey, user.Name)
-		newCtx = context.WithValue(newCtx, tools.RolesContextKey, user.Roles)
+		newCtx := context.WithValue(ctx, contextinfo.UserIDContextKey, user.ID)
+		newCtx = context.WithValue(newCtx, contextinfo.UsernameContextKey, user.Username)
+		newCtx = context.WithValue(newCtx, contextinfo.RegionsContextKey, user.Regions)
+		newCtx = context.WithValue(newCtx, contextinfo.NameContextKey, user.Name)
+		newCtx = context.WithValue(newCtx, contextinfo.RolesContextKey, user.Roles)
 
 		return handler(newCtx, req)
 	}
 }
 
-func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
+func AuthHTTPInterceptor(next http.Handler, authSvc *auth_service.Service) http.Handler {
 	const op = "AuthHTTPInterceptor"
 
 	publicRoutes := map[string]bool{
@@ -128,11 +128,11 @@ func AuthHTTPInterceptor(next http.Handler, authSvc auth.Service) http.Handler {
 		}
 
 		// Add user info to the context
-		ctx := context.WithValue(r.Context(), tools.UserIDContextKey, user.ID)
-		ctx = context.WithValue(ctx, tools.UsernameContextKey, user.Username)
-		ctx = context.WithValue(ctx, tools.RegionsContextKey, user.Regions)
-		ctx = context.WithValue(ctx, tools.NameContextKey, user.Name)
-		ctx = context.WithValue(ctx, tools.RolesContextKey, user.Roles)
+		ctx := context.WithValue(r.Context(), contextinfo.UserIDContextKey, user.ID)
+		ctx = context.WithValue(ctx, contextinfo.UsernameContextKey, user.Username)
+		ctx = context.WithValue(ctx, contextinfo.RegionsContextKey, user.Regions)
+		ctx = context.WithValue(ctx, contextinfo.NameContextKey, user.Name)
+		ctx = context.WithValue(ctx, contextinfo.RolesContextKey, user.Roles)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

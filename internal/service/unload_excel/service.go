@@ -4,23 +4,23 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/app/contract_diff"
-	"github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
-	"github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
-	"github.com/DACA-Project/daca-api/internal/app/minimal_dumping_contracts"
-	"github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/app/telegram"
 	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
+	service_contract_diff "github.com/DACA-Project/daca-api/internal/service/contract_diff"
+	service_pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
+	service_dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
+	service_minimal_dumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
+	service_problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 )
 
 type Service struct {
 	repo                    Repository
-	contractDiff            contract_diff.Service
-	customerSupplierPair    customer_supplier_pair.Service
-	problematicContracts    problematic_contracts.Service
-	dumpingContracts        dumping_contracts.Service
-	minimalDumpingContracts minimal_dumping_contracts.Service
+	contractDiff            *service_contract_diff.Service
+	customerSupplierPair    *service_pair.Service
+	problematicContracts    *service_problematic.Service
+	dumpingContracts        *service_dumping.Service
+	minimalDumpingContracts *service_minimal_dumping.Service
 	contract                contract.Service
 	s3                      S3
 	minio                   config.Minio
@@ -52,11 +52,11 @@ type S3 interface {
 
 func NewUnloadExcelService(
 	repo Repository,
-	contractDiff contract_diff.Service,
-	customerSupplierPair customer_supplier_pair.Service,
-	problematicContracts problematic_contracts.Service,
-	dumpingContracts dumping_contracts.Service,
-	minimalDumpingContracts minimal_dumping_contracts.Service,
+	contractDiff *service_contract_diff.Service,
+	customerSupplierPair *service_pair.Service,
+	problematicContracts *service_problematic.Service,
+	dumpingContracts *service_dumping.Service,
+	minimalDumpingContracts *service_minimal_dumping.Service,
 	contract contract.Service,
 	s3 S3,
 	minio config.Minio,

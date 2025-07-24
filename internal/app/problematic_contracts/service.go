@@ -1,27 +1,15 @@
 package problematic_contracts
 
 import (
-	"context"
-
-	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 )
-
-type Service interface {
-	GetProblematicContracts(
-		ctx context.Context,
-		filter models.GetIndicatorFilter,
-	) ([]models.ProblematicContract, int, error)
-	GetAvailableYears(ctx context.Context) ([]int32, error)
-	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
-	UpdateProblematicContract(ctx context.Context, updateRequest models.UpdateRequest) error
-}
 
 type Implementation struct {
 	pb.UnimplementedProblematicContractsServiceServer
-	svc Service
+	svc *problematic.Service
 }
 
-func NewProblematicContractServiceServer(svc Service) *Implementation {
+func NewProblematicContractServiceServer(svc *problematic.Service) *Implementation {
 	return &Implementation{svc: svc}
 }

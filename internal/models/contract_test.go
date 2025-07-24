@@ -216,3 +216,93 @@ func TestContractUnit_Fields(t *testing.T) {
 
 	assert.Equal(t, expected, unit)
 }
+
+func TestContract_ToContractsProto(t *testing.T) {
+	t.Parallel()
+
+	contracts := []models.Contract{
+		{
+			ID:             1,
+			ContractSum:    1000.50,
+			FaktSum:        950.25,
+			RootID:         10,
+			ParentID:       20,
+			CustomerBIN:    "123456789012",
+			SupplierBIN:    "987654321098",
+			CrDate:         "2023-01-01",
+			LastUpdateDate: "2023-01-02",
+			FinYear:        2023,
+		},
+		{
+			ID:             2,
+			ContractSum:    2000.75,
+			FaktSum:        1950.50,
+			RootID:         30,
+			ParentID:       40,
+			CustomerBIN:    "456789123456",
+			SupplierBIN:    "654321987654",
+			CrDate:         "2023-02-01",
+			LastUpdateDate: "2023-02-02",
+			FinYear:        2023,
+		},
+	}
+
+	contract := models.Contract{}
+	pbContracts := contract.ToContractsProto(contracts)
+
+	require.Len(t, pbContracts, 2)
+
+	// Test first contract
+	assert.Equal(t, int64(1), pbContracts[0].GetId())
+	assert.InDelta(t, 1000.50, pbContracts[0].GetContractSum(), 0.001)
+	assert.InDelta(t, 950.25, pbContracts[0].GetFaktSum(), 0.001)
+	assert.Equal(t, int64(10), pbContracts[0].GetRootId())
+	assert.Equal(t, int64(20), pbContracts[0].GetParentId())
+	assert.Equal(t, "123456789012", pbContracts[0].GetCustomerBin())
+	assert.Equal(t, "987654321098", pbContracts[0].GetSupplierBin())
+	assert.Equal(t, "2023-01-01", pbContracts[0].GetCrdate())
+	assert.Equal(t, "2023-01-02", pbContracts[0].GetLastUpdateDate())
+	assert.Equal(t, int32(2023), pbContracts[0].GetFinYear())
+
+	// Test second contract
+	assert.Equal(t, int64(2), pbContracts[1].GetId())
+	assert.InDelta(t, 2000.75, pbContracts[1].GetContractSum(), 0.001)
+	assert.InDelta(t, 1950.50, pbContracts[1].GetFaktSum(), 0.001)
+	assert.Equal(t, int64(30), pbContracts[1].GetRootId())
+	assert.Equal(t, int64(40), pbContracts[1].GetParentId())
+	assert.Equal(t, "456789123456", pbContracts[1].GetCustomerBin())
+	assert.Equal(t, "654321987654", pbContracts[1].GetSupplierBin())
+	assert.Equal(t, "2023-02-01", pbContracts[1].GetCrdate())
+	assert.Equal(t, "2023-02-02", pbContracts[1].GetLastUpdateDate())
+	assert.Equal(t, int32(2023), pbContracts[1].GetFinYear())
+}
+
+func TestContract_ToContractsProto_EmptySlice(t *testing.T) {
+	t.Parallel()
+
+	var contracts []models.Contract
+	contract := models.Contract{}
+	pbContracts := contract.ToContractsProto(contracts)
+
+	require.Empty(t, pbContracts)
+}
+
+func TestContract_ToContractsProto_SingleContract(t *testing.T) {
+	t.Parallel()
+
+	contracts := []models.Contract{
+		{
+			ID:          123,
+			ContractSum: 500.0,
+			FaktSum:     450.0,
+		},
+	}
+
+	contract := models.Contract{}
+	pbContracts := contract.ToContractsProto(contracts)
+
+	require.Len(t, pbContracts, 1)
+	assert.Equal(t, int64(123), pbContracts[0].GetId())
+	assert.InDelta(t, 500.0, pbContracts[0].GetContractSum(), 0.001)
+	assert.InDelta(t, 450.0, pbContracts[0].GetFaktSum(), 0.001)
+}

@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	excelize "github.com/xuri/excelize/v2"
 )
 
@@ -186,18 +186,18 @@ func buildContractDiffRow(diff models.ContractDiff) []interface{} {
 		diff.ID,
 		diff.FirstID,
 		diff.LastID,
-		tools.FloatValueOrDash(diff.FirstContractSum),
-		tools.FloatValueOrDash(diff.LastContractSum),
-		tools.FloatValueOrDash(diff.ContractSumDiffPercent),
-		tools.FloatValueOrDash(diff.FirstFaktSum),
-		tools.FloatValueOrDash(diff.LastFaktSum),
-		tools.FloatValueOrDash(diff.FaktSumDiffPercent),
+		formatters.FloatValueOrDash(diff.FirstContractSum),
+		formatters.FloatValueOrDash(diff.LastContractSum),
+		formatters.FloatValueOrDash(diff.ContractSumDiffPercent),
+		formatters.FloatValueOrDash(diff.FirstFaktSum),
+		formatters.FloatValueOrDash(diff.LastFaktSum),
+		formatters.FloatValueOrDash(diff.FaktSumDiffPercent),
 		diff.CustomerBIN,
 		diff.SupplierBIN,
 		diff.ContractCount - 1,
 		statusText,
 		diff.Reason,
-		tools.StringValueOrDash(diff.LastContractDate),
+		formatters.StringValueOrDash(diff.LastContractDate),
 	}
 }
 

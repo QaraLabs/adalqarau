@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	excelize "github.com/xuri/excelize/v2"
 )
 
@@ -137,8 +137,8 @@ func buildProblematicContractRow(contract models.ProblematicContract) []interfac
 		contract.CustomerBIN,
 		contract.SupplierBIN,
 		statusText,
-		tools.StringValueOrDash(contract.Reason),
-		tools.StringValueOrDash(contract.LastContractDate),
+		formatters.StringValueOrDash(contract.Reason),
+		formatters.StringValueOrDash(contract.LastContractDate),
 	}
 }
 

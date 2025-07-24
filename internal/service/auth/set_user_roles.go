@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -18,7 +18,7 @@ func (s *Service) SetUserRoles(
 	const op = "Service.SetUserRoles"
 
 	// Check if the current user has admin privileges
-	contextInfo, err := tools.GetContextInfo(ctx)
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		return nil, human_error.AccessDenied(
 			err,

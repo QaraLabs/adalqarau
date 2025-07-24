@@ -124,3 +124,65 @@ func TestCompany_EmptyFields(t *testing.T) {
 
 	assert.Equal(t, expected, company)
 }
+
+func TestCompany_ToProtoCustomer(t *testing.T) {
+	t.Parallel()
+
+	company := models.Company{
+		PID:        12345,
+		BIN:        "123456789123",
+		NameRu:     "Test Company",
+		FullNameRu: "Test Company Full Name",
+	}
+
+	customer := company.ToProtoCustomer()
+
+	assert.Equal(t, int64(12345), customer.GetPid())
+	assert.Equal(t, "123456789123", customer.GetBin())
+	assert.Equal(t, "Test Company", customer.GetName())
+	assert.Equal(t, "Test Company Full Name", customer.GetFullName())
+}
+
+func TestCompany_ToProtoSupplier(t *testing.T) {
+	t.Parallel()
+
+	company := models.Company{
+		PID:        67890,
+		BIN:        "987654321987",
+		NameRu:     "Supplier Company",
+		FullNameRu: "Supplier Company Full Name",
+	}
+
+	supplier := company.ToProtoSupplier()
+
+	assert.Equal(t, int64(67890), supplier.GetPid())
+	assert.Equal(t, "987654321987", supplier.GetBin())
+	assert.Equal(t, "Supplier Company", supplier.GetName())
+	assert.Equal(t, "Supplier Company Full Name", supplier.GetFullName())
+}
+
+func TestCompany_ToProtoCustomer_EmptyFields(t *testing.T) {
+	t.Parallel()
+
+	company := models.Company{}
+
+	customer := company.ToProtoCustomer()
+
+	require.Empty(t, customer.GetPid())
+	require.Empty(t, customer.GetBin())
+	require.Empty(t, customer.GetName())
+	require.Empty(t, customer.GetFullName())
+}
+
+func TestCompany_ToProtoSupplier_EmptyFields(t *testing.T) {
+	t.Parallel()
+
+	company := models.Company{}
+
+	supplier := company.ToProtoSupplier()
+
+	require.Empty(t, supplier.GetPid())
+	require.Empty(t, supplier.GetBin())
+	require.Empty(t, supplier.GetName())
+	require.Empty(t, supplier.GetFullName())
+}

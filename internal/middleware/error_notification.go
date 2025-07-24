@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
@@ -240,7 +240,7 @@ func extractUsername(ctx context.Context) string {
 		return "Неизвестно"
 	}
 
-	contextInfo, err := tools.GetContextInfo(ctx)
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil || contextInfo.Username == "" {
 		return "Неизвестно"
 	}

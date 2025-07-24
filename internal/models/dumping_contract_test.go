@@ -215,3 +215,79 @@ func TestDumpingContract_ZeroValues(t *testing.T) {
 
 	assert.Equal(t, expected, contract)
 }
+
+func TestDumpingContract_ToProto(t *testing.T) {
+	t.Parallel()
+
+	contract := models.DumpingContract{
+		DumpingContractBase: models.DumpingContractBase{
+			ID:                123,
+			DumpingPercentage: 15.5,
+			TotalPlannedSum:   100000.50,
+			TotalContractSum:  95000.25,
+			FaktTradeName:     "Test Trade Method",
+			Customer: models.Company{
+				PID:        1,
+				BIN:        "123456789123",
+				NameRu:     "Customer Company",
+				FullNameRu: "Customer Company Full",
+			},
+			Supplier: models.Company{
+				PID:        2,
+				BIN:        "987654321987",
+				NameRu:     "Supplier Company",
+				FullNameRu: "Supplier Company Full",
+			},
+		},
+	}
+
+	proto := contract.ToProto()
+
+	assert.Equal(t, int64(123), proto.GetId())
+	assert.InDelta(t, 15.5, proto.GetDumpingPercentage(), 0.001)
+	assert.InDelta(t, 100000.50, proto.GetTotalPlannedSum(), 0.001)
+	assert.InDelta(t, 95000.25, proto.GetTotalContractSum(), 0.001)
+	assert.Equal(t, "Test Trade Method", proto.GetFaktTradeMethod())
+
+	// Test Customer proto
+	assert.NotNil(t, proto.GetCustomer())
+	assert.Equal(t, int64(1), proto.GetCustomer().GetPid())
+	assert.Equal(t, "123456789123", proto.GetCustomer().GetBin())
+	assert.Equal(t, "Customer Company", proto.GetCustomer().GetName())
+	assert.Equal(t, "Customer Company Full", proto.GetCustomer().GetFullName())
+
+	// Test Supplier proto
+	assert.NotNil(t, proto.GetSupplier())
+	assert.Equal(t, int64(2), proto.GetSupplier().GetPid())
+	assert.Equal(t, "987654321987", proto.GetSupplier().GetBin())
+	assert.Equal(t, "Supplier Company", proto.GetSupplier().GetName())
+	assert.Equal(t, "Supplier Company Full", proto.GetSupplier().GetFullName())
+}
+
+func TestDumpingContract_ToProto_EmptyFields(t *testing.T) {
+	t.Parallel()
+
+	contract := models.DumpingContract{}
+
+	proto := contract.ToProto()
+
+	require.Empty(t, proto.GetId())
+	require.Empty(t, proto.GetDumpingPercentage())
+	require.Empty(t, proto.GetTotalPlannedSum())
+	require.Empty(t, proto.GetTotalContractSum())
+	require.Empty(t, proto.GetFaktTradeMethod())
+
+	// Test empty Customer proto
+	assert.NotNil(t, proto.GetCustomer())
+	require.Empty(t, proto.GetCustomer().GetPid())
+	require.Empty(t, proto.GetCustomer().GetBin())
+	require.Empty(t, proto.GetCustomer().GetName())
+	require.Empty(t, proto.GetCustomer().GetFullName())
+
+	// Test empty Supplier proto
+	assert.NotNil(t, proto.GetSupplier())
+	require.Empty(t, proto.GetSupplier().GetPid())
+	require.Empty(t, proto.GetSupplier().GetBin())
+	require.Empty(t, proto.GetSupplier().GetName())
+	require.Empty(t, proto.GetSupplier().GetFullName())
+}

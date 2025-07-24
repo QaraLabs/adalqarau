@@ -1,11 +1,11 @@
-package tools_test
+package contextinfo_test
 
 import (
 	"context"
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -16,19 +16,19 @@ func TestGetContextInfo(t *testing.T) {
 	tests := []struct {
 		name    string
 		ctx     context.Context
-		want    *tools.ContextInfo
+		want    *contextinfo.ContextInfo
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
 			name: "successful context info extraction",
-			ctx: tools.SetContextInfo(t.Context(), tools.ContextInfo{
+			ctx: contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
 				UserID:   1,
 				Username: "testuser",
 				Name:     "Test User",
 				Regions:  []int32{1, 2, 3},
 				Roles:    models.UserRoles{models.UserRoleUser},
 			}),
-			want: &tools.ContextInfo{
+			want: &contextinfo.ContextInfo{
 				UserID:   1,
 				Username: "testuser",
 				Name:     "Test User",
@@ -41,8 +41,8 @@ func TestGetContextInfo(t *testing.T) {
 			name: "missing user ID",
 			ctx: func() context.Context {
 				ctx := t.Context()
-				ctx = context.WithValue(ctx, tools.UsernameContextKey, "testuser")
-				ctx = context.WithValue(ctx, tools.RegionsContextKey, []int32{1, 2})
+				ctx = context.WithValue(ctx, contextinfo.UsernameContextKey, "testuser")
+				ctx = context.WithValue(ctx, contextinfo.RegionsContextKey, []int32{1, 2})
 				return ctx
 			}(),
 			want:    nil,
@@ -52,8 +52,8 @@ func TestGetContextInfo(t *testing.T) {
 			name: "missing username",
 			ctx: func() context.Context {
 				ctx := t.Context()
-				ctx = context.WithValue(ctx, tools.UserIDContextKey, int32(1))
-				ctx = context.WithValue(ctx, tools.RegionsContextKey, []int32{1, 2})
+				ctx = context.WithValue(ctx, contextinfo.UserIDContextKey, int32(1))
+				ctx = context.WithValue(ctx, contextinfo.RegionsContextKey, []int32{1, 2})
 				return ctx
 			}(),
 			want:    nil,
@@ -63,9 +63,9 @@ func TestGetContextInfo(t *testing.T) {
 			name: "empty username",
 			ctx: func() context.Context {
 				ctx := t.Context()
-				ctx = context.WithValue(ctx, tools.UserIDContextKey, int32(1))
-				ctx = context.WithValue(ctx, tools.UsernameContextKey, "")
-				ctx = context.WithValue(ctx, tools.RegionsContextKey, []int32{1, 2})
+				ctx = context.WithValue(ctx, contextinfo.UserIDContextKey, int32(1))
+				ctx = context.WithValue(ctx, contextinfo.UsernameContextKey, "")
+				ctx = context.WithValue(ctx, contextinfo.RegionsContextKey, []int32{1, 2})
 				return ctx
 			}(),
 			want:    nil,
@@ -75,8 +75,8 @@ func TestGetContextInfo(t *testing.T) {
 			name: "missing regions",
 			ctx: func() context.Context {
 				ctx := t.Context()
-				ctx = context.WithValue(ctx, tools.UserIDContextKey, int32(1))
-				ctx = context.WithValue(ctx, tools.UsernameContextKey, "testuser")
+				ctx = context.WithValue(ctx, contextinfo.UserIDContextKey, int32(1))
+				ctx = context.WithValue(ctx, contextinfo.UsernameContextKey, "testuser")
 				return ctx
 			}(),
 			want:    nil,
@@ -86,12 +86,12 @@ func TestGetContextInfo(t *testing.T) {
 			name: "missing roles defaults to user role",
 			ctx: func() context.Context {
 				ctx := t.Context()
-				ctx = context.WithValue(ctx, tools.UserIDContextKey, int32(1))
-				ctx = context.WithValue(ctx, tools.UsernameContextKey, "testuser")
-				ctx = context.WithValue(ctx, tools.RegionsContextKey, []int32{1, 2})
+				ctx = context.WithValue(ctx, contextinfo.UserIDContextKey, int32(1))
+				ctx = context.WithValue(ctx, contextinfo.UsernameContextKey, "testuser")
+				ctx = context.WithValue(ctx, contextinfo.RegionsContextKey, []int32{1, 2})
 				return ctx
 			}(),
-			want: &tools.ContextInfo{
+			want: &contextinfo.ContextInfo{
 				UserID:   1,
 				Username: "testuser",
 				Name:     "",
@@ -104,17 +104,17 @@ func TestGetContextInfo(t *testing.T) {
 			name: "missing name defaults to empty string",
 			ctx: func() context.Context {
 				ctx := t.Context()
-				ctx = context.WithValue(ctx, tools.UserIDContextKey, int32(1))
-				ctx = context.WithValue(ctx, tools.UsernameContextKey, "testuser")
-				ctx = context.WithValue(ctx, tools.RegionsContextKey, []int32{1, 2})
+				ctx = context.WithValue(ctx, contextinfo.UserIDContextKey, int32(1))
+				ctx = context.WithValue(ctx, contextinfo.UsernameContextKey, "testuser")
+				ctx = context.WithValue(ctx, contextinfo.RegionsContextKey, []int32{1, 2})
 				ctx = context.WithValue(
 					ctx,
-					tools.RolesContextKey,
+					contextinfo.RolesContextKey,
 					models.UserRoles{models.UserRoleAdmin},
 				)
 				return ctx
 			}(),
-			want: &tools.ContextInfo{
+			want: &contextinfo.ContextInfo{
 				UserID:   1,
 				Username: "testuser",
 				Name:     "",
@@ -125,14 +125,14 @@ func TestGetContextInfo(t *testing.T) {
 		},
 		{
 			name: "admin role context",
-			ctx: tools.SetContextInfo(t.Context(), tools.ContextInfo{
+			ctx: contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
 				UserID:   2,
 				Username: "admin",
 				Name:     "Admin User",
 				Regions:  []int32{1, 2, 3, 4},
 				Roles:    models.UserRoles{models.UserRoleAdmin},
 			}),
-			want: &tools.ContextInfo{
+			want: &contextinfo.ContextInfo{
 				UserID:   2,
 				Username: "admin",
 				Name:     "Admin User",
@@ -147,7 +147,7 @@ func TestGetContextInfo(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := tools.GetContextInfo(tt.ctx)
+			got, err := contextinfo.GetContextInfo(tt.ctx)
 
 			tt.wantErr(t, err)
 			assert.Equal(t, tt.want, got)
@@ -160,11 +160,11 @@ func TestSetContextInfo(t *testing.T) {
 
 	tests := []struct {
 		name string
-		info tools.ContextInfo
+		info contextinfo.ContextInfo
 	}{
 		{
 			name: "set complete context info",
-			info: tools.ContextInfo{
+			info: contextinfo.ContextInfo{
 				UserID:   1,
 				Username: "testuser",
 				Name:     "Test User",
@@ -174,7 +174,7 @@ func TestSetContextInfo(t *testing.T) {
 		},
 		{
 			name: "set admin context info",
-			info: tools.ContextInfo{
+			info: contextinfo.ContextInfo{
 				UserID:   2,
 				Username: "admin",
 				Name:     "Administrator",
@@ -184,7 +184,7 @@ func TestSetContextInfo(t *testing.T) {
 		},
 		{
 			name: "set context with empty name",
-			info: tools.ContextInfo{
+			info: contextinfo.ContextInfo{
 				UserID:   3,
 				Username: "user3",
 				Name:     "",
@@ -194,7 +194,7 @@ func TestSetContextInfo(t *testing.T) {
 		},
 		{
 			name: "set context with multiple roles",
-			info: tools.ContextInfo{
+			info: contextinfo.ContextInfo{
 				UserID:   4,
 				Username: "superuser",
 				Name:     "Super User",
@@ -208,17 +208,17 @@ func TestSetContextInfo(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			ctx := tools.SetContextInfo(t.Context(), tt.info)
+			ctx := contextinfo.SetContextInfo(t.Context(), tt.info)
 
 			// Verify the context contains the expected values
-			assert.Equal(t, tt.info.UserID, ctx.Value(tools.UserIDContextKey))
-			assert.Equal(t, tt.info.Username, ctx.Value(tools.UsernameContextKey))
-			assert.Equal(t, tt.info.Name, ctx.Value(tools.NameContextKey))
-			assert.Equal(t, tt.info.Regions, ctx.Value(tools.RegionsContextKey))
-			assert.Equal(t, tt.info.Roles, ctx.Value(tools.RolesContextKey))
+			assert.Equal(t, tt.info.UserID, ctx.Value(contextinfo.UserIDContextKey))
+			assert.Equal(t, tt.info.Username, ctx.Value(contextinfo.UsernameContextKey))
+			assert.Equal(t, tt.info.Name, ctx.Value(contextinfo.NameContextKey))
+			assert.Equal(t, tt.info.Regions, ctx.Value(contextinfo.RegionsContextKey))
+			assert.Equal(t, tt.info.Roles, ctx.Value(contextinfo.RolesContextKey))
 
 			// Verify we can extract the same info back
-			extracted, err := tools.GetContextInfo(ctx)
+			extracted, err := contextinfo.GetContextInfo(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, &tt.info, extracted)
 		})

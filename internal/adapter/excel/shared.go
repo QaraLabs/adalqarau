@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	excelize "github.com/xuri/excelize/v2"
 	"google.golang.org/appengine/log"
 )
@@ -217,9 +217,9 @@ func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
 		contract.GetRegionID(),
 		contract.GetYear(),
 		contract.GetStatus(),
-		tools.StringValueOrDash(&reason),
+		formatters.StringValueOrDash(&reason),
 		contract.GetCreatedAt(),
-		tools.StringValueOrDash(contract.GetLastContractDate()),
+		formatters.StringValueOrDash(contract.GetLastContractDate()),
 	}
 }
 

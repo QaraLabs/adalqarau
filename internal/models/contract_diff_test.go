@@ -180,3 +180,104 @@ func TestContractDiff_NilPointerFields(t *testing.T) {
 
 	assert.Equal(t, expected, diff)
 }
+
+func TestContractDiff_ToProto(t *testing.T) {
+	t.Parallel()
+
+	contractSumDiff := 15.5
+	faktSumDiff := 12.3
+
+	diff := models.ContractDiff{
+		ID:                     123,
+		LastID:                 456,
+		FirstID:                789,
+		ContractSumDiffPercent: &contractSumDiff,
+		FaktSumDiffPercent:     &faktSumDiff,
+		CustomerBIN:            "123456789123",
+		SupplierBIN:            "987654321987",
+		Customer: models.Company{
+			PID:        1,
+			BIN:        "123456789123",
+			NameRu:     "Customer Company",
+			FullNameRu: "Customer Company Full Name",
+		},
+		Supplier: models.Company{
+			PID:        2,
+			BIN:        "987654321987",
+			NameRu:     "Supplier Company",
+			FullNameRu: "Supplier Company Full Name",
+		},
+		RegionID:      10,
+		FaktTradeName: "Test Product",
+	}
+
+	pbDiff := diff.ToProto()
+
+	assert.Equal(t, int64(123), pbDiff.GetId())
+	assert.Equal(t, int64(456), pbDiff.GetLastId())
+	assert.Equal(t, int64(789), pbDiff.GetFirstId())
+	assert.InDelta(t, 15.5, pbDiff.GetContractSumDiffPercent(), 0.001)
+	assert.InDelta(t, 12.3, pbDiff.GetFaktSumDiffPercent(), 0.001)
+	assert.Equal(t, "123456789123", pbDiff.GetCustomerBin())
+	assert.Equal(t, "987654321987", pbDiff.GetSupplierBin())
+	assert.Equal(t, int32(10), pbDiff.GetRegionId())
+	assert.Equal(t, "Test Product", pbDiff.GetFaktTradeMethod())
+
+	// Test Customer proto
+	assert.NotNil(t, pbDiff.GetCustomer())
+	assert.Equal(t, int64(1), pbDiff.GetCustomer().GetPid())
+	assert.Equal(t, "123456789123", pbDiff.GetCustomer().GetBin())
+	assert.Equal(t, "Customer Company", pbDiff.GetCustomer().GetName())
+	assert.Equal(t, "Customer Company Full Name", pbDiff.GetCustomer().GetFullName())
+
+	// Test Supplier proto
+	assert.NotNil(t, pbDiff.GetSupplier())
+	assert.Equal(t, int64(2), pbDiff.GetSupplier().GetPid())
+	assert.Equal(t, "987654321987", pbDiff.GetSupplier().GetBin())
+	assert.Equal(t, "Supplier Company", pbDiff.GetSupplier().GetName())
+	assert.Equal(t, "Supplier Company Full Name", pbDiff.GetSupplier().GetFullName())
+}
+
+func TestContractDiff_ToProto_NilFields(t *testing.T) {
+	t.Parallel()
+
+	diff := models.ContractDiff{
+		ID:                     100,
+		LastID:                 200,
+		FirstID:                300,
+		ContractSumDiffPercent: nil,
+		FaktSumDiffPercent:     nil,
+		CustomerBIN:            "111111111111",
+		SupplierBIN:            "222222222222",
+		Customer:               models.Company{},
+		Supplier:               models.Company{},
+		RegionID:               5,
+		FaktTradeName:          "",
+	}
+
+	pbDiff := diff.ToProto()
+
+	assert.Equal(t, int64(100), pbDiff.GetId())
+	assert.Equal(t, int64(200), pbDiff.GetLastId())
+	assert.Equal(t, int64(300), pbDiff.GetFirstId())
+	require.Empty(t, pbDiff.GetContractSumDiffPercent())
+	require.Empty(t, pbDiff.GetFaktSumDiffPercent())
+	assert.Equal(t, "111111111111", pbDiff.GetCustomerBin())
+	assert.Equal(t, "222222222222", pbDiff.GetSupplierBin())
+	assert.Equal(t, int32(5), pbDiff.GetRegionId())
+	require.Empty(t, pbDiff.GetFaktTradeMethod())
+
+	// Test empty Customer proto
+	assert.NotNil(t, pbDiff.GetCustomer())
+	require.Empty(t, pbDiff.GetCustomer().GetPid())
+	require.Empty(t, pbDiff.GetCustomer().GetBin())
+	require.Empty(t, pbDiff.GetCustomer().GetName())
+	require.Empty(t, pbDiff.GetCustomer().GetFullName())
+
+	// Test empty Supplier proto
+	assert.NotNil(t, pbDiff.GetSupplier())
+	require.Empty(t, pbDiff.GetSupplier().GetPid())
+	require.Empty(t, pbDiff.GetSupplier().GetBin())
+	require.Empty(t, pbDiff.GetSupplier().GetName())
+	require.Empty(t, pbDiff.GetSupplier().GetFullName())
+}

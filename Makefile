@@ -30,7 +30,6 @@ COVERAGE_DIR         := $(CURDIR)/coverage
 # ---------------------------------------------------------------------------
 CONFIG_FILE          := $(CURDIR)/config/config.yaml
 SQUAWK_CONFIG        := $(CURDIR)/.squawk.toml
-SQUAWK_CONFIG_STRICT := $(CURDIR)/.squawk.strict.toml
 COVERAGE_FILE        := $(COVERAGE_DIR)/coverage.out
 COVERAGE_HTML        := $(COVERAGE_DIR)/coverage.html
 
@@ -161,7 +160,9 @@ tag: ## Create git tag + GitHub release
 test: ## Run Go tests with race & coverage, output HTML and open it
 	mkdir -p $(COVERAGE_DIR)
 	go test -coverpkg='$(PROJECT_MODULE)/internal/...' --race -count=1 -coverprofile='$(COVERAGE_FILE)' \
-		$$(go list ./internal/models/... ./internal/service/... ./internal/tools/... | grep -v mocks)
+		$$(go list ./internal/models/... ./internal/service/... ./internal/tools/... | grep -v mocks) \
+		-run='.' -covermode=atomic \
+		$$(find ./internal/models ./internal/service ./internal/tools -name "*.go" ! -name "*_mock.go" -exec dirname {} \; | sort -u | xargs -I {} go list {})
 	go tool cover -func='$(COVERAGE_FILE)' | grep ^total | tr -s '\t'
 	go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML)
 # 	open $(COVERAGE_HTML)

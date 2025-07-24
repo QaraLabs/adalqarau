@@ -1,29 +1,13 @@
-package tools
+package filters
 
 import (
 	"fmt"
-	"math"
-
-	"errors"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
-func FloatValueOrDash(f *float64) string {
-	if f != nil {
-		return fmt.Sprintf("%.2f", *f)
-	}
-	return "-"
-}
-
-func StringValueOrDash(s *string) string {
-	if s != nil && *s != "" {
-		return *s
-	}
-	return "-"
-}
-
+// RepackGetIndicatorFilter repacks filter parameters into a GetIndicatorFilter model.
 func RepackGetIndicatorFilter(
 	page int32,
 	limit int32,
@@ -77,31 +61,7 @@ func RepackGetIndicatorFilter(
 	}, nil
 }
 
-func ExtractSortCriteria(criteria []*pb_shared.SortCriteria) ([]models.SortCriteria, error) {
-	var extractedCriteria []models.SortCriteria
-
-	for _, crit := range criteria {
-		indicator := crit.GetIndicator()
-		sortField := crit.GetSortField()
-
-		if sortField == "" {
-			return nil, errors.New("sort field cannot be empty")
-		}
-
-		extractedCriteria = append(extractedCriteria, models.SortCriteria{
-			SortField: sortField,
-			SortOrder: crit.GetSortOrder(),
-			Indicator: indicator,
-		})
-	}
-
-	return extractedCriteria, nil
-}
-
-func GetTotalPages(totalCount int, limit int32) int {
-	return int(math.Ceil(float64(totalCount) / float64(limit)))
-}
-
+// SelectDefaultSortCriteria returns default sort criteria for different indicators.
 func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []models.SortCriteria {
 	switch indicator {
 	case pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:

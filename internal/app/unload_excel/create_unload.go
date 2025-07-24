@@ -6,7 +6,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/models"
 	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
+	"github.com/DACA-Project/daca-api/internal/tools/filters"
 
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
@@ -22,7 +23,7 @@ func (i *Implementation) CreateUnload(
 		return nil, status.Errorf(codes.InvalidArgument, "Author must be provided")
 	}
 
-	contextInfo, err := tools.GetContextInfo(ctx)
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to get context info")
 		return nil, status.Errorf(codes.Internal, "Failed to get context info")
@@ -38,7 +39,7 @@ func (i *Implementation) CreateUnload(
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid indicator")
 	}
 
-	sortCriteria, err := tools.ExtractSortCriteria(req.GetRequest().GetSortCriteria())
+	sortCriteria, err := new(models.SortCriteria).FromProto(req.GetRequest().GetSortCriteria())
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to extract sort criteria")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
@@ -53,7 +54,7 @@ func (i *Implementation) CreateUnload(
 		}
 	}
 
-	filter, err := tools.RepackGetIndicatorFilter(
+	filter, err := filters.RepackGetIndicatorFilter(
 		req.GetRequest().GetPage(),
 		req.GetRequest().GetLimit(),
 		sortCriteria,

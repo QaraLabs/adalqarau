@@ -22,11 +22,13 @@ type Repository interface {
 	UpdateMinimalDumpingContract(ctx context.Context, updateRequest models.UpdateRequest) error
 }
 
+//go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
 	GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error)
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error)
 }
 
+//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 type TelegramService interface {
 	NotifyCloseIndicator(ctx context.Context, updateReq models.UpdateRequest) error
 }

@@ -1,138 +1,13 @@
-package tools_test
+package filters_test
 
 import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/filters"
 	"github.com/stretchr/testify/assert"
 )
-
-func TestFloatValueOrDash(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		f    *float64
-		want string
-	}{
-		{
-			name: "non-nil float value",
-			f:    func() *float64 { v := 123.456; return &v }(),
-			want: "123.46",
-		},
-		{
-			name: "zero value",
-			f:    func() *float64 { v := 0.0; return &v }(),
-			want: "0.00",
-		},
-		{
-			name: "negative value",
-			f:    func() *float64 { v := -99.99; return &v }(),
-			want: "-99.99",
-		},
-		{
-			name: "nil float value",
-			f:    nil,
-			want: "-",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			assert.Equal(t, tt.want, tools.FloatValueOrDash(tt.f))
-		})
-	}
-}
-
-func TestStringValueOrDash(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name string
-		s    *string
-		want string
-	}{
-		{
-			name: "non-nil non-empty string",
-			s:    func() *string { v := "test value"; return &v }(),
-			want: "test value",
-		},
-		{
-			name: "empty string",
-			s:    func() *string { v := ""; return &v }(),
-			want: "-",
-		},
-		{
-			name: "nil string",
-			s:    nil,
-			want: "-",
-		},
-		{
-			name: "whitespace string",
-			s:    func() *string { v := "   "; return &v }(),
-			want: "   ",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			assert.Equal(t, tt.want, tools.StringValueOrDash(tt.s))
-		})
-	}
-}
-
-func TestGetTotalPages(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name       string
-		totalCount int
-		limit      int32
-		want       int
-	}{
-		{
-			name:       "exact division",
-			totalCount: 100,
-			limit:      10,
-			want:       10,
-		},
-		{
-			name:       "with remainder",
-			totalCount: 105,
-			limit:      10,
-			want:       11,
-		},
-		{
-			name:       "single page",
-			totalCount: 5,
-			limit:      10,
-			want:       1,
-		},
-		{
-			name:       "zero total count",
-			totalCount: 0,
-			limit:      10,
-			want:       0,
-		},
-		{
-			name:       "one item per page",
-			totalCount: 7,
-			limit:      1,
-			want:       7,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			assert.Equal(t, tt.want, tools.GetTotalPages(tt.totalCount, tt.limit))
-		})
-	}
-}
 
 func TestSelectDefaultSortCriteria(t *testing.T) {
 	t.Parallel()
@@ -237,7 +112,7 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tt.want, tools.SelectDefaultSortCriteria(tt.indicator))
+			assert.Equal(t, tt.want, filters.SelectDefaultSortCriteria(tt.indicator))
 		})
 	}
 }
@@ -321,7 +196,7 @@ func TestExtractSortCriteria(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := tools.ExtractSortCriteria(tt.criteria)
+			got, err := new(models.SortCriteria).FromProto(tt.criteria)
 
 			tt.wantErr(t, err)
 			assert.Equal(t, tt.want, got)
@@ -491,7 +366,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := tools.RepackGetIndicatorFilter(
+			got, err := filters.RepackGetIndicatorFilter(
 				tt.page,
 				tt.limit,
 				tt.sortCriteria,

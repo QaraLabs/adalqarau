@@ -252,3 +252,88 @@ func TestProblematicContract_ZeroValues(t *testing.T) {
 
 	assert.Equal(t, expected, contract)
 }
+
+func TestProblematicContract_ToProto(t *testing.T) {
+	t.Parallel()
+
+	contract := models.ProblematicContract{
+		ID:                789,
+		ContractNumberSys: "PROB-2023-789",
+		CrDate:            "2023-08-01",
+		PayDate:           "2023-09-01",
+		ActTypes:          []string{"Type X", "Type Y"},
+		PaySum:            50000.25,
+		CustomerBIN:       "333333333333",
+		SupplierBIN:       "444444444444",
+		Customer: models.Company{
+			PID:        30,
+			BIN:        "333333333333",
+			NameRu:     "Problem Customer",
+			FullNameRu: "Problem Customer Full",
+		},
+		Supplier: models.Company{
+			PID:        40,
+			BIN:        "444444444444",
+			NameRu:     "Problem Supplier",
+			FullNameRu: "Problem Supplier Full",
+		},
+		RegionID:      15,
+		FaktTradeName: "Problem Trade",
+	}
+
+	proto := contract.ToProto()
+
+	assert.Equal(t, int64(789), proto.GetId())
+	assert.Equal(t, "PROB-2023-789", proto.GetContractNumberSys())
+	assert.Equal(t, "2023-08-01", proto.GetCrdate())
+	assert.Equal(t, "2023-09-01", proto.GetPayDate())
+	assert.Equal(t, []string{"Type X", "Type Y"}, proto.GetActTypes())
+	assert.InDelta(t, 50000.25, proto.GetPaySum(), 0.001)
+	assert.Equal(t, int32(15), proto.GetRegionId())
+	assert.Equal(t, "Problem Trade", proto.GetFaktTradeMethod())
+
+	// Test Customer proto
+	assert.NotNil(t, proto.GetCustomer())
+	assert.Equal(t, int64(30), proto.GetCustomer().GetPid())
+	assert.Equal(t, "333333333333", proto.GetCustomer().GetBin())
+	assert.Equal(t, "Problem Customer", proto.GetCustomer().GetName())
+	assert.Equal(t, "Problem Customer Full", proto.GetCustomer().GetFullName())
+
+	// Test Supplier proto
+	assert.NotNil(t, proto.GetSupplier())
+	assert.Equal(t, int64(40), proto.GetSupplier().GetPid())
+	assert.Equal(t, "444444444444", proto.GetSupplier().GetBin())
+	assert.Equal(t, "Problem Supplier", proto.GetSupplier().GetName())
+	assert.Equal(t, "Problem Supplier Full", proto.GetSupplier().GetFullName())
+}
+
+func TestProblematicContract_ToProto_EmptyFields(t *testing.T) {
+	t.Parallel()
+
+	contract := models.ProblematicContract{}
+
+	proto := contract.ToProto()
+
+	assert.Equal(t, int64(0), proto.GetId())
+	require.Empty(t, proto.GetContractNumberSys())
+	require.Empty(t, proto.GetCrdate())
+	require.Empty(t, proto.GetPayDate())
+	require.Empty(t, proto.GetActTypes())
+	require.Empty(t, proto.GetPaySum())
+	require.Empty(t, proto.GetRegionId())
+	require.Empty(t, proto.GetFaktTradeMethod())
+
+	// Test empty Customer proto
+	assert.NotNil(t, proto.GetCustomer())
+	require.Empty(t, proto.GetCustomer().GetPid())
+	require.Empty(t, proto.GetCustomer().GetBin())
+	require.Empty(t, proto.GetCustomer().GetName())
+	require.Empty(t, proto.GetCustomer().GetFullName())
+
+	// Test empty Supplier proto
+	assert.NotNil(t, proto.GetSupplier())
+	require.Empty(t, proto.GetSupplier().GetPid())
+	require.Empty(t, proto.GetSupplier().GetBin())
+	require.Empty(t, proto.GetSupplier().GetName())
+	require.Empty(t, proto.GetSupplier().GetFullName())
+}

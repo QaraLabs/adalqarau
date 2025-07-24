@@ -178,3 +178,80 @@ func TestCustomerSupplierPair_ZeroValues(t *testing.T) {
 
 	assert.Equal(t, expected, pair)
 }
+
+func TestCustomerSupplierPair_ToProto(t *testing.T) {
+	t.Parallel()
+
+	pair := models.CustomerSupplierPair{
+		ID:                 123,
+		CustomerBIN:        "123456789123",
+		SupplierBIN:        "987654321987",
+		Count:              15,
+		CustomerPercentage: 75.5,
+		SupplierPercentage: 80.2,
+		Customer: models.Company{
+			PID:        1,
+			BIN:        "123456789123",
+			NameRu:     "Customer Company",
+			FullNameRu: "Customer Company Full",
+		},
+		Supplier: models.Company{
+			PID:        2,
+			BIN:        "987654321987",
+			NameRu:     "Supplier Company",
+			FullNameRu: "Supplier Company Full",
+		},
+	}
+
+	proto := pair.ToProto()
+
+	assert.Equal(t, int64(123), proto.GetId())
+	assert.Equal(t, "123456789123", proto.GetCustomerBin())
+	assert.Equal(t, "987654321987", proto.GetSupplierBin())
+	assert.Equal(t, int32(15), proto.GetCount())
+	assert.InDelta(t, 75.5, proto.GetCustomerPercentage(), 0.001)
+	assert.InDelta(t, 80.2, proto.GetSupplierPercentage(), 0.001)
+
+	// Test Customer proto
+	assert.NotNil(t, proto.GetCustomer())
+	assert.Equal(t, int64(1), proto.GetCustomer().GetPid())
+	assert.Equal(t, "123456789123", proto.GetCustomer().GetBin())
+	assert.Equal(t, "Customer Company", proto.GetCustomer().GetName())
+	assert.Equal(t, "Customer Company Full", proto.GetCustomer().GetFullName())
+
+	// Test Supplier proto
+	assert.NotNil(t, proto.GetSupplier())
+	assert.Equal(t, int64(2), proto.GetSupplier().GetPid())
+	assert.Equal(t, "987654321987", proto.GetSupplier().GetBin())
+	assert.Equal(t, "Supplier Company", proto.GetSupplier().GetName())
+	assert.Equal(t, "Supplier Company Full", proto.GetSupplier().GetFullName())
+}
+
+func TestCustomerSupplierPair_ToProto_EmptyFields(t *testing.T) {
+	t.Parallel()
+
+	pair := models.CustomerSupplierPair{}
+
+	proto := pair.ToProto()
+
+	require.Empty(t, proto.GetId())
+	require.Empty(t, proto.GetCustomerBin())
+	require.Empty(t, proto.GetSupplierBin())
+	require.Empty(t, proto.GetCount())
+	require.Empty(t, proto.GetCustomerPercentage())
+	require.Empty(t, proto.GetSupplierPercentage())
+
+	// Test empty Customer proto
+	assert.NotNil(t, proto.GetCustomer())
+	require.Empty(t, proto.GetCustomer().GetPid())
+	require.Empty(t, proto.GetCustomer().GetBin())
+	require.Empty(t, proto.GetCustomer().GetName())
+	require.Empty(t, proto.GetCustomer().GetFullName())
+
+	// Test empty Supplier proto
+	assert.NotNil(t, proto.GetSupplier())
+	require.Empty(t, proto.GetSupplier().GetPid())
+	require.Empty(t, proto.GetSupplier().GetBin())
+	require.Empty(t, proto.GetSupplier().GetName())
+	require.Empty(t, proto.GetSupplier().GetFullName())
+}

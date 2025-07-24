@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	telegramPb "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc/codes"
@@ -27,7 +27,7 @@ func (s *Service) Connect(
 	}
 
 	// Extract username from JWT token
-	contextInfo, err := tools.GetContextInfo(ctx)
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		return nil, status.Error(codes.Unauthenticated, "user not authenticated")
 	}

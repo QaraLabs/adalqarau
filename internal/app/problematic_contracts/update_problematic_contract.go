@@ -6,7 +6,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
-	"github.com/DACA-Project/daca-api/internal/tools"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -16,7 +16,7 @@ func (i *Implementation) UpdateProblematicContract(
 ) (*pb.UpdateProblematicContractResponse, error) {
 	const op = "UpdateProblematicContract"
 
-	ctxInfo, err := tools.GetContextInfo(ctx)
+	ctxInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
