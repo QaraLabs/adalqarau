@@ -17,6 +17,6 @@ interface ImportMetaEnv extends ImportMetaEnvAugmented {
   // You can also add custom variables that are not defined in your schema
 }
 
-declare const __BUILD_INFO__: ?{
+declare const __BUILD_INFO__: {
   version: string;
 };
