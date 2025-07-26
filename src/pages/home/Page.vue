@@ -10,6 +10,7 @@ import ContractDiffTable from "./ui/indicators/ContractDiffTable.vue";
 import CustomerSupplierPairTable from "./ui/indicators/CustomerSupplierPairTable.vue";
 import ProblematicContractTable from "./ui/indicators/ProblematicContractTable.vue";
 import DumpingContractTable from "./ui/indicators/DumpingContractTable.vue";
+import MinimalDumpingContractTable from "./ui/indicators/MinimalDumpingContractTable.vue";
 
 type UiIndicator = Exclude<
   Indicator,
@@ -38,6 +39,10 @@ const INDICATORS: Record<
   SORT_INDICATOR_DUMPING_CONTRACT: {
     component: DumpingContractTable,
     unloadIndicator: "INDICATOR_DUMPING_CONTRACT",
+  },
+  SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT: {
+    component: MinimalDumpingContractTable,
+    unloadIndicator: "INDICATOR_MINIMAL_DUMPING_CONTRACT",
   },
 };
 

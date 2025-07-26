@@ -12,6 +12,7 @@ export const INDICATOR_LABEL = {
   SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR: "Анализ интенсивности партнерства",
   SORT_INDICATOR_PROBLEMATIC_CONTRACT: "Ускоренное согласование оплаты",
   SORT_INDICATOR_DUMPING_CONTRACT: "Сверх демпинговые договора",
+  SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT: "Сверх низкие демпинговые договора",
 } satisfies Record<Indicator, string>;
 
 export const UNLOAD_INDICATOR_LABEL = {
