@@ -143,7 +143,10 @@ func (s *Service) handleContractDiff(
 	ctx context.Context,
 	unload models.Unload,
 ) (*io.PipeReader, string, error) {
-	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, unload.Request)
+	contractDiffRequest := unload.Request
+	contractDiffRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+
+	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, contractDiffRequest)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)
 	}
@@ -161,7 +164,13 @@ func (s *Service) handleCustomerSupplierPairs(
 	ctx context.Context,
 	unload models.Unload,
 ) (*io.PipeReader, string, error) {
-	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, unload.Request)
+	customerSupplierPairRequest := unload.Request
+	customerSupplierPairRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+
+	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(
+		ctx,
+		customerSupplierPairRequest,
+	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
 	}
@@ -179,9 +188,12 @@ func (s *Service) handleProblematicContracts(
 	ctx context.Context,
 	unload models.Unload,
 ) (*io.PipeReader, string, error) {
+	problematicContractsRequest := unload.Request
+	problematicContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+
 	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(
 		ctx,
-		unload.Request,
+		problematicContractsRequest,
 	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
@@ -200,39 +212,60 @@ func (s *Service) handlerAllIndicators(
 	ctx context.Context,
 	unload models.Unload,
 ) (*io.PipeReader, string, error) {
-	unload.Request.Hidden = true
-	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, unload.Request)
+	baseRequest := unload.Request
+	baseRequest.Hidden = true
+
+	// Create service-specific requests with cleared sort criteria to avoid table alias conflicts
+	contractDiffRequest := baseRequest
+	contractDiffRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
+
+	customerSupplierPairRequest := baseRequest
+	customerSupplierPairRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
+
+	problematicContractsRequest := baseRequest
+	problematicContractsRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
+
+	dumpingContractsRequest := baseRequest
+	dumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
+
+	minimalDumpingContractsRequest := baseRequest
+	minimalDumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to use defaults
+
+	contractDiffs, _, err := s.contractDiff.GetContractDiffs(ctx, contractDiffRequest)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)
 	}
 
-	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, unload.Request)
+	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(
+		ctx,
+		customerSupplierPairRequest,
+	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
 	}
 
 	problematicContracts, _, err := s.problematicContracts.GetProblematicContracts(
 		ctx,
-		unload.Request,
+		problematicContractsRequest,
 	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
 	}
 
-	dumpingContracts, _, err := s.dumpingContracts.GetDumpingContracts(ctx, unload.Request)
+	dumpingContracts, _, err := s.dumpingContracts.GetDumpingContracts(ctx, dumpingContractsRequest)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get dumping contracts: %w", err)
 	}
 
 	minimalDumpingContracts, _, err := s.minimalDumpingContracts.GetMinimalDumpingContracts(
 		ctx,
-		unload.Request,
+		minimalDumpingContractsRequest,
 	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get minimal dumping contracts: %w", err)
 	}
 
-	contracts, _, err := s.contract.GetContracts(ctx, unload.Request)
+	contracts, _, err := s.contract.GetContracts(ctx, baseRequest)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get contracts: %w", err)
 	}
@@ -264,7 +297,10 @@ func (s *Service) handleDumpingContracts(
 	ctx context.Context,
 	unload models.Unload,
 ) (*io.PipeReader, string, error) {
-	dumpingContracts, _, err := s.dumpingContracts.GetDumpingContracts(ctx, unload.Request)
+	dumpingContractsRequest := unload.Request
+	dumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+
+	dumpingContracts, _, err := s.dumpingContracts.GetDumpingContracts(ctx, dumpingContractsRequest)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get dumping contracts: %w", err)
 	}
@@ -282,9 +318,12 @@ func (s *Service) handleMinimalDumpingContracts(
 	ctx context.Context,
 	unload models.Unload,
 ) (*io.PipeReader, string, error) {
+	minimalDumpingContractsRequest := unload.Request
+	minimalDumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+
 	minimalDumpingContracts, _, err := s.minimalDumpingContracts.GetMinimalDumpingContracts(
 		ctx,
-		unload.Request,
+		minimalDumpingContractsRequest,
 	)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get minimal dumping contracts: %w", err)
