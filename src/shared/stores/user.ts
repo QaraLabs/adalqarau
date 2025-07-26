@@ -4,7 +4,7 @@ import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
 import { getStorageKey } from "@/shared/lib/utils";
-import { client, type User } from "@/shared/api";
+import { api, type User } from "@/shared/api";
 import { usePosthog } from "@/shared/lib/posthog";
 
 export const useUserStore = defineStore("user", () => {
@@ -37,16 +37,9 @@ export const useUserStore = defineStore("user", () => {
   } = useQuery({
     queryKey: ["private", "user"],
     queryFn: async () => {
-      const { data, error } = await client.POST("/v1/auth/validate", {
-        body: {
-          accessToken: accessToken.value,
-        },
+      const data = await api.authValidate({
+        accessToken: accessToken.value,
       });
-
-      if (error) {
-        throw error;
-      }
-
       return data.user;
     },
     enabled: authorized,

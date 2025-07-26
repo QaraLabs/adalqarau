@@ -25,7 +25,7 @@ import {
 import { formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
-  client,
+  api,
   type Indicator,
   type UnloadIndicator,
   type IndicatorStatus,
@@ -44,17 +44,7 @@ const { page, search, searchVariant, year, method, queryParams, sort, clear } =
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "contract_diffs", queryParams],
-  queryFn: async () => {
-    const { data, error } = await client.POST("/v1/contract_diffs", {
-      body: queryParams.value,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
+  queryFn: () => api.getContractDiffs(queryParams.value),
   placeholderData: keepPreviousData,
 });
 
@@ -64,15 +54,7 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    const { data, error } = await client.POST("/v1/contract_diff/update", {
-      body: event,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
+    return api.updateContractDiff(event);
   },
   onSuccess: () => {
     refetch();

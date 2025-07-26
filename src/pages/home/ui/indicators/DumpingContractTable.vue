@@ -24,7 +24,7 @@ import {
 import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
-  client,
+  api,
   type Indicator,
   type UnloadIndicator,
   type IndicatorStatus,
@@ -43,17 +43,7 @@ const { page, search, searchVariant, year, method, queryParams, sort, clear } =
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "dumping_contracts", queryParams],
-  queryFn: async () => {
-    const { data, error } = await client.POST("/v1/dumping_contracts", {
-      body: queryParams.value,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
+  queryFn: () => api.getDumpingContracts(queryParams.value),
   placeholderData: keepPreviousData,
 });
 
@@ -63,15 +53,7 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    const { data, error } = await client.POST("/v1/dumping_contract/update", {
-      body: event,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
+    return api.updateDumpingContract(event);
   },
   onSuccess: () => {
     refetch();

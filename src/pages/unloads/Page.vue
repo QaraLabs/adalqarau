@@ -6,7 +6,7 @@ import { PageWrapper } from "@/entities/page";
 import { UnloadPriorityBadge, UnloadStatusBadge } from "@/entities/unload";
 import { UNLOAD_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatDate } from "@/shared/lib/formatters";
-import { client } from "@/shared/api";
+import { api } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
 import {
   Table,
@@ -34,19 +34,7 @@ const {
   refetch: refetchUnloads,
 } = useQuery({
   queryKey: ["private", "unloads", username],
-  queryFn: async () => {
-    const { data, error } = await client.GET("/v1/unload/{login}", {
-      params: {
-        path: { login: username.value },
-      },
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
+  queryFn: () => api.getUnloadsByLogin({ login: username.value }),
   refetchInterval: 100 * 1000,
 });
 

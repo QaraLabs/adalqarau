@@ -13,21 +13,11 @@ import {
   CommandList,
 } from "@/shared/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { client } from "@/shared/api";
+import { api } from "@/shared/api";
 
 const { data } = useQuery({
   queryKey: ["private", "fakt_trade_methods"],
-  queryFn: async () => {
-    const { data, error } = await client.GET(
-      "/v1/contract_diff/fakt_trade_methods",
-    );
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
+  queryFn: () => api.getFaktTradeMethods(),
   placeholderData: keepPreviousData,
 });
 

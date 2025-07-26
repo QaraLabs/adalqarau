@@ -1,5 +1,12 @@
 import type { components } from "./schema";
 
+export type APIError = {
+  data: {
+    humanReadable: string;
+  };
+  error: string;
+};
+
 export type User = components["schemas"]["auth.v1.User"];
 
 export type Company =

@@ -6,7 +6,7 @@ import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { vFocus } from "@/shared/lib/v-focus";
-import { client } from "@/shared/api";
+import { api } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
 import { useToast } from "@/shared/ui/toast/use-toast";
 
@@ -20,17 +20,8 @@ const form = ref({
 });
 
 const { mutate: submit, isPending } = useMutation({
-  mutationFn: async (form: { username: string; password: string }) => {
-    const { data, error } = await client.POST("/v1/auth/login", {
-      body: form,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
+  mutationFn: (form: { username: string; password: string }) =>
+    api.authLogin(form),
   onSuccess: (data) => {
     userStore.login(data.accessToken, data.refreshToken, data.user);
   },

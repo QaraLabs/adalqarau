@@ -20,7 +20,7 @@ import {
 } from "@/shared/ui/table";
 import { formatPercent } from "@/shared/lib/formatters";
 import {
-  client,
+  api,
   type Indicator,
   type UnloadIndicator,
   type IndicatorStatus,
@@ -38,17 +38,7 @@ const { page, search, searchVariant, queryParams, sort, clear } = useTable({
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "customer_supplier_pairs", queryParams],
-  queryFn: async () => {
-    const { data, error } = await client.POST("/v1/customer_supplier_pairs", {
-      body: queryParams.value,
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
+  queryFn: () => api.getCustomerSupplierPairs(queryParams.value),
   placeholderData: keepPreviousData,
 });
 
@@ -58,18 +48,7 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    const { data, error } = await client.POST(
-      "/v1/customer_supplier_pair/update",
-      {
-        body: event,
-      },
-    );
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
+    return api.updateCustomerSupplierPair(event);
   },
   onSuccess: () => {
     refetch();

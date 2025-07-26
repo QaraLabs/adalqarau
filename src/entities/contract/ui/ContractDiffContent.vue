@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useQuery } from "@tanstack/vue-query";
-import { client } from "@/shared/api";
+import { api } from "@/shared/api";
 import ContractDiffCard from "./ContractDiffCard.vue";
 
 const props = defineProps<{
@@ -10,24 +10,7 @@ const props = defineProps<{
 
 const { data, isPending, error } = useQuery({
   queryKey: ["private", "contract_diff", props.id],
-  queryFn: async () => {
-    const { data, error } = await client.GET(
-      "/v1/contract_diff/root_contract_ids",
-      {
-        params: {
-          query: {
-            rootContractIds: [props.id],
-          },
-        },
-      },
-    );
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
+  queryFn: () => api.getContractDiffByRootIds({ rootContractIds: [props.id] }),
   select: (data) => data.contracts[0],
 });
 

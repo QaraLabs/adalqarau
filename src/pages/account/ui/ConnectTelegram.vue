@@ -13,7 +13,7 @@ import {
 } from "@/shared/ui/dialog";
 import { TELEGRAM_BOT_URL } from "@/shared/config";
 import { useToast } from "@/shared/ui/toast";
-import { client } from "@/shared/api";
+import { api } from "@/shared/api";
 import ConnectLayout from "./ConnectLayout.vue";
 
 defineProps<{
@@ -34,19 +34,7 @@ const { toast } = useToast();
 const queryClient = useQueryClient();
 
 const { mutate: verifyOtp, isPending: verifying } = useMutation({
-  mutationFn: async (code: string) => {
-    const { data, error } = await client.POST("/v1/telegram/auth/connect", {
-      body: {
-        code,
-      },
-    });
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
-  },
+  mutationFn: (code: string) => api.connectTelegram({ code }),
   onSuccess: (data) => {
     showOtpModal.value = false;
     otp.value = "";
@@ -63,11 +51,6 @@ const { mutate: verifyOtp, isPending: verifying } = useMutation({
 
     toast({
       title: "Telegram подключен",
-    });
-  },
-  onError: (error) => {
-    toast({
-      title: error.message,
     });
   },
 });

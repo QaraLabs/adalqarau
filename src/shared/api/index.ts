@@ -1,52 +1,209 @@
-import createClient, { type Middleware } from "openapi-fetch";
+import createClient from "openapi-fetch";
 import { useUserStore } from "@/shared/stores/user";
 import { API } from "../config";
-import type { paths } from "./schema";
+import type { paths, components } from "./schema";
+import type { APIError } from "./models";
 
-declare module "@tanstack/vue-query" {
-  interface Register {
-    defaultError: {
-      code: number;
-      message: string;
-    };
+export class HTTPException extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
   }
 }
 
-const client = createClient<paths>({
-  baseUrl: API.url,
-});
+class APIClient {
+  private client;
 
-const authenticate: Middleware = {
-  async onRequest({ request }) {
-    const userStore = useUserStore();
+  constructor() {
+    this.client = createClient<paths>({ baseUrl: API.url });
 
-    if (userStore.authorized) {
-      request.headers.set("Authorization", `Bearer ${userStore.accessToken}`);
+    this.client.use({
+      async onRequest({ request }) {
+        const userStore = useUserStore();
+
+        if (userStore.authorized) {
+          request.headers.set(
+            "Authorization",
+            `Bearer ${userStore.accessToken}`,
+          );
+        }
+
+        request.headers.set("Content-Type", "application/json");
+
+        return request;
+      },
+    });
+  }
+
+  private async request<T>(
+    apiCall: Promise<{ data?: T; error?: unknown; response: Response }>,
+  ) {
+    const { data, error, response } = await apiCall;
+
+    if (error || !response.ok) {
+      const err = error as APIError;
+
+      throw new HTTPException(
+        err.data?.humanReadable || err.error,
+        response.status,
+      );
     }
 
-    return request;
-  },
-  async onResponse({ response }) {
-    if (response.status === 401) {
-      const userStore = useUserStore();
+    return data as T;
+  }
 
-      if (userStore.authorized) {
-        userStore.logout();
-        return;
-      }
-    }
+  authLogin(
+    body: paths["/v1/auth/login"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/auth/login", { body }));
+  }
 
-    return response;
-  },
-  async onError({ error }) {
-    console.log(error);
+  authValidate(
+    body: paths["/v1/auth/validate"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/auth/validate", { body }));
+  }
 
-    return new Error("Oops, fetch failed");
-  },
-};
+  getUnloadsByLogin(
+    params: paths["/v1/unload/{login}"]["get"]["parameters"]["path"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/unload/{login}", { params: { path: params } }),
+    );
+  }
 
-client.use(authenticate);
+  downloadUnload(
+    params: paths["/v1/unload/download/{unloadId}"]["get"]["parameters"]["path"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/unload/download/{unloadId}", {
+        params: { path: params },
+      }),
+    );
+  }
 
-export { client };
+  createUnload(
+    body: paths["/v1/unload"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/unload", { body }));
+  }
+
+  cancelUnload(
+    params: paths["/v1/unload/{unloadId}/cancel"]["post"]["parameters"]["path"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/unload/{unloadId}/cancel", {
+        params: { path: params },
+        body: params,
+      }),
+    );
+  }
+
+  getContractDiffs(
+    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/contract_diffs", { body }));
+  }
+
+  updateContractDiff(
+    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  ) {
+    return this.request(this.client.POST("/v1/contract_diff/update", { body }));
+  }
+
+  getContractDiffByRootIds(
+    params: paths["/v1/contract_diff/root_contract_ids"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/contract_diff/root_contract_ids", {
+        params: { query: params },
+      }),
+    );
+  }
+
+  getFaktTradeMethods() {
+    return this.request(
+      this.client.GET("/v1/contract_diff/fakt_trade_methods"),
+    );
+  }
+
+  getDumpingContracts(
+    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/dumping_contracts", { body }));
+  }
+
+  updateDumpingContract(
+    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/dumping_contract/update", { body }),
+    );
+  }
+
+  getMinimalDumpingContracts(
+    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/minimal_dumping_contracts", { body }),
+    );
+  }
+
+  updateMinimalDumpingContract(
+    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/minimal_dumping_contract/update", { body }),
+    );
+  }
+
+  getProblematicContracts(
+    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/problematic_contracts", { body }),
+    );
+  }
+
+  updateProblematicContract(
+    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/problematic_contract/update", { body }),
+    );
+  }
+
+  getCustomerSupplierPairs(
+    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/customer_supplier_pairs", { body }),
+    );
+  }
+
+  updateCustomerSupplierPair(
+    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/customer_supplier_pair/update", { body }),
+    );
+  }
+
+  connectTelegram(body: components["schemas"]["telegram.v1.ConnectRequest"]) {
+    return this.request(
+      this.client.POST("/v1/telegram/auth/connect", { body }),
+    );
+  }
+}
+
+export const api = new APIClient();
 
 export * from "./models";
+
+declare module "@tanstack/vue-query" {
+  interface Register {
+    defaultError: HTTPException;
+  }
+}
