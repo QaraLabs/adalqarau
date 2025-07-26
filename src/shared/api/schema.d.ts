@@ -276,6 +276,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/minimal_dumping_contract/fakt_trade_methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for minimal dumping contracts. */
+        get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/minimal_dumping_contract/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description UpdateMinimalDumpingContract updates the status and reason for a specific minimal dumping contract. */
+        post: operations["MinimalDumpingContractsService_UpdateMinimalDumpingContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/minimal_dumping_contract/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetMinimalDumpingContractsYears retrieves the available years for minimal dumping contracts. */
+        get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsYears"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/minimal_dumping_contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping contracts (less than 5% dumping). */
+        post: operations["MinimalDumpingContractsService_GetMinimalDumpingContracts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/problematic_contract/fakt_trade_methods": {
         parameters: {
             query?: never;
@@ -663,6 +731,52 @@ export interface components {
             /** @description A list of messages that carry the error details.  There is a common set of message types for APIs to use. */
             details?: components["schemas"]["google.protobuf.Any"][];
         };
+        "minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse": {
+            faktTradeMethods?: string[];
+        };
+        "minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest": {
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            limit?: number;
+            searchText?: components["schemas"]["shared.v1.SortOptions"];
+            /** Format: int32 */
+            year?: number;
+            sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            faktTradeMethod?: string;
+        };
+        "minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse": {
+            contracts: components["schemas"]["minimal_dumping_contracts.v1.MinimalDumpingContract"][];
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
+        "minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse": {
+            years?: number[];
+        };
+        "minimal_dumping_contracts.v1.MinimalDumpingContract": {
+            id: string;
+            /**
+             * Format: double
+             * @description Dumping percentage (0% - 5%)
+             */
+            dumpingPercentage: number;
+            /** Format: double */
+            totalPlannedSum: number;
+            /** Format: double */
+            totalContractSum: number;
+            faktTradeMethod: string;
+            customer: components["schemas"]["shared.v1.Customer"];
+            supplier: components["schemas"]["shared.v1.Supplier"];
+        };
+        "minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest": {
+            id: string;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            reason?: string;
+        };
+        "minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse": Record<string, never>;
         "problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
         };
@@ -746,7 +860,7 @@ export interface components {
              * Format: enum
              * @enum {string}
              */
-            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_ALL";
+            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_ALL";
             /**
              * Format: enum
              * @enum {string}
@@ -787,7 +901,7 @@ export interface components {
              * Format: enum
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT";
         };
         "unload_excel.v1.CreateUnloadResponse": {
             unloadId: string;
@@ -834,7 +948,7 @@ export interface components {
              * Format: enum
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT";
         };
     };
     responses: never;
@@ -1344,6 +1458,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsResponse"];
+                };
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["google.rpc.Status"];
+                };
+            };
+        };
+    };
+    MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse"];
+                };
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["google.rpc.Status"];
+                };
+            };
+        };
+    };
+    MinimalDumpingContractsService_UpdateMinimalDumpingContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse"];
+                };
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["google.rpc.Status"];
+                };
+            };
+        };
+    };
+    MinimalDumpingContractsService_GetMinimalDumpingContractsYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse"];
+                };
+            };
+            /** @description Default error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["google.rpc.Status"];
+                };
+            };
+        };
+    };
+    MinimalDumpingContractsService_GetMinimalDumpingContracts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse"];
                 };
             };
             /** @description Default error response */
