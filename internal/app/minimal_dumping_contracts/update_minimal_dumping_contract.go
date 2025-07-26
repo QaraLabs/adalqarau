@@ -2,31 +2,47 @@ package minimal_dumping_contracts
 
 import (
 	"context"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) UpdateMinimalDumpingContract(
 	ctx context.Context,
 	req *pb.UpdateMinimalDumpingContractRequest,
 ) (*pb.UpdateMinimalDumpingContractResponse, error) {
-	updateReq := models.UpdateRequest{
-		Indicator:   models.IndicatorMinimalDumpingContracts,
-		IndicatorID: req.GetId(),
-		Status:      models.IndicatorStatus(req.GetStatus()),
-		Reason:      req.Reason,
-	}
+	const op = "UpdateMinimalDumpingContract"
 
-	err := i.svc.UpdateMinimalDumpingContract(ctx, updateReq)
+	ctxInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
-		return nil, status.Errorf(
-			codes.Internal,
-			"failed to update minimal dumping contract: %v",
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
 			err,
+			"Не удалось получить информацию о контексте запроса",
+			human_error.Internal,
+		)
+	}
+	login := ctxInfo.Username
+
+	updateRequest := models.GetUpdateRequest(
+		models.IndicatorMinimalDumpingContracts,
+		req.GetId(),
+		int(req.GetStatus()),
+		login,
+		time.Now(),
+		req.GetReason(),
+	)
+
+	err = i.svc.UpdateMinimalDumpingContract(ctx, updateRequest)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось обновить 'Сверх низкие демпинговые договора'",
+			human_error.Internal,
 		)
 	}
 

@@ -3,37 +3,75 @@ package minimal_dumping_contracts
 import (
 	"context"
 
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
-	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
+	"github.com/DACA-Project/daca-api/internal/tools/filters"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetMinimalDumpingContracts(
 	ctx context.Context,
 	req *pb.GetMinimalDumpingContractsRequest,
 ) (*pb.GetMinimalDumpingContractsResponse, error) {
-	filter := models.GetIndicatorFilter{
-		Page:            req.GetPage(),
-		Limit:           req.GetLimit(),
-		Year:            req.GetYear(),
-		FaktTradeMethod: req.GetFaktTradeMethod(),
-		SortCriteria:    convertSortCriteria(req.GetSortCriteria()),
+	const op = "GetMinimalDumpingContracts"
+
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о контексте запроса",
+			human_error.Internal,
+		)
 	}
 
-	// Calculate offset from page
-	if req.GetPage() > 0 && req.GetLimit() > 0 {
-		filter.Offset = (req.GetPage() - 1) * req.GetLimit()
+	sortCriteria, err := new(models.SortCriteria).FromProto(req.GetSortCriteria())
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Некорректные параметры сортировки",
+			human_error.BadRequest,
+		)
+	}
+
+	searchText := models.SortOption{}
+	if req.GetSearchText() != nil {
+		searchText = models.SortOption{
+			Customer: req.GetSearchText().GetCustomer(),
+			Supplier: req.GetSearchText().GetSupplier(),
+			ID:       req.GetSearchText().GetId(),
+		}
+	}
+
+	filter, err := filters.RepackGetIndicatorFilter(
+		req.GetPage(),
+		req.GetLimit(),
+		sortCriteria,
+		searchText,
+		contextInfo.Regions,
+		req.GetYear(),
+		pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+		req.GetFaktTradeMethod(),
+	)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Некорректные параметры запроса",
+			human_error.BadRequest,
+		)
 	}
 
 	contracts, totalCount, err := i.svc.GetMinimalDumpingContracts(ctx, filter)
 	if err != nil {
-		return nil, status.Errorf(
-			codes.Internal,
-			"failed to get minimal dumping contracts: %v",
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
 			err,
+			"Не удалось получить 'Сверх низкие демпинговые договора'",
+			human_error.Internal,
 		)
 	}
 
@@ -51,27 +89,11 @@ func (i *Implementation) GetMinimalDumpingContracts(
 
 	return &pb.GetMinimalDumpingContractsResponse{
 		Contracts: pbContracts,
-		Page: &shared.PageDescriptor{
+		Page: &pb_shared.PageDescriptor{
 			CurrentPage:  req.GetPage(),
 			CurrentLimit: req.GetLimit(),
 			TotalCount:   int32(totalCount),
 			TotalPages:   totalPages,
 		},
 	}, nil
-}
-
-func convertSortCriteria(criteria []*shared.SortCriteria) []string {
-	if len(criteria) == 0 {
-		return nil
-	}
-
-	result := make([]string, len(criteria))
-	for i, c := range criteria {
-		order := "ASC"
-		if c.GetSortOrder() == shared.SortOrder_SORT_ORDER_DESC {
-			order = "DESC"
-		}
-		result[i] = c.GetSortField() + " " + order
-	}
-	return result
 }
