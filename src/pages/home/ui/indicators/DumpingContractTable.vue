@@ -11,6 +11,7 @@ import {
   Search,
   IndicatorActionMenu,
 } from "@/widgets/indicator-table";
+import { CreateUnloadButton } from "@/features/create-unload";
 import { Link } from "@/shared/ui/link";
 import {
   Table,
@@ -34,7 +35,7 @@ const props = defineProps<{
   unloadIndicator: UnloadIndicator;
 }>();
 
-const { page, search, searchVariant, year, method, queryParams, sort } =
+const { page, search, searchVariant, year, method, queryParams, sort, clear } =
   useTable({
     indicator: props.indicator,
     defaultSortField: "ID",
@@ -89,7 +90,7 @@ const { mutate: updateStatus } = useMutation({
     <template #method>
       <MethodPicker v-model="method" />
     </template>
-    <!-- <template #unload>
+    <template #unload>
       <CreateUnloadButton
         :indicator="unloadIndicator"
         :disabled="isFetching"
@@ -100,7 +101,7 @@ const { mutate: updateStatus } = useMutation({
         :year
         @reset="clear"
       />
-    </template> -->
+    </template>
     <Table>
       <TableHeader>
         <TableRow>

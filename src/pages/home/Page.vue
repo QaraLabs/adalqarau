@@ -20,7 +20,7 @@ const INDICATORS: Record<
   UiIndicator,
   {
     component: Component;
-    unloadIndicator?: UnloadIndicator;
+    unloadIndicator: UnloadIndicator;
   }
 > = {
   SORT_INDICATOR_CONTRACT_DIFF: {
@@ -37,6 +37,7 @@ const INDICATORS: Record<
   },
   SORT_INDICATOR_DUMPING_CONTRACT: {
     component: DumpingContractTable,
+    unloadIndicator: "INDICATOR_DUMPING_CONTRACT",
   },
 };
 
