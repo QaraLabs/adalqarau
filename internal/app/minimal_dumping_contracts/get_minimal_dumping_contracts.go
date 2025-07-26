@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/pagination"
 )
 
 func (i *Implementation) GetMinimalDumpingContracts(
@@ -81,19 +82,15 @@ func (i *Implementation) GetMinimalDumpingContracts(
 		pbContracts[idx] = contract.ToProto()
 	}
 
-	// Calculate pagination
-	totalPages := int32(0)
-	if req.GetLimit() > 0 {
-		totalPages = int32((totalCount + int(req.GetLimit()) - 1) / int(req.GetLimit()))
-	}
+	totalPages := pagination.GetTotalPages(totalCount, filter.Limit)
 
 	return &pb.GetMinimalDumpingContractsResponse{
 		Contracts: pbContracts,
 		Page: &pb_shared.PageDescriptor{
-			CurrentPage:  req.GetPage(),
-			CurrentLimit: req.GetLimit(),
+			CurrentPage:  filter.Page,
+			CurrentLimit: filter.Limit,
 			TotalCount:   int32(totalCount),
-			TotalPages:   totalPages,
+			TotalPages:   int32(totalPages),
 		},
 	}, nil
 }
