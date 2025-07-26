@@ -142,6 +142,7 @@ func (r *Repository) scanContracts(
 	for rows.Next() {
 		var contract models.MinimalDumpingContract
 		var customerName, supplierName string
+		var reason *string
 
 		scanErr := rows.Scan(
 			&contract.ID,
@@ -154,7 +155,7 @@ func (r *Repository) scanContracts(
 			&contract.RegionID,
 			&contract.Year,
 			&contract.Status,
-			&contract.Reason,
+			&reason,
 			&contract.CreatedAt,
 			&contract.LastContractDate,
 			&customerName,
@@ -162,6 +163,11 @@ func (r *Repository) scanContracts(
 		)
 		if scanErr != nil {
 			return nil, fmt.Errorf("failed to scan row: %w", scanErr)
+		}
+
+		// Handle nullable reason field
+		if reason != nil {
+			contract.Reason = *reason
 		}
 
 		contract.Customer = models.Company{
