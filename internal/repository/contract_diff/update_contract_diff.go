@@ -31,7 +31,6 @@ func (r *Repository) UpdateContractDiff(
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
 	)
-
 	if err != nil {
 		return fmt.Errorf("failed to update contract_diff and insert indicator_event: %w", err)
 	}

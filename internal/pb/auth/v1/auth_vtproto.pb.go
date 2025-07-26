@@ -33,15 +33,25 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AuthServiceClient interface {
-	// Login authenticates a user and returns access and refresh tokens.
+	// Login authenticates a user with username and password.
+	// Returns JWT access and refresh tokens for subsequent API calls.
+	// The access token expires in 1 hour, refresh token in 24 hours.
 	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
-	// RefreshToken generates new access and refresh tokens using a valid refresh token.
+	// RefreshToken generates new access and refresh tokens.
+	// Extends the user session without requiring re-authentication.
+	// The old refresh token is invalidated when new tokens are issued.
 	RefreshToken(ctx context.Context, in *RefreshTokenRequest, opts ...grpc.CallOption) (*RefreshTokenResponse, error)
-	// ValidateToken checks if an access token is valid.
+	// ValidateToken verifies if an access token is valid and not expired.
+	// Returns user information and token expiration details.
+	// Used internally by services to authorize requests.
 	ValidateToken(ctx context.Context, in *ValidateTokenRequest, opts ...grpc.CallOption) (*ValidateTokenResponse, error)
-	// Register creates a new user account.
+	// Register creates a new user account with role-based access.
+	// Requires admin privileges to assign roles other than USER.
+	// Regional access is enforced based on user assignment.
 	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (*RegisterResponse, error)
-	// SetUserRoles sets the roles for a specific user (admin only).
+	// SetUserRoles updates user permissions and access levels.
+	// Only administrators can modify user roles.
+	// Changes take effect immediately for new token requests.
 	SetUserRoles(ctx context.Context, in *SetUserRolesRequest, opts ...grpc.CallOption) (*SetUserRolesResponse, error)
 }
 
@@ -102,15 +112,25 @@ func (c *authServiceClient) SetUserRoles(ctx context.Context, in *SetUserRolesRe
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility
 type AuthServiceServer interface {
-	// Login authenticates a user and returns access and refresh tokens.
+	// Login authenticates a user with username and password.
+	// Returns JWT access and refresh tokens for subsequent API calls.
+	// The access token expires in 1 hour, refresh token in 24 hours.
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
-	// RefreshToken generates new access and refresh tokens using a valid refresh token.
+	// RefreshToken generates new access and refresh tokens.
+	// Extends the user session without requiring re-authentication.
+	// The old refresh token is invalidated when new tokens are issued.
 	RefreshToken(context.Context, *RefreshTokenRequest) (*RefreshTokenResponse, error)
-	// ValidateToken checks if an access token is valid.
+	// ValidateToken verifies if an access token is valid and not expired.
+	// Returns user information and token expiration details.
+	// Used internally by services to authorize requests.
 	ValidateToken(context.Context, *ValidateTokenRequest) (*ValidateTokenResponse, error)
-	// Register creates a new user account.
+	// Register creates a new user account with role-based access.
+	// Requires admin privileges to assign roles other than USER.
+	// Regional access is enforced based on user assignment.
 	Register(context.Context, *RegisterRequest) (*RegisterResponse, error)
-	// SetUserRoles sets the roles for a specific user (admin only).
+	// SetUserRoles updates user permissions and access levels.
+	// Only administrators can modify user roles.
+	// Changes take effect immediately for new token requests.
 	SetUserRoles(context.Context, *SetUserRolesRequest) (*SetUserRolesResponse, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }

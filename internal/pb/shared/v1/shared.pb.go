@@ -22,12 +22,16 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// SortOrder defines the direction for sorting operations.
 type SortOrder int32
 
 const (
+	// Default value, should not be used.
 	SortOrder_SORT_ORDER_UNSPECIFIED SortOrder = 0
-	SortOrder_SORT_ORDER_ASC         SortOrder = 1
-	SortOrder_SORT_ORDER_DESC        SortOrder = 2
+	// Sort in ascending order (A-Z, 0-9).
+	SortOrder_SORT_ORDER_ASC SortOrder = 1
+	// Sort in descending order (Z-A, 9-0).
+	SortOrder_SORT_ORDER_DESC SortOrder = 2
 )
 
 // Enum value maps for SortOrder.
@@ -71,16 +75,24 @@ func (SortOrder) EnumDescriptor() ([]byte, []int) {
 	return file_shared_v1_shared_proto_rawDescGZIP(), []int{0}
 }
 
+// SortIndicator specifies which analysis indicator to sort by.
 type SortIndicator int32
 
 const (
-	SortIndicator_SORT_INDICATOR_UNSPECIFIED              SortIndicator = 0
-	SortIndicator_SORT_INDICATOR_CONTRACT_DIFF            SortIndicator = 1
-	SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR   SortIndicator = 2
-	SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT     SortIndicator = 3
-	SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT         SortIndicator = 4
+	// Default value, should not be used.
+	SortIndicator_SORT_INDICATOR_UNSPECIFIED SortIndicator = 0
+	// Sort by contract difference indicators.
+	SortIndicator_SORT_INDICATOR_CONTRACT_DIFF SortIndicator = 1
+	// Sort by customer-supplier pair analysis.
+	SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR SortIndicator = 2
+	// Sort by problematic contract indicators.
+	SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT SortIndicator = 3
+	// Sort by dumping contract indicators.
+	SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT SortIndicator = 4
+	// Sort by minimal dumping contract indicators.
 	SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT SortIndicator = 5
-	SortIndicator_SORT_INDICATOR_ALL                      SortIndicator = 99
+	// Sort by all indicators combined.
+	SortIndicator_SORT_INDICATOR_ALL SortIndicator = 99
 )
 
 // Enum value maps for SortIndicator.
@@ -132,12 +144,16 @@ func (SortIndicator) EnumDescriptor() ([]byte, []int) {
 	return file_shared_v1_shared_proto_rawDescGZIP(), []int{1}
 }
 
+// UserRole defines the access level and permissions for users.
 type UserRole int32
 
 const (
+	// Default value, should not be used.
 	UserRole_USER_ROLE_UNSPECIFIED UserRole = 0
-	UserRole_USER_ROLE_USER        UserRole = 1
-	UserRole_USER_ROLE_ADMIN       UserRole = 2
+	// Standard user with read access to assigned regions.
+	UserRole_USER_ROLE_USER UserRole = 1
+	// Administrator with full system access and user management.
+	UserRole_USER_ROLE_ADMIN UserRole = 2
 )
 
 // Enum value maps for UserRole.
@@ -181,14 +197,20 @@ func (UserRole) EnumDescriptor() ([]byte, []int) {
 	return file_shared_v1_shared_proto_rawDescGZIP(), []int{2}
 }
 
+// IndicatorStatus tracks the processing status of analysis indicators.
 type IndicatorStatus int32
 
 const (
+	// Default value, should not be used.
 	IndicatorStatus_INDICATOR_STATUS_UNSPECIFIED IndicatorStatus = 0
-	IndicatorStatus_INDICATOR_STATUS_IN_REVIEW   IndicatorStatus = 1
+	// Analysis is queued for review.
+	IndicatorStatus_INDICATOR_STATUS_IN_REVIEW IndicatorStatus = 1
+	// Analysis is currently being processed.
 	IndicatorStatus_INDICATOR_STATUS_IN_PROGRESS IndicatorStatus = 2
-	IndicatorStatus_INDICATOR_STATUS_DONE        IndicatorStatus = 3
-	IndicatorStatus_INDICATOR_STATUS_CANCELLED   IndicatorStatus = 4
+	// Analysis has been completed successfully.
+	IndicatorStatus_INDICATOR_STATUS_DONE IndicatorStatus = 3
+	// Analysis was cancelled before completion.
+	IndicatorStatus_INDICATOR_STATUS_CANCELLED IndicatorStatus = 4
 )
 
 // Enum value maps for IndicatorStatus.
@@ -236,14 +258,18 @@ func (IndicatorStatus) EnumDescriptor() ([]byte, []int) {
 	return file_shared_v1_shared_proto_rawDescGZIP(), []int{3}
 }
 
+// SortCriteria defines how to sort a specific field.
 type SortCriteria struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	SortField string        `protobuf:"bytes,1,opt,name=sort_field,json=sortField,proto3" json:"sort_field,omitempty"`
+	// The field name to sort by (e.g., "customer_name", "contract_sum").
+	SortField string `protobuf:"bytes,1,opt,name=sort_field,json=sortField,proto3" json:"sort_field,omitempty"`
+	// The analysis indicator this sort applies to.
 	Indicator SortIndicator `protobuf:"varint,2,opt,name=indicator,proto3,enum=shared.v1.SortIndicator" json:"indicator,omitempty"`
-	SortOrder SortOrder     `protobuf:"varint,3,opt,name=sort_order,json=sortOrder,proto3,enum=shared.v1.SortOrder" json:"sort_order,omitempty"`
+	// The sort direction (ascending or descending).
+	SortOrder SortOrder `protobuf:"varint,3,opt,name=sort_order,json=sortOrder,proto3,enum=shared.v1.SortOrder" json:"sort_order,omitempty"`
 }
 
 func (x *SortCriteria) Reset() {
@@ -299,14 +325,19 @@ func (x *SortCriteria) GetSortOrder() SortOrder {
 	return SortOrder_SORT_ORDER_UNSPECIFIED
 }
 
+// PageDescriptor provides pagination metadata for list responses.
 type PageDescriptor struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	CurrentPage  int32 `protobuf:"varint,1,opt,name=current_page,json=currentPage,proto3" json:"current_page,omitempty"`
-	TotalPages   int32 `protobuf:"varint,2,opt,name=total_pages,json=totalPages,proto3" json:"total_pages,omitempty"`
-	TotalCount   int32 `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	// The current page number (1-based).
+	CurrentPage int32 `protobuf:"varint,1,opt,name=current_page,json=currentPage,proto3" json:"current_page,omitempty"`
+	// The total number of pages available.
+	TotalPages int32 `protobuf:"varint,2,opt,name=total_pages,json=totalPages,proto3" json:"total_pages,omitempty"`
+	// The total number of items across all pages.
+	TotalCount int32 `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	// The maximum number of items per page.
 	CurrentLimit int32 `protobuf:"varint,4,opt,name=current_limit,json=currentLimit,proto3" json:"current_limit,omitempty"`
 }
 
@@ -370,14 +401,19 @@ func (x *PageDescriptor) GetCurrentLimit() int32 {
 	return 0
 }
 
+// Supplier represents a contract supplier entity.
 type Supplier struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Pid      int64  `protobuf:"varint,1,opt,name=pid,proto3" json:"pid,omitempty"`
-	Bin      string `protobuf:"bytes,2,opt,name=bin,proto3" json:"bin,omitempty"`
-	Name     string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Unique supplier identifier.
+	Pid int64 `protobuf:"varint,1,opt,name=pid,proto3" json:"pid,omitempty"`
+	// Business Identification Number (BIN) of the supplier.
+	Bin string `protobuf:"bytes,2,opt,name=bin,proto3" json:"bin,omitempty"`
+	// Short name of the supplier.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Full legal name of the supplier.
 	FullName string `protobuf:"bytes,4,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
 }
 
@@ -441,14 +477,19 @@ func (x *Supplier) GetFullName() string {
 	return ""
 }
 
+// Customer represents a contract customer entity.
 type Customer struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Pid      int64  `protobuf:"varint,1,opt,name=pid,proto3" json:"pid,omitempty"`
-	Bin      string `protobuf:"bytes,2,opt,name=bin,proto3" json:"bin,omitempty"`
-	Name     string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Unique customer identifier.
+	Pid int64 `protobuf:"varint,1,opt,name=pid,proto3" json:"pid,omitempty"`
+	// Business Identification Number (BIN) of the customer.
+	Bin string `protobuf:"bytes,2,opt,name=bin,proto3" json:"bin,omitempty"`
+	// Short name of the customer.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Full legal name of the customer.
 	FullName string `protobuf:"bytes,4,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
 }
 
@@ -512,14 +553,18 @@ func (x *Customer) GetFullName() string {
 	return ""
 }
 
+// SortOptions defines search filters for entities.
 type SortOptions struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Filter by customer name or identifier.
 	Customer string `protobuf:"bytes,1,opt,name=customer,proto3" json:"customer,omitempty"`
+	// Filter by supplier name or identifier.
 	Supplier string `protobuf:"bytes,2,opt,name=supplier,proto3" json:"supplier,omitempty"`
-	Id       string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	// Filter by entity ID.
+	Id string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
 }
 
 func (x *SortOptions) Reset() {
@@ -575,22 +620,34 @@ func (x *SortOptions) GetId() string {
 	return ""
 }
 
+// Contract represents a procurement contract in the system.
 type Contract struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Id              int64   `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	ContractSum     float64 `protobuf:"fixed64,2,opt,name=contract_sum,json=contractSum,proto3" json:"contract_sum,omitempty"`
-	FaktSum         float64 `protobuf:"fixed64,3,opt,name=fakt_sum,json=faktSum,proto3" json:"fakt_sum,omitempty"`
-	RootId          int64   `protobuf:"varint,4,opt,name=root_id,json=rootId,proto3" json:"root_id,omitempty"`
-	ParentId        int64   `protobuf:"varint,5,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	CustomerBin     string  `protobuf:"bytes,6,opt,name=customer_bin,json=customerBin,proto3" json:"customer_bin,omitempty"`
-	SupplierBin     string  `protobuf:"bytes,7,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
-	Crdate          string  `protobuf:"bytes,8,opt,name=crdate,proto3" json:"crdate,omitempty"`
-	LastUpdateDate  string  `protobuf:"bytes,9,opt,name=last_update_date,json=lastUpdateDate,proto3" json:"last_update_date,omitempty"`
-	FinYear         int32   `protobuf:"varint,10,opt,name=fin_year,json=finYear,proto3" json:"fin_year,omitempty"`
-	FaktTradeMethod string  `protobuf:"bytes,11,opt,name=fakt_trade_method,json=faktTradeMethod,proto3" json:"fakt_trade_method,omitempty"`
+	// Unique contract identifier.
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Original contract amount.
+	ContractSum float64 `protobuf:"fixed64,2,opt,name=contract_sum,json=contractSum,proto3" json:"contract_sum,omitempty"`
+	// Actual executed amount.
+	FaktSum float64 `protobuf:"fixed64,3,opt,name=fakt_sum,json=faktSum,proto3" json:"fakt_sum,omitempty"`
+	// Root contract ID for contract chains.
+	RootId int64 `protobuf:"varint,4,opt,name=root_id,json=rootId,proto3" json:"root_id,omitempty"`
+	// Parent contract ID for amendments.
+	ParentId int64 `protobuf:"varint,5,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	// Customer's Business Identification Number.
+	CustomerBin string `protobuf:"bytes,6,opt,name=customer_bin,json=customerBin,proto3" json:"customer_bin,omitempty"`
+	// Supplier's Business Identification Number.
+	SupplierBin string `protobuf:"bytes,7,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
+	// Contract creation date (YYYY-MM-DD format).
+	Crdate string `protobuf:"bytes,8,opt,name=crdate,proto3" json:"crdate,omitempty"`
+	// Last modification date (YYYY-MM-DD format).
+	LastUpdateDate string `protobuf:"bytes,9,opt,name=last_update_date,json=lastUpdateDate,proto3" json:"last_update_date,omitempty"`
+	// Financial year of the contract.
+	FinYear int32 `protobuf:"varint,10,opt,name=fin_year,json=finYear,proto3" json:"fin_year,omitempty"`
+	// Actual trade method used.
+	FaktTradeMethod string `protobuf:"bytes,11,opt,name=fakt_trade_method,json=faktTradeMethod,proto3" json:"fakt_trade_method,omitempty"`
 }
 
 func (x *Contract) Reset() {
@@ -702,11 +759,13 @@ func (x *Contract) GetFaktTradeMethod() string {
 	return ""
 }
 
+// Years contains a list of available financial years.
 type Years struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// List of available financial years for filtering.
 	Years []int32 `protobuf:"varint,1,rep,packed,name=years,proto3" json:"years,omitempty"`
 }
 
@@ -749,11 +808,13 @@ func (x *Years) GetYears() []int32 {
 	return nil
 }
 
+// FaktTradeMethods contains available trade methods.
 type FaktTradeMethods struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// List of actual trade methods used in contracts.
 	FaktTradeMethods []string `protobuf:"bytes,1,rep,name=fakt_trade_methods,json=faktTradeMethods,proto3" json:"fakt_trade_methods,omitempty"`
 }
 

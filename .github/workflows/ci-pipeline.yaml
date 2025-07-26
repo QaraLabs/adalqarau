@@ -2,7 +2,7 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [main]
+    branches: ['**']  # Run on all branches
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -20,6 +20,7 @@ jobs:
     uses: ./.github/workflows/lint.yaml
 
   publish:
+    if: github.ref == 'refs/heads/main'
     needs: lint
     uses: ./.github/workflows/publish.yaml
 

@@ -1,6 +1,7 @@
 package minimal_dumping_contracts_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -72,8 +73,19 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 		}
 		expectedCount := int64(2)
 
+		// Mock repository calls
 		repo.GetMinimalDumpingContractsMock.Expect(ctx, filter).Return(expectedContracts, nil)
 		repo.GetTotalMinimalDumpingContractsCountMock.Expect(ctx, filter).Return(expectedCount, nil)
+
+		// Mock customer supplier repository calls for enrichment
+		emptyCompanies := make(map[string]*models.Company)
+		// The service calls GetCompaniesByBINs twice - once for suppliers, once for customers
+		// We need to allow any combination of BINs since the order may vary
+		customerSupplierRepo.GetCompaniesByBINsMock.Set(
+			func(_ context.Context, _ []string) (map[string]*models.Company, error) {
+				return emptyCompanies, nil
+			},
+		)
 
 		contracts, count, err := service.GetMinimalDumpingContracts(ctx, filter)
 

@@ -27,12 +27,14 @@ plugins:
     out: api/swagger
     strategy: all
     opt:
-      - version=v1.0.6.1-4-gcf1b6be
+      - version=v1.0.6.1-6-g51d770c
       - title=DACA API
-      - description=Digital Anti-Corruption Analysis
+      - description=Digital Anti-Corruption Analysis API - Comprehensive contract analysis and fraud detection system for procurement transparency
       - naming=json
       - enum_type=string
       - fq_schema_naming=true
+      - default_response=false
+      - depth=2
 
   - name: go-vtproto
     out: internal/pb

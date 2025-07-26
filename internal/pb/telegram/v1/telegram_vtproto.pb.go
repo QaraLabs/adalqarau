@@ -32,7 +32,9 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type TelegramServiceClient interface {
-	// Connect links a Telegram user to a DACA user account using a code.
+	// Connect securely links a Telegram account to a DACA user account.
+	// Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
+	// Once linked, users receive automatic notifications for export completions.
 	Connect(ctx context.Context, in *ConnectRequest, opts ...grpc.CallOption) (*ConnectResponse, error)
 }
 
@@ -57,7 +59,9 @@ func (c *telegramServiceClient) Connect(ctx context.Context, in *ConnectRequest,
 // All implementations must embed UnimplementedTelegramServiceServer
 // for forward compatibility
 type TelegramServiceServer interface {
-	// Connect links a Telegram user to a DACA user account using a code.
+	// Connect securely links a Telegram account to a DACA user account.
+	// Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
+	// Once linked, users receive automatic notifications for export completions.
 	Connect(context.Context, *ConnectRequest) (*ConnectResponse, error)
 	mustEmbedUnimplementedTelegramServiceServer()
 }

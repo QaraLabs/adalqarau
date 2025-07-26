@@ -36,15 +36,32 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ContractDiffServiceClient interface {
-	// GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
+	// GetContractDiffs analyzes contract modifications and amendments.
+	// Identifies suspicious changes in contract amounts, terms, and execution
+	// methods.
+	// Returns paginated results with fraud risk scoring and detailed change
+	// analysis.
 	GetContractDiffs(ctx context.Context, in *GetContractDiffsRequest, opts ...grpc.CallOption) (*GetContractDiffsResponse, error)
-	// GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
+	// GetContractDiffsByRootContractIds performs bulk analysis for specific
+	// contracts.
+	// Analyzes complete contract chains from root to final amendments.
+	// Useful for investigating specific procurement cases or following up on
+	// alerts.
 	GetContractDiffsByRootContractIds(ctx context.Context, in *GetContractDiffsByRootContractIdsRequest, opts ...grpc.CallOption) (*GetContractDiffsByRootContractIdsResponse, error)
-	// GetContractDiffYears retrieves the available years for contract differences.
+	// GetContractDiffYears provides available time periods for difference
+	// analysis.
+	// Returns financial years with contract modification data.
+	// Used for temporal filtering and trend analysis of contract changes.
 	GetContractDiffYears(ctx context.Context, in *GetContractDiffYearsRequest, opts ...grpc.CallOption) (*GetContractDiffYearsResponse, error)
-	// GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
+	// GetContractDiffFaktTradeMethods lists procurement methods used in
+	// modified contracts.
+	// Shows actual trade methods employed versus original contract
+	// specifications.
+	// Helps identify patterns in procurement method changes that may indicate
+	// irregularities.
 	GetContractDiffFaktTradeMethods(ctx context.Context, in *GetContractDiffFaktTradeMethodsRequest, opts ...grpc.CallOption) (*GetContractDiffFaktTradeMethodsResponse, error)
-	// UpdateContractDiff updates the status and reason for a specific contract difference.
+	// UpdateContractDiff updates the status and reason for a specific contract
+	// difference.
 	UpdateContractDiff(ctx context.Context, in *UpdateContractDiffRequest, opts ...grpc.CallOption) (*UpdateContractDiffResponse, error)
 }
 
@@ -105,15 +122,32 @@ func (c *contractDiffServiceClient) UpdateContractDiff(ctx context.Context, in *
 // All implementations must embed UnimplementedContractDiffServiceServer
 // for forward compatibility
 type ContractDiffServiceServer interface {
-	// GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
+	// GetContractDiffs analyzes contract modifications and amendments.
+	// Identifies suspicious changes in contract amounts, terms, and execution
+	// methods.
+	// Returns paginated results with fraud risk scoring and detailed change
+	// analysis.
 	GetContractDiffs(context.Context, *GetContractDiffsRequest) (*GetContractDiffsResponse, error)
-	// GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
+	// GetContractDiffsByRootContractIds performs bulk analysis for specific
+	// contracts.
+	// Analyzes complete contract chains from root to final amendments.
+	// Useful for investigating specific procurement cases or following up on
+	// alerts.
 	GetContractDiffsByRootContractIds(context.Context, *GetContractDiffsByRootContractIdsRequest) (*GetContractDiffsByRootContractIdsResponse, error)
-	// GetContractDiffYears retrieves the available years for contract differences.
+	// GetContractDiffYears provides available time periods for difference
+	// analysis.
+	// Returns financial years with contract modification data.
+	// Used for temporal filtering and trend analysis of contract changes.
 	GetContractDiffYears(context.Context, *GetContractDiffYearsRequest) (*GetContractDiffYearsResponse, error)
-	// GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
+	// GetContractDiffFaktTradeMethods lists procurement methods used in
+	// modified contracts.
+	// Shows actual trade methods employed versus original contract
+	// specifications.
+	// Helps identify patterns in procurement method changes that may indicate
+	// irregularities.
 	GetContractDiffFaktTradeMethods(context.Context, *GetContractDiffFaktTradeMethodsRequest) (*GetContractDiffFaktTradeMethodsResponse, error)
-	// UpdateContractDiff updates the status and reason for a specific contract difference.
+	// UpdateContractDiff updates the status and reason for a specific contract
+	// difference.
 	UpdateContractDiff(context.Context, *UpdateContractDiffRequest) (*UpdateContractDiffResponse, error)
 	mustEmbedUnimplementedContractDiffServiceServer()
 }

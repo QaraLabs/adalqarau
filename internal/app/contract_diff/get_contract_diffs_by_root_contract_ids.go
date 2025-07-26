@@ -9,37 +9,6 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-func (i *Implementation) processRootContractID(
-	ctx context.Context,
-	rootContractID int64,
-	op string,
-) *pb.ContractDiffsByRootContractIdResponse {
-	if rootContractID <= 0 {
-		log.Error().Msgf("%s: Invalid root_contract_id: %d", op, rootContractID)
-		return nil
-	}
-
-	contractDiff, contracts, err := i.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
-	if err != nil {
-		log.Error().
-			Err(err).
-			Msgf("%s: Failed to fetch contract diffs for root_contract_id: %d", op, rootContractID)
-		return nil
-	}
-
-	if contractDiff == nil {
-		log.Warn().
-			Msgf("%s: No contract diff found for root_contract_id: %d", op, rootContractID)
-		return nil
-	}
-
-	return &pb.ContractDiffsByRootContractIdResponse{
-		RootContractId: rootContractID,
-		ContractDiffs:  []*pb.ContractDiff{contractDiff.ToProto()},
-		Contracts:      new(models.Contract).ToContractsProto(contracts),
-	}
-}
-
 func (i *Implementation) GetContractDiffsByRootContractIds(
 	ctx context.Context,
 	req *pb.GetContractDiffsByRootContractIdsRequest,
@@ -75,4 +44,35 @@ func (i *Implementation) GetContractDiffsByRootContractIds(
 	return &pb.GetContractDiffsByRootContractIdsResponse{
 		Contracts: responseItems,
 	}, nil
+}
+
+func (i *Implementation) processRootContractID(
+	ctx context.Context,
+	rootContractID int64,
+	op string,
+) *pb.ContractDiffsByRootContractIdResponse {
+	if rootContractID <= 0 {
+		log.Error().Msgf("%s: Invalid root_contract_id: %d", op, rootContractID)
+		return nil
+	}
+
+	contractDiff, contracts, err := i.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
+	if err != nil {
+		log.Error().
+			Err(err).
+			Msgf("%s: Failed to fetch contract diffs for root_contract_id: %d", op, rootContractID)
+		return nil
+	}
+
+	if contractDiff == nil {
+		log.Warn().
+			Msgf("%s: No contract diff found for root_contract_id: %d", op, rootContractID)
+		return nil
+	}
+
+	return &pb.ContractDiffsByRootContractIdResponse{
+		RootContractId: rootContractID,
+		ContractDiffs:  []*pb.ContractDiff{contractDiff.ToProto()},
+		Contracts:      new(models.Contract).ToContractsProto(contracts),
+	}
 }

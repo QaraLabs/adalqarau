@@ -36,13 +36,17 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type DumpingContractsServiceClient interface {
-	// GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
+	// GetDumpingContracts retrieves a paginated list of dumping contracts based
+	// on filter criteria.
 	GetDumpingContracts(ctx context.Context, in *GetDumpingContractsRequest, opts ...grpc.CallOption) (*GetDumpingContractsResponse, error)
-	// GetDumpingContractsYears retrieves the available years for dumping contracts.
+	// GetDumpingContractsYears retrieves the available years for dumping
+	// contracts.
 	GetDumpingContractsYears(ctx context.Context, in *GetDumpingContractsYearsRequest, opts ...grpc.CallOption) (*GetDumpingContractsYearsResponse, error)
-	// GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
+	// GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
+	// methods for dumping contracts.
 	GetDumpingContractsFaktTradeMethods(ctx context.Context, in *GetDumpingContractsFaktTradeMethodsRequest, opts ...grpc.CallOption) (*GetDumpingContractsFaktTradeMethodsResponse, error)
-	// UpdateDumpingContract updates the status and reason for a specific dumping contract.
+	// UpdateDumpingContract updates the status and reason for a specific
+	// dumping contract.
 	UpdateDumpingContract(ctx context.Context, in *UpdateDumpingContractRequest, opts ...grpc.CallOption) (*UpdateDumpingContractResponse, error)
 }
 
@@ -94,13 +98,17 @@ func (c *dumpingContractsServiceClient) UpdateDumpingContract(ctx context.Contex
 // All implementations must embed UnimplementedDumpingContractsServiceServer
 // for forward compatibility
 type DumpingContractsServiceServer interface {
-	// GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
+	// GetDumpingContracts retrieves a paginated list of dumping contracts based
+	// on filter criteria.
 	GetDumpingContracts(context.Context, *GetDumpingContractsRequest) (*GetDumpingContractsResponse, error)
-	// GetDumpingContractsYears retrieves the available years for dumping contracts.
+	// GetDumpingContractsYears retrieves the available years for dumping
+	// contracts.
 	GetDumpingContractsYears(context.Context, *GetDumpingContractsYearsRequest) (*GetDumpingContractsYearsResponse, error)
-	// GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
+	// GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
+	// methods for dumping contracts.
 	GetDumpingContractsFaktTradeMethods(context.Context, *GetDumpingContractsFaktTradeMethodsRequest) (*GetDumpingContractsFaktTradeMethodsResponse, error)
-	// UpdateDumpingContract updates the status and reason for a specific dumping contract.
+	// UpdateDumpingContract updates the status and reason for a specific
+	// dumping contract.
 	UpdateDumpingContract(context.Context, *UpdateDumpingContractRequest) (*UpdateDumpingContractResponse, error)
 	mustEmbedUnimplementedDumpingContractsServiceServer()
 }

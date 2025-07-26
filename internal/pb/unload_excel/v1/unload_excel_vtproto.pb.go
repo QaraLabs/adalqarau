@@ -36,15 +36,25 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type UnloadExcelServiceClient interface {
-	// GetUnloadList retrieves a list of unload requests for a specific login.
+	// GetUnloadList retrieves Excel export requests for a specific user.
+	// Returns export history with status, priority, and completion details.
+	// Useful for tracking personal export requests and download availability.
 	GetUnloadList(ctx context.Context, in *GetUnloadListRequest, opts ...grpc.CallOption) (*GetUnloadListResponse, error)
-	// GetAllUnloadList retrieves a list of all unload requests.
+	// GetAllUnloadList retrieves all Excel export requests across users.
+	// Admin-only endpoint for monitoring system-wide export activity.
+	// Includes queue status and processing performance metrics.
 	GetAllUnloadList(ctx context.Context, in *GetAllUnloadListRequest, opts ...grpc.CallOption) (*GetAllUnloadListResponse, error)
-	// CreateUnload creates a new unload request.
+	// CreateUnload initiates a new Excel export operation.
+	// Supports priority queuing and various analysis indicator types.
+	// Processing happens asynchronously with Telegram notifications.
 	CreateUnload(ctx context.Context, in *CreateUnloadRequest, opts ...grpc.CallOption) (*CreateUnloadResponse, error)
-	// DownloadUnload retrieves the download URL for a completed unload request.
+	// DownloadUnload provides secure download URL for completed exports.
+	// URLs are time-limited and require authentication.
+	// Files are stored in S3-compatible MinIO storage.
 	DownloadUnload(ctx context.Context, in *DownloadUnloadRequest, opts ...grpc.CallOption) (*DownloadUnloadResponse, error)
-	// CancelUnload cancels an existing unload request.
+	// CancelUnload stops processing of pending export requests.
+	// Only pending and in-progress exports can be cancelled.
+	// Completed exports cannot be cancelled but can be deleted.
 	CancelUnload(ctx context.Context, in *CancelUnloadRequest, opts ...grpc.CallOption) (*CancelUnloadResponse, error)
 }
 
@@ -105,15 +115,25 @@ func (c *unloadExcelServiceClient) CancelUnload(ctx context.Context, in *CancelU
 // All implementations must embed UnimplementedUnloadExcelServiceServer
 // for forward compatibility
 type UnloadExcelServiceServer interface {
-	// GetUnloadList retrieves a list of unload requests for a specific login.
+	// GetUnloadList retrieves Excel export requests for a specific user.
+	// Returns export history with status, priority, and completion details.
+	// Useful for tracking personal export requests and download availability.
 	GetUnloadList(context.Context, *GetUnloadListRequest) (*GetUnloadListResponse, error)
-	// GetAllUnloadList retrieves a list of all unload requests.
+	// GetAllUnloadList retrieves all Excel export requests across users.
+	// Admin-only endpoint for monitoring system-wide export activity.
+	// Includes queue status and processing performance metrics.
 	GetAllUnloadList(context.Context, *GetAllUnloadListRequest) (*GetAllUnloadListResponse, error)
-	// CreateUnload creates a new unload request.
+	// CreateUnload initiates a new Excel export operation.
+	// Supports priority queuing and various analysis indicator types.
+	// Processing happens asynchronously with Telegram notifications.
 	CreateUnload(context.Context, *CreateUnloadRequest) (*CreateUnloadResponse, error)
-	// DownloadUnload retrieves the download URL for a completed unload request.
+	// DownloadUnload provides secure download URL for completed exports.
+	// URLs are time-limited and require authentication.
+	// Files are stored in S3-compatible MinIO storage.
 	DownloadUnload(context.Context, *DownloadUnloadRequest) (*DownloadUnloadResponse, error)
-	// CancelUnload cancels an existing unload request.
+	// CancelUnload stops processing of pending export requests.
+	// Only pending and in-progress exports can be cancelled.
+	// Completed exports cannot be cancelled but can be deleted.
 	CancelUnload(context.Context, *CancelUnloadRequest) (*CancelUnloadResponse, error)
 	mustEmbedUnimplementedUnloadExcelServiceServer()
 }

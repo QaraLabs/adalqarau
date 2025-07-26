@@ -36,9 +36,11 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CustomerSupplierPairServiceClient interface {
-	// GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.
+	// GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
+	// pairs based on filter criteria.
 	GetCustomerSupplierPairs(ctx context.Context, in *GetCustomerSupplierPairsRequest, opts ...grpc.CallOption) (*GetCustomerSupplierPairsResponse, error)
-	// UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.
+	// UpdateCustomerSupplierPair updates the status and reason for a specific
+	// customer-supplier pair.
 	UpdateCustomerSupplierPair(ctx context.Context, in *UpdateCustomerSupplierPairRequest, opts ...grpc.CallOption) (*UpdateCustomerSupplierPairResponse, error)
 }
 
@@ -72,9 +74,11 @@ func (c *customerSupplierPairServiceClient) UpdateCustomerSupplierPair(ctx conte
 // All implementations must embed UnimplementedCustomerSupplierPairServiceServer
 // for forward compatibility
 type CustomerSupplierPairServiceServer interface {
-	// GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.
+	// GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
+	// pairs based on filter criteria.
 	GetCustomerSupplierPairs(context.Context, *GetCustomerSupplierPairsRequest) (*GetCustomerSupplierPairsResponse, error)
-	// UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.
+	// UpdateCustomerSupplierPair updates the status and reason for a specific
+	// customer-supplier pair.
 	UpdateCustomerSupplierPair(context.Context, *UpdateCustomerSupplierPairRequest) (*UpdateCustomerSupplierPairResponse, error)
 	mustEmbedUnimplementedCustomerSupplierPairServiceServer()
 }

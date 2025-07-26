@@ -16,6 +16,11 @@ func (s *Service) GetMinimalDumpingContracts(
 		return nil, 0, fmt.Errorf("failed to get minimal dumping contracts: %w", err)
 	}
 
+	contracts, err = s.EnrichMinimalDumpingContracts(ctx, contracts)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	totalCount, err := s.repo.GetTotalMinimalDumpingContractsCount(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get total count: %w", err)
@@ -38,4 +43,51 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 		return nil, fmt.Errorf("failed to get available fakt trade methods: %w", err)
 	}
 	return methods, nil
+}
+
+func (s *Service) EnrichMinimalDumpingContracts(
+	ctx context.Context,
+	contracts []models.MinimalDumpingContract,
+) ([]models.MinimalDumpingContract, error) {
+	supplierBINs := make(map[string]struct{})
+	customerBINs := make(map[string]struct{})
+	for _, contract := range contracts {
+		if contract.SupplierBIN != "" {
+			supplierBINs[contract.SupplierBIN] = struct{}{}
+		}
+		if contract.CustomerBIN != "" {
+			customerBINs[contract.CustomerBIN] = struct{}{}
+		}
+	}
+
+	supplierBINList := make([]string, 0, len(supplierBINs))
+	for bin := range supplierBINs {
+		supplierBINList = append(supplierBINList, bin)
+	}
+
+	customerBINList := make([]string, 0, len(customerBINs))
+	for bin := range customerBINs {
+		customerBINList = append(customerBINList, bin)
+	}
+
+	suppliers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
+	if err != nil {
+		return nil, err
+	}
+
+	customers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
+	if err != nil {
+		return nil, err
+	}
+
+	for i, pair := range contracts {
+		if supplier, exists := suppliers[pair.SupplierBIN]; exists {
+			contracts[i].Supplier = *supplier
+		}
+		if customer, exists := customers[pair.CustomerBIN]; exists {
+			contracts[i].Customer = *customer
+		}
+	}
+
+	return contracts, nil
 }

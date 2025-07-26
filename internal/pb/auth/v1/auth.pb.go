@@ -23,16 +23,22 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// User represents a system user with authentication and authorization details.
 type User struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Username          string        `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	Name              string        `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Roles             []v1.UserRole `protobuf:"varint,3,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"`
-	Regions           []int32       `protobuf:"varint,4,rep,packed,name=regions,proto3" json:"regions,omitempty"`
-	TelegramConnected bool          `protobuf:"varint,5,opt,name=telegram_connected,json=telegramConnected,proto3" json:"telegram_connected,omitempty"`
+	// Unique username for login (alphanumeric, 3-50 characters).
+	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	// Full display name of the user.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// User roles determining system permissions and access levels.
+	Roles []v1.UserRole `protobuf:"varint,3,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"`
+	// Authorized regions for data access (region IDs).
+	Regions []int32 `protobuf:"varint,4,rep,packed,name=regions,proto3" json:"regions,omitempty"`
+	// Whether user has connected their Telegram account for notifications.
+	TelegramConnected bool `protobuf:"varint,5,opt,name=telegram_connected,json=telegramConnected,proto3" json:"telegram_connected,omitempty"`
 }
 
 func (x *User) Reset() {
@@ -102,12 +108,15 @@ func (x *User) GetTelegramConnected() bool {
 	return false
 }
 
+// LoginRequest contains credentials for user authentication.
 type LoginRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Username for authentication (case-sensitive).
 	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	// User password (minimum 8 characters, will be hashed).
 	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
 }
 
@@ -157,15 +166,20 @@ func (x *LoginRequest) GetPassword() string {
 	return ""
 }
 
+// LoginResponse contains authentication tokens and user information.
 type LoginResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	AccessToken  string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// JWT access token for API authentication (expires in 7 days).
+	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// Refresh token for obtaining new access tokens (expires in 30 days).
 	RefreshToken string `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	ExpiresIn    int64  `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
-	User         *User  `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
+	// Access token expiration time in seconds from now.
+	ExpiresIn int64 `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	// Authenticated user details and permissions.
+	User *User `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
 }
 
 func (x *LoginResponse) Reset() {
@@ -228,11 +242,14 @@ func (x *LoginResponse) GetUser() *User {
 	return nil
 }
 
+// RefreshTokenRequest contains the refresh token for obtaining new access
+// tokens.
 type RefreshTokenRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Valid refresh token obtained from login or previous refresh.
 	RefreshToken string `protobuf:"bytes,1,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 }
 
@@ -275,15 +292,20 @@ func (x *RefreshTokenRequest) GetRefreshToken() string {
 	return ""
 }
 
+// RefreshTokenResponse contains new authentication tokens.
 type RefreshTokenResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	AccessToken  string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// New JWT access token (previous token is invalidated).
+	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// New refresh token (previous refresh token is invalidated).
 	RefreshToken string `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	ExpiresIn    int64  `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
-	User         *User  `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
+	// New access token expiration time in seconds from now.
+	ExpiresIn int64 `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	// Current user details and permissions.
+	User *User `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
 }
 
 func (x *RefreshTokenResponse) Reset() {
@@ -346,11 +368,13 @@ func (x *RefreshTokenResponse) GetUser() *User {
 	return nil
 }
 
+// ValidateTokenRequest contains the access token to be validated.
 type ValidateTokenRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// JWT access token to validate (without 'Bearer ' prefix).
 	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
 }
 
@@ -393,15 +417,20 @@ func (x *ValidateTokenRequest) GetAccessToken() string {
 	return ""
 }
 
+// ValidateTokenResponse contains token validation results.
 type ValidateTokenResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Valid     bool   `protobuf:"varint,1,opt,name=valid,proto3" json:"valid,omitempty"`
-	Username  string `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
-	ExpiresAt int64  `protobuf:"varint,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	User      *User  `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
+	// Whether the token is valid and not expired.
+	Valid bool `protobuf:"varint,1,opt,name=valid,proto3" json:"valid,omitempty"`
+	// Username extracted from the token (if valid).
+	Username string `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
+	// Token expiration timestamp (Unix epoch seconds).
+	ExpiresAt int64 `protobuf:"varint,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// User details and current permissions (if token is valid).
+	User *User `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
 }
 
 func (x *ValidateTokenResponse) Reset() {
@@ -464,16 +493,23 @@ func (x *ValidateTokenResponse) GetUser() *User {
 	return nil
 }
 
+// RegisterRequest contains information for creating a new user account.
 type RegisterRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Username string        `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	Password string        `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
-	Regions  []int32       `protobuf:"varint,3,rep,packed,name=regions,proto3" json:"regions,omitempty"`
-	Name     string        `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	Roles    []v1.UserRole `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"` // Optional, defaults to user role if not specified
+	// Unique username (3-50 alphanumeric characters, case-sensitive).
+	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	// User password (minimum 8 characters, will be securely hashed).
+	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	// Authorized regions for data access (must be valid region IDs).
+	Regions []int32 `protobuf:"varint,3,rep,packed,name=regions,proto3" json:"regions,omitempty"`
+	// Full display name of the user.
+	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	// User roles (defaults to USER role if not specified, admin required for
+	// other roles).
+	Roles []v1.UserRole `protobuf:"varint,5,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"`
 }
 
 func (x *RegisterRequest) Reset() {
@@ -543,15 +579,20 @@ func (x *RegisterRequest) GetRoles() []v1.UserRole {
 	return nil
 }
 
+// RegisterResponse contains authentication tokens for the newly created user.
 type RegisterResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	AccessToken  string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// JWT access token for immediate API access.
+	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// Refresh token for obtaining new access tokens.
 	RefreshToken string `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
-	ExpiresIn    int64  `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
-	User         *User  `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
+	// Access token expiration time in seconds from now.
+	ExpiresIn int64 `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	// Created user details and assigned permissions.
+	User *User `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
 }
 
 func (x *RegisterResponse) Reset() {
@@ -614,13 +655,16 @@ func (x *RegisterResponse) GetUser() *User {
 	return nil
 }
 
+// SetUserRolesRequest contains information for updating user roles.
 type SetUserRolesRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Username string        `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	Roles    []v1.UserRole `protobuf:"varint,2,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"`
+	// Username of the user whose roles are being updated.
+	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	// New roles to assign to the user (replaces existing roles).
+	Roles []v1.UserRole `protobuf:"varint,2,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"`
 }
 
 func (x *SetUserRolesRequest) Reset() {
@@ -669,14 +713,18 @@ func (x *SetUserRolesRequest) GetRoles() []v1.UserRole {
 	return nil
 }
 
+// SetUserRolesResponse contains the result of role assignment.
 type SetUserRolesResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Success bool          `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
-	Message string        `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	Roles   []v1.UserRole `protobuf:"varint,3,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"`
+	// Whether the role assignment was successful.
+	Success bool `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	// Optional message with additional details or error information.
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	// The updated roles now assigned to the user.
+	Roles []v1.UserRole `protobuf:"varint,3,rep,packed,name=roles,proto3,enum=shared.v1.UserRole" json:"roles,omitempty"`
 }
 
 func (x *SetUserRolesResponse) Reset() {

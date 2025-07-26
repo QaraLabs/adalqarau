@@ -2,14 +2,21 @@ syntax = "proto3";
 
 package auth.v1;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/auth/v1";
-
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
+
 import "shared/v1/shared.proto";
 
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/auth/v1";
+
+// AuthService provides user authentication, authorization, and account
+// management. Supports JWT-based authentication with role-based access
+// control and regional restrictions.
+
 service AuthService {
-  // Login authenticates a user and returns access and refresh tokens.
+  // Login authenticates a user with username and password.
+  // Returns JWT access and refresh tokens for subsequent API calls.
+  // The access token expires in 1 hour, refresh token in 24 hours.
   rpc Login (LoginRequest) returns (LoginResponse) {
     option (google.api.http) = {
       post: "/v1/auth/login"
@@ -17,7 +24,9 @@ service AuthService {
     };
   }
 
-  // RefreshToken generates new access and refresh tokens using a valid refresh token.
+  // RefreshToken generates new access and refresh tokens.
+  // Extends the user session without requiring re-authentication.
+  // The old refresh token is invalidated when new tokens are issued.
   rpc RefreshToken (RefreshTokenRequest) returns (RefreshTokenResponse) {
     option (google.api.http) = {
       post: "/v1/auth/refresh"
@@ -25,7 +34,9 @@ service AuthService {
     };
   }
 
-  // ValidateToken checks if an access token is valid.
+  // ValidateToken verifies if an access token is valid and not expired.
+  // Returns user information and token expiration details.
+  // Used internally by services to authorize requests.
   rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse) {
     option (google.api.http) = {
       post: "/v1/auth/validate"
@@ -33,7 +44,9 @@ service AuthService {
     };
   }
 
-  // Register creates a new user account.
+  // Register creates a new user account with role-based access.
+  // Requires admin privileges to assign roles other than USER.
+  // Regional access is enforced based on user assignment.
   rpc Register (RegisterRequest) returns (RegisterResponse) {
     option (google.api.http) = {
       post: "/v1/auth/register"
@@ -41,7 +54,9 @@ service AuthService {
     };
   }
 
-  // SetUserRoles sets the roles for a specific user (admin only).
+  // SetUserRoles updates user permissions and access levels.
+  // Only administrators can modify user roles.
+  // Changes take effect immediately for new token requests.
   rpc SetUserRoles (SetUserRolesRequest) returns (SetUserRolesResponse) {
     option (google.api.http) = {
       put: "/v1/auth/users/{username}/roles"
@@ -50,72 +65,123 @@ service AuthService {
   }
 }
 
+// User represents a system user with authentication and authorization details.
 message User {
+  // Unique username for login (alphanumeric, 3-50 characters).
   string username = 1 [(google.api.field_behavior) = REQUIRED];
+  // Full display name of the user.
   string name = 2 [(google.api.field_behavior) = REQUIRED];
-  repeated shared.v1.UserRole roles = 3 [(google.api.field_behavior) = REQUIRED];
+  // User roles determining system permissions and access levels.
+  repeated shared.v1.UserRole roles = 3 [
+    (google.api.field_behavior) = REQUIRED];
+  // Authorized regions for data access (region IDs).
   repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
+  // Whether user has connected their Telegram account for notifications.
   bool telegram_connected = 5 [
     (google.api.field_behavior) = OPTIONAL,
     (google.api.field_behavior) = IMMUTABLE];
 }
 
+// LoginRequest contains credentials for user authentication.
 message LoginRequest {
+  // Username for authentication (case-sensitive).
   string username = 1 [(google.api.field_behavior) = REQUIRED];
+  // User password (minimum 8 characters, will be hashed).
   string password = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
+// LoginResponse contains authentication tokens and user information.
 message LoginResponse {
+  // JWT access token for API authentication (expires in 7 days).
   string access_token = 1 [(google.api.field_behavior) = REQUIRED];
+  // Refresh token for obtaining new access tokens (expires in 30 days).
   string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
+  // Access token expiration time in seconds from now.
   int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
+  // Authenticated user details and permissions.
   User user = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
+// RefreshTokenRequest contains the refresh token for obtaining new access
+// tokens.
 message RefreshTokenRequest {
+  // Valid refresh token obtained from login or previous refresh.
   string refresh_token = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+// RefreshTokenResponse contains new authentication tokens.
 message RefreshTokenResponse {
+  // New JWT access token (previous token is invalidated).
   string access_token = 1 [(google.api.field_behavior) = REQUIRED];
+  // New refresh token (previous refresh token is invalidated).
   string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
+  // New access token expiration time in seconds from now.
   int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
+  // Current user details and permissions.
   User user = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
+// ValidateTokenRequest contains the access token to be validated.
 message ValidateTokenRequest {
+  // JWT access token to validate (without 'Bearer ' prefix).
   string access_token = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+// ValidateTokenResponse contains token validation results.
 message ValidateTokenResponse {
+  // Whether the token is valid and not expired.
   bool valid = 1 [(google.api.field_behavior) = REQUIRED];
+  // Username extracted from the token (if valid).
   string username = 2 [(google.api.field_behavior) = REQUIRED];
+  // Token expiration timestamp (Unix epoch seconds).
   int64 expires_at = 3 [(google.api.field_behavior) = REQUIRED];
+  // User details and current permissions (if token is valid).
   User user = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
+// RegisterRequest contains information for creating a new user account.
 message RegisterRequest {
+  // Unique username (3-50 alphanumeric characters, case-sensitive).
   string username = 1 [(google.api.field_behavior) = REQUIRED];
+  // User password (minimum 8 characters, will be securely hashed).
   string password = 2 [(google.api.field_behavior) = REQUIRED];
+  // Authorized regions for data access (must be valid region IDs).
   repeated int32 regions = 3 [(google.api.field_behavior) = REQUIRED];
+  // Full display name of the user.
   string name = 4 [(google.api.field_behavior) = REQUIRED];
-  repeated shared.v1.UserRole roles = 5; // Optional, defaults to user role if not specified
+  // User roles (defaults to USER role if not specified, admin required for
+  // other roles).
+  repeated shared.v1.UserRole roles = 5;
 }
 
+// RegisterResponse contains authentication tokens for the newly created user.
 message RegisterResponse {
+  // JWT access token for immediate API access.
   string access_token = 1 [(google.api.field_behavior) = REQUIRED];
+  // Refresh token for obtaining new access tokens.
   string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
+  // Access token expiration time in seconds from now.
   int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];
+  // Created user details and assigned permissions.
   User user = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
+// SetUserRolesRequest contains information for updating user roles.
 message SetUserRolesRequest {
+  // Username of the user whose roles are being updated.
   string username = 1 [(google.api.field_behavior) = REQUIRED];
-  repeated shared.v1.UserRole roles = 2 [(google.api.field_behavior) = REQUIRED];
+  // New roles to assign to the user (replaces existing roles).
+  repeated shared.v1.UserRole roles = 2 [
+    (google.api.field_behavior) = REQUIRED];
 }
 
+// SetUserRolesResponse contains the result of role assignment.
 message SetUserRolesResponse {
+  // Whether the role assignment was successful.
   bool success = 1 [(google.api.field_behavior) = REQUIRED];
+  // Optional message with additional details or error information.
   string message = 2;
-  repeated shared.v1.UserRole roles = 3 [(google.api.field_behavior) = REQUIRED];
+  // The updated roles now assigned to the user.
+  repeated shared.v1.UserRole roles = 3 [
+    (google.api.field_behavior) = REQUIRED];
 }

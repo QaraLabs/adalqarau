@@ -2,37 +2,48 @@ syntax = "proto3";
 
 package problematic_contracts.v1;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1";
-
 import "google/api/annotations.proto";
-import "shared/v1/shared.proto";
 import "google/api/field_behavior.proto";
 
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1";
+
 service ProblematicContractsService {
-  // GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
-  rpc GetProblematicContracts (GetProblematicContractsRequest) returns (GetProblematicContractsResponse) {
+  // GetProblematicContracts retrieves a paginated list of problematic
+  // contracts based on filter criteria.
+  rpc GetProblematicContracts (GetProblematicContractsRequest) returns (
+      GetProblematicContractsResponse) {
     option (google.api.http) = {
       post: "/v1/problematic_contracts"
       body: "*"
     };
   }
 
-  // GetProblematicContractsYears retrieves the available years for problematic contracts.
-  rpc GetProblematicContractsYears (GetProblematicContractsYearsRequest) returns (GetProblematicContractsYearsResponse) {
+  // GetProblematicContractsYears retrieves the available years for
+  // problematic contracts.
+  rpc GetProblematicContractsYears (GetProblematicContractsYearsRequest)
+  returns (GetProblematicContractsYearsResponse) {
     option (google.api.http) = {
       get: "/v1/problematic_contract/years"
     };
   }
 
-  // GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
-  rpc GetProblematicContractsFaktTradeMethods (GetProblematicContractsFaktTradeMethodsRequest) returns (GetProblematicContractsFaktTradeMethodsResponse) {
+  // GetProblematicContractsFaktTradeMethods retrieves the available fakt
+  // trade methods for problematic contracts.
+  rpc GetProblematicContractsFaktTradeMethods
+  (GetProblematicContractsFaktTradeMethodsRequest) returns (
+      GetProblematicContractsFaktTradeMethodsResponse) {
     option (google.api.http) = {
       get: "/v1/problematic_contract/fakt_trade_methods"
     };
   }
 
-  // UpdateProblematicContract updates the status and reason for a specific problematic contract.
-  rpc UpdateProblematicContract(UpdateProblematicContractRequest) returns (UpdateProblematicContractResponse) {
+  // UpdateProblematicContract updates the status and reason for a specific
+  // problematic contract.
+  rpc UpdateProblematicContract(UpdateProblematicContractRequest) returns (
+      UpdateProblematicContractResponse) {
     option (google.api.http) = {
       post: "/v1/problematic_contract/update"
       body: "*"
@@ -43,14 +54,17 @@ service ProblematicContractsService {
 message GetProblematicContractsRequest {
   int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
   int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
-  shared.v1.SortOptions search_text = 3 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortOptions search_text = 3 [
+      (google.api.field_behavior) = OPTIONAL];
   int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
-  repeated shared.v1.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.v1.SortCriteria sort_criteria = 5 [
+      (google.api.field_behavior) = OPTIONAL];
   string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetProblematicContractsResponse {
-  repeated ProblematicContract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated ProblematicContract contracts = 1 [
+      (google.api.field_behavior) = REQUIRED];
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -77,16 +91,19 @@ message UpdateProblematicContractRequest {
   optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message GetProblematicContractsYearsRequest {}
+message GetProblematicContractsYearsRequest {
+}
 
 message GetProblematicContractsYearsResponse {
   repeated int32 years = 1;
 }
 
-message GetProblematicContractsFaktTradeMethodsRequest {}
+message GetProblematicContractsFaktTradeMethodsRequest {
+}
 
 message GetProblematicContractsFaktTradeMethodsResponse {
   repeated string fakt_trade_methods = 1;
 }
 
-message UpdateProblematicContractResponse {}
+message UpdateProblematicContractResponse {
+}

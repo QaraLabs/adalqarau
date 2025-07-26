@@ -36,13 +36,17 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MinimalDumpingContractsServiceClient interface {
-	// GetMinimalDumpingContracts retrieves a paginated list of minimal dumping contracts (less than 5% dumping).
+	// GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
+	// contracts (less than 5% dumping).
 	GetMinimalDumpingContracts(ctx context.Context, in *GetMinimalDumpingContractsRequest, opts ...grpc.CallOption) (*GetMinimalDumpingContractsResponse, error)
-	// GetMinimalDumpingContractsYears retrieves the available years for minimal dumping contracts.
+	// GetMinimalDumpingContractsYears retrieves the available years for minimal
+	// dumping contracts.
 	GetMinimalDumpingContractsYears(ctx context.Context, in *GetMinimalDumpingContractsYearsRequest, opts ...grpc.CallOption) (*GetMinimalDumpingContractsYearsResponse, error)
-	// GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for minimal dumping contracts.
+	// GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
+	// trade methods for minimal dumping contracts.
 	GetMinimalDumpingContractsFaktTradeMethods(ctx context.Context, in *GetMinimalDumpingContractsFaktTradeMethodsRequest, opts ...grpc.CallOption) (*GetMinimalDumpingContractsFaktTradeMethodsResponse, error)
-	// UpdateMinimalDumpingContract updates the status and reason for a specific minimal dumping contract.
+	// UpdateMinimalDumpingContract updates the status and reason for a specific
+	// minimal dumping contract.
 	UpdateMinimalDumpingContract(ctx context.Context, in *UpdateMinimalDumpingContractRequest, opts ...grpc.CallOption) (*UpdateMinimalDumpingContractResponse, error)
 }
 
@@ -94,13 +98,17 @@ func (c *minimalDumpingContractsServiceClient) UpdateMinimalDumpingContract(ctx 
 // All implementations must embed UnimplementedMinimalDumpingContractsServiceServer
 // for forward compatibility
 type MinimalDumpingContractsServiceServer interface {
-	// GetMinimalDumpingContracts retrieves a paginated list of minimal dumping contracts (less than 5% dumping).
+	// GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
+	// contracts (less than 5% dumping).
 	GetMinimalDumpingContracts(context.Context, *GetMinimalDumpingContractsRequest) (*GetMinimalDumpingContractsResponse, error)
-	// GetMinimalDumpingContractsYears retrieves the available years for minimal dumping contracts.
+	// GetMinimalDumpingContractsYears retrieves the available years for minimal
+	// dumping contracts.
 	GetMinimalDumpingContractsYears(context.Context, *GetMinimalDumpingContractsYearsRequest) (*GetMinimalDumpingContractsYearsResponse, error)
-	// GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for minimal dumping contracts.
+	// GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
+	// trade methods for minimal dumping contracts.
 	GetMinimalDumpingContractsFaktTradeMethods(context.Context, *GetMinimalDumpingContractsFaktTradeMethodsRequest) (*GetMinimalDumpingContractsFaktTradeMethodsResponse, error)
-	// UpdateMinimalDumpingContract updates the status and reason for a specific minimal dumping contract.
+	// UpdateMinimalDumpingContract updates the status and reason for a specific
+	// minimal dumping contract.
 	UpdateMinimalDumpingContract(context.Context, *UpdateMinimalDumpingContractRequest) (*UpdateMinimalDumpingContractResponse, error)
 	mustEmbedUnimplementedMinimalDumpingContractsServiceServer()
 }

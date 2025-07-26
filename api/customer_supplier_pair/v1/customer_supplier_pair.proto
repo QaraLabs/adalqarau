@@ -2,23 +2,29 @@ syntax = "proto3";
 
 package customer_supplier_pair.v1;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1";
-
 import "google/api/annotations.proto";
-import "shared/v1/shared.proto";
 import "google/api/field_behavior.proto";
 
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1";
+
 service CustomerSupplierPairService {
-  // GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.
-  rpc GetCustomerSupplierPairs (GetCustomerSupplierPairsRequest) returns (GetCustomerSupplierPairsResponse) {
+  // GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
+  // pairs based on filter criteria.
+  rpc GetCustomerSupplierPairs (GetCustomerSupplierPairsRequest) returns (
+      GetCustomerSupplierPairsResponse) {
     option (google.api.http) = {
       post: "/v1/customer_supplier_pairs"
       body: "*"
     };
   }
 
-  // UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.
-  rpc UpdateCustomerSupplierPair(UpdateCustomerSupplierPairRequest) returns (UpdateCustomerSupplierPairResponse) {
+  // UpdateCustomerSupplierPair updates the status and reason for a specific
+  // customer-supplier pair.
+  rpc UpdateCustomerSupplierPair(UpdateCustomerSupplierPairRequest) returns (
+      UpdateCustomerSupplierPairResponse) {
     option (google.api.http) = {
       post: "/v1/customer_supplier_pair/update"
       body: "*"
@@ -29,13 +35,16 @@ service CustomerSupplierPairService {
 message GetCustomerSupplierPairsRequest {
   int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
   int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
-  shared.v1.SortOptions search_text = 3 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortOptions search_text = 3 [
+      (google.api.field_behavior) = OPTIONAL];
   int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
-  repeated shared.v1.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.v1.SortCriteria sort_criteria = 5 [
+      (google.api.field_behavior) = OPTIONAL];
 }
 
 message GetCustomerSupplierPairsResponse {
-  repeated CustomerSupplierPair pairs = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated CustomerSupplierPair pairs = 1 [
+      (google.api.field_behavior) = REQUIRED];
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -60,4 +69,5 @@ message UpdateCustomerSupplierPairRequest {
   optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message UpdateCustomerSupplierPairResponse {}
+message UpdateCustomerSupplierPairResponse {
+}

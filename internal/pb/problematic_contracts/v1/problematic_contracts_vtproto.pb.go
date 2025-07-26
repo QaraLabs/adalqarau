@@ -36,13 +36,17 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ProblematicContractsServiceClient interface {
-	// GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
+	// GetProblematicContracts retrieves a paginated list of problematic
+	// contracts based on filter criteria.
 	GetProblematicContracts(ctx context.Context, in *GetProblematicContractsRequest, opts ...grpc.CallOption) (*GetProblematicContractsResponse, error)
-	// GetProblematicContractsYears retrieves the available years for problematic contracts.
+	// GetProblematicContractsYears retrieves the available years for
+	// problematic contracts.
 	GetProblematicContractsYears(ctx context.Context, in *GetProblematicContractsYearsRequest, opts ...grpc.CallOption) (*GetProblematicContractsYearsResponse, error)
-	// GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
+	// GetProblematicContractsFaktTradeMethods retrieves the available fakt
+	// trade methods for problematic contracts.
 	GetProblematicContractsFaktTradeMethods(ctx context.Context, in *GetProblematicContractsFaktTradeMethodsRequest, opts ...grpc.CallOption) (*GetProblematicContractsFaktTradeMethodsResponse, error)
-	// UpdateProblematicContract updates the status and reason for a specific problematic contract.
+	// UpdateProblematicContract updates the status and reason for a specific
+	// problematic contract.
 	UpdateProblematicContract(ctx context.Context, in *UpdateProblematicContractRequest, opts ...grpc.CallOption) (*UpdateProblematicContractResponse, error)
 }
 
@@ -94,13 +98,17 @@ func (c *problematicContractsServiceClient) UpdateProblematicContract(ctx contex
 // All implementations must embed UnimplementedProblematicContractsServiceServer
 // for forward compatibility
 type ProblematicContractsServiceServer interface {
-	// GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
+	// GetProblematicContracts retrieves a paginated list of problematic
+	// contracts based on filter criteria.
 	GetProblematicContracts(context.Context, *GetProblematicContractsRequest) (*GetProblematicContractsResponse, error)
-	// GetProblematicContractsYears retrieves the available years for problematic contracts.
+	// GetProblematicContractsYears retrieves the available years for
+	// problematic contracts.
 	GetProblematicContractsYears(context.Context, *GetProblematicContractsYearsRequest) (*GetProblematicContractsYearsResponse, error)
-	// GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
+	// GetProblematicContractsFaktTradeMethods retrieves the available fakt
+	// trade methods for problematic contracts.
 	GetProblematicContractsFaktTradeMethods(context.Context, *GetProblematicContractsFaktTradeMethodsRequest) (*GetProblematicContractsFaktTradeMethodsResponse, error)
-	// UpdateProblematicContract updates the status and reason for a specific problematic contract.
+	// UpdateProblematicContract updates the status and reason for a specific
+	// problematic contract.
 	UpdateProblematicContract(context.Context, *UpdateProblematicContractRequest) (*UpdateProblematicContractResponse, error)
 	mustEmbedUnimplementedProblematicContractsServiceServer()
 }

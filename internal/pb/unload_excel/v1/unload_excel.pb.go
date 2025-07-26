@@ -24,15 +24,22 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// UnloadStatus tracks the current state of an export request.
 type UnloadStatus int32
 
 const (
+	// Default value, should not be used.
 	UnloadStatus_UNLOAD_STATUS_UNSPECIFIED UnloadStatus = 0
-	UnloadStatus_UNLOAD_STATUS_PENDING     UnloadStatus = 1
-	UnloadStatus_UNLOAD_STATUS_PROCESSING  UnloadStatus = 2
-	UnloadStatus_UNLOAD_STATUS_COMPLETED   UnloadStatus = 3
-	UnloadStatus_UNLOAD_STATUS_FAILED      UnloadStatus = 4
-	UnloadStatus_UNLOAD_STATUS_CANCELLED   UnloadStatus = 5
+	// Export is queued and waiting for processing.
+	UnloadStatus_UNLOAD_STATUS_PENDING UnloadStatus = 1
+	// Export is currently being generated.
+	UnloadStatus_UNLOAD_STATUS_PROCESSING UnloadStatus = 2
+	// Export completed successfully and is ready for download.
+	UnloadStatus_UNLOAD_STATUS_COMPLETED UnloadStatus = 3
+	// Export failed due to error (check logs for details).
+	UnloadStatus_UNLOAD_STATUS_FAILED UnloadStatus = 4
+	// Export was cancelled by user or admin before completion.
+	UnloadStatus_UNLOAD_STATUS_CANCELLED UnloadStatus = 5
 )
 
 // Enum value maps for UnloadStatus.
@@ -82,13 +89,18 @@ func (UnloadStatus) EnumDescriptor() ([]byte, []int) {
 	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{0}
 }
 
+// Priority determines processing order for export requests.
 type Priority int32
 
 const (
+	// Default value, should not be used.
 	Priority_PRIORITY_UNSPECIFIED Priority = 0
-	Priority_PRIORITY_LOW         Priority = 1
-	Priority_PRIORITY_MEDIUM      Priority = 2
-	Priority_PRIORITY_HIGH        Priority = 3
+	// Low priority exports (processed when no higher priority requests).
+	Priority_PRIORITY_LOW Priority = 1
+	// Medium priority exports (standard processing).
+	Priority_PRIORITY_MEDIUM Priority = 2
+	// High priority exports (processed before lower priority requests).
+	Priority_PRIORITY_HIGH Priority = 3
 )
 
 // Enum value maps for Priority.
@@ -134,15 +146,23 @@ func (Priority) EnumDescriptor() ([]byte, []int) {
 	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{1}
 }
 
+// Indicator specifies the type of analysis data to export.
 type Indicator int32
 
 const (
-	Indicator_INDICATOR_UNSPECIFIED              Indicator = 0
-	Indicator_INDICATOR_CONTRACT_DIFF            Indicator = 1
-	Indicator_INDICATOR_CUSTOMER_SUPPLIER_PAIR   Indicator = 2
-	Indicator_INDICATOR_PROBLEMATIC_CONTRACT     Indicator = 3
-	Indicator_INDICATOR_ALL                      Indicator = 4
-	Indicator_INDICATOR_DUMPING_CONTRACT         Indicator = 5
+	// Default value, should not be used.
+	Indicator_INDICATOR_UNSPECIFIED Indicator = 0
+	// Export contract difference analysis data.
+	Indicator_INDICATOR_CONTRACT_DIFF Indicator = 1
+	// Export customer-supplier relationship analysis.
+	Indicator_INDICATOR_CUSTOMER_SUPPLIER_PAIR Indicator = 2
+	// Export problematic contract indicators.
+	Indicator_INDICATOR_PROBLEMATIC_CONTRACT Indicator = 3
+	// Export all available analysis indicators combined.
+	Indicator_INDICATOR_ALL Indicator = 4
+	// Export anti-dumping contract analysis.
+	Indicator_INDICATOR_DUMPING_CONTRACT Indicator = 5
+	// Export minimal dumping contract subset.
 	Indicator_INDICATOR_MINIMAL_DUMPING_CONTRACT Indicator = 6
 )
 
@@ -195,11 +215,13 @@ func (Indicator) EnumDescriptor() ([]byte, []int) {
 	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{2}
 }
 
+// GetUnloadListRequest specifies the user for export history retrieval.
 type GetUnloadListRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Username whose export requests should be retrieved.
 	Login string `protobuf:"bytes,1,opt,name=login,proto3" json:"login,omitempty"`
 }
 
@@ -242,11 +264,13 @@ func (x *GetUnloadListRequest) GetLogin() string {
 	return ""
 }
 
+// GetUnloadListResponse contains the user's export request history.
 type GetUnloadListResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// List of export requests ordered by creation date (newest first).
 	Unloads []*UnloadInfo `protobuf:"bytes,1,rep,name=unloads,proto3" json:"unloads,omitempty"`
 }
 
@@ -289,6 +313,7 @@ func (x *GetUnloadListResponse) GetUnloads() []*UnloadInfo {
 	return nil
 }
 
+// GetAllUnloadListRequest requires no parameters (admin endpoint).
 type GetAllUnloadListRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -327,11 +352,13 @@ func (*GetAllUnloadListRequest) Descriptor() ([]byte, []int) {
 	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{2}
 }
 
+// GetAllUnloadListResponse contains all system export requests.
 type GetAllUnloadListResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Complete list of export requests across all users (admin view).
 	Unloads []*UnloadInfo `protobuf:"bytes,1,rep,name=unloads,proto3" json:"unloads,omitempty"`
 }
 
@@ -374,14 +401,19 @@ func (x *GetAllUnloadListResponse) GetUnloads() []*UnloadInfo {
 	return nil
 }
 
+// CreateUnloadRequest contains parameters for initiating an Excel export.
 type CreateUnloadRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Priority  Priority  `protobuf:"varint,1,opt,name=priority,proto3,enum=unload_excel.v1.Priority" json:"priority,omitempty"`
-	Request   *Request  `protobuf:"bytes,2,opt,name=request,proto3" json:"request,omitempty"`
-	Author    string    `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	// Export processing priority (HIGH processes before LOW).
+	Priority Priority `protobuf:"varint,1,opt,name=priority,proto3,enum=unload_excel.v1.Priority" json:"priority,omitempty"`
+	// Data filtering and pagination parameters for the export.
+	Request *Request `protobuf:"bytes,2,opt,name=request,proto3" json:"request,omitempty"`
+	// Username of the user requesting the export.
+	Author string `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	// Type of analysis data to export (contracts, indicators, etc.).
 	Indicator Indicator `protobuf:"varint,4,opt,name=indicator,proto3,enum=unload_excel.v1.Indicator" json:"indicator,omitempty"`
 }
 
@@ -445,11 +477,13 @@ func (x *CreateUnloadRequest) GetIndicator() Indicator {
 	return Indicator_INDICATOR_UNSPECIFIED
 }
 
+// CreateUnloadResponse contains the unique identifier for the export request.
 type CreateUnloadResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Unique export request ID for tracking and downloading.
 	UnloadId int64 `protobuf:"varint,1,opt,name=unload_id,json=unloadId,proto3" json:"unload_id,omitempty"`
 }
 
@@ -492,11 +526,13 @@ func (x *CreateUnloadResponse) GetUnloadId() int64 {
 	return 0
 }
 
+// DownloadUnloadRequest specifies which export to download.
 type DownloadUnloadRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Unique identifier of the completed export request.
 	UnloadId int64 `protobuf:"varint,1,opt,name=unload_id,json=unloadId,proto3" json:"unload_id,omitempty"`
 }
 
@@ -539,11 +575,13 @@ func (x *DownloadUnloadRequest) GetUnloadId() int64 {
 	return 0
 }
 
+// DownloadUnloadResponse provides the secure download URL.
 type DownloadUnloadResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Time-limited pre-signed URL for downloading the Excel file.
 	Url string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
 }
 
@@ -586,11 +624,13 @@ func (x *DownloadUnloadResponse) GetUrl() string {
 	return ""
 }
 
+// CancelUnloadRequest specifies which export to cancel.
 type CancelUnloadRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
+	// Unique identifier of the export request to cancel.
 	UnloadId int64 `protobuf:"varint,1,opt,name=unload_id,json=unloadId,proto3" json:"unload_id,omitempty"`
 }
 
@@ -633,6 +673,7 @@ func (x *CancelUnloadRequest) GetUnloadId() int64 {
 	return 0
 }
 
+// CancelUnloadResponse confirms cancellation (empty response).
 type CancelUnloadResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -671,19 +712,28 @@ func (*CancelUnloadResponse) Descriptor() ([]byte, []int) {
 	return file_unload_excel_v1_unload_excel_proto_rawDescGZIP(), []int{9}
 }
 
+// UnloadInfo contains comprehensive details about an export request.
 type UnloadInfo struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	UnloadId  int64                  `protobuf:"varint,1,opt,name=unload_id,json=unloadId,proto3" json:"unload_id,omitempty"`
-	Author    string                 `protobuf:"bytes,2,opt,name=author,proto3" json:"author,omitempty"`
-	Priority  Priority               `protobuf:"varint,3,opt,name=priority,proto3,enum=unload_excel.v1.Priority" json:"priority,omitempty"`
-	Request   *Request               `protobuf:"bytes,4,opt,name=request,proto3" json:"request,omitempty"`
-	Status    UnloadStatus           `protobuf:"varint,5,opt,name=status,proto3,enum=unload_excel.v1.UnloadStatus" json:"status,omitempty"`
+	// Unique identifier for this export request.
+	UnloadId int64 `protobuf:"varint,1,opt,name=unload_id,json=unloadId,proto3" json:"unload_id,omitempty"`
+	// Username who requested the export.
+	Author string `protobuf:"bytes,2,opt,name=author,proto3" json:"author,omitempty"`
+	// Processing priority assigned to this export.
+	Priority Priority `protobuf:"varint,3,opt,name=priority,proto3,enum=unload_excel.v1.Priority" json:"priority,omitempty"`
+	// Original request parameters (filters, pagination, etc.).
+	Request *Request `protobuf:"bytes,4,opt,name=request,proto3" json:"request,omitempty"`
+	// Current processing status of the export.
+	Status UnloadStatus `protobuf:"varint,5,opt,name=status,proto3,enum=unload_excel.v1.UnloadStatus" json:"status,omitempty"`
+	// When the export request was initially created.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Last status update timestamp (processing, completion, etc.).
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Indicator Indicator              `protobuf:"varint,8,opt,name=indicator,proto3,enum=unload_excel.v1.Indicator" json:"indicator,omitempty"`
+	// Type of analysis data being exported.
+	Indicator Indicator `protobuf:"varint,8,opt,name=indicator,proto3,enum=unload_excel.v1.Indicator" json:"indicator,omitempty"`
 }
 
 func (x *UnloadInfo) Reset() {
@@ -774,17 +824,24 @@ func (x *UnloadInfo) GetIndicator() Indicator {
 	return Indicator_INDICATOR_UNSPECIFIED
 }
 
+// Request defines data filtering and export parameters.
 type Request struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Page         int32              `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	Limit        int32              `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
-	IsFetchAll   bool               `protobuf:"varint,3,opt,name=is_fetch_all,json=isFetchAll,proto3" json:"is_fetch_all,omitempty"`
-	SearchText   *v1.SortOptions    `protobuf:"bytes,4,opt,name=search_text,json=searchText,proto3" json:"search_text,omitempty"`
+	// Page number for paginated exports (1-based, ignored if is_fetch_all=true).
+	Page int32 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	// Maximum records per page (ignored if is_fetch_all=true).
+	Limit int32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Export all matching records (ignores page/limit when true).
+	IsFetchAll bool `protobuf:"varint,3,opt,name=is_fetch_all,json=isFetchAll,proto3" json:"is_fetch_all,omitempty"`
+	// Text-based search filters for customers, suppliers, and IDs.
+	SearchText *v1.SortOptions `protobuf:"bytes,4,opt,name=search_text,json=searchText,proto3" json:"search_text,omitempty"`
+	// Sorting criteria for export data ordering.
 	SortCriteria []*v1.SortCriteria `protobuf:"bytes,5,rep,name=sort_criteria,json=sortCriteria,proto3" json:"sort_criteria,omitempty"`
-	Year         int32              `protobuf:"varint,6,opt,name=year,proto3" json:"year,omitempty"`
+	// Financial year filter (e.g., 2023, 2024).
+	Year int32 `protobuf:"varint,6,opt,name=year,proto3" json:"year,omitempty"`
 }
 
 func (x *Request) Reset() {
@@ -869,12 +926,12 @@ var file_unload_excel_v1_unload_excel_proto_rawDesc = []byte{
 	0x72, 0x6f, 0x74, 0x6f, 0x12, 0x0f, 0x75, 0x6e, 0x6c, 0x6f, 0x61, 0x64, 0x5f, 0x65, 0x78, 0x63,
 	0x65, 0x6c, 0x2e, 0x76, 0x31, 0x1a, 0x1c, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x61, 0x70,
 	0x69, 0x2f, 0x61, 0x6e, 0x6e, 0x6f, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x2e, 0x70, 0x72,
-	0x6f, 0x74, 0x6f, 0x1a, 0x1f, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x70, 0x72, 0x6f, 0x74,
-	0x6f, 0x62, 0x75, 0x66, 0x2f, 0x74, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x2e, 0x70,
-	0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x16, 0x73, 0x68, 0x61, 0x72, 0x65, 0x64, 0x2f, 0x76, 0x31, 0x2f,
-	0x73, 0x68, 0x61, 0x72, 0x65, 0x64, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x1f, 0x67, 0x6f,
-	0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x66, 0x69, 0x65, 0x6c, 0x64, 0x5f, 0x62,
-	0x65, 0x68, 0x61, 0x76, 0x69, 0x6f, 0x72, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0x31, 0x0a,
+	0x6f, 0x74, 0x6f, 0x1a, 0x1f, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f,
+	0x66, 0x69, 0x65, 0x6c, 0x64, 0x5f, 0x62, 0x65, 0x68, 0x61, 0x76, 0x69, 0x6f, 0x72, 0x2e, 0x70,
+	0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x1f, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x70, 0x72, 0x6f,
+	0x74, 0x6f, 0x62, 0x75, 0x66, 0x2f, 0x74, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x2e,
+	0x70, 0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x16, 0x73, 0x68, 0x61, 0x72, 0x65, 0x64, 0x2f, 0x76, 0x31,
+	0x2f, 0x73, 0x68, 0x61, 0x72, 0x65, 0x64, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0x31, 0x0a,
 	0x14, 0x47, 0x65, 0x74, 0x55, 0x6e, 0x6c, 0x6f, 0x61, 0x64, 0x4c, 0x69, 0x73, 0x74, 0x52, 0x65,
 	0x71, 0x75, 0x65, 0x73, 0x74, 0x12, 0x19, 0x0a, 0x05, 0x6c, 0x6f, 0x67, 0x69, 0x6e, 0x18, 0x01,
 	0x20, 0x01, 0x28, 0x09, 0x42, 0x03, 0xe0, 0x41, 0x02, 0x52, 0x05, 0x6c, 0x6f, 0x67, 0x69, 0x6e,

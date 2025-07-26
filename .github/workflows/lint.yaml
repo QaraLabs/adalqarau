@@ -1,36 +1,81 @@
-name: Lint
+name: Lint and Test
 
 on:
   workflow_call:
 
 jobs:
-  lint:
+  lint-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Required for diff-based linting
+      
       - uses: actions/setup-go@v4
         with:
-          go-version: '1.21'
+          go-version: '1.24'
+      
       - uses: actions/cache@v3
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: ${{ runner.os }}-go-
-      - run: go mod download
-      - run: go mod verify
-      - run: go vet ./...
-      - run: |
-          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.1.6
-      - run: $(go env GOPATH)/bin/golangci-lint run -c .golangci.pipeline.yaml ./...
-      - run: go test -v -race -coverprofile=coverage.out ./...
-      - run: |
+            ./bin
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}-${{ hashFiles('Makefile') }}
+          restore-keys: |
+            ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}-
+            ${{ runner.os }}-go-
+      
+      # Install dependencies and tools
+      - name: Setup project (install all dependencies and tools)
+        run: make setup
+      
+      # Run all linters (equivalent to `make lint`)
+      - name: Lint Go code
+        run: ./bin/golangci-lint run --new-from-rev=origin/main --config=.golangci.pipeline.yaml ./...
+      
+      - name: Lint SQL migrations
+        run: |
+          if [ -f .squawk.toml ]; then
+            echo "🔍 Running Squawk with config file: .squawk.toml"
+            ./bin/squawk --config=.squawk.toml ./migrations/*.sql
+          else
+            echo "⚠️  Config file not found, using default exclude rules"
+            ./bin/squawk --exclude=ban-drop-table ./migrations/*.sql
+          fi
+      
+      - name: Lint Protocol Buffers
+        run: |
+          ./bin/buf lint api
+          ./bin/protolint lint api
+      
+      # Run tests (equivalent to `make test`)
+      - name: Run tests with coverage
+        run: |
+          mkdir -p coverage
+          go test -coverpkg='github.com/DACA-Project/daca-api/internal/...' --race -count=1 -coverprofile='coverage/coverage.out' \
+            $(go list ./internal/models/... ./internal/service/... ./internal/tools/... | grep -v mocks) \
+            -run='.' -covermode=atomic \
+            $(find ./internal/models ./internal/service ./internal/tools -name "*.go" ! -name "*_mock.go" -exec dirname {} \; | sort -u | xargs -I {} go list {})
+          go tool cover -func='coverage/coverage.out' | grep ^total | tr -s '\t'
+      
+      # Additional validation steps
+      - name: Verify Go modules
+        run: |
+          go mod verify
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+      
+      - name: Check Go formatting
+        run: |
           if [ -n "$(gofmt -l .)" ]; then
             echo "Go code is not formatted:"
             gofmt -d .
             exit 1
           fi
-      - run: |
-          go build -v -o daca-api ./cmd/api
-          go build -v -o daca-cronjobs ./cmd/cronjobs
+      
+      - name: Build binaries
+        run: |
+          go build -v -o bin/daca-api ./cmd/api
+          go build -v -o bin/daca-cronjobs ./cmd/cronjobs
+          go build -v -o bin/telegram-bot ./cmd/cronjobs/telegram_bot

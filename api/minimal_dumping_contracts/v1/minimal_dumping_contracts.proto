@@ -2,37 +2,48 @@ syntax = "proto3";
 
 package minimal_dumping_contracts.v1;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1";
-
-import "google/api/field_behavior.proto";
 import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
 import "shared/v1/shared.proto";
 
+option go_package =
+  "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1";
+
 service MinimalDumpingContractsService {
-  // GetMinimalDumpingContracts retrieves a paginated list of minimal dumping contracts (less than 5% dumping).
-  rpc GetMinimalDumpingContracts(GetMinimalDumpingContractsRequest) returns (GetMinimalDumpingContractsResponse) {
+  // GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
+  // contracts (less than 5% dumping).
+  rpc GetMinimalDumpingContracts(GetMinimalDumpingContractsRequest) returns (
+      GetMinimalDumpingContractsResponse) {
     option (google.api.http) = {
       post: "/v1/minimal_dumping_contracts"
       body: "*"
     };
   }
 
-  // GetMinimalDumpingContractsYears retrieves the available years for minimal dumping contracts.
-  rpc GetMinimalDumpingContractsYears(GetMinimalDumpingContractsYearsRequest) returns (GetMinimalDumpingContractsYearsResponse) {
+  // GetMinimalDumpingContractsYears retrieves the available years for minimal
+  // dumping contracts.
+  rpc GetMinimalDumpingContractsYears(GetMinimalDumpingContractsYearsRequest)
+  returns (GetMinimalDumpingContractsYearsResponse) {
     option (google.api.http) = {
       get: "/v1/minimal_dumping_contract/years"
     };
   }
 
-  // GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for minimal dumping contracts.
-  rpc GetMinimalDumpingContractsFaktTradeMethods(GetMinimalDumpingContractsFaktTradeMethodsRequest) returns (GetMinimalDumpingContractsFaktTradeMethodsResponse) {
+  // GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
+  // trade methods for minimal dumping contracts.
+  rpc GetMinimalDumpingContractsFaktTradeMethods
+  (GetMinimalDumpingContractsFaktTradeMethodsRequest) returns (
+      GetMinimalDumpingContractsFaktTradeMethodsResponse) {
     option (google.api.http) = {
       get: "/v1/minimal_dumping_contract/fakt_trade_methods"
     };
   }
 
-  // UpdateMinimalDumpingContract updates the status and reason for a specific minimal dumping contract.
-  rpc UpdateMinimalDumpingContract(UpdateMinimalDumpingContractRequest) returns (UpdateMinimalDumpingContractResponse) {
+  // UpdateMinimalDumpingContract updates the status and reason for a specific
+  // minimal dumping contract.
+  rpc UpdateMinimalDumpingContract(UpdateMinimalDumpingContractRequest)
+  returns (UpdateMinimalDumpingContractResponse) {
     option (google.api.http) = {
       post: "/v1/minimal_dumping_contract/update"
       body: "*"
@@ -43,14 +54,17 @@ service MinimalDumpingContractsService {
 message GetMinimalDumpingContractsRequest {
   int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
   int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
-  shared.v1.SortOptions search_text = 3 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortOptions search_text = 3 [
+      (google.api.field_behavior) = OPTIONAL];
   int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
-  repeated shared.v1.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.v1.SortCriteria sort_criteria = 5 [
+      (google.api.field_behavior) = OPTIONAL];
   string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetMinimalDumpingContractsResponse {
-  repeated MinimalDumpingContract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated MinimalDumpingContract contracts = 1 [
+      (google.api.field_behavior) = REQUIRED];
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 

@@ -4,14 +4,17 @@
 openapi: 3.0.3
 info:
     title: DACA API
-    description: Digital Anti-Corruption Analysis
-    version: v1.0.6.1-4-gcf1b6be
+    description: Digital Anti-Corruption Analysis API - Comprehensive contract analysis and fraud detection system for procurement transparency
+    version: v1.0.6.1-6-g51d770c
 paths:
     /v1/auth/login:
         post:
             tags:
                 - AuthService
-            description: Login authenticates a user and returns access and refresh tokens.
+            description: |-
+                Login authenticates a user with username and password.
+                 Returns JWT access and refresh tokens for subsequent API calls.
+                 The access token expires in 1 hour, refresh token in 24 hours.
             operationId: AuthService_Login
             requestBody:
                 content:
@@ -26,17 +29,14 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.LoginResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/auth/refresh:
         post:
             tags:
                 - AuthService
-            description: RefreshToken generates new access and refresh tokens using a valid refresh token.
+            description: |-
+                RefreshToken generates new access and refresh tokens.
+                 Extends the user session without requiring re-authentication.
+                 The old refresh token is invalidated when new tokens are issued.
             operationId: AuthService_RefreshToken
             requestBody:
                 content:
@@ -51,17 +51,14 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.RefreshTokenResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/auth/register:
         post:
             tags:
                 - AuthService
-            description: Register creates a new user account.
+            description: |-
+                Register creates a new user account with role-based access.
+                 Requires admin privileges to assign roles other than USER.
+                 Regional access is enforced based on user assignment.
             operationId: AuthService_Register
             requestBody:
                 content:
@@ -76,21 +73,19 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.RegisterResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/auth/users/{username}/roles:
         put:
             tags:
                 - AuthService
-            description: SetUserRoles sets the roles for a specific user (admin only).
+            description: |-
+                SetUserRoles updates user permissions and access levels.
+                 Only administrators can modify user roles.
+                 Changes take effect immediately for new token requests.
             operationId: AuthService_SetUserRoles
             parameters:
                 - name: username
                   in: path
+                  description: Username of the user whose roles are being updated.
                   required: true
                   schema:
                     type: string
@@ -107,17 +102,14 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.SetUserRolesResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/auth/validate:
         post:
             tags:
                 - AuthService
-            description: ValidateToken checks if an access token is valid.
+            description: |-
+                ValidateToken verifies if an access token is valid and not expired.
+                 Returns user information and token expiration details.
+                 Used internally by services to authorize requests.
             operationId: AuthService_ValidateToken
             requestBody:
                 content:
@@ -132,17 +124,17 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.ValidateTokenResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/contract_diff/fakt_trade_methods:
         get:
             tags:
                 - ContractDiffService
-            description: GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences.
+            description: |-
+                GetContractDiffFaktTradeMethods lists procurement methods used in
+                 modified contracts.
+                 Shows actual trade methods employed versus original contract
+                 specifications.
+                 Helps identify patterns in procurement method changes that may indicate
+                 irregularities.
             operationId: ContractDiffService_GetContractDiffFaktTradeMethods
             responses:
                 "200":
@@ -151,17 +143,16 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/contract_diff.v1.GetContractDiffFaktTradeMethodsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/contract_diff/root_contract_ids:
         get:
             tags:
                 - ContractDiffService
-            description: GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs.
+            description: |-
+                GetContractDiffsByRootContractIds performs bulk analysis for specific
+                 contracts.
+                 Analyzes complete contract chains from root to final amendments.
+                 Useful for investigating specific procurement cases or following up on
+                 alerts.
             operationId: ContractDiffService_GetContractDiffsByRootContractIds
             parameters:
                 - name: rootContractIds
@@ -177,17 +168,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsByRootContractIdsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/contract_diff/update:
         post:
             tags:
                 - ContractDiffService
-            description: UpdateContractDiff updates the status and reason for a specific contract difference.
+            description: |-
+                UpdateContractDiff updates the status and reason for a specific contract
+                 difference.
             operationId: ContractDiffService_UpdateContractDiff
             requestBody:
                 content:
@@ -202,17 +189,15 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/contract_diff.v1.UpdateContractDiffResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/contract_diff/years:
         get:
             tags:
                 - ContractDiffService
-            description: GetContractDiffYears retrieves the available years for contract differences.
+            description: |-
+                GetContractDiffYears provides available time periods for difference
+                 analysis.
+                 Returns financial years with contract modification data.
+                 Used for temporal filtering and trend analysis of contract changes.
             operationId: ContractDiffService_GetContractDiffYears
             responses:
                 "200":
@@ -221,17 +206,16 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/contract_diff.v1.GetContractDiffYearsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/contract_diffs:
         post:
             tags:
                 - ContractDiffService
-            description: GetContractDiffs retrieves a paginated list of contract differences based on filter criteria.
+            description: |-
+                GetContractDiffs analyzes contract modifications and amendments.
+                 Identifies suspicious changes in contract amounts, terms, and execution
+                 methods.
+                 Returns paginated results with fraud risk scoring and detailed change
+                 analysis.
             operationId: ContractDiffService_GetContractDiffs
             requestBody:
                 content:
@@ -246,17 +230,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/customer_supplier_pair/update:
         post:
             tags:
                 - CustomerSupplierPairService
-            description: UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair.
+            description: |-
+                UpdateCustomerSupplierPair updates the status and reason for a specific
+                 customer-supplier pair.
             operationId: CustomerSupplierPairService_UpdateCustomerSupplierPair
             requestBody:
                 content:
@@ -271,17 +251,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/customer_supplier_pairs:
         post:
             tags:
                 - CustomerSupplierPairService
-            description: GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria.
+            description: |-
+                GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
+                 pairs based on filter criteria.
             operationId: CustomerSupplierPairService_GetCustomerSupplierPairs
             requestBody:
                 content:
@@ -296,17 +272,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/dumping_contract/fakt_trade_methods:
         get:
             tags:
                 - DumpingContractsService
-            description: GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
+            description: |-
+                GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
+                 methods for dumping contracts.
             operationId: DumpingContractsService_GetDumpingContractsFaktTradeMethods
             responses:
                 "200":
@@ -315,17 +287,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/dumping_contract/update:
         post:
             tags:
                 - DumpingContractsService
-            description: UpdateDumpingContract updates the status and reason for a specific dumping contract.
+            description: |-
+                UpdateDumpingContract updates the status and reason for a specific
+                 dumping contract.
             operationId: DumpingContractsService_UpdateDumpingContract
             requestBody:
                 content:
@@ -340,17 +308,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/dumping_contracts.v1.UpdateDumpingContractResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/dumping_contract/years:
         get:
             tags:
                 - DumpingContractsService
-            description: GetDumpingContractsYears retrieves the available years for dumping contracts.
+            description: |-
+                GetDumpingContractsYears retrieves the available years for dumping
+                 contracts.
             operationId: DumpingContractsService_GetDumpingContractsYears
             responses:
                 "200":
@@ -359,17 +323,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsYearsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/dumping_contracts:
         post:
             tags:
                 - DumpingContractsService
-            description: GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
+            description: |-
+                GetDumpingContracts retrieves a paginated list of dumping contracts based
+                 on filter criteria.
             operationId: DumpingContractsService_GetDumpingContracts
             requestBody:
                 content:
@@ -384,17 +344,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/minimal_dumping_contract/fakt_trade_methods:
         get:
             tags:
                 - MinimalDumpingContractsService
-            description: GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for minimal dumping contracts.
+            description: |-
+                GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
+                 trade methods for minimal dumping contracts.
             operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods
             responses:
                 "200":
@@ -403,17 +359,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/minimal_dumping_contract/update:
         post:
             tags:
                 - MinimalDumpingContractsService
-            description: UpdateMinimalDumpingContract updates the status and reason for a specific minimal dumping contract.
+            description: |-
+                UpdateMinimalDumpingContract updates the status and reason for a specific
+                 minimal dumping contract.
             operationId: MinimalDumpingContractsService_UpdateMinimalDumpingContract
             requestBody:
                 content:
@@ -428,17 +380,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/minimal_dumping_contract/years:
         get:
             tags:
                 - MinimalDumpingContractsService
-            description: GetMinimalDumpingContractsYears retrieves the available years for minimal dumping contracts.
+            description: |-
+                GetMinimalDumpingContractsYears retrieves the available years for minimal
+                 dumping contracts.
             operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsYears
             responses:
                 "200":
@@ -447,17 +395,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/minimal_dumping_contracts:
         post:
             tags:
                 - MinimalDumpingContractsService
-            description: GetMinimalDumpingContracts retrieves a paginated list of minimal dumping contracts (less than 5% dumping).
+            description: |-
+                GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
+                 contracts (less than 5% dumping).
             operationId: MinimalDumpingContractsService_GetMinimalDumpingContracts
             requestBody:
                 content:
@@ -472,17 +416,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/problematic_contract/fakt_trade_methods:
         get:
             tags:
                 - ProblematicContractsService
-            description: GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts.
+            description: |-
+                GetProblematicContractsFaktTradeMethods retrieves the available fakt
+                 trade methods for problematic contracts.
             operationId: ProblematicContractsService_GetProblematicContractsFaktTradeMethods
             responses:
                 "200":
@@ -491,17 +431,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/problematic_contract/update:
         post:
             tags:
                 - ProblematicContractsService
-            description: UpdateProblematicContract updates the status and reason for a specific problematic contract.
+            description: |-
+                UpdateProblematicContract updates the status and reason for a specific
+                 problematic contract.
             operationId: ProblematicContractsService_UpdateProblematicContract
             requestBody:
                 content:
@@ -516,17 +452,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/problematic_contracts.v1.UpdateProblematicContractResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/problematic_contract/years:
         get:
             tags:
                 - ProblematicContractsService
-            description: GetProblematicContractsYears retrieves the available years for problematic contracts.
+            description: |-
+                GetProblematicContractsYears retrieves the available years for
+                 problematic contracts.
             operationId: ProblematicContractsService_GetProblematicContractsYears
             responses:
                 "200":
@@ -535,17 +467,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsYearsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/problematic_contracts:
         post:
             tags:
                 - ProblematicContractsService
-            description: GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria.
+            description: |-
+                GetProblematicContracts retrieves a paginated list of problematic
+                 contracts based on filter criteria.
             operationId: ProblematicContractsService_GetProblematicContracts
             requestBody:
                 content:
@@ -560,17 +488,14 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/telegram/auth/connect:
         post:
             tags:
                 - TelegramService
-            description: Connect links a Telegram user to a DACA user account using a code.
+            description: |-
+                Connect securely links a Telegram account to a DACA user account.
+                 Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
+                 Once linked, users receive automatic notifications for export completions.
             operationId: TelegramService_Connect
             requestBody:
                 content:
@@ -585,17 +510,14 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/telegram.v1.ConnectResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/unload:
         post:
             tags:
                 - UnloadExcelService
-            description: CreateUnload creates a new unload request.
+            description: |-
+                CreateUnload initiates a new Excel export operation.
+                 Supports priority queuing and various analysis indicator types.
+                 Processing happens asynchronously with Telegram notifications.
             operationId: UnloadExcelService_CreateUnload
             requestBody:
                 content:
@@ -610,17 +532,14 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/unload_excel.v1.CreateUnloadResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/unload/all:
         get:
             tags:
                 - UnloadExcelService
-            description: GetAllUnloadList retrieves a list of all unload requests.
+            description: |-
+                GetAllUnloadList retrieves all Excel export requests across users.
+                 Admin-only endpoint for monitoring system-wide export activity.
+                 Includes queue status and processing performance metrics.
             operationId: UnloadExcelService_GetAllUnloadList
             responses:
                 "200":
@@ -629,21 +548,19 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/unload_excel.v1.GetAllUnloadListResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/unload/download/{unloadId}:
         get:
             tags:
                 - UnloadExcelService
-            description: DownloadUnload retrieves the download URL for a completed unload request.
+            description: |-
+                DownloadUnload provides secure download URL for completed exports.
+                 URLs are time-limited and require authentication.
+                 Files are stored in S3-compatible MinIO storage.
             operationId: UnloadExcelService_DownloadUnload
             parameters:
                 - name: unloadId
                   in: path
+                  description: Unique identifier of the completed export request.
                   required: true
                   schema:
                     type: string
@@ -654,21 +571,19 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/unload_excel.v1.DownloadUnloadResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/unload/{login}:
         get:
             tags:
                 - UnloadExcelService
-            description: GetUnloadList retrieves a list of unload requests for a specific login.
+            description: |-
+                GetUnloadList retrieves Excel export requests for a specific user.
+                 Returns export history with status, priority, and completion details.
+                 Useful for tracking personal export requests and download availability.
             operationId: UnloadExcelService_GetUnloadList
             parameters:
                 - name: login
                   in: path
+                  description: Username whose export requests should be retrieved.
                   required: true
                   schema:
                     type: string
@@ -679,21 +594,19 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/unload_excel.v1.GetUnloadListResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
     /v1/unload/{unloadId}/cancel:
         post:
             tags:
                 - UnloadExcelService
-            description: CancelUnload cancels an existing unload request.
+            description: |-
+                CancelUnload stops processing of pending export requests.
+                 Only pending and in-progress exports can be cancelled.
+                 Completed exports cannot be cancelled but can be deleted.
             operationId: UnloadExcelService_CancelUnload
             parameters:
                 - name: unloadId
                   in: path
+                  description: Unique identifier of the export request to cancel.
                   required: true
                   schema:
                     type: string
@@ -710,12 +623,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
-                default:
-                    description: Default error response
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/google.rpc.Status'
 components:
     schemas:
         auth.v1.LoginRequest:
@@ -726,8 +633,11 @@ components:
             properties:
                 username:
                     type: string
+                    description: Username for authentication (case-sensitive).
                 password:
                     type: string
+                    description: User password (minimum 8 characters, will be hashed).
+            description: LoginRequest contains credentials for user authentication.
         auth.v1.LoginResponse:
             required:
                 - accessToken
@@ -738,12 +648,18 @@ components:
             properties:
                 accessToken:
                     type: string
+                    description: JWT access token for API authentication (expires in 7 days).
                 refreshToken:
                     type: string
+                    description: Refresh token for obtaining new access tokens (expires in 30 days).
                 expiresIn:
                     type: string
+                    description: Access token expiration time in seconds from now.
                 user:
-                    $ref: '#/components/schemas/auth.v1.User'
+                    allOf:
+                        - $ref: '#/components/schemas/auth.v1.User'
+                    description: Authenticated user details and permissions.
+            description: LoginResponse contains authentication tokens and user information.
         auth.v1.RefreshTokenRequest:
             required:
                 - refreshToken
@@ -751,6 +667,10 @@ components:
             properties:
                 refreshToken:
                     type: string
+                    description: Valid refresh token obtained from login or previous refresh.
+            description: |-
+                RefreshTokenRequest contains the refresh token for obtaining new access
+                 tokens.
         auth.v1.RefreshTokenResponse:
             required:
                 - accessToken
@@ -761,12 +681,18 @@ components:
             properties:
                 accessToken:
                     type: string
+                    description: New JWT access token (previous token is invalidated).
                 refreshToken:
                     type: string
+                    description: New refresh token (previous refresh token is invalidated).
                 expiresIn:
                     type: string
+                    description: New access token expiration time in seconds from now.
                 user:
-                    $ref: '#/components/schemas/auth.v1.User'
+                    allOf:
+                        - $ref: '#/components/schemas/auth.v1.User'
+                    description: Current user details and permissions.
+            description: RefreshTokenResponse contains new authentication tokens.
         auth.v1.RegisterRequest:
             required:
                 - username
@@ -777,15 +703,19 @@ components:
             properties:
                 username:
                     type: string
+                    description: Unique username (3-50 alphanumeric characters, case-sensitive).
                 password:
                     type: string
+                    description: User password (minimum 8 characters, will be securely hashed).
                 regions:
                     type: array
                     items:
                         type: integer
                         format: int32
+                    description: Authorized regions for data access (must be valid region IDs).
                 name:
                     type: string
+                    description: Full display name of the user.
                 roles:
                     type: array
                     items:
@@ -795,6 +725,10 @@ components:
                             - USER_ROLE_ADMIN
                         type: string
                         format: enum
+                    description: |-
+                        User roles (defaults to USER role if not specified, admin required for
+                         other roles).
+            description: RegisterRequest contains information for creating a new user account.
         auth.v1.RegisterResponse:
             required:
                 - accessToken
@@ -805,12 +739,18 @@ components:
             properties:
                 accessToken:
                     type: string
+                    description: JWT access token for immediate API access.
                 refreshToken:
                     type: string
+                    description: Refresh token for obtaining new access tokens.
                 expiresIn:
                     type: string
+                    description: Access token expiration time in seconds from now.
                 user:
-                    $ref: '#/components/schemas/auth.v1.User'
+                    allOf:
+                        - $ref: '#/components/schemas/auth.v1.User'
+                    description: Created user details and assigned permissions.
+            description: RegisterResponse contains authentication tokens for the newly created user.
         auth.v1.SetUserRolesRequest:
             required:
                 - username
@@ -819,6 +759,7 @@ components:
             properties:
                 username:
                     type: string
+                    description: Username of the user whose roles are being updated.
                 roles:
                     type: array
                     items:
@@ -828,6 +769,8 @@ components:
                             - USER_ROLE_ADMIN
                         type: string
                         format: enum
+                    description: New roles to assign to the user (replaces existing roles).
+            description: SetUserRolesRequest contains information for updating user roles.
         auth.v1.SetUserRolesResponse:
             required:
                 - success
@@ -836,8 +779,10 @@ components:
             properties:
                 success:
                     type: boolean
+                    description: Whether the role assignment was successful.
                 message:
                     type: string
+                    description: Optional message with additional details or error information.
                 roles:
                     type: array
                     items:
@@ -847,6 +792,8 @@ components:
                             - USER_ROLE_ADMIN
                         type: string
                         format: enum
+                    description: The updated roles now assigned to the user.
+            description: SetUserRolesResponse contains the result of role assignment.
         auth.v1.User:
             required:
                 - username
@@ -857,8 +804,10 @@ components:
             properties:
                 username:
                     type: string
+                    description: Unique username for login (alphanumeric, 3-50 characters).
                 name:
                     type: string
+                    description: Full display name of the user.
                 roles:
                     type: array
                     items:
@@ -868,13 +817,17 @@ components:
                             - USER_ROLE_ADMIN
                         type: string
                         format: enum
+                    description: User roles determining system permissions and access levels.
                 regions:
                     type: array
                     items:
                         type: integer
                         format: int32
+                    description: Authorized regions for data access (region IDs).
                 telegramConnected:
                     type: boolean
+                    description: Whether user has connected their Telegram account for notifications.
+            description: User represents a system user with authentication and authorization details.
         auth.v1.ValidateTokenRequest:
             required:
                 - accessToken
@@ -882,6 +835,8 @@ components:
             properties:
                 accessToken:
                     type: string
+                    description: JWT access token to validate (without 'Bearer ' prefix).
+            description: ValidateTokenRequest contains the access token to be validated.
         auth.v1.ValidateTokenResponse:
             required:
                 - valid
@@ -892,12 +847,18 @@ components:
             properties:
                 valid:
                     type: boolean
+                    description: Whether the token is valid and not expired.
                 username:
                     type: string
+                    description: Username extracted from the token (if valid).
                 expiresAt:
                     type: string
+                    description: Token expiration timestamp (Unix epoch seconds).
                 user:
-                    $ref: '#/components/schemas/auth.v1.User'
+                    allOf:
+                        - $ref: '#/components/schemas/auth.v1.User'
+                    description: User details and current permissions (if token is valid).
+            description: ValidateTokenResponse contains token validation results.
         contract_diff.v1.ContractDiff:
             required:
                 - id
@@ -1217,30 +1178,6 @@ components:
         dumping_contracts.v1.UpdateDumpingContractResponse:
             type: object
             properties: {}
-        google.protobuf.Any:
-            type: object
-            properties:
-                '@type':
-                    type: string
-                    description: The type of the serialized message.
-            additionalProperties: true
-            description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
-        google.rpc.Status:
-            type: object
-            properties:
-                code:
-                    type: integer
-                    description: The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code].
-                    format: int32
-                message:
-                    type: string
-                    description: A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
-                details:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/google.protobuf.Any'
-                    description: A list of messages that carry the error details.  There is a common set of message types for APIs to use.
-            description: 'The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors).'
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
             type: object
             properties:
@@ -1463,29 +1400,41 @@ components:
             properties:
                 id:
                     type: string
+                    description: Unique contract identifier.
                 contractSum:
                     type: number
+                    description: Original contract amount.
                     format: double
                 faktSum:
                     type: number
+                    description: Actual executed amount.
                     format: double
                 rootId:
                     type: string
+                    description: Root contract ID for contract chains.
                 parentId:
                     type: string
+                    description: Parent contract ID for amendments.
                 customerBin:
                     type: string
+                    description: Customer's Business Identification Number.
                 supplierBin:
                     type: string
+                    description: Supplier's Business Identification Number.
                 crdate:
                     type: string
+                    description: Contract creation date (YYYY-MM-DD format).
                 lastUpdateDate:
                     type: string
+                    description: Last modification date (YYYY-MM-DD format).
                 finYear:
                     type: integer
+                    description: Financial year of the contract.
                     format: int32
                 faktTradeMethod:
                     type: string
+                    description: Actual trade method used.
+            description: Contract represents a procurement contract in the system.
         shared.v1.Customer:
             required:
                 - pid
@@ -1496,12 +1445,17 @@ components:
             properties:
                 pid:
                     type: string
+                    description: Unique customer identifier.
                 bin:
                     type: string
+                    description: Business Identification Number (BIN) of the customer.
                 name:
                     type: string
+                    description: Short name of the customer.
                 fullName:
                     type: string
+                    description: Full legal name of the customer.
+            description: Customer represents a contract customer entity.
         shared.v1.PageDescriptor:
             required:
                 - currentPage
@@ -1512,16 +1466,21 @@ components:
             properties:
                 currentPage:
                     type: integer
+                    description: The current page number (1-based).
                     format: int32
                 totalPages:
                     type: integer
+                    description: The total number of pages available.
                     format: int32
                 totalCount:
                     type: integer
+                    description: The total number of items across all pages.
                     format: int32
                 currentLimit:
                     type: integer
+                    description: The maximum number of items per page.
                     format: int32
+            description: PageDescriptor provides pagination metadata for list responses.
         shared.v1.SortCriteria:
             required:
                 - sortField
@@ -1531,6 +1490,7 @@ components:
             properties:
                 sortField:
                     type: string
+                    description: The field name to sort by (e.g., "customer_name", "contract_sum").
                 indicator:
                     enum:
                         - SORT_INDICATOR_UNSPECIFIED
@@ -1541,6 +1501,7 @@ components:
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_ALL
                     type: string
+                    description: The analysis indicator this sort applies to.
                     format: enum
                 sortOrder:
                     enum:
@@ -1548,16 +1509,22 @@ components:
                         - SORT_ORDER_ASC
                         - SORT_ORDER_DESC
                     type: string
+                    description: The sort direction (ascending or descending).
                     format: enum
+            description: SortCriteria defines how to sort a specific field.
         shared.v1.SortOptions:
             type: object
             properties:
                 customer:
                     type: string
+                    description: Filter by customer name or identifier.
                 supplier:
                     type: string
+                    description: Filter by supplier name or identifier.
                 id:
                     type: string
+                    description: Filter by entity ID.
+            description: SortOptions defines search filters for entities.
         shared.v1.Supplier:
             required:
                 - pid
@@ -1568,12 +1535,17 @@ components:
             properties:
                 pid:
                     type: string
+                    description: Unique supplier identifier.
                 bin:
                     type: string
+                    description: Business Identification Number (BIN) of the supplier.
                 name:
                     type: string
+                    description: Short name of the supplier.
                 fullName:
                     type: string
+                    description: Full legal name of the supplier.
+            description: Supplier represents a contract supplier entity.
         telegram.v1.ConnectRequest:
             required:
                 - code
@@ -1581,6 +1553,10 @@ components:
             properties:
                 code:
                     type: string
+                    description: |-
+                        6-digit verification code obtained from Telegram bot (expires in 5
+                         minutes).
+            description: ConnectRequest contains the temporary code for Telegram account linking.
         telegram.v1.ConnectResponse:
             required:
                 - success
@@ -1589,8 +1565,11 @@ components:
             properties:
                 success:
                     type: boolean
+                    description: Whether the Telegram account was successfully linked to DACA user.
                 message:
                     type: string
+                    description: Success confirmation or error details for display to user.
+            description: ConnectResponse confirms the result of Telegram account linking.
         unload_excel.v1.CancelUnloadRequest:
             required:
                 - unloadId
@@ -1598,9 +1577,12 @@ components:
             properties:
                 unloadId:
                     type: string
+                    description: Unique identifier of the export request to cancel.
+            description: CancelUnloadRequest specifies which export to cancel.
         unload_excel.v1.CancelUnloadResponse:
             type: object
             properties: {}
+            description: CancelUnloadResponse confirms cancellation (empty response).
         unload_excel.v1.CreateUnloadRequest:
             required:
                 - priority
@@ -1616,11 +1598,15 @@ components:
                         - PRIORITY_MEDIUM
                         - PRIORITY_HIGH
                     type: string
+                    description: Export processing priority (HIGH processes before LOW).
                     format: enum
                 request:
-                    $ref: '#/components/schemas/unload_excel.v1.Request'
+                    allOf:
+                        - $ref: '#/components/schemas/unload_excel.v1.Request'
+                    description: Data filtering and pagination parameters for the export.
                 author:
                     type: string
+                    description: Username of the user requesting the export.
                 indicator:
                     enum:
                         - INDICATOR_UNSPECIFIED
@@ -1631,7 +1617,9 @@ components:
                         - INDICATOR_DUMPING_CONTRACT
                         - INDICATOR_MINIMAL_DUMPING_CONTRACT
                     type: string
+                    description: Type of analysis data to export (contracts, indicators, etc.).
                     format: enum
+            description: CreateUnloadRequest contains parameters for initiating an Excel export.
         unload_excel.v1.CreateUnloadResponse:
             required:
                 - unloadId
@@ -1639,6 +1627,8 @@ components:
             properties:
                 unloadId:
                     type: string
+                    description: Unique export request ID for tracking and downloading.
+            description: CreateUnloadResponse contains the unique identifier for the export request.
         unload_excel.v1.DownloadUnloadResponse:
             required:
                 - url
@@ -1646,6 +1636,8 @@ components:
             properties:
                 url:
                     type: string
+                    description: Time-limited pre-signed URL for downloading the Excel file.
+            description: DownloadUnloadResponse provides the secure download URL.
         unload_excel.v1.GetAllUnloadListResponse:
             required:
                 - unloads
@@ -1655,6 +1647,8 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/unload_excel.v1.UnloadInfo'
+                    description: Complete list of export requests across all users (admin view).
+            description: GetAllUnloadListResponse contains all system export requests.
         unload_excel.v1.GetUnloadListResponse:
             required:
                 - unloads
@@ -1664,26 +1658,36 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/unload_excel.v1.UnloadInfo'
+                    description: List of export requests ordered by creation date (newest first).
+            description: GetUnloadListResponse contains the user's export request history.
         unload_excel.v1.Request:
             type: object
             properties:
                 page:
                     type: integer
+                    description: Page number for paginated exports (1-based, ignored if is_fetch_all=true).
                     format: int32
                 limit:
                     type: integer
+                    description: Maximum records per page (ignored if is_fetch_all=true).
                     format: int32
                 isFetchAll:
                     type: boolean
+                    description: Export all matching records (ignores page/limit when true).
                 searchText:
-                    $ref: '#/components/schemas/shared.v1.SortOptions'
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Text-based search filters for customers, suppliers, and IDs.
                 sortCriteria:
                     type: array
                     items:
                         $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for export data ordering.
                 year:
                     type: integer
+                    description: Financial year filter (e.g., 2023, 2024).
                     format: int32
+            description: Request defines data filtering and export parameters.
         unload_excel.v1.UnloadInfo:
             required:
                 - unloadId
@@ -1698,8 +1702,10 @@ components:
             properties:
                 unloadId:
                     type: string
+                    description: Unique identifier for this export request.
                 author:
                     type: string
+                    description: Username who requested the export.
                 priority:
                     enum:
                         - PRIORITY_UNSPECIFIED
@@ -1707,9 +1713,12 @@ components:
                         - PRIORITY_MEDIUM
                         - PRIORITY_HIGH
                     type: string
+                    description: Processing priority assigned to this export.
                     format: enum
                 request:
-                    $ref: '#/components/schemas/unload_excel.v1.Request'
+                    allOf:
+                        - $ref: '#/components/schemas/unload_excel.v1.Request'
+                    description: Original request parameters (filters, pagination, etc.).
                 status:
                     enum:
                         - UNLOAD_STATUS_UNSPECIFIED
@@ -1719,12 +1728,15 @@ components:
                         - UNLOAD_STATUS_FAILED
                         - UNLOAD_STATUS_CANCELLED
                     type: string
+                    description: Current processing status of the export.
                     format: enum
                 createdAt:
                     type: string
+                    description: When the export request was initially created.
                     format: date-time
                 updatedAt:
                     type: string
+                    description: Last status update timestamp (processing, completion, etc.).
                     format: date-time
                 indicator:
                     enum:
@@ -1736,7 +1748,9 @@ components:
                         - INDICATOR_DUMPING_CONTRACT
                         - INDICATOR_MINIMAL_DUMPING_CONTRACT
                     type: string
+                    description: Type of analysis data being exported.
                     format: enum
+            description: UnloadInfo contains comprehensive details about an export request.
 tags:
     - name: AuthService
     - name: ContractDiffService

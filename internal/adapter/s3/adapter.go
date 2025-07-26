@@ -75,7 +75,6 @@ func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName strin
 	_, err := client.HeadBucket(ctx, &s3.HeadBucketInput{
 		Bucket: aws.String(bucketName),
 	})
-
 	if err != nil {
 		// Check if this is a "bucket not found" error
 		if isBucketNotFoundError(err) {

@@ -2,37 +2,48 @@ syntax = "proto3";
 
 package dumping_contracts.v1;
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1";
-
 import "google/api/annotations.proto";
-import "shared/v1/shared.proto";
 import "google/api/field_behavior.proto";
 
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1";
+
 service DumpingContractsService {
-  // GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria.
-  rpc GetDumpingContracts(GetDumpingContractsRequest) returns (GetDumpingContractsResponse) {
+  // GetDumpingContracts retrieves a paginated list of dumping contracts based
+  // on filter criteria.
+  rpc GetDumpingContracts(GetDumpingContractsRequest) returns (
+      GetDumpingContractsResponse) {
     option (google.api.http) = {
       post: "/v1/dumping_contracts"
       body: "*"
     };
   }
 
-  // GetDumpingContractsYears retrieves the available years for dumping contracts.
-  rpc GetDumpingContractsYears(GetDumpingContractsYearsRequest) returns (GetDumpingContractsYearsResponse) {
+  // GetDumpingContractsYears retrieves the available years for dumping
+  // contracts.
+  rpc GetDumpingContractsYears(GetDumpingContractsYearsRequest) returns (
+      GetDumpingContractsYearsResponse) {
     option (google.api.http) = {
       get: "/v1/dumping_contract/years"
     };
   }
 
-  // GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts.
-  rpc GetDumpingContractsFaktTradeMethods(GetDumpingContractsFaktTradeMethodsRequest) returns (GetDumpingContractsFaktTradeMethodsResponse) {
+  // GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
+  // methods for dumping contracts.
+  rpc GetDumpingContractsFaktTradeMethods
+  (GetDumpingContractsFaktTradeMethodsRequest) returns (
+      GetDumpingContractsFaktTradeMethodsResponse) {
     option (google.api.http) = {
       get: "/v1/dumping_contract/fakt_trade_methods"
     };
   }
 
-  // UpdateDumpingContract updates the status and reason for a specific dumping contract.
-  rpc UpdateDumpingContract(UpdateDumpingContractRequest) returns (UpdateDumpingContractResponse) {
+  // UpdateDumpingContract updates the status and reason for a specific
+  // dumping contract.
+  rpc UpdateDumpingContract(UpdateDumpingContractRequest) returns (
+      UpdateDumpingContractResponse) {
     option (google.api.http) = {
       post: "/v1/dumping_contract/update"
       body: "*"
@@ -43,14 +54,17 @@ service DumpingContractsService {
 message GetDumpingContractsRequest {
   int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
   int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
-  shared.v1.SortOptions search_text = 3 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortOptions search_text = 3 [
+      (google.api.field_behavior) = OPTIONAL];
   int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
-  repeated shared.v1.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.v1.SortCriteria sort_criteria = 5 [
+      (google.api.field_behavior) = OPTIONAL];
   string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetDumpingContractsResponse {
-  repeated DumpingContract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated DumpingContract contracts = 1 [
+      (google.api.field_behavior) = REQUIRED];
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -74,16 +88,19 @@ message UpdateDumpingContractRequest {
   optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message GetDumpingContractsYearsRequest {}
+message GetDumpingContractsYearsRequest {
+}
 
 message GetDumpingContractsYearsResponse {
   repeated int32 years = 1;
 }
 
-message GetDumpingContractsFaktTradeMethodsRequest {}
+message GetDumpingContractsFaktTradeMethodsRequest {
+}
 
 message GetDumpingContractsFaktTradeMethodsResponse {
   repeated string fakt_trade_methods = 1;
 }
 
-message UpdateDumpingContractResponse {}
+message UpdateDumpingContractResponse {
+}

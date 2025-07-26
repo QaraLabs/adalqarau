@@ -43,6 +43,7 @@ MIGRATION_PATTERN    := ./migrations/*.sql
 # ---------------------------------------------------------------------------
 BUF_VERSION          ?= v1.4.0
 GOLANGCI_LINT_VERSION?= v2.1.6
+PROTOLINT_VERSION    ?= v0.55.6
 SQUAWK_VERSION       ?= v2.11.0        # update when new release appears
 
 ###############################################################################
@@ -107,9 +108,10 @@ format: ## Run all code formatters
 # ---------------------------------------------------------------------------
 # Code generation commands
 # ---------------------------------------------------------------------------
-generate: ## Generate protobuf, stubs, mocks, OpenAPI & run go:generate
+generate: ## Generate protobuf, RPC stubs, mocks, OpenAPI & run go:generate
 	$(MAKE) .inject_openapi_version
 	./bin/buf generate $(PROTO_DIR)
+	$(MAKE) .generate_rpc_stubs
 	go generate ./...
 
 generate-full: deps generate ## deps + generate combo
@@ -182,6 +184,10 @@ test: ## Run Go tests with race & coverage, output HTML and open it
 		echo "⚠️  openapi plugin not found in buf.gen.yaml"; \
 	fi
 
+.generate_rpc_stubs:
+	@echo "🚀 Generating RPC stubs for missing implementations..."
+	@go run scripts/generate_rpc_stubs.go
+
 .deps_protobuf:
 	$(MAKE) .clean_protobuf
 	$(MAKE) .protobuf_google_core
@@ -207,6 +213,11 @@ test: ## Run Go tests with race & coverage, output HTML and open it
 	GOBIN=$(BIN_DIR) go install github.com/pressly/goose/v3/cmd/goose@latest
 	GOBIN=$(BIN_DIR) go install github.com/google/gnostic/cmd/protoc-gen-openapi@latest
 	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(BIN_DIR) $(GOLANGCI_LINT_VERSION)
+
+	# -----------------------------------------------------------------------
+	# Go-based protobuf linter (protolint)
+	# -----------------------------------------------------------------------
+	GOBIN=$(BIN_DIR) go install github.com/yoheimuta/protolint/cmd/protolint@$(PROTOLINT_VERSION)
 
 	# -----------------------------------------------------------------------
 	# Rust-based SQL migration linter (Squawk) – installed into $(BIN_DIR)
@@ -293,8 +304,9 @@ deps: .deps
 		$(BIN_DIR)/squawk --exclude=ban-drop-table $(MIGRATION_PATTERN); \
 	fi
 
-.lint-protobuf: ## Run buf protobuf linter
+.lint-protobuf: ## Run buf and protolint protobuf linters
 	./bin/buf lint $(PROTO_DIR)
+	./bin/protolint lint $(PROTO_DIR)
 
 ###############################################################################
 # PHONY DECLARATIONS
@@ -303,7 +315,7 @@ deps: .deps
         test build clean deploy deploy-databases deploy-swagger tag \
         prepare-release deps \
         .deps .deps_protobuf .deps_tools \
-        .inject_openapi_version \
+        .inject_openapi_version .generate_rpc_stubs \
         .lint-go .lint-migrations .lint-protobuf \
         .clean_protobuf .clean_tools \
         .protobuf_google_core .protobuf_google_api .protobuf_grpc_gateway .protobuf_validate
