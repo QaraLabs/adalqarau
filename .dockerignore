@@ -24,6 +24,8 @@
 .venv
 bin
 coverage
+vendor.protogen
+node_modules
 
 ###############################################################################
 # Go build / test artefacts that occasionally sneak in

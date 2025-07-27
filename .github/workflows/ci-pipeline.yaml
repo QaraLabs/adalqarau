@@ -13,16 +13,23 @@ permissions:
 
 concurrency:
   group: ci-pipeline-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true  # Cancel in-progress runs for same branch
 
 jobs:
+  # Always run lint and test
   lint:
     uses: ./.github/workflows/lint.yaml
 
+  # Only build/publish for main branch or when Dockerfile changes - runs in parallel with lint
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: |
+      github.ref == 'refs/heads/main' || 
+      contains(github.event.head_commit.modified, 'Dockerfile') ||
+      contains(github.event.head_commit.modified, 'docker-compose') ||
+      github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/publish.yaml
 
+  # Only deploy on main branch
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: [lint, publish]

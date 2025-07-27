@@ -4,19 +4,26 @@ FROM golang:1.24.4 AS builder
 WORKDIR /app
 
 ARG BUILD_HASH
+ARG BUILDKIT_INLINE_CACHE=1
 ENV BUILD_HASH=$BUILD_HASH
+ENV CGO_ENABLED=0
+ENV GOOS=linux
 
 # Copy dependency files first for better caching
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go mod download
 
 # Copy source code
 COPY . .
 
-# Build binaries
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o daca-api ./cmd/api
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o daca-jobs ./cmd/cronjobs
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o daca-telegram-bot ./cmd/cronjobs/telegram_bot
+# Build binaries with optimizations and caching
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go build -ldflags="-w -s -X main.buildHash=${BUILD_HASH}" -a -installsuffix cgo -o daca-api ./cmd/api && \
+    go build -ldflags="-w -s -X main.buildHash=${BUILD_HASH}" -a -installsuffix cgo -o daca-jobs ./cmd/cronjobs && \
+    go build -ldflags="-w -s -X main.buildHash=${BUILD_HASH}" -a -installsuffix cgo -o daca-telegram-bot ./cmd/cronjobs/telegram_bot
 
 # Runtime stage
 FROM alpine:latest
