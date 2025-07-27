@@ -16,8 +16,8 @@ concurrency:
   cancel-in-progress: true  # Cancel in-progress runs for same branch
 
 jobs:
-  # Always run lint and test
-  lint:
+  # Always run lint, test, and build in parallel
+  validate:
     uses: ./.github/workflows/lint.yaml
 
   # Only build/publish for main branch or when Dockerfile changes - runs in parallel with lint
@@ -32,5 +32,5 @@ jobs:
   # Only deploy on main branch
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [lint, publish]
+    needs: [validate, publish]
     uses: ./.github/workflows/auto-deploy.yaml
