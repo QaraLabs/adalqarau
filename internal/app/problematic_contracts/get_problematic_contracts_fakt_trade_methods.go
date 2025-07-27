@@ -4,7 +4,7 @@ import (
 	"context"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetProblematicContractsFaktTradeMethods(
@@ -13,26 +13,15 @@ func (i *Implementation) GetProblematicContractsFaktTradeMethods(
 ) (*pb.GetProblematicContractsFaktTradeMethodsResponse, error) {
 	const op = "GetProblematicContractsFaktTradeMethods"
 
-	faktTradeMethods, err := i.svc.GetAvailableFaktTradeMethods(ctx)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить доступные методы закупок",
-			human_error.Internal,
-		)
-	}
-
-	if len(faktTradeMethods) == 0 {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Нет доступных методов закупок",
-			human_error.NotFound,
-		)
-	}
-
-	return &pb.GetProblematicContractsFaktTradeMethodsResponse{
-		FaktTradeMethods: faktTradeMethods,
-	}, nil
+	return handlers.HandleFaktTradeMethodsRequest(
+		ctx,
+		op,
+		i.svc.GetAvailableFaktTradeMethods,
+		func(faktTradeMethods []string) *pb.GetProblematicContractsFaktTradeMethodsResponse {
+			return &pb.GetProblematicContractsFaktTradeMethodsResponse{
+				FaktTradeMethods: faktTradeMethods,
+			}
+		},
+		"Нет доступных методов закупок",
+	)
 }

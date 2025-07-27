@@ -44,3 +44,11 @@ func (d *ContractDiff) ToProto() *pb.ContractDiff {
 		FaktTradeMethod:        d.FaktTradeName,
 	}
 }
+
+func (d *ContractDiff) ToProtoSlice(contractDiffs []ContractDiff) []*pb.ContractDiff {
+	var pbContractDiffs []*pb.ContractDiff
+	for _, diff := range contractDiffs {
+		pbContractDiffs = append(pbContractDiffs, diff.ToProto())
+	}
+	return pbContractDiffs
+}

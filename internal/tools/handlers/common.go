@@ -1,0 +1,174 @@
+package handlers
+
+import (
+	"context"
+
+	"github.com/DACA-Project/daca-api/internal/models"
+	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
+	"github.com/DACA-Project/daca-api/internal/tools/filters"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/pagination"
+)
+
+// GetContextInfoSafely извлекает информацию о контексте с обработкой ошибок.
+func GetContextInfoSafely(ctx context.Context, operation string) (*contextinfo.ContextInfo, error) {
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			operation,
+			err,
+			"Не удалось получить информацию о контексте запроса",
+			human_error.Internal,
+		)
+	}
+	return contextInfo, nil
+}
+
+// ParseSortCriteria парсит критерии сортировки с обработкой ошибок.
+func ParseSortCriteria(
+	sortCriteria []*pb_shared.SortCriteria,
+	operation string,
+) ([]models.SortCriteria, error) {
+	criteria, err := new(models.SortCriteria).FromProto(sortCriteria)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			operation,
+			err,
+			"Неверные параметры сортировки",
+			human_error.BadRequest,
+		)
+	}
+	return criteria, nil
+}
+
+// BuildSearchText создает поисковый текст из протобуф сообщения.
+func BuildSearchText(searchText *pb_shared.SortOptions) models.SortOption {
+	result := models.SortOption{}
+	if searchText != nil {
+		result = models.SortOption{
+			Customer: searchText.GetCustomer(),
+			Supplier: searchText.GetSupplier(),
+			ID:       searchText.GetId(),
+		}
+	}
+	return result
+}
+
+// BuildIndicatorFilter создает фильтр для индикаторов с общими параметрами.
+func BuildIndicatorFilter(
+	page, limit int32,
+	sortCriteria []models.SortCriteria,
+	searchText models.SortOption,
+	regions []int32,
+	year *int32,
+	indicator pb_shared.SortIndicator,
+	faktTradeMethod *string,
+	operation string,
+) (models.GetIndicatorFilter, error) {
+	yearValue := int32(0)
+	if year != nil {
+		yearValue = *year
+	}
+	faktTradeMethodValue := ""
+	if faktTradeMethod != nil {
+		faktTradeMethodValue = *faktTradeMethod
+	}
+	filter, err := filters.RepackGetIndicatorFilter(
+		page,
+		limit,
+		sortCriteria,
+		searchText,
+		regions,
+		yearValue,
+		indicator,
+		faktTradeMethodValue,
+	)
+	if err != nil {
+		return models.GetIndicatorFilter{}, human_error.GetHumanErrorOrWrap(
+			operation,
+			err,
+			"Неверные параметры запроса",
+			human_error.BadRequest,
+		)
+	}
+	return filter, nil
+}
+
+// BuildPageDescriptor создает дескриптор страницы для ответа.
+func BuildPageDescriptor(
+	totalCount int,
+	filter *models.GetIndicatorFilter,
+) *pb_shared.PageDescriptor {
+	totalPages := pagination.GetTotalPages(totalCount, filter.Limit)
+	return &pb_shared.PageDescriptor{
+		CurrentPage:  filter.Page,
+		TotalPages:   int32(totalPages),
+		TotalCount:   int32(totalCount),
+		CurrentLimit: filter.Limit,
+	}
+}
+
+// HandleYearsRequest обрабатывает запросы на получение доступных годов.
+func HandleYearsRequest[T any](
+	ctx context.Context,
+	operation string,
+	getYearsFunc func(context.Context) ([]int32, error),
+	responseBuilder func([]int32) T,
+	notFoundMessage string,
+) (T, error) {
+	var zero T
+
+	years, err := getYearsFunc(ctx)
+	if err != nil {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation,
+			err,
+			"Не удалось получить доступные годы",
+			human_error.Internal,
+		)
+	}
+
+	if len(years) == 0 {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation,
+			nil,
+			notFoundMessage,
+			human_error.NotFound,
+		)
+	}
+
+	return responseBuilder(years), nil
+}
+
+// HandleFaktTradeMethodsRequest обрабатывает запросы на получение методов закупок.
+func HandleFaktTradeMethodsRequest[T any](
+	ctx context.Context,
+	operation string,
+	getFaktTradeMethodsFunc func(context.Context) ([]string, error),
+	responseBuilder func([]string) T,
+	notFoundMessage string,
+) (T, error) {
+	var zero T
+
+	faktTradeMethods, err := getFaktTradeMethodsFunc(ctx)
+	if err != nil {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation,
+			err,
+			"Не удалось получить доступные методы закупок",
+			human_error.Internal,
+		)
+	}
+
+	if len(faktTradeMethods) == 0 {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation,
+			nil,
+			notFoundMessage,
+			human_error.NotFound,
+		)
+	}
+
+	return responseBuilder(faktTradeMethods), nil
+}

@@ -2,12 +2,10 @@ package minimal_dumping_contracts
 
 import (
 	"context"
-	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) UpdateMinimalDumpingContract(
@@ -16,35 +14,19 @@ func (i *Implementation) UpdateMinimalDumpingContract(
 ) (*pb.UpdateMinimalDumpingContractResponse, error) {
 	const op = "UpdateMinimalDumpingContract"
 
-	ctxInfo, err := contextinfo.GetContextInfo(ctx)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить информацию о контексте запроса",
-			human_error.Internal,
-		)
-	}
-	login := ctxInfo.Username
-
-	updateRequest := models.GetUpdateRequest(
+	return handlers.ProcessContractUpdate(
+		ctx,
+		op,
+		handlers.ContractUpdateRequest{
+			ID:     req.GetId(),
+			Status: int32(req.GetStatus()),
+			Reason: req.Reason,
+		},
 		models.IndicatorMinimalDumpingContracts,
-		req.GetId(),
-		int(req.GetStatus()),
-		login,
-		time.Now(),
-		req.GetReason(),
+		i.svc.UpdateMinimalDumpingContract,
+		func() *pb.UpdateMinimalDumpingContractResponse {
+			return &pb.UpdateMinimalDumpingContractResponse{}
+		},
+		"Не удалось обновить 'Сверх низкие демпинговые договора'",
 	)
-
-	err = i.svc.UpdateMinimalDumpingContract(ctx, updateRequest)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось обновить 'Сверх низкие демпинговые договора'",
-			human_error.Internal,
-		)
-	}
-
-	return &pb.UpdateMinimalDumpingContractResponse{}, nil
 }

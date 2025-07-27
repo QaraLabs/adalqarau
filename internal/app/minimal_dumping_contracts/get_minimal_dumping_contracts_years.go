@@ -4,7 +4,7 @@ import (
 	"context"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetMinimalDumpingContractsYears(
@@ -13,26 +13,13 @@ func (i *Implementation) GetMinimalDumpingContractsYears(
 ) (*pb.GetMinimalDumpingContractsYearsResponse, error) {
 	const op = "GetMinimalDumpingContractsYears"
 
-	years, err := i.svc.GetAvailableYears(ctx)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить доступные годы для 'Сверх низкие демпинговые договора'",
-			human_error.Internal,
-		)
-	}
-
-	if len(years) == 0 {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить доступные годы для 'Сверх низкие демпинговые договора'",
-			human_error.NotFound,
-		)
-	}
-
-	return &pb.GetMinimalDumpingContractsYearsResponse{
-		Years: years,
-	}, nil
+	return handlers.HandleYearsRequest(
+		ctx,
+		op,
+		i.svc.GetAvailableYears,
+		func(years []int32) *pb.GetMinimalDumpingContractsYearsResponse {
+			return &pb.GetMinimalDumpingContractsYearsResponse{Years: years}
+		},
+		"Нет доступных годов",
+	)
 }

@@ -30,3 +30,13 @@ func (p *CustomerSupplierPair) ToProto() *pb.CustomerSupplierPair {
 		Customer:           p.Customer.ToProtoCustomer(),
 	}
 }
+
+func (p *CustomerSupplierPair) ToProtoSlice(
+	pairs []CustomerSupplierPair,
+) []*pb.CustomerSupplierPair {
+	var pbPairs []*pb.CustomerSupplierPair
+	for _, pair := range pairs {
+		pbPairs = append(pbPairs, pair.ToProto())
+	}
+	return pbPairs
+}

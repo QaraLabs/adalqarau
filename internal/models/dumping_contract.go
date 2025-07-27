@@ -19,3 +19,11 @@ func (d *DumpingContract) ToProto() *pb.DumpingContract {
 		Supplier:          d.Supplier.ToProtoSupplier(),
 	}
 }
+
+func (d *DumpingContract) ToProtoSlice(contracts []DumpingContract) []*pb.DumpingContract {
+	var pbContracts []*pb.DumpingContract
+	for _, contract := range contracts {
+		pbContracts = append(pbContracts, contract.ToProto())
+	}
+	return pbContracts
+}

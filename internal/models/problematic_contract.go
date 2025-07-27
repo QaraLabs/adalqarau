@@ -37,3 +37,13 @@ func (p *ProblematicContract) ToProto() *pb.ProblematicContract {
 		FaktTradeMethod:   p.FaktTradeName,
 	}
 }
+
+func (p *ProblematicContract) ToProtoSlice(
+	contracts []ProblematicContract,
+) []*pb.ProblematicContract {
+	var pbContracts []*pb.ProblematicContract
+	for _, contract := range contracts {
+		pbContracts = append(pbContracts, contract.ToProto())
+	}
+	return pbContracts
+}

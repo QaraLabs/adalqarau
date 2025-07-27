@@ -2,12 +2,10 @@ package customer_supplier_pair
 
 import (
 	"context"
-	"time"
 
 	"github.com/DACA-Project/daca-api/internal/models"
 	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) UpdateCustomerSupplierPair(
@@ -16,32 +14,25 @@ func (i *Implementation) UpdateCustomerSupplierPair(
 ) (*pb.UpdateCustomerSupplierPairResponse, error) {
 	const op = "UpdateCustomerSupplierPair"
 
-	ctxInfo, err := contextinfo.GetContextInfo(ctx)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить информацию о контексте запроса",
-			human_error.Internal,
-		)
-	}
-	login := ctxInfo.Username
-	updateRequest := models.GetUpdateRequest(
+	reason := req.GetReason()
+	result, err := handlers.ProcessContractUpdate(
+		ctx,
+		op,
+		handlers.ContractUpdateRequest{
+			ID:     req.GetId(),
+			Status: int32(req.GetStatus()),
+			Reason: &reason,
+		},
 		models.IndicatorCustomerSupplierPairs,
-		req.GetId(),
-		int(req.GetStatus()),
-		login,
-		time.Now(),
-		req.GetReason(),
+		i.svc.UpdateCustomerSupplierPair,
+		func() *pb.UpdateCustomerSupplierPairResponse {
+			return &pb.UpdateCustomerSupplierPairResponse{}
+		},
+		"Не удалось обновить пару 'Заказчик - Поставщик'",
 	)
-	if err = i.svc.UpdateCustomerSupplierPair(ctx, updateRequest); err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось обновить пару 'Заказчик - Поставщик'",
-			human_error.Internal,
-		)
+	if err != nil {
+		return nil, err
 	}
 
-	return &pb.UpdateCustomerSupplierPairResponse{}, nil
+	return result, nil
 }
