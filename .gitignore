@@ -34,5 +34,6 @@ vendor.protogen/*
 coverage
 .venv
 .idea
+.vscode
 CLAUDE.md
 .claude

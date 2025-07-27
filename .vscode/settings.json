@@ -1,8 +1,0 @@
-{
-  "makefile.configureOnOpen": false,
-  "protoc": {
-    "options": [
-      "--proto_path=${workspaceRoot}/api"
-    ]
-  }
-}
