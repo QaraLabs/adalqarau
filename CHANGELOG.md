@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.9.0](https://github.com/DACA-Project/daca-fe/compare/v3.8.2...v3.9.0) (2025-07-27)
+
+
+### Features
+
+* add minimal dumping contract table ([40f12c6](https://github.com/DACA-Project/daca-fe/commit/40f12c688f0d0e2e9cd094f305a4d521d03d2e07))
+* support searching and unloads in dumping contracts ([4fd2fdb](https://github.com/DACA-Project/daca-fe/commit/4fd2fdbb1e69df785883468306470c6588be4ee0))
+
+
+### Bug Fixes
+
+* add unload indicator label ([b69cd54](https://github.com/DACA-Project/daca-fe/commit/b69cd54206d95d4623334261f4c369b1e1680301))
+
 ## [3.8.2](https://github.com/DACA-Project/daca-fe/compare/v3.8.1...v3.8.2) (2025-07-10)
 
 
