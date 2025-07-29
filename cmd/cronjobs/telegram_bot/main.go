@@ -222,7 +222,7 @@ func (b *Bot) handleStartCommand(chatID int64, userID int64, command string) {
 	}
 
 	// Handle /start without parameters
-	message := "Добро пожаловать в DACA Bot!\n\n" +
+	message := "Добро пожаловать в AdalQarau Bot!\n\n" +
 		"Этот бот поможет вам получать уведомления о выгрузках данных.\n\n" +
 		"Доступные команды:\n" +
 		"/help - Показать справку"
@@ -232,7 +232,7 @@ func (b *Bot) handleStartCommand(chatID int64, userID int64, command string) {
 		InlineKeyboard: [][]InlineKeyboardButton{
 			{
 				{
-					Text:         "Подключить Telegram к DACA",
+					Text:         "Подключить Telegram к AdalQarau",
 					CallbackData: "connect",
 				},
 			},
@@ -254,8 +254,8 @@ func (b *Bot) handleConnectCommand(chatID int64, userID int64) {
 
 	message := fmt.Sprintf("Ваш код для подключения: %s\n\n"+
 		"Этот код действителен в течение 5 минут.\n\n"+
-		"Чтобы подключить свой аккаунт DACA:\n"+
-		"1. Войдите в систему DACA\n"+
+		"Чтобы подключить свой аккаунт AdalQarau:\n"+
+		"1. Войдите в систему AdalQarau\n"+
 		"2. Перейдите в настройки профиля\n"+
 		"3. Введите этот код в поле 'Код подключения Telegram'\n\n"+
 		"Если вы запросите новый код, предыдущий будет отменен.", code)
@@ -264,7 +264,7 @@ func (b *Bot) handleConnectCommand(chatID int64, userID int64) {
 }
 
 func (b *Bot) handleHelpCommand(chatID int64) {
-	message := "DACA Bot - Справка\n\n" +
+	message := "AdalQarau Bot - Справка\n\n" +
 		"Доступные команды:\n" +
 		"/start - Начать работу с ботом\n" +
 		"/help - Показать эту справку\n\n" +
