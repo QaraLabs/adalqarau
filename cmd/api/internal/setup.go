@@ -85,7 +85,7 @@ func InitializeApp() *config.Config {
 		os.Exit(1)
 	}
 
-	logger.InitLogger(cfg.IsLocal)
+	logger.InitLogger(cfg.IsLocal())
 	go ServeSwaggerUI()
 
 	return cfg
@@ -94,7 +94,7 @@ func InitializeApp() *config.Config {
 func SetupDatabase(ctx context.Context, cfg config.Config) *pgxpool.Pool {
 	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
-		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DBName)
+		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
@@ -112,7 +112,7 @@ func SetupDependencies(ctx context.Context, cfg config.Config, pool *pgxpool.Poo
 		log.Error().Err(err).Msg("Error creating minio client")
 		os.Exit(1)
 	}
-	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicURL)
+	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl)
 
 	vaultClient, err := vaultAdapter.NewClient(cfg.Vault.Address, cfg.Vault.Token)
 	if err != nil {
@@ -188,7 +188,13 @@ func setupServices(cfg config.Config, repos struct {
 	Telegram            telegram_repo.Repository
 }, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client,
 ) *Services {
-	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
+	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
+	if err != nil {
+		// Handle error - for now, just log and use 0
+		log.Warn().Err(err).Msg("Error parsing telegram chat ID, using 0")
+		chatID = 0
+	}
+	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient)
 	telegramAppSvc := telegram_impl.New(telegramSvc)
 

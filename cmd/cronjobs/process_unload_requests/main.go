@@ -2,6 +2,7 @@ package process_unload_requests
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
@@ -75,10 +76,15 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 		log.Error().Err(err).Msg("Error creating minio client")
 		return
 	}
-	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicURL)
+	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl)
 
 	telegramRepo := telegram_repo.New(pool)
-	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
+	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
+	if err != nil {
+		log.Error().Err(err).Msg("Error parsing telegram chat ID")
+		return
+	}
+	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 
 	// Initialize Vault client
 	vaultClient, err := vaultAdapter.NewClient(cfg.Vault.Address, cfg.Vault.Token)
@@ -104,7 +110,7 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 		*telegramAppSvc,
 	)
 
-	if !cfg.Cron.ProcessUnloadRequestsEnabled {
+	if !cfg.Cron.Jobs.ProcessUnloadRequests.Enabled {
 		log.Info().Msg("Cron job disabled: processing unload requests")
 		return
 	}

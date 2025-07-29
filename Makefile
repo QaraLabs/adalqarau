@@ -44,7 +44,7 @@ MIGRATION_PATTERN    := ./migrations/*.sql
 BUF_VERSION          ?= v1.4.0
 GOLANGCI_LINT_VERSION?= v2.1.6
 PROTOLINT_VERSION    ?= v0.55.6
-SQUAWK_VERSION       ?= v2.11.0        # update when new release appears
+SQUAWK_VERSION       ?= v2.11.0
 
 ###############################################################################
 # PUBLIC COMMANDS (visible in help - sorted alphabetically)
@@ -108,10 +108,11 @@ format: ## Run all code formatters
 # ---------------------------------------------------------------------------
 # Code generation commands
 # ---------------------------------------------------------------------------
-generate: ## Generate protobuf, RPC stubs, mocks, OpenAPI & run go:generate
+generate: ## Generate protobuf, RPC stubs, config, mocks, OpenAPI & run go:generate
 	$(MAKE) .inject_openapi_version
 	./bin/buf generate $(PROTO_DIR)
 	$(MAKE) .generate_rpc_stubs
+	$(MAKE) .generate_config
 	go generate ./...
 
 generate-full: deps generate ## deps + generate combo
@@ -187,6 +188,10 @@ test: ## Run Go tests with race & coverage, output HTML and open it
 .generate_rpc_stubs:
 	@echo "🚀 Generating RPC stubs for missing implementations..."
 	@go run scripts/generate_rpc_stubs.go
+
+.generate_config:
+	@echo "🔧 Generating Go config structs from YAML..."
+	@go run scripts/generate_config.go
 
 .deps_protobuf:
 	$(MAKE) .clean_protobuf
@@ -311,11 +316,9 @@ deps: .deps
 ###############################################################################
 # PHONY DECLARATIONS
 ###############################################################################
-.PHONY: help setup generate generate-full format lint \
-        test build clean deploy deploy-databases deploy-swagger tag \
-        prepare-release deps \
-        .deps .deps_protobuf .deps_tools \
-        .inject_openapi_version .generate_rpc_stubs \
-        .lint-go .lint-migrations .lint-protobuf \
-        .clean_protobuf .clean_tools \
-        .protobuf_google_core .protobuf_google_api .protobuf_grpc_gateway .protobuf_validate
+.PHONY: help setup generate generate-full format lint test build clean deploy \
+				deploy-databases deploy-swagger tag prepare-release deps \
+        .deps .deps_protobuf .deps_tools .inject_openapi_version \
+				.generate_rpc_stubs .generate_config .lint-go .lint-migrations \
+				.lint-protobuf .clean_protobuf .clean_tools .protobuf_google_core \
+				.protobuf_google_api .protobuf_grpc_gateway .protobuf_validate

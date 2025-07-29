@@ -16,7 +16,7 @@ func RunSyncContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	contractRepo := contract_repo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo)
 
-	if !cfg.Cron.SyncContractsEnabled {
+	if !cfg.Cron.Jobs.SyncContracts.Enabled {
 		log.Info().Msg("Cron job disabled: fetching contracts")
 		return
 	}

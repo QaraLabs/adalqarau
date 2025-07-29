@@ -17,7 +17,7 @@ func RunProcessPairsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)
 	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, nil, nil)
 
-	if !cfg.Cron.ProcessContractsForPairsEnabled {
+	if !cfg.Cron.Jobs.ProcessPairs.Enabled {
 		log.Error().Msg("Cron job disabled: processing contracts for customer-supplier pairs")
 		return
 	}

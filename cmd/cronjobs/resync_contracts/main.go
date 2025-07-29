@@ -16,7 +16,7 @@ func RunResyncContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	contractRepo := contract_repo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo)
 
-	if !cfg.Cron.ResyncContractEnabled {
+	if !cfg.Cron.Jobs.ResyncContracts.Enabled {
 		log.Info().Msg("Cron job disabled: resync contracts")
 		return
 	}

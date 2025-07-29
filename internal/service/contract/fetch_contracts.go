@@ -133,7 +133,7 @@ func (s *Service) queryContracts(
 	cfg config.Config,
 	filter Filter,
 ) ([]models.Contract, error) {
-	client := graphql.NewClient(cfg.API.BaseURL + "/v3/graphql")
+	client := graphql.NewClient(cfg.Api.BaseUrl + "/v3/graphql")
 
 	req := graphql.NewRequest(graphqlQuery)
 
@@ -147,7 +147,7 @@ func (s *Service) queryContracts(
 		req.Var("after", filter.After)
 	}
 
-	req.Header.Set("Authorization", "Bearer "+cfg.API.Token)
+	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
 	req.Header.Set("Content-Type", "application/json")
 
 	var respData GraphQLResponse

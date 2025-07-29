@@ -82,7 +82,7 @@ func main() {
 	ctx := context.Background()
 	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
-		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DBName)
+		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
@@ -92,7 +92,12 @@ func main() {
 
 	// Initialize repositories and services
 	telegramRepository := telegramRepo.New(pool)
-	telegramAdapter := telegram.New(cfg.Telegram.Token, cfg.Telegram.ChatID)
+	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
+	if err != nil {
+		log.Printf("Error parsing telegram chat ID: %v", err)
+		return
+	}
+	telegramAdapter := telegram.New(cfg.Telegram.Token, chatID)
 
 	// Initialize Vault client
 	vaultClient, err := vaultAdapter.NewClient(cfg.Vault.Address, cfg.Vault.Token)

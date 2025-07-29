@@ -23,7 +23,7 @@ func RunProcessDumpingContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
 		nil,
 	)
 
-	if !cfg.Cron.ProcessDumpingContractsEnabled {
+	if !cfg.Cron.Jobs.ProcessDumpingContracts.Enabled {
 		log.Error().Msg("Cron job disabled: processing dumping contracts")
 		return
 	}
