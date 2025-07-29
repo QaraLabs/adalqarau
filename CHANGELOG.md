@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.1](https://github.com/DACA-Project/daca-fe/compare/v3.9.0...v3.9.1) (2025-07-29)
+
+
+### Bug Fixes
+
+* change indicator name ([176b64a](https://github.com/DACA-Project/daca-fe/commit/176b64a588e01e9cb92611b50c63cc148ab153ec))
+
 ## [3.9.0](https://github.com/DACA-Project/daca-fe/compare/v3.8.2...v3.9.0) (2025-07-27)
 
 
