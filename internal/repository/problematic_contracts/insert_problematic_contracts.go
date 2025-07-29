@@ -3,14 +3,15 @@ package repository
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) ProcessProblematicContracts(
 	ctx context.Context,
-	contract models.ProblematicContract,
+	contract analysis.ProblematicContract,
 ) error {
 	queryBuilder := squirrel.Insert("problematic_contracts").
 		Columns(

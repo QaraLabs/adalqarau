@@ -1,0 +1,48 @@
+package export
+
+import (
+	"encoding/json"
+
+	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+)
+
+type GetIndicatorFilter struct {
+	Page            int32      `json:"page"`
+	Limit           int32      `json:"limit"`
+	Offset          int32      `json:"offset"`
+	SortCriteria    []string   `json:"sortCriteria"`
+	IsFetchAll      bool       `json:"isFetchAll"` // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
+	SearchText      SortOption `json:"searchText"`
+	Regions         []int32    `json:"regions"`
+	Year            int32      `json:"year"`
+	FaktTradeMethod string     `json:"faktTradeMethod"`
+	Hidden          bool       `json:"hidden"`
+}
+
+func (f *GetIndicatorFilter) ToProto() *pb.Request {
+	return &pb.Request{
+		Page:       f.Page,
+		Limit:      f.Limit,
+		IsFetchAll: f.IsFetchAll,
+		SearchText: &shared.SortOptions{
+			Customer: f.SearchText.Customer,
+			Supplier: f.SearchText.Supplier,
+			Id:       f.SearchText.ID,
+		},
+	}
+}
+
+func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {
+	return json.Marshal(f)
+}
+
+type SortOption struct {
+	Customer string `json:"customer"`
+	Supplier string `json:"supplier"`
+	ID       string `json:"id"`
+}
+
+func (s SortOption) IsEmpty() bool {
+	return s.Customer == "" && s.Supplier == "" && s.ID == ""
+}

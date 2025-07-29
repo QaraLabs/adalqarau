@@ -4,13 +4,16 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 func (s *Service) GetContractDiffs(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.ContractDiff, int, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.ContractDiff, int, error) {
 	const op = "Service.GetContractDiffs"
 
 	contractDiffs, err := s.repo.GetContractDiffs(ctx, filter)
@@ -51,8 +54,8 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 func (s *Service) EnrichContractDiffs(
 	ctx context.Context,
-	contractDiffs []models.ContractDiff,
-) ([]models.ContractDiff, error) {
+	contractDiffs []analysis.ContractDiff,
+) ([]analysis.ContractDiff, error) {
 	const op = "Service.EnrichContractDiffs"
 
 	supplierBINs := make(map[string]struct{})
@@ -101,7 +104,7 @@ func (s *Service) EnrichContractDiffs(
 func (s *Service) GetContractDiffsByRootContractID(
 	ctx context.Context,
 	rootContractID int64,
-) (*models.ContractDiff, []models.Contract, error) {
+) (*analysis.ContractDiff, []contract.Contract, error) {
 	contractDiff, err := s.repo.GetContractDiffByRootID(ctx, rootContractID)
 	if err != nil {
 		return nil, nil, err
@@ -126,9 +129,9 @@ func (s *Service) GetContractDiffsByRootContractID(
 
 func (s *Service) EnrichSingleContractDiff(
 	ctx context.Context,
-	contractDiff models.ContractDiff,
-) (models.ContractDiff, error) {
-	var supplier *models.Company
+	contractDiff analysis.ContractDiff,
+) (analysis.ContractDiff, error) {
+	var supplier *company.Company
 	if contractDiff.SupplierBIN != "" {
 		supplierData, err := s.customerSupplierRepository.GetCompanyByBIN(
 			ctx,
@@ -142,7 +145,7 @@ func (s *Service) EnrichSingleContractDiff(
 		}
 	}
 
-	var customer *models.Company
+	var customer *company.Company
 	if contractDiff.CustomerBIN != "" {
 		customerData, err := s.customerSupplierRepository.GetCompanyByBIN(
 			ctx,

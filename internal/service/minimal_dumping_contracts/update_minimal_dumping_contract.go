@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+
 	"github.com/rs/zerolog/log"
 )
 
 func (s *Service) UpdateMinimalDumpingContract(
 	ctx context.Context,
-	updateRequest models.UpdateRequest,
+	updateRequest common.UpdateRequest,
 ) error {
 	err := s.repo.UpdateMinimalDumpingContract(ctx, updateRequest)
 	if err != nil {

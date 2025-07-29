@@ -3,13 +3,14 @@ package problematic_contracts
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 func (s *Service) GetProblematicContracts(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.ProblematicContract, int, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.ProblematicContract, int, error) {
 	contracts, err := s.repo.GetProblematicContracts(ctx, filter)
 	if err != nil {
 		return nil, 0, err
@@ -38,8 +39,8 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 func (s *Service) EnrichProblematicContracts(
 	ctx context.Context,
-	contracts []models.ProblematicContract,
-) ([]models.ProblematicContract, error) {
+	contracts []analysis.ProblematicContract,
+) ([]analysis.ProblematicContract, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, contract := range contracts {

@@ -3,13 +3,14 @@ package dumping_contracts
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 func (s *Service) GetDumpingContracts(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.DumpingContract, int, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.DumpingContract, int, error) {
 	contracts, err := s.repo.GetDumpingContracts(ctx, filter)
 	if err != nil {
 		return nil, 0, err
@@ -38,8 +39,8 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 func (s *Service) EnrichDumpingContracts(
 	ctx context.Context,
-	contracts []models.DumpingContract,
-) ([]models.DumpingContract, error) {
+	contracts []analysis.DumpingContract,
+) ([]analysis.DumpingContract, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, contract := range contracts {

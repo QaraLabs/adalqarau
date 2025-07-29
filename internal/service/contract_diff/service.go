@@ -3,31 +3,38 @@ package contract_diff
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	GetContractDiffs(
 		ctx context.Context,
-		filter models.GetIndicatorFilter,
-	) ([]models.ContractDiff, error)
-	GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
+		filter export.GetIndicatorFilter,
+	) ([]analysis.ContractDiff, error)
+	GetTotalContractDiffsCount(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
 	ProcessContractDiffs(ctx context.Context, threshold float64) error
-	GetContractDiffByRootID(ctx context.Context, rootContractID int64) (*models.ContractDiff, error)
-	GetContractsByRootID(ctx context.Context, rootContractID int64) ([]models.Contract, error)
+	GetContractDiffByRootID(
+		ctx context.Context,
+		rootContractID int64,
+	) (*analysis.ContractDiff, error)
+	GetContractsByRootID(ctx context.Context, rootContractID int64) ([]contract.Contract, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
-	UpdateContractDiff(ctx context.Context, updateRequest models.UpdateRequest) error
+	UpdateContractDiff(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
 type CustomerSupplierRepository interface {
-	GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error)
-	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error)
+	GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error)
+	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
 type TelegramService interface {
-	NotifyCloseIndicator(ctx context.Context, updateReq models.UpdateRequest) error
+	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
 type Service struct {

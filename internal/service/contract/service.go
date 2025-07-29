@@ -3,29 +3,32 @@ package contract
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
-	InsertContracts(ctx context.Context, contracts []models.Contract) error
+	InsertContracts(ctx context.Context, contracts []contract.Contract) error
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
-	InsertAct(ctx context.Context, contractID int64, act models.Act) error
-	InsertCompanies(ctx context.Context, companies []models.Company) error
+	InsertAct(ctx context.Context, contractID int64, act contract.Act) error
+	InsertCompanies(ctx context.Context, companies []company.Company) error
 	InsertContractPayment(
 		ctx context.Context,
 		contractID int64,
-		payment models.ContractPayment,
+		payment contract.ContractPayment,
 	) error
 	GetAllContractIDs(ctx context.Context) ([]int64, error)
-	GetAllRegions(ctx context.Context) ([]models.Region, error)
+	GetAllRegions(ctx context.Context) ([]common.Region, error)
 	GetContracts(
 		ctx context.Context,
-		filter models.GetIndicatorFilter,
-	) ([]models.Contract, int, error)
-	GetContractPayments(ctx context.Context) ([]models.ContractPayment, int, error)
-	InsertContractPlan(ctx context.Context, contractID int64, plan models.Plan) error
+		filter export.GetIndicatorFilter,
+	) ([]contract.Contract, int, error)
+	GetContractPayments(ctx context.Context) ([]contract.ContractPayment, int, error)
+	InsertContractPlan(ctx context.Context, contractID int64, plan contract.Plan) error
 }
 
 type Service struct {

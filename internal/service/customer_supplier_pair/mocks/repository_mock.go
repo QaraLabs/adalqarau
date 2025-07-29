@@ -10,7 +10,9 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -19,16 +21,16 @@ type RepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcGetCustomerSupplierPairs          func(ctx context.Context, filter models.GetIndicatorFilter) (ca1 []models.CustomerSupplierPair, err error)
+	funcGetCustomerSupplierPairs          func(ctx context.Context, filter export.GetIndicatorFilter) (ca1 []analysis.CustomerSupplierPair, err error)
 	funcGetCustomerSupplierPairsOrigin    string
-	inspectFuncGetCustomerSupplierPairs   func(ctx context.Context, filter models.GetIndicatorFilter)
+	inspectFuncGetCustomerSupplierPairs   func(ctx context.Context, filter export.GetIndicatorFilter)
 	afterGetCustomerSupplierPairsCounter  uint64
 	beforeGetCustomerSupplierPairsCounter uint64
 	GetCustomerSupplierPairsMock          mRepositoryMockGetCustomerSupplierPairs
 
-	funcGetTotalCustomerSupplierPairsCount          func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)
+	funcGetTotalCustomerSupplierPairsCount          func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)
 	funcGetTotalCustomerSupplierPairsCountOrigin    string
-	inspectFuncGetTotalCustomerSupplierPairsCount   func(ctx context.Context, filter models.GetIndicatorFilter)
+	inspectFuncGetTotalCustomerSupplierPairsCount   func(ctx context.Context, filter export.GetIndicatorFilter)
 	afterGetTotalCustomerSupplierPairsCountCounter  uint64
 	beforeGetTotalCustomerSupplierPairsCountCounter uint64
 	GetTotalCustomerSupplierPairsCountMock          mRepositoryMockGetTotalCustomerSupplierPairsCount
@@ -40,9 +42,9 @@ type RepositoryMock struct {
 	beforeProcessContractsForPairsCounter uint64
 	ProcessContractsForPairsMock          mRepositoryMockProcessContractsForPairs
 
-	funcUpdateCustomerSupplierPair          func(ctx context.Context, updateRequest models.UpdateRequest) (err error)
+	funcUpdateCustomerSupplierPair          func(ctx context.Context, updateRequest common.UpdateRequest) (err error)
 	funcUpdateCustomerSupplierPairOrigin    string
-	inspectFuncUpdateCustomerSupplierPair   func(ctx context.Context, updateRequest models.UpdateRequest)
+	inspectFuncUpdateCustomerSupplierPair   func(ctx context.Context, updateRequest common.UpdateRequest)
 	afterUpdateCustomerSupplierPairCounter  uint64
 	beforeUpdateCustomerSupplierPairCounter uint64
 	UpdateCustomerSupplierPairMock          mRepositoryMockUpdateCustomerSupplierPair
@@ -100,18 +102,18 @@ type RepositoryMockGetCustomerSupplierPairsExpectation struct {
 // RepositoryMockGetCustomerSupplierPairsParams contains parameters of the Repository.GetCustomerSupplierPairs
 type RepositoryMockGetCustomerSupplierPairsParams struct {
 	ctx    context.Context
-	filter models.GetIndicatorFilter
+	filter export.GetIndicatorFilter
 }
 
 // RepositoryMockGetCustomerSupplierPairsParamPtrs contains pointers to parameters of the Repository.GetCustomerSupplierPairs
 type RepositoryMockGetCustomerSupplierPairsParamPtrs struct {
 	ctx    *context.Context
-	filter *models.GetIndicatorFilter
+	filter *export.GetIndicatorFilter
 }
 
 // RepositoryMockGetCustomerSupplierPairsResults contains results of the Repository.GetCustomerSupplierPairs
 type RepositoryMockGetCustomerSupplierPairsResults struct {
-	ca1 []models.CustomerSupplierPair
+	ca1 []analysis.CustomerSupplierPair
 	err error
 }
 
@@ -133,7 +135,7 @@ func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Optio
 }
 
 // Expect sets up expected params for Repository.GetCustomerSupplierPairs
-func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetCustomerSupplierPairs {
+func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Expect(ctx context.Context, filter export.GetIndicatorFilter) *mRepositoryMockGetCustomerSupplierPairs {
 	if mmGetCustomerSupplierPairs.mock.funcGetCustomerSupplierPairs != nil {
 		mmGetCustomerSupplierPairs.mock.t.Fatalf("RepositoryMock.GetCustomerSupplierPairs mock is already set by Set")
 	}
@@ -181,7 +183,7 @@ func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Expec
 }
 
 // ExpectFilterParam2 sets up expected param filter for Repository.GetCustomerSupplierPairs
-func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) ExpectFilterParam2(filter models.GetIndicatorFilter) *mRepositoryMockGetCustomerSupplierPairs {
+func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) ExpectFilterParam2(filter export.GetIndicatorFilter) *mRepositoryMockGetCustomerSupplierPairs {
 	if mmGetCustomerSupplierPairs.mock.funcGetCustomerSupplierPairs != nil {
 		mmGetCustomerSupplierPairs.mock.t.Fatalf("RepositoryMock.GetCustomerSupplierPairs mock is already set by Set")
 	}
@@ -204,7 +206,7 @@ func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Expec
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetCustomerSupplierPairs
-func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetCustomerSupplierPairs {
+func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Inspect(f func(ctx context.Context, filter export.GetIndicatorFilter)) *mRepositoryMockGetCustomerSupplierPairs {
 	if mmGetCustomerSupplierPairs.mock.inspectFuncGetCustomerSupplierPairs != nil {
 		mmGetCustomerSupplierPairs.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetCustomerSupplierPairs")
 	}
@@ -215,7 +217,7 @@ func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Inspe
 }
 
 // Return sets up results that will be returned by Repository.GetCustomerSupplierPairs
-func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Return(ca1 []models.CustomerSupplierPair, err error) *RepositoryMock {
+func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Return(ca1 []analysis.CustomerSupplierPair, err error) *RepositoryMock {
 	if mmGetCustomerSupplierPairs.mock.funcGetCustomerSupplierPairs != nil {
 		mmGetCustomerSupplierPairs.mock.t.Fatalf("RepositoryMock.GetCustomerSupplierPairs mock is already set by Set")
 	}
@@ -229,7 +231,7 @@ func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Retur
 }
 
 // Set uses given function f to mock the Repository.GetCustomerSupplierPairs method
-func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (ca1 []models.CustomerSupplierPair, err error)) *RepositoryMock {
+func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Set(f func(ctx context.Context, filter export.GetIndicatorFilter) (ca1 []analysis.CustomerSupplierPair, err error)) *RepositoryMock {
 	if mmGetCustomerSupplierPairs.defaultExpectation != nil {
 		mmGetCustomerSupplierPairs.mock.t.Fatalf("Default expectation is already set for the Repository.GetCustomerSupplierPairs method")
 	}
@@ -245,7 +247,7 @@ func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) Set(f
 
 // When sets expectation for the Repository.GetCustomerSupplierPairs which will trigger the result defined by the following
 // Then helper
-func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetCustomerSupplierPairsExpectation {
+func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) When(ctx context.Context, filter export.GetIndicatorFilter) *RepositoryMockGetCustomerSupplierPairsExpectation {
 	if mmGetCustomerSupplierPairs.mock.funcGetCustomerSupplierPairs != nil {
 		mmGetCustomerSupplierPairs.mock.t.Fatalf("RepositoryMock.GetCustomerSupplierPairs mock is already set by Set")
 	}
@@ -260,7 +262,7 @@ func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) When(
 }
 
 // Then sets up Repository.GetCustomerSupplierPairs return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetCustomerSupplierPairsExpectation) Then(ca1 []models.CustomerSupplierPair, err error) *RepositoryMock {
+func (e *RepositoryMockGetCustomerSupplierPairsExpectation) Then(ca1 []analysis.CustomerSupplierPair, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetCustomerSupplierPairsResults{ca1, err}
 	return e.mock
 }
@@ -287,7 +289,7 @@ func (mmGetCustomerSupplierPairs *mRepositoryMockGetCustomerSupplierPairs) invoc
 }
 
 // GetCustomerSupplierPairs implements mm_service.Repository
-func (mmGetCustomerSupplierPairs *RepositoryMock) GetCustomerSupplierPairs(ctx context.Context, filter models.GetIndicatorFilter) (ca1 []models.CustomerSupplierPair, err error) {
+func (mmGetCustomerSupplierPairs *RepositoryMock) GetCustomerSupplierPairs(ctx context.Context, filter export.GetIndicatorFilter) (ca1 []analysis.CustomerSupplierPair, err error) {
 	mm_atomic.AddUint64(&mmGetCustomerSupplierPairs.beforeGetCustomerSupplierPairsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetCustomerSupplierPairs.afterGetCustomerSupplierPairsCounter, 1)
 
@@ -443,13 +445,13 @@ type RepositoryMockGetTotalCustomerSupplierPairsCountExpectation struct {
 // RepositoryMockGetTotalCustomerSupplierPairsCountParams contains parameters of the Repository.GetTotalCustomerSupplierPairsCount
 type RepositoryMockGetTotalCustomerSupplierPairsCountParams struct {
 	ctx    context.Context
-	filter models.GetIndicatorFilter
+	filter export.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalCustomerSupplierPairsCountParamPtrs contains pointers to parameters of the Repository.GetTotalCustomerSupplierPairsCount
 type RepositoryMockGetTotalCustomerSupplierPairsCountParamPtrs struct {
 	ctx    *context.Context
-	filter *models.GetIndicatorFilter
+	filter *export.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalCustomerSupplierPairsCountResults contains results of the Repository.GetTotalCustomerSupplierPairsCount
@@ -476,7 +478,7 @@ func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSuppl
 }
 
 // Expect sets up expected params for Repository.GetTotalCustomerSupplierPairsCount
-func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetTotalCustomerSupplierPairsCount {
+func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) Expect(ctx context.Context, filter export.GetIndicatorFilter) *mRepositoryMockGetTotalCustomerSupplierPairsCount {
 	if mmGetTotalCustomerSupplierPairsCount.mock.funcGetTotalCustomerSupplierPairsCount != nil {
 		mmGetTotalCustomerSupplierPairsCount.mock.t.Fatalf("RepositoryMock.GetTotalCustomerSupplierPairsCount mock is already set by Set")
 	}
@@ -524,7 +526,7 @@ func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSuppl
 }
 
 // ExpectFilterParam2 sets up expected param filter for Repository.GetTotalCustomerSupplierPairsCount
-func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) ExpectFilterParam2(filter models.GetIndicatorFilter) *mRepositoryMockGetTotalCustomerSupplierPairsCount {
+func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) ExpectFilterParam2(filter export.GetIndicatorFilter) *mRepositoryMockGetTotalCustomerSupplierPairsCount {
 	if mmGetTotalCustomerSupplierPairsCount.mock.funcGetTotalCustomerSupplierPairsCount != nil {
 		mmGetTotalCustomerSupplierPairsCount.mock.t.Fatalf("RepositoryMock.GetTotalCustomerSupplierPairsCount mock is already set by Set")
 	}
@@ -547,7 +549,7 @@ func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSuppl
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetTotalCustomerSupplierPairsCount
-func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetTotalCustomerSupplierPairsCount {
+func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) Inspect(f func(ctx context.Context, filter export.GetIndicatorFilter)) *mRepositoryMockGetTotalCustomerSupplierPairsCount {
 	if mmGetTotalCustomerSupplierPairsCount.mock.inspectFuncGetTotalCustomerSupplierPairsCount != nil {
 		mmGetTotalCustomerSupplierPairsCount.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTotalCustomerSupplierPairsCount")
 	}
@@ -572,7 +574,7 @@ func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSuppl
 }
 
 // Set uses given function f to mock the Repository.GetTotalCustomerSupplierPairsCount method
-func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
+func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) Set(f func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
 	if mmGetTotalCustomerSupplierPairsCount.defaultExpectation != nil {
 		mmGetTotalCustomerSupplierPairsCount.mock.t.Fatalf("Default expectation is already set for the Repository.GetTotalCustomerSupplierPairsCount method")
 	}
@@ -588,7 +590,7 @@ func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSuppl
 
 // When sets expectation for the Repository.GetTotalCustomerSupplierPairsCount which will trigger the result defined by the following
 // Then helper
-func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetTotalCustomerSupplierPairsCountExpectation {
+func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSupplierPairsCount) When(ctx context.Context, filter export.GetIndicatorFilter) *RepositoryMockGetTotalCustomerSupplierPairsCountExpectation {
 	if mmGetTotalCustomerSupplierPairsCount.mock.funcGetTotalCustomerSupplierPairsCount != nil {
 		mmGetTotalCustomerSupplierPairsCount.mock.t.Fatalf("RepositoryMock.GetTotalCustomerSupplierPairsCount mock is already set by Set")
 	}
@@ -630,7 +632,7 @@ func (mmGetTotalCustomerSupplierPairsCount *mRepositoryMockGetTotalCustomerSuppl
 }
 
 // GetTotalCustomerSupplierPairsCount implements mm_service.Repository
-func (mmGetTotalCustomerSupplierPairsCount *RepositoryMock) GetTotalCustomerSupplierPairsCount(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error) {
+func (mmGetTotalCustomerSupplierPairsCount *RepositoryMock) GetTotalCustomerSupplierPairsCount(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error) {
 	mm_atomic.AddUint64(&mmGetTotalCustomerSupplierPairsCount.beforeGetTotalCustomerSupplierPairsCountCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetTotalCustomerSupplierPairsCount.afterGetTotalCustomerSupplierPairsCountCounter, 1)
 
@@ -1097,13 +1099,13 @@ type RepositoryMockUpdateCustomerSupplierPairExpectation struct {
 // RepositoryMockUpdateCustomerSupplierPairParams contains parameters of the Repository.UpdateCustomerSupplierPair
 type RepositoryMockUpdateCustomerSupplierPairParams struct {
 	ctx           context.Context
-	updateRequest models.UpdateRequest
+	updateRequest common.UpdateRequest
 }
 
 // RepositoryMockUpdateCustomerSupplierPairParamPtrs contains pointers to parameters of the Repository.UpdateCustomerSupplierPair
 type RepositoryMockUpdateCustomerSupplierPairParamPtrs struct {
 	ctx           *context.Context
-	updateRequest *models.UpdateRequest
+	updateRequest *common.UpdateRequest
 }
 
 // RepositoryMockUpdateCustomerSupplierPairResults contains results of the Repository.UpdateCustomerSupplierPair
@@ -1129,7 +1131,7 @@ func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) O
 }
 
 // Expect sets up expected params for Repository.UpdateCustomerSupplierPair
-func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) Expect(ctx context.Context, updateRequest models.UpdateRequest) *mRepositoryMockUpdateCustomerSupplierPair {
+func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) Expect(ctx context.Context, updateRequest common.UpdateRequest) *mRepositoryMockUpdateCustomerSupplierPair {
 	if mmUpdateCustomerSupplierPair.mock.funcUpdateCustomerSupplierPair != nil {
 		mmUpdateCustomerSupplierPair.mock.t.Fatalf("RepositoryMock.UpdateCustomerSupplierPair mock is already set by Set")
 	}
@@ -1177,7 +1179,7 @@ func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) E
 }
 
 // ExpectUpdateRequestParam2 sets up expected param updateRequest for Repository.UpdateCustomerSupplierPair
-func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) ExpectUpdateRequestParam2(updateRequest models.UpdateRequest) *mRepositoryMockUpdateCustomerSupplierPair {
+func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) ExpectUpdateRequestParam2(updateRequest common.UpdateRequest) *mRepositoryMockUpdateCustomerSupplierPair {
 	if mmUpdateCustomerSupplierPair.mock.funcUpdateCustomerSupplierPair != nil {
 		mmUpdateCustomerSupplierPair.mock.t.Fatalf("RepositoryMock.UpdateCustomerSupplierPair mock is already set by Set")
 	}
@@ -1200,7 +1202,7 @@ func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) E
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.UpdateCustomerSupplierPair
-func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) Inspect(f func(ctx context.Context, updateRequest models.UpdateRequest)) *mRepositoryMockUpdateCustomerSupplierPair {
+func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) Inspect(f func(ctx context.Context, updateRequest common.UpdateRequest)) *mRepositoryMockUpdateCustomerSupplierPair {
 	if mmUpdateCustomerSupplierPair.mock.inspectFuncUpdateCustomerSupplierPair != nil {
 		mmUpdateCustomerSupplierPair.mock.t.Fatalf("Inspect function is already set for RepositoryMock.UpdateCustomerSupplierPair")
 	}
@@ -1225,7 +1227,7 @@ func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) R
 }
 
 // Set uses given function f to mock the Repository.UpdateCustomerSupplierPair method
-func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) Set(f func(ctx context.Context, updateRequest models.UpdateRequest) (err error)) *RepositoryMock {
+func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) Set(f func(ctx context.Context, updateRequest common.UpdateRequest) (err error)) *RepositoryMock {
 	if mmUpdateCustomerSupplierPair.defaultExpectation != nil {
 		mmUpdateCustomerSupplierPair.mock.t.Fatalf("Default expectation is already set for the Repository.UpdateCustomerSupplierPair method")
 	}
@@ -1241,7 +1243,7 @@ func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) S
 
 // When sets expectation for the Repository.UpdateCustomerSupplierPair which will trigger the result defined by the following
 // Then helper
-func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) When(ctx context.Context, updateRequest models.UpdateRequest) *RepositoryMockUpdateCustomerSupplierPairExpectation {
+func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) When(ctx context.Context, updateRequest common.UpdateRequest) *RepositoryMockUpdateCustomerSupplierPairExpectation {
 	if mmUpdateCustomerSupplierPair.mock.funcUpdateCustomerSupplierPair != nil {
 		mmUpdateCustomerSupplierPair.mock.t.Fatalf("RepositoryMock.UpdateCustomerSupplierPair mock is already set by Set")
 	}
@@ -1283,7 +1285,7 @@ func (mmUpdateCustomerSupplierPair *mRepositoryMockUpdateCustomerSupplierPair) i
 }
 
 // UpdateCustomerSupplierPair implements mm_service.Repository
-func (mmUpdateCustomerSupplierPair *RepositoryMock) UpdateCustomerSupplierPair(ctx context.Context, updateRequest models.UpdateRequest) (err error) {
+func (mmUpdateCustomerSupplierPair *RepositoryMock) UpdateCustomerSupplierPair(ctx context.Context, updateRequest common.UpdateRequest) (err error) {
 	mm_atomic.AddUint64(&mmUpdateCustomerSupplierPair.beforeUpdateCustomerSupplierPairCounter, 1)
 	defer mm_atomic.AddUint64(&mmUpdateCustomerSupplierPair.afterUpdateCustomerSupplierPairCounter, 1)
 

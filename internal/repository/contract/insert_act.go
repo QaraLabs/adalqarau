@@ -4,10 +4,10 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
 )
 
-func (r *Repository) InsertAct(ctx context.Context, contractID int64, act models.Act) error {
+func (r *Repository) InsertAct(ctx context.Context, contractID int64, act contract.Act) error {
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO acts (contract_id, type_act)
 		VALUES ($1, $2)

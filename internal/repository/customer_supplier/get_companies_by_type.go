@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+
 	"github.com/Masterminds/squirrel"
 )
 
@@ -12,7 +13,7 @@ import (
 func (r *Repository) GetCompaniesByType(
 	ctx context.Context,
 	isCustomer, isSupplier bool,
-) ([]models.Company, error) {
+) ([]company.Company, error) {
 	const op = "Repository.GetCompaniesByType"
 
 	if !isCustomer && !isSupplier {
@@ -61,9 +62,9 @@ func (r *Repository) GetCompaniesByType(
 	}
 	defer rows.Close()
 
-	var companies []models.Company
+	var companies []company.Company
 	for rows.Next() {
-		var c models.Company
+		var c company.Company
 		if err = rows.Scan(
 			&c.PID, &c.BIN,
 			&c.NameRu, &c.FullNameRu, &c.Email, &c.Phone, &c.Website,

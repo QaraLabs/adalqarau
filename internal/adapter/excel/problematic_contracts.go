@@ -5,14 +5,15 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	excelize "github.com/xuri/excelize/v2"
 )
 
 func GenerateProblematicContractsExcelStream(
 	ctx context.Context,
-	contracts []models.ProblematicContract,
+	contracts []analysis.ProblematicContract,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
 	if err := createSheetProblematicContracts(ctx, f, "Sheet1", contracts); err != nil {
@@ -25,7 +26,7 @@ func createSheetProblematicContracts(
 	ctx context.Context,
 	f *excelize.File,
 	baseSheet string,
-	contracts []models.ProblematicContract,
+	contracts []analysis.ProblematicContract,
 ) error {
 	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
 
@@ -118,7 +119,7 @@ func createProblematicContractStyles(f *excelize.File) (*problematicContractStyl
 	}, nil
 }
 
-func buildProblematicContractRow(contract models.ProblematicContract) []interface{} {
+func buildProblematicContractRow(contract analysis.ProblematicContract) []interface{} {
 	var statusText string
 	if contract.Status >= 0 && int(contract.Status) <= 4 {
 		statusText = contract.Status.String()

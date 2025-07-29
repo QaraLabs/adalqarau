@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
-func (r *Repository) UpdateUnloadStatus(ctx context.Context, id int64, status models.Status) error {
+func (r *Repository) UpdateUnloadStatus(ctx context.Context, id int64, status export.Status) error {
 	query := `
 		UPDATE unload_requests
 		SET status = $2, updated_at = NOW()

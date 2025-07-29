@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
-func (r *Repository) CreateUnload(ctx context.Context, unload models.Unload) (int64, error) {
+func (r *Repository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
 	query := `
 		INSERT INTO unload_requests (priority, request, status, url, author, created_at, updated_at, indicator)
 		VALUES ($1, $2, $3, $4, $5, NOW(), NOW(), $6)

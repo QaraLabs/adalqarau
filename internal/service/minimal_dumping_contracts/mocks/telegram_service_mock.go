@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -19,9 +19,9 @@ type TelegramServiceMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcNotifyCloseIndicator          func(ctx context.Context, updateReq models.UpdateRequest) (err error)
+	funcNotifyCloseIndicator          func(ctx context.Context, updateReq common.UpdateRequest) (err error)
 	funcNotifyCloseIndicatorOrigin    string
-	inspectFuncNotifyCloseIndicator   func(ctx context.Context, updateReq models.UpdateRequest)
+	inspectFuncNotifyCloseIndicator   func(ctx context.Context, updateReq common.UpdateRequest)
 	afterNotifyCloseIndicatorCounter  uint64
 	beforeNotifyCloseIndicatorCounter uint64
 	NotifyCloseIndicatorMock          mTelegramServiceMockNotifyCloseIndicator
@@ -70,13 +70,13 @@ type TelegramServiceMockNotifyCloseIndicatorExpectation struct {
 // TelegramServiceMockNotifyCloseIndicatorParams contains parameters of the TelegramService.NotifyCloseIndicator
 type TelegramServiceMockNotifyCloseIndicatorParams struct {
 	ctx       context.Context
-	updateReq models.UpdateRequest
+	updateReq common.UpdateRequest
 }
 
 // TelegramServiceMockNotifyCloseIndicatorParamPtrs contains pointers to parameters of the TelegramService.NotifyCloseIndicator
 type TelegramServiceMockNotifyCloseIndicatorParamPtrs struct {
 	ctx       *context.Context
-	updateReq *models.UpdateRequest
+	updateReq *common.UpdateRequest
 }
 
 // TelegramServiceMockNotifyCloseIndicatorResults contains results of the TelegramService.NotifyCloseIndicator
@@ -102,7 +102,7 @@ func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Optional
 }
 
 // Expect sets up expected params for TelegramService.NotifyCloseIndicator
-func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Expect(ctx context.Context, updateReq models.UpdateRequest) *mTelegramServiceMockNotifyCloseIndicator {
+func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Expect(ctx context.Context, updateReq common.UpdateRequest) *mTelegramServiceMockNotifyCloseIndicator {
 	if mmNotifyCloseIndicator.mock.funcNotifyCloseIndicator != nil {
 		mmNotifyCloseIndicator.mock.t.Fatalf("TelegramServiceMock.NotifyCloseIndicator mock is already set by Set")
 	}
@@ -150,7 +150,7 @@ func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) ExpectCt
 }
 
 // ExpectUpdateReqParam2 sets up expected param updateReq for TelegramService.NotifyCloseIndicator
-func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) ExpectUpdateReqParam2(updateReq models.UpdateRequest) *mTelegramServiceMockNotifyCloseIndicator {
+func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) ExpectUpdateReqParam2(updateReq common.UpdateRequest) *mTelegramServiceMockNotifyCloseIndicator {
 	if mmNotifyCloseIndicator.mock.funcNotifyCloseIndicator != nil {
 		mmNotifyCloseIndicator.mock.t.Fatalf("TelegramServiceMock.NotifyCloseIndicator mock is already set by Set")
 	}
@@ -173,7 +173,7 @@ func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) ExpectUp
 }
 
 // Inspect accepts an inspector function that has same arguments as the TelegramService.NotifyCloseIndicator
-func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Inspect(f func(ctx context.Context, updateReq models.UpdateRequest)) *mTelegramServiceMockNotifyCloseIndicator {
+func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Inspect(f func(ctx context.Context, updateReq common.UpdateRequest)) *mTelegramServiceMockNotifyCloseIndicator {
 	if mmNotifyCloseIndicator.mock.inspectFuncNotifyCloseIndicator != nil {
 		mmNotifyCloseIndicator.mock.t.Fatalf("Inspect function is already set for TelegramServiceMock.NotifyCloseIndicator")
 	}
@@ -198,7 +198,7 @@ func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Return(e
 }
 
 // Set uses given function f to mock the TelegramService.NotifyCloseIndicator method
-func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Set(f func(ctx context.Context, updateReq models.UpdateRequest) (err error)) *TelegramServiceMock {
+func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Set(f func(ctx context.Context, updateReq common.UpdateRequest) (err error)) *TelegramServiceMock {
 	if mmNotifyCloseIndicator.defaultExpectation != nil {
 		mmNotifyCloseIndicator.mock.t.Fatalf("Default expectation is already set for the TelegramService.NotifyCloseIndicator method")
 	}
@@ -214,7 +214,7 @@ func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) Set(f fu
 
 // When sets expectation for the TelegramService.NotifyCloseIndicator which will trigger the result defined by the following
 // Then helper
-func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) When(ctx context.Context, updateReq models.UpdateRequest) *TelegramServiceMockNotifyCloseIndicatorExpectation {
+func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) When(ctx context.Context, updateReq common.UpdateRequest) *TelegramServiceMockNotifyCloseIndicatorExpectation {
 	if mmNotifyCloseIndicator.mock.funcNotifyCloseIndicator != nil {
 		mmNotifyCloseIndicator.mock.t.Fatalf("TelegramServiceMock.NotifyCloseIndicator mock is already set by Set")
 	}
@@ -256,7 +256,7 @@ func (mmNotifyCloseIndicator *mTelegramServiceMockNotifyCloseIndicator) invocati
 }
 
 // NotifyCloseIndicator implements mm_minimal_dumping_contracts.TelegramService
-func (mmNotifyCloseIndicator *TelegramServiceMock) NotifyCloseIndicator(ctx context.Context, updateReq models.UpdateRequest) (err error) {
+func (mmNotifyCloseIndicator *TelegramServiceMock) NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) (err error) {
 	mm_atomic.AddUint64(&mmNotifyCloseIndicator.beforeNotifyCloseIndicatorCounter, 1)
 	defer mm_atomic.AddUint64(&mmNotifyCloseIndicator.afterNotifyCloseIndicatorCounter, 1)
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/company"
 )
 
 // GetCompaniesByBINs retrieves multiple companies by their BINs in a single query.
@@ -13,11 +13,11 @@ import (
 func (r *Repository) GetCompaniesByBINs(
 	ctx context.Context,
 	bins []string,
-) (map[string]*models.Company, error) {
+) (map[string]*company.Company, error) {
 	const op = "Repository.GetCompaniesByBINs"
 
 	if len(bins) == 0 {
-		return make(map[string]*models.Company), nil
+		return make(map[string]*company.Company), nil
 	}
 
 	// Filter out empty BINs to avoid unnecessary queries
@@ -29,12 +29,12 @@ func (r *Repository) GetCompaniesByBINs(
 	}
 
 	if len(filteredBINs) == 0 {
-		return make(map[string]*models.Company), nil
+		return make(map[string]*company.Company), nil
 	}
 
 	// Process in batches to avoid query parameter limits and optimize performance
 	const maxBatchSize = 1000
-	companies := make(map[string]*models.Company)
+	companies := make(map[string]*company.Company)
 
 	for i := 0; i < len(filteredBINs); i += maxBatchSize {
 		end := i + maxBatchSize
@@ -67,7 +67,7 @@ func (r *Repository) GetCompaniesByBINs(
 func (r *Repository) getCompaniesBatch(
 	ctx context.Context,
 	bins []string,
-) (map[string]*models.Company, error) {
+) (map[string]*company.Company, error) {
 	// Use covering index for optimal performance - avoids heap lookups
 	query := `
 		SELECT pid, bin, name_ru, full_name_ru, email, phone, website, country_code, qvazi, customer, organizer,
@@ -83,9 +83,9 @@ func (r *Repository) getCompaniesBatch(
 	}
 	defer rows.Close()
 
-	companies := make(map[string]*models.Company, len(bins))
+	companies := make(map[string]*company.Company, len(bins))
 	for rows.Next() {
-		var company models.Company
+		var company company.Company
 		if err = rows.Scan(
 			&company.PID, &company.BIN,
 			&company.NameRu, &company.FullNameRu, &company.Email, &company.Phone, &company.Website,

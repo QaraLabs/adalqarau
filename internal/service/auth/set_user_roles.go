@@ -4,7 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -13,8 +14,8 @@ import (
 func (s *Service) SetUserRoles(
 	ctx context.Context,
 	username string,
-	roles models.UserRoles,
-) (models.UserRoles, error) {
+	roles auth.UserRoles,
+) (auth.UserRoles, error) {
 	const op = "Service.SetUserRoles"
 
 	// Check if the current user has admin privileges
@@ -44,7 +45,7 @@ func (s *Service) SetUserRoles(
 
 	// If no roles specified, default to user role
 	if len(roles) == 0 {
-		roles = models.UserRoles{models.UserRoleUser}
+		roles = auth.UserRoles{auth.UserRoleUser}
 	}
 
 	// Set the user's roles

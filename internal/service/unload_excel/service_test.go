@@ -5,32 +5,33 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // MockRepository mocks the unload excel repository.
 type MockRepository struct {
-	createUnload         func(ctx context.Context, unload models.Unload) (int64, error)
-	getUnloadList        func(ctx context.Context) ([]models.Unload, error)
-	getUnloadListByLogin func(ctx context.Context, login string) ([]models.Unload, error)
+	createUnload         func(ctx context.Context, unload export.Unload) (int64, error)
+	getUnloadList        func(ctx context.Context) ([]export.Unload, error)
+	getUnloadListByLogin func(ctx context.Context, login string) ([]export.Unload, error)
 	getDownloadURL       func(ctx context.Context, unloadID int64) (string, error)
 	cancelUnload         func(ctx context.Context, unloadID int64) error
-	getNextUnloadRequest func(ctx context.Context) (models.Unload, error)
-	updateUnloadStatus   func(ctx context.Context, unloadID int64, status models.Status) error
+	getNextUnloadRequest func(ctx context.Context) (export.Unload, error)
+	updateUnloadStatus   func(ctx context.Context, unloadID int64, status export.Status) error
 	completeUnload       func(ctx context.Context, unloadID int64, url string) error
 }
 
-func (m *MockRepository) CreateUnload(ctx context.Context, unload models.Unload) (int64, error) {
+func (m *MockRepository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
 	if m.createUnload != nil {
 		return m.createUnload(ctx, unload)
 	}
 	return 0, errors.New("not implemented")
 }
 
-func (m *MockRepository) GetUnloadList(ctx context.Context) ([]models.Unload, error) {
+func (m *MockRepository) GetUnloadList(ctx context.Context) ([]export.Unload, error) {
 	if m.getUnloadList != nil {
 		return m.getUnloadList(ctx)
 	}
@@ -40,7 +41,7 @@ func (m *MockRepository) GetUnloadList(ctx context.Context) ([]models.Unload, er
 func (m *MockRepository) GetUnloadListByLogin(
 	ctx context.Context,
 	login string,
-) ([]models.Unload, error) {
+) ([]export.Unload, error) {
 	if m.getUnloadListByLogin != nil {
 		return m.getUnloadListByLogin(ctx, login)
 	}
@@ -61,17 +62,17 @@ func (m *MockRepository) CancelUnload(ctx context.Context, unloadID int64) error
 	return errors.New("not implemented")
 }
 
-func (m *MockRepository) GetNextUnloadRequest(ctx context.Context) (models.Unload, error) {
+func (m *MockRepository) GetNextUnloadRequest(ctx context.Context) (export.Unload, error) {
 	if m.getNextUnloadRequest != nil {
 		return m.getNextUnloadRequest(ctx)
 	}
-	return models.Unload{}, errors.New("not implemented")
+	return export.Unload{}, errors.New("not implemented")
 }
 
 func (m *MockRepository) UpdateUnloadStatus(
 	ctx context.Context,
 	unloadID int64,
-	status models.Status,
+	status export.Status,
 ) error {
 	if m.updateUnloadStatus != nil {
 		return m.updateUnloadStatus(ctx, unloadID, status)
@@ -139,7 +140,7 @@ func TestMockRepository_Methods(t *testing.T) {
 	ctx := t.Context()
 
 	// Test that mock methods return errors when not implemented
-	_, err := repo.CreateUnload(ctx, models.Unload{})
+	_, err := repo.CreateUnload(ctx, export.Unload{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not implemented")
 
@@ -158,7 +159,7 @@ func TestMockRepository_Methods(t *testing.T) {
 	_, err = repo.GetNextUnloadRequest(ctx)
 	require.Error(t, err)
 
-	err = repo.UpdateUnloadStatus(ctx, 1, models.UnloadStatusCompleted)
+	err = repo.UpdateUnloadStatus(ctx, 1, export.UnloadStatusCompleted)
 	require.Error(t, err)
 
 	err = repo.CompleteUnload(ctx, 1, "http://example.com")

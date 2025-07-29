@@ -10,7 +10,10 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -33,30 +36,30 @@ type RepositoryMock struct {
 	beforeGetAvailableYearsCounter uint64
 	GetAvailableYearsMock          mRepositoryMockGetAvailableYears
 
-	funcGetContractDiffByRootID          func(ctx context.Context, rootContractID int64) (cp1 *models.ContractDiff, err error)
+	funcGetContractDiffByRootID          func(ctx context.Context, rootContractID int64) (cp1 *analysis.ContractDiff, err error)
 	funcGetContractDiffByRootIDOrigin    string
 	inspectFuncGetContractDiffByRootID   func(ctx context.Context, rootContractID int64)
 	afterGetContractDiffByRootIDCounter  uint64
 	beforeGetContractDiffByRootIDCounter uint64
 	GetContractDiffByRootIDMock          mRepositoryMockGetContractDiffByRootID
 
-	funcGetContractDiffs          func(ctx context.Context, filter models.GetIndicatorFilter) (ca1 []models.ContractDiff, err error)
+	funcGetContractDiffs          func(ctx context.Context, filter export.GetIndicatorFilter) (ca1 []analysis.ContractDiff, err error)
 	funcGetContractDiffsOrigin    string
-	inspectFuncGetContractDiffs   func(ctx context.Context, filter models.GetIndicatorFilter)
+	inspectFuncGetContractDiffs   func(ctx context.Context, filter export.GetIndicatorFilter)
 	afterGetContractDiffsCounter  uint64
 	beforeGetContractDiffsCounter uint64
 	GetContractDiffsMock          mRepositoryMockGetContractDiffs
 
-	funcGetContractsByRootID          func(ctx context.Context, rootContractID int64) (ca1 []models.Contract, err error)
+	funcGetContractsByRootID          func(ctx context.Context, rootContractID int64) (ca1 []contract.Contract, err error)
 	funcGetContractsByRootIDOrigin    string
 	inspectFuncGetContractsByRootID   func(ctx context.Context, rootContractID int64)
 	afterGetContractsByRootIDCounter  uint64
 	beforeGetContractsByRootIDCounter uint64
 	GetContractsByRootIDMock          mRepositoryMockGetContractsByRootID
 
-	funcGetTotalContractDiffsCount          func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)
+	funcGetTotalContractDiffsCount          func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)
 	funcGetTotalContractDiffsCountOrigin    string
-	inspectFuncGetTotalContractDiffsCount   func(ctx context.Context, filter models.GetIndicatorFilter)
+	inspectFuncGetTotalContractDiffsCount   func(ctx context.Context, filter export.GetIndicatorFilter)
 	afterGetTotalContractDiffsCountCounter  uint64
 	beforeGetTotalContractDiffsCountCounter uint64
 	GetTotalContractDiffsCountMock          mRepositoryMockGetTotalContractDiffsCount
@@ -68,9 +71,9 @@ type RepositoryMock struct {
 	beforeProcessContractDiffsCounter uint64
 	ProcessContractDiffsMock          mRepositoryMockProcessContractDiffs
 
-	funcUpdateContractDiff          func(ctx context.Context, updateRequest models.UpdateRequest) (err error)
+	funcUpdateContractDiff          func(ctx context.Context, updateRequest common.UpdateRequest) (err error)
 	funcUpdateContractDiffOrigin    string
-	inspectFuncUpdateContractDiff   func(ctx context.Context, updateRequest models.UpdateRequest)
+	inspectFuncUpdateContractDiff   func(ctx context.Context, updateRequest common.UpdateRequest)
 	afterUpdateContractDiffCounter  uint64
 	beforeUpdateContractDiffCounter uint64
 	UpdateContractDiffMock          mRepositoryMockUpdateContractDiff
@@ -775,7 +778,7 @@ type RepositoryMockGetContractDiffByRootIDParamPtrs struct {
 
 // RepositoryMockGetContractDiffByRootIDResults contains results of the Repository.GetContractDiffByRootID
 type RepositoryMockGetContractDiffByRootIDResults struct {
-	cp1 *models.ContractDiff
+	cp1 *analysis.ContractDiff
 	err error
 }
 
@@ -879,7 +882,7 @@ func (mmGetContractDiffByRootID *mRepositoryMockGetContractDiffByRootID) Inspect
 }
 
 // Return sets up results that will be returned by Repository.GetContractDiffByRootID
-func (mmGetContractDiffByRootID *mRepositoryMockGetContractDiffByRootID) Return(cp1 *models.ContractDiff, err error) *RepositoryMock {
+func (mmGetContractDiffByRootID *mRepositoryMockGetContractDiffByRootID) Return(cp1 *analysis.ContractDiff, err error) *RepositoryMock {
 	if mmGetContractDiffByRootID.mock.funcGetContractDiffByRootID != nil {
 		mmGetContractDiffByRootID.mock.t.Fatalf("RepositoryMock.GetContractDiffByRootID mock is already set by Set")
 	}
@@ -893,7 +896,7 @@ func (mmGetContractDiffByRootID *mRepositoryMockGetContractDiffByRootID) Return(
 }
 
 // Set uses given function f to mock the Repository.GetContractDiffByRootID method
-func (mmGetContractDiffByRootID *mRepositoryMockGetContractDiffByRootID) Set(f func(ctx context.Context, rootContractID int64) (cp1 *models.ContractDiff, err error)) *RepositoryMock {
+func (mmGetContractDiffByRootID *mRepositoryMockGetContractDiffByRootID) Set(f func(ctx context.Context, rootContractID int64) (cp1 *analysis.ContractDiff, err error)) *RepositoryMock {
 	if mmGetContractDiffByRootID.defaultExpectation != nil {
 		mmGetContractDiffByRootID.mock.t.Fatalf("Default expectation is already set for the Repository.GetContractDiffByRootID method")
 	}
@@ -924,7 +927,7 @@ func (mmGetContractDiffByRootID *mRepositoryMockGetContractDiffByRootID) When(ct
 }
 
 // Then sets up Repository.GetContractDiffByRootID return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetContractDiffByRootIDExpectation) Then(cp1 *models.ContractDiff, err error) *RepositoryMock {
+func (e *RepositoryMockGetContractDiffByRootIDExpectation) Then(cp1 *analysis.ContractDiff, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetContractDiffByRootIDResults{cp1, err}
 	return e.mock
 }
@@ -951,7 +954,7 @@ func (mmGetContractDiffByRootID *mRepositoryMockGetContractDiffByRootID) invocat
 }
 
 // GetContractDiffByRootID implements mm_contract_diff.Repository
-func (mmGetContractDiffByRootID *RepositoryMock) GetContractDiffByRootID(ctx context.Context, rootContractID int64) (cp1 *models.ContractDiff, err error) {
+func (mmGetContractDiffByRootID *RepositoryMock) GetContractDiffByRootID(ctx context.Context, rootContractID int64) (cp1 *analysis.ContractDiff, err error) {
 	mm_atomic.AddUint64(&mmGetContractDiffByRootID.beforeGetContractDiffByRootIDCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetContractDiffByRootID.afterGetContractDiffByRootIDCounter, 1)
 
@@ -1107,18 +1110,18 @@ type RepositoryMockGetContractDiffsExpectation struct {
 // RepositoryMockGetContractDiffsParams contains parameters of the Repository.GetContractDiffs
 type RepositoryMockGetContractDiffsParams struct {
 	ctx    context.Context
-	filter models.GetIndicatorFilter
+	filter export.GetIndicatorFilter
 }
 
 // RepositoryMockGetContractDiffsParamPtrs contains pointers to parameters of the Repository.GetContractDiffs
 type RepositoryMockGetContractDiffsParamPtrs struct {
 	ctx    *context.Context
-	filter *models.GetIndicatorFilter
+	filter *export.GetIndicatorFilter
 }
 
 // RepositoryMockGetContractDiffsResults contains results of the Repository.GetContractDiffs
 type RepositoryMockGetContractDiffsResults struct {
-	ca1 []models.ContractDiff
+	ca1 []analysis.ContractDiff
 	err error
 }
 
@@ -1140,7 +1143,7 @@ func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Optional() *mReposito
 }
 
 // Expect sets up expected params for Repository.GetContractDiffs
-func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetContractDiffs {
+func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Expect(ctx context.Context, filter export.GetIndicatorFilter) *mRepositoryMockGetContractDiffs {
 	if mmGetContractDiffs.mock.funcGetContractDiffs != nil {
 		mmGetContractDiffs.mock.t.Fatalf("RepositoryMock.GetContractDiffs mock is already set by Set")
 	}
@@ -1188,7 +1191,7 @@ func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) ExpectCtxParam1(ctx c
 }
 
 // ExpectFilterParam2 sets up expected param filter for Repository.GetContractDiffs
-func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) ExpectFilterParam2(filter models.GetIndicatorFilter) *mRepositoryMockGetContractDiffs {
+func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) ExpectFilterParam2(filter export.GetIndicatorFilter) *mRepositoryMockGetContractDiffs {
 	if mmGetContractDiffs.mock.funcGetContractDiffs != nil {
 		mmGetContractDiffs.mock.t.Fatalf("RepositoryMock.GetContractDiffs mock is already set by Set")
 	}
@@ -1211,7 +1214,7 @@ func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) ExpectFilterParam2(fi
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetContractDiffs
-func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetContractDiffs {
+func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Inspect(f func(ctx context.Context, filter export.GetIndicatorFilter)) *mRepositoryMockGetContractDiffs {
 	if mmGetContractDiffs.mock.inspectFuncGetContractDiffs != nil {
 		mmGetContractDiffs.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetContractDiffs")
 	}
@@ -1222,7 +1225,7 @@ func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Inspect(f func(ctx co
 }
 
 // Return sets up results that will be returned by Repository.GetContractDiffs
-func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Return(ca1 []models.ContractDiff, err error) *RepositoryMock {
+func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Return(ca1 []analysis.ContractDiff, err error) *RepositoryMock {
 	if mmGetContractDiffs.mock.funcGetContractDiffs != nil {
 		mmGetContractDiffs.mock.t.Fatalf("RepositoryMock.GetContractDiffs mock is already set by Set")
 	}
@@ -1236,7 +1239,7 @@ func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Return(ca1 []models.C
 }
 
 // Set uses given function f to mock the Repository.GetContractDiffs method
-func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (ca1 []models.ContractDiff, err error)) *RepositoryMock {
+func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Set(f func(ctx context.Context, filter export.GetIndicatorFilter) (ca1 []analysis.ContractDiff, err error)) *RepositoryMock {
 	if mmGetContractDiffs.defaultExpectation != nil {
 		mmGetContractDiffs.mock.t.Fatalf("Default expectation is already set for the Repository.GetContractDiffs method")
 	}
@@ -1252,7 +1255,7 @@ func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) Set(f func(ctx contex
 
 // When sets expectation for the Repository.GetContractDiffs which will trigger the result defined by the following
 // Then helper
-func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetContractDiffsExpectation {
+func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) When(ctx context.Context, filter export.GetIndicatorFilter) *RepositoryMockGetContractDiffsExpectation {
 	if mmGetContractDiffs.mock.funcGetContractDiffs != nil {
 		mmGetContractDiffs.mock.t.Fatalf("RepositoryMock.GetContractDiffs mock is already set by Set")
 	}
@@ -1267,7 +1270,7 @@ func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) When(ctx context.Cont
 }
 
 // Then sets up Repository.GetContractDiffs return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetContractDiffsExpectation) Then(ca1 []models.ContractDiff, err error) *RepositoryMock {
+func (e *RepositoryMockGetContractDiffsExpectation) Then(ca1 []analysis.ContractDiff, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetContractDiffsResults{ca1, err}
 	return e.mock
 }
@@ -1294,7 +1297,7 @@ func (mmGetContractDiffs *mRepositoryMockGetContractDiffs) invocationsDone() boo
 }
 
 // GetContractDiffs implements mm_contract_diff.Repository
-func (mmGetContractDiffs *RepositoryMock) GetContractDiffs(ctx context.Context, filter models.GetIndicatorFilter) (ca1 []models.ContractDiff, err error) {
+func (mmGetContractDiffs *RepositoryMock) GetContractDiffs(ctx context.Context, filter export.GetIndicatorFilter) (ca1 []analysis.ContractDiff, err error) {
 	mm_atomic.AddUint64(&mmGetContractDiffs.beforeGetContractDiffsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetContractDiffs.afterGetContractDiffsCounter, 1)
 
@@ -1461,7 +1464,7 @@ type RepositoryMockGetContractsByRootIDParamPtrs struct {
 
 // RepositoryMockGetContractsByRootIDResults contains results of the Repository.GetContractsByRootID
 type RepositoryMockGetContractsByRootIDResults struct {
-	ca1 []models.Contract
+	ca1 []contract.Contract
 	err error
 }
 
@@ -1565,7 +1568,7 @@ func (mmGetContractsByRootID *mRepositoryMockGetContractsByRootID) Inspect(f fun
 }
 
 // Return sets up results that will be returned by Repository.GetContractsByRootID
-func (mmGetContractsByRootID *mRepositoryMockGetContractsByRootID) Return(ca1 []models.Contract, err error) *RepositoryMock {
+func (mmGetContractsByRootID *mRepositoryMockGetContractsByRootID) Return(ca1 []contract.Contract, err error) *RepositoryMock {
 	if mmGetContractsByRootID.mock.funcGetContractsByRootID != nil {
 		mmGetContractsByRootID.mock.t.Fatalf("RepositoryMock.GetContractsByRootID mock is already set by Set")
 	}
@@ -1579,7 +1582,7 @@ func (mmGetContractsByRootID *mRepositoryMockGetContractsByRootID) Return(ca1 []
 }
 
 // Set uses given function f to mock the Repository.GetContractsByRootID method
-func (mmGetContractsByRootID *mRepositoryMockGetContractsByRootID) Set(f func(ctx context.Context, rootContractID int64) (ca1 []models.Contract, err error)) *RepositoryMock {
+func (mmGetContractsByRootID *mRepositoryMockGetContractsByRootID) Set(f func(ctx context.Context, rootContractID int64) (ca1 []contract.Contract, err error)) *RepositoryMock {
 	if mmGetContractsByRootID.defaultExpectation != nil {
 		mmGetContractsByRootID.mock.t.Fatalf("Default expectation is already set for the Repository.GetContractsByRootID method")
 	}
@@ -1610,7 +1613,7 @@ func (mmGetContractsByRootID *mRepositoryMockGetContractsByRootID) When(ctx cont
 }
 
 // Then sets up Repository.GetContractsByRootID return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetContractsByRootIDExpectation) Then(ca1 []models.Contract, err error) *RepositoryMock {
+func (e *RepositoryMockGetContractsByRootIDExpectation) Then(ca1 []contract.Contract, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetContractsByRootIDResults{ca1, err}
 	return e.mock
 }
@@ -1637,7 +1640,7 @@ func (mmGetContractsByRootID *mRepositoryMockGetContractsByRootID) invocationsDo
 }
 
 // GetContractsByRootID implements mm_contract_diff.Repository
-func (mmGetContractsByRootID *RepositoryMock) GetContractsByRootID(ctx context.Context, rootContractID int64) (ca1 []models.Contract, err error) {
+func (mmGetContractsByRootID *RepositoryMock) GetContractsByRootID(ctx context.Context, rootContractID int64) (ca1 []contract.Contract, err error) {
 	mm_atomic.AddUint64(&mmGetContractsByRootID.beforeGetContractsByRootIDCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetContractsByRootID.afterGetContractsByRootIDCounter, 1)
 
@@ -1793,13 +1796,13 @@ type RepositoryMockGetTotalContractDiffsCountExpectation struct {
 // RepositoryMockGetTotalContractDiffsCountParams contains parameters of the Repository.GetTotalContractDiffsCount
 type RepositoryMockGetTotalContractDiffsCountParams struct {
 	ctx    context.Context
-	filter models.GetIndicatorFilter
+	filter export.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalContractDiffsCountParamPtrs contains pointers to parameters of the Repository.GetTotalContractDiffsCount
 type RepositoryMockGetTotalContractDiffsCountParamPtrs struct {
 	ctx    *context.Context
-	filter *models.GetIndicatorFilter
+	filter *export.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalContractDiffsCountResults contains results of the Repository.GetTotalContractDiffsCount
@@ -1826,7 +1829,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) O
 }
 
 // Expect sets up expected params for Repository.GetTotalContractDiffsCount
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetTotalContractDiffsCount {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Expect(ctx context.Context, filter export.GetIndicatorFilter) *mRepositoryMockGetTotalContractDiffsCount {
 	if mmGetTotalContractDiffsCount.mock.funcGetTotalContractDiffsCount != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("RepositoryMock.GetTotalContractDiffsCount mock is already set by Set")
 	}
@@ -1874,7 +1877,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) E
 }
 
 // ExpectFilterParam2 sets up expected param filter for Repository.GetTotalContractDiffsCount
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) ExpectFilterParam2(filter models.GetIndicatorFilter) *mRepositoryMockGetTotalContractDiffsCount {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) ExpectFilterParam2(filter export.GetIndicatorFilter) *mRepositoryMockGetTotalContractDiffsCount {
 	if mmGetTotalContractDiffsCount.mock.funcGetTotalContractDiffsCount != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("RepositoryMock.GetTotalContractDiffsCount mock is already set by Set")
 	}
@@ -1897,7 +1900,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) E
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetTotalContractDiffsCount
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetTotalContractDiffsCount {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Inspect(f func(ctx context.Context, filter export.GetIndicatorFilter)) *mRepositoryMockGetTotalContractDiffsCount {
 	if mmGetTotalContractDiffsCount.mock.inspectFuncGetTotalContractDiffsCount != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTotalContractDiffsCount")
 	}
@@ -1922,7 +1925,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) R
 }
 
 // Set uses given function f to mock the Repository.GetTotalContractDiffsCount method
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) Set(f func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
 	if mmGetTotalContractDiffsCount.defaultExpectation != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("Default expectation is already set for the Repository.GetTotalContractDiffsCount method")
 	}
@@ -1938,7 +1941,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) S
 
 // When sets expectation for the Repository.GetTotalContractDiffsCount which will trigger the result defined by the following
 // Then helper
-func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetTotalContractDiffsCountExpectation {
+func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) When(ctx context.Context, filter export.GetIndicatorFilter) *RepositoryMockGetTotalContractDiffsCountExpectation {
 	if mmGetTotalContractDiffsCount.mock.funcGetTotalContractDiffsCount != nil {
 		mmGetTotalContractDiffsCount.mock.t.Fatalf("RepositoryMock.GetTotalContractDiffsCount mock is already set by Set")
 	}
@@ -1980,7 +1983,7 @@ func (mmGetTotalContractDiffsCount *mRepositoryMockGetTotalContractDiffsCount) i
 }
 
 // GetTotalContractDiffsCount implements mm_contract_diff.Repository
-func (mmGetTotalContractDiffsCount *RepositoryMock) GetTotalContractDiffsCount(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error) {
+func (mmGetTotalContractDiffsCount *RepositoryMock) GetTotalContractDiffsCount(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error) {
 	mm_atomic.AddUint64(&mmGetTotalContractDiffsCount.beforeGetTotalContractDiffsCountCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetTotalContractDiffsCount.afterGetTotalContractDiffsCountCounter, 1)
 
@@ -2478,13 +2481,13 @@ type RepositoryMockUpdateContractDiffExpectation struct {
 // RepositoryMockUpdateContractDiffParams contains parameters of the Repository.UpdateContractDiff
 type RepositoryMockUpdateContractDiffParams struct {
 	ctx           context.Context
-	updateRequest models.UpdateRequest
+	updateRequest common.UpdateRequest
 }
 
 // RepositoryMockUpdateContractDiffParamPtrs contains pointers to parameters of the Repository.UpdateContractDiff
 type RepositoryMockUpdateContractDiffParamPtrs struct {
 	ctx           *context.Context
-	updateRequest *models.UpdateRequest
+	updateRequest *common.UpdateRequest
 }
 
 // RepositoryMockUpdateContractDiffResults contains results of the Repository.UpdateContractDiff
@@ -2510,7 +2513,7 @@ func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Optional() *mRepo
 }
 
 // Expect sets up expected params for Repository.UpdateContractDiff
-func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Expect(ctx context.Context, updateRequest models.UpdateRequest) *mRepositoryMockUpdateContractDiff {
+func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Expect(ctx context.Context, updateRequest common.UpdateRequest) *mRepositoryMockUpdateContractDiff {
 	if mmUpdateContractDiff.mock.funcUpdateContractDiff != nil {
 		mmUpdateContractDiff.mock.t.Fatalf("RepositoryMock.UpdateContractDiff mock is already set by Set")
 	}
@@ -2558,7 +2561,7 @@ func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) ExpectCtxParam1(c
 }
 
 // ExpectUpdateRequestParam2 sets up expected param updateRequest for Repository.UpdateContractDiff
-func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) ExpectUpdateRequestParam2(updateRequest models.UpdateRequest) *mRepositoryMockUpdateContractDiff {
+func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) ExpectUpdateRequestParam2(updateRequest common.UpdateRequest) *mRepositoryMockUpdateContractDiff {
 	if mmUpdateContractDiff.mock.funcUpdateContractDiff != nil {
 		mmUpdateContractDiff.mock.t.Fatalf("RepositoryMock.UpdateContractDiff mock is already set by Set")
 	}
@@ -2581,7 +2584,7 @@ func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) ExpectUpdateReque
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.UpdateContractDiff
-func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Inspect(f func(ctx context.Context, updateRequest models.UpdateRequest)) *mRepositoryMockUpdateContractDiff {
+func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Inspect(f func(ctx context.Context, updateRequest common.UpdateRequest)) *mRepositoryMockUpdateContractDiff {
 	if mmUpdateContractDiff.mock.inspectFuncUpdateContractDiff != nil {
 		mmUpdateContractDiff.mock.t.Fatalf("Inspect function is already set for RepositoryMock.UpdateContractDiff")
 	}
@@ -2606,7 +2609,7 @@ func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Return(err error)
 }
 
 // Set uses given function f to mock the Repository.UpdateContractDiff method
-func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Set(f func(ctx context.Context, updateRequest models.UpdateRequest) (err error)) *RepositoryMock {
+func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Set(f func(ctx context.Context, updateRequest common.UpdateRequest) (err error)) *RepositoryMock {
 	if mmUpdateContractDiff.defaultExpectation != nil {
 		mmUpdateContractDiff.mock.t.Fatalf("Default expectation is already set for the Repository.UpdateContractDiff method")
 	}
@@ -2622,7 +2625,7 @@ func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) Set(f func(ctx co
 
 // When sets expectation for the Repository.UpdateContractDiff which will trigger the result defined by the following
 // Then helper
-func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) When(ctx context.Context, updateRequest models.UpdateRequest) *RepositoryMockUpdateContractDiffExpectation {
+func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) When(ctx context.Context, updateRequest common.UpdateRequest) *RepositoryMockUpdateContractDiffExpectation {
 	if mmUpdateContractDiff.mock.funcUpdateContractDiff != nil {
 		mmUpdateContractDiff.mock.t.Fatalf("RepositoryMock.UpdateContractDiff mock is already set by Set")
 	}
@@ -2664,7 +2667,7 @@ func (mmUpdateContractDiff *mRepositoryMockUpdateContractDiff) invocationsDone()
 }
 
 // UpdateContractDiff implements mm_contract_diff.Repository
-func (mmUpdateContractDiff *RepositoryMock) UpdateContractDiff(ctx context.Context, updateRequest models.UpdateRequest) (err error) {
+func (mmUpdateContractDiff *RepositoryMock) UpdateContractDiff(ctx context.Context, updateRequest common.UpdateRequest) (err error) {
 	mm_atomic.AddUint64(&mmUpdateContractDiff.beforeUpdateContractDiffCounter, 1)
 	defer mm_atomic.AddUint64(&mmUpdateContractDiff.afterUpdateContractDiffCounter, 1)
 

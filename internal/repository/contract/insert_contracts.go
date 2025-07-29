@@ -3,11 +3,12 @@ package contract
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+
 	"github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) InsertContracts(ctx context.Context, contracts []models.Contract) error {
+func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.Contract) error {
 	if len(contracts) == 0 {
 		return nil
 	}

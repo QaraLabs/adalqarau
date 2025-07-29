@@ -8,7 +8,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	auth2 "github.com/DACA-Project/daca-api/internal/model/auth"
+
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -22,22 +23,22 @@ func TestService_Login(t *testing.T) {
 
 	type args struct {
 		ctx  context.Context
-		user models.User
+		user auth2.User
 	}
 
 	tests := []struct {
 		name     string
 		args     args
 		prepare  func(mc *minimock.Controller) *mocks.RepositoryMock
-		want     models.Token
-		wantUser models.User
+		want     auth2.Token
+		wantUser auth2.User
 		wantErr  assert.ErrorAssertionFunc
 	}{
 		{
 			name: "successful login with valid credentials",
 			args: args{
 				ctx: t.Context(),
-				user: models.User{
+				user: auth2.User{
 					Username: "testuser",
 					Password: "password123",
 				},
@@ -45,26 +46,26 @@ func TestService_Login(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				expectedPasswordHash := getTestPasswordHash("password123", "test-secret")
-				expectedUser := models.User{
+				expectedUser := auth2.User{
 					ID:       1,
 					Username: "testuser",
 					Regions:  []int32{1, 2},
 					Name:     "Test User",
-					Roles:    models.UserRoles{models.UserRoleUser},
+					Roles:    auth2.UserRoles{auth2.UserRoleUser},
 				}
 				repo.GetUserMock.Expect(t.Context(), "testuser", expectedPasswordHash).
 					Return(expectedUser, nil)
 				return repo
 			},
-			want: models.Token{
+			want: auth2.Token{
 				ExpiresIn: 604800,
 			},
-			wantUser: models.User{
+			wantUser: auth2.User{
 				ID:       1,
 				Username: "testuser",
 				Regions:  []int32{1, 2},
 				Name:     "Test User",
-				Roles:    models.UserRoles{models.UserRoleUser},
+				Roles:    auth2.UserRoles{auth2.UserRoleUser},
 			},
 			wantErr: assert.NoError,
 		},
@@ -72,7 +73,7 @@ func TestService_Login(t *testing.T) {
 			name: "failed login with invalid credentials",
 			args: args{
 				ctx: t.Context(),
-				user: models.User{
+				user: auth2.User{
 					Username: "testuser",
 					Password: "wrongpassword",
 				},
@@ -81,18 +82,18 @@ func TestService_Login(t *testing.T) {
 				repo := mocks.NewRepositoryMock(mc)
 				expectedPasswordHash := getTestPasswordHash("wrongpassword", "test-secret")
 				repo.GetUserMock.Expect(t.Context(), "testuser", expectedPasswordHash).
-					Return(models.User{}, errors.New("user not found"))
+					Return(auth2.User{}, errors.New("user not found"))
 				return repo
 			},
-			want:     models.Token{},
-			wantUser: models.User{},
+			want:     auth2.Token{},
+			wantUser: auth2.User{},
 			wantErr:  assert.Error,
 		},
 		{
 			name: "failed login with empty password",
 			args: args{
 				ctx: t.Context(),
-				user: models.User{
+				user: auth2.User{
 					Username: "testuser",
 					Password: "",
 				},
@@ -101,15 +102,15 @@ func TestService_Login(t *testing.T) {
 				repo := mocks.NewRepositoryMock(mc)
 				return repo
 			},
-			want:     models.Token{},
-			wantUser: models.User{},
+			want:     auth2.Token{},
+			wantUser: auth2.User{},
 			wantErr:  assert.Error,
 		},
 		{
 			name: "successful login with admin role",
 			args: args{
 				ctx: t.Context(),
-				user: models.User{
+				user: auth2.User{
 					Username: "admin",
 					Password: "adminpass",
 				},
@@ -117,26 +118,26 @@ func TestService_Login(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				expectedPasswordHash := getTestPasswordHash("adminpass", "test-secret")
-				expectedUser := models.User{
+				expectedUser := auth2.User{
 					ID:       2,
 					Username: "admin",
 					Regions:  []int32{1, 2, 3},
 					Name:     "Admin User",
-					Roles:    models.UserRoles{models.UserRoleAdmin},
+					Roles:    auth2.UserRoles{auth2.UserRoleAdmin},
 				}
 				repo.GetUserMock.Expect(t.Context(), "admin", expectedPasswordHash).
 					Return(expectedUser, nil)
 				return repo
 			},
-			want: models.Token{
+			want: auth2.Token{
 				ExpiresIn: 604800,
 			},
-			wantUser: models.User{
+			wantUser: auth2.User{
 				ID:       2,
 				Username: "admin",
 				Regions:  []int32{1, 2, 3},
 				Name:     "Admin User",
-				Roles:    models.UserRoles{models.UserRoleAdmin},
+				Roles:    auth2.UserRoles{auth2.UserRoleAdmin},
 			},
 			wantErr: assert.NoError,
 		},
@@ -178,7 +179,7 @@ func getTestPasswordHash(password, secretKey string) string {
 	return hex.EncodeToString(hash)
 }
 
-func validateGeneratedToken(t *testing.T, tokenString, secretKey string, expectedUser models.User) {
+func validateGeneratedToken(t *testing.T, tokenString, secretKey string, expectedUser auth2.User) {
 	token, err := jwt.Parse(tokenString, func(_ *jwt.Token) (interface{}, error) {
 		return []byte(secretKey), nil
 	})

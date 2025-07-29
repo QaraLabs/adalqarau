@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
-func (s *Service) Register(ctx context.Context, user models.User) (models.Token, error) {
+func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, error) {
 	const op = "Service.Register"
 
 	// Check if the current user has admin privileges to register new users
@@ -20,44 +21,44 @@ func (s *Service) Register(ctx context.Context, user models.User) (models.Token,
 		// For now, we'll require admin privileges for all registrations
 		// In a real system, you might want to allow the first user registration
 		// or have a special bootstrap endpoint
-		return models.Token{}, human_error.AccessDenied(
+		return auth.Token{}, human_error.AccessDenied(
 			err,
 			"Доступ запрещен: требуется администраторские права",
 		)
 	}
 
 	if !contextInfo.Roles.IsAdmin() {
-		return models.Token{}, human_error.AccessDenied(
+		return auth.Token{}, human_error.AccessDenied(
 			err,
 			"Доступ запрещен: требуется администраторские права",
 		)
 	}
 
 	if user.Username == "" || user.Password == "" {
-		return models.Token{}, human_error.BadRequest(
+		return auth.Token{}, human_error.BadRequest(
 			fmt.Errorf("%s: username and password are required", op),
 			"Имя пользователя и пароль обязательны",
 		)
 	}
 
 	if len(user.Regions) == 0 {
-		return models.Token{}, human_error.BadRequest(
+		return auth.Token{}, human_error.BadRequest(
 			fmt.Errorf("%s: at least one region is required", op),
 			"Необходима хотя бы одна область",
 		)
 	}
 	if user.Name == "" {
-		return models.Token{}, human_error.BadRequest(
+		return auth.Token{}, human_error.BadRequest(
 			fmt.Errorf("%s: name is required", op),
 			"Имя обязательно",
 		)
 	}
 	exists, err := s.repo.UserExists(ctx, user.Username)
 	if err != nil {
-		return models.Token{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 	if exists {
-		return models.Token{}, human_error.AlreadyExists(
+		return auth.Token{}, human_error.AlreadyExists(
 			fmt.Errorf("%s: user already exists", op),
 			"Пользователь с таким именем уже существует",
 		)
@@ -65,40 +66,40 @@ func (s *Service) Register(ctx context.Context, user models.User) (models.Token,
 
 	passwordHash, err := getPasswordHash(user.Password, s.secretKey)
 	if err != nil {
-		return models.Token{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	user.Password = passwordHash
 
 	// If no roles specified for the new user, assign default user role
 	if len(user.Roles) == 0 {
-		user.Roles = models.UserRoles{models.UserRoleUser}
+		user.Roles = auth.UserRoles{auth.UserRoleUser}
 	}
 
 	// Check if the requesting user is trying to assign admin roles
 	// Only admins can assign admin roles
-	if user.Roles.HasRole(models.UserRoleAdmin) && !contextInfo.Roles.IsAdmin() {
-		return models.Token{}, human_error.AccessDenied(
+	if user.Roles.HasRole(auth.UserRoleAdmin) && !contextInfo.Roles.IsAdmin() {
+		return auth.Token{}, human_error.AccessDenied(
 			fmt.Errorf("%s: user trying to assign admin role without permissions", op),
 			"Доступ запрещен: требуется администраторские права",
 		)
 	}
 
 	if err = s.repo.CreateUser(ctx, user); err != nil {
-		return models.Token{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
 	if err != nil {
-		return models.Token{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
 	if err != nil {
-		return models.Token{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	token := models.Token{}
+	token := auth.Token{}
 	token.AccessToken = accessToken
 	token.RefreshToken = refreshToken
 	token.ExpiresIn = jwtAliveTime

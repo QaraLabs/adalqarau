@@ -3,7 +3,8 @@ package dumping_contracts
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
@@ -29,7 +30,7 @@ func (i *Implementation) GetDumpingContracts(
 		},
 		pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 		i.svc.GetDumpingContracts,
-		new(models.DumpingContract).ToProtoSlice,
+		new(analysis.DumpingContract).ToProtoSlice,
 		func(pbContracts []*pb.DumpingContract, page *pb_shared.PageDescriptor) interface{} {
 			return &pb.GetDumpingContractsResponse{
 				Contracts: pbContracts,

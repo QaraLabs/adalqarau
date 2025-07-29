@@ -3,13 +3,14 @@ package service
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 func (s *Service) GetCustomerSupplierPairs(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.CustomerSupplierPair, int, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.CustomerSupplierPair, int, error) {
 	customerSupplierPairs, err := s.repo.GetCustomerSupplierPairs(ctx, filter)
 	if err != nil {
 		return nil, 0, err
@@ -30,8 +31,8 @@ func (s *Service) GetCustomerSupplierPairs(
 
 func (s *Service) EnrichCustomerSupplierPairs(
 	ctx context.Context,
-	pairs []models.CustomerSupplierPair,
-) ([]models.CustomerSupplierPair, error) {
+	pairs []analysis.CustomerSupplierPair,
+) ([]analysis.CustomerSupplierPair, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, pair := range pairs {

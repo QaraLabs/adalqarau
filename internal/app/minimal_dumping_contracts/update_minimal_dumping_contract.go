@@ -3,7 +3,8 @@ package minimal_dumping_contracts
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
@@ -22,7 +23,7 @@ func (i *Implementation) UpdateMinimalDumpingContract(
 			Status: int32(req.GetStatus()),
 			Reason: req.Reason,
 		},
-		models.IndicatorMinimalDumpingContracts,
+		export.IndicatorMinimalDumpingContracts,
 		i.svc.UpdateMinimalDumpingContract,
 		func() *pb.UpdateMinimalDumpingContractResponse {
 			return &pb.UpdateMinimalDumpingContractResponse{}

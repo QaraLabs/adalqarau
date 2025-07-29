@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
-func (r *Repository) GetNextUnloadRequest(ctx context.Context) (models.Unload, error) {
+func (r *Repository) GetNextUnloadRequest(ctx context.Context) (export.Unload, error) {
 	query := `
 		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
@@ -15,10 +15,10 @@ func (r *Repository) GetNextUnloadRequest(ctx context.Context) (models.Unload, e
 		LIMIT 1
 		FOR UPDATE`
 
-	var unload models.Unload
+	var unload export.Unload
 	var requestJSON []byte
 
-	err := r.pool.QueryRow(ctx, query, models.UnloadStatusCreated).Scan(
+	err := r.pool.QueryRow(ctx, query, export.UnloadStatusCreated).Scan(
 		&unload.ID,
 		&unload.Priority,
 		&requestJSON,
@@ -30,12 +30,12 @@ func (r *Repository) GetNextUnloadRequest(ctx context.Context) (models.Unload, e
 		&unload.Indicator,
 	)
 	if err != nil {
-		return models.Unload{}, err
+		return export.Unload{}, err
 	}
 
 	err = unload.FromRequestJSONB(requestJSON)
 	if err != nil {
-		return models.Unload{}, err
+		return export.Unload{}, err
 	}
 
 	return unload, nil

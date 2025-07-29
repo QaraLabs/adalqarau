@@ -4,15 +4,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) GetProblematicContracts(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.ProblematicContract, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.ProblematicContract, error) {
 	const op = "Repository.GetProblematicContracts"
 
 	queryBuilder := squirrel.Select(
@@ -33,7 +36,7 @@ func (r *Repository) GetProblematicContracts(
 		LeftJoin("contracts c ON pc.id = c.id")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {
@@ -75,7 +78,7 @@ func (r *Repository) GetProblematicContracts(
 func (r *Repository) fetchProblematicContracts(
 	ctx context.Context,
 	queryBuilder squirrel.SelectBuilder,
-) ([]models.ProblematicContract, error) {
+) ([]analysis.ProblematicContract, error) {
 	const op = "Repository.fetchProblematicContracts"
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
@@ -89,9 +92,9 @@ func (r *Repository) fetchProblematicContracts(
 	}
 	defer rows.Close()
 
-	var contracts []models.ProblematicContract
+	var contracts []analysis.ProblematicContract
 	for rows.Next() {
-		var contract models.ProblematicContract
+		var contract analysis.ProblematicContract
 		var actTypes pgtype.Array[string]
 
 		err = rows.Scan(
@@ -195,13 +198,13 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 
 func (r *Repository) GetTotalProblematicContractsCount(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("problematic_contracts pc")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {

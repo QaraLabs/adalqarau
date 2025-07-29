@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/common"
 )
 
 func (r *Repository) UpdateMinimalDumpingContract(
 	ctx context.Context,
-	updateRequest models.UpdateRequest,
+	updateRequest common.UpdateRequest,
 ) error {
 	query := `
 		UPDATE minimal_dumping_contracts

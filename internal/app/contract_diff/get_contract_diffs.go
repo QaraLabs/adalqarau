@@ -3,7 +3,8 @@ package contract_diff
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
@@ -29,7 +30,7 @@ func (i *Implementation) GetContractDiffs(
 		},
 		pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 		i.svc.GetContractDiffs,
-		new(models.ContractDiff).ToProtoSlice,
+		new(analysis.ContractDiff).ToProtoSlice,
 		func(pbContractDiffs []*pb.ContractDiff, page *pb_shared.PageDescriptor) interface{} {
 			return &pb.GetContractDiffsResponse{
 				ContractDiffs: pbContractDiffs,

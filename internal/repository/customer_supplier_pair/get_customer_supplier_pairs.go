@@ -4,14 +4,17 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetCustomerSupplierPairs(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.CustomerSupplierPair, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.CustomerSupplierPair, error) {
 	const op = "Repository.GetCustomerSupplierPairs"
 
 	queryBuilder := r.sb.Select(
@@ -24,7 +27,7 @@ func (r *Repository) GetCustomerSupplierPairs(
 		"hidden",
 	).
 		From("customer_supplier_pairs").
-		Where(squirrel.Eq{"status": models.InReview})
+		Where(squirrel.Eq{"status": common.InReview})
 
 	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
@@ -64,9 +67,9 @@ func (r *Repository) GetCustomerSupplierPairs(
 	}
 	defer rows.Close()
 
-	var pairs []models.CustomerSupplierPair
+	var pairs []analysis.CustomerSupplierPair
 	for rows.Next() {
-		var pair models.CustomerSupplierPair
+		var pair analysis.CustomerSupplierPair
 		if err = rows.Scan(
 			&pair.ID,
 			&pair.CustomerBIN,
@@ -90,11 +93,11 @@ func (r *Repository) GetCustomerSupplierPairs(
 
 func (r *Repository) GetTotalCustomerSupplierPairsCount(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	queryBuilder := r.sb.Select("COUNT(*)").
 		From("customer_supplier_pairs").
-		Where(squirrel.Eq{"status": models.InReview})
+		Where(squirrel.Eq{"status": common.InReview})
 
 	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})

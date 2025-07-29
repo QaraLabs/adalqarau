@@ -3,7 +3,8 @@ package contract_diff
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
@@ -22,7 +23,7 @@ func (i *Implementation) UpdateContractDiff(
 			Status: int32(req.GetStatus()),
 			Reason: req.Reason,
 		},
-		models.IndicatorContractDiff,
+		export.IndicatorContractDiff,
 		i.svc.UpdateContractDiff,
 		func() *pb.UpdateContractDiffResponse {
 			return &pb.UpdateContractDiffResponse{}

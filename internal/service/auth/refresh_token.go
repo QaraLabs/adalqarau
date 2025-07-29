@@ -5,19 +5,20 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (s *Service) RefreshToken(
 	ctx context.Context,
 	oldRefreshToken string,
-) (models.Token, models.User, error) {
+) (auth.Token, auth.User, error) {
 	const op = "Service.RefreshToken"
 
 	valid, user, _, err := s.ValidateToken(ctx, oldRefreshToken)
 	if err != nil || !valid {
-		return models.Token{}, models.User{}, human_error.GetHumanErrorOrWrap(
+		return auth.Token{}, auth.User{}, human_error.GetHumanErrorOrWrap(
 			op,
 			err,
 			"Неверный токен обновления",
@@ -27,15 +28,15 @@ func (s *Service) RefreshToken(
 
 	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
 	if err != nil {
-		return models.Token{}, models.User{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
 	if err != nil {
-		return models.Token{}, models.User{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	token := models.Token{}
+	token := auth.Token{}
 	token.AccessToken = accessToken
 	token.RefreshToken = refreshToken
 	token.ExpiresIn = jwtAliveTime

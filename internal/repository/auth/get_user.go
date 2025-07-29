@@ -5,7 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/jackc/pgx"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -15,7 +16,7 @@ import (
 func (r *Repository) GetUser(
 	ctx context.Context,
 	username, passwordHash string,
-) (models.User, error) {
+) (auth.User, error) {
 	const op = "Repository.GetUser"
 
 	const query = `
@@ -25,7 +26,7 @@ func (r *Repository) GetUser(
 	`
 
 	var (
-		user        models.User
+		user        auth.User
 		regionArray pgtype.Array[int32]
 		roleArray   pgtype.Array[int32]
 		telegramID  pgtype.Int8
@@ -42,12 +43,12 @@ func (r *Repository) GetUser(
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return models.User{}, human_error.Unauthorized(
+			return auth.User{}, human_error.Unauthorized(
 				fmt.Errorf("%s: %w", op, err),
 				"Пользователь не найден или неверный пароль",
 			)
 		}
-		return models.User{}, fmt.Errorf("auth.GetUser: query failed: %w", err)
+		return auth.User{}, fmt.Errorf("auth.GetUser: query failed: %w", err)
 	}
 
 	if regionArray.Valid {
@@ -55,12 +56,12 @@ func (r *Repository) GetUser(
 	}
 
 	if roleArray.Valid {
-		user.Roles = make(models.UserRoles, len(roleArray.Elements))
+		user.Roles = make(auth.UserRoles, len(roleArray.Elements))
 		for i, roleID := range roleArray.Elements {
-			user.Roles[i] = models.UserRole(roleID)
+			user.Roles[i] = auth.UserRole(roleID)
 		}
 	} else {
-		user.Roles = models.UserRoles{models.UserRoleUser}
+		user.Roles = auth.UserRoles{auth.UserRoleUser}
 	}
 
 	user.TelegramConnected = telegramID.Valid

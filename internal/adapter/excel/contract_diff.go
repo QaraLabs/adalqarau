@@ -5,14 +5,15 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	excelize "github.com/xuri/excelize/v2"
 )
 
 func GenerateContractDiffExcelStream(
 	ctx context.Context,
-	contractDiffs []models.ContractDiff,
+	contractDiffs []analysis.ContractDiff,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
 
@@ -26,7 +27,7 @@ func createSheetContractDiff(
 	_ context.Context,
 	f *excelize.File,
 	baseSheet string,
-	contractDiffs []models.ContractDiff,
+	contractDiffs []analysis.ContractDiff,
 ) error {
 	const maxRowsPerSheet = 32000 // по 2 гиперссылки на строку — в пределах лимита
 	// Причина: Excel ограничивает максимум 66,530 гиперссылок на лист. Нельзя превышать лимит из-за большого количества записей с двумя гиперссылками на строку (FirstID, LastID).
@@ -59,7 +60,7 @@ func processSheet(
 	f *excelize.File,
 	baseSheet string,
 	sheetIndex, maxRowsPerSheet, total int,
-	contractDiffs []models.ContractDiff,
+	contractDiffs []analysis.ContractDiff,
 	headers []string,
 	styles *contractDiffStyles,
 ) error {
@@ -111,7 +112,7 @@ func setSheetHeaders(f *excelize.File, sheetName string, headers []string) error
 func populateSheetData(
 	f *excelize.File,
 	sheetName string,
-	contractDiffs []models.ContractDiff,
+	contractDiffs []analysis.ContractDiff,
 	styles *contractDiffStyles,
 ) error {
 	for i, diff := range contractDiffs {
@@ -132,7 +133,12 @@ func populateSheetData(
 	return nil
 }
 
-func setRowData(f *excelize.File, sheetName string, rowIndex int, diff models.ContractDiff) error {
+func setRowData(
+	f *excelize.File,
+	sheetName string,
+	rowIndex int,
+	diff analysis.ContractDiff,
+) error {
 	row := buildContractDiffRow(diff)
 	cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 	if err := f.SetSheetRow(sheetName, cell, &row); err != nil {
@@ -174,7 +180,7 @@ func createContractDiffStyles(f *excelize.File) (*contractDiffStyles, error) {
 	}, nil
 }
 
-func buildContractDiffRow(diff models.ContractDiff) []interface{} {
+func buildContractDiffRow(diff analysis.ContractDiff) []interface{} {
 	var statusText string
 	if diff.Status >= 0 && int(diff.Status) <= 4 {
 		statusText = diff.Status.String()
@@ -224,7 +230,7 @@ func setContractDiffHyperlinks(
 	f *excelize.File,
 	sheet string,
 	rowIndex int,
-	diff models.ContractDiff,
+	diff analysis.ContractDiff,
 ) error {
 	firstIDCell := fmt.Sprintf("B%d", rowIndex)
 	firstIDURL := fmt.Sprintf(

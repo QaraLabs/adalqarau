@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 var unloadTopic = 4 //nolint:gochecknoglobals // unloadTopic is the topic ID for unload notifications in Telegram.
 
-func (s *Service) NotifyUnloadCreated(ctx context.Context, unload models.Unload) error {
+func (s *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload) error {
 	const op = "Service.NotifyUnloadCreated"
 
 	indicatorName := s.getIndicatorName(unload.Indicator)
@@ -30,7 +30,7 @@ func (s *Service) NotifyUnloadCreated(ctx context.Context, unload models.Unload)
 	return nil
 }
 
-func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload models.Unload) error {
+func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unload) error {
 	const op = "Service.NotifyUnloadCompleted"
 
 	indicatorName := s.getIndicatorName(unload.Indicator)
@@ -52,28 +52,28 @@ func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload models.Unloa
 	return nil
 }
 
-func (s *Service) getIndicatorName(indicator models.Indicator) string {
+func (s *Service) getIndicatorName(indicator export.Indicator) string {
 	switch indicator {
-	case models.IndicatorContractDiff:
+	case export.IndicatorContractDiff:
 		return "Увеличение суммы договора"
-	case models.IndicatorCustomerSupplierPairs:
+	case export.IndicatorCustomerSupplierPairs:
 		return "Анализ интенсивности партнерства"
-	case models.IndicatorProblematicContracts:
+	case export.IndicatorProblematicContracts:
 		return "Ускоренное согласование оплаты"
-	case models.IndicatorDumpingContracts:
+	case export.IndicatorDumpingContracts:
 		return "Сверх демпинговые договора"
-	case models.IndicatorMinimalDumpingContracts:
+	case export.IndicatorMinimalDumpingContracts:
 		return "Минимальные демпинговые договора"
-	case models.IndicatorAllIndicators:
+	case export.IndicatorAllIndicators:
 		return "Все индикаторы"
-	case models.IndicatorUnknown:
+	case export.IndicatorUnknown:
 		return "Неизвестный индикатор"
 	default:
 		return "Неизвестный индикатор"
 	}
 }
 
-func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.Unload) error {
+func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error {
 	const op = "Service.NotifyUserUnloadCompleted"
 
 	indicatorName := s.getIndicatorName(unload.Indicator)
@@ -81,7 +81,7 @@ func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.U
 
 	var message string
 	switch unload.Status {
-	case models.UnloadStatusCompleted:
+	case export.UnloadStatusCompleted:
 		message = fmt.Sprintf(
 			"✅ Ваша выгрузка завершена!\n\n"+
 				"Индикатор: %s\n"+
@@ -91,7 +91,7 @@ func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.U
 			statusName,
 			unload.URL,
 		)
-	case models.UnloadStatusFailed:
+	case export.UnloadStatusFailed:
 		message = fmt.Sprintf(
 			"❌ Ошибка при обработке выгрузки!\n\n"+
 				"Индикатор: %s\n"+
@@ -100,7 +100,7 @@ func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.U
 			indicatorName,
 			statusName,
 		)
-	case models.UnloadStatusCanceled:
+	case export.UnloadStatusCanceled:
 		message = fmt.Sprintf(
 			"🚫 Выгрузка отменена\n\n"+
 				"Индикатор: %s\n"+
@@ -108,7 +108,7 @@ func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.U
 			indicatorName,
 			statusName,
 		)
-	case models.UnloadStatusUnknown, models.UnloadStatusCreated, models.UnloadStatusInProgress:
+	case export.UnloadStatusUnknown, export.UnloadStatusCreated, export.UnloadStatusInProgress:
 		message = fmt.Sprintf(
 			"📋 Обновление статуса выгрузки\n\n"+
 				"Индикатор: %s\n"+
@@ -126,19 +126,19 @@ func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload models.U
 	return nil
 }
 
-func (s *Service) getStatusName(status models.Status) string {
+func (s *Service) getStatusName(status export.Status) string {
 	switch status {
-	case models.UnloadStatusCreated:
+	case export.UnloadStatusCreated:
 		return "Создана"
-	case models.UnloadStatusInProgress:
+	case export.UnloadStatusInProgress:
 		return "В обработке"
-	case models.UnloadStatusCompleted:
+	case export.UnloadStatusCompleted:
 		return "Завершена"
-	case models.UnloadStatusFailed:
+	case export.UnloadStatusFailed:
 		return "Ошибка"
-	case models.UnloadStatusCanceled:
+	case export.UnloadStatusCanceled:
 		return "Отменена"
-	case models.UnloadStatusUnknown:
+	case export.UnloadStatusUnknown:
 		return unknownStatus
 	default:
 		return unknownStatus

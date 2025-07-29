@@ -8,8 +8,9 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/DACA-Project/daca-api/internal/adapter/excel"
-	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/rs/zerolog/log"
 )
 
@@ -28,10 +29,10 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 		reader, fileName, err := s.generateExcelFile(ctx, unload)
 		if err != nil {
 			log.Error().Err(err).Msg("Excel file generation failed")
-			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, models.UnloadStatusFailed)
+			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, export.UnloadStatusFailed)
 
 			// Send notification about failed unload
-			unload.Status = models.UnloadStatusFailed
+			unload.Status = export.UnloadStatusFailed
 			if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
 				log.Error().
 					Err(notifyErr).
@@ -42,10 +43,10 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 
 		if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
 			log.Error().Err(err).Msg("Failed to complete unload process")
-			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, models.UnloadStatusFailed)
+			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, export.UnloadStatusFailed)
 
 			// Send notification about failed unload
-			unload.Status = models.UnloadStatusFailed
+			unload.Status = export.UnloadStatusFailed
 			if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
 				log.Error().
 					Err(notifyErr).
@@ -60,7 +61,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 
 func (s *Service) generateExcelFile(
 	ctx context.Context,
-	unload models.Unload,
+	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	var (
 		reader   *io.PipeReader
@@ -69,19 +70,19 @@ func (s *Service) generateExcelFile(
 	)
 
 	switch unload.Indicator {
-	case models.IndicatorContractDiff:
+	case export.IndicatorContractDiff:
 		reader, fileName, err = s.handleContractDiff(ctx, unload)
-	case models.IndicatorCustomerSupplierPairs:
+	case export.IndicatorCustomerSupplierPairs:
 		reader, fileName, err = s.handleCustomerSupplierPairs(ctx, unload)
-	case models.IndicatorProblematicContracts:
+	case export.IndicatorProblematicContracts:
 		reader, fileName, err = s.handleProblematicContracts(ctx, unload)
-	case models.IndicatorAllIndicators:
+	case export.IndicatorAllIndicators:
 		reader, fileName, err = s.handlerAllIndicators(ctx, unload)
-	case models.IndicatorDumpingContracts:
+	case export.IndicatorDumpingContracts:
 		reader, fileName, err = s.handleDumpingContracts(ctx, unload)
-	case models.IndicatorMinimalDumpingContracts:
+	case export.IndicatorMinimalDumpingContracts:
 		reader, fileName, err = s.handleMinimalDumpingContracts(ctx, unload)
-	case models.IndicatorUnknown:
+	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
@@ -92,7 +93,7 @@ func (s *Service) generateExcelFile(
 
 func (s *Service) uploadAndCompleteUnload(
 	ctx context.Context,
-	unload models.Unload,
+	unload export.Unload,
 	reader *io.PipeReader,
 	fileName string,
 ) error {
@@ -121,7 +122,7 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("failed to update unload status: %w", err)
 	}
 
-	unload.Status = models.UnloadStatusCompleted
+	unload.Status = export.UnloadStatusCompleted
 	unload.URL = url
 
 	// Send notification to general channel
@@ -141,7 +142,7 @@ func (s *Service) uploadAndCompleteUnload(
 
 func (s *Service) handleContractDiff(
 	ctx context.Context,
-	unload models.Unload,
+	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	contractDiffRequest := unload.Request
 	contractDiffRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
@@ -162,7 +163,7 @@ func (s *Service) handleContractDiff(
 
 func (s *Service) handleCustomerSupplierPairs(
 	ctx context.Context,
-	unload models.Unload,
+	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	customerSupplierPairRequest := unload.Request
 	customerSupplierPairRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
@@ -186,7 +187,7 @@ func (s *Service) handleCustomerSupplierPairs(
 
 func (s *Service) handleProblematicContracts(
 	ctx context.Context,
-	unload models.Unload,
+	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	problematicContractsRequest := unload.Request
 	problematicContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
@@ -210,7 +211,7 @@ func (s *Service) handleProblematicContracts(
 
 func (s *Service) handlerAllIndicators(
 	ctx context.Context,
-	unload models.Unload,
+	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	baseRequest := unload.Request
 	baseRequest.Hidden = true
@@ -295,7 +296,7 @@ func (s *Service) handlerAllIndicators(
 
 func (s *Service) handleDumpingContracts(
 	ctx context.Context,
-	unload models.Unload,
+	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	dumpingContractsRequest := unload.Request
 	dumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
@@ -316,7 +317,7 @@ func (s *Service) handleDumpingContracts(
 
 func (s *Service) handleMinimalDumpingContracts(
 	ctx context.Context,
-	unload models.Unload,
+	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	minimalDumpingContractsRequest := unload.Request
 	minimalDumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts

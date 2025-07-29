@@ -3,7 +3,8 @@ package handlers
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
@@ -29,8 +30,8 @@ func GetContextInfoSafely(ctx context.Context, operation string) (*contextinfo.C
 func ParseSortCriteria(
 	sortCriteria []*pb_shared.SortCriteria,
 	operation string,
-) ([]models.SortCriteria, error) {
-	criteria, err := new(models.SortCriteria).FromProto(sortCriteria)
+) ([]export.SortCriteria, error) {
+	criteria, err := new(export.SortCriteria).FromProto(sortCriteria)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			operation,
@@ -43,10 +44,10 @@ func ParseSortCriteria(
 }
 
 // BuildSearchText создает поисковый текст из протобуф сообщения.
-func BuildSearchText(searchText *pb_shared.SortOptions) models.SortOption {
-	result := models.SortOption{}
+func BuildSearchText(searchText *pb_shared.SortOptions) export.SortOption {
+	result := export.SortOption{}
 	if searchText != nil {
-		result = models.SortOption{
+		result = export.SortOption{
 			Customer: searchText.GetCustomer(),
 			Supplier: searchText.GetSupplier(),
 			ID:       searchText.GetId(),
@@ -58,14 +59,14 @@ func BuildSearchText(searchText *pb_shared.SortOptions) models.SortOption {
 // BuildIndicatorFilter создает фильтр для индикаторов с общими параметрами.
 func BuildIndicatorFilter(
 	page, limit int32,
-	sortCriteria []models.SortCriteria,
-	searchText models.SortOption,
+	sortCriteria []export.SortCriteria,
+	searchText export.SortOption,
 	regions []int32,
 	year *int32,
 	indicator pb_shared.SortIndicator,
 	faktTradeMethod *string,
 	operation string,
-) (models.GetIndicatorFilter, error) {
+) (export.GetIndicatorFilter, error) {
 	yearValue := int32(0)
 	if year != nil {
 		yearValue = *year
@@ -85,7 +86,7 @@ func BuildIndicatorFilter(
 		faktTradeMethodValue,
 	)
 	if err != nil {
-		return models.GetIndicatorFilter{}, human_error.GetHumanErrorOrWrap(
+		return export.GetIndicatorFilter{}, human_error.GetHumanErrorOrWrap(
 			operation,
 			err,
 			"Неверные параметры запроса",
@@ -98,7 +99,7 @@ func BuildIndicatorFilter(
 // BuildPageDescriptor создает дескриптор страницы для ответа.
 func BuildPageDescriptor(
 	totalCount int,
-	filter *models.GetIndicatorFilter,
+	filter *export.GetIndicatorFilter,
 ) *pb_shared.PageDescriptor {
 	totalPages := pagination.GetTotalPages(totalCount, filter.Limit)
 	return &pb_shared.PageDescriptor{

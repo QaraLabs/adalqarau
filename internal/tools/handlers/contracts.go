@@ -4,7 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -22,8 +24,8 @@ func ProcessContractUpdate[T any](
 	ctx context.Context,
 	operation string,
 	req ContractUpdateRequest,
-	indicator models.Indicator,
-	updateFunc func(context.Context, models.UpdateRequest) error,
+	indicator export.Indicator,
+	updateFunc func(context.Context, common.UpdateRequest) error,
 	responseBuilder func() T,
 	errorMessage string,
 ) (T, error) {
@@ -43,7 +45,7 @@ func ProcessContractUpdate[T any](
 	if req.Reason != nil {
 		reasonValue = *req.Reason
 	}
-	updateRequest := models.GetUpdateRequest(
+	updateRequest := common.GetUpdateRequest(
 		indicator,
 		req.ID,
 		int(req.Status),
@@ -80,7 +82,7 @@ func ProcessGetContracts[T any, C any](
 	operation string,
 	req GetContractsRequest,
 	indicator pb_shared.SortIndicator,
-	getContractsFunc func(context.Context, models.GetIndicatorFilter) ([]C, int, error),
+	getContractsFunc func(context.Context, export.GetIndicatorFilter) ([]C, int, error),
 	contractsToProto func([]C) []*T,
 	responseBuilder func([]*T, *pb_shared.PageDescriptor) interface{},
 	notFoundMessage string,

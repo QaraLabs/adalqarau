@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+
 	excelize "github.com/xuri/excelize/v2"
 	"google.golang.org/appengine/log"
 )
@@ -35,13 +37,13 @@ const (
 
 func GenerateAllIndicatorsExcelStream(
 	ctx context.Context,
-	contractDiffs []models.ContractDiff,
-	pairs []models.CustomerSupplierPair,
-	problematicContracts []models.ProblematicContract,
-	dumpingContracts []models.DumpingContract,
-	minimalDumpingContracts []models.MinimalDumpingContract,
-	contracts []models.Contract,
-	contractPayments []models.ContractPayment,
+	contractDiffs []analysis.ContractDiff,
+	pairs []analysis.CustomerSupplierPair,
+	problematicContracts []analysis.ProblematicContract,
+	dumpingContracts []analysis.DumpingContract,
+	minimalDumpingContracts []analysis.MinimalDumpingContract,
+	contracts []contract.Contract,
+	contractPayments []contract.ContractPayment,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
 	if err := f.DeleteSheet(defaultSheetName); err != nil {
@@ -83,7 +85,7 @@ func createSheetContracts(
 	ctx context.Context,
 	f *excelize.File,
 	baseSheet string,
-	contracts []models.Contract,
+	contracts []contract.Contract,
 ) error {
 	if len(contracts) == 0 {
 		return nil
@@ -137,7 +139,7 @@ func createContractSheets(
 	ctx context.Context,
 	f *excelize.File,
 	baseSheet string,
-	contracts []models.Contract,
+	contracts []contract.Contract,
 	headers []string,
 	styles *contractStyles,
 ) error {
@@ -170,7 +172,7 @@ func createContractSheets(
 func populateContractData(
 	f *excelize.File,
 	sheetName string,
-	contracts []models.Contract,
+	contracts []contract.Contract,
 	styles *contractStyles,
 ) error {
 	for i, contract := range contracts {
@@ -189,7 +191,7 @@ func populateContractData(
 	return nil
 }
 
-func buildContractRow(contract models.Contract) []any {
+func buildContractRow(contract contract.Contract) []any {
 	return []any{
 		contract.ID,
 		contract.ContractNumberSys,
@@ -259,7 +261,7 @@ func createMultipleSheetsForContractPayments(
 	ctx context.Context,
 	f *excelize.File,
 	baseSheetName string,
-	contractPayments []models.ContractPayment,
+	contractPayments []contract.ContractPayment,
 ) error {
 	totalRows := len(contractPayments)
 	if totalRows == 0 {
@@ -289,7 +291,7 @@ func createSheetContractPayments(
 	ctx context.Context,
 	f *excelize.File,
 	sheet string,
-	contractPayments []models.ContractPayment,
+	contractPayments []contract.ContractPayment,
 ) error {
 	headers := []string{"Contract ID", "Дата оплаты", "Сумма оплаты"}
 	if _, err := f.NewSheet(sheet); err != nil {

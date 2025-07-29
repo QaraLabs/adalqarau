@@ -3,7 +3,8 @@ package auth
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -15,16 +16,16 @@ func (i *Implementation) Register(
 ) (*pb.RegisterResponse, error) {
 	const op = "Register"
 
-	var roles models.UserRoles
+	var roles auth.UserRoles
 	if len(req.GetRoles()) > 0 {
-		roles = make(models.UserRoles, len(req.GetRoles()))
+		roles = make(auth.UserRoles, len(req.GetRoles()))
 		for i, roleID := range req.GetRoles() {
-			roles[i] = models.UserRole(roleID)
+			roles[i] = auth.UserRole(roleID)
 		}
 	}
 	// If no roles specified, service will default to user role
 
-	user := models.User{
+	user := auth.User{
 		Username: req.GetUsername(),
 		Password: req.GetPassword(),
 		Name:     req.GetName(),

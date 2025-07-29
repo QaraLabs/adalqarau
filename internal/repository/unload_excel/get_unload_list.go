@@ -3,10 +3,10 @@ package repository
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
-func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error) {
+func (r *Repository) GetUnloadList(ctx context.Context) ([]export.Unload, error) {
 	query := `
 		SELECT id, priority, request, status, url, author, created_at, updated_at, indicator
 		FROM unload_requests
@@ -18,9 +18,9 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]models.Unload, error)
 	}
 	defer rows.Close()
 
-	var unloads []models.Unload
+	var unloads []export.Unload
 	for rows.Next() {
-		var unload models.Unload
+		var unload export.Unload
 		var requestJSON []byte
 
 		err = rows.Scan(

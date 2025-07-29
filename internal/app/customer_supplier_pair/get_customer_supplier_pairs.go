@@ -3,7 +3,8 @@ package customer_supplier_pair
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
@@ -29,7 +30,7 @@ func (i *Implementation) GetCustomerSupplierPairs(
 		},
 		pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 		i.svc.GetCustomerSupplierPairs,
-		new(models.CustomerSupplierPair).ToProtoSlice,
+		new(analysis.CustomerSupplierPair).ToProtoSlice,
 		func(pbPairs []*pb.CustomerSupplierPair, page *pb_shared.PageDescriptor) interface{} {
 			return &pb.GetCustomerSupplierPairsResponse{
 				Pairs: pbPairs,

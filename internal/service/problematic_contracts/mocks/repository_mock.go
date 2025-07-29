@@ -10,7 +10,9 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -19,7 +21,7 @@ type RepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcFetchContracts          func(ctx context.Context) (pa1 []models.ProblematicContract, err error)
+	funcFetchContracts          func(ctx context.Context) (pa1 []analysis.ProblematicContract, err error)
 	funcFetchContractsOrigin    string
 	inspectFuncFetchContracts   func(ctx context.Context)
 	afterFetchContractsCounter  uint64
@@ -40,30 +42,30 @@ type RepositoryMock struct {
 	beforeGetAvailableYearsCounter uint64
 	GetAvailableYearsMock          mRepositoryMockGetAvailableYears
 
-	funcGetProblematicContracts          func(ctx context.Context, filter models.GetIndicatorFilter) (pa1 []models.ProblematicContract, err error)
+	funcGetProblematicContracts          func(ctx context.Context, filter export.GetIndicatorFilter) (pa1 []analysis.ProblematicContract, err error)
 	funcGetProblematicContractsOrigin    string
-	inspectFuncGetProblematicContracts   func(ctx context.Context, filter models.GetIndicatorFilter)
+	inspectFuncGetProblematicContracts   func(ctx context.Context, filter export.GetIndicatorFilter)
 	afterGetProblematicContractsCounter  uint64
 	beforeGetProblematicContractsCounter uint64
 	GetProblematicContractsMock          mRepositoryMockGetProblematicContracts
 
-	funcGetTotalProblematicContractsCount          func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)
+	funcGetTotalProblematicContractsCount          func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)
 	funcGetTotalProblematicContractsCountOrigin    string
-	inspectFuncGetTotalProblematicContractsCount   func(ctx context.Context, filter models.GetIndicatorFilter)
+	inspectFuncGetTotalProblematicContractsCount   func(ctx context.Context, filter export.GetIndicatorFilter)
 	afterGetTotalProblematicContractsCountCounter  uint64
 	beforeGetTotalProblematicContractsCountCounter uint64
 	GetTotalProblematicContractsCountMock          mRepositoryMockGetTotalProblematicContractsCount
 
-	funcProcessProblematicContracts          func(ctx context.Context, contract models.ProblematicContract) (err error)
+	funcProcessProblematicContracts          func(ctx context.Context, contract analysis.ProblematicContract) (err error)
 	funcProcessProblematicContractsOrigin    string
-	inspectFuncProcessProblematicContracts   func(ctx context.Context, contract models.ProblematicContract)
+	inspectFuncProcessProblematicContracts   func(ctx context.Context, contract analysis.ProblematicContract)
 	afterProcessProblematicContractsCounter  uint64
 	beforeProcessProblematicContractsCounter uint64
 	ProcessProblematicContractsMock          mRepositoryMockProcessProblematicContracts
 
-	funcUpdateProblematicContract          func(ctx context.Context, updateRequest models.UpdateRequest) (err error)
+	funcUpdateProblematicContract          func(ctx context.Context, updateRequest common.UpdateRequest) (err error)
 	funcUpdateProblematicContractOrigin    string
-	inspectFuncUpdateProblematicContract   func(ctx context.Context, updateRequest models.UpdateRequest)
+	inspectFuncUpdateProblematicContract   func(ctx context.Context, updateRequest common.UpdateRequest)
 	afterUpdateProblematicContractCounter  uint64
 	beforeUpdateProblematicContractCounter uint64
 	UpdateProblematicContractMock          mRepositoryMockUpdateProblematicContract
@@ -139,7 +141,7 @@ type RepositoryMockFetchContractsParamPtrs struct {
 
 // RepositoryMockFetchContractsResults contains results of the Repository.FetchContracts
 type RepositoryMockFetchContractsResults struct {
-	pa1 []models.ProblematicContract
+	pa1 []analysis.ProblematicContract
 	err error
 }
 
@@ -219,7 +221,7 @@ func (mmFetchContracts *mRepositoryMockFetchContracts) Inspect(f func(ctx contex
 }
 
 // Return sets up results that will be returned by Repository.FetchContracts
-func (mmFetchContracts *mRepositoryMockFetchContracts) Return(pa1 []models.ProblematicContract, err error) *RepositoryMock {
+func (mmFetchContracts *mRepositoryMockFetchContracts) Return(pa1 []analysis.ProblematicContract, err error) *RepositoryMock {
 	if mmFetchContracts.mock.funcFetchContracts != nil {
 		mmFetchContracts.mock.t.Fatalf("RepositoryMock.FetchContracts mock is already set by Set")
 	}
@@ -233,7 +235,7 @@ func (mmFetchContracts *mRepositoryMockFetchContracts) Return(pa1 []models.Probl
 }
 
 // Set uses given function f to mock the Repository.FetchContracts method
-func (mmFetchContracts *mRepositoryMockFetchContracts) Set(f func(ctx context.Context) (pa1 []models.ProblematicContract, err error)) *RepositoryMock {
+func (mmFetchContracts *mRepositoryMockFetchContracts) Set(f func(ctx context.Context) (pa1 []analysis.ProblematicContract, err error)) *RepositoryMock {
 	if mmFetchContracts.defaultExpectation != nil {
 		mmFetchContracts.mock.t.Fatalf("Default expectation is already set for the Repository.FetchContracts method")
 	}
@@ -264,7 +266,7 @@ func (mmFetchContracts *mRepositoryMockFetchContracts) When(ctx context.Context)
 }
 
 // Then sets up Repository.FetchContracts return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockFetchContractsExpectation) Then(pa1 []models.ProblematicContract, err error) *RepositoryMock {
+func (e *RepositoryMockFetchContractsExpectation) Then(pa1 []analysis.ProblematicContract, err error) *RepositoryMock {
 	e.results = &RepositoryMockFetchContractsResults{pa1, err}
 	return e.mock
 }
@@ -291,7 +293,7 @@ func (mmFetchContracts *mRepositoryMockFetchContracts) invocationsDone() bool {
 }
 
 // FetchContracts implements mm_problematic_contracts.Repository
-func (mmFetchContracts *RepositoryMock) FetchContracts(ctx context.Context) (pa1 []models.ProblematicContract, err error) {
+func (mmFetchContracts *RepositoryMock) FetchContracts(ctx context.Context) (pa1 []analysis.ProblematicContract, err error) {
 	mm_atomic.AddUint64(&mmFetchContracts.beforeFetchContractsCounter, 1)
 	defer mm_atomic.AddUint64(&mmFetchContracts.afterFetchContractsCounter, 1)
 
@@ -1066,18 +1068,18 @@ type RepositoryMockGetProblematicContractsExpectation struct {
 // RepositoryMockGetProblematicContractsParams contains parameters of the Repository.GetProblematicContracts
 type RepositoryMockGetProblematicContractsParams struct {
 	ctx    context.Context
-	filter models.GetIndicatorFilter
+	filter export.GetIndicatorFilter
 }
 
 // RepositoryMockGetProblematicContractsParamPtrs contains pointers to parameters of the Repository.GetProblematicContracts
 type RepositoryMockGetProblematicContractsParamPtrs struct {
 	ctx    *context.Context
-	filter *models.GetIndicatorFilter
+	filter *export.GetIndicatorFilter
 }
 
 // RepositoryMockGetProblematicContractsResults contains results of the Repository.GetProblematicContracts
 type RepositoryMockGetProblematicContractsResults struct {
-	pa1 []models.ProblematicContract
+	pa1 []analysis.ProblematicContract
 	err error
 }
 
@@ -1099,7 +1101,7 @@ func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Optiona
 }
 
 // Expect sets up expected params for Repository.GetProblematicContracts
-func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetProblematicContracts {
+func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Expect(ctx context.Context, filter export.GetIndicatorFilter) *mRepositoryMockGetProblematicContracts {
 	if mmGetProblematicContracts.mock.funcGetProblematicContracts != nil {
 		mmGetProblematicContracts.mock.t.Fatalf("RepositoryMock.GetProblematicContracts mock is already set by Set")
 	}
@@ -1147,7 +1149,7 @@ func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) ExpectC
 }
 
 // ExpectFilterParam2 sets up expected param filter for Repository.GetProblematicContracts
-func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) ExpectFilterParam2(filter models.GetIndicatorFilter) *mRepositoryMockGetProblematicContracts {
+func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) ExpectFilterParam2(filter export.GetIndicatorFilter) *mRepositoryMockGetProblematicContracts {
 	if mmGetProblematicContracts.mock.funcGetProblematicContracts != nil {
 		mmGetProblematicContracts.mock.t.Fatalf("RepositoryMock.GetProblematicContracts mock is already set by Set")
 	}
@@ -1170,7 +1172,7 @@ func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) ExpectF
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetProblematicContracts
-func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetProblematicContracts {
+func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Inspect(f func(ctx context.Context, filter export.GetIndicatorFilter)) *mRepositoryMockGetProblematicContracts {
 	if mmGetProblematicContracts.mock.inspectFuncGetProblematicContracts != nil {
 		mmGetProblematicContracts.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetProblematicContracts")
 	}
@@ -1181,7 +1183,7 @@ func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Inspect
 }
 
 // Return sets up results that will be returned by Repository.GetProblematicContracts
-func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Return(pa1 []models.ProblematicContract, err error) *RepositoryMock {
+func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Return(pa1 []analysis.ProblematicContract, err error) *RepositoryMock {
 	if mmGetProblematicContracts.mock.funcGetProblematicContracts != nil {
 		mmGetProblematicContracts.mock.t.Fatalf("RepositoryMock.GetProblematicContracts mock is already set by Set")
 	}
@@ -1195,7 +1197,7 @@ func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Return(
 }
 
 // Set uses given function f to mock the Repository.GetProblematicContracts method
-func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (pa1 []models.ProblematicContract, err error)) *RepositoryMock {
+func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Set(f func(ctx context.Context, filter export.GetIndicatorFilter) (pa1 []analysis.ProblematicContract, err error)) *RepositoryMock {
 	if mmGetProblematicContracts.defaultExpectation != nil {
 		mmGetProblematicContracts.mock.t.Fatalf("Default expectation is already set for the Repository.GetProblematicContracts method")
 	}
@@ -1211,7 +1213,7 @@ func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) Set(f f
 
 // When sets expectation for the Repository.GetProblematicContracts which will trigger the result defined by the following
 // Then helper
-func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetProblematicContractsExpectation {
+func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) When(ctx context.Context, filter export.GetIndicatorFilter) *RepositoryMockGetProblematicContractsExpectation {
 	if mmGetProblematicContracts.mock.funcGetProblematicContracts != nil {
 		mmGetProblematicContracts.mock.t.Fatalf("RepositoryMock.GetProblematicContracts mock is already set by Set")
 	}
@@ -1226,7 +1228,7 @@ func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) When(ct
 }
 
 // Then sets up Repository.GetProblematicContracts return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetProblematicContractsExpectation) Then(pa1 []models.ProblematicContract, err error) *RepositoryMock {
+func (e *RepositoryMockGetProblematicContractsExpectation) Then(pa1 []analysis.ProblematicContract, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetProblematicContractsResults{pa1, err}
 	return e.mock
 }
@@ -1253,7 +1255,7 @@ func (mmGetProblematicContracts *mRepositoryMockGetProblematicContracts) invocat
 }
 
 // GetProblematicContracts implements mm_problematic_contracts.Repository
-func (mmGetProblematicContracts *RepositoryMock) GetProblematicContracts(ctx context.Context, filter models.GetIndicatorFilter) (pa1 []models.ProblematicContract, err error) {
+func (mmGetProblematicContracts *RepositoryMock) GetProblematicContracts(ctx context.Context, filter export.GetIndicatorFilter) (pa1 []analysis.ProblematicContract, err error) {
 	mm_atomic.AddUint64(&mmGetProblematicContracts.beforeGetProblematicContractsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetProblematicContracts.afterGetProblematicContractsCounter, 1)
 
@@ -1409,13 +1411,13 @@ type RepositoryMockGetTotalProblematicContractsCountExpectation struct {
 // RepositoryMockGetTotalProblematicContractsCountParams contains parameters of the Repository.GetTotalProblematicContractsCount
 type RepositoryMockGetTotalProblematicContractsCountParams struct {
 	ctx    context.Context
-	filter models.GetIndicatorFilter
+	filter export.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalProblematicContractsCountParamPtrs contains pointers to parameters of the Repository.GetTotalProblematicContractsCount
 type RepositoryMockGetTotalProblematicContractsCountParamPtrs struct {
 	ctx    *context.Context
-	filter *models.GetIndicatorFilter
+	filter *export.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalProblematicContractsCountResults contains results of the Repository.GetTotalProblematicContractsCount
@@ -1442,7 +1444,7 @@ func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicCon
 }
 
 // Expect sets up expected params for Repository.GetTotalProblematicContractsCount
-func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetTotalProblematicContractsCount {
+func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) Expect(ctx context.Context, filter export.GetIndicatorFilter) *mRepositoryMockGetTotalProblematicContractsCount {
 	if mmGetTotalProblematicContractsCount.mock.funcGetTotalProblematicContractsCount != nil {
 		mmGetTotalProblematicContractsCount.mock.t.Fatalf("RepositoryMock.GetTotalProblematicContractsCount mock is already set by Set")
 	}
@@ -1490,7 +1492,7 @@ func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicCon
 }
 
 // ExpectFilterParam2 sets up expected param filter for Repository.GetTotalProblematicContractsCount
-func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) ExpectFilterParam2(filter models.GetIndicatorFilter) *mRepositoryMockGetTotalProblematicContractsCount {
+func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) ExpectFilterParam2(filter export.GetIndicatorFilter) *mRepositoryMockGetTotalProblematicContractsCount {
 	if mmGetTotalProblematicContractsCount.mock.funcGetTotalProblematicContractsCount != nil {
 		mmGetTotalProblematicContractsCount.mock.t.Fatalf("RepositoryMock.GetTotalProblematicContractsCount mock is already set by Set")
 	}
@@ -1513,7 +1515,7 @@ func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicCon
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetTotalProblematicContractsCount
-func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetTotalProblematicContractsCount {
+func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) Inspect(f func(ctx context.Context, filter export.GetIndicatorFilter)) *mRepositoryMockGetTotalProblematicContractsCount {
 	if mmGetTotalProblematicContractsCount.mock.inspectFuncGetTotalProblematicContractsCount != nil {
 		mmGetTotalProblematicContractsCount.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTotalProblematicContractsCount")
 	}
@@ -1538,7 +1540,7 @@ func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicCon
 }
 
 // Set uses given function f to mock the Repository.GetTotalProblematicContractsCount method
-func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
+func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) Set(f func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
 	if mmGetTotalProblematicContractsCount.defaultExpectation != nil {
 		mmGetTotalProblematicContractsCount.mock.t.Fatalf("Default expectation is already set for the Repository.GetTotalProblematicContractsCount method")
 	}
@@ -1554,7 +1556,7 @@ func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicCon
 
 // When sets expectation for the Repository.GetTotalProblematicContractsCount which will trigger the result defined by the following
 // Then helper
-func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetTotalProblematicContractsCountExpectation {
+func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicContractsCount) When(ctx context.Context, filter export.GetIndicatorFilter) *RepositoryMockGetTotalProblematicContractsCountExpectation {
 	if mmGetTotalProblematicContractsCount.mock.funcGetTotalProblematicContractsCount != nil {
 		mmGetTotalProblematicContractsCount.mock.t.Fatalf("RepositoryMock.GetTotalProblematicContractsCount mock is already set by Set")
 	}
@@ -1596,7 +1598,7 @@ func (mmGetTotalProblematicContractsCount *mRepositoryMockGetTotalProblematicCon
 }
 
 // GetTotalProblematicContractsCount implements mm_problematic_contracts.Repository
-func (mmGetTotalProblematicContractsCount *RepositoryMock) GetTotalProblematicContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error) {
+func (mmGetTotalProblematicContractsCount *RepositoryMock) GetTotalProblematicContractsCount(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error) {
 	mm_atomic.AddUint64(&mmGetTotalProblematicContractsCount.beforeGetTotalProblematicContractsCountCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetTotalProblematicContractsCount.afterGetTotalProblematicContractsCountCounter, 1)
 
@@ -1752,13 +1754,13 @@ type RepositoryMockProcessProblematicContractsExpectation struct {
 // RepositoryMockProcessProblematicContractsParams contains parameters of the Repository.ProcessProblematicContracts
 type RepositoryMockProcessProblematicContractsParams struct {
 	ctx      context.Context
-	contract models.ProblematicContract
+	contract analysis.ProblematicContract
 }
 
 // RepositoryMockProcessProblematicContractsParamPtrs contains pointers to parameters of the Repository.ProcessProblematicContracts
 type RepositoryMockProcessProblematicContractsParamPtrs struct {
 	ctx      *context.Context
-	contract *models.ProblematicContract
+	contract *analysis.ProblematicContract
 }
 
 // RepositoryMockProcessProblematicContractsResults contains results of the Repository.ProcessProblematicContracts
@@ -1784,7 +1786,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 }
 
 // Expect sets up expected params for Repository.ProcessProblematicContracts
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Expect(ctx context.Context, contract models.ProblematicContract) *mRepositoryMockProcessProblematicContracts {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Expect(ctx context.Context, contract analysis.ProblematicContract) *mRepositoryMockProcessProblematicContracts {
 	if mmProcessProblematicContracts.mock.funcProcessProblematicContracts != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("RepositoryMock.ProcessProblematicContracts mock is already set by Set")
 	}
@@ -1832,7 +1834,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 }
 
 // ExpectContractParam2 sets up expected param contract for Repository.ProcessProblematicContracts
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) ExpectContractParam2(contract models.ProblematicContract) *mRepositoryMockProcessProblematicContracts {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) ExpectContractParam2(contract analysis.ProblematicContract) *mRepositoryMockProcessProblematicContracts {
 	if mmProcessProblematicContracts.mock.funcProcessProblematicContracts != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("RepositoryMock.ProcessProblematicContracts mock is already set by Set")
 	}
@@ -1855,7 +1857,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.ProcessProblematicContracts
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Inspect(f func(ctx context.Context, contract models.ProblematicContract)) *mRepositoryMockProcessProblematicContracts {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Inspect(f func(ctx context.Context, contract analysis.ProblematicContract)) *mRepositoryMockProcessProblematicContracts {
 	if mmProcessProblematicContracts.mock.inspectFuncProcessProblematicContracts != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("Inspect function is already set for RepositoryMock.ProcessProblematicContracts")
 	}
@@ -1880,7 +1882,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 }
 
 // Set uses given function f to mock the Repository.ProcessProblematicContracts method
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Set(f func(ctx context.Context, contract models.ProblematicContract) (err error)) *RepositoryMock {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Set(f func(ctx context.Context, contract analysis.ProblematicContract) (err error)) *RepositoryMock {
 	if mmProcessProblematicContracts.defaultExpectation != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("Default expectation is already set for the Repository.ProcessProblematicContracts method")
 	}
@@ -1896,7 +1898,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 
 // When sets expectation for the Repository.ProcessProblematicContracts which will trigger the result defined by the following
 // Then helper
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) When(ctx context.Context, contract models.ProblematicContract) *RepositoryMockProcessProblematicContractsExpectation {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) When(ctx context.Context, contract analysis.ProblematicContract) *RepositoryMockProcessProblematicContractsExpectation {
 	if mmProcessProblematicContracts.mock.funcProcessProblematicContracts != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("RepositoryMock.ProcessProblematicContracts mock is already set by Set")
 	}
@@ -1938,7 +1940,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 }
 
 // ProcessProblematicContracts implements mm_problematic_contracts.Repository
-func (mmProcessProblematicContracts *RepositoryMock) ProcessProblematicContracts(ctx context.Context, contract models.ProblematicContract) (err error) {
+func (mmProcessProblematicContracts *RepositoryMock) ProcessProblematicContracts(ctx context.Context, contract analysis.ProblematicContract) (err error) {
 	mm_atomic.AddUint64(&mmProcessProblematicContracts.beforeProcessProblematicContractsCounter, 1)
 	defer mm_atomic.AddUint64(&mmProcessProblematicContracts.afterProcessProblematicContractsCounter, 1)
 
@@ -2094,13 +2096,13 @@ type RepositoryMockUpdateProblematicContractExpectation struct {
 // RepositoryMockUpdateProblematicContractParams contains parameters of the Repository.UpdateProblematicContract
 type RepositoryMockUpdateProblematicContractParams struct {
 	ctx           context.Context
-	updateRequest models.UpdateRequest
+	updateRequest common.UpdateRequest
 }
 
 // RepositoryMockUpdateProblematicContractParamPtrs contains pointers to parameters of the Repository.UpdateProblematicContract
 type RepositoryMockUpdateProblematicContractParamPtrs struct {
 	ctx           *context.Context
-	updateRequest *models.UpdateRequest
+	updateRequest *common.UpdateRequest
 }
 
 // RepositoryMockUpdateProblematicContractResults contains results of the Repository.UpdateProblematicContract
@@ -2126,7 +2128,7 @@ func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Opt
 }
 
 // Expect sets up expected params for Repository.UpdateProblematicContract
-func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Expect(ctx context.Context, updateRequest models.UpdateRequest) *mRepositoryMockUpdateProblematicContract {
+func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Expect(ctx context.Context, updateRequest common.UpdateRequest) *mRepositoryMockUpdateProblematicContract {
 	if mmUpdateProblematicContract.mock.funcUpdateProblematicContract != nil {
 		mmUpdateProblematicContract.mock.t.Fatalf("RepositoryMock.UpdateProblematicContract mock is already set by Set")
 	}
@@ -2174,7 +2176,7 @@ func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Exp
 }
 
 // ExpectUpdateRequestParam2 sets up expected param updateRequest for Repository.UpdateProblematicContract
-func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) ExpectUpdateRequestParam2(updateRequest models.UpdateRequest) *mRepositoryMockUpdateProblematicContract {
+func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) ExpectUpdateRequestParam2(updateRequest common.UpdateRequest) *mRepositoryMockUpdateProblematicContract {
 	if mmUpdateProblematicContract.mock.funcUpdateProblematicContract != nil {
 		mmUpdateProblematicContract.mock.t.Fatalf("RepositoryMock.UpdateProblematicContract mock is already set by Set")
 	}
@@ -2197,7 +2199,7 @@ func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Exp
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.UpdateProblematicContract
-func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Inspect(f func(ctx context.Context, updateRequest models.UpdateRequest)) *mRepositoryMockUpdateProblematicContract {
+func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Inspect(f func(ctx context.Context, updateRequest common.UpdateRequest)) *mRepositoryMockUpdateProblematicContract {
 	if mmUpdateProblematicContract.mock.inspectFuncUpdateProblematicContract != nil {
 		mmUpdateProblematicContract.mock.t.Fatalf("Inspect function is already set for RepositoryMock.UpdateProblematicContract")
 	}
@@ -2222,7 +2224,7 @@ func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Ret
 }
 
 // Set uses given function f to mock the Repository.UpdateProblematicContract method
-func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Set(f func(ctx context.Context, updateRequest models.UpdateRequest) (err error)) *RepositoryMock {
+func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Set(f func(ctx context.Context, updateRequest common.UpdateRequest) (err error)) *RepositoryMock {
 	if mmUpdateProblematicContract.defaultExpectation != nil {
 		mmUpdateProblematicContract.mock.t.Fatalf("Default expectation is already set for the Repository.UpdateProblematicContract method")
 	}
@@ -2238,7 +2240,7 @@ func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) Set
 
 // When sets expectation for the Repository.UpdateProblematicContract which will trigger the result defined by the following
 // Then helper
-func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) When(ctx context.Context, updateRequest models.UpdateRequest) *RepositoryMockUpdateProblematicContractExpectation {
+func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) When(ctx context.Context, updateRequest common.UpdateRequest) *RepositoryMockUpdateProblematicContractExpectation {
 	if mmUpdateProblematicContract.mock.funcUpdateProblematicContract != nil {
 		mmUpdateProblematicContract.mock.t.Fatalf("RepositoryMock.UpdateProblematicContract mock is already set by Set")
 	}
@@ -2280,7 +2282,7 @@ func (mmUpdateProblematicContract *mRepositoryMockUpdateProblematicContract) inv
 }
 
 // UpdateProblematicContract implements mm_problematic_contracts.Repository
-func (mmUpdateProblematicContract *RepositoryMock) UpdateProblematicContract(ctx context.Context, updateRequest models.UpdateRequest) (err error) {
+func (mmUpdateProblematicContract *RepositoryMock) UpdateProblematicContract(ctx context.Context, updateRequest common.UpdateRequest) (err error) {
 	mm_atomic.AddUint64(&mmUpdateProblematicContract.beforeUpdateProblematicContractCounter, 1)
 	defer mm_atomic.AddUint64(&mmUpdateProblematicContract.afterUpdateProblematicContractCounter, 1)
 

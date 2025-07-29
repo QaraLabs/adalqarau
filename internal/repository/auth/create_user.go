@@ -4,12 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // CreateUser inserts a new user into the database.
-func (r *Repository) CreateUser(ctx context.Context, user models.User) error {
+func (r *Repository) CreateUser(ctx context.Context, user auth.User) error {
 	const op = "Repository.CreateUser"
 
 	const query = `
@@ -25,7 +26,7 @@ func (r *Repository) CreateUser(ctx context.Context, user models.User) error {
 
 	// Default to "user" role if none provided
 	if len(roleIDs) == 0 {
-		roleIDs = []int32{int32(models.UserRoleUser)}
+		roleIDs = []int32{int32(auth.UserRoleUser)}
 	}
 
 	_, err := r.pool.Exec(

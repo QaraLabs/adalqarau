@@ -3,7 +3,8 @@ package contract_diff
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/rs/zerolog/log"
@@ -73,6 +74,6 @@ func (i *Implementation) processRootContractID(
 	return &pb.ContractDiffsByRootContractIdResponse{
 		RootContractId: rootContractID,
 		ContractDiffs:  []*pb.ContractDiff{contractDiff.ToProto()},
-		Contracts:      new(models.Contract).ToContractsProto(contracts),
+		Contracts:      new(contract.Contract).ToContractsProto(contracts),
 	}
 }

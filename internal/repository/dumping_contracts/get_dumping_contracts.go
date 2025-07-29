@@ -4,14 +4,17 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetDumpingContracts(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.DumpingContract, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.DumpingContract, error) {
 	const op = "Repository.GetDumpingContracts"
 
 	queryBuilder := squirrel.Select(
@@ -31,7 +34,7 @@ func (r *Repository) GetDumpingContracts(
 		LeftJoin("contracts c ON dc.id = c.id")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {
@@ -77,7 +80,7 @@ func (r *Repository) GetDumpingContracts(
 func (r *Repository) fetchDumpingContracts(
 	ctx context.Context,
 	queryBuilder squirrel.SelectBuilder,
-) ([]models.DumpingContract, error) {
+) ([]analysis.DumpingContract, error) {
 	const op = "Repository.fetchDumpingContracts"
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
@@ -91,9 +94,9 @@ func (r *Repository) fetchDumpingContracts(
 	}
 	defer rows.Close()
 
-	var contracts []models.DumpingContract
+	var contracts []analysis.DumpingContract
 	for rows.Next() {
-		var contract models.DumpingContract
+		var contract analysis.DumpingContract
 
 		err = rows.Scan(
 			&contract.ID,
@@ -194,13 +197,13 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 
 func (r *Repository) GetTotalDumpingContractsCount(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("dumping_contracts AS dc")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {

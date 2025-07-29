@@ -3,7 +3,8 @@ package filters_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
 	"github.com/stretchr/testify/assert"
@@ -15,12 +16,12 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 	tests := []struct {
 		name      string
 		indicator pb_shared.SortIndicator
-		want      []models.SortCriteria
+		want      []export.SortCriteria
 	}{
 		{
 			name:      "contract diff indicator",
 			indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
-			want: []models.SortCriteria{
+			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -36,7 +37,7 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 		{
 			name:      "customer supplier pair indicator",
 			indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
-			want: []models.SortCriteria{
+			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN customer_bin IS NULL OR TRIM(customer_bin) = '' OR supplier_bin IS NULL OR TRIM(supplier_bin) = '' THEN 1 ELSE 0 END",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -52,7 +53,7 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 		{
 			name:      "problematic contract indicator",
 			indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
-			want: []models.SortCriteria{
+			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN pc.customer_bin IS NULL OR TRIM(pc.customer_bin) = '' OR pc.supplier_bin IS NULL OR TRIM(pc.supplier_bin) = '' THEN 1 ELSE 0 END",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -68,7 +69,7 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 		{
 			name:      "dumping contract indicator",
 			indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
-			want: []models.SortCriteria{
+			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN dc.customer_bin IS NULL OR TRIM(dc.customer_bin) = '' OR dc.supplier_bin IS NULL OR TRIM(dc.supplier_bin) = '' THEN 1 ELSE 0 END",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -84,7 +85,7 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 		{
 			name:      "minimal dumping contract indicator",
 			indicator: pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
-			want: []models.SortCriteria{
+			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN mdc.customer_bin IS NULL OR TRIM(mdc.customer_bin) = '' OR mdc.supplier_bin IS NULL OR TRIM(mdc.supplier_bin) = '' THEN 1 ELSE 0 END",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -100,12 +101,12 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 		{
 			name:      "unspecified indicator",
 			indicator: pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-			want:      []models.SortCriteria{},
+			want:      []export.SortCriteria{},
 		},
 		{
 			name:      "all indicator",
 			indicator: pb_shared.SortIndicator_SORT_INDICATOR_ALL,
-			want:      []models.SortCriteria{},
+			want:      []export.SortCriteria{},
 		},
 	}
 
@@ -123,7 +124,7 @@ func TestExtractSortCriteria(t *testing.T) {
 	tests := []struct {
 		name     string
 		criteria []*pb_shared.SortCriteria
-		want     []models.SortCriteria
+		want     []export.SortCriteria
 		wantErr  assert.ErrorAssertionFunc
 	}{
 		{
@@ -135,7 +136,7 @@ func TestExtractSortCriteria(t *testing.T) {
 					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 			},
-			want: []models.SortCriteria{
+			want: []export.SortCriteria{
 				{
 					SortField: "contract_sum",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
@@ -158,7 +159,7 @@ func TestExtractSortCriteria(t *testing.T) {
 					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 				},
 			},
-			want: []models.SortCriteria{
+			want: []export.SortCriteria{
 				{
 					SortField: "contract_sum",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
@@ -196,7 +197,7 @@ func TestExtractSortCriteria(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := new(models.SortCriteria).FromProto(tt.criteria)
+			got, err := new(export.SortCriteria).FromProto(tt.criteria)
 
 			tt.wantErr(t, err)
 			assert.Equal(t, tt.want, got)
@@ -211,37 +212,37 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 		name            string
 		page            int32
 		limit           int32
-		sortCriteria    []models.SortCriteria
-		searchText      models.SortOption
+		sortCriteria    []export.SortCriteria
+		searchText      export.SortOption
 		regions         []int32
 		year            int32
 		indicator       pb_shared.SortIndicator
 		faktTradeMethod string
-		want            models.GetIndicatorFilter
+		want            export.GetIndicatorFilter
 		wantErr         assert.ErrorAssertionFunc
 	}{
 		{
 			name:  "valid filter with all parameters",
 			page:  2,
 			limit: 15,
-			sortCriteria: []models.SortCriteria{
+			sortCriteria: []export.SortCriteria{
 				{
 					SortField: "contract_sum",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
 				},
 			},
-			searchText:      models.SortOption{Customer: "test", Supplier: "", ID: ""},
+			searchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
 			regions:         []int32{1, 2, 3},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			faktTradeMethod: "online",
-			want: models.GetIndicatorFilter{
+			want: export.GetIndicatorFilter{
 				Page:            2,
 				Limit:           15,
 				Offset:          15, // (2-1) * 15
 				SortCriteria:    []string{"contract_sum DESC NULLS LAST"},
 				IsFetchAll:      false,
-				SearchText:      models.SortOption{Customer: "test", Supplier: "", ID: ""},
+				SearchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
 				Regions:         []int32{1, 2, 3},
 				Year:            2023,
 				FaktTradeMethod: "online",
@@ -252,13 +253,13 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			name:            "page less than 1 defaults to 1",
 			page:            0,
 			limit:           10,
-			sortCriteria:    []models.SortCriteria{},
-			searchText:      models.SortOption{},
+			sortCriteria:    []export.SortCriteria{},
+			searchText:      export.SortOption{},
 			regions:         []int32{1},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			faktTradeMethod: "",
-			want: models.GetIndicatorFilter{
+			want: export.GetIndicatorFilter{
 				Page:   1,
 				Limit:  10,
 				Offset: 0,
@@ -267,7 +268,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 					"c_last.contract_sum DESC NULLS LAST",
 				}, // default sort
 				IsFetchAll:      false,
-				SearchText:      models.SortOption{},
+				SearchText:      export.SortOption{},
 				Regions:         []int32{1},
 				Year:            2023,
 				FaktTradeMethod: "",
@@ -278,19 +279,19 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			name:            "limit less than 1 defaults to 20",
 			page:            1,
 			limit:           0,
-			sortCriteria:    []models.SortCriteria{},
-			searchText:      models.SortOption{},
+			sortCriteria:    []export.SortCriteria{},
+			searchText:      export.SortOption{},
 			regions:         []int32{1},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
-			want: models.GetIndicatorFilter{
+			want: export.GetIndicatorFilter{
 				Page:            1,
 				Limit:           20,
 				Offset:          0,
 				SortCriteria:    nil, // no default sort for unspecified
 				IsFetchAll:      false,
-				SearchText:      models.SortOption{},
+				SearchText:      export.SortOption{},
 				Regions:         []int32{1},
 				Year:            2023,
 				FaktTradeMethod: "",
@@ -301,24 +302,24 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			name:  "ascending sort order",
 			page:  1,
 			limit: 10,
-			sortCriteria: []models.SortCriteria{
+			sortCriteria: []export.SortCriteria{
 				{
 					SortField: "contract_date",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
 				},
 			},
-			searchText:      models.SortOption{},
+			searchText:      export.SortOption{},
 			regions:         []int32{1},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
-			want: models.GetIndicatorFilter{
+			want: export.GetIndicatorFilter{
 				Page:            1,
 				Limit:           10,
 				Offset:          0,
 				SortCriteria:    []string{"contract_date ASC NULLS LAST"},
 				IsFetchAll:      false,
-				SearchText:      models.SortOption{},
+				SearchText:      export.SortOption{},
 				Regions:         []int32{1},
 				Year:            2023,
 				FaktTradeMethod: "",
@@ -329,7 +330,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			name:  "multiple sort criteria",
 			page:  1,
 			limit: 10,
-			sortCriteria: []models.SortCriteria{
+			sortCriteria: []export.SortCriteria{
 				{
 					SortField: "contract_sum",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
@@ -339,12 +340,12 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
 				},
 			},
-			searchText:      models.SortOption{},
+			searchText:      export.SortOption{},
 			regions:         []int32{1},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
-			want: models.GetIndicatorFilter{
+			want: export.GetIndicatorFilter{
 				Page:   1,
 				Limit:  10,
 				Offset: 0,
@@ -353,7 +354,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 					"contract_date ASC NULLS LAST",
 				},
 				IsFetchAll:      false,
-				SearchText:      models.SortOption{},
+				SearchText:      export.SortOption{},
 				Regions:         []int32{1},
 				Year:            2023,
 				FaktTradeMethod: "",

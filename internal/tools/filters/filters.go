@@ -3,7 +3,8 @@ package filters
 import (
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
@@ -11,13 +12,13 @@ import (
 func RepackGetIndicatorFilter(
 	page int32,
 	limit int32,
-	sortCriteria []models.SortCriteria,
-	searchText models.SortOption,
+	sortCriteria []export.SortCriteria,
+	searchText export.SortOption,
 	regions []int32,
 	year int32,
 	indicator pb_shared.SortIndicator,
 	faktTradeMethod string,
-) (models.GetIndicatorFilter, error) {
+) (export.GetIndicatorFilter, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -48,7 +49,7 @@ func RepackGetIndicatorFilter(
 		sortQueries = append(sortQueries, fmt.Sprintf("%s %s", sort.SortField, order))
 	}
 
-	return models.GetIndicatorFilter{
+	return export.GetIndicatorFilter{
 		Page:            page,
 		Limit:           limit,
 		Offset:          offset,
@@ -62,10 +63,10 @@ func RepackGetIndicatorFilter(
 }
 
 // SelectDefaultSortCriteria returns default sort criteria for different indicators.
-func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []models.SortCriteria {
+func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []export.SortCriteria {
 	switch indicator {
 	case pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
-		return []models.SortCriteria{
+		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -78,7 +79,7 @@ func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []models.SortC
 			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
-		return []models.SortCriteria{
+		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN customer_bin IS NULL OR TRIM(customer_bin) = '' OR supplier_bin IS NULL OR TRIM(supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -91,7 +92,7 @@ func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []models.SortC
 			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
-		return []models.SortCriteria{
+		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN pc.customer_bin IS NULL OR TRIM(pc.customer_bin) = '' OR pc.supplier_bin IS NULL OR TRIM(pc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -104,7 +105,7 @@ func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []models.SortC
 			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
-		return []models.SortCriteria{
+		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN dc.customer_bin IS NULL OR TRIM(dc.customer_bin) = '' OR dc.supplier_bin IS NULL OR TRIM(dc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -117,7 +118,7 @@ func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []models.SortC
 			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
-		return []models.SortCriteria{
+		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN mdc.customer_bin IS NULL OR TRIM(mdc.customer_bin) = '' OR mdc.supplier_bin IS NULL OR TRIM(mdc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
@@ -130,10 +131,10 @@ func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []models.SortC
 			},
 		}
 	case pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:
-		return []models.SortCriteria{} // No default sort criteria for undefined indicator
+		return []export.SortCriteria{} // No default sort criteria for undefined indicator
 	case pb_shared.SortIndicator_SORT_INDICATOR_ALL:
-		return []models.SortCriteria{} // No default sort criteria for all indicators
+		return []export.SortCriteria{} // No default sort criteria for all indicators
 	default:
-		return []models.SortCriteria{}
+		return []export.SortCriteria{}
 	}
 }

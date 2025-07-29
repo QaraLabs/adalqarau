@@ -9,33 +9,33 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
 )
 
-func (s *Service) Login(ctx context.Context, user models.User) (models.Token, models.User, error) {
+func (s *Service) Login(ctx context.Context, user auth.User) (auth.Token, auth.User, error) {
 	const op = "Service.Login"
 
 	passwordHash, err := getPasswordHash(user.Password, s.secretKey)
 	if err != nil {
-		return models.Token{}, models.User{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	user, err = s.repo.GetUser(ctx, user.Username, passwordHash)
 	if err != nil {
-		return models.Token{}, models.User{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
 	if err != nil {
-		return models.Token{}, models.User{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
 	if err != nil {
-		return models.Token{}, models.User{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	token := models.Token{}
+	token := auth.Token{}
 	token.AccessToken = accessToken
 	token.RefreshToken = refreshToken
 	token.ExpiresIn = jwtAliveTime

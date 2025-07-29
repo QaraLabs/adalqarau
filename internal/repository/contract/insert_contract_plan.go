@@ -3,14 +3,15 @@ package contract
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+
 	sq "github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) InsertContractPlan(
 	ctx context.Context,
 	contractID int64,
-	plan models.Plan,
+	plan contract.Plan,
 ) error {
 	insertBuilder := r.buildContractPlanInsert(contractID, plan)
 
@@ -23,7 +24,10 @@ func (r *Repository) InsertContractPlan(
 	return err
 }
 
-func (r *Repository) buildContractPlanInsert(contractID int64, plan models.Plan) sq.InsertBuilder {
+func (r *Repository) buildContractPlanInsert(
+	contractID int64,
+	plan contract.Plan,
+) sq.InsertBuilder {
 	columns := r.getContractPlanColumns()
 	values := r.getContractPlanValues(contractID, plan)
 	conflictSuffix := r.getContractPlanConflictSuffix()
@@ -46,7 +50,7 @@ func (r *Repository) getContractPlanColumns() []string {
 	}
 }
 
-func (r *Repository) getContractPlanValues(contractID int64, plan models.Plan) []interface{} {
+func (r *Repository) getContractPlanValues(contractID int64, plan contract.Plan) []interface{} {
 	return []interface{}{
 		plan.ID, contractID, plan.RootrecordID, plan.RefTradeMethodsID, plan.RefUnitsCode,
 		plan.CodeGu, plan.Count, plan.Price, plan.Amount, plan.RefMonthsID, plan.RefPlnPointStatusID,

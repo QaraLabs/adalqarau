@@ -6,7 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	auth_service "github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -15,7 +16,7 @@ import (
 )
 
 func AuthInterceptor(
-	validateTokenFunc func(ctx context.Context, token string) (bool, models.User, int64, error),
+	validateTokenFunc func(ctx context.Context, token string) (bool, auth.User, int64, error),
 ) grpc.UnaryServerInterceptor {
 	const op = "AuthInterceptor"
 

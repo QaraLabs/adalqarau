@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -33,9 +33,9 @@ type RepositoryMock struct {
 	beforeCompleteUnloadCounter uint64
 	CompleteUnloadMock          mRepositoryMockCompleteUnload
 
-	funcCreateUnload          func(ctx context.Context, unload models.Unload) (i1 int64, err error)
+	funcCreateUnload          func(ctx context.Context, unload export.Unload) (i1 int64, err error)
 	funcCreateUnloadOrigin    string
-	inspectFuncCreateUnload   func(ctx context.Context, unload models.Unload)
+	inspectFuncCreateUnload   func(ctx context.Context, unload export.Unload)
 	afterCreateUnloadCounter  uint64
 	beforeCreateUnloadCounter uint64
 	CreateUnloadMock          mRepositoryMockCreateUnload
@@ -47,30 +47,30 @@ type RepositoryMock struct {
 	beforeGetDownloadURLCounter uint64
 	GetDownloadURLMock          mRepositoryMockGetDownloadURL
 
-	funcGetNextUnloadRequest          func(ctx context.Context) (u1 models.Unload, err error)
+	funcGetNextUnloadRequest          func(ctx context.Context) (u1 export.Unload, err error)
 	funcGetNextUnloadRequestOrigin    string
 	inspectFuncGetNextUnloadRequest   func(ctx context.Context)
 	afterGetNextUnloadRequestCounter  uint64
 	beforeGetNextUnloadRequestCounter uint64
 	GetNextUnloadRequestMock          mRepositoryMockGetNextUnloadRequest
 
-	funcGetUnloadList          func(ctx context.Context) (ua1 []models.Unload, err error)
+	funcGetUnloadList          func(ctx context.Context) (ua1 []export.Unload, err error)
 	funcGetUnloadListOrigin    string
 	inspectFuncGetUnloadList   func(ctx context.Context)
 	afterGetUnloadListCounter  uint64
 	beforeGetUnloadListCounter uint64
 	GetUnloadListMock          mRepositoryMockGetUnloadList
 
-	funcGetUnloadListByLogin          func(ctx context.Context, login string) (ua1 []models.Unload, err error)
+	funcGetUnloadListByLogin          func(ctx context.Context, login string) (ua1 []export.Unload, err error)
 	funcGetUnloadListByLoginOrigin    string
 	inspectFuncGetUnloadListByLogin   func(ctx context.Context, login string)
 	afterGetUnloadListByLoginCounter  uint64
 	beforeGetUnloadListByLoginCounter uint64
 	GetUnloadListByLoginMock          mRepositoryMockGetUnloadListByLogin
 
-	funcUpdateUnloadStatus          func(ctx context.Context, unloadID int64, status models.Status) (err error)
+	funcUpdateUnloadStatus          func(ctx context.Context, unloadID int64, status export.Status) (err error)
 	funcUpdateUnloadStatusOrigin    string
-	inspectFuncUpdateUnloadStatus   func(ctx context.Context, unloadID int64, status models.Status)
+	inspectFuncUpdateUnloadStatus   func(ctx context.Context, unloadID int64, status export.Status)
 	afterUpdateUnloadStatusCounter  uint64
 	beforeUpdateUnloadStatusCounter uint64
 	UpdateUnloadStatusMock          mRepositoryMockUpdateUnloadStatus
@@ -855,13 +855,13 @@ type RepositoryMockCreateUnloadExpectation struct {
 // RepositoryMockCreateUnloadParams contains parameters of the Repository.CreateUnload
 type RepositoryMockCreateUnloadParams struct {
 	ctx    context.Context
-	unload models.Unload
+	unload export.Unload
 }
 
 // RepositoryMockCreateUnloadParamPtrs contains pointers to parameters of the Repository.CreateUnload
 type RepositoryMockCreateUnloadParamPtrs struct {
 	ctx    *context.Context
-	unload *models.Unload
+	unload *export.Unload
 }
 
 // RepositoryMockCreateUnloadResults contains results of the Repository.CreateUnload
@@ -888,7 +888,7 @@ func (mmCreateUnload *mRepositoryMockCreateUnload) Optional() *mRepositoryMockCr
 }
 
 // Expect sets up expected params for Repository.CreateUnload
-func (mmCreateUnload *mRepositoryMockCreateUnload) Expect(ctx context.Context, unload models.Unload) *mRepositoryMockCreateUnload {
+func (mmCreateUnload *mRepositoryMockCreateUnload) Expect(ctx context.Context, unload export.Unload) *mRepositoryMockCreateUnload {
 	if mmCreateUnload.mock.funcCreateUnload != nil {
 		mmCreateUnload.mock.t.Fatalf("RepositoryMock.CreateUnload mock is already set by Set")
 	}
@@ -936,7 +936,7 @@ func (mmCreateUnload *mRepositoryMockCreateUnload) ExpectCtxParam1(ctx context.C
 }
 
 // ExpectUnloadParam2 sets up expected param unload for Repository.CreateUnload
-func (mmCreateUnload *mRepositoryMockCreateUnload) ExpectUnloadParam2(unload models.Unload) *mRepositoryMockCreateUnload {
+func (mmCreateUnload *mRepositoryMockCreateUnload) ExpectUnloadParam2(unload export.Unload) *mRepositoryMockCreateUnload {
 	if mmCreateUnload.mock.funcCreateUnload != nil {
 		mmCreateUnload.mock.t.Fatalf("RepositoryMock.CreateUnload mock is already set by Set")
 	}
@@ -959,7 +959,7 @@ func (mmCreateUnload *mRepositoryMockCreateUnload) ExpectUnloadParam2(unload mod
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.CreateUnload
-func (mmCreateUnload *mRepositoryMockCreateUnload) Inspect(f func(ctx context.Context, unload models.Unload)) *mRepositoryMockCreateUnload {
+func (mmCreateUnload *mRepositoryMockCreateUnload) Inspect(f func(ctx context.Context, unload export.Unload)) *mRepositoryMockCreateUnload {
 	if mmCreateUnload.mock.inspectFuncCreateUnload != nil {
 		mmCreateUnload.mock.t.Fatalf("Inspect function is already set for RepositoryMock.CreateUnload")
 	}
@@ -984,7 +984,7 @@ func (mmCreateUnload *mRepositoryMockCreateUnload) Return(i1 int64, err error) *
 }
 
 // Set uses given function f to mock the Repository.CreateUnload method
-func (mmCreateUnload *mRepositoryMockCreateUnload) Set(f func(ctx context.Context, unload models.Unload) (i1 int64, err error)) *RepositoryMock {
+func (mmCreateUnload *mRepositoryMockCreateUnload) Set(f func(ctx context.Context, unload export.Unload) (i1 int64, err error)) *RepositoryMock {
 	if mmCreateUnload.defaultExpectation != nil {
 		mmCreateUnload.mock.t.Fatalf("Default expectation is already set for the Repository.CreateUnload method")
 	}
@@ -1000,7 +1000,7 @@ func (mmCreateUnload *mRepositoryMockCreateUnload) Set(f func(ctx context.Contex
 
 // When sets expectation for the Repository.CreateUnload which will trigger the result defined by the following
 // Then helper
-func (mmCreateUnload *mRepositoryMockCreateUnload) When(ctx context.Context, unload models.Unload) *RepositoryMockCreateUnloadExpectation {
+func (mmCreateUnload *mRepositoryMockCreateUnload) When(ctx context.Context, unload export.Unload) *RepositoryMockCreateUnloadExpectation {
 	if mmCreateUnload.mock.funcCreateUnload != nil {
 		mmCreateUnload.mock.t.Fatalf("RepositoryMock.CreateUnload mock is already set by Set")
 	}
@@ -1042,7 +1042,7 @@ func (mmCreateUnload *mRepositoryMockCreateUnload) invocationsDone() bool {
 }
 
 // CreateUnload implements mm_unload_excel.Repository
-func (mmCreateUnload *RepositoryMock) CreateUnload(ctx context.Context, unload models.Unload) (i1 int64, err error) {
+func (mmCreateUnload *RepositoryMock) CreateUnload(ctx context.Context, unload export.Unload) (i1 int64, err error) {
 	mm_atomic.AddUint64(&mmCreateUnload.beforeCreateUnloadCounter, 1)
 	defer mm_atomic.AddUint64(&mmCreateUnload.afterCreateUnloadCounter, 1)
 
@@ -1550,7 +1550,7 @@ type RepositoryMockGetNextUnloadRequestParamPtrs struct {
 
 // RepositoryMockGetNextUnloadRequestResults contains results of the Repository.GetNextUnloadRequest
 type RepositoryMockGetNextUnloadRequestResults struct {
-	u1  models.Unload
+	u1  export.Unload
 	err error
 }
 
@@ -1630,7 +1630,7 @@ func (mmGetNextUnloadRequest *mRepositoryMockGetNextUnloadRequest) Inspect(f fun
 }
 
 // Return sets up results that will be returned by Repository.GetNextUnloadRequest
-func (mmGetNextUnloadRequest *mRepositoryMockGetNextUnloadRequest) Return(u1 models.Unload, err error) *RepositoryMock {
+func (mmGetNextUnloadRequest *mRepositoryMockGetNextUnloadRequest) Return(u1 export.Unload, err error) *RepositoryMock {
 	if mmGetNextUnloadRequest.mock.funcGetNextUnloadRequest != nil {
 		mmGetNextUnloadRequest.mock.t.Fatalf("RepositoryMock.GetNextUnloadRequest mock is already set by Set")
 	}
@@ -1644,7 +1644,7 @@ func (mmGetNextUnloadRequest *mRepositoryMockGetNextUnloadRequest) Return(u1 mod
 }
 
 // Set uses given function f to mock the Repository.GetNextUnloadRequest method
-func (mmGetNextUnloadRequest *mRepositoryMockGetNextUnloadRequest) Set(f func(ctx context.Context) (u1 models.Unload, err error)) *RepositoryMock {
+func (mmGetNextUnloadRequest *mRepositoryMockGetNextUnloadRequest) Set(f func(ctx context.Context) (u1 export.Unload, err error)) *RepositoryMock {
 	if mmGetNextUnloadRequest.defaultExpectation != nil {
 		mmGetNextUnloadRequest.mock.t.Fatalf("Default expectation is already set for the Repository.GetNextUnloadRequest method")
 	}
@@ -1675,7 +1675,7 @@ func (mmGetNextUnloadRequest *mRepositoryMockGetNextUnloadRequest) When(ctx cont
 }
 
 // Then sets up Repository.GetNextUnloadRequest return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetNextUnloadRequestExpectation) Then(u1 models.Unload, err error) *RepositoryMock {
+func (e *RepositoryMockGetNextUnloadRequestExpectation) Then(u1 export.Unload, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetNextUnloadRequestResults{u1, err}
 	return e.mock
 }
@@ -1702,7 +1702,7 @@ func (mmGetNextUnloadRequest *mRepositoryMockGetNextUnloadRequest) invocationsDo
 }
 
 // GetNextUnloadRequest implements mm_unload_excel.Repository
-func (mmGetNextUnloadRequest *RepositoryMock) GetNextUnloadRequest(ctx context.Context) (u1 models.Unload, err error) {
+func (mmGetNextUnloadRequest *RepositoryMock) GetNextUnloadRequest(ctx context.Context) (u1 export.Unload, err error) {
 	mm_atomic.AddUint64(&mmGetNextUnloadRequest.beforeGetNextUnloadRequestCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetNextUnloadRequest.afterGetNextUnloadRequestCounter, 1)
 
@@ -1862,7 +1862,7 @@ type RepositoryMockGetUnloadListParamPtrs struct {
 
 // RepositoryMockGetUnloadListResults contains results of the Repository.GetUnloadList
 type RepositoryMockGetUnloadListResults struct {
-	ua1 []models.Unload
+	ua1 []export.Unload
 	err error
 }
 
@@ -1942,7 +1942,7 @@ func (mmGetUnloadList *mRepositoryMockGetUnloadList) Inspect(f func(ctx context.
 }
 
 // Return sets up results that will be returned by Repository.GetUnloadList
-func (mmGetUnloadList *mRepositoryMockGetUnloadList) Return(ua1 []models.Unload, err error) *RepositoryMock {
+func (mmGetUnloadList *mRepositoryMockGetUnloadList) Return(ua1 []export.Unload, err error) *RepositoryMock {
 	if mmGetUnloadList.mock.funcGetUnloadList != nil {
 		mmGetUnloadList.mock.t.Fatalf("RepositoryMock.GetUnloadList mock is already set by Set")
 	}
@@ -1956,7 +1956,7 @@ func (mmGetUnloadList *mRepositoryMockGetUnloadList) Return(ua1 []models.Unload,
 }
 
 // Set uses given function f to mock the Repository.GetUnloadList method
-func (mmGetUnloadList *mRepositoryMockGetUnloadList) Set(f func(ctx context.Context) (ua1 []models.Unload, err error)) *RepositoryMock {
+func (mmGetUnloadList *mRepositoryMockGetUnloadList) Set(f func(ctx context.Context) (ua1 []export.Unload, err error)) *RepositoryMock {
 	if mmGetUnloadList.defaultExpectation != nil {
 		mmGetUnloadList.mock.t.Fatalf("Default expectation is already set for the Repository.GetUnloadList method")
 	}
@@ -1987,7 +1987,7 @@ func (mmGetUnloadList *mRepositoryMockGetUnloadList) When(ctx context.Context) *
 }
 
 // Then sets up Repository.GetUnloadList return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetUnloadListExpectation) Then(ua1 []models.Unload, err error) *RepositoryMock {
+func (e *RepositoryMockGetUnloadListExpectation) Then(ua1 []export.Unload, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetUnloadListResults{ua1, err}
 	return e.mock
 }
@@ -2014,7 +2014,7 @@ func (mmGetUnloadList *mRepositoryMockGetUnloadList) invocationsDone() bool {
 }
 
 // GetUnloadList implements mm_unload_excel.Repository
-func (mmGetUnloadList *RepositoryMock) GetUnloadList(ctx context.Context) (ua1 []models.Unload, err error) {
+func (mmGetUnloadList *RepositoryMock) GetUnloadList(ctx context.Context) (ua1 []export.Unload, err error) {
 	mm_atomic.AddUint64(&mmGetUnloadList.beforeGetUnloadListCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetUnloadList.afterGetUnloadListCounter, 1)
 
@@ -2176,7 +2176,7 @@ type RepositoryMockGetUnloadListByLoginParamPtrs struct {
 
 // RepositoryMockGetUnloadListByLoginResults contains results of the Repository.GetUnloadListByLogin
 type RepositoryMockGetUnloadListByLoginResults struct {
-	ua1 []models.Unload
+	ua1 []export.Unload
 	err error
 }
 
@@ -2280,7 +2280,7 @@ func (mmGetUnloadListByLogin *mRepositoryMockGetUnloadListByLogin) Inspect(f fun
 }
 
 // Return sets up results that will be returned by Repository.GetUnloadListByLogin
-func (mmGetUnloadListByLogin *mRepositoryMockGetUnloadListByLogin) Return(ua1 []models.Unload, err error) *RepositoryMock {
+func (mmGetUnloadListByLogin *mRepositoryMockGetUnloadListByLogin) Return(ua1 []export.Unload, err error) *RepositoryMock {
 	if mmGetUnloadListByLogin.mock.funcGetUnloadListByLogin != nil {
 		mmGetUnloadListByLogin.mock.t.Fatalf("RepositoryMock.GetUnloadListByLogin mock is already set by Set")
 	}
@@ -2294,7 +2294,7 @@ func (mmGetUnloadListByLogin *mRepositoryMockGetUnloadListByLogin) Return(ua1 []
 }
 
 // Set uses given function f to mock the Repository.GetUnloadListByLogin method
-func (mmGetUnloadListByLogin *mRepositoryMockGetUnloadListByLogin) Set(f func(ctx context.Context, login string) (ua1 []models.Unload, err error)) *RepositoryMock {
+func (mmGetUnloadListByLogin *mRepositoryMockGetUnloadListByLogin) Set(f func(ctx context.Context, login string) (ua1 []export.Unload, err error)) *RepositoryMock {
 	if mmGetUnloadListByLogin.defaultExpectation != nil {
 		mmGetUnloadListByLogin.mock.t.Fatalf("Default expectation is already set for the Repository.GetUnloadListByLogin method")
 	}
@@ -2325,7 +2325,7 @@ func (mmGetUnloadListByLogin *mRepositoryMockGetUnloadListByLogin) When(ctx cont
 }
 
 // Then sets up Repository.GetUnloadListByLogin return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetUnloadListByLoginExpectation) Then(ua1 []models.Unload, err error) *RepositoryMock {
+func (e *RepositoryMockGetUnloadListByLoginExpectation) Then(ua1 []export.Unload, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetUnloadListByLoginResults{ua1, err}
 	return e.mock
 }
@@ -2352,7 +2352,7 @@ func (mmGetUnloadListByLogin *mRepositoryMockGetUnloadListByLogin) invocationsDo
 }
 
 // GetUnloadListByLogin implements mm_unload_excel.Repository
-func (mmGetUnloadListByLogin *RepositoryMock) GetUnloadListByLogin(ctx context.Context, login string) (ua1 []models.Unload, err error) {
+func (mmGetUnloadListByLogin *RepositoryMock) GetUnloadListByLogin(ctx context.Context, login string) (ua1 []export.Unload, err error) {
 	mm_atomic.AddUint64(&mmGetUnloadListByLogin.beforeGetUnloadListByLoginCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetUnloadListByLogin.afterGetUnloadListByLoginCounter, 1)
 
@@ -2509,14 +2509,14 @@ type RepositoryMockUpdateUnloadStatusExpectation struct {
 type RepositoryMockUpdateUnloadStatusParams struct {
 	ctx      context.Context
 	unloadID int64
-	status   models.Status
+	status   export.Status
 }
 
 // RepositoryMockUpdateUnloadStatusParamPtrs contains pointers to parameters of the Repository.UpdateUnloadStatus
 type RepositoryMockUpdateUnloadStatusParamPtrs struct {
 	ctx      *context.Context
 	unloadID *int64
-	status   *models.Status
+	status   *export.Status
 }
 
 // RepositoryMockUpdateUnloadStatusResults contains results of the Repository.UpdateUnloadStatus
@@ -2543,7 +2543,7 @@ func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Optional() *mRepo
 }
 
 // Expect sets up expected params for Repository.UpdateUnloadStatus
-func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Expect(ctx context.Context, unloadID int64, status models.Status) *mRepositoryMockUpdateUnloadStatus {
+func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Expect(ctx context.Context, unloadID int64, status export.Status) *mRepositoryMockUpdateUnloadStatus {
 	if mmUpdateUnloadStatus.mock.funcUpdateUnloadStatus != nil {
 		mmUpdateUnloadStatus.mock.t.Fatalf("RepositoryMock.UpdateUnloadStatus mock is already set by Set")
 	}
@@ -2614,7 +2614,7 @@ func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) ExpectUnloadIDPar
 }
 
 // ExpectStatusParam3 sets up expected param status for Repository.UpdateUnloadStatus
-func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) ExpectStatusParam3(status models.Status) *mRepositoryMockUpdateUnloadStatus {
+func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) ExpectStatusParam3(status export.Status) *mRepositoryMockUpdateUnloadStatus {
 	if mmUpdateUnloadStatus.mock.funcUpdateUnloadStatus != nil {
 		mmUpdateUnloadStatus.mock.t.Fatalf("RepositoryMock.UpdateUnloadStatus mock is already set by Set")
 	}
@@ -2637,7 +2637,7 @@ func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) ExpectStatusParam
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.UpdateUnloadStatus
-func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Inspect(f func(ctx context.Context, unloadID int64, status models.Status)) *mRepositoryMockUpdateUnloadStatus {
+func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Inspect(f func(ctx context.Context, unloadID int64, status export.Status)) *mRepositoryMockUpdateUnloadStatus {
 	if mmUpdateUnloadStatus.mock.inspectFuncUpdateUnloadStatus != nil {
 		mmUpdateUnloadStatus.mock.t.Fatalf("Inspect function is already set for RepositoryMock.UpdateUnloadStatus")
 	}
@@ -2662,7 +2662,7 @@ func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Return(err error)
 }
 
 // Set uses given function f to mock the Repository.UpdateUnloadStatus method
-func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Set(f func(ctx context.Context, unloadID int64, status models.Status) (err error)) *RepositoryMock {
+func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Set(f func(ctx context.Context, unloadID int64, status export.Status) (err error)) *RepositoryMock {
 	if mmUpdateUnloadStatus.defaultExpectation != nil {
 		mmUpdateUnloadStatus.mock.t.Fatalf("Default expectation is already set for the Repository.UpdateUnloadStatus method")
 	}
@@ -2678,7 +2678,7 @@ func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) Set(f func(ctx co
 
 // When sets expectation for the Repository.UpdateUnloadStatus which will trigger the result defined by the following
 // Then helper
-func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) When(ctx context.Context, unloadID int64, status models.Status) *RepositoryMockUpdateUnloadStatusExpectation {
+func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) When(ctx context.Context, unloadID int64, status export.Status) *RepositoryMockUpdateUnloadStatusExpectation {
 	if mmUpdateUnloadStatus.mock.funcUpdateUnloadStatus != nil {
 		mmUpdateUnloadStatus.mock.t.Fatalf("RepositoryMock.UpdateUnloadStatus mock is already set by Set")
 	}
@@ -2720,7 +2720,7 @@ func (mmUpdateUnloadStatus *mRepositoryMockUpdateUnloadStatus) invocationsDone()
 }
 
 // UpdateUnloadStatus implements mm_unload_excel.Repository
-func (mmUpdateUnloadStatus *RepositoryMock) UpdateUnloadStatus(ctx context.Context, unloadID int64, status models.Status) (err error) {
+func (mmUpdateUnloadStatus *RepositoryMock) UpdateUnloadStatus(ctx context.Context, unloadID int64, status export.Status) (err error) {
 	mm_atomic.AddUint64(&mmUpdateUnloadStatus.beforeUpdateUnloadStatusCounter, 1)
 	defer mm_atomic.AddUint64(&mmUpdateUnloadStatus.afterUpdateUnloadStatusCounter, 1)
 

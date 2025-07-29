@@ -5,7 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	customer_supplier_pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	"github.com/stretchr/testify/assert"
 )
@@ -13,9 +17,9 @@ import (
 // MockRepository mocks the customer supplier pair repository.
 type MockRepository struct {
 	processContractsForPairs           func(ctx context.Context) error
-	getCustomerSupplierPairs           func(ctx context.Context, filter models.GetIndicatorFilter) ([]models.CustomerSupplierPair, error)
-	getTotalCustomerSupplierPairsCount func(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
-	updateCustomerSupplierPair         func(ctx context.Context, updateRequest models.UpdateRequest) error
+	getCustomerSupplierPairs           func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.CustomerSupplierPair, error)
+	getTotalCustomerSupplierPairsCount func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
+	updateCustomerSupplierPair         func(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
 func (m *MockRepository) ProcessContractsForPairs(ctx context.Context) error {
@@ -27,8 +31,8 @@ func (m *MockRepository) ProcessContractsForPairs(ctx context.Context) error {
 
 func (m *MockRepository) GetCustomerSupplierPairs(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.CustomerSupplierPair, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.CustomerSupplierPair, error) {
 	if m.getCustomerSupplierPairs != nil {
 		return m.getCustomerSupplierPairs(ctx, filter)
 	}
@@ -37,7 +41,7 @@ func (m *MockRepository) GetCustomerSupplierPairs(
 
 func (m *MockRepository) GetTotalCustomerSupplierPairsCount(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	if m.getTotalCustomerSupplierPairsCount != nil {
 		return m.getTotalCustomerSupplierPairsCount(ctx, filter)
@@ -47,7 +51,7 @@ func (m *MockRepository) GetTotalCustomerSupplierPairsCount(
 
 func (m *MockRepository) UpdateCustomerSupplierPair(
 	ctx context.Context,
-	updateRequest models.UpdateRequest,
+	updateRequest common.UpdateRequest,
 ) error {
 	if m.updateCustomerSupplierPair != nil {
 		return m.updateCustomerSupplierPair(ctx, updateRequest)
@@ -57,14 +61,14 @@ func (m *MockRepository) UpdateCustomerSupplierPair(
 
 // MockCustomerSupplierRepository mocks the customer supplier repository.
 type MockCustomerSupplierRepository struct {
-	getCompanyByBIN    func(ctx context.Context, bin string) (*models.Company, error)
-	getCompaniesByBINs func(ctx context.Context, bins []string) (map[string]*models.Company, error)
+	getCompanyByBIN    func(ctx context.Context, bin string) (*company.Company, error)
+	getCompaniesByBINs func(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
 func (m *MockCustomerSupplierRepository) GetCompanyByBIN(
 	ctx context.Context,
 	bin string,
-) (*models.Company, error) {
+) (*company.Company, error) {
 	if m.getCompanyByBIN != nil {
 		return m.getCompanyByBIN(ctx, bin)
 	}
@@ -74,7 +78,7 @@ func (m *MockCustomerSupplierRepository) GetCompanyByBIN(
 func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
 	ctx context.Context,
 	bins []string,
-) (map[string]*models.Company, error) {
+) (map[string]*company.Company, error) {
 	if m.getCompaniesByBINs != nil {
 		return m.getCompaniesByBINs(ctx, bins)
 	}
@@ -83,12 +87,12 @@ func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
 
 // MockTelegramService mocks the telegram service.
 type MockTelegramService struct {
-	notifyCloseIndicator func(ctx context.Context, updateReq models.UpdateRequest) error
+	notifyCloseIndicator func(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
 func (m *MockTelegramService) NotifyCloseIndicator(
 	ctx context.Context,
-	updateReq models.UpdateRequest,
+	updateReq common.UpdateRequest,
 ) error {
 	if m.notifyCloseIndicator != nil {
 		return m.notifyCloseIndicator(ctx, updateReq)

@@ -4,14 +4,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetContractDiffs(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.ContractDiff, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.ContractDiff, error) {
 	const op = "Repository.GetContractDiffs"
 
 	queryBuilder := squirrel.Select(
@@ -36,7 +40,7 @@ func (r *Repository) GetContractDiffs(
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {
@@ -77,7 +81,7 @@ func (r *Repository) GetContractDiffs(
 func (r *Repository) fetchContractDiffs(
 	ctx context.Context,
 	queryBuilder squirrel.SelectBuilder,
-) ([]models.ContractDiff, error) {
+) ([]analysis.ContractDiff, error) {
 	const op = "Repository.fetchContractDiffs"
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
@@ -91,9 +95,9 @@ func (r *Repository) fetchContractDiffs(
 	}
 	defer rows.Close()
 
-	var contractDiffs []models.ContractDiff
+	var contractDiffs []analysis.ContractDiff
 	for rows.Next() {
-		var contractDiff models.ContractDiff
+		var contractDiff analysis.ContractDiff
 		err = rows.Scan(
 			&contractDiff.ID,
 			&contractDiff.LastID,
@@ -128,7 +132,7 @@ func (r *Repository) fetchContractDiffs(
 func (r *Repository) GetContractDiffByRootID(
 	ctx context.Context,
 	rootContractID int64,
-) (*models.ContractDiff, error) {
+) (*analysis.ContractDiff, error) {
 	const op = "Repository.GetContractDiffByRootID"
 
 	queryBuilder := squirrel.Select(
@@ -142,7 +146,7 @@ func (r *Repository) GetContractDiffByRootID(
 		"cd.supplier_bin",
 		"cd.contract_count",
 	).From("contract_diffs AS cd").
-		Where(squirrel.Eq{"cd.first_id": rootContractID, "cd.status": models.InReview}).
+		Where(squirrel.Eq{"cd.first_id": rootContractID, "cd.status": common.InReview}).
 		Limit(1)
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
@@ -152,7 +156,7 @@ func (r *Repository) GetContractDiffByRootID(
 
 	row := r.pool.QueryRow(ctx, query, args...)
 
-	var contractDiff models.ContractDiff
+	var contractDiff analysis.ContractDiff
 	err = row.Scan(
 		&contractDiff.ID,
 		&contractDiff.LastID,
@@ -174,7 +178,7 @@ func (r *Repository) GetContractDiffByRootID(
 func (r *Repository) GetContractsByRootID(
 	ctx context.Context,
 	rootContractID int64,
-) ([]models.Contract, error) {
+) ([]contract.Contract, error) {
 	const op = "Repository.GetContractsByRootID"
 
 	queryBuilder := squirrel.Select(
@@ -204,9 +208,9 @@ func (r *Repository) GetContractsByRootID(
 	}
 	defer rows.Close()
 
-	var contracts []models.Contract
+	var contracts []contract.Contract
 	for rows.Next() {
-		var contract models.Contract
+		var contract contract.Contract
 		err = rows.Scan(
 			&contract.ID,
 			&contract.ContractSum,
@@ -304,13 +308,13 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 
 func (r *Repository) GetTotalContractDiffsCount(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("contract_diffs AS cd")
 
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": models.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {

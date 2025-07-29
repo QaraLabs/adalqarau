@@ -4,16 +4,17 @@ import (
 	"context"
 	"io"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	excelize "github.com/xuri/excelize/v2"
 )
 
 func GenerateMinimalDumpingContractsExcelStream(
 	ctx context.Context,
-	minimalDumpingContracts []models.MinimalDumpingContract,
+	minimalDumpingContracts []analysis.MinimalDumpingContract,
 ) (*io.PipeReader, error) {
 	// Convert slice of values to slice of pointers for generic function
-	pointers := make([]*models.MinimalDumpingContract, len(minimalDumpingContracts))
+	pointers := make([]*analysis.MinimalDumpingContract, len(minimalDumpingContracts))
 	for i := range minimalDumpingContracts {
 		pointers[i] = &minimalDumpingContracts[i]
 	}
@@ -24,10 +25,10 @@ func createSheetMinimalDumpingContracts(
 	ctx context.Context,
 	f *excelize.File,
 	baseSheet string,
-	minimalDumpingContracts []models.MinimalDumpingContract,
+	minimalDumpingContracts []analysis.MinimalDumpingContract,
 ) error {
 	// Convert slice of values to slice of pointers for generic function
-	pointers := make([]*models.MinimalDumpingContract, len(minimalDumpingContracts))
+	pointers := make([]*analysis.MinimalDumpingContract, len(minimalDumpingContracts))
 	for i := range minimalDumpingContracts {
 		pointers[i] = &minimalDumpingContracts[i]
 	}

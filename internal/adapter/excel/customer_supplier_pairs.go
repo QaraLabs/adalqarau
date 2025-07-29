@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	excelize "github.com/xuri/excelize/v2"
 )
 
 func GenerateCustomerSupplierPairsExcelStream(
 	ctx context.Context,
-	pairs []models.CustomerSupplierPair,
+	pairs []analysis.CustomerSupplierPair,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
 	if err := createSheetCustomerSupplierPairs(ctx, f, "Sheet1", pairs); err != nil {
@@ -24,7 +25,7 @@ func createSheetCustomerSupplierPairs(
 	ctx context.Context,
 	f *excelize.File,
 	baseSheet string,
-	pairs []models.CustomerSupplierPair,
+	pairs []analysis.CustomerSupplierPair,
 ) error {
 	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
 
@@ -125,7 +126,7 @@ func createCustomerSupplierPairStyles(f *excelize.File) (*customerSupplierPairSt
 	}, nil
 }
 
-func buildCustomerSupplierPairRow(pair models.CustomerSupplierPair) []interface{} {
+func buildCustomerSupplierPairRow(pair analysis.CustomerSupplierPair) []interface{} {
 	return []interface{}{
 		pair.ID,
 		pair.CustomerBIN,

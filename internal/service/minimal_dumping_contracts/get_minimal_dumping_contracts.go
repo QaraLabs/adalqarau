@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 func (s *Service) GetMinimalDumpingContracts(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.MinimalDumpingContract, int, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.MinimalDumpingContract, int, error) {
 	contracts, err := s.repo.GetMinimalDumpingContracts(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("failed to get minimal dumping contracts: %w", err)
@@ -47,8 +48,8 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 func (s *Service) EnrichMinimalDumpingContracts(
 	ctx context.Context,
-	contracts []models.MinimalDumpingContract,
-) ([]models.MinimalDumpingContract, error) {
+	contracts []analysis.MinimalDumpingContract,
+) ([]analysis.MinimalDumpingContract, error) {
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, contract := range contracts {

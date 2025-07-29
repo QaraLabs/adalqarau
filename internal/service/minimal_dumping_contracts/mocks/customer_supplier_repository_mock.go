@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -19,14 +19,14 @@ type CustomerSupplierRepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcGetCompaniesByBINs          func(ctx context.Context, bins []string) (m1 map[string]*models.Company, err error)
+	funcGetCompaniesByBINs          func(ctx context.Context, bins []string) (m1 map[string]*company.Company, err error)
 	funcGetCompaniesByBINsOrigin    string
 	inspectFuncGetCompaniesByBINs   func(ctx context.Context, bins []string)
 	afterGetCompaniesByBINsCounter  uint64
 	beforeGetCompaniesByBINsCounter uint64
 	GetCompaniesByBINsMock          mCustomerSupplierRepositoryMockGetCompaniesByBINs
 
-	funcGetCompanyByBIN          func(ctx context.Context, bin string) (cp1 *models.Company, err error)
+	funcGetCompanyByBIN          func(ctx context.Context, bin string) (cp1 *company.Company, err error)
 	funcGetCompanyByBINOrigin    string
 	inspectFuncGetCompanyByBIN   func(ctx context.Context, bin string)
 	afterGetCompanyByBINCounter  uint64
@@ -91,7 +91,7 @@ type CustomerSupplierRepositoryMockGetCompaniesByBINsParamPtrs struct {
 
 // CustomerSupplierRepositoryMockGetCompaniesByBINsResults contains results of the CustomerSupplierRepository.GetCompaniesByBINs
 type CustomerSupplierRepositoryMockGetCompaniesByBINsResults struct {
-	m1  map[string]*models.Company
+	m1  map[string]*company.Company
 	err error
 }
 
@@ -195,7 +195,7 @@ func (mmGetCompaniesByBINs *mCustomerSupplierRepositoryMockGetCompaniesByBINs) I
 }
 
 // Return sets up results that will be returned by CustomerSupplierRepository.GetCompaniesByBINs
-func (mmGetCompaniesByBINs *mCustomerSupplierRepositoryMockGetCompaniesByBINs) Return(m1 map[string]*models.Company, err error) *CustomerSupplierRepositoryMock {
+func (mmGetCompaniesByBINs *mCustomerSupplierRepositoryMockGetCompaniesByBINs) Return(m1 map[string]*company.Company, err error) *CustomerSupplierRepositoryMock {
 	if mmGetCompaniesByBINs.mock.funcGetCompaniesByBINs != nil {
 		mmGetCompaniesByBINs.mock.t.Fatalf("CustomerSupplierRepositoryMock.GetCompaniesByBINs mock is already set by Set")
 	}
@@ -209,7 +209,7 @@ func (mmGetCompaniesByBINs *mCustomerSupplierRepositoryMockGetCompaniesByBINs) R
 }
 
 // Set uses given function f to mock the CustomerSupplierRepository.GetCompaniesByBINs method
-func (mmGetCompaniesByBINs *mCustomerSupplierRepositoryMockGetCompaniesByBINs) Set(f func(ctx context.Context, bins []string) (m1 map[string]*models.Company, err error)) *CustomerSupplierRepositoryMock {
+func (mmGetCompaniesByBINs *mCustomerSupplierRepositoryMockGetCompaniesByBINs) Set(f func(ctx context.Context, bins []string) (m1 map[string]*company.Company, err error)) *CustomerSupplierRepositoryMock {
 	if mmGetCompaniesByBINs.defaultExpectation != nil {
 		mmGetCompaniesByBINs.mock.t.Fatalf("Default expectation is already set for the CustomerSupplierRepository.GetCompaniesByBINs method")
 	}
@@ -240,7 +240,7 @@ func (mmGetCompaniesByBINs *mCustomerSupplierRepositoryMockGetCompaniesByBINs) W
 }
 
 // Then sets up CustomerSupplierRepository.GetCompaniesByBINs return parameters for the expectation previously defined by the When method
-func (e *CustomerSupplierRepositoryMockGetCompaniesByBINsExpectation) Then(m1 map[string]*models.Company, err error) *CustomerSupplierRepositoryMock {
+func (e *CustomerSupplierRepositoryMockGetCompaniesByBINsExpectation) Then(m1 map[string]*company.Company, err error) *CustomerSupplierRepositoryMock {
 	e.results = &CustomerSupplierRepositoryMockGetCompaniesByBINsResults{m1, err}
 	return e.mock
 }
@@ -267,7 +267,7 @@ func (mmGetCompaniesByBINs *mCustomerSupplierRepositoryMockGetCompaniesByBINs) i
 }
 
 // GetCompaniesByBINs implements mm_minimal_dumping_contracts.CustomerSupplierRepository
-func (mmGetCompaniesByBINs *CustomerSupplierRepositoryMock) GetCompaniesByBINs(ctx context.Context, bins []string) (m1 map[string]*models.Company, err error) {
+func (mmGetCompaniesByBINs *CustomerSupplierRepositoryMock) GetCompaniesByBINs(ctx context.Context, bins []string) (m1 map[string]*company.Company, err error) {
 	mm_atomic.AddUint64(&mmGetCompaniesByBINs.beforeGetCompaniesByBINsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetCompaniesByBINs.afterGetCompaniesByBINsCounter, 1)
 
@@ -434,7 +434,7 @@ type CustomerSupplierRepositoryMockGetCompanyByBINParamPtrs struct {
 
 // CustomerSupplierRepositoryMockGetCompanyByBINResults contains results of the CustomerSupplierRepository.GetCompanyByBIN
 type CustomerSupplierRepositoryMockGetCompanyByBINResults struct {
-	cp1 *models.Company
+	cp1 *company.Company
 	err error
 }
 
@@ -538,7 +538,7 @@ func (mmGetCompanyByBIN *mCustomerSupplierRepositoryMockGetCompanyByBIN) Inspect
 }
 
 // Return sets up results that will be returned by CustomerSupplierRepository.GetCompanyByBIN
-func (mmGetCompanyByBIN *mCustomerSupplierRepositoryMockGetCompanyByBIN) Return(cp1 *models.Company, err error) *CustomerSupplierRepositoryMock {
+func (mmGetCompanyByBIN *mCustomerSupplierRepositoryMockGetCompanyByBIN) Return(cp1 *company.Company, err error) *CustomerSupplierRepositoryMock {
 	if mmGetCompanyByBIN.mock.funcGetCompanyByBIN != nil {
 		mmGetCompanyByBIN.mock.t.Fatalf("CustomerSupplierRepositoryMock.GetCompanyByBIN mock is already set by Set")
 	}
@@ -552,7 +552,7 @@ func (mmGetCompanyByBIN *mCustomerSupplierRepositoryMockGetCompanyByBIN) Return(
 }
 
 // Set uses given function f to mock the CustomerSupplierRepository.GetCompanyByBIN method
-func (mmGetCompanyByBIN *mCustomerSupplierRepositoryMockGetCompanyByBIN) Set(f func(ctx context.Context, bin string) (cp1 *models.Company, err error)) *CustomerSupplierRepositoryMock {
+func (mmGetCompanyByBIN *mCustomerSupplierRepositoryMockGetCompanyByBIN) Set(f func(ctx context.Context, bin string) (cp1 *company.Company, err error)) *CustomerSupplierRepositoryMock {
 	if mmGetCompanyByBIN.defaultExpectation != nil {
 		mmGetCompanyByBIN.mock.t.Fatalf("Default expectation is already set for the CustomerSupplierRepository.GetCompanyByBIN method")
 	}
@@ -583,7 +583,7 @@ func (mmGetCompanyByBIN *mCustomerSupplierRepositoryMockGetCompanyByBIN) When(ct
 }
 
 // Then sets up CustomerSupplierRepository.GetCompanyByBIN return parameters for the expectation previously defined by the When method
-func (e *CustomerSupplierRepositoryMockGetCompanyByBINExpectation) Then(cp1 *models.Company, err error) *CustomerSupplierRepositoryMock {
+func (e *CustomerSupplierRepositoryMockGetCompanyByBINExpectation) Then(cp1 *company.Company, err error) *CustomerSupplierRepositoryMock {
 	e.results = &CustomerSupplierRepositoryMockGetCompanyByBINResults{cp1, err}
 	return e.mock
 }
@@ -610,7 +610,7 @@ func (mmGetCompanyByBIN *mCustomerSupplierRepositoryMockGetCompanyByBIN) invocat
 }
 
 // GetCompanyByBIN implements mm_minimal_dumping_contracts.CustomerSupplierRepository
-func (mmGetCompanyByBIN *CustomerSupplierRepositoryMock) GetCompanyByBIN(ctx context.Context, bin string) (cp1 *models.Company, err error) {
+func (mmGetCompanyByBIN *CustomerSupplierRepositoryMock) GetCompanyByBIN(ctx context.Context, bin string) (cp1 *company.Company, err error) {
 	mm_atomic.AddUint64(&mmGetCompanyByBIN.beforeGetCompanyByBINCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetCompanyByBIN.afterGetCompanyByBINCounter, 1)
 

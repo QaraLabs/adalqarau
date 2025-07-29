@@ -3,14 +3,16 @@ package contract
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/Masterminds/squirrel"
 )
 
 func (r *Repository) GetContracts(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.Contract, int, error) {
+	filter export.GetIndicatorFilter,
+) ([]contract.Contract, int, error) {
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
@@ -43,7 +45,7 @@ func (r *Repository) GetContracts(
 
 func applyFilters(
 	baseQuery squirrel.SelectBuilder,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) squirrel.SelectBuilder {
 	whereBuilder := baseQuery
 
@@ -65,7 +67,7 @@ func applyFilters(
 func (r *Repository) getContractsCount(
 	ctx context.Context,
 	psql squirrel.StatementBuilderType,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) (int, error) {
 	countBuilder := psql.Select("COUNT(*)").From("contracts")
 	countBuilder = applyFilters(countBuilder, filter)
@@ -85,7 +87,7 @@ func (r *Repository) getContractsCount(
 
 func applyPagination(
 	whereBuilder squirrel.SelectBuilder,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) squirrel.SelectBuilder {
 	if filter.Limit > 0 {
 		whereBuilder = whereBuilder.Limit(uint64(filter.Limit))
@@ -99,7 +101,7 @@ func applyPagination(
 func (r *Repository) executeContractsQuery(
 	ctx context.Context,
 	whereBuilder squirrel.SelectBuilder,
-) ([]models.Contract, error) {
+) ([]contract.Contract, error) {
 	query, args, err := whereBuilder.ToSql()
 	if err != nil {
 		return nil, err
@@ -111,9 +113,9 @@ func (r *Repository) executeContractsQuery(
 	}
 	defer rows.Close()
 
-	var contracts []models.Contract
+	var contracts []contract.Contract
 	for rows.Next() {
-		var contract models.Contract
+		var contract contract.Contract
 		if err = rows.Scan(
 			&contract.ID,
 			&contract.ContractNumberSys,
@@ -145,7 +147,7 @@ func (r *Repository) executeContractsQuery(
 
 func (r *Repository) GetContractPayments(
 	ctx context.Context,
-) ([]models.ContractPayment, int, error) {
+) ([]contract.ContractPayment, int, error) {
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
@@ -163,9 +165,9 @@ func (r *Repository) GetContractPayments(
 	}
 	defer rows.Close()
 
-	var payments []models.ContractPayment
+	var payments []contract.ContractPayment
 	for rows.Next() {
-		var payment models.ContractPayment
+		var payment contract.ContractPayment
 		if err = rows.Scan(
 			&payment.ContractID,
 			&payment.PayDate,

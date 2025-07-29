@@ -3,7 +3,10 @@ package minimal_dumping_contracts
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -11,26 +14,26 @@ type Repository interface {
 	ProcessMinimalDumpingContracts(ctx context.Context, threshold float64) error
 	GetMinimalDumpingContracts(
 		ctx context.Context,
-		filter models.GetIndicatorFilter,
-	) ([]models.MinimalDumpingContract, error)
+		filter export.GetIndicatorFilter,
+	) ([]analysis.MinimalDumpingContract, error)
 	GetTotalMinimalDumpingContractsCount(
 		ctx context.Context,
-		filter models.GetIndicatorFilter,
+		filter export.GetIndicatorFilter,
 	) (int64, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
-	UpdateMinimalDumpingContract(ctx context.Context, updateRequest models.UpdateRequest) error
+	UpdateMinimalDumpingContract(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
-	GetCompanyByBIN(ctx context.Context, bin string) (*models.Company, error)
-	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*models.Company, error)
+	GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error)
+	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
 //go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 type TelegramService interface {
-	NotifyCloseIndicator(ctx context.Context, updateReq models.UpdateRequest) error
+	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
 type Service struct {

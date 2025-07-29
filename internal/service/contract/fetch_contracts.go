@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/models"
 	"github.com/machinebox/graphql"
 	"github.com/rs/zerolog/log"
 )
@@ -125,14 +126,14 @@ type Filter struct {
 }
 
 type GraphQLResponse struct {
-	Contract []models.Contract `json:"Contract"`
+	Contract []contract.Contract `json:"Contract"`
 }
 
 func (s *Service) queryContracts(
 	ctx context.Context,
 	cfg config.Config,
 	filter Filter,
-) ([]models.Contract, error) {
+) ([]contract.Contract, error) {
 	client := graphql.NewClient(cfg.Api.BaseUrl + "/v3/graphql")
 
 	req := graphql.NewRequest(graphqlQuery)
@@ -253,7 +254,7 @@ func (s *Service) fetchBatch(
 	ctx context.Context,
 	cfg config.Config,
 	after int64,
-) ([]models.Contract, bool, error) {
+) ([]contract.Contract, bool, error) {
 	filter := Filter{
 		Limit: cfg.Cron.FetchContractsBatchSize,
 		After: after,
@@ -277,7 +278,7 @@ func (s *Service) fetchBatch(
 func (s *Service) updateProgress(
 	ctx context.Context,
 	cfg config.Config,
-	contracts []models.Contract,
+	contracts []contract.Contract,
 	progress *progressTracker,
 ) (int64, bool, error) {
 	count := len(contracts)

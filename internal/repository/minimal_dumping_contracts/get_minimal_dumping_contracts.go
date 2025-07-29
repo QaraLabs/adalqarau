@@ -6,15 +6,17 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/jackc/pgx/v5"
 )
 
 func (r *Repository) GetMinimalDumpingContracts(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.MinimalDumpingContract, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.MinimalDumpingContract, error) {
 	query, args := r.buildQuery(filter)
 
 	rows, err := r.pool.Query(ctx, query, args...)
@@ -26,7 +28,7 @@ func (r *Repository) GetMinimalDumpingContracts(
 	return r.scanContracts(rows)
 }
 
-func (r *Repository) buildQuery(filter models.GetIndicatorFilter) (string, []any) {
+func (r *Repository) buildQuery(filter export.GetIndicatorFilter) (string, []any) {
 	whereClause, args := r.buildWhereClause(filter)
 	orderClause := r.buildOrderClause(filter)
 	limitClause, offsetClause, paginationArgs := r.buildPaginationClauses(filter, len(args))
@@ -60,7 +62,7 @@ func (r *Repository) buildQuery(filter models.GetIndicatorFilter) (string, []any
 	`, whereClause, orderClause, limitClause, offsetClause), args
 }
 
-func (r *Repository) buildWhereClause(filter models.GetIndicatorFilter) (string, []any) {
+func (r *Repository) buildWhereClause(filter export.GetIndicatorFilter) (string, []any) {
 	var whereClauses []string
 	var args []any
 	argCounter := 1
@@ -101,7 +103,7 @@ func (r *Repository) buildWhereClause(filter models.GetIndicatorFilter) (string,
 	return whereClause, args
 }
 
-func (r *Repository) buildOrderClause(filter models.GetIndicatorFilter) string {
+func (r *Repository) buildOrderClause(filter export.GetIndicatorFilter) string {
 	if len(filter.SortCriteria) > 0 {
 		return "ORDER BY " + strings.Join(filter.SortCriteria, ", ")
 	}
@@ -109,7 +111,7 @@ func (r *Repository) buildOrderClause(filter models.GetIndicatorFilter) string {
 }
 
 func (r *Repository) buildPaginationClauses(
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 	argsCount int,
 ) (string, string, []any) {
 	var paginationArgs []any
@@ -137,10 +139,10 @@ func (r *Repository) scanContracts(
 		Scan(...any) error
 		Err() error
 	},
-) ([]models.MinimalDumpingContract, error) {
-	var contracts []models.MinimalDumpingContract
+) ([]analysis.MinimalDumpingContract, error) {
+	var contracts []analysis.MinimalDumpingContract
 	for rows.Next() {
-		var contract models.MinimalDumpingContract
+		var contract analysis.MinimalDumpingContract
 		var customerName, supplierName string
 		var reason *string
 
@@ -170,11 +172,11 @@ func (r *Repository) scanContracts(
 			contract.Reason = *reason
 		}
 
-		contract.Customer = models.Company{
+		contract.Customer = company.Company{
 			BIN:    contract.CustomerBIN,
 			NameRu: customerName,
 		}
-		contract.Supplier = models.Company{
+		contract.Supplier = company.Company{
 			BIN:    contract.SupplierBIN,
 			NameRu: supplierName,
 		}
@@ -191,7 +193,7 @@ func (r *Repository) scanContracts(
 
 func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	var whereClauses []string
 	var args []interface{}

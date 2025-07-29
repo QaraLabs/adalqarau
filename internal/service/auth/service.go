@@ -4,7 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	jwt "github.com/golang-jwt/jwt/v5"
 )
 
@@ -15,11 +16,11 @@ const (
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
-	GetUser(ctx context.Context, username, passwordHash string) (models.User, error)
-	GetUserByUsername(ctx context.Context, username string) (models.User, error)
+	GetUser(ctx context.Context, username, passwordHash string) (auth.User, error)
+	GetUserByUsername(ctx context.Context, username string) (auth.User, error)
 	UserExists(ctx context.Context, username string) (bool, error)
-	CreateUser(ctx context.Context, user models.User) error
-	SetUserRoles(ctx context.Context, userID int32, roles models.UserRoles) error
+	CreateUser(ctx context.Context, user auth.User) error
+	SetUserRoles(ctx context.Context, userID int32, roles auth.UserRoles) error
 }
 
 type Service struct {
@@ -34,7 +35,7 @@ func NewAuthService(repo Repository, secretKey string) *Service {
 	}
 }
 
-func (s *Service) generateJWT(user models.User, expiresIn time.Duration) (string, error) {
+func (s *Service) generateJWT(user auth.User, expiresIn time.Duration) (string, error) {
 	// Convert roles to int32 array for JWT
 	roleIDs := make([]int32, len(user.Roles))
 	for i, role := range user.Roles {

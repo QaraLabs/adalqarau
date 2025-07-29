@@ -3,13 +3,13 @@ package contract
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
 )
 
 func (r *Repository) InsertContractPayment(
 	ctx context.Context,
 	contractID int64,
-	payment models.ContractPayment,
+	payment contract.ContractPayment,
 ) error {
 	if payment.PayDate == "" || payment.PaySum == 0 {
 		return nil

@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -19,30 +19,30 @@ type RepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcCreateUser          func(ctx context.Context, user models.User) (err error)
+	funcCreateUser          func(ctx context.Context, user auth.User) (err error)
 	funcCreateUserOrigin    string
-	inspectFuncCreateUser   func(ctx context.Context, user models.User)
+	inspectFuncCreateUser   func(ctx context.Context, user auth.User)
 	afterCreateUserCounter  uint64
 	beforeCreateUserCounter uint64
 	CreateUserMock          mRepositoryMockCreateUser
 
-	funcGetUser          func(ctx context.Context, username string, passwordHash string) (u1 models.User, err error)
+	funcGetUser          func(ctx context.Context, username string, passwordHash string) (u1 auth.User, err error)
 	funcGetUserOrigin    string
 	inspectFuncGetUser   func(ctx context.Context, username string, passwordHash string)
 	afterGetUserCounter  uint64
 	beforeGetUserCounter uint64
 	GetUserMock          mRepositoryMockGetUser
 
-	funcGetUserByUsername          func(ctx context.Context, username string) (u1 models.User, err error)
+	funcGetUserByUsername          func(ctx context.Context, username string) (u1 auth.User, err error)
 	funcGetUserByUsernameOrigin    string
 	inspectFuncGetUserByUsername   func(ctx context.Context, username string)
 	afterGetUserByUsernameCounter  uint64
 	beforeGetUserByUsernameCounter uint64
 	GetUserByUsernameMock          mRepositoryMockGetUserByUsername
 
-	funcSetUserRoles          func(ctx context.Context, userID int32, roles models.UserRoles) (err error)
+	funcSetUserRoles          func(ctx context.Context, userID int32, roles auth.UserRoles) (err error)
 	funcSetUserRolesOrigin    string
-	inspectFuncSetUserRoles   func(ctx context.Context, userID int32, roles models.UserRoles)
+	inspectFuncSetUserRoles   func(ctx context.Context, userID int32, roles auth.UserRoles)
 	afterSetUserRolesCounter  uint64
 	beforeSetUserRolesCounter uint64
 	SetUserRolesMock          mRepositoryMockSetUserRoles
@@ -110,13 +110,13 @@ type RepositoryMockCreateUserExpectation struct {
 // RepositoryMockCreateUserParams contains parameters of the Repository.CreateUser
 type RepositoryMockCreateUserParams struct {
 	ctx  context.Context
-	user models.User
+	user auth.User
 }
 
 // RepositoryMockCreateUserParamPtrs contains pointers to parameters of the Repository.CreateUser
 type RepositoryMockCreateUserParamPtrs struct {
 	ctx  *context.Context
-	user *models.User
+	user *auth.User
 }
 
 // RepositoryMockCreateUserResults contains results of the Repository.CreateUser
@@ -142,7 +142,7 @@ func (mmCreateUser *mRepositoryMockCreateUser) Optional() *mRepositoryMockCreate
 }
 
 // Expect sets up expected params for Repository.CreateUser
-func (mmCreateUser *mRepositoryMockCreateUser) Expect(ctx context.Context, user models.User) *mRepositoryMockCreateUser {
+func (mmCreateUser *mRepositoryMockCreateUser) Expect(ctx context.Context, user auth.User) *mRepositoryMockCreateUser {
 	if mmCreateUser.mock.funcCreateUser != nil {
 		mmCreateUser.mock.t.Fatalf("RepositoryMock.CreateUser mock is already set by Set")
 	}
@@ -190,7 +190,7 @@ func (mmCreateUser *mRepositoryMockCreateUser) ExpectCtxParam1(ctx context.Conte
 }
 
 // ExpectUserParam2 sets up expected param user for Repository.CreateUser
-func (mmCreateUser *mRepositoryMockCreateUser) ExpectUserParam2(user models.User) *mRepositoryMockCreateUser {
+func (mmCreateUser *mRepositoryMockCreateUser) ExpectUserParam2(user auth.User) *mRepositoryMockCreateUser {
 	if mmCreateUser.mock.funcCreateUser != nil {
 		mmCreateUser.mock.t.Fatalf("RepositoryMock.CreateUser mock is already set by Set")
 	}
@@ -213,7 +213,7 @@ func (mmCreateUser *mRepositoryMockCreateUser) ExpectUserParam2(user models.User
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.CreateUser
-func (mmCreateUser *mRepositoryMockCreateUser) Inspect(f func(ctx context.Context, user models.User)) *mRepositoryMockCreateUser {
+func (mmCreateUser *mRepositoryMockCreateUser) Inspect(f func(ctx context.Context, user auth.User)) *mRepositoryMockCreateUser {
 	if mmCreateUser.mock.inspectFuncCreateUser != nil {
 		mmCreateUser.mock.t.Fatalf("Inspect function is already set for RepositoryMock.CreateUser")
 	}
@@ -238,7 +238,7 @@ func (mmCreateUser *mRepositoryMockCreateUser) Return(err error) *RepositoryMock
 }
 
 // Set uses given function f to mock the Repository.CreateUser method
-func (mmCreateUser *mRepositoryMockCreateUser) Set(f func(ctx context.Context, user models.User) (err error)) *RepositoryMock {
+func (mmCreateUser *mRepositoryMockCreateUser) Set(f func(ctx context.Context, user auth.User) (err error)) *RepositoryMock {
 	if mmCreateUser.defaultExpectation != nil {
 		mmCreateUser.mock.t.Fatalf("Default expectation is already set for the Repository.CreateUser method")
 	}
@@ -254,7 +254,7 @@ func (mmCreateUser *mRepositoryMockCreateUser) Set(f func(ctx context.Context, u
 
 // When sets expectation for the Repository.CreateUser which will trigger the result defined by the following
 // Then helper
-func (mmCreateUser *mRepositoryMockCreateUser) When(ctx context.Context, user models.User) *RepositoryMockCreateUserExpectation {
+func (mmCreateUser *mRepositoryMockCreateUser) When(ctx context.Context, user auth.User) *RepositoryMockCreateUserExpectation {
 	if mmCreateUser.mock.funcCreateUser != nil {
 		mmCreateUser.mock.t.Fatalf("RepositoryMock.CreateUser mock is already set by Set")
 	}
@@ -296,7 +296,7 @@ func (mmCreateUser *mRepositoryMockCreateUser) invocationsDone() bool {
 }
 
 // CreateUser implements mm_auth.Repository
-func (mmCreateUser *RepositoryMock) CreateUser(ctx context.Context, user models.User) (err error) {
+func (mmCreateUser *RepositoryMock) CreateUser(ctx context.Context, user auth.User) (err error) {
 	mm_atomic.AddUint64(&mmCreateUser.beforeCreateUserCounter, 1)
 	defer mm_atomic.AddUint64(&mmCreateUser.afterCreateUserCounter, 1)
 
@@ -465,7 +465,7 @@ type RepositoryMockGetUserParamPtrs struct {
 
 // RepositoryMockGetUserResults contains results of the Repository.GetUser
 type RepositoryMockGetUserResults struct {
-	u1  models.User
+	u1  auth.User
 	err error
 }
 
@@ -593,7 +593,7 @@ func (mmGetUser *mRepositoryMockGetUser) Inspect(f func(ctx context.Context, use
 }
 
 // Return sets up results that will be returned by Repository.GetUser
-func (mmGetUser *mRepositoryMockGetUser) Return(u1 models.User, err error) *RepositoryMock {
+func (mmGetUser *mRepositoryMockGetUser) Return(u1 auth.User, err error) *RepositoryMock {
 	if mmGetUser.mock.funcGetUser != nil {
 		mmGetUser.mock.t.Fatalf("RepositoryMock.GetUser mock is already set by Set")
 	}
@@ -607,7 +607,7 @@ func (mmGetUser *mRepositoryMockGetUser) Return(u1 models.User, err error) *Repo
 }
 
 // Set uses given function f to mock the Repository.GetUser method
-func (mmGetUser *mRepositoryMockGetUser) Set(f func(ctx context.Context, username string, passwordHash string) (u1 models.User, err error)) *RepositoryMock {
+func (mmGetUser *mRepositoryMockGetUser) Set(f func(ctx context.Context, username string, passwordHash string) (u1 auth.User, err error)) *RepositoryMock {
 	if mmGetUser.defaultExpectation != nil {
 		mmGetUser.mock.t.Fatalf("Default expectation is already set for the Repository.GetUser method")
 	}
@@ -638,7 +638,7 @@ func (mmGetUser *mRepositoryMockGetUser) When(ctx context.Context, username stri
 }
 
 // Then sets up Repository.GetUser return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetUserExpectation) Then(u1 models.User, err error) *RepositoryMock {
+func (e *RepositoryMockGetUserExpectation) Then(u1 auth.User, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetUserResults{u1, err}
 	return e.mock
 }
@@ -665,7 +665,7 @@ func (mmGetUser *mRepositoryMockGetUser) invocationsDone() bool {
 }
 
 // GetUser implements mm_auth.Repository
-func (mmGetUser *RepositoryMock) GetUser(ctx context.Context, username string, passwordHash string) (u1 models.User, err error) {
+func (mmGetUser *RepositoryMock) GetUser(ctx context.Context, username string, passwordHash string) (u1 auth.User, err error) {
 	mm_atomic.AddUint64(&mmGetUser.beforeGetUserCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetUser.afterGetUserCounter, 1)
 
@@ -837,7 +837,7 @@ type RepositoryMockGetUserByUsernameParamPtrs struct {
 
 // RepositoryMockGetUserByUsernameResults contains results of the Repository.GetUserByUsername
 type RepositoryMockGetUserByUsernameResults struct {
-	u1  models.User
+	u1  auth.User
 	err error
 }
 
@@ -941,7 +941,7 @@ func (mmGetUserByUsername *mRepositoryMockGetUserByUsername) Inspect(f func(ctx 
 }
 
 // Return sets up results that will be returned by Repository.GetUserByUsername
-func (mmGetUserByUsername *mRepositoryMockGetUserByUsername) Return(u1 models.User, err error) *RepositoryMock {
+func (mmGetUserByUsername *mRepositoryMockGetUserByUsername) Return(u1 auth.User, err error) *RepositoryMock {
 	if mmGetUserByUsername.mock.funcGetUserByUsername != nil {
 		mmGetUserByUsername.mock.t.Fatalf("RepositoryMock.GetUserByUsername mock is already set by Set")
 	}
@@ -955,7 +955,7 @@ func (mmGetUserByUsername *mRepositoryMockGetUserByUsername) Return(u1 models.Us
 }
 
 // Set uses given function f to mock the Repository.GetUserByUsername method
-func (mmGetUserByUsername *mRepositoryMockGetUserByUsername) Set(f func(ctx context.Context, username string) (u1 models.User, err error)) *RepositoryMock {
+func (mmGetUserByUsername *mRepositoryMockGetUserByUsername) Set(f func(ctx context.Context, username string) (u1 auth.User, err error)) *RepositoryMock {
 	if mmGetUserByUsername.defaultExpectation != nil {
 		mmGetUserByUsername.mock.t.Fatalf("Default expectation is already set for the Repository.GetUserByUsername method")
 	}
@@ -986,7 +986,7 @@ func (mmGetUserByUsername *mRepositoryMockGetUserByUsername) When(ctx context.Co
 }
 
 // Then sets up Repository.GetUserByUsername return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetUserByUsernameExpectation) Then(u1 models.User, err error) *RepositoryMock {
+func (e *RepositoryMockGetUserByUsernameExpectation) Then(u1 auth.User, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetUserByUsernameResults{u1, err}
 	return e.mock
 }
@@ -1013,7 +1013,7 @@ func (mmGetUserByUsername *mRepositoryMockGetUserByUsername) invocationsDone() b
 }
 
 // GetUserByUsername implements mm_auth.Repository
-func (mmGetUserByUsername *RepositoryMock) GetUserByUsername(ctx context.Context, username string) (u1 models.User, err error) {
+func (mmGetUserByUsername *RepositoryMock) GetUserByUsername(ctx context.Context, username string) (u1 auth.User, err error) {
 	mm_atomic.AddUint64(&mmGetUserByUsername.beforeGetUserByUsernameCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetUserByUsername.afterGetUserByUsernameCounter, 1)
 
@@ -1170,14 +1170,14 @@ type RepositoryMockSetUserRolesExpectation struct {
 type RepositoryMockSetUserRolesParams struct {
 	ctx    context.Context
 	userID int32
-	roles  models.UserRoles
+	roles  auth.UserRoles
 }
 
 // RepositoryMockSetUserRolesParamPtrs contains pointers to parameters of the Repository.SetUserRoles
 type RepositoryMockSetUserRolesParamPtrs struct {
 	ctx    *context.Context
 	userID *int32
-	roles  *models.UserRoles
+	roles  *auth.UserRoles
 }
 
 // RepositoryMockSetUserRolesResults contains results of the Repository.SetUserRoles
@@ -1204,7 +1204,7 @@ func (mmSetUserRoles *mRepositoryMockSetUserRoles) Optional() *mRepositoryMockSe
 }
 
 // Expect sets up expected params for Repository.SetUserRoles
-func (mmSetUserRoles *mRepositoryMockSetUserRoles) Expect(ctx context.Context, userID int32, roles models.UserRoles) *mRepositoryMockSetUserRoles {
+func (mmSetUserRoles *mRepositoryMockSetUserRoles) Expect(ctx context.Context, userID int32, roles auth.UserRoles) *mRepositoryMockSetUserRoles {
 	if mmSetUserRoles.mock.funcSetUserRoles != nil {
 		mmSetUserRoles.mock.t.Fatalf("RepositoryMock.SetUserRoles mock is already set by Set")
 	}
@@ -1275,7 +1275,7 @@ func (mmSetUserRoles *mRepositoryMockSetUserRoles) ExpectUserIDParam2(userID int
 }
 
 // ExpectRolesParam3 sets up expected param roles for Repository.SetUserRoles
-func (mmSetUserRoles *mRepositoryMockSetUserRoles) ExpectRolesParam3(roles models.UserRoles) *mRepositoryMockSetUserRoles {
+func (mmSetUserRoles *mRepositoryMockSetUserRoles) ExpectRolesParam3(roles auth.UserRoles) *mRepositoryMockSetUserRoles {
 	if mmSetUserRoles.mock.funcSetUserRoles != nil {
 		mmSetUserRoles.mock.t.Fatalf("RepositoryMock.SetUserRoles mock is already set by Set")
 	}
@@ -1298,7 +1298,7 @@ func (mmSetUserRoles *mRepositoryMockSetUserRoles) ExpectRolesParam3(roles model
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.SetUserRoles
-func (mmSetUserRoles *mRepositoryMockSetUserRoles) Inspect(f func(ctx context.Context, userID int32, roles models.UserRoles)) *mRepositoryMockSetUserRoles {
+func (mmSetUserRoles *mRepositoryMockSetUserRoles) Inspect(f func(ctx context.Context, userID int32, roles auth.UserRoles)) *mRepositoryMockSetUserRoles {
 	if mmSetUserRoles.mock.inspectFuncSetUserRoles != nil {
 		mmSetUserRoles.mock.t.Fatalf("Inspect function is already set for RepositoryMock.SetUserRoles")
 	}
@@ -1323,7 +1323,7 @@ func (mmSetUserRoles *mRepositoryMockSetUserRoles) Return(err error) *Repository
 }
 
 // Set uses given function f to mock the Repository.SetUserRoles method
-func (mmSetUserRoles *mRepositoryMockSetUserRoles) Set(f func(ctx context.Context, userID int32, roles models.UserRoles) (err error)) *RepositoryMock {
+func (mmSetUserRoles *mRepositoryMockSetUserRoles) Set(f func(ctx context.Context, userID int32, roles auth.UserRoles) (err error)) *RepositoryMock {
 	if mmSetUserRoles.defaultExpectation != nil {
 		mmSetUserRoles.mock.t.Fatalf("Default expectation is already set for the Repository.SetUserRoles method")
 	}
@@ -1339,7 +1339,7 @@ func (mmSetUserRoles *mRepositoryMockSetUserRoles) Set(f func(ctx context.Contex
 
 // When sets expectation for the Repository.SetUserRoles which will trigger the result defined by the following
 // Then helper
-func (mmSetUserRoles *mRepositoryMockSetUserRoles) When(ctx context.Context, userID int32, roles models.UserRoles) *RepositoryMockSetUserRolesExpectation {
+func (mmSetUserRoles *mRepositoryMockSetUserRoles) When(ctx context.Context, userID int32, roles auth.UserRoles) *RepositoryMockSetUserRolesExpectation {
 	if mmSetUserRoles.mock.funcSetUserRoles != nil {
 		mmSetUserRoles.mock.t.Fatalf("RepositoryMock.SetUserRoles mock is already set by Set")
 	}
@@ -1381,7 +1381,7 @@ func (mmSetUserRoles *mRepositoryMockSetUserRoles) invocationsDone() bool {
 }
 
 // SetUserRoles implements mm_auth.Repository
-func (mmSetUserRoles *RepositoryMock) SetUserRoles(ctx context.Context, userID int32, roles models.UserRoles) (err error) {
+func (mmSetUserRoles *RepositoryMock) SetUserRoles(ctx context.Context, userID int32, roles auth.UserRoles) (err error) {
 	mm_atomic.AddUint64(&mmSetUserRoles.beforeSetUserRolesCounter, 1)
 	defer mm_atomic.AddUint64(&mmSetUserRoles.afterSetUserRolesCounter, 1)
 

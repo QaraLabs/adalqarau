@@ -5,7 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -49,22 +53,22 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 	)
 
 	ctx := t.Context()
-	filter := models.GetIndicatorFilter{
+	filter := export.GetIndicatorFilter{
 		Limit:  10,
 		Offset: 0,
 	}
 
 	t.Run("success", func(t *testing.T) {
-		expectedContracts := []models.MinimalDumpingContract{
+		expectedContracts := []analysis.MinimalDumpingContract{
 			{
-				DumpingContractBase: models.DumpingContractBase{
+				DumpingContractBase: analysis.DumpingContractBase{
 					ID:          1,
 					CustomerBIN: "123456789012",
 					SupplierBIN: "987654321098",
 				},
 			},
 			{
-				DumpingContractBase: models.DumpingContractBase{
+				DumpingContractBase: analysis.DumpingContractBase{
 					ID:          2,
 					CustomerBIN: "111111111111",
 					SupplierBIN: "222222222222",
@@ -78,11 +82,11 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 		repo.GetTotalMinimalDumpingContractsCountMock.Expect(ctx, filter).Return(expectedCount, nil)
 
 		// Mock customer supplier repository calls for enrichment
-		emptyCompanies := make(map[string]*models.Company)
+		emptyCompanies := make(map[string]*company.Company)
 		// The service calls GetCompaniesByBINs twice - once for suppliers, once for customers
 		// We need to allow any combination of BINs since the order may vary
 		customerSupplierRepo.GetCompaniesByBINsMock.Set(
-			func(_ context.Context, _ []string) (map[string]*models.Company, error) {
+			func(_ context.Context, _ []string) (map[string]*company.Company, error) {
 				return emptyCompanies, nil
 			},
 		)
@@ -107,9 +111,9 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 	})
 
 	t.Run("repository error on get count", func(t *testing.T) {
-		expectedContracts := []models.MinimalDumpingContract{
+		expectedContracts := []analysis.MinimalDumpingContract{
 			{
-				DumpingContractBase: models.DumpingContractBase{
+				DumpingContractBase: analysis.DumpingContractBase{
 					ID:          1,
 					CustomerBIN: "123456789012",
 					SupplierBIN: "987654321098",
@@ -254,9 +258,9 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 	)
 
 	ctx := t.Context()
-	updateRequest := models.UpdateRequest{
+	updateRequest := common.UpdateRequest{
 		IndicatorID: 123,
-		Status:      models.Done,
+		Status:      common.Done,
 		Login:       "testuser",
 		Reason:      stringPtr("Test reason"),
 	}

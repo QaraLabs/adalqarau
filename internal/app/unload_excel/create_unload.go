@@ -3,7 +3,8 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
@@ -39,15 +40,15 @@ func (i *Implementation) CreateUnload(
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid indicator")
 	}
 
-	sortCriteria, err := new(models.SortCriteria).FromProto(req.GetRequest().GetSortCriteria())
+	sortCriteria, err := new(export.SortCriteria).FromProto(req.GetRequest().GetSortCriteria())
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to extract sort criteria")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
-	searchText := models.SortOption{}
+	searchText := export.SortOption{}
 	if req.GetRequest() != nil && req.GetRequest().GetSearchText() != nil {
-		searchText = models.SortOption{
+		searchText = export.SortOption{
 			Customer: req.GetRequest().GetSearchText().GetCustomer(),
 			Supplier: req.GetRequest().GetSearchText().GetSupplier(),
 			ID:       req.GetRequest().GetSearchText().GetId(),
@@ -70,7 +71,7 @@ func (i *Implementation) CreateUnload(
 	}
 	filter.IsFetchAll = req.GetRequest().GetIsFetchAll()
 
-	var unload models.Unload
+	var unload export.Unload
 	unload.FromProto(req, filter)
 
 	unloadID, err := i.svc.CreateUnload(ctx, unload)

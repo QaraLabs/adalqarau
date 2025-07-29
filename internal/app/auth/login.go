@@ -3,7 +3,8 @@ package auth
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -15,7 +16,7 @@ func (i *Implementation) Login(
 ) (*pb.LoginResponse, error) {
 	const op = "Login"
 
-	token, user, err := i.svc.Login(ctx, models.User{
+	token, user, err := i.svc.Login(ctx, auth.User{
 		Username: req.GetUsername(),
 		Password: req.GetPassword(),
 	})

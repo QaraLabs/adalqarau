@@ -4,7 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,14 +27,14 @@ func TestGetContextInfo(t *testing.T) {
 				Username: "testuser",
 				Name:     "Test User",
 				Regions:  []int32{1, 2, 3},
-				Roles:    models.UserRoles{models.UserRoleUser},
+				Roles:    auth.UserRoles{auth.UserRoleUser},
 			}),
 			want: &contextinfo.ContextInfo{
 				UserID:   1,
 				Username: "testuser",
 				Name:     "Test User",
 				Regions:  []int32{1, 2, 3},
-				Roles:    models.UserRoles{models.UserRoleUser},
+				Roles:    auth.UserRoles{auth.UserRoleUser},
 			},
 			wantErr: assert.NoError,
 		},
@@ -96,7 +97,7 @@ func TestGetContextInfo(t *testing.T) {
 				Username: "testuser",
 				Name:     "",
 				Regions:  []int32{1, 2},
-				Roles:    models.UserRoles{models.UserRoleUser},
+				Roles:    auth.UserRoles{auth.UserRoleUser},
 			},
 			wantErr: assert.NoError,
 		},
@@ -110,7 +111,7 @@ func TestGetContextInfo(t *testing.T) {
 				ctx = context.WithValue(
 					ctx,
 					contextinfo.RolesContextKey,
-					models.UserRoles{models.UserRoleAdmin},
+					auth.UserRoles{auth.UserRoleAdmin},
 				)
 				return ctx
 			}(),
@@ -119,7 +120,7 @@ func TestGetContextInfo(t *testing.T) {
 				Username: "testuser",
 				Name:     "",
 				Regions:  []int32{1, 2},
-				Roles:    models.UserRoles{models.UserRoleAdmin},
+				Roles:    auth.UserRoles{auth.UserRoleAdmin},
 			},
 			wantErr: assert.NoError,
 		},
@@ -130,14 +131,14 @@ func TestGetContextInfo(t *testing.T) {
 				Username: "admin",
 				Name:     "Admin User",
 				Regions:  []int32{1, 2, 3, 4},
-				Roles:    models.UserRoles{models.UserRoleAdmin},
+				Roles:    auth.UserRoles{auth.UserRoleAdmin},
 			}),
 			want: &contextinfo.ContextInfo{
 				UserID:   2,
 				Username: "admin",
 				Name:     "Admin User",
 				Regions:  []int32{1, 2, 3, 4},
-				Roles:    models.UserRoles{models.UserRoleAdmin},
+				Roles:    auth.UserRoles{auth.UserRoleAdmin},
 			},
 			wantErr: assert.NoError,
 		},
@@ -169,7 +170,7 @@ func TestSetContextInfo(t *testing.T) {
 				Username: "testuser",
 				Name:     "Test User",
 				Regions:  []int32{1, 2, 3},
-				Roles:    models.UserRoles{models.UserRoleUser},
+				Roles:    auth.UserRoles{auth.UserRoleUser},
 			},
 		},
 		{
@@ -179,7 +180,7 @@ func TestSetContextInfo(t *testing.T) {
 				Username: "admin",
 				Name:     "Administrator",
 				Regions:  []int32{1, 2, 3, 4, 5},
-				Roles:    models.UserRoles{models.UserRoleAdmin},
+				Roles:    auth.UserRoles{auth.UserRoleAdmin},
 			},
 		},
 		{
@@ -189,7 +190,7 @@ func TestSetContextInfo(t *testing.T) {
 				Username: "user3",
 				Name:     "",
 				Regions:  []int32{1},
-				Roles:    models.UserRoles{models.UserRoleUser},
+				Roles:    auth.UserRoles{auth.UserRoleUser},
 			},
 		},
 		{
@@ -199,7 +200,7 @@ func TestSetContextInfo(t *testing.T) {
 				Username: "superuser",
 				Name:     "Super User",
 				Regions:  []int32{1, 2},
-				Roles:    models.UserRoles{models.UserRoleUser, models.UserRoleAdmin},
+				Roles:    auth.UserRoles{auth.UserRoleUser, auth.UserRoleAdmin},
 			},
 		},
 	}

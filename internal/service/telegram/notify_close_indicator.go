@@ -4,14 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/common"
 )
 
 var userActionTopic = 2 //nolint:gochecknoglobals // userActionTopic is the topic ID for user action notifications in Telegram.
 
 const unknownStatus = "Неизвестный статус"
 
-func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq models.UpdateRequest) error {
+func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error {
 	const op = "Service.NotifyCloseIndicator"
 
 	indicatorName := s.getIndicatorName(updateReq.Indicator)
@@ -38,17 +38,17 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq models.Upd
 	return nil
 }
 
-func (s *Service) getIndicatorStatusName(status models.IndicatorStatus) string {
+func (s *Service) getIndicatorStatusName(status common.IndicatorStatus) string {
 	switch status {
-	case models.UndefinedStatus:
+	case common.UndefinedStatus:
 		return "Не определен"
-	case models.InReview:
+	case common.InReview:
 		return "На рассмотрении"
-	case models.InProgress:
+	case common.InProgress:
 		return "В работе"
-	case models.Done:
+	case common.Done:
 		return "Завершено"
-	case models.Cancelled:
+	case common.Cancelled:
 		return "Отменено"
 	default:
 		return unknownStatus

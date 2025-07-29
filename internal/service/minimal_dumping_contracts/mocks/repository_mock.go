@@ -10,7 +10,9 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -33,16 +35,16 @@ type RepositoryMock struct {
 	beforeGetAvailableYearsCounter uint64
 	GetAvailableYearsMock          mRepositoryMockGetAvailableYears
 
-	funcGetMinimalDumpingContracts          func(ctx context.Context, filter models.GetIndicatorFilter) (ma1 []models.MinimalDumpingContract, err error)
+	funcGetMinimalDumpingContracts          func(ctx context.Context, filter export.GetIndicatorFilter) (ma1 []analysis.MinimalDumpingContract, err error)
 	funcGetMinimalDumpingContractsOrigin    string
-	inspectFuncGetMinimalDumpingContracts   func(ctx context.Context, filter models.GetIndicatorFilter)
+	inspectFuncGetMinimalDumpingContracts   func(ctx context.Context, filter export.GetIndicatorFilter)
 	afterGetMinimalDumpingContractsCounter  uint64
 	beforeGetMinimalDumpingContractsCounter uint64
 	GetMinimalDumpingContractsMock          mRepositoryMockGetMinimalDumpingContracts
 
-	funcGetTotalMinimalDumpingContractsCount          func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)
+	funcGetTotalMinimalDumpingContractsCount          func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)
 	funcGetTotalMinimalDumpingContractsCountOrigin    string
-	inspectFuncGetTotalMinimalDumpingContractsCount   func(ctx context.Context, filter models.GetIndicatorFilter)
+	inspectFuncGetTotalMinimalDumpingContractsCount   func(ctx context.Context, filter export.GetIndicatorFilter)
 	afterGetTotalMinimalDumpingContractsCountCounter  uint64
 	beforeGetTotalMinimalDumpingContractsCountCounter uint64
 	GetTotalMinimalDumpingContractsCountMock          mRepositoryMockGetTotalMinimalDumpingContractsCount
@@ -54,9 +56,9 @@ type RepositoryMock struct {
 	beforeProcessMinimalDumpingContractsCounter uint64
 	ProcessMinimalDumpingContractsMock          mRepositoryMockProcessMinimalDumpingContracts
 
-	funcUpdateMinimalDumpingContract          func(ctx context.Context, updateRequest models.UpdateRequest) (err error)
+	funcUpdateMinimalDumpingContract          func(ctx context.Context, updateRequest common.UpdateRequest) (err error)
 	funcUpdateMinimalDumpingContractOrigin    string
-	inspectFuncUpdateMinimalDumpingContract   func(ctx context.Context, updateRequest models.UpdateRequest)
+	inspectFuncUpdateMinimalDumpingContract   func(ctx context.Context, updateRequest common.UpdateRequest)
 	afterUpdateMinimalDumpingContractCounter  uint64
 	beforeUpdateMinimalDumpingContractCounter uint64
 	UpdateMinimalDumpingContractMock          mRepositoryMockUpdateMinimalDumpingContract
@@ -744,18 +746,18 @@ type RepositoryMockGetMinimalDumpingContractsExpectation struct {
 // RepositoryMockGetMinimalDumpingContractsParams contains parameters of the Repository.GetMinimalDumpingContracts
 type RepositoryMockGetMinimalDumpingContractsParams struct {
 	ctx    context.Context
-	filter models.GetIndicatorFilter
+	filter export.GetIndicatorFilter
 }
 
 // RepositoryMockGetMinimalDumpingContractsParamPtrs contains pointers to parameters of the Repository.GetMinimalDumpingContracts
 type RepositoryMockGetMinimalDumpingContractsParamPtrs struct {
 	ctx    *context.Context
-	filter *models.GetIndicatorFilter
+	filter *export.GetIndicatorFilter
 }
 
 // RepositoryMockGetMinimalDumpingContractsResults contains results of the Repository.GetMinimalDumpingContracts
 type RepositoryMockGetMinimalDumpingContractsResults struct {
-	ma1 []models.MinimalDumpingContract
+	ma1 []analysis.MinimalDumpingContract
 	err error
 }
 
@@ -777,7 +779,7 @@ func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) O
 }
 
 // Expect sets up expected params for Repository.GetMinimalDumpingContracts
-func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetMinimalDumpingContracts {
+func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) Expect(ctx context.Context, filter export.GetIndicatorFilter) *mRepositoryMockGetMinimalDumpingContracts {
 	if mmGetMinimalDumpingContracts.mock.funcGetMinimalDumpingContracts != nil {
 		mmGetMinimalDumpingContracts.mock.t.Fatalf("RepositoryMock.GetMinimalDumpingContracts mock is already set by Set")
 	}
@@ -825,7 +827,7 @@ func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) E
 }
 
 // ExpectFilterParam2 sets up expected param filter for Repository.GetMinimalDumpingContracts
-func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) ExpectFilterParam2(filter models.GetIndicatorFilter) *mRepositoryMockGetMinimalDumpingContracts {
+func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) ExpectFilterParam2(filter export.GetIndicatorFilter) *mRepositoryMockGetMinimalDumpingContracts {
 	if mmGetMinimalDumpingContracts.mock.funcGetMinimalDumpingContracts != nil {
 		mmGetMinimalDumpingContracts.mock.t.Fatalf("RepositoryMock.GetMinimalDumpingContracts mock is already set by Set")
 	}
@@ -848,7 +850,7 @@ func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) E
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetMinimalDumpingContracts
-func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetMinimalDumpingContracts {
+func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) Inspect(f func(ctx context.Context, filter export.GetIndicatorFilter)) *mRepositoryMockGetMinimalDumpingContracts {
 	if mmGetMinimalDumpingContracts.mock.inspectFuncGetMinimalDumpingContracts != nil {
 		mmGetMinimalDumpingContracts.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetMinimalDumpingContracts")
 	}
@@ -859,7 +861,7 @@ func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) I
 }
 
 // Return sets up results that will be returned by Repository.GetMinimalDumpingContracts
-func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) Return(ma1 []models.MinimalDumpingContract, err error) *RepositoryMock {
+func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) Return(ma1 []analysis.MinimalDumpingContract, err error) *RepositoryMock {
 	if mmGetMinimalDumpingContracts.mock.funcGetMinimalDumpingContracts != nil {
 		mmGetMinimalDumpingContracts.mock.t.Fatalf("RepositoryMock.GetMinimalDumpingContracts mock is already set by Set")
 	}
@@ -873,7 +875,7 @@ func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) R
 }
 
 // Set uses given function f to mock the Repository.GetMinimalDumpingContracts method
-func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (ma1 []models.MinimalDumpingContract, err error)) *RepositoryMock {
+func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) Set(f func(ctx context.Context, filter export.GetIndicatorFilter) (ma1 []analysis.MinimalDumpingContract, err error)) *RepositoryMock {
 	if mmGetMinimalDumpingContracts.defaultExpectation != nil {
 		mmGetMinimalDumpingContracts.mock.t.Fatalf("Default expectation is already set for the Repository.GetMinimalDumpingContracts method")
 	}
@@ -889,7 +891,7 @@ func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) S
 
 // When sets expectation for the Repository.GetMinimalDumpingContracts which will trigger the result defined by the following
 // Then helper
-func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetMinimalDumpingContractsExpectation {
+func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) When(ctx context.Context, filter export.GetIndicatorFilter) *RepositoryMockGetMinimalDumpingContractsExpectation {
 	if mmGetMinimalDumpingContracts.mock.funcGetMinimalDumpingContracts != nil {
 		mmGetMinimalDumpingContracts.mock.t.Fatalf("RepositoryMock.GetMinimalDumpingContracts mock is already set by Set")
 	}
@@ -904,7 +906,7 @@ func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) W
 }
 
 // Then sets up Repository.GetMinimalDumpingContracts return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetMinimalDumpingContractsExpectation) Then(ma1 []models.MinimalDumpingContract, err error) *RepositoryMock {
+func (e *RepositoryMockGetMinimalDumpingContractsExpectation) Then(ma1 []analysis.MinimalDumpingContract, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetMinimalDumpingContractsResults{ma1, err}
 	return e.mock
 }
@@ -931,7 +933,7 @@ func (mmGetMinimalDumpingContracts *mRepositoryMockGetMinimalDumpingContracts) i
 }
 
 // GetMinimalDumpingContracts implements mm_minimal_dumping_contracts.Repository
-func (mmGetMinimalDumpingContracts *RepositoryMock) GetMinimalDumpingContracts(ctx context.Context, filter models.GetIndicatorFilter) (ma1 []models.MinimalDumpingContract, err error) {
+func (mmGetMinimalDumpingContracts *RepositoryMock) GetMinimalDumpingContracts(ctx context.Context, filter export.GetIndicatorFilter) (ma1 []analysis.MinimalDumpingContract, err error) {
 	mm_atomic.AddUint64(&mmGetMinimalDumpingContracts.beforeGetMinimalDumpingContractsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetMinimalDumpingContracts.afterGetMinimalDumpingContractsCounter, 1)
 
@@ -1087,13 +1089,13 @@ type RepositoryMockGetTotalMinimalDumpingContractsCountExpectation struct {
 // RepositoryMockGetTotalMinimalDumpingContractsCountParams contains parameters of the Repository.GetTotalMinimalDumpingContractsCount
 type RepositoryMockGetTotalMinimalDumpingContractsCountParams struct {
 	ctx    context.Context
-	filter models.GetIndicatorFilter
+	filter export.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalMinimalDumpingContractsCountParamPtrs contains pointers to parameters of the Repository.GetTotalMinimalDumpingContractsCount
 type RepositoryMockGetTotalMinimalDumpingContractsCountParamPtrs struct {
 	ctx    *context.Context
-	filter *models.GetIndicatorFilter
+	filter *export.GetIndicatorFilter
 }
 
 // RepositoryMockGetTotalMinimalDumpingContractsCountResults contains results of the Repository.GetTotalMinimalDumpingContractsCount
@@ -1120,7 +1122,7 @@ func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDump
 }
 
 // Expect sets up expected params for Repository.GetTotalMinimalDumpingContractsCount
-func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) Expect(ctx context.Context, filter models.GetIndicatorFilter) *mRepositoryMockGetTotalMinimalDumpingContractsCount {
+func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) Expect(ctx context.Context, filter export.GetIndicatorFilter) *mRepositoryMockGetTotalMinimalDumpingContractsCount {
 	if mmGetTotalMinimalDumpingContractsCount.mock.funcGetTotalMinimalDumpingContractsCount != nil {
 		mmGetTotalMinimalDumpingContractsCount.mock.t.Fatalf("RepositoryMock.GetTotalMinimalDumpingContractsCount mock is already set by Set")
 	}
@@ -1168,7 +1170,7 @@ func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDump
 }
 
 // ExpectFilterParam2 sets up expected param filter for Repository.GetTotalMinimalDumpingContractsCount
-func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) ExpectFilterParam2(filter models.GetIndicatorFilter) *mRepositoryMockGetTotalMinimalDumpingContractsCount {
+func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) ExpectFilterParam2(filter export.GetIndicatorFilter) *mRepositoryMockGetTotalMinimalDumpingContractsCount {
 	if mmGetTotalMinimalDumpingContractsCount.mock.funcGetTotalMinimalDumpingContractsCount != nil {
 		mmGetTotalMinimalDumpingContractsCount.mock.t.Fatalf("RepositoryMock.GetTotalMinimalDumpingContractsCount mock is already set by Set")
 	}
@@ -1191,7 +1193,7 @@ func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDump
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.GetTotalMinimalDumpingContractsCount
-func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) Inspect(f func(ctx context.Context, filter models.GetIndicatorFilter)) *mRepositoryMockGetTotalMinimalDumpingContractsCount {
+func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) Inspect(f func(ctx context.Context, filter export.GetIndicatorFilter)) *mRepositoryMockGetTotalMinimalDumpingContractsCount {
 	if mmGetTotalMinimalDumpingContractsCount.mock.inspectFuncGetTotalMinimalDumpingContractsCount != nil {
 		mmGetTotalMinimalDumpingContractsCount.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTotalMinimalDumpingContractsCount")
 	}
@@ -1216,7 +1218,7 @@ func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDump
 }
 
 // Set uses given function f to mock the Repository.GetTotalMinimalDumpingContractsCount method
-func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) Set(f func(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
+func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) Set(f func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)) *RepositoryMock {
 	if mmGetTotalMinimalDumpingContractsCount.defaultExpectation != nil {
 		mmGetTotalMinimalDumpingContractsCount.mock.t.Fatalf("Default expectation is already set for the Repository.GetTotalMinimalDumpingContractsCount method")
 	}
@@ -1232,7 +1234,7 @@ func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDump
 
 // When sets expectation for the Repository.GetTotalMinimalDumpingContractsCount which will trigger the result defined by the following
 // Then helper
-func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) When(ctx context.Context, filter models.GetIndicatorFilter) *RepositoryMockGetTotalMinimalDumpingContractsCountExpectation {
+func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDumpingContractsCount) When(ctx context.Context, filter export.GetIndicatorFilter) *RepositoryMockGetTotalMinimalDumpingContractsCountExpectation {
 	if mmGetTotalMinimalDumpingContractsCount.mock.funcGetTotalMinimalDumpingContractsCount != nil {
 		mmGetTotalMinimalDumpingContractsCount.mock.t.Fatalf("RepositoryMock.GetTotalMinimalDumpingContractsCount mock is already set by Set")
 	}
@@ -1274,7 +1276,7 @@ func (mmGetTotalMinimalDumpingContractsCount *mRepositoryMockGetTotalMinimalDump
 }
 
 // GetTotalMinimalDumpingContractsCount implements mm_minimal_dumping_contracts.Repository
-func (mmGetTotalMinimalDumpingContractsCount *RepositoryMock) GetTotalMinimalDumpingContractsCount(ctx context.Context, filter models.GetIndicatorFilter) (i1 int64, err error) {
+func (mmGetTotalMinimalDumpingContractsCount *RepositoryMock) GetTotalMinimalDumpingContractsCount(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error) {
 	mm_atomic.AddUint64(&mmGetTotalMinimalDumpingContractsCount.beforeGetTotalMinimalDumpingContractsCountCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetTotalMinimalDumpingContractsCount.afterGetTotalMinimalDumpingContractsCountCounter, 1)
 
@@ -1772,13 +1774,13 @@ type RepositoryMockUpdateMinimalDumpingContractExpectation struct {
 // RepositoryMockUpdateMinimalDumpingContractParams contains parameters of the Repository.UpdateMinimalDumpingContract
 type RepositoryMockUpdateMinimalDumpingContractParams struct {
 	ctx           context.Context
-	updateRequest models.UpdateRequest
+	updateRequest common.UpdateRequest
 }
 
 // RepositoryMockUpdateMinimalDumpingContractParamPtrs contains pointers to parameters of the Repository.UpdateMinimalDumpingContract
 type RepositoryMockUpdateMinimalDumpingContractParamPtrs struct {
 	ctx           *context.Context
-	updateRequest *models.UpdateRequest
+	updateRequest *common.UpdateRequest
 }
 
 // RepositoryMockUpdateMinimalDumpingContractResults contains results of the Repository.UpdateMinimalDumpingContract
@@ -1804,7 +1806,7 @@ func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContrac
 }
 
 // Expect sets up expected params for Repository.UpdateMinimalDumpingContract
-func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) Expect(ctx context.Context, updateRequest models.UpdateRequest) *mRepositoryMockUpdateMinimalDumpingContract {
+func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) Expect(ctx context.Context, updateRequest common.UpdateRequest) *mRepositoryMockUpdateMinimalDumpingContract {
 	if mmUpdateMinimalDumpingContract.mock.funcUpdateMinimalDumpingContract != nil {
 		mmUpdateMinimalDumpingContract.mock.t.Fatalf("RepositoryMock.UpdateMinimalDumpingContract mock is already set by Set")
 	}
@@ -1852,7 +1854,7 @@ func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContrac
 }
 
 // ExpectUpdateRequestParam2 sets up expected param updateRequest for Repository.UpdateMinimalDumpingContract
-func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) ExpectUpdateRequestParam2(updateRequest models.UpdateRequest) *mRepositoryMockUpdateMinimalDumpingContract {
+func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) ExpectUpdateRequestParam2(updateRequest common.UpdateRequest) *mRepositoryMockUpdateMinimalDumpingContract {
 	if mmUpdateMinimalDumpingContract.mock.funcUpdateMinimalDumpingContract != nil {
 		mmUpdateMinimalDumpingContract.mock.t.Fatalf("RepositoryMock.UpdateMinimalDumpingContract mock is already set by Set")
 	}
@@ -1875,7 +1877,7 @@ func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContrac
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.UpdateMinimalDumpingContract
-func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) Inspect(f func(ctx context.Context, updateRequest models.UpdateRequest)) *mRepositoryMockUpdateMinimalDumpingContract {
+func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) Inspect(f func(ctx context.Context, updateRequest common.UpdateRequest)) *mRepositoryMockUpdateMinimalDumpingContract {
 	if mmUpdateMinimalDumpingContract.mock.inspectFuncUpdateMinimalDumpingContract != nil {
 		mmUpdateMinimalDumpingContract.mock.t.Fatalf("Inspect function is already set for RepositoryMock.UpdateMinimalDumpingContract")
 	}
@@ -1900,7 +1902,7 @@ func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContrac
 }
 
 // Set uses given function f to mock the Repository.UpdateMinimalDumpingContract method
-func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) Set(f func(ctx context.Context, updateRequest models.UpdateRequest) (err error)) *RepositoryMock {
+func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) Set(f func(ctx context.Context, updateRequest common.UpdateRequest) (err error)) *RepositoryMock {
 	if mmUpdateMinimalDumpingContract.defaultExpectation != nil {
 		mmUpdateMinimalDumpingContract.mock.t.Fatalf("Default expectation is already set for the Repository.UpdateMinimalDumpingContract method")
 	}
@@ -1916,7 +1918,7 @@ func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContrac
 
 // When sets expectation for the Repository.UpdateMinimalDumpingContract which will trigger the result defined by the following
 // Then helper
-func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) When(ctx context.Context, updateRequest models.UpdateRequest) *RepositoryMockUpdateMinimalDumpingContractExpectation {
+func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContract) When(ctx context.Context, updateRequest common.UpdateRequest) *RepositoryMockUpdateMinimalDumpingContractExpectation {
 	if mmUpdateMinimalDumpingContract.mock.funcUpdateMinimalDumpingContract != nil {
 		mmUpdateMinimalDumpingContract.mock.t.Fatalf("RepositoryMock.UpdateMinimalDumpingContract mock is already set by Set")
 	}
@@ -1958,7 +1960,7 @@ func (mmUpdateMinimalDumpingContract *mRepositoryMockUpdateMinimalDumpingContrac
 }
 
 // UpdateMinimalDumpingContract implements mm_minimal_dumping_contracts.Repository
-func (mmUpdateMinimalDumpingContract *RepositoryMock) UpdateMinimalDumpingContract(ctx context.Context, updateRequest models.UpdateRequest) (err error) {
+func (mmUpdateMinimalDumpingContract *RepositoryMock) UpdateMinimalDumpingContract(ctx context.Context, updateRequest common.UpdateRequest) (err error) {
 	mm_atomic.AddUint64(&mmUpdateMinimalDumpingContract.beforeUpdateMinimalDumpingContractCounter, 1)
 	defer mm_atomic.AddUint64(&mmUpdateMinimalDumpingContract.afterUpdateMinimalDumpingContractCounter, 1)
 

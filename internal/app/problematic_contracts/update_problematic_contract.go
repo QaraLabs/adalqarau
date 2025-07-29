@@ -3,7 +3,8 @@ package problematic_contracts
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
@@ -22,7 +23,7 @@ func (i *Implementation) UpdateProblematicContract(
 			Status: int32(req.GetStatus()),
 			Reason: req.Reason,
 		},
-		models.IndicatorProblematicContracts,
+		export.IndicatorProblematicContracts,
 		i.svc.UpdateProblematicContract,
 		func() *pb.UpdateProblematicContractResponse {
 			return &pb.UpdateProblematicContractResponse{}

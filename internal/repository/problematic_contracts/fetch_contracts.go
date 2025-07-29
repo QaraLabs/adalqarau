@@ -3,7 +3,8 @@ package repository
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+
 	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -19,7 +20,7 @@ const (
 	subjectTypeSupplier = 3 // Поменял из-за линтера и нужно в будущем проверить, что значят эти числа 2 и 3
 )
 
-func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicContract, error) {
+func (r *Repository) FetchContracts(ctx context.Context) ([]analysis.ProblematicContract, error) {
 	queryBuilder := squirrel.Select(
 		"c.id",
 		"c.contract_number_sys",
@@ -78,9 +79,9 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]models.ProblematicCo
 	}
 	defer rows.Close()
 
-	var contracts []models.ProblematicContract
+	var contracts []analysis.ProblematicContract
 	for rows.Next() {
-		var contract models.ProblematicContract
+		var contract analysis.ProblematicContract
 		var actTypes pgtype.Array[string]
 
 		err = rows.Scan(

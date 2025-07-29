@@ -5,15 +5,17 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/models"
 	"google.golang.org/appengine/log"
 )
 
 func (s *Service) SaveContracts(
 	ctx context.Context,
 	cfg config.Config,
-	contracts []models.Contract,
+	contracts []contract.Contract,
 ) error {
 	filteredContracts := s.filterContracts(contracts, cfg.Cron.ContractSumThreshold)
 	enrichedContracts := s.enrichRegionData(ctx, filteredContracts)
@@ -23,10 +25,10 @@ func (s *Service) SaveContracts(
 }
 
 func (s *Service) filterContracts(
-	contracts []models.Contract,
+	contracts []contract.Contract,
 	threshold float64,
-) []models.Contract {
-	var filteredContracts []models.Contract
+) []contract.Contract {
+	var filteredContracts []contract.Contract
 	for _, contract := range contracts {
 		if s.shouldIncludeContract(contract, threshold) {
 			filteredContracts = append(filteredContracts, contract)
@@ -35,7 +37,7 @@ func (s *Service) filterContracts(
 	return filteredContracts
 }
 
-func (s *Service) shouldIncludeContract(contract models.Contract, threshold float64) bool {
+func (s *Service) shouldIncludeContract(contract contract.Contract, threshold float64) bool {
 	meetsThreshold := contract.ContractSum >= threshold || contract.FaktSum >= threshold
 	isValidSupplier := contract.Supplier.MarkNationalCompany == 0 &&
 		contract.Supplier.Qvazi == 0 &&
@@ -46,7 +48,7 @@ func (s *Service) shouldIncludeContract(contract models.Contract, threshold floa
 
 func (s *Service) saveContractsBatches(
 	ctx context.Context,
-	contracts []models.Contract,
+	contracts []contract.Contract,
 	batchSize int,
 ) error {
 	totalContracts := len(contracts)
@@ -65,12 +67,12 @@ func (s *Service) saveContractsBatches(
 	return nil
 }
 
-func (s *Service) saveContractBatch(ctx context.Context, contractBatch []models.Contract) error {
+func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contract.Contract) error {
 	if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
 		return fmt.Errorf("failed to insert contracts batch: %w", err)
 	}
 
-	var companies []models.Company
+	var companies []company.Company
 
 	for _, contract := range contractBatch {
 		if err := s.saveContractDetails(ctx, contract); err != nil {
@@ -86,7 +88,7 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []models.
 	return nil
 }
 
-func (s *Service) saveContractDetails(ctx context.Context, contract models.Contract) error {
+func (s *Service) saveContractDetails(ctx context.Context, contract contract.Contract) error {
 	if err := s.saveContractActs(ctx, contract); err != nil {
 		return err
 	}
@@ -98,7 +100,7 @@ func (s *Service) saveContractDetails(ctx context.Context, contract models.Contr
 	return s.saveContractPlans(ctx, contract)
 }
 
-func (s *Service) saveContractActs(ctx context.Context, contract models.Contract) error {
+func (s *Service) saveContractActs(ctx context.Context, contract contract.Contract) error {
 	for _, act := range contract.Acts {
 		if err := s.repo.InsertAct(ctx, contract.ID, act); err != nil {
 			return fmt.Errorf("failed to insert act for contract %d: %w", contract.ID, err)
@@ -107,7 +109,7 @@ func (s *Service) saveContractActs(ctx context.Context, contract models.Contract
 	return nil
 }
 
-func (s *Service) saveContractPayments(ctx context.Context, contract models.Contract) error {
+func (s *Service) saveContractPayments(ctx context.Context, contract contract.Contract) error {
 	for _, payment := range contract.ContractPayments {
 		if err := s.repo.InsertContractPayment(ctx, contract.ID, payment); err != nil {
 			return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
@@ -116,7 +118,7 @@ func (s *Service) saveContractPayments(ctx context.Context, contract models.Cont
 	return nil
 }
 
-func (s *Service) saveContractPlans(ctx context.Context, contract models.Contract) error {
+func (s *Service) saveContractPlans(ctx context.Context, contract contract.Contract) error {
 	for _, unit := range contract.ContractUnits {
 		if unit.Plans != nil {
 			if err := s.repo.InsertContractPlan(ctx, contract.ID, *unit.Plans); err != nil {
@@ -133,8 +135,8 @@ func (s *Service) saveContractPlans(ctx context.Context, contract models.Contrac
 
 func (s *Service) enrichRegionData(
 	ctx context.Context,
-	contracts []models.Contract,
-) []models.Contract {
+	contracts []contract.Contract,
+) []contract.Contract {
 	regionMap := s.buildRegionMap(ctx)
 	if regionMap == nil {
 		return contracts
@@ -224,7 +226,7 @@ func isNumeric(s string) bool {
 	return true
 }
 
-func (s *Service) updateBins(contracts []models.Contract) []models.Contract {
+func (s *Service) updateBins(contracts []contract.Contract) []contract.Contract {
 	for i := range contracts {
 		contracts[i].Customer.BIN = resolveBIN(
 			strings.TrimSpace(contracts[i].Customer.BIN),

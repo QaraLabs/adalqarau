@@ -5,16 +5,17 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+
 	sq "github.com/Masterminds/squirrel"
 )
 
-func (r *Repository) InsertCompanies(ctx context.Context, companies []models.Company) error {
+func (r *Repository) InsertCompanies(ctx context.Context, companies []company.Company) error {
 	if len(companies) == 0 {
 		return nil
 	}
 
-	uniqueCompanies := make(map[int64]models.Company)
+	uniqueCompanies := make(map[int64]company.Company)
 	for _, company := range companies {
 		uniqueCompanies[company.PID] = company
 	}

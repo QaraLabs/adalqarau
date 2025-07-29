@@ -3,11 +3,12 @@ package contract
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (r *Repository) GetAllRegions(ctx context.Context) ([]models.Region, error) {
+func (r *Repository) GetAllRegions(ctx context.Context) ([]common.Region, error) {
 	query := `SELECT region_id, values FROM regions`
 
 	rows, err := r.pool.Query(ctx, query)
@@ -16,9 +17,9 @@ func (r *Repository) GetAllRegions(ctx context.Context) ([]models.Region, error)
 	}
 	defer rows.Close()
 
-	var regions []models.Region
+	var regions []common.Region
 	for rows.Next() {
-		var region models.Region
+		var region common.Region
 		var valuesArray pgtype.Array[string]
 
 		if err = rows.Scan(&region.RegionID, &valuesArray); err != nil {

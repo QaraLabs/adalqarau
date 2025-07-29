@@ -5,7 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	contract2 "github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -17,14 +20,14 @@ func TestService_GetContracts(t *testing.T) {
 
 	type args struct {
 		ctx    context.Context
-		filter models.GetIndicatorFilter
+		filter export.GetIndicatorFilter
 	}
 
 	tests := []struct {
 		name          string
 		args          args
 		prepare       func(mc *minimock.Controller) *mocks.RepositoryMock
-		wantContracts []models.Contract
+		wantContracts []contract2.Contract
 		wantTotal     int
 		wantErr       assert.ErrorAssertionFunc
 	}{
@@ -32,7 +35,7 @@ func TestService_GetContracts(t *testing.T) {
 			name: "successful get contracts",
 			args: args{
 				ctx: t.Context(),
-				filter: models.GetIndicatorFilter{
+				filter: export.GetIndicatorFilter{
 					Page:    1,
 					Limit:   10,
 					Regions: []int32{1, 2},
@@ -40,40 +43,40 @@ func TestService_GetContracts(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				expectedContracts := []models.Contract{
+				expectedContracts := []contract2.Contract{
 					{
 						ID:          1,
 						ContractSum: 1000.0,
 						RegionID:    1,
 						CrDate:      "2023-01-01",
-						Supplier: models.Company{
+						Supplier: company.Company{
 							BIN:    "123456789012",
 							NameRu: "Supplier Inc",
 						},
-						Customer: models.Company{
+						Customer: company.Company{
 							BIN:    "987654321098",
 							NameRu: "Customer Corp",
 						},
 					},
 				}
-				repo.GetContractsMock.Expect(t.Context(), models.GetIndicatorFilter{
+				repo.GetContractsMock.Expect(t.Context(), export.GetIndicatorFilter{
 					Page:    1,
 					Limit:   10,
 					Regions: []int32{1, 2},
 				}).Return(expectedContracts, 1, nil)
 				return repo
 			},
-			wantContracts: []models.Contract{
+			wantContracts: []contract2.Contract{
 				{
 					ID:          1,
 					ContractSum: 1000.0,
 					RegionID:    1,
 					CrDate:      "2023-01-01",
-					Supplier: models.Company{
+					Supplier: company.Company{
 						BIN:    "123456789012",
 						NameRu: "Supplier Inc",
 					},
-					Customer: models.Company{
+					Customer: company.Company{
 						BIN:    "987654321098",
 						NameRu: "Customer Corp",
 					},
@@ -86,14 +89,14 @@ func TestService_GetContracts(t *testing.T) {
 			name: "repository error",
 			args: args{
 				ctx: t.Context(),
-				filter: models.GetIndicatorFilter{
+				filter: export.GetIndicatorFilter{
 					Page:  1,
 					Limit: 10,
 				},
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.GetContractsMock.Expect(t.Context(), models.GetIndicatorFilter{
+				repo.GetContractsMock.Expect(t.Context(), export.GetIndicatorFilter{
 					Page:  1,
 					Limit: 10,
 				}).Return(nil, 0, errors.New("database error"))
@@ -107,7 +110,7 @@ func TestService_GetContracts(t *testing.T) {
 			name: "empty result set",
 			args: args{
 				ctx: t.Context(),
-				filter: models.GetIndicatorFilter{
+				filter: export.GetIndicatorFilter{
 					Page:    1,
 					Limit:   10,
 					Regions: []int32{999}, // non-existent region
@@ -115,14 +118,14 @@ func TestService_GetContracts(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.GetContractsMock.Expect(t.Context(), models.GetIndicatorFilter{
+				repo.GetContractsMock.Expect(t.Context(), export.GetIndicatorFilter{
 					Page:    1,
 					Limit:   10,
 					Regions: []int32{999},
-				}).Return([]models.Contract{}, 0, nil)
+				}).Return([]contract2.Contract{}, 0, nil)
 				return repo
 			},
-			wantContracts: []models.Contract{},
+			wantContracts: []contract2.Contract{},
 			wantTotal:     0,
 			wantErr:       assert.NoError,
 		},
@@ -156,7 +159,7 @@ func TestService_GetContractPayments(t *testing.T) {
 		name         string
 		args         args
 		prepare      func(mc *minimock.Controller) *mocks.RepositoryMock
-		wantPayments []models.ContractPayment
+		wantPayments []contract2.ContractPayment
 		wantTotal    int
 		wantErr      assert.ErrorAssertionFunc
 	}{
@@ -167,7 +170,7 @@ func TestService_GetContractPayments(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				expectedPayments := []models.ContractPayment{
+				expectedPayments := []contract2.ContractPayment{
 					{
 						ContractID: 123,
 						PaySum:     1000.0,
@@ -183,7 +186,7 @@ func TestService_GetContractPayments(t *testing.T) {
 					Return(expectedPayments, 2, nil)
 				return repo
 			},
-			wantPayments: []models.ContractPayment{
+			wantPayments: []contract2.ContractPayment{
 				{
 					ContractID: 123,
 					PaySum:     1000.0,
@@ -221,10 +224,10 @@ func TestService_GetContractPayments(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				repo.GetContractPaymentsMock.Expect(t.Context()).
-					Return([]models.ContractPayment{}, 0, nil)
+					Return([]contract2.ContractPayment{}, 0, nil)
 				return repo
 			},
-			wantPayments: []models.ContractPayment{},
+			wantPayments: []contract2.ContractPayment{},
 			wantTotal:    0,
 			wantErr:      assert.NoError,
 		},

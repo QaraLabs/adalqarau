@@ -5,7 +5,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -13,20 +18,20 @@ import (
 
 // MockRepository mocks the contract diff repository.
 type MockRepository struct {
-	getContractDiffs             func(ctx context.Context, filter models.GetIndicatorFilter) ([]models.ContractDiff, error)
-	getTotalContractDiffsCount   func(ctx context.Context, filter models.GetIndicatorFilter) (int64, error)
+	getContractDiffs             func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractDiff, error)
+	getTotalContractDiffsCount   func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
 	processContractDiffs         func(ctx context.Context, threshold float64) error
-	getContractDiffByRootID      func(ctx context.Context, rootContractID int64) (*models.ContractDiff, error)
-	getContractsByRootID         func(ctx context.Context, rootContractID int64) ([]models.Contract, error)
+	getContractDiffByRootID      func(ctx context.Context, rootContractID int64) (*analysis.ContractDiff, error)
+	getContractsByRootID         func(ctx context.Context, rootContractID int64) ([]contract.Contract, error)
 	getAvailableYears            func(ctx context.Context) ([]int32, error)
 	getAvailableFaktTradeMethods func(ctx context.Context) ([]string, error)
-	updateContractDiff           func(ctx context.Context, updateRequest models.UpdateRequest) error
+	updateContractDiff           func(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
 func (m *MockRepository) GetContractDiffs(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
-) ([]models.ContractDiff, error) {
+	filter export.GetIndicatorFilter,
+) ([]analysis.ContractDiff, error) {
 	if m.getContractDiffs != nil {
 		return m.getContractDiffs(ctx, filter)
 	}
@@ -35,7 +40,7 @@ func (m *MockRepository) GetContractDiffs(
 
 func (m *MockRepository) GetTotalContractDiffsCount(
 	ctx context.Context,
-	filter models.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	if m.getTotalContractDiffsCount != nil {
 		return m.getTotalContractDiffsCount(ctx, filter)
@@ -53,7 +58,7 @@ func (m *MockRepository) ProcessContractDiffs(ctx context.Context, threshold flo
 func (m *MockRepository) GetContractDiffByRootID(
 	ctx context.Context,
 	rootContractID int64,
-) (*models.ContractDiff, error) {
+) (*analysis.ContractDiff, error) {
 	if m.getContractDiffByRootID != nil {
 		return m.getContractDiffByRootID(ctx, rootContractID)
 	}
@@ -63,7 +68,7 @@ func (m *MockRepository) GetContractDiffByRootID(
 func (m *MockRepository) GetContractsByRootID(
 	ctx context.Context,
 	rootContractID int64,
-) ([]models.Contract, error) {
+) ([]contract.Contract, error) {
 	if m.getContractsByRootID != nil {
 		return m.getContractsByRootID(ctx, rootContractID)
 	}
@@ -86,7 +91,7 @@ func (m *MockRepository) GetAvailableFaktTradeMethods(ctx context.Context) ([]st
 
 func (m *MockRepository) UpdateContractDiff(
 	ctx context.Context,
-	updateRequest models.UpdateRequest,
+	updateRequest common.UpdateRequest,
 ) error {
 	if m.updateContractDiff != nil {
 		return m.updateContractDiff(ctx, updateRequest)
@@ -96,14 +101,14 @@ func (m *MockRepository) UpdateContractDiff(
 
 // MockCustomerSupplierRepository mocks the customer supplier repository.
 type MockCustomerSupplierRepository struct {
-	getCompanyByBIN    func(ctx context.Context, bin string) (*models.Company, error)
-	getCompaniesByBINs func(ctx context.Context, bins []string) (map[string]*models.Company, error)
+	getCompanyByBIN    func(ctx context.Context, bin string) (*company.Company, error)
+	getCompaniesByBINs func(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
 func (m *MockCustomerSupplierRepository) GetCompanyByBIN(
 	ctx context.Context,
 	bin string,
-) (*models.Company, error) {
+) (*company.Company, error) {
 	if m.getCompanyByBIN != nil {
 		return m.getCompanyByBIN(ctx, bin)
 	}
@@ -113,7 +118,7 @@ func (m *MockCustomerSupplierRepository) GetCompanyByBIN(
 func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
 	ctx context.Context,
 	bins []string,
-) (map[string]*models.Company, error) {
+) (map[string]*company.Company, error) {
 	if m.getCompaniesByBINs != nil {
 		return m.getCompaniesByBINs(ctx, bins)
 	}
@@ -122,12 +127,12 @@ func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
 
 // MockTelegramService mocks the telegram service.
 type MockTelegramService struct {
-	notifyCloseIndicator func(ctx context.Context, updateReq models.UpdateRequest) error
+	notifyCloseIndicator func(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
 func (m *MockTelegramService) NotifyCloseIndicator(
 	ctx context.Context,
-	updateReq models.UpdateRequest,
+	updateReq common.UpdateRequest,
 ) error {
 	if m.notifyCloseIndicator != nil {
 		return m.notifyCloseIndicator(ctx, updateReq)
@@ -213,12 +218,12 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 
 func TestService_GetContractDiffs_Success(t *testing.T) {
 	ctx := t.Context()
-	filter := models.GetIndicatorFilter{
+	filter := export.GetIndicatorFilter{
 		Page:  1,
 		Limit: 10,
 	}
 
-	contractDiffs := []models.ContractDiff{
+	contractDiffs := []analysis.ContractDiff{
 		{
 			ID:          1,
 			SupplierBIN: "123456789012",
@@ -231,7 +236,7 @@ func TestService_GetContractDiffs_Success(t *testing.T) {
 		},
 	}
 
-	companies := map[string]*models.Company{
+	companies := map[string]*company.Company{
 		"123456789012": {BIN: "123456789012", NameRu: "Supplier 1"},
 		"987654321098": {BIN: "987654321098", NameRu: "Customer 1"},
 		"111111111111": {BIN: "111111111111", NameRu: "Supplier 2"},
@@ -239,17 +244,17 @@ func TestService_GetContractDiffs_Success(t *testing.T) {
 	}
 
 	repo := &MockRepository{
-		getContractDiffs: func(_ context.Context, _ models.GetIndicatorFilter) ([]models.ContractDiff, error) {
+		getContractDiffs: func(_ context.Context, _ export.GetIndicatorFilter) ([]analysis.ContractDiff, error) {
 			return contractDiffs, nil
 		},
-		getTotalContractDiffsCount: func(_ context.Context, _ models.GetIndicatorFilter) (int64, error) {
+		getTotalContractDiffsCount: func(_ context.Context, _ export.GetIndicatorFilter) (int64, error) {
 			return 2, nil
 		},
 	}
 
 	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*models.Company, error) {
-			result := make(map[string]*models.Company)
+		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*company.Company, error) {
+			result := make(map[string]*company.Company)
 			for _, bin := range bins {
 				if company, exists := companies[bin]; exists {
 					result[bin] = company
@@ -280,10 +285,10 @@ func TestService_GetContractDiffs_Success(t *testing.T) {
 
 func TestService_GetContractDiffs_RepositoryError(t *testing.T) {
 	ctx := t.Context()
-	filter := models.GetIndicatorFilter{}
+	filter := export.GetIndicatorFilter{}
 
 	repo := &MockRepository{
-		getContractDiffs: func(_ context.Context, _ models.GetIndicatorFilter) ([]models.ContractDiff, error) {
+		getContractDiffs: func(_ context.Context, _ export.GetIndicatorFilter) ([]analysis.ContractDiff, error) {
 			return nil, errors.New("repository error")
 		},
 	}
@@ -306,33 +311,33 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 	ctx := t.Context()
 	rootContractID := int64(123)
 
-	contractDiff := &models.ContractDiff{
+	contractDiff := &analysis.ContractDiff{
 		ID:          1,
 		SupplierBIN: "123456789012",
 		CustomerBIN: "987654321098",
 	}
 
-	contracts := []models.Contract{
+	contracts := []contract.Contract{
 		{ID: 1},
 		{ID: 2},
 	}
 
 	repo := &MockRepository{
-		getContractDiffByRootID: func(_ context.Context, _ int64) (*models.ContractDiff, error) {
+		getContractDiffByRootID: func(_ context.Context, _ int64) (*analysis.ContractDiff, error) {
 			return contractDiff, nil
 		},
-		getContractsByRootID: func(_ context.Context, _ int64) ([]models.Contract, error) {
+		getContractsByRootID: func(_ context.Context, _ int64) ([]contract.Contract, error) {
 			return contracts, nil
 		},
 	}
 
 	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, bin string) (*models.Company, error) {
+		getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
 			if bin == "123456789012" {
-				return &models.Company{BIN: bin, NameRu: "Supplier"}, nil
+				return &company.Company{BIN: bin, NameRu: "Supplier"}, nil
 			}
 			if bin == "987654321098" {
-				return &models.Company{BIN: bin, NameRu: "Customer"}, nil
+				return &company.Company{BIN: bin, NameRu: "Customer"}, nil
 			}
 			return nil, errors.New("company not found")
 		},
@@ -362,7 +367,7 @@ func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
 	rootContractID := int64(123)
 
 	repo := &MockRepository{
-		getContractDiffByRootID: func(_ context.Context, _ int64) (*models.ContractDiff, error) {
+		getContractDiffByRootID: func(_ context.Context, _ int64) (*analysis.ContractDiff, error) {
 			return nil, errors.New("contract diff not found")
 		},
 	}
@@ -387,7 +392,7 @@ func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
 func TestService_EnrichContractDiffs(t *testing.T) {
 	ctx := t.Context()
 
-	contractDiffs := []models.ContractDiff{
+	contractDiffs := []analysis.ContractDiff{
 		{
 			ID:          1,
 			SupplierBIN: "123456789012",
@@ -400,15 +405,15 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 		},
 	}
 
-	companies := map[string]*models.Company{
+	companies := map[string]*company.Company{
 		"123456789012": {BIN: "123456789012", NameRu: "Supplier 1"},
 		"987654321098": {BIN: "987654321098", NameRu: "Customer 1"},
 		"111111111111": {BIN: "111111111111", NameRu: "Supplier 2"},
 	}
 
 	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*models.Company, error) {
-			result := make(map[string]*models.Company)
+		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*company.Company, error) {
+			result := make(map[string]*company.Company)
 			for _, bin := range bins {
 				if company, exists := companies[bin]; exists {
 					result[bin] = company
@@ -441,19 +446,19 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 func TestService_EnrichSingleContractDiff(t *testing.T) {
 	ctx := t.Context()
 
-	contractDiff := models.ContractDiff{
+	contractDiff := analysis.ContractDiff{
 		ID:          1,
 		SupplierBIN: "123456789012",
 		CustomerBIN: "987654321098",
 	}
 
 	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, bin string) (*models.Company, error) {
+		getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
 			if bin == "123456789012" {
-				return &models.Company{BIN: bin, NameRu: "Supplier"}, nil
+				return &company.Company{BIN: bin, NameRu: "Supplier"}, nil
 			}
 			if bin == "987654321098" {
-				return &models.Company{BIN: bin, NameRu: "Customer"}, nil
+				return &company.Company{BIN: bin, NameRu: "Customer"}, nil
 			}
 			return nil, errors.New("company not found")
 		},

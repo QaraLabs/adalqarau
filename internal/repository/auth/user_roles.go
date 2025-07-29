@@ -4,12 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // AddUserRole добавляет роль пользователю, если она ещё не задана.
-func (r *Repository) AddUserRole(ctx context.Context, userID int32, role models.UserRole) error {
+func (r *Repository) AddUserRole(ctx context.Context, userID int32, role auth.UserRole) error {
 	const op = "Repository.AddUserRole"
 
 	const query = `
@@ -26,7 +27,7 @@ func (r *Repository) AddUserRole(ctx context.Context, userID int32, role models.
 }
 
 // RemoveUserRole удаляет указанную роль у пользователя.
-func (r *Repository) RemoveUserRole(ctx context.Context, userID int32, role models.UserRole) error {
+func (r *Repository) RemoveUserRole(ctx context.Context, userID int32, role auth.UserRole) error {
 	const op = "Repository.RemoveUserRole"
 
 	const query = `
@@ -44,7 +45,7 @@ func (r *Repository) RemoveUserRole(ctx context.Context, userID int32, role mode
 
 // GetUserRoles возвращает список ролей пользователя по ID.
 // Если роли не заданы, возвращает [UserRoleUser] по умолчанию.
-func (r *Repository) GetUserRoles(ctx context.Context, userID int32) (models.UserRoles, error) {
+func (r *Repository) GetUserRoles(ctx context.Context, userID int32) (auth.UserRoles, error) {
 	const op = "Repository.GetUserRoles"
 
 	const query = `
@@ -59,19 +60,19 @@ func (r *Repository) GetUserRoles(ctx context.Context, userID int32) (models.Use
 	}
 
 	if !roleArray.Valid {
-		return models.UserRoles{models.UserRoleUser}, nil
+		return auth.UserRoles{auth.UserRoleUser}, nil
 	}
 
-	roles := make(models.UserRoles, len(roleArray.Elements))
+	roles := make(auth.UserRoles, len(roleArray.Elements))
 	for i, id := range roleArray.Elements {
-		roles[i] = models.UserRole(id)
+		roles[i] = auth.UserRole(id)
 	}
 
 	return roles, nil
 }
 
 // SetUserRoles устанавливает новые роли пользователю (перезаписывает существующие).
-func (r *Repository) SetUserRoles(ctx context.Context, userID int32, roles models.UserRoles) error {
+func (r *Repository) SetUserRoles(ctx context.Context, userID int32, roles auth.UserRoles) error {
 	const op = "Repository.SetUserRoles"
 
 	roleIDs := make([]int32, len(roles))
@@ -80,7 +81,7 @@ func (r *Repository) SetUserRoles(ctx context.Context, userID int32, roles model
 	}
 
 	if len(roleIDs) == 0 {
-		roleIDs = []int32{int32(models.UserRoleUser)}
+		roleIDs = []int32{int32(auth.UserRoleUser)}
 	}
 
 	const query = `

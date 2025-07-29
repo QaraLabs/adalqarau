@@ -3,7 +3,8 @@ package customer_supplier_pair
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/models"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
@@ -23,7 +24,7 @@ func (i *Implementation) UpdateCustomerSupplierPair(
 			Status: int32(req.GetStatus()),
 			Reason: &reason,
 		},
-		models.IndicatorCustomerSupplierPairs,
+		export.IndicatorCustomerSupplierPairs,
 		i.svc.UpdateCustomerSupplierPair,
 		func() *pb.UpdateCustomerSupplierPairResponse {
 			return &pb.UpdateCustomerSupplierPairResponse{}
