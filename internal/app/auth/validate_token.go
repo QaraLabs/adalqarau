@@ -2,10 +2,10 @@ package auth
 
 import (
 	"context"
+	"fmt"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) ValidateToken(
@@ -16,12 +16,8 @@ func (i *Implementation) ValidateToken(
 
 	valid, user, expiresAt, err := i.svc.ValidateToken(ctx, req.GetAccessToken())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Неверный токен авторизации",
-			human_error.Internal,
-		)
+		// If service already returned a human error, just wrap it with operation name
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	roleIDs := make([]pb_shared.UserRole, len(user.Roles))

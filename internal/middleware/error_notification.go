@@ -10,9 +10,11 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	jwt "github.com/golang-jwt/jwt/v5"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -234,18 +236,79 @@ func getAstanaTime() string {
 	return time.Now().In(astanaLocation).Format("2006-01-02 15:04:05")
 }
 
-// extractUsername extracts username from context or returns "Неизвестно" if not found.
+// extractUsername extracts username from context or token headers if available.
 func extractUsername(ctx context.Context) string {
 	if ctx == nil {
 		return "Неизвестно"
 	}
 
+	// First try to get from context (for successful auth)
 	contextInfo, err := contextinfo.GetContextInfo(ctx)
-	if err != nil || contextInfo.Username == "" {
+	if err == nil && contextInfo.Username != "" {
+		return contextInfo.Username
+	}
+
+	// If context doesn't have username, try to extract from token in metadata
+	md, ok := metadata.FromIncomingContext(ctx)
+	if ok {
+		authHeaders := md.Get("authorization")
+		if len(authHeaders) > 0 {
+			token := strings.TrimPrefix(authHeaders[0], "Bearer ")
+			if username := extractUsernameFromToken(token); username != "" {
+				return username
+			}
+		}
+	}
+
+	return "Неизвестно"
+}
+
+// extractUsernameFromToken tries to extract username from JWT token even if expired.
+func extractUsernameFromToken(tokenString string) string {
+	if tokenString == "" {
+		return ""
+	}
+
+	// Parse token without validation to extract claims
+	token, _ := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
+		// We don't care about validation here, just want to extract claims
+		return []byte("dummy"), nil
+	})
+
+	// Even if parsing fails due to signature, we might still get claims
+	if token != nil {
+		if claims, ok := token.Claims.(jwt.MapClaims); ok {
+			if username, exists := claims["username"].(string); exists && username != "" {
+				return username
+			}
+		}
+	}
+
+	return ""
+}
+
+// extractHTTPUsername extracts username from HTTP request context or Authorization header.
+func extractHTTPUsername(r *http.Request) string {
+	if r == nil {
 		return "Неизвестно"
 	}
 
-	return contextInfo.Username
+	// First try to get from context (for successful auth)
+	contextInfo, err := contextinfo.GetContextInfo(r.Context())
+	if err == nil && contextInfo.Username != "" {
+		return contextInfo.Username
+	}
+
+	// If context doesn't have username, try to extract from Authorization header
+	authHeader := r.Header.Get("Authorization")
+	if authHeader != "" && strings.HasPrefix(authHeader, "Bearer ") {
+		token := strings.TrimPrefix(authHeader, "Bearer ")
+		if username := extractUsernameFromToken(token); username != "" {
+			return username
+		}
+	}
+
+	return "Неизвестно"
 }
 
 // extractRealIP extracts the real client IP from request headers.
@@ -306,7 +369,7 @@ func formatHTTPErrorMessage(r *http.Request, statusCode int, errorMsg string) st
 	sb.WriteString(fmt.Sprintf("• **User Agent:** `%s`\n", r.UserAgent()))
 	sb.WriteString(fmt.Sprintf("• **IP адрес:** %s\n", extractRealIP(r)))
 
-	sb.WriteString(fmt.Sprintf("\n👤 **Пользователь:** %s\n", extractUsername(r.Context())))
+	sb.WriteString(fmt.Sprintf("\n👤 **Пользователь:** %s\n", extractHTTPUsername(r)))
 	sb.WriteString(fmt.Sprintf("🕒 **Время (Астана):** %s\n", getAstanaTime()))
 
 	if errorMsg != "" {
