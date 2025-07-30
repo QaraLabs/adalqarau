@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.2](https://github.com/DACA-Project/daca-fe/compare/v3.9.1...v3.9.2) (2025-07-30)
+
+
+### Bug Fixes
+
+* logout on 401 ([a5609a1](https://github.com/DACA-Project/daca-fe/commit/a5609a1334639c3cdb97e72136770c89d3d90f89))
+
 ## [3.9.1](https://github.com/DACA-Project/daca-fe/compare/v3.9.0...v3.9.1) (2025-07-29)
 
 
