@@ -34,6 +34,18 @@ class APIClient {
 
         return request;
       },
+      async onResponse({ response }) {
+        if (response.status === 401) {
+          const userStore = useUserStore();
+
+          if (userStore.authorized) {
+            userStore.logout();
+            return;
+          }
+        }
+
+        return response;
+      },
     });
   }
 
