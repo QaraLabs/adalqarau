@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.9.3](https://github.com/DACA-Project/daca-fe/compare/v3.9.2...v3.9.3) (2025-08-01)
+
+
+### Bug Fixes
+
+* format percents properly ([3a3e280](https://github.com/DACA-Project/daca-fe/commit/3a3e28035324c4fd31194fb9f62a82bb451d0aea))
+* remove container padding override ([005bc3a](https://github.com/DACA-Project/daca-fe/commit/005bc3a0cbfa1c5c150b8e66b92e8a306c0b78e5))
+
 ## [3.9.2](https://github.com/DACA-Project/daca-fe/compare/v3.9.1...v3.9.2) (2025-07-30)
 
 
