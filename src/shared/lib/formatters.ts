@@ -30,7 +30,11 @@ export function formatDate(
 }
 
 export function formatPercent(value: number) {
-  return value === 1 ? "100%" : value.toFixed(2) + "%";
+  return Intl.NumberFormat("kk-KZ", {
+    style: "percent",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
 }
 
 export function formatCurrency(amount: number) {
