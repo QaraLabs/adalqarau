@@ -7,7 +7,7 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 func (i *Implementation) GetContractDiffsByRootContractIds(
@@ -53,21 +53,23 @@ func (i *Implementation) processRootContractID(
 	op string,
 ) *pb.ContractDiffsByRootContractIdResponse {
 	if rootContractID <= 0 {
-		log.Error().Msgf("%s: Invalid root_contract_id: %d", op, rootContractID)
+		logger.Errorf(ctx, "%s: Invalid root_contract_id: %d", op, rootContractID)
 		return nil
 	}
 
 	contractDiff, contracts, err := i.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Msgf("%s: Failed to fetch contract diffs for root_contract_id: %d", op, rootContractID)
+		logger.Errorf(
+			ctx,
+			"%s: Failed to fetch contract diffs for root_contract_id: %d",
+			op,
+			rootContractID,
+		)
 		return nil
 	}
 
 	if contractDiff == nil {
-		log.Warn().
-			Msgf("%s: No contract diff found for root_contract_id: %d", op, rootContractID)
+		logger.Warnf(ctx, "%s: No contract diff found for root_contract_id: %d", op, rootContractID)
 		return nil
 	}
 

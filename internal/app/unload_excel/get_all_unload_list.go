@@ -5,7 +5,7 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -16,7 +16,7 @@ func (i *Implementation) GetAllUnloadList(
 ) (*pb.GetAllUnloadListResponse, error) {
 	unloads, err := i.svc.GetUnloadList(ctx)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to retrieve unload list")
+		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
 		return nil, status.Errorf(codes.Internal, "Could not fetch unload list: %v", err)
 	}
 

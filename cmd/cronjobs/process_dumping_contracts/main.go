@@ -4,15 +4,15 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/rs/zerolog/log"
 
 	"github.com/DACA-Project/daca-api/config"
 	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
-func RunProcessDumpingContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx, cancel := context.WithTimeout(context.Background(), config.DefaultCronTimeout)
+func RunProcessDumpingContractsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
+	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 
 	dumpingRepo := dumping_repo.NewDumpingContractsRepository(pool)
@@ -24,16 +24,16 @@ func RunProcessDumpingContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
 	)
 
 	if !cfg.Cron.Jobs.ProcessDumpingContracts.Enabled {
-		log.Error().Msg("Cron job disabled: processing dumping contracts")
+		logger.Error(ctx, "Cron job disabled: processing dumping contracts")
 		return
 	}
 
-	log.Info().Msg("Cron job started: processing dumping contracts")
+	logger.Info(ctx, "Cron job started: processing dumping contracts")
 
-	log.Info().Msg("Processing dumping contracts...")
-	if err := dumpingSvc.ProcessDumpingContracts(ctx); err != nil {
-		log.Error().Err(err).Msg("Error processing dumping contracts")
+	logger.Info(ctx, "Processing dumping contracts...")
+	if err := dumpingSvc.ProcessDumpingContracts(taskCtx); err != nil {
+		logger.Error(ctx, "Error processing dumping contracts", logger.WithError(err))
 	}
 
-	log.Info().Msg("Cron job completed: Processing dumping contracts")
+	logger.Info(ctx, "Cron job completed: Processing dumping contracts")
 }

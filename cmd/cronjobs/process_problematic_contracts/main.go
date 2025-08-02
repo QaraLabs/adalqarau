@@ -6,27 +6,27 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/rs/zerolog/log"
 )
 
-func RunProblematicContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx, cancel := context.WithTimeout(context.Background(), config.DefaultCronTimeout)
+func RunProblematicContractsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
+	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 
 	contractRepo := problematic_repo.NewProblematicContractRepository(pool)
 	contractService := problematic_service.NewProblematicContractService(contractRepo, nil, nil)
 
 	if !cfg.Cron.Jobs.ProcessProblematicContracts.Enabled {
-		log.Error().Msg("Cron job disabled: processing problematic contracts")
+		logger.Error(ctx, "Cron job disabled: processing problematic contracts")
 		return
 	}
 
-	log.Info().Msg("Cron job started: processing problematic contracts")
+	logger.Info(ctx, "Cron job started: processing problematic contracts")
 
-	if err := contractService.ProcessProblematicContracts(ctx); err != nil {
-		log.Error().Err(err).Msg("Error processing problematic contracts")
+	if err := contractService.ProcessProblematicContracts(taskCtx); err != nil {
+		logger.Error(ctx, "Error processing problematic contracts", logger.WithError(err))
 	}
 
-	log.Info().Msg("Cron job completed: Processing problematic contracts")
+	logger.Info(ctx, "Cron job completed: Processing problematic contracts")
 }

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/adapter/vault"
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 const (
@@ -40,19 +40,17 @@ func NewConnectCodeStore(vaultClient *vault.Client) *ConnectCodeStore {
 func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (string, error) {
 	const op = "ConnectCodeStore.GenerateCode"
 
-	log.Info().
-		Int64("telegram_id", telegramID).
-		Msg("Generating connect code for Telegram user")
+	logger.Info(ctx, "Generating connect code for Telegram user",
+		logger.WithInt64("telegram_id", telegramID))
 
 	// Remove existing code for this user
 	userKey := fmt.Sprintf("telegram_user_%d", telegramID)
 	if existingCodeData, err := s.vaultClient.Get(ctx, userKey); err == nil {
 		if codeMap, ok := existingCodeData.(map[string]interface{}); ok {
 			if existingCode, exists := codeMap["code"].(string); exists {
-				log.Debug().
-					Int64("telegram_id", telegramID).
-					Str("existing_code", existingCode).
-					Msg("Removing existing code for user")
+				logger.Debug(ctx, "Removing existing code for user",
+					logger.WithInt64("telegram_id", telegramID),
+					logger.WithString("existing_code", existingCode))
 				// Delete the old code
 				_ = s.vaultClient.Delete(ctx, fmt.Sprintf("telegram_code_%s", existingCode))
 			}
@@ -62,17 +60,15 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 	// Generate new 6-digit code
 	code, err := s.generateSixDigitCode()
 	if err != nil {
-		log.Error().
-			Err(err).
-			Int64("telegram_id", telegramID).
-			Msg("Failed to generate six digit code")
+		logger.Error(ctx, "Failed to generate six digit code",
+			logger.WithError(err),
+			logger.WithInt64("telegram_id", telegramID))
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
-	log.Debug().
-		Int64("telegram_id", telegramID).
-		Str("code", code).
-		Msg("Generated six digit code")
+	logger.Debug(ctx, "Generated six digit code",
+		logger.WithInt64("telegram_id", telegramID),
+		logger.WithString("code", code))
 
 	// Ensure code is unique
 	for {
@@ -80,14 +76,12 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 		if _, getErr := s.vaultClient.Get(ctx, codeKey); errors.Is(getErr, vault.ErrKeyNotFound) {
 			break
 		}
-		log.Debug().
-			Str("code", code).
-			Msg("Code already exists, generating new one")
+		logger.Debug(ctx, "Code already exists, generating new one",
+			logger.WithString("code", code))
 		code, err = s.generateSixDigitCode()
 		if err != nil {
-			log.Error().
-				Err(err).
-				Msg("Failed to regenerate six digit code")
+			logger.Error(ctx, "Failed to regenerate six digit code",
+				logger.WithError(err))
 			return "", fmt.Errorf("%s: %w", op, err)
 		}
 	}
@@ -102,11 +96,10 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 	codeKey := fmt.Sprintf("telegram_code_%s", code)
 	err = s.vaultClient.StoreWithTTL(ctx, codeKey, connectCode, connectCodeExpiration)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("code", code).
-			Int64("telegram_id", telegramID).
-			Msg("Failed to store code in Vault")
+		logger.Error(ctx, "Failed to store code in Vault",
+			logger.WithError(err),
+			logger.WithString("code", code),
+			logger.WithInt64("telegram_id", telegramID))
 		return "", fmt.Errorf("%s: failed to store code: %w", op, err)
 	}
 
@@ -116,27 +109,23 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 	}
 	err = s.vaultClient.StoreWithTTL(ctx, userKey, userCodeData, connectCodeExpiration)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("user_key", userKey).
-			Str("code", code).
-			Msg("Failed to store user code mapping in Vault")
+		logger.Error(ctx, "Failed to store user code mapping in Vault",
+			logger.WithError(err),
+			logger.WithString("user_key", userKey),
+			logger.WithString("code", code))
 		return "", fmt.Errorf("%s: failed to store user code mapping: %w", op, err)
 	}
 
-	log.Info().
-		Int64("telegram_id", telegramID).
-		Str("code", code).
-		Dur("ttl", connectCodeExpiration).
-		Msg("Successfully generated and stored connect code")
+	logger.Info(ctx, "Successfully generated and stored connect code",
+		logger.WithInt64("telegram_id", telegramID),
+		logger.WithString("code", code))
 
 	return code, nil
 }
 
 func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) (int64, bool) {
-	log.Info().
-		Str("code", code).
-		Msg("Validating and consuming connect code")
+	logger.Info(ctx, "Validating and consuming connect code",
+		logger.WithString("code", code))
 
 	// Retrieve and validate code data from Vault
 	codeMap, err := s.retrieveCodeData(ctx, code)
@@ -145,34 +134,30 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 	}
 
 	// Parse the ConnectCode from the retrieved data
-	telegramID, expiresAt, err := s.parseConnectCode(code, codeMap)
+	telegramID, expiresAt, err := s.parseConnectCode(ctx, code, codeMap)
 	if err != nil {
 		return 0, false
 	}
 
 	// Check if code has expired
 	if time.Now().After(expiresAt) {
-		log.Warn().
-			Str("code", code).
-			Int64("telegram_id", telegramID).
-			Time("expires_at", expiresAt).
-			Msg("Connect code has expired")
+		logger.Warn(ctx, "Connect code has expired",
+			logger.WithString("code", code),
+			logger.WithInt64("telegram_id", telegramID))
 		s.cleanupCode(ctx, code, telegramID)
 		return 0, false
 	}
 
-	log.Info().
-		Str("code", code).
-		Int64("telegram_id", telegramID).
-		Msg("Connect code is valid, consuming it")
+	logger.Info(ctx, "Connect code is valid, consuming it",
+		logger.WithString("code", code),
+		logger.WithInt64("telegram_id", telegramID))
 
 	// Code is valid, consume it
 	s.cleanupCode(ctx, code, telegramID)
 
-	log.Info().
-		Str("code", code).
-		Int64("telegram_id", telegramID).
-		Msg("Successfully validated and consumed connect code")
+	logger.Info(ctx, "Successfully validated and consumed connect code",
+		logger.WithString("code", code),
+		logger.WithInt64("telegram_id", telegramID))
 
 	return telegramID, true
 }
@@ -187,19 +172,17 @@ func (s *ConnectCodeStore) retrieveCodeData(
 
 	data, err := s.vaultClient.Get(ctx, codeKey)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("code", code).
-			Str("code_key", codeKey).
-			Msg("Failed to get code from Vault")
+		logger.Error(ctx, "Failed to get code from Vault",
+			logger.WithError(err),
+			logger.WithString("code", code),
+			logger.WithString("code_key", codeKey))
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	codeMap, ok := data.(map[string]interface{})
 	if !ok {
-		log.Error().
-			Str("code", code).
-			Msg("Invalid data format in Vault for connect code")
+		logger.Error(ctx, "Invalid data format in Vault for connect code",
+			logger.WithString("code", code))
 		return nil, fmt.Errorf("%s: invalid data format", op)
 	}
 
@@ -208,6 +191,7 @@ func (s *ConnectCodeStore) retrieveCodeData(
 
 // parseConnectCode parses and validates the ConnectCode from the retrieved data.
 func (s *ConnectCodeStore) parseConnectCode(
+	ctx context.Context,
 	code string,
 	codeMap map[string]interface{},
 ) (int64, time.Time, error) {
@@ -215,9 +199,8 @@ func (s *ConnectCodeStore) parseConnectCode(
 	// Parse telegram ID
 	telegramIDInterface, ok := codeMap["TelegramID"]
 	if !ok {
-		log.Error().
-			Str("code", code).
-			Msg("Missing telegram_id in connect code")
+		logger.Error(ctx, "Missing telegram_id in connect code",
+			logger.WithString("code", code))
 		return 0, time.Time{}, fmt.Errorf("%s: missing telegram_id", op)
 	}
 
@@ -226,39 +209,34 @@ func (s *ConnectCodeStore) parseConnectCode(
 	case json.Number:
 		telegramIDString = string(v)
 	default:
-		log.Error().
-			Str("code", code).
-			Interface("telegram_id_type", v).
-			Msg("Unexpected telegram_id type in connect code")
+		logger.Error(ctx, "Unexpected telegram_id type in connect code",
+			logger.WithString("code", code))
 		return 0, time.Time{}, fmt.Errorf("%s: invalid telegram_id type", op)
 	}
 
 	telegramID, err := strconv.ParseInt(telegramIDString, 10, 64)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("code", code).
-			Str("telegram_id", telegramIDString).
-			Msg("Failed to parse telegram_id from connect code")
+		logger.Error(ctx, "Failed to parse telegram_id from connect code",
+			logger.WithError(err),
+			logger.WithString("code", code),
+			logger.WithString("telegram_id", telegramIDString))
 		return 0, time.Time{}, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// Parse expiration time
 	expiresAtStr, ok := codeMap["ExpiresAt"].(string)
 	if !ok {
-		log.Error().
-			Str("code", code).
-			Msg("Invalid expires_at format in connect code")
+		logger.Error(ctx, "Invalid expires_at format in connect code",
+			logger.WithString("code", code))
 		return 0, time.Time{}, fmt.Errorf("%s: invalid expires_at format", op)
 	}
 
 	expiresAt, err := time.Parse(time.RFC3339, expiresAtStr)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("code", code).
-			Str("expires_at", expiresAtStr).
-			Msg("Failed to parse expires_at from connect code")
+		logger.Error(ctx, "Failed to parse expires_at from connect code",
+			logger.WithError(err),
+			logger.WithString("code", code),
+			logger.WithString("expires_at", expiresAtStr))
 		return 0, time.Time{}, fmt.Errorf("%s: %w", op, err)
 	}
 

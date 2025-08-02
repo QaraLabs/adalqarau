@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"os"
@@ -14,14 +15,14 @@ import (
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
 	pb_telegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
 
 const GrpcPort = 7002
 
-func SetupGRPCServer(deps *Dependencies) *grpc.Server {
+func SetupGRPCServer(ctx context.Context, deps *Dependencies) *grpc.Server {
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			middleware.LoggingInterceptor(),
@@ -35,14 +36,14 @@ func SetupGRPCServer(deps *Dependencies) *grpc.Server {
 
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", GrpcPort))
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to listen on port")
+		logger.Error(ctx, "Failed to listen on port", logger.WithError(err))
 		os.Exit(1)
 	}
 
 	go func() {
-		log.Info().Msgf("Starting gRPC server on :%d", GrpcPort)
+		logger.Infof(ctx, "Starting gRPC server on :%d", GrpcPort)
 		if err = grpcServer.Serve(lis); err != nil {
-			log.Error().Err(err).Msg("Failed to serve gRPC server")
+			logger.Error(ctx, "Failed to serve gRPC server", logger.WithError(err))
 		}
 	}()
 

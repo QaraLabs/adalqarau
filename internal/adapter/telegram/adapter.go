@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 type Message struct {
@@ -80,9 +80,8 @@ func (a *Adapter) SendMessageWithFormat(
 		return fmt.Errorf("telegram API returned status %d", resp.StatusCode)
 	}
 
-	log.Info().
-		Str("chat_id", strconv.FormatInt(a.chatID, 10)).
-		Msg("Telegram message sent successfully")
+	logger.Info(ctx, "Telegram message sent successfully",
+		logger.WithString("chat_id", strconv.FormatInt(a.chatID, 10)))
 
 	return nil
 }

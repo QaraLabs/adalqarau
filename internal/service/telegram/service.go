@@ -7,7 +7,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	"github.com/DACA-Project/daca-api/internal/adapter/vault"
 	telegramRepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 var errorsTopic = 3 //nolint:gochecknoglobals // errorsTopic is the topic ID for error notifications in Telegram.
@@ -101,9 +101,7 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 		return fmt.Errorf("%s: failed to send admin notification: %w", op, err)
 	}
 
-	log.Info().
-		Str("operation", op).
-		Msg("Admin notification sent successfully")
+	logger.Info(ctx, "Admin notification sent successfully", logger.WithString("operation", op))
 
 	return nil
 }

@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 func (s *Service) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
@@ -16,7 +16,11 @@ func (s *Service) CreateUnload(ctx context.Context, unload export.Unload) (int64
 
 	unload.ID = unloadID
 	if notifyErr := s.telegram.NotifyUnloadCreated(ctx, unload); notifyErr != nil {
-		log.Error().Err(notifyErr).Msg("Failed to send telegram notification for unload creation")
+		logger.Error(
+			ctx,
+			"Failed to send telegram notification for unload creation",
+			logger.WithError(notifyErr),
+		)
 	}
 
 	return unloadID, nil

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/hashicorp/vault/api"
-	"github.com/rs/zerolog/log"
 )
 
 const (
@@ -20,11 +20,10 @@ type Client struct {
 	client *api.Client
 }
 
-func NewClient(address, token string) (*Client, error) {
-	log.Info().
-		Str("address", address).
-		Str("token", token[:min(len(token), loggerTokenLength)]+"...").
-		Msg("Creating Vault client")
+func NewClient(ctx context.Context, address, token string) (*Client, error) {
+	logger.Info(ctx, "Creating Vault client",
+		logger.WithString("address", address),
+		logger.WithString("token", token[:min(len(token), loggerTokenLength)]+"..."))
 
 	config := &api.Config{
 		Address: address,
@@ -32,13 +31,13 @@ func NewClient(address, token string) (*Client, error) {
 
 	client, err := api.NewClient(config)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to create vault client")
+		logger.Error(ctx, "Failed to create vault client", logger.WithError(err))
 		return nil, fmt.Errorf("failed to create vault client: %w", err)
 	}
 
 	client.SetToken(token)
 
-	log.Info().Msg("Vault client created successfully")
+	logger.Info(ctx, "Vault client created successfully")
 
 	return &Client{
 		client: client,
@@ -51,10 +50,9 @@ func (c *Client) StoreWithTTL(
 	value interface{},
 	ttl time.Duration,
 ) error {
-	log.Debug().
-		Str("key", key).
-		Dur("ttl", ttl).
-		Msg("Storing key in Vault")
+	logger.Debug(ctx, "Storing key in Vault",
+		logger.WithString("key", key),
+		logger.WithString("ttl", ttl.String()))
 
 	secret := map[string]interface{}{
 		"data": value,
@@ -64,11 +62,10 @@ func (c *Client) StoreWithTTL(
 	path := fmt.Sprintf("secret/data/%s", key)
 	_, err := c.client.Logical().WriteWithContext(ctx, path, secret)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("key", key).
-			Str("path", path).
-			Msg("Failed to store key in Vault")
+		logger.Error(ctx, "Failed to store key in Vault",
+			logger.WithError(err),
+			logger.WithString("key", key),
+			logger.WithString("path", path))
 		return fmt.Errorf("failed to store key %s: %w", key, err)
 	}
 
@@ -79,17 +76,15 @@ func (c *Client) StoreWithTTL(
 	}
 	_, err = c.client.Logical().WriteWithContext(ctx, metadataPath, metadata)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("key", key).
-			Str("metadata_path", metadataPath).
-			Msg("Failed to set TTL for key in Vault")
+		logger.Error(ctx, "Failed to set TTL for key in Vault",
+			logger.WithError(err),
+			logger.WithString("key", key),
+			logger.WithString("metadata_path", metadataPath))
 		return fmt.Errorf("failed to set TTL for key %s: %w", key, err)
 	}
 
-	log.Debug().
-		Str("key", key).
-		Msg("Successfully stored key in Vault")
+	logger.Debug(ctx, "Successfully stored key in Vault",
+		logger.WithString("key", key))
 
 	return nil
 }
@@ -97,39 +92,34 @@ func (c *Client) StoreWithTTL(
 func (c *Client) Get(ctx context.Context, key string) (interface{}, error) {
 	path := fmt.Sprintf("secret/data/%s", key)
 
-	log.Debug().
-		Str("key", key).
-		Str("path", path).
-		Msg("Reading key from Vault")
+	logger.Debug(ctx, "Reading key from Vault",
+		logger.WithString("key", key),
+		logger.WithString("path", path))
 
 	secret, err := c.client.Logical().ReadWithContext(ctx, path)
 	if err != nil {
-		log.Error().
-			Err(err).
-			Str("key", key).
-			Str("path", path).
-			Msg("Failed to read key from Vault")
+		logger.Error(ctx, "Failed to read key from Vault",
+			logger.WithError(err),
+			logger.WithString("key", key),
+			logger.WithString("path", path))
 		return nil, fmt.Errorf("failed to read key %s: %w", key, err)
 	}
 
 	if secret == nil {
-		log.Debug().
-			Str("key", key).
-			Msg("Key not found in Vault")
+		logger.Debug(ctx, "Key not found in Vault",
+			logger.WithString("key", key))
 		return nil, ErrKeyNotFound
 	}
 
 	data, ok := secret.Data["data"]
 	if !ok {
-		log.Debug().
-			Str("key", key).
-			Msg("No data field found in Vault secret")
+		logger.Debug(ctx, "No data field found in Vault secret",
+			logger.WithString("key", key))
 		return nil, ErrKeyNotFound
 	}
 
-	log.Debug().
-		Str("key", key).
-		Msg("Successfully retrieved key from Vault")
+	logger.Debug(ctx, "Successfully retrieved key from Vault",
+		logger.WithString("key", key))
 
 	return data, nil
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 func (r *Repository) ProcessMinimalDumpingContracts(ctx context.Context, threshold float64) error {
@@ -87,10 +87,9 @@ func (r *Repository) ProcessMinimalDumpingContracts(ctx context.Context, thresho
 		return fmt.Errorf("failed to process minimal dumping contracts: %w", err)
 	}
 
-	log.Info().
-		Int("deleted", deletedCount).
-		Int("upserted", upsertedCount).
-		Msg("Processed minimal_dumping_contracts")
+	logger.Info(ctx, "Processed minimal_dumping_contracts",
+		logger.WithInt("deleted", deletedCount),
+		logger.WithInt("upserted", upsertedCount))
 
 	return nil
 }

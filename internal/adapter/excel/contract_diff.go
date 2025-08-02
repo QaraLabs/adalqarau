@@ -24,7 +24,7 @@ func GenerateContractDiffExcelStream(
 }
 
 func createSheetContractDiff(
-	_ context.Context,
+	ctx context.Context,
 	f *excelize.File,
 	baseSheet string,
 	contractDiffs []analysis.ContractDiff,
@@ -48,7 +48,7 @@ func createSheetContractDiff(
 	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
 
 	for sheetIndex := range numSheets {
-		if err = processSheet(f, baseSheet, sheetIndex, maxRowsPerSheet, total, contractDiffs, headers, styles); err != nil {
+		if err = processSheet(ctx, f, baseSheet, sheetIndex, maxRowsPerSheet, total, contractDiffs, headers, styles); err != nil {
 			return err
 		}
 	}
@@ -57,6 +57,7 @@ func createSheetContractDiff(
 }
 
 func processSheet(
+	ctx context.Context,
 	f *excelize.File,
 	baseSheet string,
 	sheetIndex, maxRowsPerSheet, total int,
@@ -80,7 +81,7 @@ func processSheet(
 		return err
 	}
 
-	SetColumnWidths(context.Background(), f, sheetName, headers)
+	SetColumnWidths(ctx, f, sheetName, headers)
 	return nil
 }
 

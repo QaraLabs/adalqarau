@@ -19,11 +19,10 @@ import (
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/resync_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
 )
 
 const (
@@ -34,42 +33,33 @@ const (
 
 type JobDefinition struct {
 	Name    string
-	Handler func(cfg *config.Config, pool *pgxpool.Pool)
+	Handler func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool)
 	Config  config.JobConfig
 }
 
-func setupLogging() {
-	zerolog.TimeFieldFormat = time.RFC3339 //nolint:reassign // Required for logging setup
-	//nolint:reassign // Required for logging setup
-	log.Logger = log.With().
-		Timestamp().
-		Logger().
-		Output(zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: time.RFC3339})
-}
-
 func main() {
-	// Setup logging
-	setupLogging()
-
 	// Load configuration
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to load configuration")
+		panic(fmt.Sprintf("Failed to load configuration: %v", err))
 	}
 
 	// Initialize context for graceful shutdown after config loaded
 	ctx, cancel := context.WithCancel(context.Background())
 
+	// Initialize logger and add to context
+	ctx = logger.InitLogger(ctx, cfg.IsLocal())
+
 	// Initialize database connection pool
 	pool, err := initDB(ctx, cfg)
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to initialize database")
+		logger.Fatalf(ctx, "Failed to initialize database: %v", err)
 	}
 
 	// Configure timezone
 	timezone, err := parseTimezone(cfg.Cron.Scheduler.Timezone)
 	if err != nil {
-		log.Fatal().Err(err).Str("timezone", cfg.Cron.Scheduler.Timezone).Msg("Invalid timezone")
+		logger.Fatalf(ctx, "Invalid timezone %s: %v", cfg.Cron.Scheduler.Timezone, err)
 	}
 
 	// Create scheduler with configuration-based options
@@ -81,7 +71,7 @@ func main() {
 		),
 	)
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to create scheduler")
+		logger.Fatalf(ctx, "Failed to create scheduler: %v", err)
 	}
 
 	// Setup defers after all potential failures
@@ -90,7 +80,7 @@ func main() {
 
 	// Setup event listeners if enabled
 	if cfg.Cron.Scheduler.EventListeners {
-		setupEventListeners(scheduler)
+		setupEventListeners(ctx, scheduler)
 	}
 
 	// Define all jobs with their configurations
@@ -145,14 +135,19 @@ func main() {
 	// Schedule jobs
 	for _, jobDef := range jobs {
 		if scheduleErr := scheduleJob(ctx, scheduler, jobDef, cfg, pool); scheduleErr != nil {
-			log.Error().Err(scheduleErr).Str("job", jobDef.Name).Msg("Failed to schedule job")
+			logger.Error(
+				ctx,
+				"Failed to schedule job",
+				logger.WithString("job", jobDef.Name),
+				logger.WithError(scheduleErr),
+			)
 			continue
 		}
 	}
 
 	// Start scheduler
 	scheduler.Start()
-	log.Info().Msg("Scheduler started")
+	logger.Info(ctx, "Scheduler started")
 
 	// Handle graceful shutdown
 	setupGracefulShutdown(ctx, cancel, scheduler, cfg)
@@ -166,12 +161,12 @@ func scheduleJob(
 	pool *pgxpool.Pool,
 ) error {
 	if !jobDef.Config.IsEnabled() {
-		log.Info().Str("job", jobDef.Name).Msg("Job is disabled, skipping")
+		logger.Infof(ctx, "Job %s is disabled, skipping", jobDef.Name)
 		return nil
 	}
 
 	// Create job function with panic recovery
-	jobFunc := createJobFunc(jobDef.Name, jobDef.Handler, cfg, pool)
+	jobFunc := createJobFunc(ctx, jobDef.Name, jobDef.Handler, cfg, pool)
 
 	// Create task
 	task := gocron.NewTask(jobFunc)
@@ -186,7 +181,7 @@ func scheduleJob(
 			// One-time job at startup
 			jobSchedule = gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())
 		} else {
-			log.Warn().Str("job", jobDef.Name).Msg("Job has no schedule or startup flag, skipping")
+			logger.Warn(ctx, "Job has no schedule or startup flag, skipping", logger.WithString("job", jobDef.Name))
 			return nil
 		}
 
@@ -195,7 +190,7 @@ func scheduleJob(
 			// Long-running job (Telegram bot)
 			jobSchedule = gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())
 		} else {
-			log.Warn().Str("job", jobDef.Name).Msg("Telegram bot is disabled")
+			logger.Warn(ctx, "Telegram bot is disabled", logger.WithString("job", jobDef.Name))
 			return nil
 		}
 
@@ -203,7 +198,7 @@ func scheduleJob(
 		// Regular scheduled jobs
 		scheduleExpr := getJobSchedule(jobDef.Config)
 		if scheduleExpr == "" {
-			log.Warn().Str("job", jobDef.Name).Msg("Job has no schedule, skipping")
+			logger.Warn(ctx, "Job has no schedule, skipping", logger.WithString("job", jobDef.Name))
 			return nil
 		}
 
@@ -216,16 +211,26 @@ func scheduleJob(
 		gocron.WithSingletonMode(gocron.LimitModeWait), // All jobs are singleton by default
 		gocron.WithEventListeners(
 			gocron.BeforeJobRuns(func(jobID uuid.UUID, jobName string) {
-				log.Info().Str("job_id", jobID.String()).Str("job", jobName).Msg("Job started")
+				logger.Info(
+					ctx,
+					"Job started",
+					logger.WithString("job_id", jobID.String()),
+					logger.WithString("job", jobName),
+				)
 			}),
 			gocron.AfterJobRuns(func(jobID uuid.UUID, jobName string) {
-				log.Info().Str("job_id", jobID.String()).Str("job", jobName).Msg("Job completed")
+				logger.Info(
+					ctx,
+					"Job completed",
+					logger.WithString("job_id", jobID.String()),
+					logger.WithString("job", jobName),
+				)
 			}),
 		),
 	}
 
 	// Add timeout if specified
-	if timeout := getJobTimeout(jobDef.Config); timeout > 0 {
+	if timeout := getJobTimeout(ctx, jobDef.Config); timeout > 0 {
 		timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 		_ = timeoutCtx // Use timeout context in job execution
@@ -237,40 +242,39 @@ func scheduleJob(
 		return fmt.Errorf("failed to schedule job: %w", err)
 	}
 
-	log.Info().
-		Str("job", jobDef.Name).
-		Str("job_id", job.ID().String()).
-		Msg("Job scheduled successfully")
+	logger.Info(ctx, "Job scheduled successfully",
+		logger.WithString("job", jobDef.Name),
+		logger.WithString("job_id", job.ID().String()))
 
 	return nil
 }
 
 func createJobFunc(
+	ctx context.Context,
 	jobName string,
-	handler func(*config.Config, *pgxpool.Pool),
+	handler func(context.Context, *config.Config, *pgxpool.Pool),
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 ) func() {
 	return func() {
 		defer func() {
 			if r := recover(); r != nil {
-				log.Error().
-					Str("job", jobName).
-					Interface("panic", r).
-					Msg("Job panicked")
+				// Use background context for panic logging
+				logger.Error(ctx, "Job panicked",
+					logger.WithString("job", jobName),
+					logger.WithString("panic", fmt.Sprintf("%v", r)))
 			}
 		}()
 
 		start := time.Now()
-		log.Info().Str("job", jobName).Msg("Executing job")
+		logger.Info(ctx, "Executing job", logger.WithString("job", jobName))
 
-		handler(cfg, pool)
+		handler(ctx, cfg, pool)
 
 		duration := time.Since(start)
-		log.Info().
-			Str("job", jobName).
-			Dur("duration", duration).
-			Msg("Job execution completed")
+		logger.Info(ctx, "Job execution completed",
+			logger.WithString("job", jobName),
+			logger.WithString("duration", duration.String()))
 	}
 }
 
@@ -295,7 +299,7 @@ func getJobSchedule(jobConfig config.JobConfig) string {
 	}
 }
 
-func getJobTimeout(jobConfig config.JobConfig) time.Duration {
+func getJobTimeout(ctx context.Context, jobConfig config.JobConfig) time.Duration {
 	var timeoutStr string
 
 	switch config := jobConfig.(type) {
@@ -325,10 +329,13 @@ func getJobTimeout(jobConfig config.JobConfig) time.Duration {
 
 	timeout, err := time.ParseDuration(timeoutStr)
 	if err != nil {
-		log.Warn().
-			Str("timeout", timeoutStr).
-			Err(err).
-			Msg("Invalid timeout format, using no timeout")
+		// Use background context since we don't have ctx here
+		logger.Warnf(
+			ctx,
+			"Invalid timeout format %s: %v, using no timeout",
+			timeoutStr,
+			err,
+		)
 		return 0
 	}
 
@@ -342,14 +349,14 @@ func parseTimezone(timezone string) (*time.Location, error) {
 	return time.LoadLocation(timezone)
 }
 
-func setupEventListeners(_ gocron.Scheduler) {
+func setupEventListeners(ctx context.Context, _ gocron.Scheduler) {
 	// Global event listeners for comprehensive logging
 	// Note: gocron v2 doesn't have WithGlobalJobOptions, we handle this per job
-	log.Info().Msg("Event listeners enabled for job monitoring")
+	logger.Info(ctx, "Event listeners enabled for job monitoring")
 }
 
 func setupGracefulShutdown(
-	_ context.Context,
+	ctx context.Context,
 	cancel context.CancelFunc,
 	scheduler gocron.Scheduler,
 	cfg *config.Config,
@@ -360,7 +367,7 @@ func setupGracefulShutdown(
 
 	// Wait for shutdown signal
 	<-sigCh
-	log.Info().Msg("Shutdown signal received, starting graceful shutdown...")
+	logger.Info(ctx, "Shutdown signal received, starting graceful shutdown...")
 
 	// Cancel context to stop all operations
 	cancel()
@@ -368,32 +375,35 @@ func setupGracefulShutdown(
 	// Parse graceful shutdown timeout
 	timeout, err := time.ParseDuration(cfg.Cron.Scheduler.GracefulShutdownTimeout)
 	if err != nil {
-		log.Warn().
-			Str("timeout", cfg.Cron.Scheduler.GracefulShutdownTimeout).
-			Msg("Invalid graceful shutdown timeout, using default 30s")
+		logger.Warn(ctx, "Invalid graceful shutdown timeout, using default 30s",
+			logger.WithString("timeout", cfg.Cron.Scheduler.GracefulShutdownTimeout))
 		timeout = defaultGracefulShutdownTimeout
 	}
 
 	// Create shutdown context with timeout
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), timeout)
+	shutdownCtx, shutdownCancel := context.WithTimeout(ctx, timeout)
 	defer shutdownCancel()
 
 	// Shutdown scheduler
 	if shutdownErr := scheduler.Shutdown(); shutdownErr != nil {
-		log.Error().Err(shutdownErr).Msg("Error during scheduler shutdown")
+		logger.Error(
+			ctx,
+			"Error during scheduler shutdown",
+			logger.WithError(shutdownErr),
+		)
 	} else {
-		log.Info().Msg("Scheduler shutdown completed")
+		logger.Info(ctx, "Scheduler shutdown completed")
 	}
 
 	// Wait for shutdown timeout or completion
 	select {
 	case <-shutdownCtx.Done():
-		log.Warn().Msg("Graceful shutdown timeout reached")
+		logger.Warn(ctx, "Graceful shutdown timeout reached")
 	case <-time.After(logFlushDelay):
 		// Small delay to ensure all logs are written
 	}
 
-	log.Info().Msg("Application shutdown completed")
+	logger.Info(ctx, "Application shutdown completed")
 }
 
 func initDB(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
@@ -412,14 +422,14 @@ func initDB(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("failed to ping database: %w", pingErr)
 	}
 
-	log.Info().Msg("Database connection established")
+	logger.Info(ctx, "Database connection established")
 	return pool, nil
 }
 
 // RunTelegramBot runs the Telegram bot as a long-running process.
 // This is a simplified implementation - for production use the actual telegram bot logic.
-func RunTelegramBot(_ *config.Config, _ *pgxpool.Pool) {
-	log.Info().Msg("Starting Telegram bot runner as a job")
+func RunTelegramBot(ctx context.Context, _ *config.Config, _ *pgxpool.Pool) {
+	logger.Info(ctx, "Starting Telegram bot runner as a job")
 
 	// This is a placeholder - in production you would:
 	// 1. Import the actual telegram bot implementation
@@ -428,7 +438,7 @@ func RunTelegramBot(_ *config.Config, _ *pgxpool.Pool) {
 
 	for {
 		time.Sleep(telegramBotSleepInterval)
-		log.Debug().Msg("Telegram bot is running...")
+		logger.Debug(ctx, "Telegram bot is running...")
 
 		// Check if we should stop (this is simplified)
 		// In real implementation, use context cancellation

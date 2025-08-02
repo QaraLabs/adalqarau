@@ -10,7 +10,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -20,29 +20,29 @@ func (i *Implementation) CreateUnload(
 	req *pb.CreateUnloadRequest,
 ) (*pb.CreateUnloadResponse, error) {
 	if req.GetAuthor() == "" {
-		log.Error().Msg("Missing required field: Author")
+		logger.Error(ctx, "Missing required field: Author")
 		return nil, status.Errorf(codes.InvalidArgument, "Author must be provided")
 	}
 
 	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to get context info")
+		logger.Error(ctx, "Failed to get context info", logger.WithError(err))
 		return nil, status.Errorf(codes.Internal, "Failed to get context info")
 	}
 
 	if req.GetAuthor() != contextInfo.Username {
-		log.Error().Msg("Author does not match the context info")
+		logger.Error(ctx, "Author does not match the context info")
 		return nil, status.Errorf(codes.PermissionDenied, "Author does not match the context info")
 	}
 
 	if req.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
-		log.Error().Msg("Invalid indicator provided")
+		logger.Error(ctx, "Invalid indicator provided")
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid indicator")
 	}
 
 	sortCriteria, err := new(export.SortCriteria).FromProto(req.GetRequest().GetSortCriteria())
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to extract sort criteria")
+		logger.Error(ctx, "Failed to extract sort criteria", logger.WithError(err))
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
@@ -66,7 +66,7 @@ func (i *Implementation) CreateUnload(
 		"",
 	)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to repack request into filter")
+		logger.Error(ctx, "Failed to repack request into filter", logger.WithError(err))
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
 	filter.IsFetchAll = req.GetRequest().GetIsFetchAll()
@@ -76,7 +76,7 @@ func (i *Implementation) CreateUnload(
 
 	unloadID, err := i.svc.CreateUnload(ctx, unload)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to create unload")
+		logger.Error(ctx, "Failed to create unload", logger.WithError(err))
 		return nil, status.Errorf(codes.Internal, "Could not create unload: %v", err)
 	}
 

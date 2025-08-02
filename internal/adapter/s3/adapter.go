@@ -10,12 +10,12 @@ import (
 	"strings"
 
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	aws_config "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
-	"github.com/rs/zerolog/log"
 )
 
 type Adapter struct {
@@ -47,11 +47,10 @@ func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) 
 		o.BaseEndpoint = aws.String(cfg.Endpoint) // Set custom endpoint for MinIO
 	})
 
-	log.Info().
-		Str("endpoint", cfg.Endpoint).
-		Str("bucket", cfg.Bucket).
-		Str("access_key", cfg.AccessKey).
-		Msg("S3 client for MinIO created")
+	logger.Info(ctx, "S3 client for MinIO created",
+		logger.WithString("endpoint", cfg.Endpoint),
+		logger.WithString("bucket", cfg.Bucket),
+		logger.WithString("access_key", cfg.AccessKey))
 
 	// Check if bucket exists, create if it doesn't
 	err = ensureBucketExists(ctx, client, cfg.Bucket)
@@ -69,7 +68,7 @@ func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName strin
 		return errors.New("bucket name cannot be empty - check MINIO_BUCKET environment variable")
 	}
 
-	log.Info().Str("bucket", bucketName).Msg("Checking if bucket exists")
+	logger.Info(ctx, "Checking if bucket exists", logger.WithString("bucket", bucketName))
 
 	// Try to check if bucket exists
 	_, err := client.HeadBucket(ctx, &s3.HeadBucketInput{
@@ -85,15 +84,14 @@ func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName strin
 		return fmt.Errorf("failed to check bucket %s: %w", bucketName, err)
 	}
 
-	log.Info().Str("bucket", bucketName).Msg("Bucket already exists")
+	logger.Info(ctx, "Bucket already exists", logger.WithString("bucket", bucketName))
 	return nil
 }
 
 // createBucketIfNotExists attempts to create a bucket, handling race conditions.
 func createBucketIfNotExists(ctx context.Context, client *s3.Client, bucketName string) error {
-	log.Info().
-		Str("bucket", bucketName).
-		Msg("Bucket does not exist, creating it")
+	logger.Info(ctx, "Bucket does not exist, creating it",
+		logger.WithString("bucket", bucketName))
 
 	// Create the bucket
 	_, createErr := client.CreateBucket(ctx, &s3.CreateBucketInput{
@@ -102,15 +100,14 @@ func createBucketIfNotExists(ctx context.Context, client *s3.Client, bucketName 
 	if createErr != nil {
 		// Check if bucket already exists (race condition)
 		if isBucketAlreadyExistsError(createErr) {
-			log.Info().
-				Str("bucket", bucketName).
-				Msg("Bucket was created by another process")
+			logger.Info(ctx, "Bucket was created by another process",
+				logger.WithString("bucket", bucketName))
 			return nil
 		}
 		return fmt.Errorf("failed to create bucket %s: %w", bucketName, createErr)
 	}
 
-	log.Info().Str("bucket", bucketName).Msg("Bucket created successfully")
+	logger.Info(ctx, "Bucket created successfully", logger.WithString("bucket", bucketName))
 	return nil
 }
 

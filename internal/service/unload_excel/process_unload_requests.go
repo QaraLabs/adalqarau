@@ -11,7 +11,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/DACA-Project/daca-api/internal/adapter/excel"
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
@@ -19,43 +19,47 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 		unload, err := s.repo.GetNextUnloadRequest(ctx)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				log.Info().Msg("No more unload requests to process")
+				logger.Info(ctx, "No more unload requests to process")
 				return nil
 			}
-			log.Error().Err(err).Msg("Failed to fetch unload request")
+			logger.Error(ctx, "Failed to fetch unload request", logger.WithError(err))
 			return err
 		}
 
 		reader, fileName, err := s.generateExcelFile(ctx, unload)
 		if err != nil {
-			log.Error().Err(err).Msg("Excel file generation failed")
+			logger.Error(ctx, "Excel file generation failed", logger.WithError(err))
 			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, export.UnloadStatusFailed)
 
 			// Send notification about failed unload
 			unload.Status = export.UnloadStatusFailed
 			if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
-				log.Error().
-					Err(notifyErr).
-					Msg("Failed to send personal telegram notification for unload failure")
+				logger.Error(
+					ctx,
+					"Failed to send personal telegram notification for unload failure",
+					logger.WithError(notifyErr),
+				)
 			}
 			continue
 		}
 
 		if err = s.uploadAndCompleteUnload(ctx, unload, reader, fileName); err != nil {
-			log.Error().Err(err).Msg("Failed to complete unload process")
+			logger.Error(ctx, "Failed to complete unload process", logger.WithError(err))
 			_ = s.repo.UpdateUnloadStatus(ctx, unload.ID, export.UnloadStatusFailed)
 
 			// Send notification about failed unload
 			unload.Status = export.UnloadStatusFailed
 			if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
-				log.Error().
-					Err(notifyErr).
-					Msg("Failed to send personal telegram notification for unload failure")
+				logger.Error(
+					ctx,
+					"Failed to send personal telegram notification for unload failure",
+					logger.WithError(notifyErr),
+				)
 			}
 			continue
 		}
 
-		log.Info().Msgf("Successfully processed unload request ID: %d", unload.ID)
+		logger.Infof(ctx, "Successfully processed unload request ID: %d", unload.ID)
 	}
 }
 
@@ -127,14 +131,20 @@ func (s *Service) uploadAndCompleteUnload(
 
 	// Send notification to general channel
 	if notifyErr := s.telegram.NotifyUnloadCompleted(ctx, unload); notifyErr != nil {
-		log.Error().Err(notifyErr).Msg("Failed to send telegram notification for unload completion")
+		logger.Error(
+			ctx,
+			"Failed to send telegram notification for unload completion",
+			logger.WithError(notifyErr),
+		)
 	}
 
 	// Send personal notification to user
 	if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
-		log.Error().
-			Err(notifyErr).
-			Msg("Failed to send personal telegram notification for unload completion")
+		logger.Error(
+			ctx,
+			"Failed to send personal telegram notification for unload completion",
+			logger.WithError(notifyErr),
+		)
 	}
 
 	return nil

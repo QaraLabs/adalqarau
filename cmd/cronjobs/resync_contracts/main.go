@@ -6,24 +6,22 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/rs/zerolog/log"
 )
 
-func RunResyncContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx := context.Background()
-
+func RunResyncContractsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
 	contractRepo := contract_repo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo)
 
 	if !cfg.Cron.Jobs.ResyncContracts.Enabled {
-		log.Info().Msg("Cron job disabled: resync contracts")
+		logger.Info(ctx, "Cron job disabled: resync contracts")
 		return
 	}
 
-	log.Info().Msg("Cron job started: resync contracts")
+	logger.Info(ctx, "Cron job started: resync contracts")
 
 	if err := contractService.ResyncContracts(ctx, *cfg); err != nil {
-		log.Error().Err(err).Msg("Error resync contracts")
+		logger.Error(ctx, "Error resync contracts", logger.WithError(err))
 	}
 }

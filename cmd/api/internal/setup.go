@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"os"
 	"strconv"
 
 	"github.com/DACA-Project/daca-api/config"
@@ -38,10 +37,9 @@ import (
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/rs/zerolog/log"
 )
 
 type Dependencies struct {
@@ -64,7 +62,7 @@ type Services struct {
 	Dumping        *dumping.Service
 	MinimalDumping *minimal_dumping.Service
 	Telegram       *telegram_impl.Service
-	TelegramSvc    *telegram.Service // Add the underlying service for middleware
+	TelegramSvc    *telegram.Service
 }
 
 type Servers struct {
@@ -81,12 +79,8 @@ type Servers struct {
 func InitializeApp() *config.Config {
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to load configuration")
-		os.Exit(1)
+		panic(fmt.Sprintf("Failed to load configuration: %v", err))
 	}
-
-	logger.InitLogger(cfg.IsLocal())
-	go ServeSwaggerUI()
 
 	return cfg
 }
@@ -98,30 +92,27 @@ func SetupDatabase(ctx context.Context, cfg config.Config) *pgxpool.Pool {
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to connect to database")
-		os.Exit(1)
+		logger.Fatalf(ctx, "Failed to connect to database: %v", err)
 	}
 
-	RunMigrations(dsn)
+	RunMigrations(ctx, dsn)
 	return pool
 }
 
 func SetupDependencies(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) *Dependencies {
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
-		log.Error().Err(err).Msg("Error creating minio client")
-		os.Exit(1)
+		logger.Fatalf(ctx, "Error creating minio client: %v", err)
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl)
 
-	vaultClient, err := vaultAdapter.NewClient(cfg.Vault.Address, cfg.Vault.Token)
+	vaultClient, err := vaultAdapter.NewClient(ctx, cfg.Vault.Address, cfg.Vault.Token)
 	if err != nil {
-		log.Error().Err(err).Msg("Error creating vault client")
-		os.Exit(1)
+		logger.Fatalf(ctx, "Error creating vault client: %v", err)
 	}
 
 	repos := setupRepositories(pool)
-	services := setupServices(cfg, repos, s3, vaultClient)
+	services := setupServices(ctx, cfg, repos, s3, vaultClient)
 	servers := setupServiceServers(services)
 
 	ctx, cancel := context.WithCancel(ctx)
@@ -175,7 +166,7 @@ func setupRepositories(pool *pgxpool.Pool) struct {
 	}
 }
 
-func setupServices(cfg config.Config, repos struct {
+func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	Pair                *pair_repo.Repository
 	ProblematicContract *problematic_repo.Repository
 	ContractDiff        *contract_diff_repo.Repository
@@ -191,7 +182,7 @@ func setupServices(cfg config.Config, repos struct {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
 		// Handle error - for now, just log and use 0
-		log.Warn().Err(err).Msg("Error parsing telegram chat ID, using 0")
+		logger.Warnf(ctx, "Error parsing telegram chat ID, using 0: %v", err)
 		chatID = 0
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)

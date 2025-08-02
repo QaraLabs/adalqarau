@@ -6,7 +6,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/common"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 func (s *Service) UpdateMinimalDumpingContract(
@@ -22,7 +22,7 @@ func (s *Service) UpdateMinimalDumpingContract(
 	if s.telegramService != nil {
 		if notifyErr := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); notifyErr != nil {
 			// Log the error but don't fail the update
-			log.Warn().Err(notifyErr).Msg("Failed to send telegram notification")
+			logger.Warn(ctx, "Failed to send telegram notification", logger.WithError(notifyErr))
 		}
 	}
 

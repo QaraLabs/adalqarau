@@ -4,18 +4,25 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/cmd/api/internal"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {
 	ctx := context.Background()
 	cfg := internal.InitializeApp()
+
+	// Initialize logger and add to context
+	ctx = logger.InitLogger(ctx, cfg.IsLocal())
+
+	go internal.ServeSwaggerUI(ctx)
+
 	pool := internal.SetupDatabase(ctx, *cfg)
 	defer pool.Close()
 
 	deps := internal.SetupDependencies(ctx, *cfg, pool)
-	grpcServer := internal.SetupGRPCServer(deps)
-	httpServer := internal.SetupHTTPServer(deps)
+	grpcServer := internal.SetupGRPCServer(ctx, deps)
+	httpServer := internal.SetupHTTPServer(ctx, deps)
 
 	internal.ShutdownServers(ctx, grpcServer, httpServer)
 }

@@ -1,17 +1,22 @@
 package internal
 
 import (
+	"context"
 	"database/sql"
 	"os"
 
+	"github.com/DACA-Project/daca-api/tools/logger"
 	goose "github.com/pressly/goose/v3"
-	"github.com/rs/zerolog/log"
 )
 
-func RunMigrations(dsn string) {
+func RunMigrations(ctx context.Context, dsn string) {
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to open database connection for migrations")
+		logger.Error(
+			ctx,
+			"Failed to open database connection for migrations",
+			logger.WithError(err),
+		)
 		return
 	}
 	defer db.Close()
@@ -22,9 +27,9 @@ func RunMigrations(dsn string) {
 	}
 
 	if err = goose.Up(db, migrationsDir); err != nil {
-		log.Error().Err(err).Msg("Failed to run migrations")
+		logger.Error(ctx, "Failed to run migrations", logger.WithError(err))
 		return
 	}
 
-	log.Info().Msg("Database migrations applied successfully")
+	logger.Info(ctx, "Database migrations applied successfully")
 }

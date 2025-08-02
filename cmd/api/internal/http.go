@@ -19,8 +19,8 @@ import (
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"github.com/rs/zerolog/log"
 )
 
 const HTTPPort = 7000
@@ -32,7 +32,7 @@ func SetupHTTPMux(ctx context.Context, _ *auth.Service, servers *Servers) *runti
 
 	err := mux.HandlePath("GET", "/short_hash", ShortHashHandler)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to register short hash handler")
+		logger.Error(ctx, "Failed to register short hash handler", logger.WithError(err))
 		os.Exit(1)
 	}
 
@@ -42,47 +42,71 @@ func SetupHTTPMux(ctx context.Context, _ *auth.Service, servers *Servers) *runti
 
 func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *Servers) {
 	if err := pb_contract.RegisterContractDiffServiceHandlerServer(ctx, mux, servers.ContractDiff); err != nil {
-		log.Error().Err(err).Msg("Failed to register ContractDiff gRPC Gateway handler")
+		logger.Error(
+			ctx,
+			"Failed to register ContractDiff gRPC Gateway handler",
+			logger.WithError(err),
+		)
 		os.Exit(1)
 	}
 
 	if err := pb_pair.RegisterCustomerSupplierPairServiceHandlerServer(ctx, mux, servers.Pair); err != nil {
-		log.Error().Err(err).Msg("Failed to register CustomerSupplierPair gRPC Gateway handler")
+		logger.Error(
+			ctx,
+			"Failed to register CustomerSupplierPair gRPC Gateway handler",
+			logger.WithError(err),
+		)
 		os.Exit(1)
 	}
 
 	if err := pb_problematic_contract.RegisterProblematicContractsServiceHandlerServer(ctx, mux, servers.Problematic); err != nil {
-		log.Error().Err(err).Msg("Failed to register ProblematicContracts gRPC Gateway handler")
+		logger.Error(
+			ctx,
+			"Failed to register ProblematicContracts gRPC Gateway handler",
+			logger.WithError(err),
+		)
 		os.Exit(1)
 	}
 
 	if err := pb_auth.RegisterAuthServiceHandlerServer(ctx, mux, servers.Auth); err != nil {
-		log.Error().Err(err).Msg("Failed to register Auth gRPC Gateway handler")
+		logger.Error(ctx, "Failed to register Auth gRPC Gateway handler", logger.WithError(err))
 		os.Exit(1)
 	}
 
 	if err := pb_unload_excel.RegisterUnloadExcelServiceHandlerServer(ctx, mux, servers.UnloadExcel); err != nil {
-		log.Error().Err(err).Msg("Failed to register UnloadExcel gRPC Gateway handler")
+		logger.Error(
+			ctx,
+			"Failed to register UnloadExcel gRPC Gateway handler",
+			logger.WithError(err),
+		)
 		os.Exit(1)
 	}
 
 	if err := pb_dumping.RegisterDumpingContractsServiceHandlerServer(ctx, mux, servers.Dumping); err != nil {
-		log.Error().Err(err).Msg("Failed to register DumpingContracts gRPC Gateway handler")
+		logger.Error(
+			ctx,
+			"Failed to register DumpingContracts gRPC Gateway handler",
+			logger.WithError(err),
+		)
 		os.Exit(1)
 	}
 
 	if err := pb_minimal_dumping.RegisterMinimalDumpingContractsServiceHandlerServer(ctx, mux, servers.MinimalDumping); err != nil {
-		log.Error().Err(err).Msg("Failed to register MinimalDumpingContracts gRPC Gateway handler")
+		logger.Error(
+			ctx,
+			"Failed to register MinimalDumpingContracts gRPC Gateway handler",
+			logger.WithError(err),
+		)
 		os.Exit(1)
 	}
 
 	if err := pb_telegram.RegisterTelegramServiceHandlerServer(ctx, mux, servers.Telegram); err != nil {
-		log.Error().Err(err).Msg("Failed to register Telegram gRPC Gateway handler")
+		logger.Error(ctx, "Failed to register Telegram gRPC Gateway handler", logger.WithError(err))
 		os.Exit(1)
 	}
 }
 
-func SetupHTTPServer(deps *Dependencies) *http.Server {
+func SetupHTTPServer(ctx context.Context, deps *Dependencies) *http.Server {
 	errorNotificationMiddleware := middleware.ErrorNotificationHTTPMiddleware(
 		deps.Mux,
 		deps.TelegramSvc,
@@ -114,9 +138,9 @@ func SetupHTTPServer(deps *Dependencies) *http.Server {
 	}
 
 	go func() {
-		log.Info().Msgf("Starting HTTP server on :%d", HTTPPort)
+		logger.Infof(ctx, "Starting HTTP server on :%d", HTTPPort)
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Error().Err(err).Msg("Failed to start HTTP server")
+			logger.Error(ctx, "Failed to start HTTP server", logger.WithError(err))
 		}
 	}()
 

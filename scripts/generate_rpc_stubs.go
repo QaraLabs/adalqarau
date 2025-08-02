@@ -6,13 +6,12 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"text/template"
-
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 // Constants for magic numbers.
@@ -40,15 +39,20 @@ type ServiceInfo struct {
 }
 
 func main() {
-	logger.InitLogger(true)
-	if err := generateRPCStubs(); err != nil {
-		logger.Logger.Error().Err(err).Msg("Failed to generate RPC stubs")
+	// Initialize slog with text handler for console output
+	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
+		Level: slog.LevelDebug,
+	}))
+	slog.SetDefault(logger)
+
+	if err := generateRPCStubs(logger); err != nil {
+		logger.Error("Failed to generate RPC stubs", "error", err)
 		os.Exit(1)
 	}
 }
 
-func generateRPCStubs() error {
-	logger.Logger.Info().Msg("🔧 Analyzing protobuf files for RPC services...")
+func generateRPCStubs(logger *slog.Logger) error {
+	logger.Info("🔧 Analyzing protobuf files for RPC services...")
 
 	// Find all protobuf files
 	protoFiles, err := findProtoFiles("api")
@@ -57,13 +61,13 @@ func generateRPCStubs() error {
 	}
 
 	// Parse services from proto files
-	services, err := parseServices(protoFiles)
+	services, err := parseServices(logger, protoFiles)
 	if err != nil {
 		return fmt.Errorf("failed to parse services: %w", err)
 	}
 
 	if len(services) == 0 {
-		logger.Logger.Info().Msg("ℹ️  No gRPC services found")
+		logger.Info("ℹ️  No gRPC services found")
 		return nil
 	}
 
@@ -73,7 +77,7 @@ func generateRPCStubs() error {
 	// Generate stubs for missing implementations
 	generated := 0
 	for _, service := range services {
-		count, generateErr := generateServiceStubs(service)
+		count, generateErr := generateServiceStubs(logger, service)
 		if generateErr != nil {
 			return fmt.Errorf(
 				"failed to generate stubs for service %s: %w",
@@ -85,9 +89,9 @@ func generateRPCStubs() error {
 	}
 
 	if generated > 0 {
-		logger.Logger.Info().Int("count", generated).Msg("✅ Generated RPC method stubs")
+		logger.Info("✅ Generated RPC method stubs", "count", generated)
 	} else {
-		logger.Logger.Info().Msg("ℹ️  All RPC methods are already implemented")
+		logger.Info("ℹ️  All RPC methods are already implemented")
 	}
 
 	return nil
@@ -111,7 +115,7 @@ func findProtoFiles(dir string) ([]string, error) {
 	return files, err
 }
 
-func parseServices(protoFiles []string) ([]ServiceInfo, error) {
+func parseServices(logger *slog.Logger, protoFiles []string) ([]ServiceInfo, error) {
 	var services []ServiceInfo
 
 	for _, file := range protoFiles {
@@ -120,10 +124,9 @@ func parseServices(protoFiles []string) ([]ServiceInfo, error) {
 			return nil, fmt.Errorf("failed to parse %s: %w", file, err)
 		}
 		for _, service := range fileServices {
-			logger.Logger.Info().
-				Str("name", service.Name).
-				Int("methods", len(service.Methods)).
-				Msg("🔍 Found service")
+			logger.Info("🔍 Found service",
+				"name", service.Name,
+				"methods", len(service.Methods))
 		}
 		services = append(services, fileServices...)
 	}
@@ -289,7 +292,7 @@ func hasMethodImplementation(filename, methodName string) bool {
 	return false
 }
 
-func generateServiceStubs(service ServiceInfo) (int, error) {
+func generateServiceStubs(logger *slog.Logger, service ServiceInfo) (int, error) {
 	appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package))
 
 	// Create directory if it doesn't exist
@@ -305,7 +308,7 @@ func generateServiceStubs(service ServiceInfo) (int, error) {
 		if serviceErr := generateServiceFile(serviceFile, service); serviceErr != nil {
 			return 0, serviceErr
 		}
-		logger.Logger.Info().Str("file", serviceFile).Msg("📝 Created service file")
+		logger.Info("📝 Created service file", "file", serviceFile)
 	}
 
 	// Generate method implementations
@@ -315,7 +318,7 @@ func generateServiceStubs(service ServiceInfo) (int, error) {
 			if err := generateMethodFile(methodFile, service, method); err != nil {
 				return 0, err
 			}
-			logger.Logger.Info().Str("file", methodFile).Msg("📝 Created method file")
+			logger.Info("📝 Created method file", "file", methodFile)
 			generated++
 		}
 	}

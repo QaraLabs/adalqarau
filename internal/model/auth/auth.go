@@ -71,7 +71,7 @@ type User struct {
 	Regions           []int32
 	Name              string
 	Roles             UserRoles
-	TelegramConnected bool // Indicates if the user has connected their Telegram account
+	TelegramConnected bool
 }
 
 type Token struct {

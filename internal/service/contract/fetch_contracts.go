@@ -8,8 +8,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/machinebox/graphql"
-	"github.com/rs/zerolog/log"
 )
 
 const graphqlQuery = `
@@ -160,14 +160,14 @@ func (s *Service) queryContracts(
 }
 
 func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
-	log.Info().Msg("Fetching contracts data...")
+	logger.Info(ctx, "Fetching contracts data...")
 
 	after, err := s.repo.GetLastProcessedID(ctx, "contract")
 	if err != nil {
 		return fmt.Errorf("failed to get last processed ID: %w", err)
 	}
 
-	progress := s.initProgressTracker()
+	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
 
 	return s.fetchContractsLoop(ctx, cfg, after, progress)
@@ -179,7 +179,7 @@ type progressTracker struct {
 	done        chan struct{}
 }
 
-func (s *Service) initProgressTracker() *progressTracker {
+func (s *Service) initProgressTracker(ctx context.Context) *progressTracker {
 	progress := &progressTracker{
 		done: make(chan struct{}),
 	}
@@ -191,10 +191,9 @@ func (s *Service) initProgressTracker() *progressTracker {
 			select {
 			case <-ticker.C:
 				if progress.batchSynced > 0 {
-					log.Info().
-						Int("synced_last_minute", progress.batchSynced).
-						Int("total_synced", progress.totalSynced).
-						Msg("Progress update")
+					logger.Info(ctx, "Progress update",
+						logger.WithInt("synced_last_minute", progress.batchSynced),
+						logger.WithInt("total_synced", progress.totalSynced))
 					progress.batchSynced = 0
 				}
 			case <-progress.done:
@@ -215,7 +214,7 @@ func (s *Service) fetchContractsLoop(
 	for {
 		select {
 		case <-ctx.Done():
-			log.Info().Msg("Cron job canceled")
+			logger.Info(ctx, "Cron job canceled")
 			return nil
 		default:
 		}
@@ -226,7 +225,8 @@ func (s *Service) fetchContractsLoop(
 		}
 
 		if shouldBreak {
-			log.Info().Int("total_synced", progress.totalSynced).Msg("No more contracts to fetch.")
+			logger.Info(ctx, "No more contracts to fetch.",
+				logger.WithInt("total_synced", progress.totalSynced))
 			break
 		}
 
@@ -240,9 +240,8 @@ func (s *Service) fetchContractsLoop(
 		}
 
 		if shouldBreak {
-			log.Info().
-				Int("total_synced", progress.totalSynced).
-				Msg("Reached the last page of contracts.")
+			logger.Info(ctx, "Reached the last page of contracts.",
+				logger.WithInt("total_synced", progress.totalSynced))
 			break
 		}
 	}
@@ -295,7 +294,7 @@ func (s *Service) updateProgress(
 }
 
 func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error {
-	log.Info().Msg("Resyncing contracts data...")
+	logger.Info(ctx, "Resyncing contracts data...")
 
 	ids, err := s.repo.GetAllContractIDs(ctx)
 	if err != nil {
@@ -303,11 +302,11 @@ func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error 
 	}
 
 	if len(ids) == 0 {
-		log.Info().Msg("No contracts found for resync.")
+		logger.Info(ctx, "No contracts found for resync.")
 		return nil
 	}
 
-	progress := s.initProgressTracker()
+	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
 
 	return s.resyncContractsBatch(ctx, cfg, ids, progress)
@@ -324,7 +323,7 @@ func (s *Service) resyncContractsBatch(
 	for i := 0; i < len(ids); i += batchSize {
 		select {
 		case <-ctx.Done():
-			log.Info().Msg("Cron job canceled")
+			logger.Info(ctx, "Cron job canceled")
 			return nil
 		default:
 		}
@@ -334,7 +333,8 @@ func (s *Service) resyncContractsBatch(
 		}
 	}
 
-	log.Info().Int("total_resynced", progress.totalSynced).Msg("Resync finished")
+	logger.Info(ctx, "Resync finished",
+		logger.WithInt("total_resynced", progress.totalSynced))
 	return nil
 }
 

@@ -10,8 +10,8 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	jwt "github.com/golang-jwt/jwt/v5"
-	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -32,41 +32,40 @@ type TelegramNotifier interface {
 }
 
 // ErrorNotificationInterceptor creates a gRPC interceptor that sends Internal errors to Telegram.
-func ErrorNotificationInterceptor(telegramSvc TelegramNotifier) grpc.UnaryServerInterceptor {
+func ErrorNotificationInterceptor(
+	telegramSvc TelegramNotifier,
+) grpc.UnaryServerInterceptor {
 	const op = "ErrorNotificationInterceptor"
 
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		resp, err := handler(ctx, req)
 		// Log all errors
 		if err != nil {
-			log.Error().
-				Err(err).
-				Str("operation", op).
-				Str("method", info.FullMethod).
-				Msg("gRPC error occurred")
+			logger.Error(ctx, "gRPC error occurred",
+				logger.WithError(err),
+				logger.WithString("operation", op),
+				logger.WithString("method", info.FullMethod))
 
 			// Check if error is 5xx and send notification
 			if shouldNotifyTelegram(err) {
 				go func() {
 					// Use background context to avoid cancellation
 					notifyCtx, cancel := context.WithTimeout(
-						context.Background(),
+						ctx,
 						telegramNotificationTimeout,
 					)
 					defer cancel()
 
 					message := formatGRPCErrorMessage(ctx, info.FullMethod, err)
 					if notifyErr := telegramSvc.SendNotificationToAdminChat(notifyCtx, message); notifyErr != nil {
-						log.Error().
-							Err(notifyErr).
-							Str("operation", op).
-							Str("method", info.FullMethod).
-							Msg("Failed to send error notification to Telegram")
+						logger.Error(notifyCtx, "Failed to send error notification to Telegram",
+							logger.WithError(notifyErr),
+							logger.WithString("operation", op),
+							logger.WithString("method", info.FullMethod))
 					} else {
-						log.Info().
-							Str("operation", op).
-							Str("method", info.FullMethod).
-							Msg("5xx error notification sent to Telegram")
+						logger.Info(notifyCtx, "5xx error notification sent to Telegram",
+							logger.WithString("operation", op),
+							logger.WithString("method", info.FullMethod))
 					}
 				}()
 			}
@@ -93,12 +92,11 @@ func ErrorNotificationHTTPMiddleware(next http.Handler, telegramSvc TelegramNoti
 
 		// Log if an error status was captured
 		if wrapped.statusCode >= httpErrorThreshold {
-			log.Error().
-				Str("operation", op).
-				Str("method", r.Method).
-				Str("path", r.URL.Path).
-				Int("status_code", wrapped.statusCode).
-				Msg("HTTP error occurred")
+			logger.Error(r.Context(), "HTTP error occurred",
+				logger.WithString("operation", op),
+				logger.WithString("method", r.Method),
+				logger.WithString("path", r.URL.Path),
+				logger.WithInt("status_code", wrapped.statusCode))
 		}
 	})
 }
@@ -153,16 +151,14 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 	message := formatHTTPErrorMessage(w.request, statusCode, errorMsg)
 
 	if err := w.telegramSvc.SendNotificationToAdminChat(notifyCtx, message); err != nil {
-		log.Error().
-			Err(err).
-			Str("operation", w.operation).
-			Str("path", w.request.URL.Path).
-			Msg("Failed to send HTTP error notification to Telegram")
+		logger.Error(notifyCtx, "Failed to send HTTP error notification to Telegram",
+			logger.WithError(err),
+			logger.WithString("operation", w.operation),
+			logger.WithString("path", w.request.URL.Path))
 	} else {
-		log.Info().
-			Str("operation", w.operation).
-			Str("path", w.request.URL.Path).
-			Msg("HTTP 5xx error notification sent to Telegram")
+		logger.Info(notifyCtx, "HTTP 5xx error notification sent to Telegram",
+			logger.WithString("operation", w.operation),
+			logger.WithString("path", w.request.URL.Path))
 	}
 }
 

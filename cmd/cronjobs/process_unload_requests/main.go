@@ -26,13 +26,11 @@ import (
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/rs/zerolog/log"
 )
 
-func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx := context.Background()
-
+func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
 	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(pool)
 
 	problematicContractRepo := problematic_repo.NewProblematicContractRepository(pool)
@@ -73,7 +71,7 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
-		log.Error().Err(err).Msg("Error creating minio client")
+		logger.Error(ctx, "Error creating minio client", logger.WithError(err))
 		return
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl)
@@ -81,15 +79,15 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 	telegramRepo := telegram_repo.New(pool)
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
-		log.Error().Err(err).Msg("Error parsing telegram chat ID")
+		logger.Error(ctx, "Error parsing telegram chat ID", logger.WithError(err))
 		return
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 
 	// Initialize Vault client
-	vaultClient, err := vaultAdapter.NewClient(cfg.Vault.Address, cfg.Vault.Token)
+	vaultClient, err := vaultAdapter.NewClient(ctx, cfg.Vault.Address, cfg.Vault.Token)
 	if err != nil {
-		log.Error().Err(err).Msg("Error creating vault client")
+		logger.Error(ctx, "Error creating vault client", logger.WithError(err))
 		return
 	}
 
@@ -111,13 +109,13 @@ func RunProcessUnloadRequests(cfg *config.Config, pool *pgxpool.Pool) {
 	)
 
 	if !cfg.Cron.Jobs.ProcessUnloadRequests.Enabled {
-		log.Info().Msg("Cron job disabled: processing unload requests")
+		logger.Info(ctx, "Cron job disabled: processing unload requests")
 		return
 	}
 
-	log.Info().Msg("Cron job started: processing unload requests")
+	logger.Info(ctx, "Cron job started: processing unload requests")
 
 	if err = unloadExcelSvc.ProcessUnloadRequests(ctx); err != nil {
-		log.Error().Err(err).Msg("Error processing unload requests")
+		logger.Error(ctx, "Error processing unload requests", logger.WithError(err))
 	}
 }

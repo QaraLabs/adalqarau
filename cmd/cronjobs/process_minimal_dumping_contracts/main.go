@@ -6,12 +6,16 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	minimal_dumping_repo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	minimal_dumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/rs/zerolog/log"
 )
 
-func RunProcessMinimalDumpingContractsCron(cfg *config.Config, pool *pgxpool.Pool) {
-	ctx, cancel := context.WithTimeout(context.Background(), config.DefaultCronTimeout)
+func RunProcessMinimalDumpingContractsCron(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) {
+	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 
 	minimalDumpingRepo := minimal_dumping_repo.NewRepository(pool)
@@ -23,16 +27,16 @@ func RunProcessMinimalDumpingContractsCron(cfg *config.Config, pool *pgxpool.Poo
 	)
 
 	if !cfg.Cron.Jobs.ProcessMinimalDumpingContracts.Enabled {
-		log.Error().Msg("Cron job disabled: processing minimal dumping contracts")
+		logger.Error(ctx, "Cron job disabled: processing minimal dumping contracts")
 		return
 	}
 
-	log.Info().Msg("Cron job started: processing minimal dumping contracts")
+	logger.Info(ctx, "Cron job started: processing minimal dumping contracts")
 
-	log.Info().Msg("Processing minimal dumping contracts...")
-	if err := minimalDumpingSvc.ProcessMinimalDumpingContracts(ctx); err != nil {
-		log.Error().Err(err).Msg("Error processing minimal dumping contracts")
+	logger.Info(ctx, "Processing minimal dumping contracts...")
+	if err := minimalDumpingSvc.ProcessMinimalDumpingContracts(taskCtx); err != nil {
+		logger.Error(ctx, "Error processing minimal dumping contracts", logger.WithError(err))
 	}
 
-	log.Info().Msg("Cron job completed: Processing minimal dumping contracts")
+	logger.Info(ctx, "Cron job completed: Processing minimal dumping contracts")
 }

@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc"
 )
 
@@ -18,15 +18,15 @@ func ShutdownServers(ctx context.Context, grpcServer *grpc.Server, httpServer *h
 	signal.Notify(cancelApp, os.Interrupt)
 	<-cancelApp
 
-	log.Info().Msg("Shutting down servers...")
+	logger.Info(ctx, "Shutting down servers...")
 
 	grpcServer.GracefulStop()
 	ctxShutdown, cancelShutdown := context.WithTimeout(ctx, serverShutdownTimeout)
 	defer cancelShutdown()
 
 	if err := httpServer.Shutdown(ctxShutdown); err != nil {
-		log.Error().Err(err).Msg("HTTP server Shutdown:")
+		logger.Error(ctx, "HTTP server Shutdown:", logger.WithError(err))
 	}
 
-	log.Info().Msg("Servers exited properly")
+	logger.Info(ctx, "Servers exited properly")
 }

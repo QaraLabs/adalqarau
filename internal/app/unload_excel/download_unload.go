@@ -5,7 +5,7 @@ import (
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -15,13 +15,13 @@ func (i *Implementation) DownloadUnload(
 	req *pb.DownloadUnloadRequest,
 ) (*pb.DownloadUnloadResponse, error) {
 	if req.GetUnloadId() == 0 {
-		log.Error().Msg("Missing unload ID in DownloadUnloadRequest")
+		logger.Error(ctx, "Missing unload ID in DownloadUnloadRequest")
 		return nil, status.Errorf(codes.InvalidArgument, "Unload ID must be provided")
 	}
 
 	url, err := i.svc.GetDownloadURL(ctx, req.GetUnloadId())
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to generate download URL")
+		logger.Error(ctx, "Failed to generate download URL", logger.WithError(err))
 		return nil, status.Errorf(codes.Internal, "Could not download unload: %v", err)
 	}
 

@@ -6,12 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/DACA-Project/daca-api/tools/logger"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
@@ -75,18 +76,20 @@ type Bot struct {
 func main() {
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		log.Fatal("Failed to load config:", err)
+		panic(fmt.Sprintf("Failed to load config: %v", err))
 	}
 
 	// Connect to database
 	ctx := context.Background()
+	// Initialize logger
+	ctx = logger.InitLogger(ctx, cfg.IsLocal())
 	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
-		log.Fatal("Failed to connect to database:", err)
+		logger.Fatalf(ctx, "Failed to connect to database: %v", err)
 	}
 	defer pool.Close()
 
@@ -94,15 +97,15 @@ func main() {
 	telegramRepository := telegramRepo.New(pool)
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
-		log.Printf("Error parsing telegram chat ID: %v", err)
+		logger.Errorf(ctx, "Error parsing telegram chat ID: %v", err)
 		return
 	}
 	telegramAdapter := telegram.New(cfg.Telegram.Token, chatID)
 
 	// Initialize Vault client
-	vaultClient, err := vaultAdapter.NewClient(cfg.Vault.Address, cfg.Vault.Token)
+	vaultClient, err := vaultAdapter.NewClient(ctx, cfg.Vault.Address, cfg.Vault.Token)
 	if err != nil {
-		log.Printf("Error creating vault client: %v", err)
+		logger.Errorf(ctx, "Error creating vault client: %v", err)
 		return
 	}
 
@@ -113,24 +116,24 @@ func main() {
 		telegramService: telegramSvc,
 	}
 
-	log.Printf("Starting Telegram bot with token: %s", cfg.Telegram.Token[:10]+"...")
+	logger.Infof(ctx, "Starting Telegram bot with token: %s", cfg.Telegram.Token[:10]+"...")
 
 	// Start polling for updates
-	bot.startPolling()
+	bot.startPolling(ctx)
 }
 
-func (b *Bot) startPolling() {
+func (b *Bot) startPolling(ctx context.Context) {
 	offset := 0
 	for {
-		updates, err := b.getUpdates(offset)
+		updates, err := b.getUpdates(ctx, offset)
 		if err != nil {
-			log.Printf("Error getting updates: %v", err)
+			logger.Errorf(ctx, "Error getting updates: %v", err)
 			time.Sleep(telegramPollingInterval)
 			continue
 		}
 
 		for _, update := range updates {
-			b.handleUpdate(update)
+			b.handleUpdate(ctx, update)
 			offset = update.UpdateID + 1
 		}
 
@@ -138,14 +141,13 @@ func (b *Bot) startPolling() {
 	}
 }
 
-func (b *Bot) getUpdates(offset int) ([]Update, error) {
+func (b *Bot) getUpdates(ctx context.Context, offset int) ([]Update, error) {
 	url := fmt.Sprintf(
 		"https://api.telegram.org/bot%s/getUpdates?offset=%d&timeout=30",
 		b.token,
 		offset,
 	)
 
-	ctx := context.Background()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -178,10 +180,10 @@ func (b *Bot) getUpdates(offset int) ([]Update, error) {
 	return response.Result, nil
 }
 
-func (b *Bot) handleUpdate(update Update) {
+func (b *Bot) handleUpdate(ctx context.Context, update Update) {
 	// Handle callback queries (inline button presses)
 	if update.CallbackQuery.ID != "" {
-		b.handleCallbackQuery(update.CallbackQuery)
+		b.handleCallbackQuery(ctx, update.CallbackQuery)
 		return
 	}
 
@@ -194,30 +196,30 @@ func (b *Bot) handleUpdate(update Update) {
 	chatID := update.Message.Chat.ID
 	userID := update.Message.From.ID
 
-	log.Printf("Received message from %d: %s", userID, text)
+	logger.Infof(ctx, "Received message from %d: %s", userID, text)
 
 	// Check for /start with parameters
 	if strings.HasPrefix(text, "/start") {
-		b.handleStartCommand(chatID, userID, text)
+		b.handleStartCommand(ctx, chatID, userID, text)
 		return
 	}
 
 	switch text {
 	case "/help":
-		b.handleHelpCommand(chatID)
+		b.handleHelpCommand(ctx, chatID)
 	default:
-		b.handleUnknownCommand(chatID)
+		b.handleUnknownCommand(ctx, chatID)
 	}
 }
 
-func (b *Bot) handleStartCommand(chatID int64, userID int64, command string) {
+func (b *Bot) handleStartCommand(ctx context.Context, chatID int64, userID int64, command string) {
 	// Parse command parameters
 	parts := strings.Split(command, " ")
 
 	// Check if we have parameters like /start connect
 	if len(parts) > 1 && parts[1] == "connect" {
 		// Handle /start connect case
-		b.handleConnectCommand(chatID, userID)
+		b.handleConnectCommand(ctx, chatID, userID)
 		return
 	}
 
@@ -239,16 +241,14 @@ func (b *Bot) handleStartCommand(chatID int64, userID int64, command string) {
 		},
 	}
 
-	b.sendMessageWithKeyboard(chatID, message, keyboard)
+	b.sendMessageWithKeyboard(ctx, chatID, message, keyboard)
 }
 
-func (b *Bot) handleConnectCommand(chatID int64, userID int64) {
-	ctx := context.Background()
-
+func (b *Bot) handleConnectCommand(ctx context.Context, chatID int64, userID int64) {
 	code, err := b.telegramService.GenerateConnectCode(ctx, userID)
 	if err != nil {
-		log.Printf("Failed to generate connect code: %v", err)
-		b.sendMessage(chatID, "Произошла ошибка при генерации кода. Попробуйте позже.")
+		logger.Errorf(ctx, "Failed to generate connect code: %v", err)
+		b.sendMessage(ctx, chatID, "Произошла ошибка при генерации кода. Попробуйте позже.")
 		return
 	}
 
@@ -260,10 +260,10 @@ func (b *Bot) handleConnectCommand(chatID int64, userID int64) {
 		"3. Введите этот код в поле 'Код подключения Telegram'\n\n"+
 		"Если вы запросите новый код, предыдущий будет отменен.", code)
 
-	b.sendMessage(chatID, message)
+	b.sendMessage(ctx, chatID, message)
 }
 
-func (b *Bot) handleHelpCommand(chatID int64) {
+func (b *Bot) handleHelpCommand(ctx context.Context, chatID int64) {
 	message := "AdalQarau Bot - Справка\n\n" +
 		"Доступные команды:\n" +
 		"/start - Начать работу с ботом\n" +
@@ -273,38 +273,43 @@ func (b *Bot) handleHelpCommand(chatID int64) {
 		"- Завершении выгрузок\n" +
 		"- Ошибках при обработке"
 
-	b.sendMessage(chatID, message)
+	b.sendMessage(ctx, chatID, message)
 }
 
-func (b *Bot) handleUnknownCommand(chatID int64) {
+func (b *Bot) handleUnknownCommand(ctx context.Context, chatID int64) {
 	message := "Неизвестная команда. Используйте /help для получения списка доступных команд."
-	b.sendMessage(chatID, message)
+	b.sendMessage(ctx, chatID, message)
 }
 
-func (b *Bot) handleCallbackQuery(query CallbackQuery) {
+func (b *Bot) handleCallbackQuery(ctx context.Context, query CallbackQuery) {
 	chatID := query.Message.Chat.ID
 	userID := query.From.ID
 
-	log.Printf("Received callback query from %d: %s", userID, query.Data)
+	logger.Infof(ctx, "Received callback query from %d: %s", userID, query.Data)
 
 	switch query.Data {
 	case "connect":
-		b.handleConnectCommand(chatID, userID)
+		b.handleConnectCommand(ctx, chatID, userID)
 		// Edit the original message to remove the button
-		b.editMessageReplyMarkup(chatID, query.Message.MessageID, nil)
+		b.editMessageReplyMarkup(ctx, chatID, query.Message.MessageID, nil)
 	default:
-		log.Printf("Unknown callback query: %s", query.Data)
+		logger.Infof(ctx, "Unknown callback query: %s", query.Data)
 	}
 
 	// Answer the callback query to remove the loading state
-	b.answerCallbackQuery(query.ID)
+	b.answerCallbackQuery(ctx, query.ID)
 }
 
-func (b *Bot) sendMessage(chatID int64, text string) {
-	b.sendMessageWithKeyboard(chatID, text, InlineKeyboardMarkup{})
+func (b *Bot) sendMessage(ctx context.Context, chatID int64, text string) {
+	b.sendMessageWithKeyboard(ctx, chatID, text, InlineKeyboardMarkup{})
 }
 
-func (b *Bot) sendMessageWithKeyboard(chatID int64, text string, keyboard InlineKeyboardMarkup) {
+func (b *Bot) sendMessageWithKeyboard(
+	ctx context.Context,
+	chatID int64,
+	text string,
+	keyboard InlineKeyboardMarkup,
+) {
 	url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", b.token)
 
 	payload := map[string]interface{}{
@@ -319,11 +324,10 @@ func (b *Bot) sendMessageWithKeyboard(chatID int64, text string, keyboard Inline
 
 	jsonPayload, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("Error marshaling payload: %v", err)
+		logger.Errorf(ctx, "Error marshaling payload: %v", err)
 		return
 	}
 
-	ctx := context.Background()
 	req, err := http.NewRequestWithContext(
 		ctx,
 		http.MethodPost,
@@ -331,25 +335,25 @@ func (b *Bot) sendMessageWithKeyboard(chatID int64, text string, keyboard Inline
 		strings.NewReader(string(jsonPayload)),
 	)
 	if err != nil {
-		log.Printf("Error creating request: %v", err)
+		logger.Errorf(ctx, "Error creating request: %v", err)
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		log.Printf("Error sending message: %v", err)
+		logger.Errorf(ctx, "Error sending message: %v", err)
 		return
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		log.Printf("Error response from Telegram: %s", string(body))
+		logger.Errorf(ctx, "Error response from Telegram: %s", string(body))
 	}
 }
 
-func (b *Bot) answerCallbackQuery(queryID string) {
+func (b *Bot) answerCallbackQuery(ctx context.Context, queryID string) {
 	url := fmt.Sprintf("https://api.telegram.org/bot%s/answerCallbackQuery", b.token)
 
 	payload := map[string]interface{}{
@@ -358,11 +362,10 @@ func (b *Bot) answerCallbackQuery(queryID string) {
 
 	jsonPayload, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("Error marshaling callback query answer: %v", err)
+		logger.Errorf(ctx, "Error marshaling callback query answer: %v", err)
 		return
 	}
 
-	ctx := context.Background()
 	req, err := http.NewRequestWithContext(
 		ctx,
 		http.MethodPost,
@@ -370,25 +373,34 @@ func (b *Bot) answerCallbackQuery(queryID string) {
 		strings.NewReader(string(jsonPayload)),
 	)
 	if err != nil {
-		log.Printf("Error creating callback query answer request: %v", err)
+		logger.Errorf(ctx, "Error creating callback query answer request: %v", err)
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		log.Printf("Error answering callback query: %v", err)
+		logger.Errorf(ctx, "Error answering callback query: %v", err)
 		return
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		log.Printf("Error response from Telegram callback query answer: %s", string(body))
+		logger.Errorf(
+			ctx,
+			"Error response from Telegram callback query answer: %s",
+			string(body),
+		)
 	}
 }
 
-func (b *Bot) editMessageReplyMarkup(chatID int64, messageID int, keyboard *InlineKeyboardMarkup) {
+func (b *Bot) editMessageReplyMarkup(
+	ctx context.Context,
+	chatID int64,
+	messageID int,
+	keyboard *InlineKeyboardMarkup,
+) {
 	url := fmt.Sprintf("https://api.telegram.org/bot%s/editMessageReplyMarkup", b.token)
 
 	payload := map[string]interface{}{
@@ -404,11 +416,10 @@ func (b *Bot) editMessageReplyMarkup(chatID int64, messageID int, keyboard *Inli
 
 	jsonPayload, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("Error marshaling edit message payload: %v", err)
+		logger.Errorf(ctx, "Error marshaling edit message payload: %v", err)
 		return
 	}
 
-	ctx := context.Background()
 	req, err := http.NewRequestWithContext(
 		ctx,
 		http.MethodPost,
@@ -416,20 +427,24 @@ func (b *Bot) editMessageReplyMarkup(chatID int64, messageID int, keyboard *Inli
 		strings.NewReader(string(jsonPayload)),
 	)
 	if err != nil {
-		log.Printf("Error creating edit message request: %v", err)
+		logger.Errorf(ctx, "Error creating edit message request: %v", err)
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		log.Printf("Error editing message: %v", err)
+		logger.Errorf(ctx, "Error editing message: %v", err)
 		return
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		log.Printf("Error response from Telegram edit message: %s", string(body))
+		logger.Errorf(
+			ctx,
+			"Error response from Telegram edit message: %s",
+			string(body),
+		)
 	}
 }

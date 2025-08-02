@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -16,10 +16,9 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
 		start := time.Now()
 
-		log.Info().
-			Str("method", info.FullMethod).
-			Str("type", "grpc").
-			Msg("gRPC request started")
+		logger.Info(ctx, "gRPC request started",
+			logger.WithString("method", info.FullMethod),
+			logger.WithString("type", "grpc"))
 
 		resp, err := handler(ctx, req)
 
@@ -27,20 +26,18 @@ func LoggingInterceptor() grpc.UnaryServerInterceptor {
 
 		if err != nil {
 			grpcStatus := status.Code(err)
-			log.Error().
-				Str("method", info.FullMethod).
-				Str("type", "grpc").
-				Dur("duration", duration).
-				Str("status", grpcStatus.String()).
-				Err(err).
-				Msg("gRPC request completed with error")
+			logger.Error(ctx, "gRPC request completed with error",
+				logger.WithString("method", info.FullMethod),
+				logger.WithString("type", "grpc"),
+				logger.WithString("duration", duration.String()),
+				logger.WithString("status", grpcStatus.String()),
+				logger.WithError(err))
 		} else {
-			log.Info().
-				Str("method", info.FullMethod).
-				Str("type", "grpc").
-				Dur("duration", duration).
-				Str("status", codes.OK.String()).
-				Msg("gRPC request completed successfully")
+			logger.Info(ctx, "gRPC request completed successfully",
+				logger.WithString("method", info.FullMethod),
+				logger.WithString("type", "grpc"),
+				logger.WithString("duration", duration.String()),
+				logger.WithString("status", codes.OK.String()))
 		}
 
 		return resp, err
@@ -52,14 +49,13 @@ func LoggingHTTPMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 
-		log.Info().
-			Str("method", r.Method).
-			Str("path", r.URL.Path).
-			Str("query", r.URL.RawQuery).
-			Str("remote_addr", r.RemoteAddr).
-			Str("user_agent", r.UserAgent()).
-			Str("type", "http").
-			Msg("HTTP request started")
+		logger.Info(r.Context(), "HTTP request started",
+			logger.WithString("method", r.Method),
+			logger.WithString("path", r.URL.Path),
+			logger.WithString("query", r.URL.RawQuery),
+			logger.WithString("remote_addr", r.RemoteAddr),
+			logger.WithString("user_agent", r.UserAgent()),
+			logger.WithString("type", "http"))
 
 		// Wrap the ResponseWriter to capture status code
 		wrapped := &responseWriter{ResponseWriter: w, statusCode: http.StatusOK}
@@ -68,16 +64,15 @@ func LoggingHTTPMiddleware(next http.Handler) http.Handler {
 
 		duration := time.Since(start)
 
-		log.Info().
-			Str("method", r.Method).
-			Str("path", r.URL.Path).
-			Str("query", r.URL.RawQuery).
-			Str("remote_addr", r.RemoteAddr).
-			Str("user_agent", r.UserAgent()).
-			Str("type", "http").
-			Int("status_code", wrapped.statusCode).
-			Dur("duration", duration).
-			Msg("HTTP request completed")
+		logger.Info(r.Context(), "HTTP request completed",
+			logger.WithString("method", r.Method),
+			logger.WithString("path", r.URL.Path),
+			logger.WithString("query", r.URL.RawQuery),
+			logger.WithString("remote_addr", r.RemoteAddr),
+			logger.WithString("user_agent", r.UserAgent()),
+			logger.WithString("type", "http"),
+			logger.WithInt("status_code", wrapped.statusCode),
+			logger.WithString("duration", duration.String()))
 	})
 }
 

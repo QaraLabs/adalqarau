@@ -1,13 +1,14 @@
 package internal
 
 import (
+	"context"
 	_ "embed"
 	"fmt"
 	"net/http"
 	"path/filepath"
 
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/rs/zerolog/log"
+	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 const SwaggerPort = 7003
@@ -18,7 +19,7 @@ var swaggerInitializerJS []byte
 //go:embed swagger/index.html
 var swaggerIndexHTML []byte
 
-func ServeSwaggerUI() {
+func ServeSwaggerUI(ctx context.Context) {
 	swaggerDir := "./api/swagger"
 
 	http.HandleFunc(
@@ -26,7 +27,7 @@ func ServeSwaggerUI() {
 		func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/javascript")
 			if _, err := w.Write(swaggerInitializerJS); err != nil {
-				log.Error().Err(err).Msg("Failed to write swaggerInitializerJS")
+				logger.Error(ctx, "Failed to write swaggerInitializerJS", logger.WithError(err))
 			}
 		},
 	)
@@ -38,13 +39,13 @@ func ServeSwaggerUI() {
 		}
 		w.Header().Set("Content-Type", "text/html")
 		if _, err := w.Write(swaggerIndexHTML); err != nil {
-			log.Error().Err(err).Msg("Failed to write swaggerIndexHTML")
+			logger.Error(ctx, "Failed to write swaggerIndexHTML", logger.WithError(err))
 		}
 	})
 
 	http.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir(swaggerDir))))
 
-	log.Info().Msgf("Swagger server running on :%d", SwaggerPort)
+	logger.Infof(ctx, "Swagger server running on :%d", SwaggerPort)
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", SwaggerPort),
 		Handler:           http.DefaultServeMux,
@@ -55,6 +56,6 @@ func ServeSwaggerUI() {
 	}
 
 	if err := srv.ListenAndServe(); err != nil {
-		log.Error().Err(err).Msg("Failed to start Swagger server")
+		logger.Error(ctx, "Failed to start Swagger server", logger.WithError(err))
 	}
 }
