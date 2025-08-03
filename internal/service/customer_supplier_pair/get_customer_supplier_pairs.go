@@ -71,6 +71,10 @@ func (s *Service) EnrichCustomerSupplierPairs(
 		if customer, exists := customers[pair.CustomerBIN]; exists {
 			pairs[i].Customer = *customer
 		}
+
+		// Convert percentages from 0-1 range to 0-100 range
+		pairs[i].CustomerPercentage *= 100
+		pairs[i].SupplierPercentage *= 100
 	}
 
 	return pairs, nil

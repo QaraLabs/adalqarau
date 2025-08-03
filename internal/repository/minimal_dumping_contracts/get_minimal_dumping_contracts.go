@@ -95,6 +95,22 @@ func (r *Repository) buildWhereClause(filter export.GetIndicatorFilter) (string,
 		)
 	}
 
+	if !filter.SearchText.IsEmpty() {
+		whereClauses = append(whereClauses, fmt.Sprintf("mdc.customer_bin ILIKE $%d", argCounter))
+		args = append(args, filter.SearchText.Customer+"%")
+		argCounter++
+
+		whereClauses = append(whereClauses, fmt.Sprintf("mdc.supplier_bin ILIKE $%d", argCounter))
+		args = append(args, filter.SearchText.Supplier+"%")
+		argCounter++
+
+		whereClauses = append(
+			whereClauses,
+			fmt.Sprintf("CAST(mdc.id AS TEXT) ILIKE $%d", argCounter),
+		)
+		args = append(args, filter.SearchText.ID+"%")
+	}
+
 	whereClause := ""
 	if len(whereClauses) > 0 {
 		whereClause = "WHERE " + strings.Join(whereClauses, " AND ")
@@ -225,6 +241,19 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 			whereClauses,
 			fmt.Sprintf("region_id IN (%s)", strings.Join(placeholders, ",")),
 		)
+	}
+
+	if !filter.SearchText.IsEmpty() {
+		whereClauses = append(whereClauses, fmt.Sprintf("customer_bin ILIKE $%d", argCounter))
+		args = append(args, filter.SearchText.Customer+"%")
+		argCounter++
+
+		whereClauses = append(whereClauses, fmt.Sprintf("supplier_bin ILIKE $%d", argCounter))
+		args = append(args, filter.SearchText.Supplier+"%")
+		argCounter++
+
+		whereClauses = append(whereClauses, fmt.Sprintf("CAST(id AS TEXT) ILIKE $%d", argCounter))
+		args = append(args, filter.SearchText.ID+"%")
 	}
 
 	whereClause := ""
