@@ -172,9 +172,9 @@ type LoginResponse struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// JWT access token for API authentication (expires in 7 days).
+	// JWT access token for API authentication (expires in 1 hour).
 	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	// Refresh token for obtaining new access tokens (expires in 30 days).
+	// Refresh token for obtaining new access tokens (expires in 1 week).
 	RefreshToken string `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	// Access token expiration time in seconds from now.
 	ExpiresIn int64 `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`

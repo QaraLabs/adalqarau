@@ -2,7 +2,7 @@ name: CI Pipeline
 
 on:
   push:
-    branches: ['**']  # Run on all branches
+    branches: ["**"] # Run on all branches
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: ci-pipeline-${{ github.ref }}
-  cancel-in-progress: true  # Cancel in-progress runs for same branch
+  cancel-in-progress: true # Cancel in-progress runs for same branch
 
 jobs:
   # Always run lint, test, and build in parallel

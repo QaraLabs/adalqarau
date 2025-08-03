@@ -39,6 +39,13 @@ COVERAGE_HTML        := $(COVERAGE_DIR)/coverage.html
 MIGRATION_PATTERN    := ./migrations/*.sql
 
 # ---------------------------------------------------------------------------
+# Test exclusions (folders to skip during testing)
+# Examples: scripts|internal/tools/logger|pagination
+# Leave empty to test ALL packages
+# ---------------------------------------------------------------------------
+TEST_EXCLUDE_DIRS    := vendor.protogen|scripts|config|cmd|internal/pb|internal/app|internal/adapter|internal/middleware|internal/repository|mocks
+
+# ---------------------------------------------------------------------------
 # Tool versions
 # ---------------------------------------------------------------------------
 BUF_VERSION          ?= v1.4.0
@@ -104,6 +111,7 @@ format: ## Run all code formatters
 	goimports -w .
 	golines -w .
 	go mod tidy
+	npx prettier --write "**/*.{md,yaml,yml,json}"
 
 # ---------------------------------------------------------------------------
 # Code generation commands
@@ -162,10 +170,14 @@ tag: ## Create git tag + GitHub release
 # ---------------------------------------------------------------------------
 test: ## Run Go tests with race & coverage, output HTML and open it
 	mkdir -p $(COVERAGE_DIR)
-	go test -coverpkg='$(PROJECT_MODULE)/internal/...' --race -count=1 -coverprofile='$(COVERAGE_FILE)' \
-		$$(go list ./internal/models/... ./internal/service/... ./internal/tools/... | grep -v mocks) \
-		-run='.' -covermode=atomic \
-		$$(find ./internal/models ./internal/service ./internal/tools -name "*.go" ! -name "*_mock.go" -exec dirname {} \; | sort -u | xargs -I {} go list {})
+	@if [ -z "$(TEST_EXCLUDE_DIRS)" ]; then \
+		echo "Running tests on ALL packages..."; \
+		go test -race -count=1 -coverprofile='$(COVERAGE_FILE)' -covermode=atomic ./...; \
+	else \
+		echo "Running tests with exclusions: $(TEST_EXCLUDE_DIRS)"; \
+		go test -race -count=1 -coverprofile='$(COVERAGE_FILE)' -covermode=atomic \
+			$$(go list ./... | grep -vE '($(TEST_EXCLUDE_DIRS))'); \
+	fi
 	go tool cover -func='$(COVERAGE_FILE)' | grep ^total | tr -s '\t'
 	go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML)
 # 	open $(COVERAGE_HTML)

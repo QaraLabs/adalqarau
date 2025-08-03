@@ -16,7 +16,7 @@ option go_package = "github.com/DACA-Project/daca-api/internal/pb/auth/v1";
 service AuthService {
   // Login authenticates a user with username and password.
   // Returns JWT access and refresh tokens for subsequent API calls.
-  // The access token expires in 1 hour, refresh token in 24 hours.
+  // The access token expires in 1 hour, refresh token in 1 week.
   rpc Login (LoginRequest) returns (LoginResponse) {
     option (google.api.http) = {
       post: "/v1/auth/login"
@@ -92,9 +92,9 @@ message LoginRequest {
 
 // LoginResponse contains authentication tokens and user information.
 message LoginResponse {
-  // JWT access token for API authentication (expires in 7 days).
+  // JWT access token for API authentication (expires in 1 hour).
   string access_token = 1 [(google.api.field_behavior) = REQUIRED];
-  // Refresh token for obtaining new access tokens (expires in 30 days).
+  // Refresh token for obtaining new access tokens (expires in 1 week).
   string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
   // Access token expiration time in seconds from now.
   int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];

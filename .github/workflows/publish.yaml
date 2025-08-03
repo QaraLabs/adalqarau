@@ -26,7 +26,7 @@ jobs:
           fi
           echo "TAGNAME=${TAGNAME}" >> $GITHUB_ENV
           echo "SHORT_SHA=${SHORT_SHA}" >> $GITHUB_ENV
-          
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -65,4 +65,4 @@ jobs:
           build-args: |
             BUILD_HASH=${{ env.SHORT_SHA }}
             BUILDKIT_INLINE_CACHE=1
-          provenance: false  # Reduces build time and artifact size
+          provenance: false # Reduces build time and artifact size

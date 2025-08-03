@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	jwtAliveTime       = 60 * 60 * 24 * 7  // 7 days
-	refreshTokenExpiry = 60 * 60 * 24 * 30 // 30 days
+	jwtAliveTime       = 60 * 60          // 1 hour
+	refreshTokenExpiry = 60 * 60 * 24 * 7 // 1 week
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"

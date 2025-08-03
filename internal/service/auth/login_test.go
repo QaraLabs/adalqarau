@@ -55,7 +55,7 @@ func TestService_Login(t *testing.T) {
 				return repo
 			},
 			want: auth2.Token{
-				ExpiresIn: 604800,
+				ExpiresIn: 3600,
 			},
 			wantUser: auth2.User{
 				ID:       1,
@@ -127,7 +127,7 @@ func TestService_Login(t *testing.T) {
 				return repo
 			},
 			want: auth2.Token{
-				ExpiresIn: 604800,
+				ExpiresIn: 3600,
 			},
 			wantUser: auth2.User{
 				ID:       2,

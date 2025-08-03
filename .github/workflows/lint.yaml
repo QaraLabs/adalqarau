@@ -9,14 +9,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Required for diff-based linting
-      
+          fetch-depth: 0 # Required for diff-based linting
+
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
+          go-version: "1.24"
           cache: true
-          cache-dependency-path: 'go.sum'
-      
+          cache-dependency-path: "go.sum"
+
       # Enhanced caching with multiple layers
       - name: Cache dependencies and tools
         uses: actions/cache@v4
@@ -31,7 +31,7 @@ jobs:
             ${{ runner.os }}-deps-${{ hashFiles('**/go.sum', 'Makefile') }}
             ${{ runner.os }}-deps-${{ hashFiles('**/go.sum') }}
             ${{ runner.os }}-deps-
-      
+
       # Install dependencies and tools (only if cache miss)
       - name: Setup project dependencies
         run: |
@@ -42,14 +42,14 @@ jobs:
             echo "Using cached dependencies"
             go mod download
           fi
-      
+
       - name: Run linting tasks
         run: |
           # Run all linters in parallel where possible
           echo "🔍 Running Go linting..."
           ./bin/golangci-lint run --new-from-rev=origin/main --config=.golangci.pipeline.yaml ./... &
           GOLINT_PID=$!
-          
+
           echo "🔍 Running SQL migration linting..."
           if [ -f .squawk.toml ]; then
             ./bin/squawk --config=.squawk.toml ./migrations/*.sql
@@ -57,13 +57,13 @@ jobs:
             ./bin/squawk --exclude=ban-drop-table ./migrations/*.sql
           fi &
           SQUAWK_PID=$!
-          
+
           echo "🔍 Running Protocol Buffer linting..."
           ./bin/buf lint api &
           BUF_PID=$!
           ./bin/protolint lint api &
           PROTOLINT_PID=$!
-          
+
           # Wait for all linting jobs to complete
           wait $GOLINT_PID && echo "✅ Go linting passed" || (echo "❌ Go linting failed" && exit 1)
           wait $SQUAWK_PID && echo "✅ SQL linting passed" || (echo "❌ SQL linting failed" && exit 1)
@@ -74,13 +74,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
+          go-version: "1.24"
           cache: true
-          cache-dependency-path: 'go.sum'
-      
+          cache-dependency-path: "go.sum"
+
       - name: Cache dependencies and tools
         uses: actions/cache@v4
         with:
@@ -94,7 +94,7 @@ jobs:
             ${{ runner.os }}-deps-${{ hashFiles('**/go.sum', 'Makefile') }}
             ${{ runner.os }}-deps-${{ hashFiles('**/go.sum') }}
             ${{ runner.os }}-deps-
-      
+
       - name: Setup project dependencies
         run: |
           if [ ! -f ./bin/golangci-lint ]; then
@@ -104,7 +104,7 @@ jobs:
             echo "Using cached dependencies"
             go mod download
           fi
-      
+
       - name: Run tests with coverage
         run: |
           mkdir -p coverage
@@ -120,13 +120,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
+          go-version: "1.24"
           cache: true
-          cache-dependency-path: 'go.sum'
-      
+          cache-dependency-path: "go.sum"
+
       - name: Cache dependencies and tools
         uses: actions/cache@v4
         with:
@@ -140,7 +140,7 @@ jobs:
             ${{ runner.os }}-deps-${{ hashFiles('**/go.sum', 'Makefile') }}
             ${{ runner.os }}-deps-${{ hashFiles('**/go.sum') }}
             ${{ runner.os }}-deps-
-      
+
       - name: Setup project dependencies
         run: |
           if [ ! -f ./bin/golangci-lint ]; then
@@ -150,21 +150,21 @@ jobs:
             echo "Using cached dependencies"
             go mod download
           fi
-      
+
       - name: Build and validate
         run: |
           echo "🔧 Verifying Go modules..."
           go mod verify
           go mod tidy
           git diff --exit-code go.mod go.sum
-          
+
           echo "🎨 Checking Go formatting..."
           if [ -n "$(gofmt -l .)" ]; then
             echo "Go code is not formatted:"
             gofmt -d .
             exit 1
           fi
-          
+
           echo "🏗️ Building binaries..."
           go build -v -o bin/daca-api ./cmd/api &
           API_PID=$!
@@ -172,7 +172,7 @@ jobs:
           CRON_PID=$!
           go build -v -o bin/telegram-bot ./cmd/cronjobs/telegram_bot &
           BOT_PID=$!
-          
+
           wait $API_PID && echo "✅ daca-api built successfully"
           wait $CRON_PID && echo "✅ daca-cronjobs built successfully" 
           wait $BOT_PID && echo "✅ telegram-bot built successfully"
