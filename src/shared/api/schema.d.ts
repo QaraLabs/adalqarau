@@ -13,7 +13,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Login authenticates a user and returns access and refresh tokens. */
+        /** @description Login authenticates a user with username and password.
+         *      Returns JWT access and refresh tokens for subsequent API calls.
+         *      The access token expires in 1 hour, refresh token in 1 week. */
         post: operations["AuthService_Login"];
         delete?: never;
         options?: never;
@@ -30,7 +32,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description RefreshToken generates new access and refresh tokens using a valid refresh token. */
+        /** @description RefreshToken generates new access and refresh tokens.
+         *      Extends the user session without requiring re-authentication.
+         *      The old refresh token is invalidated when new tokens are issued. */
         post: operations["AuthService_RefreshToken"];
         delete?: never;
         options?: never;
@@ -47,7 +51,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Register creates a new user account. */
+        /** @description Register creates a new user account with role-based access.
+         *      Requires admin privileges to assign roles other than USER.
+         *      Regional access is enforced based on user assignment. */
         post: operations["AuthService_Register"];
         delete?: never;
         options?: never;
@@ -63,7 +69,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description SetUserRoles sets the roles for a specific user (admin only). */
+        /** @description SetUserRoles updates user permissions and access levels.
+         *      Only administrators can modify user roles.
+         *      Changes take effect immediately for new token requests. */
         put: operations["AuthService_SetUserRoles"];
         post?: never;
         delete?: never;
@@ -81,7 +89,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description ValidateToken checks if an access token is valid. */
+        /** @description ValidateToken verifies if an access token is valid and not expired.
+         *      Returns user information and token expiration details.
+         *      Used internally by services to authorize requests. */
         post: operations["AuthService_ValidateToken"];
         delete?: never;
         options?: never;
@@ -96,7 +106,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffFaktTradeMethods retrieves the available fakt trade methods for contract differences. */
+        /** @description GetContractDiffFaktTradeMethods lists procurement methods used in
+         *      modified contracts.
+         *      Shows actual trade methods employed versus original contract
+         *      specifications.
+         *      Helps identify patterns in procurement method changes that may indicate
+         *      irregularities. */
         get: operations["ContractDiffService_GetContractDiffFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -113,7 +128,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffsByRootContractIds retrieves contract differences for a list of root contract IDs. */
+        /** @description GetContractDiffsByRootContractIds performs bulk analysis for specific
+         *      contracts.
+         *      Analyzes complete contract chains from root to final amendments.
+         *      Useful for investigating specific procurement cases or following up on
+         *      alerts. */
         get: operations["ContractDiffService_GetContractDiffsByRootContractIds"];
         put?: never;
         post?: never;
@@ -132,7 +151,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateContractDiff updates the status and reason for a specific contract difference. */
+        /** @description UpdateContractDiff updates the status and reason for a specific contract
+         *      difference. */
         post: operations["ContractDiffService_UpdateContractDiff"];
         delete?: never;
         options?: never;
@@ -147,7 +167,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffYears retrieves the available years for contract differences. */
+        /** @description GetContractDiffYears provides available time periods for difference
+         *      analysis.
+         *      Returns financial years with contract modification data.
+         *      Used for temporal filtering and trend analysis of contract changes. */
         get: operations["ContractDiffService_GetContractDiffYears"];
         put?: never;
         post?: never;
@@ -166,7 +189,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetContractDiffs retrieves a paginated list of contract differences based on filter criteria. */
+        /** @description GetContractDiffs analyzes contract modifications and amendments.
+         *      Identifies suspicious changes in contract amounts, terms, and execution
+         *      methods.
+         *      Returns paginated results with fraud risk scoring and detailed change
+         *      analysis. */
         post: operations["ContractDiffService_GetContractDiffs"];
         delete?: never;
         options?: never;
@@ -183,7 +210,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateCustomerSupplierPair updates the status and reason for a specific customer-supplier pair. */
+        /** @description UpdateCustomerSupplierPair updates the status and reason for a specific
+         *      customer-supplier pair. */
         post: operations["CustomerSupplierPairService_UpdateCustomerSupplierPair"];
         delete?: never;
         options?: never;
@@ -200,7 +228,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetCustomerSupplierPairs retrieves a paginated list of customer-supplier pairs based on filter criteria. */
+        /** @description GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
+         *      pairs based on filter criteria. */
         post: operations["CustomerSupplierPairService_GetCustomerSupplierPairs"];
         delete?: never;
         options?: never;
@@ -215,7 +244,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for dumping contracts. */
+        /** @description GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
+         *      methods for dumping contracts. */
         get: operations["DumpingContractsService_GetDumpingContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -234,7 +264,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateDumpingContract updates the status and reason for a specific dumping contract. */
+        /** @description UpdateDumpingContract updates the status and reason for a specific
+         *      dumping contract. */
         post: operations["DumpingContractsService_UpdateDumpingContract"];
         delete?: never;
         options?: never;
@@ -249,7 +280,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetDumpingContractsYears retrieves the available years for dumping contracts. */
+        /** @description GetDumpingContractsYears retrieves the available years for dumping
+         *      contracts. */
         get: operations["DumpingContractsService_GetDumpingContractsYears"];
         put?: never;
         post?: never;
@@ -268,7 +300,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetDumpingContracts retrieves a paginated list of dumping contracts based on filter criteria. */
+        /** @description GetDumpingContracts retrieves a paginated list of dumping contracts based
+         *      on filter criteria. */
         post: operations["DumpingContractsService_GetDumpingContracts"];
         delete?: never;
         options?: never;
@@ -283,7 +316,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt trade methods for minimal dumping contracts. */
+        /** @description GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
+         *      trade methods for minimal dumping contracts. */
         get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -302,7 +336,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateMinimalDumpingContract updates the status and reason for a specific minimal dumping contract. */
+        /** @description UpdateMinimalDumpingContract updates the status and reason for a specific
+         *      minimal dumping contract. */
         post: operations["MinimalDumpingContractsService_UpdateMinimalDumpingContract"];
         delete?: never;
         options?: never;
@@ -317,7 +352,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMinimalDumpingContractsYears retrieves the available years for minimal dumping contracts. */
+        /** @description GetMinimalDumpingContractsYears retrieves the available years for minimal
+         *      dumping contracts. */
         get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsYears"];
         put?: never;
         post?: never;
@@ -336,7 +372,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping contracts (less than 5% dumping). */
+        /** @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
+         *      contracts (less than 5% dumping). */
         post: operations["MinimalDumpingContractsService_GetMinimalDumpingContracts"];
         delete?: never;
         options?: never;
@@ -351,7 +388,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetProblematicContractsFaktTradeMethods retrieves the available fakt trade methods for problematic contracts. */
+        /** @description GetProblematicContractsFaktTradeMethods retrieves the available fakt
+         *      trade methods for problematic contracts. */
         get: operations["ProblematicContractsService_GetProblematicContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -370,7 +408,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateProblematicContract updates the status and reason for a specific problematic contract. */
+        /** @description UpdateProblematicContract updates the status and reason for a specific
+         *      problematic contract. */
         post: operations["ProblematicContractsService_UpdateProblematicContract"];
         delete?: never;
         options?: never;
@@ -385,7 +424,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetProblematicContractsYears retrieves the available years for problematic contracts. */
+        /** @description GetProblematicContractsYears retrieves the available years for
+         *      problematic contracts. */
         get: operations["ProblematicContractsService_GetProblematicContractsYears"];
         put?: never;
         post?: never;
@@ -404,7 +444,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetProblematicContracts retrieves a paginated list of problematic contracts based on filter criteria. */
+        /** @description GetProblematicContracts retrieves a paginated list of problematic
+         *      contracts based on filter criteria. */
         post: operations["ProblematicContractsService_GetProblematicContracts"];
         delete?: never;
         options?: never;
@@ -421,7 +462,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Connect links a Telegram user to a DACA user account using a code. */
+        /** @description Connect securely links a Telegram account to a DACA user account.
+         *      Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
+         *      Once linked, users receive automatic notifications for export completions. */
         post: operations["TelegramService_Connect"];
         delete?: never;
         options?: never;
@@ -438,7 +481,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description CreateUnload creates a new unload request. */
+        /** @description CreateUnload initiates a new Excel export operation.
+         *      Supports priority queuing and various analysis indicator types.
+         *      Processing happens asynchronously with Telegram notifications. */
         post: operations["UnloadExcelService_CreateUnload"];
         delete?: never;
         options?: never;
@@ -453,7 +498,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetAllUnloadList retrieves a list of all unload requests. */
+        /** @description GetAllUnloadList retrieves all Excel export requests across users.
+         *      Admin-only endpoint for monitoring system-wide export activity.
+         *      Includes queue status and processing performance metrics. */
         get: operations["UnloadExcelService_GetAllUnloadList"];
         put?: never;
         post?: never;
@@ -470,7 +517,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description DownloadUnload retrieves the download URL for a completed unload request. */
+        /** @description DownloadUnload provides secure download URL for completed exports.
+         *      URLs are time-limited and require authentication.
+         *      Files are stored in S3-compatible MinIO storage. */
         get: operations["UnloadExcelService_DownloadUnload"];
         put?: never;
         post?: never;
@@ -487,7 +536,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetUnloadList retrieves a list of unload requests for a specific login. */
+        /** @description GetUnloadList retrieves Excel export requests for a specific user.
+         *      Returns export history with status, priority, and completion details.
+         *      Useful for tracking personal export requests and download availability. */
         get: operations["UnloadExcelService_GetUnloadList"];
         put?: never;
         post?: never;
@@ -506,7 +557,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description CancelUnload cancels an existing unload request. */
+        /** @description CancelUnload stops processing of pending export requests.
+         *      Only pending and in-progress exports can be cancelled.
+         *      Completed exports cannot be cancelled but can be deleted. */
         post: operations["UnloadExcelService_CancelUnload"];
         delete?: never;
         options?: never;
@@ -518,61 +571,109 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description LoginRequest contains credentials for user authentication. */
         "auth.v1.LoginRequest": {
+            /** @description Username for authentication (case-sensitive). */
             username: string;
+            /** @description User password (minimum 8 characters, will be hashed). */
             password: string;
         };
+        /** @description LoginResponse contains authentication tokens and user information. */
         "auth.v1.LoginResponse": {
+            /** @description JWT access token for API authentication (expires in 1 hour). */
             accessToken: string;
+            /** @description Refresh token for obtaining new access tokens (expires in 1 week). */
             refreshToken: string;
+            /** @description Access token expiration time in seconds from now. */
             expiresIn: string;
+            /** @description Authenticated user details and permissions. */
             user: components["schemas"]["auth.v1.User"];
         };
+        /** @description RefreshTokenRequest contains the refresh token for obtaining new access
+         *      tokens. */
         "auth.v1.RefreshTokenRequest": {
+            /** @description Valid refresh token obtained from login or previous refresh. */
             refreshToken: string;
         };
+        /** @description RefreshTokenResponse contains new authentication tokens. */
         "auth.v1.RefreshTokenResponse": {
+            /** @description New JWT access token (previous token is invalidated). */
             accessToken: string;
+            /** @description New refresh token (previous refresh token is invalidated). */
             refreshToken: string;
+            /** @description New access token expiration time in seconds from now. */
             expiresIn: string;
+            /** @description Current user details and permissions. */
             user: components["schemas"]["auth.v1.User"];
         };
+        /** @description RegisterRequest contains information for creating a new user account. */
         "auth.v1.RegisterRequest": {
+            /** @description Unique username (3-50 alphanumeric characters, case-sensitive). */
             username: string;
+            /** @description User password (minimum 8 characters, will be securely hashed). */
             password: string;
+            /** @description Authorized regions for data access (must be valid region IDs). */
             regions: number[];
+            /** @description Full display name of the user. */
             name: string;
+            /** @description User roles (defaults to USER role if not specified, admin required for
+             *      other roles). */
             roles?: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
         };
+        /** @description RegisterResponse contains authentication tokens for the newly created user. */
         "auth.v1.RegisterResponse": {
+            /** @description JWT access token for immediate API access. */
             accessToken: string;
+            /** @description Refresh token for obtaining new access tokens. */
             refreshToken: string;
+            /** @description Access token expiration time in seconds from now. */
             expiresIn: string;
+            /** @description Created user details and assigned permissions. */
             user: components["schemas"]["auth.v1.User"];
         };
+        /** @description SetUserRolesRequest contains information for updating user roles. */
         "auth.v1.SetUserRolesRequest": {
+            /** @description Username of the user whose roles are being updated. */
             username: string;
+            /** @description New roles to assign to the user (replaces existing roles). */
             roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
         };
+        /** @description SetUserRolesResponse contains the result of role assignment. */
         "auth.v1.SetUserRolesResponse": {
+            /** @description Whether the role assignment was successful. */
             success: boolean;
+            /** @description Optional message with additional details or error information. */
             message?: string;
+            /** @description The updated roles now assigned to the user. */
             roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
         };
+        /** @description User represents a system user with authentication and authorization details. */
         "auth.v1.User": {
+            /** @description Unique username for login (alphanumeric, 3-50 characters). */
             username: string;
+            /** @description Full display name of the user. */
             name: string;
+            /** @description User roles determining system permissions and access levels. */
             roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            /** @description Authorized regions for data access (region IDs). */
             regions: number[];
+            /** @description Whether user has connected their Telegram account for notifications. */
             telegramConnected?: boolean;
         };
+        /** @description ValidateTokenRequest contains the access token to be validated. */
         "auth.v1.ValidateTokenRequest": {
+            /** @description JWT access token to validate (without 'Bearer ' prefix). */
             accessToken: string;
         };
+        /** @description ValidateTokenResponse contains token validation results. */
         "auth.v1.ValidateTokenResponse": {
+            /** @description Whether the token is valid and not expired. */
             valid: boolean;
+            /** @description Username extracted from the token (if valid). */
             username: string;
+            /** @description Token expiration timestamp (Unix epoch seconds). */
             expiresAt: string;
+            /** @description User details and current permissions (if token is valid). */
             user: components["schemas"]["auth.v1.User"];
         };
         "contract_diff.v1.ContractDiff": {
@@ -712,25 +813,6 @@ export interface components {
             reason?: string;
         };
         "dumping_contracts.v1.UpdateDumpingContractResponse": Record<string, never>;
-        /** @description Contains an arbitrary serialized message along with a @type that describes the type of the serialized message. */
-        "google.protobuf.Any": {
-            /** @description The type of the serialized message. */
-            "@type"?: string;
-        } & {
-            [key: string]: unknown;
-        };
-        /** @description The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors). */
-        "google.rpc.Status": {
-            /**
-             * Format: int32
-             * @description The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code].
-             */
-            code?: number;
-            /** @description A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client. */
-            message?: string;
-            /** @description A list of messages that carry the error details.  There is a common set of message types for APIs to use. */
-            details?: components["schemas"]["google.protobuf.Any"][];
-        };
         "minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
         };
@@ -822,130 +904,227 @@ export interface components {
             reason?: string;
         };
         "problematic_contracts.v1.UpdateProblematicContractResponse": Record<string, never>;
+        /** @description Contract represents a procurement contract in the system. */
         "shared.v1.Contract": {
+            /** @description Unique contract identifier. */
             id: string;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Original contract amount.
+             */
             contractSum: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Actual executed amount.
+             */
             faktSum: number;
+            /** @description Root contract ID for contract chains. */
             rootId: string;
+            /** @description Parent contract ID for amendments. */
             parentId: string;
+            /** @description Customer's Business Identification Number. */
             customerBin: string;
+            /** @description Supplier's Business Identification Number. */
             supplierBin: string;
+            /** @description Contract creation date (YYYY-MM-DD format). */
             crdate: string;
+            /** @description Last modification date (YYYY-MM-DD format). */
             lastUpdateDate: string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Financial year of the contract.
+             */
             finYear: number;
+            /** @description Actual trade method used. */
             faktTradeMethod: string;
         };
+        /** @description Customer represents a contract customer entity. */
         "shared.v1.Customer": {
+            /** @description Unique customer identifier. */
             pid: string;
+            /** @description Business Identification Number (BIN) of the customer. */
             bin: string;
+            /** @description Short name of the customer. */
             name: string;
+            /** @description Full legal name of the customer. */
             fullName: string;
         };
+        /** @description PageDescriptor provides pagination metadata for list responses. */
         "shared.v1.PageDescriptor": {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The current page number (1-based).
+             */
             currentPage: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The total number of pages available.
+             */
             totalPages: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The total number of items across all pages.
+             */
             totalCount: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The maximum number of items per page.
+             */
             currentLimit: number;
         };
+        /** @description SortCriteria defines how to sort a specific field. */
         "shared.v1.SortCriteria": {
+            /** @description The field name to sort by (e.g., "customer_name", "contract_sum"). */
             sortField: string;
             /**
              * Format: enum
+             * @description The analysis indicator this sort applies to.
              * @enum {string}
              */
             indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_ALL";
             /**
              * Format: enum
+             * @description The sort direction (ascending or descending).
              * @enum {string}
              */
             sortOrder: "SORT_ORDER_UNSPECIFIED" | "SORT_ORDER_ASC" | "SORT_ORDER_DESC";
         };
+        /** @description SortOptions defines search filters for entities. */
         "shared.v1.SortOptions": {
+            /** @description Filter by customer name or identifier. */
             customer?: string;
+            /** @description Filter by supplier name or identifier. */
             supplier?: string;
+            /** @description Filter by entity ID. */
             id?: string;
         };
+        /** @description Supplier represents a contract supplier entity. */
         "shared.v1.Supplier": {
+            /** @description Unique supplier identifier. */
             pid: string;
+            /** @description Business Identification Number (BIN) of the supplier. */
             bin: string;
+            /** @description Short name of the supplier. */
             name: string;
+            /** @description Full legal name of the supplier. */
             fullName: string;
         };
+        /** @description ConnectRequest contains the temporary code for Telegram account linking. */
         "telegram.v1.ConnectRequest": {
+            /** @description 6-digit verification code obtained from Telegram bot (expires in 5
+             *      minutes). */
             code: string;
         };
+        /** @description ConnectResponse confirms the result of Telegram account linking. */
         "telegram.v1.ConnectResponse": {
+            /** @description Whether the Telegram account was successfully linked to DACA user. */
             success: boolean;
+            /** @description Success confirmation or error details for display to user. */
             message: string;
         };
+        /** @description CancelUnloadRequest specifies which export to cancel. */
         "unload_excel.v1.CancelUnloadRequest": {
+            /** @description Unique identifier of the export request to cancel. */
             unloadId: string;
         };
+        /** @description CancelUnloadResponse confirms cancellation (empty response). */
         "unload_excel.v1.CancelUnloadResponse": Record<string, never>;
+        /** @description CreateUnloadRequest contains parameters for initiating an Excel export. */
         "unload_excel.v1.CreateUnloadRequest": {
             /**
              * Format: enum
+             * @description Export processing priority (HIGH processes before LOW).
              * @enum {string}
              */
             priority: "PRIORITY_UNSPECIFIED" | "PRIORITY_LOW" | "PRIORITY_MEDIUM" | "PRIORITY_HIGH";
+            /** @description Data filtering and pagination parameters for the export. */
             request: components["schemas"]["unload_excel.v1.Request"];
+            /** @description Username of the user requesting the export. */
             author: string;
             /**
              * Format: enum
+             * @description Type of analysis data to export (contracts, indicators, etc.).
              * @enum {string}
              */
             indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT";
         };
+        /** @description CreateUnloadResponse contains the unique identifier for the export request. */
         "unload_excel.v1.CreateUnloadResponse": {
+            /** @description Unique export request ID for tracking and downloading. */
             unloadId: string;
         };
+        /** @description DownloadUnloadResponse provides the secure download URL. */
         "unload_excel.v1.DownloadUnloadResponse": {
+            /** @description Time-limited pre-signed URL for downloading the Excel file. */
             url: string;
         };
+        /** @description GetAllUnloadListResponse contains all system export requests. */
         "unload_excel.v1.GetAllUnloadListResponse": {
+            /** @description Complete list of export requests across all users (admin view). */
             unloads: components["schemas"]["unload_excel.v1.UnloadInfo"][];
         };
+        /** @description GetUnloadListResponse contains the user's export request history. */
         "unload_excel.v1.GetUnloadListResponse": {
+            /** @description List of export requests ordered by creation date (newest first). */
             unloads: components["schemas"]["unload_excel.v1.UnloadInfo"][];
         };
+        /** @description Request defines data filtering and export parameters. */
         "unload_excel.v1.Request": {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Page number for paginated exports (1-based, ignored if is_fetch_all=true).
+             */
             page?: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Maximum records per page (ignored if is_fetch_all=true).
+             */
             limit?: number;
+            /** @description Export all matching records (ignores page/limit when true). */
             isFetchAll?: boolean;
+            /** @description Text-based search filters for customers, suppliers, and IDs. */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
+            /** @description Sorting criteria for export data ordering. */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Financial year filter (e.g., 2023, 2024).
+             */
             year?: number;
         };
+        /** @description UnloadInfo contains comprehensive details about an export request. */
         "unload_excel.v1.UnloadInfo": {
+            /** @description Unique identifier for this export request. */
             unloadId: string;
+            /** @description Username who requested the export. */
             author: string;
             /**
              * Format: enum
+             * @description Processing priority assigned to this export.
              * @enum {string}
              */
             priority: "PRIORITY_UNSPECIFIED" | "PRIORITY_LOW" | "PRIORITY_MEDIUM" | "PRIORITY_HIGH";
+            /** @description Original request parameters (filters, pagination, etc.). */
             request: components["schemas"]["unload_excel.v1.Request"];
             /**
              * Format: enum
+             * @description Current processing status of the export.
              * @enum {string}
              */
             status: "UNLOAD_STATUS_UNSPECIFIED" | "UNLOAD_STATUS_PENDING" | "UNLOAD_STATUS_PROCESSING" | "UNLOAD_STATUS_COMPLETED" | "UNLOAD_STATUS_FAILED" | "UNLOAD_STATUS_CANCELLED";
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the export request was initially created.
+             */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Last status update timestamp (processing, completion, etc.).
+             */
             updatedAt: string;
             /**
              * Format: enum
+             * @description Type of analysis data being exported.
              * @enum {string}
              */
             indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT";
@@ -981,15 +1160,6 @@ export interface operations {
                     "application/json": components["schemas"]["auth.v1.LoginResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     AuthService_RefreshToken: {
@@ -1012,15 +1182,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["auth.v1.RefreshTokenResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1047,15 +1208,6 @@ export interface operations {
                     "application/json": components["schemas"]["auth.v1.RegisterResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     AuthService_SetUserRoles: {
@@ -1063,6 +1215,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Username of the user whose roles are being updated. */
                 username: string;
             };
             cookie?: never;
@@ -1080,15 +1233,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["auth.v1.SetUserRolesResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1115,15 +1259,6 @@ export interface operations {
                     "application/json": components["schemas"]["auth.v1.ValidateTokenResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     ContractDiffService_GetContractDiffFaktTradeMethods: {
@@ -1142,15 +1277,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["contract_diff.v1.GetContractDiffFaktTradeMethodsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1173,15 +1299,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["contract_diff.v1.GetContractDiffsByRootContractIdsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1208,15 +1325,6 @@ export interface operations {
                     "application/json": components["schemas"]["contract_diff.v1.UpdateContractDiffResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     ContractDiffService_GetContractDiffYears: {
@@ -1235,15 +1343,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["contract_diff.v1.GetContractDiffYearsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1270,15 +1369,6 @@ export interface operations {
                     "application/json": components["schemas"]["contract_diff.v1.GetContractDiffsResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     CustomerSupplierPairService_UpdateCustomerSupplierPair: {
@@ -1301,15 +1391,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1336,15 +1417,6 @@ export interface operations {
                     "application/json": components["schemas"]["customer_supplier_pair.v1.GetCustomerSupplierPairsResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     DumpingContractsService_GetDumpingContractsFaktTradeMethods: {
@@ -1363,15 +1435,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1398,15 +1461,6 @@ export interface operations {
                     "application/json": components["schemas"]["dumping_contracts.v1.UpdateDumpingContractResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     DumpingContractsService_GetDumpingContractsYears: {
@@ -1425,15 +1479,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsYearsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1460,15 +1505,6 @@ export interface operations {
                     "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods: {
@@ -1487,15 +1523,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1522,15 +1549,6 @@ export interface operations {
                     "application/json": components["schemas"]["minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     MinimalDumpingContractsService_GetMinimalDumpingContractsYears: {
@@ -1549,15 +1567,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1584,15 +1593,6 @@ export interface operations {
                     "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     ProblematicContractsService_GetProblematicContractsFaktTradeMethods: {
@@ -1611,15 +1611,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1646,15 +1637,6 @@ export interface operations {
                     "application/json": components["schemas"]["problematic_contracts.v1.UpdateProblematicContractResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     ProblematicContractsService_GetProblematicContractsYears: {
@@ -1673,15 +1655,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["problematic_contracts.v1.GetProblematicContractsYearsResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1708,15 +1681,6 @@ export interface operations {
                     "application/json": components["schemas"]["problematic_contracts.v1.GetProblematicContractsResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     TelegramService_Connect: {
@@ -1739,15 +1703,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["telegram.v1.ConnectResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
@@ -1774,15 +1729,6 @@ export interface operations {
                     "application/json": components["schemas"]["unload_excel.v1.CreateUnloadResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     UnloadExcelService_GetAllUnloadList: {
@@ -1803,15 +1749,6 @@ export interface operations {
                     "application/json": components["schemas"]["unload_excel.v1.GetAllUnloadListResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     UnloadExcelService_DownloadUnload: {
@@ -1819,6 +1756,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Unique identifier of the completed export request. */
                 unloadId: string;
             };
             cookie?: never;
@@ -1834,15 +1772,6 @@ export interface operations {
                     "application/json": components["schemas"]["unload_excel.v1.DownloadUnloadResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     UnloadExcelService_GetUnloadList: {
@@ -1850,6 +1779,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Username whose export requests should be retrieved. */
                 login: string;
             };
             cookie?: never;
@@ -1865,15 +1795,6 @@ export interface operations {
                     "application/json": components["schemas"]["unload_excel.v1.GetUnloadListResponse"];
                 };
             };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
-                };
-            };
         };
     };
     UnloadExcelService_CancelUnload: {
@@ -1881,6 +1802,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Unique identifier of the export request to cancel. */
                 unloadId: string;
             };
             cookie?: never;
@@ -1898,15 +1820,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["unload_excel.v1.CancelUnloadResponse"];
-                };
-            };
-            /** @description Default error response */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["google.rpc.Status"];
                 };
             };
         };
