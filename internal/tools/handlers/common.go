@@ -58,6 +58,7 @@ func BuildSearchText(searchText *pb_shared.SortOptions) export.SortOption {
 
 // BuildIndicatorFilter создает фильтр для индикаторов с общими параметрами.
 func BuildIndicatorFilter(
+	ctx context.Context,
 	page, limit int32,
 	sortCriteria []export.SortCriteria,
 	searchText export.SortOption,
@@ -76,6 +77,7 @@ func BuildIndicatorFilter(
 		faktTradeMethodValue = *faktTradeMethod
 	}
 	filter, err := filters.RepackGetIndicatorFilter(
+		ctx,
 		page,
 		limit,
 		sortCriteria,

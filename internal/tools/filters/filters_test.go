@@ -229,6 +229,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				{
 					SortField: "contract_sum",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 			},
 			searchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
@@ -306,6 +307,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				{
 					SortField: "contract_date",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 				},
 			},
 			searchText:      export.SortOption{},
@@ -334,10 +336,12 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				{
 					SortField: "contract_sum",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 				},
 				{
 					SortField: "contract_date",
 					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 				},
 			},
 			searchText:      export.SortOption{},
@@ -368,6 +372,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			t.Parallel()
 
 			got, err := filters.RepackGetIndicatorFilter(
+				t.Context(),
 				tt.page,
 				tt.limit,
 				tt.sortCriteria,

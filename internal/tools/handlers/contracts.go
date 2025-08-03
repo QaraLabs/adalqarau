@@ -104,6 +104,7 @@ func ProcessGetContracts[T any, C any](
 
 	// Создаем фильтр
 	filter, err := BuildIndicatorFilter(
+		ctx,
 		req.Page,
 		req.Limit,
 		sortCriteria,

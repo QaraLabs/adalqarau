@@ -57,6 +57,7 @@ func (i *Implementation) CreateUnload(
 	}
 
 	filter, err := filters.RepackGetIndicatorFilter(
+		ctx,
 		req.GetRequest().GetPage(),
 		req.GetRequest().GetLimit(),
 		sortCriteria,

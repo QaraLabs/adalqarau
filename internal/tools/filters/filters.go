@@ -1,15 +1,18 @@
 package filters
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 // RepackGetIndicatorFilter repacks filter parameters into a GetIndicatorFilter model.
 func RepackGetIndicatorFilter(
+	ctx context.Context,
 	page int32,
 	limit int32,
 	sortCriteria []export.SortCriteria,
@@ -29,12 +32,46 @@ func RepackGetIndicatorFilter(
 
 	offset := (page - 1) * limit
 
-	if len(sortCriteria) == 0 {
-		defaultSorts := SelectDefaultSortCriteria(indicator)
-		if len(defaultSorts) > 0 {
-			sortCriteria = defaultSorts
+	// Filter sort criteria by indicator
+	var filteredSortCriteria []export.SortCriteria
+	logger.Debug(
+		ctx,
+		"Filtering sort criteria",
+		"originalCount",
+		len(sortCriteria),
+		"indicator",
+		indicator,
+	)
+
+	for _, criterion := range sortCriteria {
+		logger.Debug(
+			ctx,
+			"Checking criterion",
+			"field",
+			criterion.SortField,
+			"criterionIndicator",
+			criterion.Indicator,
+			"targetIndicator",
+			indicator,
+		)
+		if criterion.Indicator == indicator {
+			filteredSortCriteria = append(filteredSortCriteria, criterion)
+			logger.Debug(ctx, "Added criterion to filtered list", "field", criterion.SortField)
 		}
 	}
+
+	// If no relevant criteria found, use defaults
+	if len(filteredSortCriteria) == 0 {
+		logger.Debug(ctx, "No matching criteria found, using defaults")
+		defaultSorts := SelectDefaultSortCriteria(indicator)
+		if len(defaultSorts) > 0 {
+			filteredSortCriteria = defaultSorts
+			logger.Debug(ctx, "Applied default sorts", "count", len(defaultSorts))
+		}
+	}
+
+	sortCriteria = filteredSortCriteria
+	logger.Debug(ctx, "Final sort criteria", "count", len(sortCriteria))
 
 	var sortQueries []string
 	for _, sort := range sortCriteria {

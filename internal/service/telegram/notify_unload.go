@@ -52,7 +52,6 @@ func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unloa
 	return nil
 }
 
-
 func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error {
 	const op = "Service.NotifyUserUnloadCompleted"
 
