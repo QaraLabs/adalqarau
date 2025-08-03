@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.4](https://github.com/DACA-Project/daca-fe/compare/v3.9.3...v3.9.4) (2025-08-03)
+
+
+### Bug Fixes
+
+* update percent formatting logic ([c9a1960](https://github.com/DACA-Project/daca-fe/commit/c9a196001530adbeb818fc52d5e6000506b84526))
+
 ## [3.9.3](https://github.com/DACA-Project/daca-fe/compare/v3.9.2...v3.9.3) (2025-08-01)
 
 
