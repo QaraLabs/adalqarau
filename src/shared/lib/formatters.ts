@@ -29,12 +29,16 @@ export function formatDate(
   return date.format(DATE_FORMAT_OPTIONS[format]);
 }
 
-export function formatPercent(value: number) {
+function formatPercentFraction(value: number) {
   return Intl.NumberFormat("kk-KZ", {
     style: "percent",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(value);
+}
+
+export function formatPercent(value: number) {
+  return formatPercentFraction(value / 100);
 }
 
 export function formatCurrency(amount: number) {
