@@ -5,7 +5,8 @@ import (
 	"database/sql"
 	"os"
 
-	"github.com/DACA-Project/daca-api/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	goose "github.com/pressly/goose/v3"
 )
 

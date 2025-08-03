@@ -3,10 +3,11 @@ package process_contract_diff
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/config"
 	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

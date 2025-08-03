@@ -6,6 +6,8 @@ import (
 	"net"
 	"os"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/internal/middleware"
 	pb_auth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_contract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
@@ -15,7 +17,6 @@ import (
 	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
 	pb_telegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )

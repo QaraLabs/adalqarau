@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
-	"github.com/DACA-Project/daca-api/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/model/common"
 )
 
 func (s *Service) UpdateMinimalDumpingContract(

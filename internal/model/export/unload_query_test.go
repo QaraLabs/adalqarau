@@ -203,6 +203,65 @@ func TestIndicator_EnumValues(t *testing.T) {
 	}
 }
 
+func TestIndicator_GetIndicatorName(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name         string
+		indicator    export.Indicator
+		expectedName string
+	}{
+		{
+			name:         "contract diff indicator",
+			indicator:    export.IndicatorContractDiff,
+			expectedName: "Увеличение суммы договора",
+		},
+		{
+			name:         "customer supplier pairs indicator",
+			indicator:    export.IndicatorCustomerSupplierPairs,
+			expectedName: "Анализ интенсивности партнерства",
+		},
+		{
+			name:         "problematic contracts indicator",
+			indicator:    export.IndicatorProblematicContracts,
+			expectedName: "Ускоренное согласование оплаты",
+		},
+		{
+			name:         "dumping contracts indicator",
+			indicator:    export.IndicatorDumpingContracts,
+			expectedName: "Сверх демпинговые договора",
+		},
+		{
+			name:         "minimal dumping contracts indicator",
+			indicator:    export.IndicatorMinimalDumpingContracts,
+			expectedName: "Минимальные демпинговые договора",
+		},
+		{
+			name:         "all indicators",
+			indicator:    export.IndicatorAllIndicators,
+			expectedName: "Все индикаторы",
+		},
+		{
+			name:         "unknown indicator",
+			indicator:    export.IndicatorUnknown,
+			expectedName: "Неизвестный индикатор",
+		},
+		{
+			name:         "invalid indicator",
+			indicator:    export.Indicator(999),
+			expectedName: "Неизвестный индикатор",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			actualName := tc.indicator.GetIndicatorName()
+			assert.Equal(t, tc.expectedName, actualName)
+		})
+	}
+}
+
 func TestUnload_JSONMarshalingWithAllFields(t *testing.T) {
 	t.Parallel()
 

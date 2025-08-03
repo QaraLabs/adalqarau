@@ -3,6 +3,8 @@ package unload_excel
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
@@ -10,7 +12,6 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
 
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

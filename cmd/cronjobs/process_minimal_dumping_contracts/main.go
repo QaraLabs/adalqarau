@@ -3,10 +3,11 @@ package process_minimal_dumping_contracts
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/config"
 	minimal_dumping_repo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	minimal_dumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

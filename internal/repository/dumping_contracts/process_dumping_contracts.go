@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 func (r *Repository) ProcessDumpingContracts(ctx context.Context, threshold float64) error {

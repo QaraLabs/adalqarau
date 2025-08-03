@@ -5,7 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/DACA-Project/daca-api/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

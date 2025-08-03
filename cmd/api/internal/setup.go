@@ -6,6 +6,8 @@ import (
 	"net"
 	"strconv"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
@@ -37,7 +39,6 @@ import (
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -226,6 +227,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		s3,
 		cfg.Minio,
 		*telegramAppSvc,
+		cfg.AuthSecretKey,
 	)
 
 	return &Services{

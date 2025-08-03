@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/hashicorp/vault/api"
 )
 

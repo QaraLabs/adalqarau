@@ -14,7 +14,7 @@ const unknownStatus = "Неизвестный статус"
 func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error {
 	const op = "Service.NotifyCloseIndicator"
 
-	indicatorName := s.getIndicatorName(updateReq.Indicator)
+	indicatorName := updateReq.Indicator.GetIndicatorName()
 	statusName := s.getIndicatorStatusName(updateReq.Status)
 
 	message := fmt.Sprintf(

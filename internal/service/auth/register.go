@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
-
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
 
 func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, error) {
@@ -64,7 +64,7 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 		)
 	}
 
-	passwordHash, err := getPasswordHash(user.Password, s.secretKey)
+	passwordHash, err := password.HashPassword(user.Password, s.secretKey)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}

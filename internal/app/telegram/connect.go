@@ -4,10 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	telegramPb "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

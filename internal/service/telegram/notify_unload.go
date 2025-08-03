@@ -12,7 +12,7 @@ var unloadTopic = 4 //nolint:gochecknoglobals // unloadTopic is the topic ID for
 func (s *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload) error {
 	const op = "Service.NotifyUnloadCreated"
 
-	indicatorName := s.getIndicatorName(unload.Indicator)
+	indicatorName := unload.Indicator.GetIndicatorName()
 	statusName := s.getStatusName(unload.Status)
 
 	message := fmt.Sprintf(
@@ -33,7 +33,7 @@ func (s *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload)
 func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unload) error {
 	const op = "Service.NotifyUnloadCompleted"
 
-	indicatorName := s.getIndicatorName(unload.Indicator)
+	indicatorName := unload.Indicator.GetIndicatorName()
 	statusName := s.getStatusName(unload.Status)
 
 	message := fmt.Sprintf(
@@ -52,31 +52,11 @@ func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unloa
 	return nil
 }
 
-func (s *Service) getIndicatorName(indicator export.Indicator) string {
-	switch indicator {
-	case export.IndicatorContractDiff:
-		return "Увеличение суммы договора"
-	case export.IndicatorCustomerSupplierPairs:
-		return "Анализ интенсивности партнерства"
-	case export.IndicatorProblematicContracts:
-		return "Ускоренное согласование оплаты"
-	case export.IndicatorDumpingContracts:
-		return "Сверх демпинговые договора"
-	case export.IndicatorMinimalDumpingContracts:
-		return "Минимальные демпинговые договора"
-	case export.IndicatorAllIndicators:
-		return "Все индикаторы"
-	case export.IndicatorUnknown:
-		return "Неизвестный индикатор"
-	default:
-		return "Неизвестный индикатор"
-	}
-}
 
 func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error {
 	const op = "Service.NotifyUserUnloadCompleted"
 
-	indicatorName := s.getIndicatorName(unload.Indicator)
+	indicatorName := unload.Indicator.GetIndicatorName()
 	statusName := s.getStatusName(unload.Status)
 
 	var message string

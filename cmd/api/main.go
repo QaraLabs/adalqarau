@@ -3,8 +3,9 @@ package main
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/cmd/api/internal"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 

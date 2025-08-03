@@ -26,6 +26,7 @@ type Service struct {
 	s3                      S3
 	minio                   config.Minio
 	telegram                telegram.Service
+	secretKey               string
 }
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -62,6 +63,7 @@ func NewUnloadExcelService(
 	s3 S3,
 	minio config.Minio,
 	telegram telegram.Service,
+	secretKey string,
 ) *Service {
 	return &Service{
 		repo:                    repo,
@@ -74,5 +76,6 @@ func NewUnloadExcelService(
 		s3:                      s3,
 		minio:                   minio,
 		telegram:                telegram,
+		secretKey:               secretKey,
 	}
 }

@@ -72,3 +72,25 @@ const (
 	IndicatorDumpingContracts
 	IndicatorMinimalDumpingContracts
 )
+
+// GetIndicatorName returns the Russian name of the indicator.
+func (i Indicator) GetIndicatorName() string {
+	switch i {
+	case IndicatorContractDiff:
+		return "Увеличение суммы договора"
+	case IndicatorCustomerSupplierPairs:
+		return "Анализ интенсивности партнерства"
+	case IndicatorProblematicContracts:
+		return "Ускоренное согласование оплаты"
+	case IndicatorDumpingContracts:
+		return "Сверх демпинговые договора"
+	case IndicatorMinimalDumpingContracts:
+		return "Минимальные демпинговые договора"
+	case IndicatorAllIndicators:
+		return "Все индикаторы"
+	case IndicatorUnknown:
+		return "Неизвестный индикатор"
+	default:
+		return "Неизвестный индикатор"
+	}
+}

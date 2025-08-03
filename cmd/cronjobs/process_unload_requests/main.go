@@ -4,6 +4,8 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
@@ -26,7 +28,6 @@ import (
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -106,6 +107,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool *pgx
 		s3,
 		cfg.Minio,
 		*telegramAppSvc,
+		cfg.AuthSecretKey,
 	)
 
 	if !cfg.Cron.Jobs.ProcessUnloadRequests.Enabled {

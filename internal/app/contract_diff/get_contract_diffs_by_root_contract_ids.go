@@ -3,11 +3,12 @@ package contract_diff
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 func (i *Implementation) GetContractDiffsByRootContractIds(

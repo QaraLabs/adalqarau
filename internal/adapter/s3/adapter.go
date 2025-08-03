@@ -9,8 +9,9 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	aws_config "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"

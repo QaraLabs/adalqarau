@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_dumping_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_minimal_dumping_contracts"
@@ -19,7 +21,6 @@ import (
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/resync_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"

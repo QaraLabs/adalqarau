@@ -10,8 +10,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/internal/adapter/vault"
-	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 const (

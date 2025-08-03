@@ -4,10 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	"github.com/DACA-Project/daca-api/internal/adapter/vault"
 	telegramRepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
-	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 var errorsTopic = 3 //nolint:gochecknoglobals // errorsTopic is the topic ID for error notifications in Telegram.

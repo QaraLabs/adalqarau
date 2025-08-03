@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/middleware"
 	pb_auth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
@@ -19,7 +21,6 @@ import (
 	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 )
 

@@ -7,11 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-
-	"github.com/DACA-Project/daca-api/internal/model/export"
+	"strconv"
 
 	"github.com/DACA-Project/daca-api/internal/adapter/excel"
-	"github.com/DACA-Project/daca-api/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
@@ -150,6 +151,28 @@ func (s *Service) uploadAndCompleteUnload(
 	return nil
 }
 
+// generateFileName creates a filename with format: {indicator_name}_{id}_{hash}.xlsx
+// where hash is derived from the unload ID using the same password hashing algorithm.
+func generateFileName(indicatorName string, id int64, secretKey string) (string, error) {
+	// Convert ID to string to use as input for hash generation
+	idStr := strconv.FormatInt(id, 10)
+
+	// Generate hash using the same function as for passwords
+	fullHash, err := password.HashPassword(idStr, secretKey)
+	if err != nil {
+		return "", fmt.Errorf("failed to generate file hash: %w", err)
+	}
+
+	const hashLength = 10
+	// Take first 10 characters of the hash
+	shortHash := fullHash
+	if len(fullHash) > hashLength {
+		shortHash = fullHash[:hashLength]
+	}
+
+	return fmt.Sprintf("%s_%d_%s.xlsx", indicatorName, id, shortHash), nil
+}
+
 func (s *Service) handleContractDiff(
 	ctx context.Context,
 	unload export.Unload,
@@ -167,7 +190,10 @@ func (s *Service) handleContractDiff(
 		return nil, "", fmt.Errorf("failed to generate Excel for contract diffs: %w", err)
 	}
 
-	fileName := fmt.Sprintf("contract_diff_%d.xlsx", unload.ID)
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
 	return reader, fileName, nil
 }
 
@@ -191,7 +217,10 @@ func (s *Service) handleCustomerSupplierPairs(
 		return nil, "", fmt.Errorf("failed to generate Excel for pairs: %w", err)
 	}
 
-	fileName := fmt.Sprintf("customer_supplier_pairs_%d.xlsx", unload.ID)
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
 	return reader, fileName, nil
 }
 
@@ -215,7 +244,10 @@ func (s *Service) handleProblematicContracts(
 		return nil, "", fmt.Errorf("failed to generate Excel for problematic contracts: %w", err)
 	}
 
-	fileName := fmt.Sprintf("problematic_contracts_%d.xlsx", unload.ID)
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
 	return reader, fileName, nil
 }
 
@@ -300,7 +332,10 @@ func (s *Service) handlerAllIndicators(
 		return nil, "", fmt.Errorf("failed to generate Excel for all indicators: %w", err)
 	}
 
-	fileName := fmt.Sprintf("all_indicators_%d.xlsx", unload.ID)
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
 	return reader, fileName, nil
 }
 
@@ -321,7 +356,10 @@ func (s *Service) handleDumpingContracts(
 		return nil, "", fmt.Errorf("failed to generate Excel for dumping contracts: %w", err)
 	}
 
-	fileName := fmt.Sprintf("dumping_contracts_%d.xlsx", unload.ID)
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
 	return reader, fileName, nil
 }
 
@@ -348,6 +386,9 @@ func (s *Service) handleMinimalDumpingContracts(
 		)
 	}
 
-	fileName := fmt.Sprintf("minimal_dumping_contracts_%d.xlsx", unload.ID)
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
 	return reader, fileName, nil
 }

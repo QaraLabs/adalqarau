@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"path/filepath"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/tools/logger"
 )
 
 const SwaggerPort = 7003

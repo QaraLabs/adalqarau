@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/DACA-Project/daca-api/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 type Message struct {

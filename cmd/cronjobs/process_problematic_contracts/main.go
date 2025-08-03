@@ -3,10 +3,11 @@ package process_problematic_contracts
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	"github.com/DACA-Project/daca-api/config"
 	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
-	"github.com/DACA-Project/daca-api/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

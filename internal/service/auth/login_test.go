@@ -2,16 +2,13 @@ package auth_test
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"testing"
 
 	auth2 "github.com/DACA-Project/daca-api/internal/model/auth"
-
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
+	"github.com/DACA-Project/daca-api/internal/tools/password"
 	"github.com/gojuno/minimock/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"
@@ -172,11 +169,12 @@ func TestService_Login(t *testing.T) {
 	}
 }
 
-func getTestPasswordHash(password, secretKey string) string {
-	h := hmac.New(sha256.New, []byte(secretKey))
-	h.Write([]byte(password))
-	hash := h.Sum(nil)
-	return hex.EncodeToString(hash)
+func getTestPasswordHash(pwd, secretKey string) string {
+	hash, err := password.HashPassword(pwd, secretKey)
+	if err != nil {
+		panic(err) // This should never happen in tests with valid inputs
+	}
+	return hash
 }
 
 func validateGeneratedToken(t *testing.T, tokenString, secretKey string, expectedUser auth2.User) {
