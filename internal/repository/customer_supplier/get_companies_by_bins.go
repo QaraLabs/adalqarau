@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/company"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // GetCompaniesByBINs retrieves multiple companies by their BINs in a single query.
@@ -83,22 +85,15 @@ func (r *Repository) getCompaniesBatch(
 	}
 	defer rows.Close()
 
-	companies := make(map[string]*company.Company, len(bins))
-	for rows.Next() {
-		var company company.Company
-		if err = rows.Scan(
-			&company.PID, &company.BIN,
-			&company.NameRu, &company.FullNameRu, &company.Email, &company.Phone, &company.Website,
-			&company.CountryCode, &company.Qvazi, &company.Customer, &company.Organizer,
-			&company.MarkNationalCompany, &company.Year, &company.Supplier, &company.TypeSupplier,
-		); err != nil {
-			return nil, fmt.Errorf("failed to scan company row: %w", err)
-		}
-		companies[company.BIN] = &company
+	companiesList, err := pgx.CollectRows(rows, pgx.RowToStructByName[company.Company])
+	if err != nil {
+		return nil, fmt.Errorf("failed to collect company rows: %w", err)
 	}
 
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("row iteration error: %w", err)
+	companies := make(map[string]*company.Company, len(companiesList))
+	for i := range companiesList {
+		comp := &companiesList[i]
+		companies[comp.BIN] = comp
 	}
 
 	return companies, nil

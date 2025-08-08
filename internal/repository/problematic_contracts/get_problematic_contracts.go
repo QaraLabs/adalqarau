@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -90,41 +91,41 @@ func (r *Repository) fetchProblematicContracts(
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer rows.Close()
 
-	var contracts []analysis.ProblematicContract
-	for rows.Next() {
-		var contract analysis.ProblematicContract
-		var actTypes pgtype.Array[string]
+	contracts, err := pgx.CollectRows(
+		rows,
+		func(row pgx.CollectableRow) (analysis.ProblematicContract, error) {
+			var contract analysis.ProblematicContract
+			var actTypes pgtype.Array[string]
 
-		err = rows.Scan(
-			&contract.ID,
-			&contract.ContractNumberSys,
-			&contract.CrDate,
-			&contract.PayDate,
-			&contract.PaySum,
-			&actTypes,
-			&contract.CustomerBIN,
-			&contract.SupplierBIN,
-			&contract.FaktTradeName,
-			&contract.Status,
-			&contract.Reason,
-			&contract.LastContractDate,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
+			scanErr := row.Scan(
+				&contract.ID,
+				&contract.ContractNumberSys,
+				&contract.CrDate,
+				&contract.PayDate,
+				&contract.PaySum,
+				&actTypes,
+				&contract.CustomerBIN,
+				&contract.SupplierBIN,
+				&contract.FaktTradeName,
+				&contract.Status,
+				&contract.Reason,
+				&contract.LastContractDate,
+			)
+			if scanErr != nil {
+				return contract, fmt.Errorf("%s: %w", op, scanErr)
+			}
 
-		if actTypes.Valid {
-			contract.ActTypes = actTypes.Elements
-		} else {
-			contract.ActTypes = nil
-		}
+			if actTypes.Valid {
+				contract.ActTypes = actTypes.Elements
+			} else {
+				contract.ActTypes = nil
+			}
 
-		contracts = append(contracts, contract)
-	}
-
-	if err = rows.Err(); err != nil {
+			return contract, nil
+		},
+	)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -134,29 +135,15 @@ func (r *Repository) fetchProblematicContracts(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	query := squirrel.Select("DISTINCT year").From("problematic_contracts")
+	query := "SELECT DISTINCT year FROM problematic_contracts"
 
-	sqlQuery, args, err := query.PlaceholderFormat(squirrel.Dollar).ToSql()
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	rows, err := r.pool.Query(ctx, sqlQuery, args...)
+	years, err := pgx.CollectRows(rows, pgx.RowTo[int32])
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
-
-	var years []int32
-	for rows.Next() {
-		var year int32
-		if err = rows.Scan(&year); err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		years = append(years, year)
-	}
-
-	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -166,30 +153,15 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	query, args, err := squirrel.Select("DISTINCT fakt_trade_name").
-		From("problematic_contracts").
-		Where(squirrel.NotEq{"fakt_trade_name": ""}).
-		PlaceholderFormat(squirrel.Dollar).ToSql()
+	query := "SELECT DISTINCT fakt_trade_name FROM problematic_contracts WHERE fakt_trade_name != ''"
+
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	faktTradeMethods, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
-
-	var faktTradeMethods []string
-	for rows.Next() {
-		var faktTradeMethod string
-		if err = rows.Scan(&faktTradeMethod); err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		faktTradeMethods = append(faktTradeMethods, faktTradeMethod)
-	}
-
-	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 

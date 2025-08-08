@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
@@ -20,22 +22,16 @@ func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) 
 }
 
 func (r *Repository) GetAllContractIDs(ctx context.Context) ([]int64, error) {
-	var ids []int64
 	query := `SELECT id FROM contracts`
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int64
-		if err = rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	if err = rows.Err(); err != nil {
+
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
 		return nil, err
 	}
+
 	return ids, nil
 }

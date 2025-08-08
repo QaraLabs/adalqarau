@@ -10,6 +10,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
 )
 
 func (r *Repository) GetContractDiffs(
@@ -93,36 +94,9 @@ func (r *Repository) fetchContractDiffs(
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer rows.Close()
 
-	var contractDiffs []analysis.ContractDiff
-	for rows.Next() {
-		var contractDiff analysis.ContractDiff
-		err = rows.Scan(
-			&contractDiff.ID,
-			&contractDiff.LastID,
-			&contractDiff.FirstID,
-			&contractDiff.ContractSumDiffPercent,
-			&contractDiff.FaktSumDiffPercent,
-			&contractDiff.FaktTradeName,
-			&contractDiff.CustomerBIN,
-			&contractDiff.SupplierBIN,
-			&contractDiff.ContractCount,
-			&contractDiff.FirstContractSum,
-			&contractDiff.LastContractSum,
-			&contractDiff.FirstFaktSum,
-			&contractDiff.LastFaktSum,
-			&contractDiff.Status,
-			&contractDiff.Reason,
-			&contractDiff.LastContractDate,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		contractDiffs = append(contractDiffs, contractDiff)
-	}
-
-	if err = rows.Err(); err != nil {
+	contractDiffs, err := pgx.CollectRows(rows, pgx.RowToStructByName[analysis.ContractDiff])
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -206,31 +180,9 @@ func (r *Repository) GetContractsByRootID(
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	defer rows.Close()
 
-	var contracts []contract.Contract
-	for rows.Next() {
-		var contract contract.Contract
-		err = rows.Scan(
-			&contract.ID,
-			&contract.ContractSum,
-			&contract.FaktSum,
-			&contract.FaktTradeName,
-			&contract.RootID,
-			&contract.ParentID,
-			&contract.CustomerBIN,
-			&contract.SupplierBIN,
-			&contract.CrDate,
-			&contract.LastUpdateDate,
-			&contract.FinYear,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		contracts = append(contracts, contract)
-	}
-
-	if err = rows.Err(); err != nil {
+	contracts, err := pgx.CollectRows(rows, pgx.RowToStructByName[contract.Contract])
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -240,30 +192,15 @@ func (r *Repository) GetContractsByRootID(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	queryBuilder := squirrel.Select("DISTINCT year").From("contract_diffs").OrderBy("year ASC")
+	query := "SELECT DISTINCT year FROM contract_diffs ORDER BY year ASC"
 
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	years, err := pgx.CollectRows(rows, pgx.RowTo[int32])
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
-
-	var years []int32
-	for rows.Next() {
-		var year int32
-		err = rows.Scan(&year)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		years = append(years, year)
-	}
-
-	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -273,33 +210,15 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	queryBuilder := squirrel.Select("DISTINCT fakt_trade_name").
-		From("contract_diffs").
-		Where(squirrel.NotEq{"fakt_trade_name": ""}).
-		OrderBy("fakt_trade_name ASC")
+	query := "SELECT DISTINCT fakt_trade_name FROM contract_diffs WHERE fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
 
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	faktTradeNames, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
-
-	var faktTradeNames []string
-	for rows.Next() {
-		var faktTradeName string
-		err = rows.Scan(&faktTradeName)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		faktTradeNames = append(faktTradeNames, faktTradeName)
-	}
-
-	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 

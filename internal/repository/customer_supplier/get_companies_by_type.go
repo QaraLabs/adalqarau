@@ -7,6 +7,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 
 	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
 )
 
 // GetCompaniesByType retrieves companies based on their type (customer, supplier).
@@ -60,24 +61,10 @@ func (r *Repository) GetCompaniesByType(
 	if err != nil {
 		return nil, fmt.Errorf("%s: query failed: %w", op, err)
 	}
-	defer rows.Close()
 
-	var companies []company.Company
-	for rows.Next() {
-		var c company.Company
-		if err = rows.Scan(
-			&c.PID, &c.BIN,
-			&c.NameRu, &c.FullNameRu, &c.Email, &c.Phone, &c.Website,
-			&c.CountryCode, &c.Qvazi, &c.Customer, &c.Organizer,
-			&c.MarkNationalCompany, &c.Year, &c.Supplier, &c.TypeSupplier,
-		); err != nil {
-			return nil, fmt.Errorf("%s: scan failed: %w", op, err)
-		}
-		companies = append(companies, c)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: row iteration error: %w", op, err)
+	companies, err := pgx.CollectRows(rows, pgx.RowToStructByName[company.Company])
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to collect rows: %w", op, err)
 	}
 
 	return companies, nil

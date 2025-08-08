@@ -23,7 +23,6 @@ func (r *Repository) GetMinimalDumpingContracts(
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query: %w", err)
 	}
-	defer rows.Close()
 
 	return r.scanContracts(rows)
 }
@@ -150,57 +149,54 @@ func (r *Repository) buildPaginationClauses(
 }
 
 func (r *Repository) scanContracts(
-	rows interface {
-		Next() bool
-		Scan(...any) error
-		Err() error
-	},
+	rows pgx.Rows,
 ) ([]analysis.MinimalDumpingContract, error) {
-	var contracts []analysis.MinimalDumpingContract
-	for rows.Next() {
-		var contract analysis.MinimalDumpingContract
-		var customerName, supplierName string
-		var reason *string
+	contracts, err := pgx.CollectRows(
+		rows,
+		func(row pgx.CollectableRow) (analysis.MinimalDumpingContract, error) {
+			var contract analysis.MinimalDumpingContract
+			var customerName, supplierName string
+			var reason *string
 
-		scanErr := rows.Scan(
-			&contract.ID,
-			&contract.DumpingPercentage,
-			&contract.TotalPlannedSum,
-			&contract.TotalContractSum,
-			&contract.FaktTradeName,
-			&contract.CustomerBIN,
-			&contract.SupplierBIN,
-			&contract.RegionID,
-			&contract.Year,
-			&contract.Status,
-			&reason,
-			&contract.CreatedAt,
-			&contract.LastContractDate,
-			&customerName,
-			&supplierName,
-		)
-		if scanErr != nil {
-			return nil, fmt.Errorf("failed to scan row: %w", scanErr)
-		}
+			scanErr := row.Scan(
+				&contract.ID,
+				&contract.DumpingPercentage,
+				&contract.TotalPlannedSum,
+				&contract.TotalContractSum,
+				&contract.FaktTradeName,
+				&contract.CustomerBIN,
+				&contract.SupplierBIN,
+				&contract.RegionID,
+				&contract.Year,
+				&contract.Status,
+				&reason,
+				&contract.CreatedAt,
+				&contract.LastContractDate,
+				&customerName,
+				&supplierName,
+			)
+			if scanErr != nil {
+				return contract, fmt.Errorf("failed to scan row: %w", scanErr)
+			}
 
-		// Handle nullable reason field
-		if reason != nil {
-			contract.Reason = *reason
-		}
+			// Handle nullable reason field
+			if reason != nil {
+				contract.Reason = *reason
+			}
 
-		contract.Customer = company.Company{
-			BIN:    contract.CustomerBIN,
-			NameRu: customerName,
-		}
-		contract.Supplier = company.Company{
-			BIN:    contract.SupplierBIN,
-			NameRu: supplierName,
-		}
+			contract.Customer = company.Company{
+				BIN:    contract.CustomerBIN,
+				NameRu: customerName,
+			}
+			contract.Supplier = company.Company{
+				BIN:    contract.SupplierBIN,
+				NameRu: supplierName,
+			}
 
-		contracts = append(contracts, contract)
-	}
-
-	if err := rows.Err(); err != nil {
+			return contract, nil
+		},
+	)
+	if err != nil {
 		return nil, fmt.Errorf("rows iteration error: %w", err)
 	}
 
@@ -212,7 +208,7 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	var whereClauses []string
-	var args []interface{}
+	var args []any
 	argCounter := 1
 
 	if filter.Year != 0 {
@@ -282,19 +278,10 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to get available years: %w", err)
 	}
-	defer rows.Close()
 
-	var years []int32
-	for rows.Next() {
-		var year int32
-		if scanErr := rows.Scan(&year); scanErr != nil {
-			return nil, fmt.Errorf("failed to scan year: %w", scanErr)
-		}
-		years = append(years, year)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows iteration error: %w", err)
+	years, err := pgx.CollectRows(rows, pgx.RowTo[int32])
+	if err != nil {
+		return nil, fmt.Errorf("failed to collect years: %w", err)
 	}
 
 	return years, nil
@@ -307,19 +294,10 @@ func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string
 	if err != nil {
 		return nil, fmt.Errorf("failed to get available fakt trade methods: %w", err)
 	}
-	defer rows.Close()
 
-	var methods []string
-	for rows.Next() {
-		var method string
-		if scanErr := rows.Scan(&method); scanErr != nil {
-			return nil, fmt.Errorf("failed to scan fakt trade method: %w", scanErr)
-		}
-		methods = append(methods, method)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows iteration error: %w", err)
+	methods, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("failed to collect methods: %w", err)
 	}
 
 	return methods, nil

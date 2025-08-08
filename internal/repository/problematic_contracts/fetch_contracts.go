@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -79,44 +80,42 @@ func (r *Repository) FetchContracts(ctx context.Context) ([]analysis.Problematic
 	}
 	defer rows.Close()
 
-	var contracts []analysis.ProblematicContract
-	for rows.Next() {
-		var contract analysis.ProblematicContract
-		var actTypes pgtype.Array[string]
+	contracts, err := pgx.CollectRows(
+		rows,
+		func(row pgx.CollectableRow) (analysis.ProblematicContract, error) {
+			var contract analysis.ProblematicContract
+			var actTypes pgtype.Array[string]
 
-		err = rows.Scan(
-			&contract.ID,
-			&contract.ContractNumberSys,
-			&contract.CrDate,
-			&contract.PayDate,
-			&contract.PaySum,
-			&actTypes,
-			&contract.CustomerBIN,
-			&contract.SupplierBIN,
-			&contract.RegionID,
-			&contract.Year,
-			&contract.FaktTradeName,
-		)
-		if err != nil {
-			return nil, err
-		}
-
-		if actTypes.Valid {
-			contract.ActTypes = actTypes.Elements
-		} else {
-			contract.ActTypes = nil
-		}
-
-		for i, actType := range contract.ActTypes {
-			switch actType {
-			case "1":
-				contract.ActTypes[i] = "электронный"
-			case "2":
-				contract.ActTypes[i] = "бумажный"
+			scanErr := row.Scan(
+				&contract.ID,
+				&contract.ContractNumberSys,
+				&contract.CrDate,
+				&contract.PayDate,
+				&contract.PaySum,
+				&actTypes,
+				&contract.CustomerBIN,
+				&contract.SupplierBIN,
+				&contract.RegionID,
+				&contract.Year,
+				&contract.FaktTradeName,
+			)
+			if scanErr != nil {
+				return contract, scanErr
 			}
-		}
 
-		contracts = append(contracts, contract)
+			if actTypes.Valid {
+				contract.ActTypes = actTypes.Elements
+			} else {
+				contract.ActTypes = nil
+			}
+
+			contract.MapActTypeCodes()
+
+			return contract, nil
+		},
+	)
+	if err != nil {
+		return nil, err
 	}
 
 	return contracts, nil

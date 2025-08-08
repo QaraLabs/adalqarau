@@ -20,7 +20,6 @@ func (r *Repository) GetUnloadListByLogin(
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
 	var unloads []export.Unload
 	for rows.Next() {

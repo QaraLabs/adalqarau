@@ -16,7 +16,6 @@ func (r *Repository) GetUnloadList(ctx context.Context) ([]export.Unload, error)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
 	var unloads []export.Unload
 	for rows.Next() {

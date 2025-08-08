@@ -7,6 +7,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
 )
 
 func (r *Repository) GetContracts(
@@ -111,34 +112,9 @@ func (r *Repository) executeContractsQuery(
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 
-	var contracts []contract.Contract
-	for rows.Next() {
-		var contract contract.Contract
-		if err = rows.Scan(
-			&contract.ID,
-			&contract.ContractNumberSys,
-			&contract.CrDate,
-			&contract.LastUpdateDate,
-			&contract.ContractSum,
-			&contract.FaktSum,
-			&contract.RootID,
-			&contract.ParentID,
-			&contract.FinYear,
-			&contract.CustomerBIN,
-			&contract.SupplierBIN,
-			&contract.CustomerLegalAddress,
-			&contract.SupplierLegalAddress,
-			&contract.RegionID,
-			&contract.FaktTradeName,
-		); err != nil {
-			return nil, err
-		}
-		contracts = append(contracts, contract)
-	}
-
-	if err = rows.Err(); err != nil {
+	contracts, err := pgx.CollectRows(rows, pgx.RowToStructByName[contract.Contract])
+	if err != nil {
 		return nil, err
 	}
 
@@ -148,37 +124,15 @@ func (r *Repository) executeContractsQuery(
 func (r *Repository) GetContractPayments(
 	ctx context.Context,
 ) ([]contract.Payment, int, error) {
-	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
+	query := `SELECT contract_id, pay_date::text, pay_sum FROM contract_payments`
 
-	columns := []string{
-		"contract_id", "pay_date::text", "pay_sum",
-	}
-
-	query, args, err := psql.Select(columns...).From("contract_payments").ToSql()
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	payments, err := pgx.CollectRows(rows, pgx.RowToStructByName[contract.Payment])
 	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-
-	var payments []contract.Payment
-	for rows.Next() {
-		var payment contract.Payment
-		if err = rows.Scan(
-			&payment.ContractID,
-			&payment.PayDate,
-			&payment.PaySum,
-		); err != nil {
-			return nil, 0, err
-		}
-		payments = append(payments, payment)
-	}
-
-	if err = rows.Err(); err != nil {
 		return nil, 0, err
 	}
 
