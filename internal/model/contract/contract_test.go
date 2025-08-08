@@ -139,7 +139,7 @@ func TestContract_Fields(t *testing.T) {
 		Acts: []contract.Act{
 			{TypeAct: 1},
 		},
-		ContractPayments: []contract.ContractPayment{
+		ContractPayments: []contract.Payment{
 			{ContractID: 1, PaySum: 500.0},
 		},
 	}
@@ -154,7 +154,7 @@ func TestContract_Fields(t *testing.T) {
 		Acts: []contract.Act{
 			{TypeAct: 1},
 		},
-		ContractPayments: []contract.ContractPayment{
+		ContractPayments: []contract.Payment{
 			{ContractID: 1, PaySum: 500.0},
 		},
 	}
@@ -208,11 +208,11 @@ func TestContractUnit_Fields(t *testing.T) {
 	t.Parallel()
 
 	plan := &contract.Plan{ID: 123}
-	unit := contract.ContractUnit{
+	unit := contract.Unit{
 		Plans: plan,
 	}
 
-	expected := contract.ContractUnit{
+	expected := contract.Unit{
 		Plans: &contract.Plan{ID: 123},
 	}
 

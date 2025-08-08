@@ -16,7 +16,7 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 	tests := []struct {
 		name    string
 		json    string
-		want    contract.ContractPayment
+		want    contract.Payment
 		wantErr bool
 	}{
 		{
@@ -26,7 +26,7 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 				"payDate": "2023-01-01",
 				"paySum": "1500.75"
 			}`,
-			want: contract.ContractPayment{
+			want: contract.Payment{
 				ContractID: 123,
 				PayDate:    "2023-01-01",
 				PaySum:     1500.75,
@@ -40,7 +40,7 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 				"payDate": "2023-01-02",
 				"paySum": ""
 			}`,
-			want: contract.ContractPayment{
+			want: contract.Payment{
 				ContractID: 456,
 				PayDate:    "2023-01-02",
 				PaySum:     0,
@@ -54,7 +54,7 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 				"payDate": "2023-01-03",
 				"paySum": "invalid"
 			}`,
-			want:    contract.ContractPayment{},
+			want:    contract.Payment{},
 			wantErr: true,
 		},
 		{
@@ -63,7 +63,7 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 				"contractId": 123,
 				"payDate": "2023-01-01",
 			`,
-			want:    contract.ContractPayment{},
+			want:    contract.Payment{},
 			wantErr: true,
 		},
 	}
@@ -72,7 +72,7 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			var payment contract.ContractPayment
+			var payment contract.Payment
 			err := json.Unmarshal([]byte(tt.json), &payment)
 
 			if tt.wantErr {
@@ -91,7 +91,7 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 func TestContractPayment_Fields(t *testing.T) {
 	t.Parallel()
 
-	payment := contract.ContractPayment{
+	payment := contract.Payment{
 		ContractID: 123,
 		PayDate:    "2023-01-01",
 		PaySum:     1500.75,
@@ -105,7 +105,7 @@ func TestContractPayment_Fields(t *testing.T) {
 func TestContractPayment_JSONMarshaling(t *testing.T) {
 	t.Parallel()
 
-	payment := contract.ContractPayment{
+	payment := contract.Payment{
 		ContractID: 456,
 		PayDate:    "2023-12-31",
 		PaySum:     2500.50,
@@ -122,7 +122,7 @@ func TestContractPayment_JSONMarshaling(t *testing.T) {
 	assert.InDelta(t, 2500.50, raw["paySum"].(float64), 0)
 
 	jsonData := `{"contractId": 456, "payDate": "2023-12-31", "paySum": "2500.50"}`
-	var unmarshaled contract.ContractPayment
+	var unmarshaled contract.Payment
 	err = json.Unmarshal([]byte(jsonData), &unmarshaled)
 	require.NoError(t, err)
 	assert.Equal(t, payment, unmarshaled)
@@ -131,7 +131,7 @@ func TestContractPayment_JSONMarshaling(t *testing.T) {
 func TestContractPayment_ZeroValues(t *testing.T) {
 	t.Parallel()
 
-	var payment contract.ContractPayment
+	var payment contract.Payment
 
 	assert.Equal(t, int64(0), payment.ContractID)
 	assert.Empty(t, payment.PayDate)
@@ -148,7 +148,7 @@ func TestContractPayment_ZeroValues(t *testing.T) {
 	assert.InDelta(t, 0.0, raw["paySum"], 0)
 
 	jsonData := `{"contractId": 0, "payDate": "", "paySum": "0"}`
-	var unmarshaled contract.ContractPayment
+	var unmarshaled contract.Payment
 	err = json.Unmarshal([]byte(jsonData), &unmarshaled)
 	require.NoError(t, err)
 	assert.Equal(t, payment, unmarshaled)

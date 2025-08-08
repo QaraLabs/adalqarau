@@ -39,43 +39,8 @@ type JobDefinition struct {
 }
 
 func main() {
-	// Load configuration
-	cfg, err := config.LoadConfig()
-	if err != nil {
-		panic(fmt.Sprintf("Failed to load configuration: %v", err))
-	}
-
-	// Initialize context for graceful shutdown after config loaded
-	ctx, cancel := context.WithCancel(context.Background())
-
-	// Initialize logger and add to context
-	ctx = logger.InitLogger(ctx, cfg.IsLocal())
-
-	// Initialize database connection pool
-	pool, err := initDB(ctx, cfg)
-	if err != nil {
-		logger.Fatalf(ctx, "Failed to initialize database: %v", err)
-	}
-
-	// Configure timezone
-	timezone, err := parseTimezone(cfg.Cron.Scheduler.Timezone)
-	if err != nil {
-		logger.Fatalf(ctx, "Invalid timezone %s: %v", cfg.Cron.Scheduler.Timezone, err)
-	}
-
-	// Create scheduler with configuration-based options
-	scheduler, err := gocron.NewScheduler(
-		gocron.WithLocation(timezone),
-		gocron.WithLimitConcurrentJobs(
-			uint(cfg.Cron.Scheduler.MaxConcurrentJobs),
-			gocron.LimitModeWait,
-		),
-	)
-	if err != nil {
-		logger.Fatalf(ctx, "Failed to create scheduler: %v", err)
-	}
-
-	// Setup defers after all potential failures
+	// Initialize application components
+	ctx, cancel, cfg, pool, scheduler := initializeApp()
 	defer cancel()
 	defer pool.Close()
 
@@ -84,73 +49,13 @@ func main() {
 		setupEventListeners(ctx, scheduler)
 	}
 
-	// Define all jobs with their configurations
-	jobs := []JobDefinition{
-		{
-			Name:    "sync_contracts",
-			Handler: sync_contracts.RunSyncContractsCron,
-			Config:  cfg.Cron.Jobs.SyncContracts,
-		},
-		{
-			Name:    "resync_contracts",
-			Handler: resync_contracts.RunResyncContractsCron,
-			Config:  cfg.Cron.Jobs.ResyncContracts,
-		},
-		{
-			Name:    "process_contract_diff",
-			Handler: process_contract_diff.RunContractDiffCron,
-			Config:  cfg.Cron.Jobs.ProcessContractDiff,
-		},
-		{
-			Name:    "process_pairs",
-			Handler: process_pairs.RunProcessPairsCron,
-			Config:  cfg.Cron.Jobs.ProcessPairs,
-		},
-		{
-			Name:    "process_problematic_contracts",
-			Handler: process_problematic_contracts.RunProblematicContractsCron,
-			Config:  cfg.Cron.Jobs.ProcessProblematicContracts,
-		},
-		{
-			Name:    "process_dumping_contracts",
-			Handler: process_dumping_contracts.RunProcessDumpingContractsCron,
-			Config:  cfg.Cron.Jobs.ProcessDumpingContracts,
-		},
-		{
-			Name:    "process_minimal_dumping_contracts",
-			Handler: process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron,
-			Config:  cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
-		},
-		{
-			Name:    "process_unload_requests",
-			Handler: process_unload_requests.RunProcessUnloadRequests,
-			Config:  cfg.Cron.Jobs.ProcessUnloadRequests,
-		},
-		{
-			Name:    "telegram_bot",
-			Handler: RunTelegramBot,
-			Config:  cfg.Cron.Jobs.TelegramBot,
-		},
-	}
+	// Define and schedule all jobs
+	jobs := defineJobs(cfg)
+	scheduleAllJobs(ctx, scheduler, jobs, cfg, pool)
 
-	// Schedule jobs
-	for _, jobDef := range jobs {
-		if scheduleErr := scheduleJob(ctx, scheduler, jobDef, cfg, pool); scheduleErr != nil {
-			logger.Error(
-				ctx,
-				"Failed to schedule job",
-				logger.WithString("job", jobDef.Name),
-				logger.WithError(scheduleErr),
-			)
-			continue
-		}
-	}
-
-	// Start scheduler
+	// Start scheduler and handle graceful shutdown
 	scheduler.Start()
 	logger.Info(ctx, "Scheduler started")
-
-	// Handle graceful shutdown
 	setupGracefulShutdown(ctx, cancel, scheduler, cfg)
 }
 
@@ -405,6 +310,116 @@ func setupGracefulShutdown(
 	}
 
 	logger.Info(ctx, "Application shutdown completed")
+}
+
+func initializeApp() (context.Context, context.CancelFunc, *config.Config, *pgxpool.Pool, gocron.Scheduler) {
+	// Load configuration
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		panic(fmt.Sprintf("Failed to load configuration: %v", err))
+	}
+
+	// Initialize context for graceful shutdown after config loaded
+	ctx, cancel := context.WithCancel(context.Background())
+
+	// Initialize logger and add to context
+	ctx = logger.InitLogger(ctx, cfg.IsLocal())
+
+	// Initialize database connection pool
+	pool, err := initDB(ctx, cfg)
+	if err != nil {
+		logger.Fatalf(ctx, "Failed to initialize database: %v", err)
+	}
+
+	// Configure timezone
+	timezone, err := parseTimezone(cfg.Cron.Scheduler.Timezone)
+	if err != nil {
+		logger.Fatalf(ctx, "Invalid timezone %s: %v", cfg.Cron.Scheduler.Timezone, err)
+	}
+
+	// Create scheduler with configuration-based options
+	scheduler, err := gocron.NewScheduler(
+		gocron.WithLocation(timezone),
+		gocron.WithLimitConcurrentJobs(
+			uint(cfg.Cron.Scheduler.MaxConcurrentJobs),
+			gocron.LimitModeWait,
+		),
+	)
+	if err != nil {
+		logger.Fatalf(ctx, "Failed to create scheduler: %v", err)
+	}
+
+	return ctx, cancel, cfg, pool, scheduler
+}
+
+func defineJobs(cfg *config.Config) []JobDefinition {
+	return []JobDefinition{
+		{
+			Name:    "sync_contracts",
+			Handler: sync_contracts.RunSyncContractsCron,
+			Config:  cfg.Cron.Jobs.SyncContracts,
+		},
+		{
+			Name:    "resync_contracts",
+			Handler: resync_contracts.RunResyncContractsCron,
+			Config:  cfg.Cron.Jobs.ResyncContracts,
+		},
+		{
+			Name:    "process_contract_diff",
+			Handler: process_contract_diff.RunContractDiffCron,
+			Config:  cfg.Cron.Jobs.ProcessContractDiff,
+		},
+		{
+			Name:    "process_pairs",
+			Handler: process_pairs.RunProcessPairsCron,
+			Config:  cfg.Cron.Jobs.ProcessPairs,
+		},
+		{
+			Name:    "process_problematic_contracts",
+			Handler: process_problematic_contracts.RunProblematicContractsCron,
+			Config:  cfg.Cron.Jobs.ProcessProblematicContracts,
+		},
+		{
+			Name:    "process_dumping_contracts",
+			Handler: process_dumping_contracts.RunProcessDumpingContractsCron,
+			Config:  cfg.Cron.Jobs.ProcessDumpingContracts,
+		},
+		{
+			Name:    "process_minimal_dumping_contracts",
+			Handler: process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron,
+			Config:  cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
+		},
+		{
+			Name:    "process_unload_requests",
+			Handler: process_unload_requests.RunProcessUnloadRequests,
+			Config:  cfg.Cron.Jobs.ProcessUnloadRequests,
+		},
+		{
+			Name:    "telegram_bot",
+			Handler: RunTelegramBot,
+			Config:  cfg.Cron.Jobs.TelegramBot,
+		},
+	}
+}
+
+func scheduleAllJobs(
+	ctx context.Context,
+	scheduler gocron.Scheduler,
+	jobs []JobDefinition,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) {
+	for _, jobDef := range jobs {
+		if scheduleErr := scheduleJob(ctx, scheduler, jobDef, cfg, pool); scheduleErr != nil {
+			logger.Error(
+				ctx,
+				"Failed to schedule job",
+				logger.WithString("job", jobDef.Name),
+				logger.WithError(scheduleErr),
+			)
+			continue
+		}
+	}
 }
 
 func initDB(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {

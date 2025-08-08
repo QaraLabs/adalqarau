@@ -147,7 +147,7 @@ func (r *Repository) executeContractsQuery(
 
 func (r *Repository) GetContractPayments(
 	ctx context.Context,
-) ([]contract.ContractPayment, int, error) {
+) ([]contract.Payment, int, error) {
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
@@ -165,9 +165,9 @@ func (r *Repository) GetContractPayments(
 	}
 	defer rows.Close()
 
-	var payments []contract.ContractPayment
+	var payments []contract.Payment
 	for rows.Next() {
-		var payment contract.ContractPayment
+		var payment contract.Payment
 		if err = rows.Scan(
 			&payment.ContractID,
 			&payment.PayDate,

@@ -25,6 +25,7 @@ const (
 	responseBodyCaptureDelay    = 100 * time.Millisecond
 	maxErrorMessageLength       = 1000
 	astanaTimezoneOffset        = 6 * time.Hour
+	unknownUserText             = "Неизвестно"
 )
 
 // TelegramNotifier interface for sending error notifications.
@@ -236,7 +237,7 @@ func getAstanaTime() string {
 // extractUsername extracts username from context or token headers if available.
 func extractUsername(ctx context.Context) string {
 	if ctx == nil {
-		return "Неизвестно"
+		return unknownUserText
 	}
 
 	// First try to get from context (for successful auth)
@@ -257,7 +258,7 @@ func extractUsername(ctx context.Context) string {
 		}
 	}
 
-	return "Неизвестно"
+	return unknownUserText
 }
 
 // extractUsernameFromToken tries to extract username from JWT token even if expired.
@@ -287,7 +288,7 @@ func extractUsernameFromToken(tokenString string) string {
 // extractHTTPUsername extracts username from HTTP request context or Authorization header.
 func extractHTTPUsername(r *http.Request) string {
 	if r == nil {
-		return "Неизвестно"
+		return unknownUserText
 	}
 
 	// First try to get from context (for successful auth)
@@ -305,7 +306,7 @@ func extractHTTPUsername(r *http.Request) string {
 		}
 	}
 
-	return "Неизвестно"
+	return unknownUserText
 }
 
 // extractRealIP extracts the real client IP from request headers.

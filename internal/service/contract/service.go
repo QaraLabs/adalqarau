@@ -19,7 +19,7 @@ type Repository interface {
 	InsertContractPayment(
 		ctx context.Context,
 		contractID int64,
-		payment contract.ContractPayment,
+		payment contract.Payment,
 	) error
 	GetAllContractIDs(ctx context.Context) ([]int64, error)
 	GetAllRegions(ctx context.Context) ([]common.Region, error)
@@ -27,7 +27,7 @@ type Repository interface {
 		ctx context.Context,
 		filter export.GetIndicatorFilter,
 	) ([]contract.Contract, int, error)
-	GetContractPayments(ctx context.Context) ([]contract.ContractPayment, int, error)
+	GetContractPayments(ctx context.Context) ([]contract.Payment, int, error)
 	InsertContractPlan(ctx context.Context, contractID int64, plan contract.Plan) error
 }
 

@@ -130,6 +130,8 @@ generate-full: deps generate ## deps + generate combo
 # ---------------------------------------------------------------------------
 lint: .lint-go .lint-migrations .lint-protobuf ## Run all linters
 
+lint-full: .lint-go-full .lint-migrations .lint-protobuf ## Run all linters (full)
+
 # ---------------------------------------------------------------------------
 # Release preparation commands
 # ---------------------------------------------------------------------------
@@ -143,6 +145,12 @@ prepare-release: ## Prepare release (generate, format, lint, test)
 # Setup and dependency commands
 # ---------------------------------------------------------------------------
 setup: deps ## Install all dependencies (Go, Protobuf, tools)
+
+force-deps: ## Force reinstall all dependencies (ignores existing installations)
+	go mod tidy
+	go mod download
+	$(MAKE) .deps_protobuf
+	$(MAKE) .deps_tools
 
 # ---------------------------------------------------------------------------
 # Git and release commands
@@ -300,17 +308,30 @@ test: ## Run Go tests with race & coverage, output HTML and open it
 # ---------------------------------------------------------------------------
 deps: .deps
 
-.deps: ## Install Go modules and protobuf dependencies
+.deps: ## Install Go modules and protobuf dependencies (optimized: skips if already installed)
 	go mod tidy
 	go mod download
-	$(MAKE) .deps_protobuf
-	$(MAKE) .deps_tools
+	@if [ ! -d "$(VENDOR_PROTO_DIR)" ] || [ ! -d "$(VENDOR_PROTO_DIR)/google" ]; then \
+		echo "📦 Installing protobuf dependencies..."; \
+		$(MAKE) .deps_protobuf; \
+	else \
+		echo "✅ Protobuf dependencies already installed"; \
+	fi
+	@if [ ! -d "$(BIN_DIR)" ] || [ ! -f "$(BIN_DIR)/buf" ]; then \
+		echo "🔧 Installing tools..."; \
+		$(MAKE) .deps_tools; \
+	else \
+		echo "✅ Tools already installed"; \
+	fi
 
 # ---------------------------------------------------------------------------
 # Linting sub-commands
 # ---------------------------------------------------------------------------
 .lint-go: ## Run golangci-lint (diff-only vs origin/main)
 	./bin/golangci-lint run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
+
+.lint-go-full: ## Run golangci-lint (full run)
+	./bin/golangci-lint run --config=.golangci.pipeline.yaml ./...
 
 .lint-migrations: ## Run SQL migration linter with Squawk
 	@if [ -f $(SQUAWK_CONFIG) ]; then \
@@ -328,9 +349,9 @@ deps: .deps
 ###############################################################################
 # PHONY DECLARATIONS
 ###############################################################################
-.PHONY: help setup generate generate-full format lint test build clean deploy \
-				deploy-databases deploy-swagger tag prepare-release deps \
+.PHONY: help setup generate generate-full format lint lint-full test build clean \
+				deploy deploy-databases deploy-swagger tag prepare-release deps force-deps \
         .deps .deps_protobuf .deps_tools .inject_openapi_version \
-				.generate_rpc_stubs .generate_config .lint-go .lint-migrations \
+				.generate_rpc_stubs .generate_config .lint-go .lint-go-full .lint-migrations \
 				.lint-protobuf .clean_protobuf .clean_tools .protobuf_google_core \
 				.protobuf_google_api .protobuf_grpc_gateway .protobuf_validate

@@ -159,7 +159,7 @@ func TestService_GetContractPayments(t *testing.T) {
 		name         string
 		args         args
 		prepare      func(mc *minimock.Controller) *mocks.RepositoryMock
-		wantPayments []contract2.ContractPayment
+		wantPayments []contract2.Payment
 		wantTotal    int
 		wantErr      assert.ErrorAssertionFunc
 	}{
@@ -170,7 +170,7 @@ func TestService_GetContractPayments(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				expectedPayments := []contract2.ContractPayment{
+				expectedPayments := []contract2.Payment{
 					{
 						ContractID: 123,
 						PaySum:     1000.0,
@@ -186,7 +186,7 @@ func TestService_GetContractPayments(t *testing.T) {
 					Return(expectedPayments, 2, nil)
 				return repo
 			},
-			wantPayments: []contract2.ContractPayment{
+			wantPayments: []contract2.Payment{
 				{
 					ContractID: 123,
 					PaySum:     1000.0,
@@ -224,10 +224,10 @@ func TestService_GetContractPayments(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				repo.GetContractPaymentsMock.Expect(t.Context()).
-					Return([]contract2.ContractPayment{}, 0, nil)
+					Return([]contract2.Payment{}, 0, nil)
 				return repo
 			},
-			wantPayments: []contract2.ContractPayment{},
+			wantPayments: []contract2.Payment{},
 			wantTotal:    0,
 			wantErr:      assert.NoError,
 		},

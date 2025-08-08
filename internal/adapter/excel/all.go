@@ -43,7 +43,7 @@ func GenerateAllIndicatorsExcelStream(
 	dumpingContracts []analysis.DumpingContract,
 	minimalDumpingContracts []analysis.MinimalDumpingContract,
 	contracts []contract.Contract,
-	contractPayments []contract.ContractPayment,
+	contractPayments []contract.Payment,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
 	if err := f.DeleteSheet(defaultSheetName); err != nil {
@@ -261,7 +261,7 @@ func createMultipleSheetsForContractPayments(
 	ctx context.Context,
 	f *excelize.File,
 	baseSheetName string,
-	contractPayments []contract.ContractPayment,
+	contractPayments []contract.Payment,
 ) error {
 	totalRows := len(contractPayments)
 	if totalRows == 0 {
@@ -291,7 +291,7 @@ func createSheetContractPayments(
 	ctx context.Context,
 	f *excelize.File,
 	sheet string,
-	contractPayments []contract.ContractPayment,
+	contractPayments []contract.Payment,
 ) error {
 	headers := []string{"Contract ID", "Дата оплаты", "Сумма оплаты"}
 	if _, err := f.NewSheet(sheet); err != nil {

@@ -36,7 +36,7 @@ type RepositoryMock struct {
 	beforeGetAllRegionsCounter uint64
 	GetAllRegionsMock          mRepositoryMockGetAllRegions
 
-	funcGetContractPayments          func(ctx context.Context) (ca1 []contract.ContractPayment, i1 int, err error)
+	funcGetContractPayments          func(ctx context.Context) (ca1 []contract.Payment, i1 int, err error)
 	funcGetContractPaymentsOrigin    string
 	inspectFuncGetContractPayments   func(ctx context.Context)
 	afterGetContractPaymentsCounter  uint64
@@ -71,9 +71,9 @@ type RepositoryMock struct {
 	beforeInsertCompaniesCounter uint64
 	InsertCompaniesMock          mRepositoryMockInsertCompanies
 
-	funcInsertContractPayment          func(ctx context.Context, contractID int64, payment contract.ContractPayment) (err error)
+	funcInsertContractPayment          func(ctx context.Context, contractID int64, payment contract.Payment) (err error)
 	funcInsertContractPaymentOrigin    string
-	inspectFuncInsertContractPayment   func(ctx context.Context, contractID int64, payment contract.ContractPayment)
+	inspectFuncInsertContractPayment   func(ctx context.Context, contractID int64, payment contract.Payment)
 	afterInsertContractPaymentCounter  uint64
 	beforeInsertContractPaymentCounter uint64
 	InsertContractPaymentMock          mRepositoryMockInsertContractPayment
@@ -806,7 +806,7 @@ type RepositoryMockGetContractPaymentsParamPtrs struct {
 
 // RepositoryMockGetContractPaymentsResults contains results of the Repository.GetContractPayments
 type RepositoryMockGetContractPaymentsResults struct {
-	ca1 []contract.ContractPayment
+	ca1 []contract.Payment
 	i1  int
 	err error
 }
@@ -887,7 +887,7 @@ func (mmGetContractPayments *mRepositoryMockGetContractPayments) Inspect(f func(
 }
 
 // Return sets up results that will be returned by Repository.GetContractPayments
-func (mmGetContractPayments *mRepositoryMockGetContractPayments) Return(ca1 []contract.ContractPayment, i1 int, err error) *RepositoryMock {
+func (mmGetContractPayments *mRepositoryMockGetContractPayments) Return(ca1 []contract.Payment, i1 int, err error) *RepositoryMock {
 	if mmGetContractPayments.mock.funcGetContractPayments != nil {
 		mmGetContractPayments.mock.t.Fatalf("RepositoryMock.GetContractPayments mock is already set by Set")
 	}
@@ -901,7 +901,7 @@ func (mmGetContractPayments *mRepositoryMockGetContractPayments) Return(ca1 []co
 }
 
 // Set uses given function f to mock the Repository.GetContractPayments method
-func (mmGetContractPayments *mRepositoryMockGetContractPayments) Set(f func(ctx context.Context) (ca1 []contract.ContractPayment, i1 int, err error)) *RepositoryMock {
+func (mmGetContractPayments *mRepositoryMockGetContractPayments) Set(f func(ctx context.Context) (ca1 []contract.Payment, i1 int, err error)) *RepositoryMock {
 	if mmGetContractPayments.defaultExpectation != nil {
 		mmGetContractPayments.mock.t.Fatalf("Default expectation is already set for the Repository.GetContractPayments method")
 	}
@@ -932,7 +932,7 @@ func (mmGetContractPayments *mRepositoryMockGetContractPayments) When(ctx contex
 }
 
 // Then sets up Repository.GetContractPayments return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockGetContractPaymentsExpectation) Then(ca1 []contract.ContractPayment, i1 int, err error) *RepositoryMock {
+func (e *RepositoryMockGetContractPaymentsExpectation) Then(ca1 []contract.Payment, i1 int, err error) *RepositoryMock {
 	e.results = &RepositoryMockGetContractPaymentsResults{ca1, i1, err}
 	return e.mock
 }
@@ -959,7 +959,7 @@ func (mmGetContractPayments *mRepositoryMockGetContractPayments) invocationsDone
 }
 
 // GetContractPayments implements mm_contract.Repository
-func (mmGetContractPayments *RepositoryMock) GetContractPayments(ctx context.Context) (ca1 []contract.ContractPayment, i1 int, err error) {
+func (mmGetContractPayments *RepositoryMock) GetContractPayments(ctx context.Context) (ca1 []contract.Payment, i1 int, err error) {
 	mm_atomic.AddUint64(&mmGetContractPayments.beforeGetContractPaymentsCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetContractPayments.afterGetContractPaymentsCounter, 1)
 
@@ -2513,14 +2513,14 @@ type RepositoryMockInsertContractPaymentExpectation struct {
 type RepositoryMockInsertContractPaymentParams struct {
 	ctx        context.Context
 	contractID int64
-	payment    contract.ContractPayment
+	payment    contract.Payment
 }
 
 // RepositoryMockInsertContractPaymentParamPtrs contains pointers to parameters of the Repository.InsertContractPayment
 type RepositoryMockInsertContractPaymentParamPtrs struct {
 	ctx        *context.Context
 	contractID *int64
-	payment    *contract.ContractPayment
+	payment    *contract.Payment
 }
 
 // RepositoryMockInsertContractPaymentResults contains results of the Repository.InsertContractPayment
@@ -2547,7 +2547,7 @@ func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Optional() 
 }
 
 // Expect sets up expected params for Repository.InsertContractPayment
-func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Expect(ctx context.Context, contractID int64, payment contract.ContractPayment) *mRepositoryMockInsertContractPayment {
+func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Expect(ctx context.Context, contractID int64, payment contract.Payment) *mRepositoryMockInsertContractPayment {
 	if mmInsertContractPayment.mock.funcInsertContractPayment != nil {
 		mmInsertContractPayment.mock.t.Fatalf("RepositoryMock.InsertContractPayment mock is already set by Set")
 	}
@@ -2618,7 +2618,7 @@ func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) ExpectContr
 }
 
 // ExpectPaymentParam3 sets up expected param payment for Repository.InsertContractPayment
-func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) ExpectPaymentParam3(payment contract.ContractPayment) *mRepositoryMockInsertContractPayment {
+func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) ExpectPaymentParam3(payment contract.Payment) *mRepositoryMockInsertContractPayment {
 	if mmInsertContractPayment.mock.funcInsertContractPayment != nil {
 		mmInsertContractPayment.mock.t.Fatalf("RepositoryMock.InsertContractPayment mock is already set by Set")
 	}
@@ -2641,7 +2641,7 @@ func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) ExpectPayme
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.InsertContractPayment
-func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Inspect(f func(ctx context.Context, contractID int64, payment contract.ContractPayment)) *mRepositoryMockInsertContractPayment {
+func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Inspect(f func(ctx context.Context, contractID int64, payment contract.Payment)) *mRepositoryMockInsertContractPayment {
 	if mmInsertContractPayment.mock.inspectFuncInsertContractPayment != nil {
 		mmInsertContractPayment.mock.t.Fatalf("Inspect function is already set for RepositoryMock.InsertContractPayment")
 	}
@@ -2666,7 +2666,7 @@ func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Return(err 
 }
 
 // Set uses given function f to mock the Repository.InsertContractPayment method
-func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Set(f func(ctx context.Context, contractID int64, payment contract.ContractPayment) (err error)) *RepositoryMock {
+func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Set(f func(ctx context.Context, contractID int64, payment contract.Payment) (err error)) *RepositoryMock {
 	if mmInsertContractPayment.defaultExpectation != nil {
 		mmInsertContractPayment.mock.t.Fatalf("Default expectation is already set for the Repository.InsertContractPayment method")
 	}
@@ -2682,7 +2682,7 @@ func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) Set(f func(
 
 // When sets expectation for the Repository.InsertContractPayment which will trigger the result defined by the following
 // Then helper
-func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) When(ctx context.Context, contractID int64, payment contract.ContractPayment) *RepositoryMockInsertContractPaymentExpectation {
+func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) When(ctx context.Context, contractID int64, payment contract.Payment) *RepositoryMockInsertContractPaymentExpectation {
 	if mmInsertContractPayment.mock.funcInsertContractPayment != nil {
 		mmInsertContractPayment.mock.t.Fatalf("RepositoryMock.InsertContractPayment mock is already set by Set")
 	}
@@ -2724,7 +2724,7 @@ func (mmInsertContractPayment *mRepositoryMockInsertContractPayment) invocations
 }
 
 // InsertContractPayment implements mm_contract.Repository
-func (mmInsertContractPayment *RepositoryMock) InsertContractPayment(ctx context.Context, contractID int64, payment contract.ContractPayment) (err error) {
+func (mmInsertContractPayment *RepositoryMock) InsertContractPayment(ctx context.Context, contractID int64, payment contract.Payment) (err error) {
 	mm_atomic.AddUint64(&mmInsertContractPayment.beforeInsertContractPaymentCounter, 1)
 	defer mm_atomic.AddUint64(&mmInsertContractPayment.afterInsertContractPaymentCounter, 1)
 

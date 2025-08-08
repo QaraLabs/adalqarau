@@ -21,7 +21,7 @@ func (s *Service) GetContracts(
 
 func (s *Service) GetContractPayments(
 	ctx context.Context,
-) ([]contract.ContractPayment, int, error) {
+) ([]contract.Payment, int, error) {
 	payments, total, err := s.repo.GetContractPayments(ctx)
 	if err != nil {
 		return nil, 0, err

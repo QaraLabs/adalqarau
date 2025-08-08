@@ -9,7 +9,7 @@ import (
 func (r *Repository) InsertContractPayment(
 	ctx context.Context,
 	contractID int64,
-	payment contract.ContractPayment,
+	payment contract.Payment,
 ) error {
 	if payment.PayDate == "" || payment.PaySum == 0 {
 		return nil

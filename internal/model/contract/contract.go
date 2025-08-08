@@ -10,32 +10,32 @@ import (
 )
 
 type Contract struct {
-	ID                    int64             `json:"id"                    db:"id"`
-	ContractSum           float64           `json:"contractSum"           db:"contract_sum"`
-	FaktSum               float64           `json:"faktSum"               db:"fakt_sum"`
-	RootID                int64             `json:"rootId"                db:"root_id"`
-	ParentID              int64             `json:"parentId"              db:"parent_id"`
-	RefContractYearTypeID int64             `json:"refContractYearTypeId" db:"ref_contract_year_type_id"`
-	CustomerBIN           string            `json:"customerBin"           db:"customer_bin"`
-	SupplierBIN           string            `json:"supplierBiin"          db:"supplier_bin"`
-	CrDate                string            `json:"crdate"                db:"crdate"`
-	LastUpdateDate        string            `json:"lastUpdateDate"        db:"last_update_date"`
-	FinYear               int               `json:"finYear"               db:"fin_year"`
-	RefContractStatusID   int64             `json:"refContractStatusId"   db:"ref_contract_status_id"`
-	RefSubjectTypeID      int64             `json:"refSubjectTypeId"      db:"ref_subject_type_id"`
-	RefContractTypeID     int64             `json:"refContractTypeId"     db:"ref_contract_type_id"`
-	CustomerLegalAddress  string            `json:"customerLegalAddress"  db:"customer_legal_address"`
-	SupplierLegalAddress  string            `json:"supplierLegalAddress"  db:"supplier_legal_address"`
-	Supplier              company.Company   `json:"Supplier"              db:"-"`
-	Customer              company.Company   `json:"Customer"              db:"-"`
-	Acts                  []Act             `json:"Acts"                  db:"-"`
-	ContractNumberSys     string            `json:"contractNumberSys"     db:"contract_number_sys"`
-	ContractPayments      []ContractPayment `json:"ContractPayment"       db:"-"`
-	RegionID              int32             `json:"regionId"              db:"region_id"`
-	FaktTradeMethods      FaktTradeMethods  `json:"FaktTradeMethods"      db:"-"`
-	FaktTradeName         string            `json:"faktTradeName"         db:"fakt_trade_name"`
-	ContractUnits         []ContractUnit    `json:"ContractUnits"         db:"-"`
-	TrdBuy                TrdBuy            `json:"TrdBuy"                db:"-"`
+	ID                    int64            `json:"id"                    db:"id"`
+	ContractSum           float64          `json:"contractSum"           db:"contract_sum"`
+	FaktSum               float64          `json:"faktSum"               db:"fakt_sum"`
+	RootID                int64            `json:"rootId"                db:"root_id"`
+	ParentID              int64            `json:"parentId"              db:"parent_id"`
+	RefContractYearTypeID int64            `json:"refContractYearTypeId" db:"ref_contract_year_type_id"`
+	CustomerBIN           string           `json:"customerBin"           db:"customer_bin"`
+	SupplierBIN           string           `json:"supplierBiin"          db:"supplier_bin"`
+	CrDate                string           `json:"crdate"                db:"crdate"`
+	LastUpdateDate        string           `json:"lastUpdateDate"        db:"last_update_date"`
+	FinYear               int              `json:"finYear"               db:"fin_year"`
+	RefContractStatusID   int64            `json:"refContractStatusId"   db:"ref_contract_status_id"`
+	RefSubjectTypeID      int64            `json:"refSubjectTypeId"      db:"ref_subject_type_id"`
+	RefContractTypeID     int64            `json:"refContractTypeId"     db:"ref_contract_type_id"`
+	CustomerLegalAddress  string           `json:"customerLegalAddress"  db:"customer_legal_address"`
+	SupplierLegalAddress  string           `json:"supplierLegalAddress"  db:"supplier_legal_address"`
+	Supplier              company.Company  `json:"Supplier"              db:"-"`
+	Customer              company.Company  `json:"Customer"              db:"-"`
+	Acts                  []Act            `json:"Acts"                  db:"-"`
+	ContractNumberSys     string           `json:"contractNumberSys"     db:"contract_number_sys"`
+	ContractPayments      []Payment        `json:"ContractPayment"       db:"-"`
+	RegionID              int32            `json:"regionId"              db:"region_id"`
+	FaktTradeMethods      FaktTradeMethods `json:"FaktTradeMethods"      db:"-"`
+	FaktTradeName         string           `json:"faktTradeName"         db:"fakt_trade_name"`
+	ContractUnits         []Unit           `json:"ContractUnits"         db:"-"`
+	TrdBuy                TrdBuy           `json:"TrdBuy"                db:"-"`
 }
 
 type TrdBuy struct {
@@ -50,38 +50,38 @@ type Act struct {
 	TypeAct int64 `json:"typeAct" db:"type_act"`
 }
 
-type ContractUnit struct {
+type Unit struct {
 	Plans *Plan `json:"Plans" db:"-"`
 }
 
 func (c *Contract) UnmarshalJSON(data []byte) error {
 	type ContractJSON struct {
-		ID                    int64             `json:"id"`
-		ContractSum           interface{}       `json:"contractSum"`
-		FaktSum               interface{}       `json:"faktSum"`
-		RootID                int64             `json:"rootId"`
-		ParentID              int64             `json:"parentId"`
-		RefContractYearTypeID int64             `json:"refContractYearTypeId"`
-		CustomerBIN           string            `json:"customerBin"`
-		SupplierBIN           string            `json:"supplierBiin"`
-		CrDate                string            `json:"crdate"`
-		LastUpdateDate        string            `json:"lastUpdateDate"`
-		FinYear               int               `json:"finYear"`
-		RefContractStatusID   int64             `json:"refContractStatusId"`
-		RefSubjectTypeID      int64             `json:"refSubjectTypeId"`
-		RefContractTypeID     int64             `json:"refContractTypeId"`
-		CustomerLegalAddress  string            `json:"customerLegalAddress"`
-		SupplierLegalAddress  string            `json:"supplierLegalAddress"`
-		Supplier              company.Company   `json:"Supplier"`
-		Customer              company.Company   `json:"Customer"`
-		Acts                  []Act             `json:"Acts"`
-		ContractNumberSys     string            `json:"contractNumberSys"`
-		ContractPayments      []ContractPayment `json:"ContractPayment"`
-		RegionID              int32             `json:"regionId"`
-		FaktTradeMethods      FaktTradeMethods  `json:"FaktTradeMethods"`
-		FaktTradeName         string            `json:"faktTradeName"`
-		ContractUnits         []ContractUnit    `json:"ContractUnits"`
-		TrdBuy                TrdBuy            `json:"TrdBuy"`
+		ID                    int64            `json:"id"`
+		ContractSum           interface{}      `json:"contractSum"`
+		FaktSum               interface{}      `json:"faktSum"`
+		RootID                int64            `json:"rootId"`
+		ParentID              int64            `json:"parentId"`
+		RefContractYearTypeID int64            `json:"refContractYearTypeId"`
+		CustomerBIN           string           `json:"customerBin"`
+		SupplierBIN           string           `json:"supplierBiin"`
+		CrDate                string           `json:"crdate"`
+		LastUpdateDate        string           `json:"lastUpdateDate"`
+		FinYear               int              `json:"finYear"`
+		RefContractStatusID   int64            `json:"refContractStatusId"`
+		RefSubjectTypeID      int64            `json:"refSubjectTypeId"`
+		RefContractTypeID     int64            `json:"refContractTypeId"`
+		CustomerLegalAddress  string           `json:"customerLegalAddress"`
+		SupplierLegalAddress  string           `json:"supplierLegalAddress"`
+		Supplier              company.Company  `json:"Supplier"`
+		Customer              company.Company  `json:"Customer"`
+		Acts                  []Act            `json:"Acts"`
+		ContractNumberSys     string           `json:"contractNumberSys"`
+		ContractPayments      []Payment        `json:"ContractPayment"`
+		RegionID              int32            `json:"regionId"`
+		FaktTradeMethods      FaktTradeMethods `json:"FaktTradeMethods"`
+		FaktTradeName         string           `json:"faktTradeName"`
+		ContractUnits         []Unit           `json:"ContractUnits"`
+		TrdBuy                TrdBuy           `json:"TrdBuy"`
 	}
 
 	var aux ContractJSON
