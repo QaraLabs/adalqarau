@@ -10,32 +10,32 @@ import (
 )
 
 type Contract struct {
-	ID                    int64            `json:"id"                    db:"id"                        yaml:"id"`
-	ContractSum           float64          `json:"contractSum"           db:"contract_sum"              yaml:"contract_sum"`
-	FaktSum               float64          `json:"faktSum"               db:"fakt_sum"                  yaml:"fakt_sum"`
-	RootID                int64            `json:"rootId"                db:"root_id"                   yaml:"root_id"`
-	ParentID              int64            `json:"parentId"              db:"parent_id"                 yaml:"parent_id"`
-	RefContractYearTypeID int64            `json:"refContractYearTypeId" db:"ref_contract_year_type_id" yaml:"ref_contract_year_type_id"`
-	CustomerBIN           string           `json:"customerBin"           db:"customer_bin"              yaml:"customer_bin"`
-	SupplierBIN           string           `json:"supplierBiin"          db:"supplier_bin"              yaml:"supplier_bin"`
-	CrDate                string           `json:"crdate"                db:"crdate"                    yaml:"crdate"`
-	LastUpdateDate        string           `json:"lastUpdateDate"        db:"last_update_date"          yaml:"last_update_date"`
-	FinYear               int              `json:"finYear"               db:"fin_year"                  yaml:"fin_year"`
-	RefContractStatusID   int64            `json:"refContractStatusId"   db:"ref_contract_status_id"    yaml:"ref_contract_status_id"`
-	RefSubjectTypeID      int64            `json:"refSubjectTypeId"      db:"ref_subject_type_id"       yaml:"ref_subject_type_id"`
-	RefContractTypeID     int64            `json:"refContractTypeId"     db:"ref_contract_type_id"      yaml:"ref_contract_type_id"`
-	CustomerLegalAddress  string           `json:"customerLegalAddress"  db:"customer_legal_address"    yaml:"customer_legal_address"`
-	SupplierLegalAddress  string           `json:"supplierLegalAddress"  db:"supplier_legal_address"    yaml:"supplier_legal_address"`
-	Supplier              company.Company  `json:"Supplier"              db:"-"                         yaml:"supplier"`
-	Customer              company.Company  `json:"Customer"              db:"-"                         yaml:"customer"`
-	Acts                  []Act            `json:"Acts"                  db:"-"                         yaml:"acts"`
-	ContractNumberSys     string           `json:"contractNumberSys"     db:"contract_number_sys"       yaml:"contract_number_sys"`
-	ContractPayments      []Payment        `json:"ContractPayment"       db:"-"                         yaml:"contract_payments"`
-	RegionID              int32            `json:"regionId"              db:"region_id"                 yaml:"region_id"`
-	FaktTradeMethods      FaktTradeMethods `json:"FaktTradeMethods"      db:"-"                         yaml:"fakt_trade_methods"`
-	FaktTradeName         string           `json:"faktTradeName"         db:"fakt_trade_name"           yaml:"fakt_trade_name"`
-	ContractUnits         []Unit           `json:"ContractUnits"         db:"-"                         yaml:"contract_units"`
-	TrdBuy                TrdBuy           `json:"TrdBuy"                db:"-"                         yaml:"trd_buy"`
+	ID                    int64            `json:"id"                    db:"id"`
+	ContractSum           float64          `json:"contractSum"           db:"contract_sum"`
+	FaktSum               float64          `json:"faktSum"               db:"fakt_sum"`
+	RootID                int64            `json:"rootId"                db:"root_id"`
+	ParentID              int64            `json:"parentId"              db:"parent_id"`
+	RefContractYearTypeID int64            `json:"refContractYearTypeId" db:"ref_contract_year_type_id"`
+	CustomerBIN           string           `json:"customerBin"           db:"customer_bin"`
+	SupplierBIN           string           `json:"supplierBiin"          db:"supplier_bin"`
+	CrDate                string           `json:"crdate"                db:"crdate"`
+	LastUpdateDate        string           `json:"lastUpdateDate"        db:"last_update_date"`
+	FinYear               int              `json:"finYear"               db:"fin_year"`
+	RefContractStatusID   int64            `json:"refContractStatusId"   db:"ref_contract_status_id"`
+	RefSubjectTypeID      int64            `json:"refSubjectTypeId"      db:"ref_subject_type_id"`
+	RefContractTypeID     int64            `json:"refContractTypeId"     db:"ref_contract_type_id"`
+	CustomerLegalAddress  string           `json:"customerLegalAddress"  db:"customer_legal_address"`
+	SupplierLegalAddress  string           `json:"supplierLegalAddress"  db:"supplier_legal_address"`
+	Supplier              company.Company  `json:"Supplier"              db:"-"`
+	Customer              company.Company  `json:"Customer"              db:"-"`
+	Acts                  []Act            `json:"Acts"                  db:"-"`
+	ContractNumberSys     string           `json:"contractNumberSys"     db:"contract_number_sys"`
+	ContractPayments      []Payment        `json:"ContractPayment"       db:"-"`
+	RegionID              int32            `json:"regionId"              db:"region_id"`
+	FaktTradeMethods      FaktTradeMethods `json:"FaktTradeMethods"      db:"-"`
+	FaktTradeName         string           `json:"faktTradeName"         db:"fakt_trade_name"`
+	ContractUnits         []Unit           `json:"ContractUnits"         db:"-"`
+	TrdBuy                TrdBuy           `json:"TrdBuy"                db:"-"`
 }
 
 type TrdBuy struct {

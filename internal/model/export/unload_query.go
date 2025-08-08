@@ -9,16 +9,16 @@ import (
 )
 
 type Unload struct {
-	ID          int64              `json:"id"           db:"id"           yaml:"id"`
-	Priority    int32              `json:"priority"     db:"priority"     yaml:"priority"`
-	Status      Status             `json:"status"       db:"status"       yaml:"status"`
-	URL         string             `json:"url"          db:"url"          yaml:"url"`
-	Author      string             `json:"author"       db:"author"       yaml:"author"`
-	CreatedAt   time.Time          `json:"created_at"   db:"created_at"   yaml:"created_at"`
-	UpdatedAt   time.Time          `json:"updated_at"   db:"updated_at"   yaml:"updated_at"`
-	CompletedAt *time.Time         `json:"completed_at" db:"completed_at" yaml:"completed_at,omitempty"`
-	Request     GetIndicatorFilter `json:"request"      db:"-"            yaml:"request"`
-	Indicator   Indicator          `json:"indicator"    db:"indicator"    yaml:"indicator"`
+	ID          int64              `json:"id"`
+	Priority    int32              `json:"priority"`
+	Status      Status             `json:"status"`
+	URL         string             `json:"url"`
+	Author      string             `json:"author"`
+	CreatedAt   time.Time          `json:"created_at"`
+	UpdatedAt   time.Time          `json:"updated_at"`
+	CompletedAt *time.Time         `json:"completed_at"`
+	Request     GetIndicatorFilter `json:"request"`
+	Indicator   Indicator          `json:"indicator"`
 }
 
 func (u *Unload) ToProto() *pb.UnloadInfo {

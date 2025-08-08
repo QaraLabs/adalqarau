@@ -8,23 +8,23 @@ import (
 
 // DumpingContractBase contains common fields and methods for dumping contracts.
 type DumpingContractBase struct {
-	ID                int64     `json:"id"                           db:"id"                  yaml:"id"`
-	ContractNumberSys string    `json:"contract_number_sys"          db:"contract_number_sys" yaml:"contract_number_sys"`
-	DumpingPercentage float64   `json:"dumping_percentage"           db:"dumping_percentage"  yaml:"dumping_percentage"`
-	TotalPlannedSum   float64   `json:"total_planned_sum"            db:"total_planned_sum"   yaml:"total_planned_sum"`
-	TotalContractSum  float64   `json:"total_contract_sum"           db:"total_contract_sum"  yaml:"total_contract_sum"`
-	FaktTradeName     string    `json:"fakt_trade_name"              db:"fakt_trade_name"     yaml:"fakt_trade_name"`
-	CustomerBIN       string    `json:"customer_bin"                 db:"customer_bin"        yaml:"customer_bin"`
-	SupplierBIN       string    `json:"supplier_bin"                 db:"supplier_bin"        yaml:"supplier_bin"`
-	RegionID          int       `json:"region_id"                    db:"region_id"           yaml:"region_id"`
-	Year              int       `json:"year"                         db:"year"                yaml:"year"`
-	Status            int       `json:"status"                       db:"status"              yaml:"status"`
-	Reason            string    `json:"reason,omitempty"             db:"reason"              yaml:"reason,omitempty"`
-	CreatedAt         time.Time `json:"created_at,omitempty"         db:"created_at"          yaml:"created_at,omitempty"`
-	LastContractDate  *string   `json:"last_contract_date,omitempty" db:"last_contract_date"  yaml:"last_contract_date,omitempty"`
+	ID                int64     `json:"id"                           db:"id"`
+	ContractNumberSys string    `json:"contract_number_sys"          db:"contract_number_sys"`
+	DumpingPercentage float64   `json:"dumping_percentage"           db:"dumping_percentage"`
+	TotalPlannedSum   float64   `json:"total_planned_sum"            db:"total_planned_sum"`
+	TotalContractSum  float64   `json:"total_contract_sum"           db:"total_contract_sum"`
+	FaktTradeName     string    `json:"fakt_trade_name"              db:"fakt_trade_name"`
+	CustomerBIN       string    `json:"customer_bin"                 db:"customer_bin"`
+	SupplierBIN       string    `json:"supplier_bin"                 db:"supplier_bin"`
+	RegionID          int       `json:"region_id"                    db:"region_id"`
+	Year              int       `json:"year"                         db:"year"`
+	Status            int       `json:"status"                       db:"status"`
+	Reason            string    `json:"reason,omitempty"             db:"reason"`
+	CreatedAt         time.Time `json:"created_at,omitempty"         db:"created_at"`
+	LastContractDate  *string   `json:"last_contract_date,omitempty" db:"last_contract_date"`
 
-	Customer company.Company `json:"customer" db:"-" yaml:"customer"`
-	Supplier company.Company `json:"supplier" db:"-" yaml:"supplier"`
+	Customer company.Company `json:"customer"`
+	Supplier company.Company `json:"supplier"`
 }
 
 // GetID returns the contract ID.

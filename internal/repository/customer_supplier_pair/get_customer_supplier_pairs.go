@@ -9,7 +9,6 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/Masterminds/squirrel"
-	"github.com/jackc/pgx/v5"
 )
 
 func (r *Repository) GetCustomerSupplierPairs(
@@ -66,9 +65,26 @@ func (r *Repository) GetCustomerSupplierPairs(
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	defer rows.Close()
 
-	pairs, err := pgx.CollectRows(rows, pgx.RowToStructByName[analysis.CustomerSupplierPair])
-	if err != nil {
+	var pairs []analysis.CustomerSupplierPair
+	for rows.Next() {
+		var pair analysis.CustomerSupplierPair
+		if err = rows.Scan(
+			&pair.ID,
+			&pair.CustomerBIN,
+			&pair.SupplierBIN,
+			&pair.Count,
+			&pair.CustomerPercentage,
+			&pair.SupplierPercentage,
+			&pair.Hidden,
+		); err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+		pairs = append(pairs, pair)
+	}
+
+	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 

@@ -15,6 +15,7 @@ func (r *Repository) GetAllRegions(ctx context.Context) ([]common.Region, error)
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
 
 	var regions []common.Region
 	for rows.Next() {
