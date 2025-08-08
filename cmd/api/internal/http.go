@@ -108,8 +108,9 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 }
 
 func SetupHTTPServer(ctx context.Context, deps *Dependencies) *http.Server {
+	humanErrorMiddleware := middleware.HumanErrorHTTPMiddleware(deps.Mux)
 	errorNotificationMiddleware := middleware.ErrorNotificationHTTPMiddleware(
-		deps.Mux,
+		humanErrorMiddleware,
 		deps.TelegramSvc,
 	)
 	loggingMiddleware := middleware.LoggingHTTPMiddleware(errorNotificationMiddleware)

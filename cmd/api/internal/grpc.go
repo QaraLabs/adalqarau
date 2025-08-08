@@ -26,6 +26,7 @@ const GrpcPort = 7002
 func SetupGRPCServer(ctx context.Context, deps *Dependencies) *grpc.Server {
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
+			middleware.HumanErrorInterceptor(),
 			middleware.LoggingInterceptor(),
 			middleware.AuthInterceptor(deps.AuthSvc.ValidateToken),
 			middleware.ErrorNotificationInterceptor(deps.TelegramSvc),
