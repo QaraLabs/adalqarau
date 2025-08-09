@@ -5,8 +5,30 @@ openapi: 3.0.3
 info:
   title: DACA API
   description: Digital Anti-Corruption Analysis API - Comprehensive contract analysis and fraud detection system for procurement transparency
-  version: v1.1.0-2-ga53f466
+  version: v1.1.0-6-gfb95adb
 paths:
+  /v1/auth/change-password:
+    put:
+      tags:
+        - AuthService
+      description: |-
+        ChangePassword updates user password.
+         Users can change their own password, or administrators can change any
+         user's password. Requires current password for own password changes.
+      operationId: AuthService_ChangePassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/auth.v1.ChangePasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/auth.v1.ChangePasswordResponse"
   /v1/auth/login:
     post:
       tags:
@@ -73,6 +95,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/auth.v1.RegisterResponse"
+  /v1/auth/users/{username}/regions:
+    put:
+      tags:
+        - AuthService
+      description: |-
+        UpdateUserRegions updates user's authorized regions.
+         Only administrators can modify user regions.
+         Validates region array (0-20, unique values, no duplicates).
+      operationId: AuthService_UpdateUserRegions
+      parameters:
+        - name: username
+          in: path
+          description: Username of the user whose regions are being updated.
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/auth.v1.UpdateUserRegionsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/auth.v1.UpdateUserRegionsResponse"
   /v1/auth/users/{username}/roles:
     put:
       tags:
@@ -625,6 +676,32 @@ paths:
                 $ref: "#/components/schemas/unload_excel.v1.CancelUnloadResponse"
 components:
   schemas:
+    auth.v1.ChangePasswordRequest:
+      required:
+        - newPassword
+      type: object
+      properties:
+        username:
+          type: string
+          description: |-
+            Username whose password is being changed.
+             If empty, changes the authenticated user's own password.
+        currentPassword:
+          type: string
+          description: Current password (required for own password changes, optional for admin).
+        newPassword:
+          type: string
+          description: New password (minimum 8 characters, will be securely hashed).
+      description: ChangePasswordRequest contains information for changing a user password.
+    auth.v1.ChangePasswordResponse:
+      required:
+        - message
+      type: object
+      properties:
+        message:
+          type: string
+          description: Confirmation message of successful password change.
+      description: ChangePasswordResponse contains the result of password change.
     auth.v1.LoginRequest:
       required:
         - username
@@ -710,9 +787,31 @@ components:
         regions:
           type: array
           items:
-            type: integer
-            format: int32
-          description: Authorized regions for data access (must be valid region IDs).
+            enum:
+              - REGION_UNSPECIFIED
+              - REGION_ASTANA
+              - REGION_ALMATY
+              - REGION_SHYMKENT
+              - REGION_ABAI
+              - REGION_AKMOLA
+              - REGION_AKTOBE
+              - REGION_ALMATY_REGION
+              - REGION_ATYRAU
+              - REGION_EAST_KAZAKHSTAN
+              - REGION_ZHAMBYL
+              - REGION_JETISU
+              - REGION_WEST_KAZAKHSTAN
+              - REGION_KARAGANDA
+              - REGION_KOSTANAY
+              - REGION_KYZYLORDA
+              - REGION_MANGYSTAU
+              - REGION_PAVLODAR
+              - REGION_NORTH_KAZAKHSTAN
+              - REGION_TURKESTAN
+              - REGION_ULYTAU
+            type: string
+            format: enum
+          description: Authorized regions for data access (must be valid regions).
         name:
           type: string
           description: Full display name of the user.
@@ -773,16 +872,9 @@ components:
       description: SetUserRolesRequest contains information for updating user roles.
     auth.v1.SetUserRolesResponse:
       required:
-        - success
         - roles
       type: object
       properties:
-        success:
-          type: boolean
-          description: Whether the role assignment was successful.
-        message:
-          type: string
-          description: Optional message with additional details or error information.
         roles:
           type: array
           items:
@@ -794,6 +886,80 @@ components:
             format: enum
           description: The updated roles now assigned to the user.
       description: SetUserRolesResponse contains the result of role assignment.
+    auth.v1.UpdateUserRegionsRequest:
+      required:
+        - username
+        - regions
+      type: object
+      properties:
+        username:
+          type: string
+          description: Username of the user whose regions are being updated.
+        regions:
+          type: array
+          items:
+            enum:
+              - REGION_UNSPECIFIED
+              - REGION_ASTANA
+              - REGION_ALMATY
+              - REGION_SHYMKENT
+              - REGION_ABAI
+              - REGION_AKMOLA
+              - REGION_AKTOBE
+              - REGION_ALMATY_REGION
+              - REGION_ATYRAU
+              - REGION_EAST_KAZAKHSTAN
+              - REGION_ZHAMBYL
+              - REGION_JETISU
+              - REGION_WEST_KAZAKHSTAN
+              - REGION_KARAGANDA
+              - REGION_KOSTANAY
+              - REGION_KYZYLORDA
+              - REGION_MANGYSTAU
+              - REGION_PAVLODAR
+              - REGION_NORTH_KAZAKHSTAN
+              - REGION_TURKESTAN
+              - REGION_ULYTAU
+            type: string
+            format: enum
+          description: |-
+            New regions to assign to the user (replaces existing regions).
+             Must contain valid Region enum values, no duplicates allowed.
+      description: UpdateUserRegionsRequest contains information for updating user regions.
+    auth.v1.UpdateUserRegionsResponse:
+      required:
+        - regions
+      type: object
+      properties:
+        regions:
+          type: array
+          items:
+            enum:
+              - REGION_UNSPECIFIED
+              - REGION_ASTANA
+              - REGION_ALMATY
+              - REGION_SHYMKENT
+              - REGION_ABAI
+              - REGION_AKMOLA
+              - REGION_AKTOBE
+              - REGION_ALMATY_REGION
+              - REGION_ATYRAU
+              - REGION_EAST_KAZAKHSTAN
+              - REGION_ZHAMBYL
+              - REGION_JETISU
+              - REGION_WEST_KAZAKHSTAN
+              - REGION_KARAGANDA
+              - REGION_KOSTANAY
+              - REGION_KYZYLORDA
+              - REGION_MANGYSTAU
+              - REGION_PAVLODAR
+              - REGION_NORTH_KAZAKHSTAN
+              - REGION_TURKESTAN
+              - REGION_ULYTAU
+            type: string
+            format: enum
+          description: The updated regions now assigned to the user.
+      description: UpdateUserRegionsResponse contains the result of region assignment.
     auth.v1.User:
       required:
         - username
@@ -821,9 +987,31 @@ components:
         regions:
           type: array
           items:
-            type: integer
-            format: int32
-          description: Authorized regions for data access (region IDs).
+            enum:
+              - REGION_UNSPECIFIED
+              - REGION_ASTANA
+              - REGION_ALMATY
+              - REGION_SHYMKENT
+              - REGION_ABAI
+              - REGION_AKMOLA
+              - REGION_AKTOBE
+              - REGION_ALMATY_REGION
+              - REGION_ATYRAU
+              - REGION_EAST_KAZAKHSTAN
+              - REGION_ZHAMBYL
+              - REGION_JETISU
+              - REGION_WEST_KAZAKHSTAN
+              - REGION_KARAGANDA
+              - REGION_KOSTANAY
+              - REGION_KYZYLORDA
+              - REGION_MANGYSTAU
+              - REGION_PAVLODAR
+              - REGION_NORTH_KAZAKHSTAN
+              - REGION_TURKESTAN
+              - REGION_ULYTAU
+            type: string
+            format: enum
+          description: Authorized regions for data access.
         telegramConnected:
           type: boolean
           description: Whether user has connected their Telegram account for notifications.

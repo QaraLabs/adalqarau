@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -45,7 +46,7 @@ func TestGetIndicatorFilter_JSONUnmarshal(t *testing.T) {
 			Supplier: "Test Supplier",
 			ID:       "12345",
 		},
-		Regions:         []int32{1, 2, 3},
+		Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
 		Year:            2023,
 		FaktTradeMethod: "OPEN_TENDER",
 		Hidden:          true,
@@ -68,7 +69,7 @@ func TestGetIndicatorFilter_ToJSONB(t *testing.T) {
 			Supplier: "Test Supplier",
 			ID:       "12345",
 		},
-		Regions:         []int32{1, 2, 3},
+		Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
 		Year:            2023,
 		FaktTradeMethod: "OPEN_TENDER",
 		Hidden:          true,
@@ -172,7 +173,7 @@ func TestGetIndicatorFilter_JSONMarshal(t *testing.T) {
 		SearchText: export.SortOption{
 			Customer: "ABC Corp",
 		},
-		Regions:         []int32{5, 10},
+		Regions:         region.Regions{region.Akmola, region.Zhambyl},
 		Year:            2024,
 		FaktTradeMethod: "SINGLE_SOURCE",
 		Hidden:          false,

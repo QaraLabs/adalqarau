@@ -1,5 +1,9 @@
 package auth
 
+import (
+	"github.com/DACA-Project/daca-api/internal/model/region"
+)
+
 // UserRole представляет роль пользователя в системе.
 type UserRole int32
 
@@ -68,7 +72,7 @@ type User struct {
 	ID                int32
 	Username          string
 	Password          string
-	Regions           []int32
+	Regions           region.Regions
 	Name              string
 	Roles             UserRoles
 	TelegramConnected bool

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
@@ -29,7 +30,7 @@ func (i *Implementation) Register(
 		Username: req.GetUsername(),
 		Password: req.GetPassword(),
 		Name:     req.GetName(),
-		Regions:  req.GetRegions(),
+		Regions:  region.FromProtoSlice(req.GetRegions()),
 		Roles:    roles,
 	}
 	token, err := i.svc.Register(ctx, user)
@@ -55,7 +56,7 @@ func (i *Implementation) Register(
 			Username:          user.Username,
 			Name:              user.Name,
 			Roles:             roleIDs,
-			Regions:           user.Regions,
+			Regions:           user.Regions.ToProto(),
 			TelegramConnected: false, // Default to false, can be updated later
 		},
 	}, nil

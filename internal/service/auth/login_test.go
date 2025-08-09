@@ -5,7 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	auth2 "github.com/DACA-Project/daca-api/internal/model/auth"
+	authmodel "github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
@@ -20,22 +21,22 @@ func TestService_Login(t *testing.T) {
 
 	type args struct {
 		ctx  context.Context
-		user auth2.User
+		user authmodel.User
 	}
 
 	tests := []struct {
 		name     string
 		args     args
 		prepare  func(mc *minimock.Controller) *mocks.RepositoryMock
-		want     auth2.Token
-		wantUser auth2.User
+		want     authmodel.Token
+		wantUser authmodel.User
 		wantErr  assert.ErrorAssertionFunc
 	}{
 		{
 			name: "successful login with valid credentials",
 			args: args{
 				ctx: t.Context(),
-				user: auth2.User{
+				user: authmodel.User{
 					Username: "testuser",
 					Password: "password123",
 				},
@@ -43,26 +44,26 @@ func TestService_Login(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				expectedPasswordHash := getTestPasswordHash("password123", "test-secret")
-				expectedUser := auth2.User{
+				expectedUser := authmodel.User{
 					ID:       1,
 					Username: "testuser",
-					Regions:  []int32{1, 2},
+					Regions:  region.Regions{region.Astana, region.Almaty},
 					Name:     "Test User",
-					Roles:    auth2.UserRoles{auth2.UserRoleUser},
+					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 				}
 				repo.GetUserMock.Expect(t.Context(), "testuser", expectedPasswordHash).
 					Return(expectedUser, nil)
 				return repo
 			},
-			want: auth2.Token{
+			want: authmodel.Token{
 				ExpiresIn: 3600,
 			},
-			wantUser: auth2.User{
+			wantUser: authmodel.User{
 				ID:       1,
 				Username: "testuser",
-				Regions:  []int32{1, 2},
+				Regions:  region.Regions{region.Astana, region.Almaty},
 				Name:     "Test User",
-				Roles:    auth2.UserRoles{auth2.UserRoleUser},
+				Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 			},
 			wantErr: assert.NoError,
 		},
@@ -70,7 +71,7 @@ func TestService_Login(t *testing.T) {
 			name: "failed login with invalid credentials",
 			args: args{
 				ctx: t.Context(),
-				user: auth2.User{
+				user: authmodel.User{
 					Username: "testuser",
 					Password: "wrongpassword",
 				},
@@ -79,18 +80,18 @@ func TestService_Login(t *testing.T) {
 				repo := mocks.NewRepositoryMock(mc)
 				expectedPasswordHash := getTestPasswordHash("wrongpassword", "test-secret")
 				repo.GetUserMock.Expect(t.Context(), "testuser", expectedPasswordHash).
-					Return(auth2.User{}, errors.New("user not found"))
+					Return(authmodel.User{}, errors.New("user not found"))
 				return repo
 			},
-			want:     auth2.Token{},
-			wantUser: auth2.User{},
+			want:     authmodel.Token{},
+			wantUser: authmodel.User{},
 			wantErr:  assert.Error,
 		},
 		{
 			name: "failed login with empty password",
 			args: args{
 				ctx: t.Context(),
-				user: auth2.User{
+				user: authmodel.User{
 					Username: "testuser",
 					Password: "",
 				},
@@ -99,15 +100,15 @@ func TestService_Login(t *testing.T) {
 				repo := mocks.NewRepositoryMock(mc)
 				return repo
 			},
-			want:     auth2.Token{},
-			wantUser: auth2.User{},
+			want:     authmodel.Token{},
+			wantUser: authmodel.User{},
 			wantErr:  assert.Error,
 		},
 		{
 			name: "successful login with admin role",
 			args: args{
 				ctx: t.Context(),
-				user: auth2.User{
+				user: authmodel.User{
 					Username: "admin",
 					Password: "adminpass",
 				},
@@ -115,26 +116,34 @@ func TestService_Login(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				expectedPasswordHash := getTestPasswordHash("adminpass", "test-secret")
-				expectedUser := auth2.User{
+				expectedUser := authmodel.User{
 					ID:       2,
 					Username: "admin",
-					Regions:  []int32{1, 2, 3},
-					Name:     "Admin User",
-					Roles:    auth2.UserRoles{auth2.UserRoleAdmin},
+					Regions: region.Regions{
+						region.Astana,
+						region.Almaty,
+						region.Shymkent,
+					},
+					Name:  "Admin User",
+					Roles: authmodel.UserRoles{authmodel.UserRoleAdmin},
 				}
 				repo.GetUserMock.Expect(t.Context(), "admin", expectedPasswordHash).
 					Return(expectedUser, nil)
 				return repo
 			},
-			want: auth2.Token{
+			want: authmodel.Token{
 				ExpiresIn: 3600,
 			},
-			wantUser: auth2.User{
+			wantUser: authmodel.User{
 				ID:       2,
 				Username: "admin",
-				Regions:  []int32{1, 2, 3},
-				Name:     "Admin User",
-				Roles:    auth2.UserRoles{auth2.UserRoleAdmin},
+				Regions: region.Regions{
+					region.Astana,
+					region.Almaty,
+					region.Shymkent,
+				},
+				Name:  "Admin User",
+				Roles: authmodel.UserRoles{authmodel.UserRoleAdmin},
 			},
 			wantErr: assert.NoError,
 		},
@@ -177,7 +186,11 @@ func getTestPasswordHash(pwd, secretKey string) string {
 	return hash
 }
 
-func validateGeneratedToken(t *testing.T, tokenString, secretKey string, expectedUser auth2.User) {
+func validateGeneratedToken(
+	t *testing.T,
+	tokenString, secretKey string,
+	expectedUser authmodel.User,
+) {
 	token, err := jwt.Parse(tokenString, func(_ *jwt.Token) (interface{}, error) {
 		return []byte(secretKey), nil
 	})
@@ -196,7 +209,7 @@ func validateGeneratedToken(t *testing.T, tokenString, secretKey string, expecte
 		for i, r := range regionsInterface {
 			regions[i] = int32(r.(float64))
 		}
-		assert.Equal(t, expectedUser.Regions, regions)
+		assert.Equal(t, expectedUser.Regions.ToInt32s(), regions)
 	}
 
 	if len(expectedUser.Roles) > 0 {

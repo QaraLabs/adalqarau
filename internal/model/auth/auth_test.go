@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -233,7 +234,7 @@ func TestUser_Fields(t *testing.T) {
 		ID:       1,
 		Username: "testuser",
 		Password: "hashedpassword",
-		Regions:  []int32{1, 2, 3},
+		Regions:  region.Regions{region.Astana, region.Almaty, region.Shymkent},
 		Name:     "Test User",
 		Roles:    auth.UserRoles{auth.UserRoleUser, auth.UserRoleAdmin},
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
@@ -62,7 +63,7 @@ func BuildIndicatorFilter(
 	page, limit int32,
 	sortCriteria []export.SortCriteria,
 	searchText export.SortOption,
-	regions []int32,
+	regions region.Regions,
 	year *int32,
 	indicator pb_shared.SortIndicator,
 	faktTradeMethod *string,

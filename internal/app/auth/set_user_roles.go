@@ -29,9 +29,7 @@ func (i *Implementation) SetUserRoles(
 	updatedRoles, err := i.svc.SetUserRoles(ctx, req.GetUsername(), roles)
 	if err != nil {
 		return &pb.SetUserRolesResponse{
-			Success: false,
-			Message: err.Error(),
-			Roles:   []pb_shared.UserRole{},
+			Roles: []pb_shared.UserRole{},
 		}, human_error.GetHumanErrorOrWrap(op, err, "Ошибка при установке ролей пользователя", human_error.Internal)
 	}
 
@@ -42,8 +40,6 @@ func (i *Implementation) SetUserRoles(
 	}
 
 	return &pb.SetUserRolesResponse{
-		Success: true,
-		Message: "User roles updated successfully",
-		Roles:   roleIDs,
+		Roles: roleIDs,
 	}, nil
 }

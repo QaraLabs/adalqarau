@@ -48,6 +48,52 @@ enum UserRole {
   USER_ROLE_ADMIN = 2;
 }
 
+// Region defines the Kazakhstan regions and cities for data access control.
+enum Region {
+  // Default value, should not be used.
+  REGION_UNSPECIFIED = 0;
+  // Capital city Astana (Nur-Sultan).
+  REGION_ASTANA = 1;
+  // Largest city Almaty.
+  REGION_ALMATY = 2;
+  // City of Shymkent.
+  REGION_SHYMKENT = 3;
+  // Abai Region.
+  REGION_ABAI = 4;
+  // Akmola Region.
+  REGION_AKMOLA = 5;
+  // Aktobe Region.
+  REGION_AKTOBE = 6;
+  // Almaty Region.
+  REGION_ALMATY_REGION = 7;
+  // Atyrau Region.
+  REGION_ATYRAU = 8;
+  // East Kazakhstan Region.
+  REGION_EAST_KAZAKHSTAN = 9;
+  // Zhambyl Region.
+  REGION_ZHAMBYL = 10;
+  // Jetisu Region.
+  REGION_JETISU = 11;
+  // West Kazakhstan Region.
+  REGION_WEST_KAZAKHSTAN = 12;
+  // Karaganda Region.
+  REGION_KARAGANDA = 13;
+  // Kostanay Region.
+  REGION_KOSTANAY = 14;
+  // Kyzylorda Region.
+  REGION_KYZYLORDA = 15;
+  // Mangystau Region.
+  REGION_MANGYSTAU = 16;
+  // Pavlodar Region.
+  REGION_PAVLODAR = 17;
+  // North Kazakhstan Region.
+  REGION_NORTH_KAZAKHSTAN = 18;
+  // Turkestan Region.
+  REGION_TURKESTAN = 19;
+  // Ulytau Region.
+  REGION_ULYTAU = 20;
+}
+
 // SortCriteria defines how to sort a specific field.
 message SortCriteria {
   // The field name to sort by (e.g., "customer_name", "contract_sum").

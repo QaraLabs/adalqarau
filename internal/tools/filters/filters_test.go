@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
@@ -214,7 +215,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 		limit           int32
 		sortCriteria    []export.SortCriteria
 		searchText      export.SortOption
-		regions         []int32
+		regions         region.Regions
 		year            int32
 		indicator       pb_shared.SortIndicator
 		faktTradeMethod string
@@ -233,7 +234,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				},
 			},
 			searchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
-			regions:         []int32{1, 2, 3},
+			regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			faktTradeMethod: "online",
@@ -244,7 +245,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				SortCriteria:    []string{"contract_sum DESC NULLS LAST"},
 				IsFetchAll:      false,
 				SearchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
-				Regions:         []int32{1, 2, 3},
+				Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
 				Year:            2023,
 				FaktTradeMethod: "online",
 			},
@@ -256,7 +257,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			limit:           10,
 			sortCriteria:    []export.SortCriteria{},
 			searchText:      export.SortOption{},
-			regions:         []int32{1},
+			regions:         region.Regions{region.Astana},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			faktTradeMethod: "",
@@ -270,7 +271,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				}, // default sort
 				IsFetchAll:      false,
 				SearchText:      export.SortOption{},
-				Regions:         []int32{1},
+				Regions:         region.Regions{region.Astana},
 				Year:            2023,
 				FaktTradeMethod: "",
 			},
@@ -282,7 +283,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			limit:           0,
 			sortCriteria:    []export.SortCriteria{},
 			searchText:      export.SortOption{},
-			regions:         []int32{1},
+			regions:         region.Regions{region.Astana},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
@@ -293,7 +294,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				SortCriteria:    nil, // no default sort for unspecified
 				IsFetchAll:      false,
 				SearchText:      export.SortOption{},
-				Regions:         []int32{1},
+				Regions:         region.Regions{region.Astana},
 				Year:            2023,
 				FaktTradeMethod: "",
 			},
@@ -311,7 +312,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				},
 			},
 			searchText:      export.SortOption{},
-			regions:         []int32{1},
+			regions:         region.Regions{region.Astana},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
@@ -322,7 +323,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				SortCriteria:    []string{"contract_date ASC NULLS LAST"},
 				IsFetchAll:      false,
 				SearchText:      export.SortOption{},
-				Regions:         []int32{1},
+				Regions:         region.Regions{region.Astana},
 				Year:            2023,
 				FaktTradeMethod: "",
 			},
@@ -345,7 +346,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				},
 			},
 			searchText:      export.SortOption{},
-			regions:         []int32{1},
+			regions:         region.Regions{region.Astana},
 			year:            2023,
 			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
@@ -359,7 +360,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				},
 				IsFetchAll:      false,
 				SearchText:      export.SortOption{},
-				Regions:         []int32{1},
+				Regions:         region.Regions{region.Astana},
 				Year:            2023,
 				FaktTradeMethod: "",
 			},

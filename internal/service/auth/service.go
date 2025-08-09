@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	jwt "github.com/golang-jwt/jwt/v5"
 )
@@ -21,6 +22,8 @@ type Repository interface {
 	UserExists(ctx context.Context, username string) (bool, error)
 	CreateUser(ctx context.Context, user auth.User) error
 	SetUserRoles(ctx context.Context, userID int32, roles auth.UserRoles) error
+	UpdateUserRegions(ctx context.Context, userID int32, regions region.Regions) error
+	UpdateUserPassword(ctx context.Context, userID int32, passwordHash string) error
 }
 
 type Service struct {

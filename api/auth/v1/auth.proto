@@ -63,6 +63,27 @@ service AuthService {
       body: "*"
     };
   }
+
+  // UpdateUserRegions updates user's authorized regions.
+  // Only administrators can modify user regions.
+  // Validates region array (0-20, unique values, no duplicates).
+  rpc UpdateUserRegions (UpdateUserRegionsRequest)
+  returns (UpdateUserRegionsResponse) {
+    option (google.api.http) = {
+      put: "/v1/auth/users/{username}/regions"
+      body: "*"
+    };
+  }
+
+  // ChangePassword updates user password.
+  // Users can change their own password, or administrators can change any
+  // user's password. Requires current password for own password changes.
+  rpc ChangePassword (ChangePasswordRequest) returns (ChangePasswordResponse) {
+    option (google.api.http) = {
+      put: "/v1/auth/change-password"
+      body: "*"
+    };
+  }
 }
 
 // User represents a system user with authentication and authorization details.
@@ -74,8 +95,9 @@ message User {
   // User roles determining system permissions and access levels.
   repeated shared.v1.UserRole roles = 3 [
     (google.api.field_behavior) = REQUIRED];
-  // Authorized regions for data access (region IDs).
-  repeated int32 regions = 4 [(google.api.field_behavior) = REQUIRED];
+  // Authorized regions for data access.
+  repeated shared.v1.Region regions = 4 [
+    (google.api.field_behavior) = REQUIRED];
   // Whether user has connected their Telegram account for notifications.
   bool telegram_connected = 5 [
     (google.api.field_behavior) = OPTIONAL,
@@ -145,8 +167,9 @@ message RegisterRequest {
   string username = 1 [(google.api.field_behavior) = REQUIRED];
   // User password (minimum 8 characters, will be securely hashed).
   string password = 2 [(google.api.field_behavior) = REQUIRED];
-  // Authorized regions for data access (must be valid region IDs).
-  repeated int32 regions = 3 [(google.api.field_behavior) = REQUIRED];
+  // Authorized regions for data access (must be valid regions).
+  repeated shared.v1.Region regions = 3 [
+    (google.api.field_behavior) = REQUIRED];
   // Full display name of the user.
   string name = 4 [(google.api.field_behavior) = REQUIRED];
   // User roles (defaults to USER role if not specified, admin required for
@@ -177,11 +200,41 @@ message SetUserRolesRequest {
 
 // SetUserRolesResponse contains the result of role assignment.
 message SetUserRolesResponse {
-  // Whether the role assignment was successful.
-  bool success = 1 [(google.api.field_behavior) = REQUIRED];
-  // Optional message with additional details or error information.
-  string message = 2;
   // The updated roles now assigned to the user.
-  repeated shared.v1.UserRole roles = 3 [
+  repeated shared.v1.UserRole roles = 1 [
     (google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateUserRegionsRequest contains information for updating user regions.
+message UpdateUserRegionsRequest {
+  // Username of the user whose regions are being updated.
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+  // New regions to assign to the user (replaces existing regions).
+  // Must contain valid Region enum values, no duplicates allowed.
+  repeated shared.v1.Region regions = 2 [
+    (google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateUserRegionsResponse contains the result of region assignment.
+message UpdateUserRegionsResponse {
+  // The updated regions now assigned to the user.
+  repeated shared.v1.Region regions = 1 [
+    (google.api.field_behavior) = REQUIRED];
+}
+
+// ChangePasswordRequest contains information for changing a user password.
+message ChangePasswordRequest {
+  // Username whose password is being changed.
+  // If empty, changes the authenticated user's own password.
+  string username = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Current password (required for own password changes, optional for admin).
+  string current_password = 2 [(google.api.field_behavior) = OPTIONAL];
+  // New password (minimum 8 characters, will be securely hashed).
+  string new_password = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ChangePasswordResponse contains the result of password change.
+message ChangePasswordResponse {
+  // Confirmation message of successful password change.
+  string message = 1 [(google.api.field_behavior) = REQUIRED];
 }

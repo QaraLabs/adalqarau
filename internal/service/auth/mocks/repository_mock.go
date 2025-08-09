@@ -11,6 +11,7 @@ import (
 	mm_time "time"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -47,6 +48,20 @@ type RepositoryMock struct {
 	beforeSetUserRolesCounter uint64
 	SetUserRolesMock          mRepositoryMockSetUserRoles
 
+	funcUpdateUserPassword          func(ctx context.Context, userID int32, passwordHash string) (err error)
+	funcUpdateUserPasswordOrigin    string
+	inspectFuncUpdateUserPassword   func(ctx context.Context, userID int32, passwordHash string)
+	afterUpdateUserPasswordCounter  uint64
+	beforeUpdateUserPasswordCounter uint64
+	UpdateUserPasswordMock          mRepositoryMockUpdateUserPassword
+
+	funcUpdateUserRegions          func(ctx context.Context, userID int32, regions region.Regions) (err error)
+	funcUpdateUserRegionsOrigin    string
+	inspectFuncUpdateUserRegions   func(ctx context.Context, userID int32, regions region.Regions)
+	afterUpdateUserRegionsCounter  uint64
+	beforeUpdateUserRegionsCounter uint64
+	UpdateUserRegionsMock          mRepositoryMockUpdateUserRegions
+
 	funcUserExists          func(ctx context.Context, username string) (b1 bool, err error)
 	funcUserExistsOrigin    string
 	inspectFuncUserExists   func(ctx context.Context, username string)
@@ -74,6 +89,12 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.SetUserRolesMock = mRepositoryMockSetUserRoles{mock: m}
 	m.SetUserRolesMock.callArgs = []*RepositoryMockSetUserRolesParams{}
+
+	m.UpdateUserPasswordMock = mRepositoryMockUpdateUserPassword{mock: m}
+	m.UpdateUserPasswordMock.callArgs = []*RepositoryMockUpdateUserPasswordParams{}
+
+	m.UpdateUserRegionsMock = mRepositoryMockUpdateUserRegions{mock: m}
+	m.UpdateUserRegionsMock.callArgs = []*RepositoryMockUpdateUserRegionsParams{}
 
 	m.UserExistsMock = mRepositoryMockUserExists{mock: m}
 	m.UserExistsMock.callArgs = []*RepositoryMockUserExistsParams{}
@@ -1515,6 +1536,752 @@ func (m *RepositoryMock) MinimockSetUserRolesInspect() {
 	}
 }
 
+type mRepositoryMockUpdateUserPassword struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockUpdateUserPasswordExpectation
+	expectations       []*RepositoryMockUpdateUserPasswordExpectation
+
+	callArgs []*RepositoryMockUpdateUserPasswordParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockUpdateUserPasswordExpectation specifies expectation struct of the Repository.UpdateUserPassword
+type RepositoryMockUpdateUserPasswordExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockUpdateUserPasswordParams
+	paramPtrs          *RepositoryMockUpdateUserPasswordParamPtrs
+	expectationOrigins RepositoryMockUpdateUserPasswordExpectationOrigins
+	results            *RepositoryMockUpdateUserPasswordResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockUpdateUserPasswordParams contains parameters of the Repository.UpdateUserPassword
+type RepositoryMockUpdateUserPasswordParams struct {
+	ctx          context.Context
+	userID       int32
+	passwordHash string
+}
+
+// RepositoryMockUpdateUserPasswordParamPtrs contains pointers to parameters of the Repository.UpdateUserPassword
+type RepositoryMockUpdateUserPasswordParamPtrs struct {
+	ctx          *context.Context
+	userID       *int32
+	passwordHash *string
+}
+
+// RepositoryMockUpdateUserPasswordResults contains results of the Repository.UpdateUserPassword
+type RepositoryMockUpdateUserPasswordResults struct {
+	err error
+}
+
+// RepositoryMockUpdateUserPasswordOrigins contains origins of expectations of the Repository.UpdateUserPassword
+type RepositoryMockUpdateUserPasswordExpectationOrigins struct {
+	origin             string
+	originCtx          string
+	originUserID       string
+	originPasswordHash string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) Optional() *mRepositoryMockUpdateUserPassword {
+	mmUpdateUserPassword.optional = true
+	return mmUpdateUserPassword
+}
+
+// Expect sets up expected params for Repository.UpdateUserPassword
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) Expect(ctx context.Context, userID int32, passwordHash string) *mRepositoryMockUpdateUserPassword {
+	if mmUpdateUserPassword.mock.funcUpdateUserPassword != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Set")
+	}
+
+	if mmUpdateUserPassword.defaultExpectation == nil {
+		mmUpdateUserPassword.defaultExpectation = &RepositoryMockUpdateUserPasswordExpectation{}
+	}
+
+	if mmUpdateUserPassword.defaultExpectation.paramPtrs != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateUserPassword.defaultExpectation.params = &RepositoryMockUpdateUserPasswordParams{ctx, userID, passwordHash}
+	mmUpdateUserPassword.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateUserPassword.expectations {
+		if minimock.Equal(e.params, mmUpdateUserPassword.defaultExpectation.params) {
+			mmUpdateUserPassword.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateUserPassword.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateUserPassword
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.UpdateUserPassword
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) ExpectCtxParam1(ctx context.Context) *mRepositoryMockUpdateUserPassword {
+	if mmUpdateUserPassword.mock.funcUpdateUserPassword != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Set")
+	}
+
+	if mmUpdateUserPassword.defaultExpectation == nil {
+		mmUpdateUserPassword.defaultExpectation = &RepositoryMockUpdateUserPasswordExpectation{}
+	}
+
+	if mmUpdateUserPassword.defaultExpectation.params != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Expect")
+	}
+
+	if mmUpdateUserPassword.defaultExpectation.paramPtrs == nil {
+		mmUpdateUserPassword.defaultExpectation.paramPtrs = &RepositoryMockUpdateUserPasswordParamPtrs{}
+	}
+	mmUpdateUserPassword.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateUserPassword.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateUserPassword
+}
+
+// ExpectUserIDParam2 sets up expected param userID for Repository.UpdateUserPassword
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) ExpectUserIDParam2(userID int32) *mRepositoryMockUpdateUserPassword {
+	if mmUpdateUserPassword.mock.funcUpdateUserPassword != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Set")
+	}
+
+	if mmUpdateUserPassword.defaultExpectation == nil {
+		mmUpdateUserPassword.defaultExpectation = &RepositoryMockUpdateUserPasswordExpectation{}
+	}
+
+	if mmUpdateUserPassword.defaultExpectation.params != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Expect")
+	}
+
+	if mmUpdateUserPassword.defaultExpectation.paramPtrs == nil {
+		mmUpdateUserPassword.defaultExpectation.paramPtrs = &RepositoryMockUpdateUserPasswordParamPtrs{}
+	}
+	mmUpdateUserPassword.defaultExpectation.paramPtrs.userID = &userID
+	mmUpdateUserPassword.defaultExpectation.expectationOrigins.originUserID = minimock.CallerInfo(1)
+
+	return mmUpdateUserPassword
+}
+
+// ExpectPasswordHashParam3 sets up expected param passwordHash for Repository.UpdateUserPassword
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) ExpectPasswordHashParam3(passwordHash string) *mRepositoryMockUpdateUserPassword {
+	if mmUpdateUserPassword.mock.funcUpdateUserPassword != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Set")
+	}
+
+	if mmUpdateUserPassword.defaultExpectation == nil {
+		mmUpdateUserPassword.defaultExpectation = &RepositoryMockUpdateUserPasswordExpectation{}
+	}
+
+	if mmUpdateUserPassword.defaultExpectation.params != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Expect")
+	}
+
+	if mmUpdateUserPassword.defaultExpectation.paramPtrs == nil {
+		mmUpdateUserPassword.defaultExpectation.paramPtrs = &RepositoryMockUpdateUserPasswordParamPtrs{}
+	}
+	mmUpdateUserPassword.defaultExpectation.paramPtrs.passwordHash = &passwordHash
+	mmUpdateUserPassword.defaultExpectation.expectationOrigins.originPasswordHash = minimock.CallerInfo(1)
+
+	return mmUpdateUserPassword
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.UpdateUserPassword
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) Inspect(f func(ctx context.Context, userID int32, passwordHash string)) *mRepositoryMockUpdateUserPassword {
+	if mmUpdateUserPassword.mock.inspectFuncUpdateUserPassword != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("Inspect function is already set for RepositoryMock.UpdateUserPassword")
+	}
+
+	mmUpdateUserPassword.mock.inspectFuncUpdateUserPassword = f
+
+	return mmUpdateUserPassword
+}
+
+// Return sets up results that will be returned by Repository.UpdateUserPassword
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) Return(err error) *RepositoryMock {
+	if mmUpdateUserPassword.mock.funcUpdateUserPassword != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Set")
+	}
+
+	if mmUpdateUserPassword.defaultExpectation == nil {
+		mmUpdateUserPassword.defaultExpectation = &RepositoryMockUpdateUserPasswordExpectation{mock: mmUpdateUserPassword.mock}
+	}
+	mmUpdateUserPassword.defaultExpectation.results = &RepositoryMockUpdateUserPasswordResults{err}
+	mmUpdateUserPassword.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateUserPassword.mock
+}
+
+// Set uses given function f to mock the Repository.UpdateUserPassword method
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) Set(f func(ctx context.Context, userID int32, passwordHash string) (err error)) *RepositoryMock {
+	if mmUpdateUserPassword.defaultExpectation != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("Default expectation is already set for the Repository.UpdateUserPassword method")
+	}
+
+	if len(mmUpdateUserPassword.expectations) > 0 {
+		mmUpdateUserPassword.mock.t.Fatalf("Some expectations are already set for the Repository.UpdateUserPassword method")
+	}
+
+	mmUpdateUserPassword.mock.funcUpdateUserPassword = f
+	mmUpdateUserPassword.mock.funcUpdateUserPasswordOrigin = minimock.CallerInfo(1)
+	return mmUpdateUserPassword.mock
+}
+
+// When sets expectation for the Repository.UpdateUserPassword which will trigger the result defined by the following
+// Then helper
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) When(ctx context.Context, userID int32, passwordHash string) *RepositoryMockUpdateUserPasswordExpectation {
+	if mmUpdateUserPassword.mock.funcUpdateUserPassword != nil {
+		mmUpdateUserPassword.mock.t.Fatalf("RepositoryMock.UpdateUserPassword mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockUpdateUserPasswordExpectation{
+		mock:               mmUpdateUserPassword.mock,
+		params:             &RepositoryMockUpdateUserPasswordParams{ctx, userID, passwordHash},
+		expectationOrigins: RepositoryMockUpdateUserPasswordExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateUserPassword.expectations = append(mmUpdateUserPassword.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.UpdateUserPassword return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockUpdateUserPasswordExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockUpdateUserPasswordResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.UpdateUserPassword should be invoked
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) Times(n uint64) *mRepositoryMockUpdateUserPassword {
+	if n == 0 {
+		mmUpdateUserPassword.mock.t.Fatalf("Times of RepositoryMock.UpdateUserPassword mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateUserPassword.expectedInvocations, n)
+	mmUpdateUserPassword.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateUserPassword
+}
+
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) invocationsDone() bool {
+	if len(mmUpdateUserPassword.expectations) == 0 && mmUpdateUserPassword.defaultExpectation == nil && mmUpdateUserPassword.mock.funcUpdateUserPassword == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateUserPassword.mock.afterUpdateUserPasswordCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateUserPassword.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateUserPassword implements mm_auth.Repository
+func (mmUpdateUserPassword *RepositoryMock) UpdateUserPassword(ctx context.Context, userID int32, passwordHash string) (err error) {
+	mm_atomic.AddUint64(&mmUpdateUserPassword.beforeUpdateUserPasswordCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateUserPassword.afterUpdateUserPasswordCounter, 1)
+
+	mmUpdateUserPassword.t.Helper()
+
+	if mmUpdateUserPassword.inspectFuncUpdateUserPassword != nil {
+		mmUpdateUserPassword.inspectFuncUpdateUserPassword(ctx, userID, passwordHash)
+	}
+
+	mm_params := RepositoryMockUpdateUserPasswordParams{ctx, userID, passwordHash}
+
+	// Record call args
+	mmUpdateUserPassword.UpdateUserPasswordMock.mutex.Lock()
+	mmUpdateUserPassword.UpdateUserPasswordMock.callArgs = append(mmUpdateUserPassword.UpdateUserPasswordMock.callArgs, &mm_params)
+	mmUpdateUserPassword.UpdateUserPasswordMock.mutex.Unlock()
+
+	for _, e := range mmUpdateUserPassword.UpdateUserPasswordMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockUpdateUserPasswordParams{ctx, userID, passwordHash}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateUserPassword.t.Errorf("RepositoryMock.UpdateUserPassword got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.userID != nil && !minimock.Equal(*mm_want_ptrs.userID, mm_got.userID) {
+				mmUpdateUserPassword.t.Errorf("RepositoryMock.UpdateUserPassword got unexpected parameter userID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation.expectationOrigins.originUserID, *mm_want_ptrs.userID, mm_got.userID, minimock.Diff(*mm_want_ptrs.userID, mm_got.userID))
+			}
+
+			if mm_want_ptrs.passwordHash != nil && !minimock.Equal(*mm_want_ptrs.passwordHash, mm_got.passwordHash) {
+				mmUpdateUserPassword.t.Errorf("RepositoryMock.UpdateUserPassword got unexpected parameter passwordHash, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation.expectationOrigins.originPasswordHash, *mm_want_ptrs.passwordHash, mm_got.passwordHash, minimock.Diff(*mm_want_ptrs.passwordHash, mm_got.passwordHash))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateUserPassword.t.Errorf("RepositoryMock.UpdateUserPassword got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateUserPassword.UpdateUserPasswordMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateUserPassword.t.Fatal("No results are set for the RepositoryMock.UpdateUserPassword")
+		}
+		return (*mm_results).err
+	}
+	if mmUpdateUserPassword.funcUpdateUserPassword != nil {
+		return mmUpdateUserPassword.funcUpdateUserPassword(ctx, userID, passwordHash)
+	}
+	mmUpdateUserPassword.t.Fatalf("Unexpected call to RepositoryMock.UpdateUserPassword. %v %v %v", ctx, userID, passwordHash)
+	return
+}
+
+// UpdateUserPasswordAfterCounter returns a count of finished RepositoryMock.UpdateUserPassword invocations
+func (mmUpdateUserPassword *RepositoryMock) UpdateUserPasswordAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateUserPassword.afterUpdateUserPasswordCounter)
+}
+
+// UpdateUserPasswordBeforeCounter returns a count of RepositoryMock.UpdateUserPassword invocations
+func (mmUpdateUserPassword *RepositoryMock) UpdateUserPasswordBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateUserPassword.beforeUpdateUserPasswordCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.UpdateUserPassword.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateUserPassword *mRepositoryMockUpdateUserPassword) Calls() []*RepositoryMockUpdateUserPasswordParams {
+	mmUpdateUserPassword.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockUpdateUserPasswordParams, len(mmUpdateUserPassword.callArgs))
+	copy(argCopy, mmUpdateUserPassword.callArgs)
+
+	mmUpdateUserPassword.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateUserPasswordDone returns true if the count of the UpdateUserPassword invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockUpdateUserPasswordDone() bool {
+	if m.UpdateUserPasswordMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateUserPasswordMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateUserPasswordMock.invocationsDone()
+}
+
+// MinimockUpdateUserPasswordInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockUpdateUserPasswordInspect() {
+	for _, e := range m.UpdateUserPasswordMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.UpdateUserPassword at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateUserPasswordCounter := mm_atomic.LoadUint64(&m.afterUpdateUserPasswordCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateUserPasswordMock.defaultExpectation != nil && afterUpdateUserPasswordCounter < 1 {
+		if m.UpdateUserPasswordMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.UpdateUserPassword at\n%s", m.UpdateUserPasswordMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.UpdateUserPassword at\n%s with params: %#v", m.UpdateUserPasswordMock.defaultExpectation.expectationOrigins.origin, *m.UpdateUserPasswordMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateUserPassword != nil && afterUpdateUserPasswordCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.UpdateUserPassword at\n%s", m.funcUpdateUserPasswordOrigin)
+	}
+
+	if !m.UpdateUserPasswordMock.invocationsDone() && afterUpdateUserPasswordCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.UpdateUserPassword at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateUserPasswordMock.expectedInvocations), m.UpdateUserPasswordMock.expectedInvocationsOrigin, afterUpdateUserPasswordCounter)
+	}
+}
+
+type mRepositoryMockUpdateUserRegions struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockUpdateUserRegionsExpectation
+	expectations       []*RepositoryMockUpdateUserRegionsExpectation
+
+	callArgs []*RepositoryMockUpdateUserRegionsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockUpdateUserRegionsExpectation specifies expectation struct of the Repository.UpdateUserRegions
+type RepositoryMockUpdateUserRegionsExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockUpdateUserRegionsParams
+	paramPtrs          *RepositoryMockUpdateUserRegionsParamPtrs
+	expectationOrigins RepositoryMockUpdateUserRegionsExpectationOrigins
+	results            *RepositoryMockUpdateUserRegionsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockUpdateUserRegionsParams contains parameters of the Repository.UpdateUserRegions
+type RepositoryMockUpdateUserRegionsParams struct {
+	ctx     context.Context
+	userID  int32
+	regions region.Regions
+}
+
+// RepositoryMockUpdateUserRegionsParamPtrs contains pointers to parameters of the Repository.UpdateUserRegions
+type RepositoryMockUpdateUserRegionsParamPtrs struct {
+	ctx     *context.Context
+	userID  *int32
+	regions *region.Regions
+}
+
+// RepositoryMockUpdateUserRegionsResults contains results of the Repository.UpdateUserRegions
+type RepositoryMockUpdateUserRegionsResults struct {
+	err error
+}
+
+// RepositoryMockUpdateUserRegionsOrigins contains origins of expectations of the Repository.UpdateUserRegions
+type RepositoryMockUpdateUserRegionsExpectationOrigins struct {
+	origin        string
+	originCtx     string
+	originUserID  string
+	originRegions string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) Optional() *mRepositoryMockUpdateUserRegions {
+	mmUpdateUserRegions.optional = true
+	return mmUpdateUserRegions
+}
+
+// Expect sets up expected params for Repository.UpdateUserRegions
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) Expect(ctx context.Context, userID int32, regions region.Regions) *mRepositoryMockUpdateUserRegions {
+	if mmUpdateUserRegions.mock.funcUpdateUserRegions != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Set")
+	}
+
+	if mmUpdateUserRegions.defaultExpectation == nil {
+		mmUpdateUserRegions.defaultExpectation = &RepositoryMockUpdateUserRegionsExpectation{}
+	}
+
+	if mmUpdateUserRegions.defaultExpectation.paramPtrs != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by ExpectParams functions")
+	}
+
+	mmUpdateUserRegions.defaultExpectation.params = &RepositoryMockUpdateUserRegionsParams{ctx, userID, regions}
+	mmUpdateUserRegions.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmUpdateUserRegions.expectations {
+		if minimock.Equal(e.params, mmUpdateUserRegions.defaultExpectation.params) {
+			mmUpdateUserRegions.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmUpdateUserRegions.defaultExpectation.params)
+		}
+	}
+
+	return mmUpdateUserRegions
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.UpdateUserRegions
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) ExpectCtxParam1(ctx context.Context) *mRepositoryMockUpdateUserRegions {
+	if mmUpdateUserRegions.mock.funcUpdateUserRegions != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Set")
+	}
+
+	if mmUpdateUserRegions.defaultExpectation == nil {
+		mmUpdateUserRegions.defaultExpectation = &RepositoryMockUpdateUserRegionsExpectation{}
+	}
+
+	if mmUpdateUserRegions.defaultExpectation.params != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Expect")
+	}
+
+	if mmUpdateUserRegions.defaultExpectation.paramPtrs == nil {
+		mmUpdateUserRegions.defaultExpectation.paramPtrs = &RepositoryMockUpdateUserRegionsParamPtrs{}
+	}
+	mmUpdateUserRegions.defaultExpectation.paramPtrs.ctx = &ctx
+	mmUpdateUserRegions.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmUpdateUserRegions
+}
+
+// ExpectUserIDParam2 sets up expected param userID for Repository.UpdateUserRegions
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) ExpectUserIDParam2(userID int32) *mRepositoryMockUpdateUserRegions {
+	if mmUpdateUserRegions.mock.funcUpdateUserRegions != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Set")
+	}
+
+	if mmUpdateUserRegions.defaultExpectation == nil {
+		mmUpdateUserRegions.defaultExpectation = &RepositoryMockUpdateUserRegionsExpectation{}
+	}
+
+	if mmUpdateUserRegions.defaultExpectation.params != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Expect")
+	}
+
+	if mmUpdateUserRegions.defaultExpectation.paramPtrs == nil {
+		mmUpdateUserRegions.defaultExpectation.paramPtrs = &RepositoryMockUpdateUserRegionsParamPtrs{}
+	}
+	mmUpdateUserRegions.defaultExpectation.paramPtrs.userID = &userID
+	mmUpdateUserRegions.defaultExpectation.expectationOrigins.originUserID = minimock.CallerInfo(1)
+
+	return mmUpdateUserRegions
+}
+
+// ExpectRegionsParam3 sets up expected param regions for Repository.UpdateUserRegions
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) ExpectRegionsParam3(regions region.Regions) *mRepositoryMockUpdateUserRegions {
+	if mmUpdateUserRegions.mock.funcUpdateUserRegions != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Set")
+	}
+
+	if mmUpdateUserRegions.defaultExpectation == nil {
+		mmUpdateUserRegions.defaultExpectation = &RepositoryMockUpdateUserRegionsExpectation{}
+	}
+
+	if mmUpdateUserRegions.defaultExpectation.params != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Expect")
+	}
+
+	if mmUpdateUserRegions.defaultExpectation.paramPtrs == nil {
+		mmUpdateUserRegions.defaultExpectation.paramPtrs = &RepositoryMockUpdateUserRegionsParamPtrs{}
+	}
+	mmUpdateUserRegions.defaultExpectation.paramPtrs.regions = &regions
+	mmUpdateUserRegions.defaultExpectation.expectationOrigins.originRegions = minimock.CallerInfo(1)
+
+	return mmUpdateUserRegions
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.UpdateUserRegions
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) Inspect(f func(ctx context.Context, userID int32, regions region.Regions)) *mRepositoryMockUpdateUserRegions {
+	if mmUpdateUserRegions.mock.inspectFuncUpdateUserRegions != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("Inspect function is already set for RepositoryMock.UpdateUserRegions")
+	}
+
+	mmUpdateUserRegions.mock.inspectFuncUpdateUserRegions = f
+
+	return mmUpdateUserRegions
+}
+
+// Return sets up results that will be returned by Repository.UpdateUserRegions
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) Return(err error) *RepositoryMock {
+	if mmUpdateUserRegions.mock.funcUpdateUserRegions != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Set")
+	}
+
+	if mmUpdateUserRegions.defaultExpectation == nil {
+		mmUpdateUserRegions.defaultExpectation = &RepositoryMockUpdateUserRegionsExpectation{mock: mmUpdateUserRegions.mock}
+	}
+	mmUpdateUserRegions.defaultExpectation.results = &RepositoryMockUpdateUserRegionsResults{err}
+	mmUpdateUserRegions.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmUpdateUserRegions.mock
+}
+
+// Set uses given function f to mock the Repository.UpdateUserRegions method
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) Set(f func(ctx context.Context, userID int32, regions region.Regions) (err error)) *RepositoryMock {
+	if mmUpdateUserRegions.defaultExpectation != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("Default expectation is already set for the Repository.UpdateUserRegions method")
+	}
+
+	if len(mmUpdateUserRegions.expectations) > 0 {
+		mmUpdateUserRegions.mock.t.Fatalf("Some expectations are already set for the Repository.UpdateUserRegions method")
+	}
+
+	mmUpdateUserRegions.mock.funcUpdateUserRegions = f
+	mmUpdateUserRegions.mock.funcUpdateUserRegionsOrigin = minimock.CallerInfo(1)
+	return mmUpdateUserRegions.mock
+}
+
+// When sets expectation for the Repository.UpdateUserRegions which will trigger the result defined by the following
+// Then helper
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) When(ctx context.Context, userID int32, regions region.Regions) *RepositoryMockUpdateUserRegionsExpectation {
+	if mmUpdateUserRegions.mock.funcUpdateUserRegions != nil {
+		mmUpdateUserRegions.mock.t.Fatalf("RepositoryMock.UpdateUserRegions mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockUpdateUserRegionsExpectation{
+		mock:               mmUpdateUserRegions.mock,
+		params:             &RepositoryMockUpdateUserRegionsParams{ctx, userID, regions},
+		expectationOrigins: RepositoryMockUpdateUserRegionsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmUpdateUserRegions.expectations = append(mmUpdateUserRegions.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.UpdateUserRegions return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockUpdateUserRegionsExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockUpdateUserRegionsResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.UpdateUserRegions should be invoked
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) Times(n uint64) *mRepositoryMockUpdateUserRegions {
+	if n == 0 {
+		mmUpdateUserRegions.mock.t.Fatalf("Times of RepositoryMock.UpdateUserRegions mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmUpdateUserRegions.expectedInvocations, n)
+	mmUpdateUserRegions.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmUpdateUserRegions
+}
+
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) invocationsDone() bool {
+	if len(mmUpdateUserRegions.expectations) == 0 && mmUpdateUserRegions.defaultExpectation == nil && mmUpdateUserRegions.mock.funcUpdateUserRegions == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmUpdateUserRegions.mock.afterUpdateUserRegionsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmUpdateUserRegions.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// UpdateUserRegions implements mm_auth.Repository
+func (mmUpdateUserRegions *RepositoryMock) UpdateUserRegions(ctx context.Context, userID int32, regions region.Regions) (err error) {
+	mm_atomic.AddUint64(&mmUpdateUserRegions.beforeUpdateUserRegionsCounter, 1)
+	defer mm_atomic.AddUint64(&mmUpdateUserRegions.afterUpdateUserRegionsCounter, 1)
+
+	mmUpdateUserRegions.t.Helper()
+
+	if mmUpdateUserRegions.inspectFuncUpdateUserRegions != nil {
+		mmUpdateUserRegions.inspectFuncUpdateUserRegions(ctx, userID, regions)
+	}
+
+	mm_params := RepositoryMockUpdateUserRegionsParams{ctx, userID, regions}
+
+	// Record call args
+	mmUpdateUserRegions.UpdateUserRegionsMock.mutex.Lock()
+	mmUpdateUserRegions.UpdateUserRegionsMock.callArgs = append(mmUpdateUserRegions.UpdateUserRegionsMock.callArgs, &mm_params)
+	mmUpdateUserRegions.UpdateUserRegionsMock.mutex.Unlock()
+
+	for _, e := range mmUpdateUserRegions.UpdateUserRegionsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation.Counter, 1)
+		mm_want := mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation.params
+		mm_want_ptrs := mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockUpdateUserRegionsParams{ctx, userID, regions}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmUpdateUserRegions.t.Errorf("RepositoryMock.UpdateUserRegions got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.userID != nil && !minimock.Equal(*mm_want_ptrs.userID, mm_got.userID) {
+				mmUpdateUserRegions.t.Errorf("RepositoryMock.UpdateUserRegions got unexpected parameter userID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation.expectationOrigins.originUserID, *mm_want_ptrs.userID, mm_got.userID, minimock.Diff(*mm_want_ptrs.userID, mm_got.userID))
+			}
+
+			if mm_want_ptrs.regions != nil && !minimock.Equal(*mm_want_ptrs.regions, mm_got.regions) {
+				mmUpdateUserRegions.t.Errorf("RepositoryMock.UpdateUserRegions got unexpected parameter regions, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation.expectationOrigins.originRegions, *mm_want_ptrs.regions, mm_got.regions, minimock.Diff(*mm_want_ptrs.regions, mm_got.regions))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmUpdateUserRegions.t.Errorf("RepositoryMock.UpdateUserRegions got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmUpdateUserRegions.UpdateUserRegionsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmUpdateUserRegions.t.Fatal("No results are set for the RepositoryMock.UpdateUserRegions")
+		}
+		return (*mm_results).err
+	}
+	if mmUpdateUserRegions.funcUpdateUserRegions != nil {
+		return mmUpdateUserRegions.funcUpdateUserRegions(ctx, userID, regions)
+	}
+	mmUpdateUserRegions.t.Fatalf("Unexpected call to RepositoryMock.UpdateUserRegions. %v %v %v", ctx, userID, regions)
+	return
+}
+
+// UpdateUserRegionsAfterCounter returns a count of finished RepositoryMock.UpdateUserRegions invocations
+func (mmUpdateUserRegions *RepositoryMock) UpdateUserRegionsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateUserRegions.afterUpdateUserRegionsCounter)
+}
+
+// UpdateUserRegionsBeforeCounter returns a count of RepositoryMock.UpdateUserRegions invocations
+func (mmUpdateUserRegions *RepositoryMock) UpdateUserRegionsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmUpdateUserRegions.beforeUpdateUserRegionsCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.UpdateUserRegions.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmUpdateUserRegions *mRepositoryMockUpdateUserRegions) Calls() []*RepositoryMockUpdateUserRegionsParams {
+	mmUpdateUserRegions.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockUpdateUserRegionsParams, len(mmUpdateUserRegions.callArgs))
+	copy(argCopy, mmUpdateUserRegions.callArgs)
+
+	mmUpdateUserRegions.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockUpdateUserRegionsDone returns true if the count of the UpdateUserRegions invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockUpdateUserRegionsDone() bool {
+	if m.UpdateUserRegionsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.UpdateUserRegionsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.UpdateUserRegionsMock.invocationsDone()
+}
+
+// MinimockUpdateUserRegionsInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockUpdateUserRegionsInspect() {
+	for _, e := range m.UpdateUserRegionsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.UpdateUserRegions at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterUpdateUserRegionsCounter := mm_atomic.LoadUint64(&m.afterUpdateUserRegionsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.UpdateUserRegionsMock.defaultExpectation != nil && afterUpdateUserRegionsCounter < 1 {
+		if m.UpdateUserRegionsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.UpdateUserRegions at\n%s", m.UpdateUserRegionsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.UpdateUserRegions at\n%s with params: %#v", m.UpdateUserRegionsMock.defaultExpectation.expectationOrigins.origin, *m.UpdateUserRegionsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcUpdateUserRegions != nil && afterUpdateUserRegionsCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.UpdateUserRegions at\n%s", m.funcUpdateUserRegionsOrigin)
+	}
+
+	if !m.UpdateUserRegionsMock.invocationsDone() && afterUpdateUserRegionsCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.UpdateUserRegions at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.UpdateUserRegionsMock.expectedInvocations), m.UpdateUserRegionsMock.expectedInvocationsOrigin, afterUpdateUserRegionsCounter)
+	}
+}
+
 type mRepositoryMockUserExists struct {
 	optional           bool
 	mock               *RepositoryMock
@@ -1870,6 +2637,10 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockSetUserRolesInspect()
 
+			m.MinimockUpdateUserPasswordInspect()
+
+			m.MinimockUpdateUserRegionsInspect()
+
 			m.MinimockUserExistsInspect()
 		}
 	})
@@ -1898,5 +2669,7 @@ func (m *RepositoryMock) minimockDone() bool {
 		m.MinimockGetUserDone() &&
 		m.MinimockGetUserByUsernameDone() &&
 		m.MinimockSetUserRolesDone() &&
+		m.MinimockUpdateUserPasswordDone() &&
+		m.MinimockUpdateUserRegionsDone() &&
 		m.MinimockUserExistsDone()
 }

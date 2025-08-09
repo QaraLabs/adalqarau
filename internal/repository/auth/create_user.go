@@ -34,7 +34,7 @@ func (r *Repository) CreateUser(ctx context.Context, user auth.User) error {
 		query,
 		user.Username,
 		user.Password,
-		pgtype.Array[int32]{Elements: user.Regions, Valid: true},
+		pgtype.Array[int32]{Elements: user.Regions.ToInt32s(), Valid: true},
 		user.Name,
 		pgtype.Array[int32]{Elements: roleIDs, Valid: true},
 	)

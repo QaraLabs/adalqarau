@@ -3,21 +3,22 @@ package export
 import (
 	"encoding/json"
 
+	"github.com/DACA-Project/daca-api/internal/model/region"
 	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 )
 
 type GetIndicatorFilter struct {
-	Page            int32      `json:"page"`
-	Limit           int32      `json:"limit"`
-	Offset          int32      `json:"offset"`
-	SortCriteria    []string   `json:"sortCriteria"`
-	IsFetchAll      bool       `json:"isFetchAll"` // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
-	SearchText      SortOption `json:"searchText"`
-	Regions         []int32    `json:"regions"`
-	Year            int32      `json:"year"`
-	FaktTradeMethod string     `json:"faktTradeMethod"`
-	Hidden          bool       `json:"hidden"`
+	Page            int32          `json:"page"`
+	Limit           int32          `json:"limit"`
+	Offset          int32          `json:"offset"`
+	SortCriteria    []string       `json:"sortCriteria"`
+	IsFetchAll      bool           `json:"isFetchAll"` // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
+	SearchText      SortOption     `json:"searchText"`
+	Regions         region.Regions `json:"regions"`
+	Year            int32          `json:"year"`
+	FaktTradeMethod string         `json:"faktTradeMethod"`
+	Hidden          bool           `json:"hidden"`
 }
 
 func (f *GetIndicatorFilter) ToProto() *pb.Request {

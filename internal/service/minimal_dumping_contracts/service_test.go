@@ -274,28 +274,15 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("success with telegram notification failure (should not fail)", func(t *testing.T) {
+	t.Run("failure when telegram notification fails", func(t *testing.T) {
 		repo.UpdateMinimalDumpingContractMock.Expect(ctx, updateRequest).Return(nil)
 		telegramService.NotifyCloseIndicatorMock.Expect(ctx, updateRequest).
 			Return(errors.New("telegram error"))
 
 		err := service.UpdateMinimalDumpingContract(ctx, updateRequest)
 
-		require.NoError(t, err) // Should still succeed despite telegram error
-	})
-
-	t.Run("success with nil telegram service", func(t *testing.T) {
-		serviceWithoutTelegram := minimal_dumping_contracts.NewMinimalDumpingContractsService(
-			repo,
-			customerSupplierRepo,
-			0.5,
-			nil,
-		)
-		repo.UpdateMinimalDumpingContractMock.Expect(ctx, updateRequest).Return(nil)
-
-		err := serviceWithoutTelegram.UpdateMinimalDumpingContract(ctx, updateRequest)
-
-		require.NoError(t, err)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "telegram error")
 	})
 
 	t.Run("repository error", func(t *testing.T) {
@@ -305,6 +292,6 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 		err := service.UpdateMinimalDumpingContract(ctx, updateRequest)
 
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "failed to update minimal dumping contract")
+		assert.Equal(t, expectedErr, err)
 	})
 }

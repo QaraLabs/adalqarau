@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 )
 
 type ContextKey string
@@ -21,7 +22,7 @@ type ContextInfo struct {
 	UserID   int32
 	Username string
 	Name     string
-	Regions  []int32
+	Regions  region.Regions
 	Roles    auth.UserRoles
 }
 
@@ -41,8 +42,17 @@ func GetContextInfo(ctx context.Context) (*ContextInfo, error) {
 		name = ""
 	}
 
-	regions, ok := ctx.Value(RegionsContextKey).([]int32)
-	if !ok {
+	var regions region.Regions
+	if regionsValue := ctx.Value(RegionsContextKey); regionsValue != nil {
+		switch r := regionsValue.(type) {
+		case region.Regions:
+			regions = r
+		case []int32:
+			regions = region.FromInt32s(r)
+		default:
+			return nil, errors.New("regions not found in context")
+		}
+	} else {
 		return nil, errors.New("regions not found in context")
 	}
 

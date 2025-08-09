@@ -3,8 +3,6 @@ package dumping_contracts
 import (
 	"context"
 	"fmt"
-
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 func (r *Repository) ProcessDumpingContracts(ctx context.Context, threshold float64) error {
@@ -85,10 +83,6 @@ func (r *Repository) ProcessDumpingContracts(ctx context.Context, threshold floa
 	if err != nil {
 		return fmt.Errorf("failed to process dumping contracts: %w", err)
 	}
-
-	logger.Info(ctx, "Processed dumping_contracts",
-		logger.WithInt("deleted", deletedCount),
-		logger.WithInt("upserted", upsertedCount))
 
 	return nil
 }

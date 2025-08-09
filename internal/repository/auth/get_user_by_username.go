@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/jackc/pgx"
@@ -48,7 +49,7 @@ func (r *Repository) GetUserByUsername(ctx context.Context, username string) (au
 	}
 
 	if regionArray.Valid {
-		user.Regions = regionArray.Elements
+		user.Regions = region.FromInt32s(regionArray.Elements)
 	}
 
 	switch {

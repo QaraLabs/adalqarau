@@ -33,7 +33,7 @@ func (i *Implementation) ValidateToken(
 			Username:          user.Username,
 			Name:              user.Name,
 			Roles:             roleIDs,
-			Regions:           user.Regions,
+			Regions:           user.Regions.ToProto(),
 			TelegramConnected: user.TelegramConnected,
 		},
 	}, nil

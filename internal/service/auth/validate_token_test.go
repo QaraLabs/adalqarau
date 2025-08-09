@@ -5,7 +5,8 @@ import (
 	"testing"
 	"time"
 
-	auth2 "github.com/DACA-Project/daca-api/internal/model/auth"
+	authmodel "github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
@@ -27,7 +28,7 @@ func TestService_ValidateToken(t *testing.T) {
 		args      args
 		prepare   func(mc *minimock.Controller) (*mocks.RepositoryMock, string)
 		wantValid bool
-		wantUser  auth2.User
+		wantUser  authmodel.User
 		wantExp   int64
 		wantErr   assert.ErrorAssertionFunc
 	}{
@@ -38,11 +39,11 @@ func TestService_ValidateToken(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, string) {
 				repo := mocks.NewRepositoryMock(mc)
-				user := auth2.User{
+				user := authmodel.User{
 					Username: "testuser",
-					Regions:  []int32{1, 2},
+					Regions:  region.Regions{region.Astana, region.Almaty},
 					Name:     "Test User",
-					Roles:    auth2.UserRoles{auth2.UserRoleUser},
+					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 				}
 				validToken := generateTestToken("test-secret", user, time.Now().Add(time.Hour))
 
@@ -51,11 +52,11 @@ func TestService_ValidateToken(t *testing.T) {
 				return repo, validToken
 			},
 			wantValid: true,
-			wantUser: auth2.User{
+			wantUser: authmodel.User{
 				Username: "testuser",
-				Regions:  []int32{1, 2},
+				Regions:  region.Regions{region.Astana, region.Almaty},
 				Name:     "Test User",
-				Roles:    auth2.UserRoles{auth2.UserRoleUser},
+				Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 			},
 			wantErr: assert.NoError,
 		},
@@ -72,7 +73,7 @@ func TestService_ValidateToken(t *testing.T) {
 				})
 				tokenString, _ := token.SignedString([]byte("test-secret"))
 
-				user := auth2.User{
+				user := authmodel.User{
 					Username: "testuser",
 				}
 				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(user, nil)
@@ -80,7 +81,7 @@ func TestService_ValidateToken(t *testing.T) {
 				return repo, tokenString
 			},
 			wantValid: true,
-			wantUser: auth2.User{
+			wantUser: authmodel.User{
 				Username: "testuser",
 			},
 			wantErr: assert.NoError,
@@ -100,22 +101,22 @@ func TestService_ValidateToken(t *testing.T) {
 				})
 				tokenString, _ := token.SignedString([]byte("test-secret"))
 
-				user := auth2.User{
+				user := authmodel.User{
 					Username: "testuser",
-					Regions:  []int32{1, 2},
+					Regions:  region.Regions{region.Astana, region.Almaty},
 					Name:     "Test User",
-					Roles:    auth2.UserRoles{auth2.UserRoleUser},
+					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 				}
 				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(user, nil)
 
 				return repo, tokenString
 			},
 			wantValid: true,
-			wantUser: auth2.User{
+			wantUser: authmodel.User{
 				Username: "testuser",
-				Regions:  []int32{1, 2},
+				Regions:  region.Regions{region.Astana, region.Almaty},
 				Name:     "Test User",
-				Roles:    auth2.UserRoles{auth2.UserRoleUser},
+				Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 			},
 			wantErr: assert.NoError,
 		},
@@ -130,7 +131,7 @@ func TestService_ValidateToken(t *testing.T) {
 				return repo, "invalid.token.format"
 			},
 			wantValid: false,
-			wantUser:  auth2.User{},
+			wantUser:  authmodel.User{},
 			wantExp:   0,
 			wantErr:   assert.Error,
 		},
@@ -141,17 +142,17 @@ func TestService_ValidateToken(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, string) {
 				repo := mocks.NewRepositoryMock(mc)
-				user := auth2.User{
+				user := authmodel.User{
 					Username: "testuser",
-					Regions:  []int32{1, 2},
+					Regions:  region.Regions{region.Astana, region.Almaty},
 					Name:     "Test User",
-					Roles:    auth2.UserRoles{auth2.UserRoleUser},
+					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 				}
 				expiredToken := generateTestToken("test-secret", user, time.Now().Add(-time.Hour))
 				return repo, expiredToken
 			},
 			wantValid: false,
-			wantUser:  auth2.User{},
+			wantUser:  authmodel.User{},
 			wantExp:   0,
 			wantErr:   assert.Error,
 		},
@@ -162,11 +163,11 @@ func TestService_ValidateToken(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, string) {
 				repo := mocks.NewRepositoryMock(mc)
-				user := auth2.User{
+				user := authmodel.User{
 					Username: "testuser",
-					Regions:  []int32{1, 2},
+					Regions:  region.Regions{region.Astana, region.Almaty},
 					Name:     "Test User",
-					Roles:    auth2.UserRoles{auth2.UserRoleUser},
+					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 				}
 				wrongSecretToken := generateTestToken(
 					"wrong-secret",
@@ -176,7 +177,7 @@ func TestService_ValidateToken(t *testing.T) {
 				return repo, wrongSecretToken
 			},
 			wantValid: false,
-			wantUser:  auth2.User{},
+			wantUser:  authmodel.User{},
 			wantExp:   0,
 			wantErr:   assert.Error,
 		},
@@ -194,7 +195,7 @@ func TestService_ValidateToken(t *testing.T) {
 				return repo, tokenString
 			},
 			wantValid: false,
-			wantUser:  auth2.User{},
+			wantUser:  authmodel.User{},
 			wantExp:   0,
 			wantErr:   assert.Error,
 		},
@@ -212,7 +213,7 @@ func TestService_ValidateToken(t *testing.T) {
 				return repo, tokenString
 			},
 			wantValid: false,
-			wantUser:  auth2.User{},
+			wantUser:  authmodel.User{},
 			wantExp:   0,
 			wantErr:   assert.Error,
 		},
@@ -244,7 +245,7 @@ func TestService_ValidateToken(t *testing.T) {
 	}
 }
 
-func generateTestToken(secretKey string, user auth2.User, expiration time.Time) string {
+func generateTestToken(secretKey string, user authmodel.User, expiration time.Time) string {
 	roleIDs := make([]int32, len(user.Roles))
 	for i, role := range user.Roles {
 		roleIDs[i] = int32(role)

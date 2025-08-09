@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	contract2 "github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract/mocks"
@@ -38,7 +39,7 @@ func TestService_GetContracts(t *testing.T) {
 				filter: export.GetIndicatorFilter{
 					Page:    1,
 					Limit:   10,
-					Regions: []int32{1, 2},
+					Regions: region.Regions{region.Astana, region.Almaty},
 				},
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
@@ -62,7 +63,7 @@ func TestService_GetContracts(t *testing.T) {
 				repo.GetContractsMock.Expect(t.Context(), export.GetIndicatorFilter{
 					Page:    1,
 					Limit:   10,
-					Regions: []int32{1, 2},
+					Regions: region.Regions{region.Astana, region.Almaty},
 				}).Return(expectedContracts, 1, nil)
 				return repo
 			},
@@ -113,7 +114,7 @@ func TestService_GetContracts(t *testing.T) {
 				filter: export.GetIndicatorFilter{
 					Page:    1,
 					Limit:   10,
-					Regions: []int32{999}, // non-existent region
+					Regions: region.Regions{999}, // non-existent region
 				},
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
@@ -121,7 +122,7 @@ func TestService_GetContracts(t *testing.T) {
 				repo.GetContractsMock.Expect(t.Context(), export.GetIndicatorFilter{
 					Page:    1,
 					Limit:   10,
-					Regions: []int32{999},
+					Regions: region.Regions{999}, // non-existent region
 				}).Return([]contract2.Contract{}, 0, nil)
 				return repo
 			},
