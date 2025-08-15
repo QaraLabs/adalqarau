@@ -1,14 +1,14 @@
 package repository
 
 import (
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
 type Repository struct {
-	pool *pgxpool.Pool
+	pool database.DBPool
 }
 
-func NewProblematicContractRepository(pool *pgxpool.Pool) *Repository {
+func NewProblematicContractRepository(pool database.DBPool) *Repository {
 	return &Repository{
 		pool: pool,
 	}

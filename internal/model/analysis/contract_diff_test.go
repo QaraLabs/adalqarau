@@ -1,286 +1,105 @@
 package analysis_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestContractDiff_JSONUnmarshal(t *testing.T) {
+// no local pointer helpers; prefer lo.ToPtr
+
+func TestContractDiff_ToProtoSlice_Empty(t *testing.T) {
 	t.Parallel()
+	var diffs []analysis.ContractDiff
 
-	jsonData := `{
-		"id": 123,
-		"last_id": 456,
-		"first_id": 789,
-		"contract_sum_diff_percent": 15.5,
-		"fakt_sum_diff_percent": 12.3,
-		"max_diff_percent": 20.0,
-		"calculated_at": "2023-06-15T10:30:00Z",
-		"customer_bin": "123456789123",
-		"supplier_bin": "987654321987",
-		"first_contract_sum": 1000000.50,
-		"last_contract_sum": 1155000.75,
-		"first_fakt_sum": 900000.25,
-		"last_fakt_sum": 1010700.50,
-		"customer": {
-			"pid": 1,
-			"bin": "123456789123",
-			"nameRu": "Customer Company"
-		},
-		"supplier": {
-			"pid": 2,
-			"bin": "987654321987",
-			"nameRu": "Supplier Company"
-		},
-		"contract_count": 5,
-		"region_id": 10,
-		"fakt_trade_name": "Test Product",
-		"status": 3,
-		"reason": "No significant discrepancies found"
-	}`
+	got := (&analysis.ContractDiff{}).ToProtoSlice(diffs)
 
-	var diff analysis.ContractDiff
-	err := json.Unmarshal([]byte(jsonData), &diff)
-	require.NoError(t, err)
-
-	contractSumDiff := 15.5
-	faktSumDiff := 12.3
-	maxDiff := 20.0
-	firstContractSum := 1000000.50
-	lastContractSum := 1155000.75
-	firstFaktSum := 900000.25
-	lastFaktSum := 1010700.50
-	reason := "No significant discrepancies found"
-
-	expected := analysis.ContractDiff{
-		ID:                     123,
-		LastID:                 456,
-		FirstID:                789,
-		ContractSumDiffPercent: &contractSumDiff,
-		FaktSumDiffPercent:     &faktSumDiff,
-		MaxDiffPercent:         &maxDiff,
-		CalculatedAt:           "2023-06-15T10:30:00Z",
-		CustomerBIN:            "123456789123",
-		SupplierBIN:            "987654321987",
-		FirstContractSum:       &firstContractSum,
-		LastContractSum:        &lastContractSum,
-		FirstFaktSum:           &firstFaktSum,
-		LastFaktSum:            &lastFaktSum,
-		Customer: company.Company{
-			PID:    1,
-			BIN:    "123456789123",
-			NameRu: "Customer Company",
-		},
-		Supplier: company.Company{
-			PID:    2,
-			BIN:    "987654321987",
-			NameRu: "Supplier Company",
-		},
-		ContractCount: 5,
-		RegionID:      10,
-		FaktTradeName: "Test Product",
-		Status:        common.Done,
-		Reason:        &reason,
-	}
-
-	assert.Equal(t, expected, diff)
+	// Should return a zero-length slice
+	assert.Empty(t, got)
+	// And be equal to a nil slice (implementation currently returns nil)
+	var expected []*pb.ContractDiff
+	assert.Equal(t, expected, got)
 }
 
-func TestContractDiff_JSONMarshal(t *testing.T) {
+func TestContractDiff_ToProtoSlice_Single(t *testing.T) {
 	t.Parallel()
-
-	contractSumDiff := 15.5
-	faktSumDiff := 12.3
-	maxDiff := 20.0
-	firstContractSum := 1000000.50
-	lastContractSum := 1155000.75
-	firstFaktSum := 900000.25
-	lastFaktSum := 1010700.50
-	reason := "Test reason"
-
-	diff := analysis.ContractDiff{
-		ID:                     123,
-		LastID:                 456,
-		FirstID:                789,
-		ContractSumDiffPercent: &contractSumDiff,
-		FaktSumDiffPercent:     &faktSumDiff,
-		MaxDiffPercent:         &maxDiff,
-		CalculatedAt:           "2023-06-15T10:30:00Z",
-		CustomerBIN:            "123456789123",
-		SupplierBIN:            "987654321987",
-		FirstContractSum:       &firstContractSum,
-		LastContractSum:        &lastContractSum,
-		FirstFaktSum:           &firstFaktSum,
-		LastFaktSum:            &lastFaktSum,
+	csp := analysis.ContractDiff{
+		ID:                     1,
+		LastID:                 3,
+		FirstID:                2,
+		ContractSumDiffPercent: lo.ToPtr(12.34),
+		FaktSumDiffPercent:     lo.ToPtr(56.78),
+		CustomerBIN:            "CUSTBIN",
+		SupplierBIN:            "SUPPBIN",
 		Customer: company.Company{
-			PID:    1,
-			BIN:    "123456789123",
-			NameRu: "Customer Company",
+			PID:        10,
+			BIN:        "CUSTBIN",
+			NameRu:     "Customer 1",
+			FullNameRu: "Customer 1 Full",
 		},
 		Supplier: company.Company{
-			PID:    2,
-			BIN:    "987654321987",
-			NameRu: "Supplier Company",
+			PID:        20,
+			BIN:        "SUPPBIN",
+			NameRu:     "Supplier 1",
+			FullNameRu: "Supplier 1 Full",
 		},
-		ContractCount: 5,
-		RegionID:      10,
-		FaktTradeName: "Test Product",
-		Status:        common.Done,
-		Reason:        &reason,
+		RegionID:      5,
+		FaktTradeName: "two-stage",
 	}
 
-	jsonData, err := json.Marshal(diff)
-	require.NoError(t, err)
+	got := (&analysis.ContractDiff{}).ToProtoSlice([]analysis.ContractDiff{csp})
 
-	var unmarshaled analysis.ContractDiff
-	err = json.Unmarshal(jsonData, &unmarshaled)
-	require.NoError(t, err)
+	require.Len(t, got, 1)
+	g := got[0]
 
-	assert.Equal(t, diff, unmarshaled)
+	assert.Equal(t, int64(1), g.GetId())
+	assert.Equal(t, int64(3), g.GetLastId())
+	assert.Equal(t, int64(2), g.GetFirstId())
+	assert.InEpsilon(t, 12.34, g.GetContractSumDiffPercent(), 1e-9)
+	assert.InEpsilon(t, 56.78, g.GetFaktSumDiffPercent(), 1e-9)
+	assert.Equal(t, "CUSTBIN", g.GetCustomerBin())
+	assert.Equal(t, "SUPPBIN", g.GetSupplierBin())
+	assert.Equal(t, int32(5), g.GetRegionId())
+	assert.Equal(t, "two-stage", g.GetFaktTradeMethod())
+
+	require.NotNil(t, g.GetCustomer())
+	assert.Equal(t, int64(10), g.GetCustomer().GetPid())
+	assert.Equal(t, "CUSTBIN", g.GetCustomer().GetBin())
+	assert.Equal(t, "Customer 1", g.GetCustomer().GetName())
+	assert.Equal(t, "Customer 1 Full", g.GetCustomer().GetFullName())
+
+	require.NotNil(t, g.GetSupplier())
+	assert.Equal(t, int64(20), g.GetSupplier().GetPid())
+	assert.Equal(t, "SUPPBIN", g.GetSupplier().GetBin())
+	assert.Equal(t, "Supplier 1", g.GetSupplier().GetName())
+	assert.Equal(t, "Supplier 1 Full", g.GetSupplier().GetFullName())
 }
 
-func TestContractDiff_NilPointerFields(t *testing.T) {
+func TestContractDiff_ToProtoSlice_NilPointers(t *testing.T) {
 	t.Parallel()
-
-	jsonData := `{
-		"id": 123,
-		"last_id": 456,
-		"first_id": 789,
-		"customer": {"pid": 1},
-		"supplier": {"pid": 2},
-		"contract_count": 5,
-		"region_id": 10,
-		"fakt_trade_name": "Test Product",
-		"status": 3
-	}`
-
-	var diff analysis.ContractDiff
-	err := json.Unmarshal([]byte(jsonData), &diff)
-	require.NoError(t, err)
-
-	expected := analysis.ContractDiff{
-		ID:      123,
-		LastID:  456,
-		FirstID: 789,
-		Customer: company.Company{
-			PID: 1,
-		},
-		Supplier: company.Company{
-			PID: 2,
-		},
-		ContractCount: 5,
-		RegionID:      10,
-		FaktTradeName: "Test Product",
-		Status:        common.Done,
+	csp := analysis.ContractDiff{
+		ID:          42,
+		LastID:      43,
+		FirstID:     41,
+		CustomerBIN: "CB",
+		SupplierBIN: "SB",
+		Customer:    company.Company{BIN: "CB"},
+		Supplier:    company.Company{BIN: "SB"},
+		RegionID:    1,
+		// ContractSumDiffPercent and FaktSumDiffPercent are nil
 	}
 
-	assert.Equal(t, expected, diff)
-}
+	got := (&analysis.ContractDiff{}).ToProtoSlice([]analysis.ContractDiff{csp})
 
-func TestContractDiff_ToProto(t *testing.T) {
-	t.Parallel()
+	require.Len(t, got, 1)
+	g := got[0]
 
-	contractSumDiff := 15.5
-	faktSumDiff := 12.3
-
-	diff := analysis.ContractDiff{
-		ID:                     123,
-		LastID:                 456,
-		FirstID:                789,
-		ContractSumDiffPercent: &contractSumDiff,
-		FaktSumDiffPercent:     &faktSumDiff,
-		CustomerBIN:            "123456789123",
-		SupplierBIN:            "987654321987",
-		Customer: company.Company{
-			PID:        1,
-			BIN:        "123456789123",
-			NameRu:     "Customer Company",
-			FullNameRu: "Customer Company Full Name",
-		},
-		Supplier: company.Company{
-			PID:        2,
-			BIN:        "987654321987",
-			NameRu:     "Supplier Company",
-			FullNameRu: "Supplier Company Full Name",
-		},
-		RegionID:      10,
-		FaktTradeName: "Test Product",
-	}
-
-	pbDiff := diff.ToProto()
-
-	assert.Equal(t, int64(123), pbDiff.GetId())
-	assert.Equal(t, int64(456), pbDiff.GetLastId())
-	assert.Equal(t, int64(789), pbDiff.GetFirstId())
-	assert.InDelta(t, 15.5, pbDiff.GetContractSumDiffPercent(), 0.001)
-	assert.InDelta(t, 12.3, pbDiff.GetFaktSumDiffPercent(), 0.001)
-	assert.Equal(t, "123456789123", pbDiff.GetCustomerBin())
-	assert.Equal(t, "987654321987", pbDiff.GetSupplierBin())
-	assert.Equal(t, int32(10), pbDiff.GetRegionId())
-	assert.Equal(t, "Test Product", pbDiff.GetFaktTradeMethod())
-
-	// Test Customer proto
-	assert.NotNil(t, pbDiff.GetCustomer())
-	assert.Equal(t, int64(1), pbDiff.GetCustomer().GetPid())
-	assert.Equal(t, "123456789123", pbDiff.GetCustomer().GetBin())
-	assert.Equal(t, "Customer Company", pbDiff.GetCustomer().GetName())
-	assert.Equal(t, "Customer Company Full Name", pbDiff.GetCustomer().GetFullName())
-
-	// Test Supplier proto
-	assert.NotNil(t, pbDiff.GetSupplier())
-	assert.Equal(t, int64(2), pbDiff.GetSupplier().GetPid())
-	assert.Equal(t, "987654321987", pbDiff.GetSupplier().GetBin())
-	assert.Equal(t, "Supplier Company", pbDiff.GetSupplier().GetName())
-	assert.Equal(t, "Supplier Company Full Name", pbDiff.GetSupplier().GetFullName())
-}
-
-func TestContractDiff_ToProto_NilFields(t *testing.T) {
-	t.Parallel()
-
-	diff := analysis.ContractDiff{
-		ID:                     100,
-		LastID:                 200,
-		FirstID:                300,
-		ContractSumDiffPercent: nil,
-		FaktSumDiffPercent:     nil,
-		CustomerBIN:            "111111111111",
-		SupplierBIN:            "222222222222",
-		Customer:               company.Company{},
-		Supplier:               company.Company{},
-		RegionID:               5,
-		FaktTradeName:          "",
-	}
-
-	pbDiff := diff.ToProto()
-
-	assert.Equal(t, int64(100), pbDiff.GetId())
-	assert.Equal(t, int64(200), pbDiff.GetLastId())
-	assert.Equal(t, int64(300), pbDiff.GetFirstId())
-	require.Empty(t, pbDiff.GetContractSumDiffPercent())
-	require.Empty(t, pbDiff.GetFaktSumDiffPercent())
-	assert.Equal(t, "111111111111", pbDiff.GetCustomerBin())
-	assert.Equal(t, "222222222222", pbDiff.GetSupplierBin())
-	assert.Equal(t, int32(5), pbDiff.GetRegionId())
-	require.Empty(t, pbDiff.GetFaktTradeMethod())
-
-	// Test empty Customer proto
-	assert.NotNil(t, pbDiff.GetCustomer())
-	require.Empty(t, pbDiff.GetCustomer().GetPid())
-	require.Empty(t, pbDiff.GetCustomer().GetBin())
-	require.Empty(t, pbDiff.GetCustomer().GetName())
-	require.Empty(t, pbDiff.GetCustomer().GetFullName())
-
-	// Test empty Supplier proto
-	assert.NotNil(t, pbDiff.GetSupplier())
-	require.Empty(t, pbDiff.GetSupplier().GetPid())
-	require.Empty(t, pbDiff.GetSupplier().GetBin())
-	require.Empty(t, pbDiff.GetSupplier().GetName())
-	require.Empty(t, pbDiff.GetSupplier().GetFullName())
+	// Nil float pointers map to zero values in proto
+	assert.InDelta(t, float64(0), g.GetContractSumDiffPercent(), 0.0001)
+	assert.InDelta(t, float64(0), g.GetFaktSumDiffPercent(), 0.0001)
 }

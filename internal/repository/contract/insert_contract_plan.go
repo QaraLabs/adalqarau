@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
 )
 
 func (r *Repository) InsertContractPlan(
@@ -21,6 +22,24 @@ func (r *Repository) InsertContractPlan(
 	}
 
 	_, err = r.pool.Exec(ctx, query, args...)
+	return err
+}
+
+// InsertContractPlanTx inserts contract plan within an existing transaction.
+func (r *Repository) InsertContractPlanTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contractID int64,
+	plan contract.Plan,
+) error {
+	insertBuilder := r.buildContractPlanInsert(contractID, plan)
+
+	query, args, err := insertBuilder.PlaceholderFormat(sq.Dollar).ToSql()
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec(ctx, query, args...)
 	return err
 }
 

@@ -8,13 +8,31 @@ import (
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/go-playground/validator/v10"
 )
+
+// LoginRequest validation struct.
+type loginRequestValidation struct {
+	Username string `validate:"required,min=3" json:"username"`
+	Password string `validate:"required,min=6" json:"password"`
+}
 
 func (i *Implementation) Login(
 	ctx context.Context,
 	req *pb.LoginRequest,
 ) (*pb.LoginResponse, error) {
 	const op = "Login"
+
+	// Validate request DTOs at API boundary
+	reqValidation := loginRequestValidation{
+		Username: req.GetUsername(),
+		Password: req.GetPassword(),
+	}
+
+	validate := validator.New()
+	if err := validate.Struct(reqValidation); err != nil {
+		return nil, human_error.BadRequest(err, "Ошибка валидации данных входа")
+	}
 
 	token, user, err := i.svc.Login(ctx, auth.User{
 		Username: req.GetUsername(),

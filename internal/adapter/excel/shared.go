@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strconv"
 
 	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	excelize "github.com/xuri/excelize/v2"
@@ -14,6 +15,12 @@ const (
 	ColumnPadding  = 2
 	MinColumnWidth = 9
 )
+
+// cellRef generates an Excel cell reference (e.g., "A1", "B2") more efficiently than fmt.Sprintf.
+// This optimization is significant in hot paths like Excel generation with thousands of rows.
+func cellRef(column string, row int) string {
+	return column + strconv.Itoa(row)
+}
 
 func SetColumnWidths(ctx context.Context, f *excelize.File, sheet string, headers []string) {
 	for colIndex, header := range headers {
@@ -230,51 +237,51 @@ func applyDumpingContractCellStylesGeneric(
 	styles *genericDumpingContractStyles,
 ) error {
 	styleRanges := []StyleRange{
-		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), styles.textStyle}, // ID
+		{cellRef("A", rowIndex), cellRef("A", rowIndex), styles.textStyle}, // ID
 		{
-			fmt.Sprintf("B%d", rowIndex),
-			fmt.Sprintf("B%d", rowIndex),
+			cellRef("B", rowIndex),
+			cellRef("B", rowIndex),
 			styles.textStyle,
 		}, // Номер договора
 		{
-			fmt.Sprintf("C%d", rowIndex),
-			fmt.Sprintf("C%d", rowIndex),
+			cellRef("C", rowIndex),
+			cellRef("C", rowIndex),
 			styles.floatStyle,
 		}, // Процент демпинга
-		{fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.currencyStyle}, // Суммы
+		{cellRef("D", rowIndex), cellRef("E", rowIndex), styles.currencyStyle}, // Суммы
 		{
-			fmt.Sprintf("F%d", rowIndex),
-			fmt.Sprintf("F%d", rowIndex),
+			cellRef("F", rowIndex),
+			cellRef("F", rowIndex),
 			styles.textStyle,
 		}, // Фактическое торговое наименование
 		{
-			fmt.Sprintf("G%d", rowIndex),
-			fmt.Sprintf("H%d", rowIndex),
+			cellRef("G", rowIndex),
+			cellRef("H", rowIndex),
 			styles.textStyle,
 		}, // БИН заказчика и поставщика
 		{
-			fmt.Sprintf("I%d", rowIndex),
-			fmt.Sprintf("J%d", rowIndex),
+			cellRef("I", rowIndex),
+			cellRef("J", rowIndex),
 			styles.numberStyle,
 		}, // Регион ID и Год
 		{
-			fmt.Sprintf("K%d", rowIndex),
-			fmt.Sprintf("K%d", rowIndex),
+			cellRef("K", rowIndex),
+			cellRef("K", rowIndex),
 			styles.numberStyle,
 		}, // Статус
 		{
-			fmt.Sprintf("L%d", rowIndex),
-			fmt.Sprintf("L%d", rowIndex),
+			cellRef("L", rowIndex),
+			cellRef("L", rowIndex),
 			styles.textStyle,
 		}, // Причина
 		{
-			fmt.Sprintf("M%d", rowIndex),
-			fmt.Sprintf("M%d", rowIndex),
+			cellRef("M", rowIndex),
+			cellRef("M", rowIndex),
 			styles.textStyle,
 		}, // Дата создания
 		{
-			fmt.Sprintf("N%d", rowIndex),
-			fmt.Sprintf("N%d", rowIndex),
+			cellRef("N", rowIndex),
+			cellRef("N", rowIndex),
 			styles.textStyle,
 		}, // Дата заключения последнего договора
 	}
@@ -288,10 +295,10 @@ func setDumpingContractHyperlinksGeneric[T DumpingContractLike](
 	rowIndex int,
 	contract T,
 ) error {
-	contractCell := fmt.Sprintf("B%d", rowIndex)
-	contractURL := fmt.Sprintf(
-		"https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d",
+	contractCell := cellRef("B", rowIndex)
+	contractURL := "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
 		contract.GetID(),
+		10,
 	)
 	if err := f.SetCellHyperLink(sheet, contractCell, contractURL, "External"); err != nil {
 		return fmt.Errorf("failed to set contract hyperlink: %w", err)

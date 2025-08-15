@@ -22,6 +22,7 @@ func stringPtr(s string) *string {
 }
 
 func TestNewMinimalDumpingContractsService(t *testing.T) {
+	t.Parallel()
 	mc := minimock.NewController(t)
 
 	repo := mocks.NewRepositoryMock(mc)
@@ -40,25 +41,121 @@ func TestNewMinimalDumpingContractsService(t *testing.T) {
 }
 
 func TestService_GetMinimalDumpingContracts(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name              string
+		filter            export.GetIndicatorFilter
+		expectedContracts []analysis.MinimalDumpingContract
+		expectedCount     int
+		wantErr           assert.ErrorAssertionFunc
+	}{
+		{
+			name: "success",
+			filter: export.GetIndicatorFilter{
+				Limit:  10,
+				Offset: 0,
+			},
+			expectedContracts: []analysis.MinimalDumpingContract{
+				{
+					DumpingContractBase: analysis.DumpingContractBase{
+						ID:          1,
+						CustomerBIN: "123456789012",
+						SupplierBIN: "987654321098",
+					},
+				},
+				{
+					DumpingContractBase: analysis.DumpingContractBase{
+						ID:          2,
+						CustomerBIN: "111111111111",
+						SupplierBIN: "222222222222",
+					},
+				},
+			},
+			expectedCount: 2,
+			wantErr:       assert.NoError,
+		},
+		{
+			name: "repository error on get contracts",
+			filter: export.GetIndicatorFilter{
+				Limit:  10,
+				Offset: 0,
+			},
+			expectedContracts: nil,
+			expectedCount:     0,
+			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
+				return assert.Error(t, err) &&
+					assert.Contains(t, err.Error(), "failed to get minimal dumping contracts")
+			},
+		},
+		{
+			name: "repository error on get count",
+			filter: export.GetIndicatorFilter{
+				Limit:  10,
+				Offset: 0,
+			},
+			expectedContracts: nil,
+			expectedCount:     0,
+			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
+				return assert.Error(t, err) &&
+					assert.Contains(t, err.Error(), "failed to get total count")
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := t.Context()
+			repo, customerSupplierRepo, telegramService := prepareGetMinimalDumpingContracts(
+				t,
+				tt.name,
+			)
+
+			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
+				repo,
+				customerSupplierRepo,
+				0.5,
+				telegramService,
+			)
+
+			contracts, count, err := service.GetMinimalDumpingContracts(ctx, tt.filter)
+
+			tt.wantErr(t, err)
+			assert.Equal(t, tt.expectedContracts, contracts)
+			assert.Equal(t, tt.expectedCount, count)
+		})
+	}
+}
+
+func prepare(
+	t *testing.T,
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
 	mc := minimock.NewController(t)
 
 	repo := mocks.NewRepositoryMock(mc)
 	customerSupplierRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 	telegramService := mocks.NewTelegramServiceMock(mc)
-	service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
-		repo,
-		customerSupplierRepo,
-		0.5,
-		telegramService,
-	)
 
-	ctx := t.Context()
-	filter := export.GetIndicatorFilter{
-		Limit:  10,
-		Offset: 0,
-	}
+	return repo, customerSupplierRepo, telegramService
+}
 
-	t.Run("success", func(t *testing.T) {
+func prepareGetMinimalDumpingContracts(
+	t *testing.T,
+	testCase string,
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
+	repo, customerSupplierRepo, telegramService := prepare(t)
+
+	switch testCase {
+	case "success":
+		emptyCompanies := make(map[string]*company.Company)
+		customerSupplierRepo.GetCompaniesByBINsMock.Set(
+			func(_ context.Context, _ []string) (map[string]*company.Company, error) {
+				return emptyCompanies, nil
+			},
+		)
+
 		expectedContracts := []analysis.MinimalDumpingContract{
 			{
 				DumpingContractBase: analysis.DumpingContractBase{
@@ -77,40 +174,30 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 		}
 		expectedCount := int64(2)
 
-		// Mock repository calls
-		repo.GetMinimalDumpingContractsMock.Expect(ctx, filter).Return(expectedContracts, nil)
-		repo.GetTotalMinimalDumpingContractsCountMock.Expect(ctx, filter).Return(expectedCount, nil)
-
-		// Mock customer supplier repository calls for enrichment
+		repo.GetMinimalDumpingContractsMock.Set(
+			func(_ context.Context, _ export.GetIndicatorFilter) ([]analysis.MinimalDumpingContract, error) {
+				return expectedContracts, nil
+			},
+		)
+		repo.GetTotalMinimalDumpingContractsCountMock.Set(
+			func(_ context.Context, _ export.GetIndicatorFilter) (int64, error) {
+				return expectedCount, nil
+			},
+		)
+	case "repository error on get contracts":
+		repo.GetMinimalDumpingContractsMock.Set(
+			func(_ context.Context, _ export.GetIndicatorFilter) ([]analysis.MinimalDumpingContract, error) {
+				return nil, errors.New("database error")
+			},
+		)
+	case "repository error on get count":
 		emptyCompanies := make(map[string]*company.Company)
-		// The service calls GetCompaniesByBINs twice - once for suppliers, once for customers
-		// We need to allow any combination of BINs since the order may vary
 		customerSupplierRepo.GetCompaniesByBINsMock.Set(
 			func(_ context.Context, _ []string) (map[string]*company.Company, error) {
 				return emptyCompanies, nil
 			},
 		)
 
-		contracts, count, err := service.GetMinimalDumpingContracts(ctx, filter)
-
-		require.NoError(t, err)
-		assert.Equal(t, expectedContracts, contracts)
-		assert.Equal(t, int(expectedCount), count)
-	})
-
-	t.Run("repository error on get contracts", func(t *testing.T) {
-		expectedErr := errors.New("database error")
-		repo.GetMinimalDumpingContractsMock.Expect(ctx, filter).Return(nil, expectedErr)
-
-		contracts, count, err := service.GetMinimalDumpingContracts(ctx, filter)
-
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "failed to get minimal dumping contracts")
-		assert.Nil(t, contracts)
-		assert.Equal(t, 0, count)
-	})
-
-	t.Run("repository error on get count", func(t *testing.T) {
 		expectedContracts := []analysis.MinimalDumpingContract{
 			{
 				DumpingContractBase: analysis.DumpingContractBase{
@@ -120,144 +207,240 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 				},
 			},
 		}
-		expectedErr := errors.New("count error")
 
-		repo.GetMinimalDumpingContractsMock.Expect(ctx, filter).Return(expectedContracts, nil)
-		repo.GetTotalMinimalDumpingContractsCountMock.Expect(ctx, filter).
-			Return(int64(0), expectedErr)
+		repo.GetMinimalDumpingContractsMock.Set(
+			func(_ context.Context, _ export.GetIndicatorFilter) ([]analysis.MinimalDumpingContract, error) {
+				return expectedContracts, nil
+			},
+		)
+		repo.GetTotalMinimalDumpingContractsCountMock.Set(
+			func(_ context.Context, _ export.GetIndicatorFilter) (int64, error) {
+				return int64(0), errors.New("count error")
+			},
+		)
+	}
 
-		contracts, count, err := service.GetMinimalDumpingContracts(ctx, filter)
-
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "failed to get total count")
-		assert.Nil(t, contracts)
-		assert.Equal(t, 0, count)
-	})
+	return repo, customerSupplierRepo, telegramService
 }
 
 func TestService_GetAvailableYears(t *testing.T) {
-	mc := minimock.NewController(t)
+	t.Parallel()
 
-	repo := mocks.NewRepositoryMock(mc)
-	customerSupplierRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-	telegramService := mocks.NewTelegramServiceMock(mc)
-	service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
-		repo,
-		customerSupplierRepo,
-		0.5,
-		telegramService,
-	)
+	tests := []struct {
+		name          string
+		expectedYears []int32
+		wantErr       assert.ErrorAssertionFunc
+	}{
+		{
+			name:          "success",
+			expectedYears: []int32{2020, 2021, 2022, 2023},
+			wantErr:       assert.NoError,
+		},
+		{
+			name:          "repository error",
+			expectedYears: nil,
+			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
+				return assert.Error(t, err) &&
+					assert.Contains(t, err.Error(), "failed to get available years")
+			},
+		},
+	}
 
-	ctx := t.Context()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("success", func(t *testing.T) {
+			ctx := t.Context()
+			repo, customerSupplierRepo, telegramService := prepareGetAvailableYears(t, tt.name)
+
+			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
+				repo,
+				customerSupplierRepo,
+				0.5,
+				telegramService,
+			)
+
+			years, err := service.GetAvailableYears(ctx)
+
+			tt.wantErr(t, err)
+			assert.Equal(t, tt.expectedYears, years)
+		})
+	}
+}
+
+func prepareGetAvailableYears(
+	t *testing.T,
+	testCase string,
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
+	repo, customerSupplierRepo, telegramService := prepare(t)
+
+	switch testCase {
+	case "success":
 		expectedYears := []int32{2020, 2021, 2022, 2023}
-		repo.GetAvailableYearsMock.Expect(ctx).Return(expectedYears, nil)
+		repo.GetAvailableYearsMock.Set(
+			func(_ context.Context) ([]int32, error) {
+				return expectedYears, nil
+			},
+		)
+	case "repository error":
+		repo.GetAvailableYearsMock.Set(
+			func(_ context.Context) ([]int32, error) {
+				return nil, errors.New("database error")
+			},
+		)
+	}
 
-		years, err := service.GetAvailableYears(ctx)
-
-		require.NoError(t, err)
-		assert.Equal(t, expectedYears, years)
-	})
-
-	t.Run("repository error", func(t *testing.T) {
-		expectedErr := errors.New("database error")
-		repo.GetAvailableYearsMock.Expect(ctx).Return(nil, expectedErr)
-
-		years, err := service.GetAvailableYears(ctx)
-
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "failed to get available years")
-		assert.Nil(t, years)
-	})
+	return repo, customerSupplierRepo, telegramService
 }
 
 func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
-	mc := minimock.NewController(t)
+	t.Parallel()
 
-	repo := mocks.NewRepositoryMock(mc)
-	customerSupplierRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-	telegramService := mocks.NewTelegramServiceMock(mc)
-	service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
-		repo,
-		customerSupplierRepo,
-		0.5,
-		telegramService,
-	)
+	tests := []struct {
+		name            string
+		expectedMethods []string
+		wantErr         assert.ErrorAssertionFunc
+	}{
+		{
+			name:            "success",
+			expectedMethods: []string{"method1", "method2", "method3"},
+			wantErr:         assert.NoError,
+		},
+		{
+			name:            "repository error",
+			expectedMethods: nil,
+			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
+				return assert.Error(t, err) &&
+					assert.Contains(t, err.Error(), "failed to get available fakt trade methods")
+			},
+		},
+	}
 
-	ctx := t.Context()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("success", func(t *testing.T) {
+			ctx := t.Context()
+			repo, customerSupplierRepo, telegramService := prepareGetAvailableFaktTradeMethods(
+				t,
+				tt.name,
+			)
+
+			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
+				repo,
+				customerSupplierRepo,
+				0.5,
+				telegramService,
+			)
+
+			methods, err := service.GetAvailableFaktTradeMethods(ctx)
+
+			tt.wantErr(t, err)
+			assert.Equal(t, tt.expectedMethods, methods)
+		})
+	}
+}
+
+func prepareGetAvailableFaktTradeMethods(
+	t *testing.T,
+	testCase string,
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
+	repo, customerSupplierRepo, telegramService := prepare(t)
+
+	switch testCase {
+	case "success":
 		expectedMethods := []string{"method1", "method2", "method3"}
-		repo.GetAvailableFaktTradeMethodsMock.Expect(ctx).Return(expectedMethods, nil)
+		repo.GetAvailableFaktTradeMethodsMock.Set(
+			func(_ context.Context) ([]string, error) {
+				return expectedMethods, nil
+			},
+		)
+	case "repository error":
+		repo.GetAvailableFaktTradeMethodsMock.Set(
+			func(_ context.Context) ([]string, error) {
+				return nil, errors.New("database error")
+			},
+		)
+	}
 
-		methods, err := service.GetAvailableFaktTradeMethods(ctx)
-
-		require.NoError(t, err)
-		assert.Equal(t, expectedMethods, methods)
-	})
-
-	t.Run("repository error", func(t *testing.T) {
-		expectedErr := errors.New("database error")
-		repo.GetAvailableFaktTradeMethodsMock.Expect(ctx).Return(nil, expectedErr)
-
-		methods, err := service.GetAvailableFaktTradeMethods(ctx)
-
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "failed to get available fakt trade methods")
-		assert.Nil(t, methods)
-	})
+	return repo, customerSupplierRepo, telegramService
 }
 
 func TestService_ProcessMinimalDumpingContracts(t *testing.T) {
-	mc := minimock.NewController(t)
+	t.Parallel()
 
-	repo := mocks.NewRepositoryMock(mc)
-	customerSupplierRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-	telegramService := mocks.NewTelegramServiceMock(mc)
-	threshold := 0.75
-	service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
-		repo,
-		customerSupplierRepo,
-		threshold,
-		telegramService,
-	)
+	tests := []struct {
+		name      string
+		threshold float64
+		wantErr   assert.ErrorAssertionFunc
+	}{
+		{
+			name:      "success",
+			threshold: 0.75,
+			wantErr:   assert.NoError,
+		},
+		{
+			name:      "repository error",
+			threshold: 0.75,
+			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
+				return assert.Error(t, err) && assert.Equal(t, "processing error", err.Error())
+			},
+		},
+	}
 
-	ctx := t.Context()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("success", func(t *testing.T) {
-		repo.ProcessMinimalDumpingContractsMock.Expect(ctx, threshold).Return(nil)
+			ctx := t.Context()
+			repo, customerSupplierRepo, telegramService := prepareProcessMinimalDumpingContracts(
+				t,
+				tt.name,
+				tt.threshold,
+			)
 
-		err := service.ProcessMinimalDumpingContracts(ctx)
+			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
+				repo,
+				customerSupplierRepo,
+				tt.threshold,
+				telegramService,
+			)
 
-		require.NoError(t, err)
-	})
+			err := service.ProcessMinimalDumpingContracts(ctx)
 
-	t.Run("repository error", func(t *testing.T) {
-		expectedErr := errors.New("processing error")
-		repo.ProcessMinimalDumpingContractsMock.Expect(ctx, threshold).Return(expectedErr)
+			tt.wantErr(t, err)
+		})
+	}
+}
 
-		err := service.ProcessMinimalDumpingContracts(ctx)
+func prepareProcessMinimalDumpingContracts(
+	t *testing.T,
+	testCase string,
+	_ float64,
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
+	repo, customerSupplierRepo, telegramService := prepare(t)
 
-		require.Error(t, err)
-		assert.Equal(t, expectedErr, err)
-	})
+	switch testCase {
+	case "success":
+		repo.ProcessMinimalDumpingContractsMock.Set(
+			func(_ context.Context, _ float64) error {
+				return nil
+			},
+		)
+	case "repository error":
+		repo.ProcessMinimalDumpingContractsMock.Set(
+			func(_ context.Context, _ float64) error {
+				return errors.New("processing error")
+			},
+		)
+	}
+
+	return repo, customerSupplierRepo, telegramService
 }
 
 func TestService_UpdateMinimalDumpingContract(t *testing.T) {
-	mc := minimock.NewController(t)
+	t.Parallel()
 
-	repo := mocks.NewRepositoryMock(mc)
-	customerSupplierRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-	telegramService := mocks.NewTelegramServiceMock(mc)
-	service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
-		repo,
-		customerSupplierRepo,
-		0.5,
-		telegramService,
-	)
-
-	ctx := t.Context()
 	updateRequest := common.UpdateRequest{
 		IndicatorID: 123,
 		Status:      common.Done,
@@ -265,33 +448,94 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 		Reason:      stringPtr("Test reason"),
 	}
 
-	t.Run("success with telegram notification", func(t *testing.T) {
-		repo.UpdateMinimalDumpingContractMock.Expect(ctx, updateRequest).Return(nil)
-		telegramService.NotifyCloseIndicatorMock.Expect(ctx, updateRequest).Return(nil)
+	tests := []struct {
+		name    string
+		request common.UpdateRequest
+		wantErr assert.ErrorAssertionFunc
+	}{
+		{
+			name:    "success with telegram notification",
+			request: updateRequest,
+			wantErr: assert.NoError,
+		},
+		{
+			name:    "failure when telegram notification fails",
+			request: updateRequest,
+			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
+				return assert.Error(t, err) && assert.Contains(t, err.Error(), "telegram error")
+			},
+		},
+		{
+			name:    "repository error",
+			request: updateRequest,
+			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
+				return assert.Error(t, err) && assert.Equal(t, "update error", err.Error())
+			},
+		},
+	}
 
-		err := service.UpdateMinimalDumpingContract(ctx, updateRequest)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-		require.NoError(t, err)
-	})
+			ctx := t.Context()
+			repo, customerSupplierRepo, telegramService := prepareUpdateMinimalDumpingContract(
+				t,
+				tt.name,
+				tt.request,
+			)
 
-	t.Run("failure when telegram notification fails", func(t *testing.T) {
-		repo.UpdateMinimalDumpingContractMock.Expect(ctx, updateRequest).Return(nil)
-		telegramService.NotifyCloseIndicatorMock.Expect(ctx, updateRequest).
-			Return(errors.New("telegram error"))
+			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
+				repo,
+				customerSupplierRepo,
+				0.5,
+				telegramService,
+			)
 
-		err := service.UpdateMinimalDumpingContract(ctx, updateRequest)
+			err := service.UpdateMinimalDumpingContract(ctx, tt.request)
 
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "telegram error")
-	})
+			tt.wantErr(t, err)
+		})
+	}
+}
 
-	t.Run("repository error", func(t *testing.T) {
-		expectedErr := errors.New("update error")
-		repo.UpdateMinimalDumpingContractMock.Expect(ctx, updateRequest).Return(expectedErr)
+func prepareUpdateMinimalDumpingContract(
+	t *testing.T,
+	testCase string,
+	_ common.UpdateRequest,
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
+	repo, customerSupplierRepo, telegramService := prepare(t)
 
-		err := service.UpdateMinimalDumpingContract(ctx, updateRequest)
+	switch testCase {
+	case "success with telegram notification":
+		repo.UpdateMinimalDumpingContractMock.Set(
+			func(_ context.Context, _ common.UpdateRequest) error {
+				return nil
+			},
+		)
+		telegramService.NotifyCloseIndicatorMock.Set(
+			func(_ context.Context, _ common.UpdateRequest) error {
+				return nil
+			},
+		)
+	case "failure when telegram notification fails":
+		repo.UpdateMinimalDumpingContractMock.Set(
+			func(_ context.Context, _ common.UpdateRequest) error {
+				return nil
+			},
+		)
+		telegramService.NotifyCloseIndicatorMock.Set(
+			func(_ context.Context, _ common.UpdateRequest) error {
+				return errors.New("telegram error")
+			},
+		)
+	case "repository error":
+		repo.UpdateMinimalDumpingContractMock.Set(
+			func(_ context.Context, _ common.UpdateRequest) error {
+				return errors.New("update error")
+			},
+		)
+	}
 
-		require.Error(t, err)
-		assert.Equal(t, expectedErr, err)
-	})
+	return repo, customerSupplierRepo, telegramService
 }

@@ -43,6 +43,7 @@ func TestUserRole_String(t *testing.T) {
 }
 
 func TestUserRole_IsAdmin(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		role auth.UserRole
@@ -67,6 +68,7 @@ func TestUserRole_IsAdmin(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := tt.role.IsAdmin(); got != tt.want {
 				t.Errorf("UserRole.IsAdmin() = %v, want %v", got, tt.want)
 			}
@@ -75,6 +77,7 @@ func TestUserRole_IsAdmin(t *testing.T) {
 }
 
 func TestUserRoleFromString(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		s    string
@@ -104,6 +107,7 @@ func TestUserRoleFromString(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := auth.UserRoleFromString(tt.s); got != tt.want {
 				t.Errorf("UserRoleFromString() = %v, want %v", got, tt.want)
 			}
@@ -112,6 +116,7 @@ func TestUserRoleFromString(t *testing.T) {
 }
 
 func TestUserRoles_HasRole(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		roles auth.UserRoles
@@ -146,6 +151,7 @@ func TestUserRoles_HasRole(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := tt.roles.HasRole(tt.role); got != tt.want {
 				t.Errorf("UserRoles.HasRole() = %v, want %v", got, tt.want)
 			}
@@ -154,6 +160,7 @@ func TestUserRoles_HasRole(t *testing.T) {
 }
 
 func TestUserRoles_IsAdmin(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		roles auth.UserRoles
@@ -183,6 +190,7 @@ func TestUserRoles_IsAdmin(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if got := tt.roles.IsAdmin(); got != tt.want {
 				t.Errorf("UserRoles.IsAdmin() = %v, want %v", got, tt.want)
 			}
@@ -191,6 +199,7 @@ func TestUserRoles_IsAdmin(t *testing.T) {
 }
 
 func TestUserRoles_Strings(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		roles auth.UserRoles
@@ -215,6 +224,7 @@ func TestUserRoles_Strings(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := tt.roles.Strings()
 			if len(got) != len(tt.want) {
 				t.Errorf("UserRoles.Strings() length = %v, want %v", len(got), len(tt.want))
@@ -230,6 +240,7 @@ func TestUserRoles_Strings(t *testing.T) {
 }
 
 func TestUser_Fields(t *testing.T) {
+	t.Parallel()
 	user := auth.User{
 		ID:       1,
 		Username: "testuser",
@@ -260,6 +271,7 @@ func TestUser_Fields(t *testing.T) {
 }
 
 func TestToken_Fields(t *testing.T) {
+	t.Parallel()
 	token := auth.Token{
 		AccessToken:  "access_token_value",
 		RefreshToken: "refresh_token_value",

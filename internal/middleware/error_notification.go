@@ -8,9 +8,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/error_notification"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
-	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	jwt "github.com/golang-jwt/jwt/v5"
 	"google.golang.org/grpc"
@@ -23,7 +25,6 @@ const (
 	telegramNotificationTimeout = 10 * time.Second
 	httpErrorThreshold          = 400
 	responseBodyCaptureDelay    = 100 * time.Millisecond
-	maxErrorMessageLength       = 1000
 	astanaTimezoneOffset        = 6 * time.Hour
 	unknownUserText             = "Неизвестно"
 )
@@ -33,11 +34,70 @@ type TelegramNotifier interface {
 	SendNotificationToAdminChat(ctx context.Context, message string) error
 }
 
+// errorNotificationManager manages the error notification system.
+type errorNotificationManager struct {
+	limiter *error_notification.ErrorLimiter
+	config  config.ConfigTelegramErrorNotifications
+	enabled bool
+}
+
+// newErrorNotificationManager creates a new error notification manager.
+func newErrorNotificationManager(
+	cfg config.ConfigTelegramErrorNotifications,
+) (*errorNotificationManager, error) {
+	if !cfg.Enabled {
+		return &errorNotificationManager{enabled: false}, nil
+	}
+
+	rateLimitWindow, err := time.ParseDuration(cfg.RateLimitWindow)
+	if err != nil {
+		return nil, fmt.Errorf("invalid rate_limit_window: %w", err)
+	}
+
+	deduplicationWindow, err := time.ParseDuration(cfg.DeduplicationWindow)
+	if err != nil {
+		return nil, fmt.Errorf("invalid deduplication_window: %w", err)
+	}
+
+	limiter := error_notification.NewErrorLimiter(
+		rateLimitWindow,
+		cfg.MaxErrorsPerWindow,
+		deduplicationWindow,
+		cfg.MaxErrorBodySize,
+	)
+
+	return &errorNotificationManager{
+		limiter: limiter,
+		config:  cfg,
+		enabled: true,
+	}, nil
+}
+
+// shouldSendNotification checks if the notification should be sent and returns the processed message.
+func (m *errorNotificationManager) shouldSendNotification(errorMessage string) (bool, string) {
+	if !m.enabled {
+		return false, errorMessage
+	}
+
+	return m.limiter.ShouldSendNotification(errorMessage)
+}
+
 // ErrorNotificationInterceptor creates a gRPC interceptor that sends Internal errors to Telegram.
 func ErrorNotificationInterceptor(
 	telegramSvc TelegramNotifier,
+	cfg config.ConfigTelegramErrorNotifications,
 ) grpc.UnaryServerInterceptor {
 	const op = "ErrorNotificationInterceptor"
+
+	// Initialize notification manager
+	notificationManager, managerErr := newErrorNotificationManager(cfg)
+	if managerErr != nil {
+		// Log error but continue without notifications
+		logger.Error(context.Background(), "Failed to initialize error notification manager",
+			logger.WithError(managerErr),
+			logger.WithString("operation", op))
+		notificationManager = &errorNotificationManager{enabled: false}
+	}
 
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		resp, err := handler(ctx, req)
@@ -50,26 +110,14 @@ func ErrorNotificationInterceptor(
 
 			// Check if error is 5xx and send notification
 			if shouldNotifyTelegram(err) {
-				go func() {
-					// Use background context to avoid cancellation
-					notifyCtx, cancel := context.WithTimeout(
-						ctx,
-						telegramNotificationTimeout,
-					)
-					defer cancel()
-
-					message := formatGRPCErrorMessage(ctx, info.FullMethod, err)
-					if notifyErr := telegramSvc.SendNotificationToAdminChat(notifyCtx, message); notifyErr != nil {
-						logger.Error(notifyCtx, "Failed to send error notification to Telegram",
-							logger.WithError(notifyErr),
-							logger.WithString("operation", op),
-							logger.WithString("method", info.FullMethod))
-					} else {
-						logger.Info(notifyCtx, "5xx error notification sent to Telegram",
-							logger.WithString("operation", op),
-							logger.WithString("method", info.FullMethod))
-					}
-				}()
+				go sendErrorNotification(
+					ctx,
+					info.FullMethod,
+					err,
+					op,
+					telegramSvc,
+					notificationManager,
+				)
 			}
 		}
 
@@ -78,16 +126,31 @@ func ErrorNotificationInterceptor(
 }
 
 // ErrorNotificationHTTPMiddleware creates HTTP middleware that sends Internal errors to Telegram.
-func ErrorNotificationHTTPMiddleware(next http.Handler, telegramSvc TelegramNotifier) http.Handler {
+func ErrorNotificationHTTPMiddleware(
+	next http.Handler,
+	telegramSvc TelegramNotifier,
+	cfg config.ConfigTelegramErrorNotifications,
+) http.Handler {
 	const op = "ErrorNotificationHTTPMiddleware"
+
+	// Initialize notification manager
+	notificationManager, managerErr := newErrorNotificationManager(cfg)
+	if managerErr != nil {
+		// Log error but continue without notifications
+		logger.Error(context.Background(), "Failed to initialize HTTP error notification manager",
+			logger.WithError(managerErr),
+			logger.WithString("operation", op))
+		notificationManager = &errorNotificationManager{enabled: false}
+	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Wrap the ResponseWriter to capture errors
 		wrapped := &errorCapturingWriter{
-			ResponseWriter: w,
-			telegramSvc:    telegramSvc,
-			request:        r,
-			operation:      op,
+			ResponseWriter:      w,
+			telegramSvc:         telegramSvc,
+			request:             r,
+			operation:           op,
+			notificationManager: notificationManager,
 		}
 
 		next.ServeHTTP(wrapped, r)
@@ -105,12 +168,13 @@ func ErrorNotificationHTTPMiddleware(next http.Handler, telegramSvc TelegramNoti
 
 type errorCapturingWriter struct {
 	http.ResponseWriter
-	telegramSvc TelegramNotifier
-	request     *http.Request
-	operation   string
-	errorSent   bool
-	statusCode  int
-	errorBody   []byte
+	telegramSvc         TelegramNotifier
+	request             *http.Request
+	operation           string
+	notificationManager *errorNotificationManager
+	errorSent           bool
+	statusCode          int
+	errorBody           []byte
 }
 
 func (w *errorCapturingWriter) Write(data []byte) (int, error) {
@@ -150,33 +214,35 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 	time.Sleep(responseBodyCaptureDelay)
 
 	errorMsg := w.extractErrorMessage()
-	message := formatHTTPErrorMessage(w.request, statusCode, errorMsg)
+	rawMessage := formatHTTPErrorMessage(w.request, statusCode, errorMsg)
 
-	if err := w.telegramSvc.SendNotificationToAdminChat(notifyCtx, message); err != nil {
-		logger.Error(notifyCtx, "Failed to send HTTP error notification to Telegram",
-			logger.WithError(err),
-			logger.WithString("operation", w.operation),
-			logger.WithString("path", w.request.URL.Path))
+	shouldSend, processedMessage := w.notificationManager.shouldSendNotification(rawMessage)
+
+	if shouldSend {
+		if err := w.telegramSvc.SendNotificationToAdminChat(notifyCtx, processedMessage); err != nil {
+			logger.Error(notifyCtx, "Failed to send HTTP error notification to Telegram",
+				logger.WithError(err),
+				logger.WithString("operation", w.operation),
+				logger.WithString("path", w.request.URL.Path))
+		} else {
+			logger.Info(notifyCtx, "HTTP 5xx error notification sent to Telegram",
+				logger.WithString("operation", w.operation),
+				logger.WithString("path", w.request.URL.Path))
+		}
 	} else {
-		logger.Info(notifyCtx, "HTTP 5xx error notification sent to Telegram",
+		logger.Debug(notifyCtx, "HTTP 5xx error notification suppressed due to rate limiting or deduplication",
 			logger.WithString("operation", w.operation),
 			logger.WithString("path", w.request.URL.Path))
 	}
 }
 
-// extractErrorMessage extracts and formats the error message from the response body.
+// extractErrorMessage extracts the raw error message from the response body.
 func (w *errorCapturingWriter) extractErrorMessage() string {
 	if len(w.errorBody) == 0 {
 		return ""
 	}
 
-	errorMsg := string(w.errorBody)
-	// Limit error message length to avoid very long Telegram messages
-	if len(errorMsg) > maxErrorMessageLength {
-		errorMsg = errorMsg[:maxErrorMessageLength] + "..."
-	}
-
-	return errorMsg
+	return string(w.errorBody)
 }
 
 // shouldNotifyTelegram checks if the error should trigger a Telegram notification.
@@ -241,7 +307,7 @@ func extractUsername(ctx context.Context) string {
 	}
 
 	// First try to get from context (for successful auth)
-	contextInfo, err := contextinfo.GetContextInfo(ctx)
+	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err == nil && contextInfo.Username != "" {
 		return contextInfo.Username
 	}
@@ -292,7 +358,7 @@ func extractHTTPUsername(r *http.Request) string {
 	}
 
 	// First try to get from context (for successful auth)
-	contextInfo, err := contextinfo.GetContextInfo(r.Context())
+	contextInfo, err := context_info.GetContextInfo(r.Context())
 	if err == nil && contextInfo.Username != "" {
 		return contextInfo.Username
 	}
@@ -375,4 +441,41 @@ func formatHTTPErrorMessage(r *http.Request, statusCode int, errorMsg string) st
 	}
 
 	return sb.String()
+}
+
+// sendErrorNotification sends error notification to Telegram in a separate goroutine.
+func sendErrorNotification(
+	ctx context.Context,
+	method string,
+	err error,
+	operation string,
+	telegramSvc TelegramNotifier,
+	notificationManager *errorNotificationManager,
+) {
+	// Use background context to avoid cancellation
+	notifyCtx, cancel := context.WithTimeout(
+		ctx,
+		telegramNotificationTimeout,
+	)
+	defer cancel()
+
+	rawMessage := formatGRPCErrorMessage(ctx, method, err)
+	shouldSend, processedMessage := notificationManager.shouldSendNotification(rawMessage)
+
+	if shouldSend {
+		if notifyErr := telegramSvc.SendNotificationToAdminChat(notifyCtx, processedMessage); notifyErr != nil {
+			logger.Error(notifyCtx, "Failed to send error notification to Telegram",
+				logger.WithError(notifyErr),
+				logger.WithString("operation", operation),
+				logger.WithString("method", method))
+		} else {
+			logger.Info(notifyCtx, "5xx error notification sent to Telegram",
+				logger.WithString("operation", operation),
+				logger.WithString("method", method))
+		}
+	} else {
+		logger.Debug(notifyCtx, "5xx error notification suppressed due to rate limiting or deduplication",
+			logger.WithString("operation", operation),
+			logger.WithString("method", method))
+	}
 }

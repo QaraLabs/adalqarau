@@ -531,9 +531,8 @@ VAULT_TOKEN=root
 
 **Configuration Files**:
 
-- `config/config.yaml`: Production configuration
-- `config/config_local.yaml`: Local development
-- `.env`: Environment-specific variables
+- `.env`: Environment variables (copy from `.env.example`)
+- `.env.example`: Template with all available configuration options
 
 ---
 
@@ -1221,6 +1220,117 @@ jobs:
 - **OpenAPI Spec**: `/swagger/` endpoint when running locally
 - **gRPC Reflection**: Available for development tools
 - **Protocol Buffers**: Source definitions in `api/` directory
+
+### API Versioning & Deprecation Policy
+
+**Versioning Strategy**: DACA API follows semantic versioning for protocol buffer definitions with backward compatibility guarantees.
+
+#### Version Structure
+
+- **Package Format**: `service_name.v{major}` (e.g., `auth.v1`, `contract_diff.v1`)
+- **API Versions**: Each service maintains independent versioning
+- **Breaking Changes**: Require new major version (`v1` → `v2`)
+
+#### Backward Compatibility Rules
+
+**Allowed Changes** (Non-breaking):
+
+- ✅ Adding new RPCs to existing services
+- ✅ Adding new optional fields to request/response messages
+- ✅ Adding new enum values (with proper defaults)
+- ✅ Adding new validation rules that are more permissive
+- ✅ Extending field documentation and comments
+
+**Breaking Changes** (Require new version):
+
+- ❌ Removing or renaming RPCs
+- ❌ Removing or renaming message fields
+- ❌ Changing field types or field numbers
+- ❌ Making optional fields required
+- ❌ Changing enum values or removing enum options
+- ❌ Adding required validation rules that reject previously valid inputs
+
+#### Deprecation Process
+
+**Phase 1: Deprecation Notice**
+
+1. Add `[deprecated = true]` option to proto definition
+2. Update API documentation with migration guidance
+3. Add deprecation headers to HTTP responses
+4. Log deprecation warnings for client usage
+
+**Phase 2: Client Migration**
+
+1. Communicate migration timeline to API consumers
+2. Provide migration tools and examples
+3. Monitor usage metrics for deprecated endpoints
+4. Offer support for client migration efforts
+
+**Phase 3: Version Retirement** (After migration period)
+
+1. Remove deprecated version from new deployments
+2. Maintain read-only access for data export (if needed)
+3. Archive deprecated API documentation
+4. Update client libraries and examples
+
+#### Version Support Policy
+
+- **Current Version**: Full support with new features and bug fixes
+- **Previous Version**: Security updates and critical bug fixes only
+- **Legacy Versions**: Best-effort support, security updates only
+- **Deprecated Versions**: No updates, scheduled for removal
+
+#### Breaking Change Guidelines
+
+**API Evolution Process**:
+
+1. **Analyze Impact**: Assess breaking change necessity and client impact
+2. **Design New Version**: Create `v{n+1}` package with improved design
+3. **Parallel Deployment**: Deploy both versions simultaneously
+4. **Client Communication**: Notify consumers with migration timeline
+5. **Gradual Migration**: Support both versions during transition period
+6. **Version Retirement**: Remove old version after successful migration
+
+**Migration Support**:
+
+- Provide automated migration scripts where possible
+- Offer side-by-side comparison documentation
+- Create client library wrappers for smooth transitions
+- Maintain conversion utilities between versions
+
+#### Validation and Schema Evolution
+
+**protoc-gen-validate Rules**:
+
+- New validation rules must be backward compatible
+- Cannot make existing valid inputs invalid in minor updates
+- Validation changes require impact assessment
+- Breaking validation changes require major version bump
+
+**Example Migration**:
+
+```protobuf
+// v1/auth.proto (deprecated)
+message LoginRequest {
+  option deprecated = true;
+  string username = 1;
+  string password = 2;
+}
+
+// v2/auth.proto (current)
+message LoginRequest {
+  string username = 1 [(validate.rules).string = {pattern: "^[a-zA-Z0-9_]{3,50}$"}];
+  string password = 2 [(validate.rules).string = {min_len: 8, max_len: 128}];
+  optional string two_factor_code = 3; // New optional field
+}
+```
+
+**Tools and Automation**:
+
+- `buf breaking` checks for breaking changes against main branch
+- Automated documentation generation for API changes
+- Client notification system for deprecation announcements
+- Metrics collection for deprecated endpoint usage
 
 ### Development Tools
 

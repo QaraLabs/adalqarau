@@ -19,11 +19,12 @@ func main() {
 	go internal.ServeSwaggerUI(ctx)
 
 	pool := internal.SetupDatabase(ctx, *cfg)
-	defer pool.Close()
+	// Note: pool.Close() is now handled by graceful shutdown manager
 
 	deps := internal.SetupDependencies(ctx, *cfg, pool)
 	grpcServer := internal.SetupGRPCServer(ctx, deps)
 	httpServer := internal.SetupHTTPServer(ctx, deps)
 
-	internal.ShutdownServers(ctx, grpcServer, httpServer)
+	// Use enhanced shutdown with dependency cleanup
+	internal.ShutdownServersWithDependencies(ctx, grpcServer, httpServer, deps)
 }

@@ -41,6 +41,7 @@ func (m *MockTelegramRepo) UpdateUserTelegramID(
 }
 
 func TestNew(t *testing.T) {
+	t.Parallel()
 	telegramAdapter := telegram.New("test-token", 0)
 	telegramRepo := &MockTelegramRepo{}
 	vaultClient := (*vault.Client)(nil)
@@ -51,6 +52,7 @@ func TestNew(t *testing.T) {
 }
 
 func TestService_SendNotificationToUser_UserNotFound(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 
 	telegramAdapter := telegram.New("test-token", 0)
@@ -70,6 +72,7 @@ func TestService_SendNotificationToUser_UserNotFound(t *testing.T) {
 }
 
 func TestService_SendNotificationToUser_NoTelegramID(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 
 	telegramAdapter := telegram.New("test-token", 0)
@@ -93,6 +96,7 @@ func TestService_SendNotificationToUser_NoTelegramID(t *testing.T) {
 }
 
 func TestMockTelegramRepo_Methods(t *testing.T) {
+	t.Parallel()
 	repo := &MockTelegramRepo{}
 	ctx := t.Context()
 

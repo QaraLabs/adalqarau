@@ -134,14 +134,9 @@ func (r *Repository) fetchProblematicContracts(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	query := squirrel.Select("DISTINCT year").From("problematic_contracts")
+	const query = "SELECT DISTINCT year FROM problematic_contracts"
 
-	sqlQuery, args, err := query.PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	rows, err := r.pool.Query(ctx, sqlQuery, args...)
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -166,15 +161,9 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	query, args, err := squirrel.Select("DISTINCT fakt_trade_name").
-		From("problematic_contracts").
-		Where(squirrel.NotEq{"fakt_trade_name": ""}).
-		PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
+	const query = "SELECT DISTINCT fakt_trade_name FROM problematic_contracts WHERE fakt_trade_name != ''"
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -200,6 +189,8 @@ func (r *Repository) GetTotalProblematicContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
+	const op = "Repository.GetTotalProblematicContractsCount"
+
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("problematic_contracts pc")
 
@@ -229,10 +220,14 @@ func (r *Repository) GetTotalProblematicContractsCount(
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("%s: build query: %w", op, err)
 	}
 
 	var count int64
 	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	return count, err
+	if err != nil {
+		return 0, fmt.Errorf("%s: scan count: %w", op, err)
+	}
+
+	return count, nil
 }

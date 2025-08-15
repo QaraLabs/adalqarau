@@ -12,7 +12,11 @@ import (
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 )
 
-func RunProcessDumpingContractsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
+func RunProcessDumpingContractsCron(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) {
 	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 

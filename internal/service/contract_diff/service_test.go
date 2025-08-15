@@ -141,6 +141,7 @@ func (m *MockTelegramService) NotifyCloseIndicator(
 }
 
 func TestNewContractDiffService(t *testing.T) {
+	t.Parallel()
 	repo := &MockRepository{}
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
 	telegramService := &MockTelegramService{}
@@ -151,6 +152,7 @@ func TestNewContractDiffService(t *testing.T) {
 }
 
 func TestService_GetAvailableYears(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	expectedYears := []int32{2020, 2021, 2022, 2023}
 
@@ -173,6 +175,7 @@ func TestService_GetAvailableYears(t *testing.T) {
 }
 
 func TestService_GetAvailableYears_Error(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 
 	repo := &MockRepository{
@@ -195,6 +198,7 @@ func TestService_GetAvailableYears_Error(t *testing.T) {
 }
 
 func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	expectedMethods := []string{"method1", "method2", "method3"}
 
@@ -217,6 +221,7 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 }
 
 func TestService_GetContractDiffs_Success(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	filter := export.GetIndicatorFilter{
 		Page:  1,
@@ -284,6 +289,7 @@ func TestService_GetContractDiffs_Success(t *testing.T) {
 }
 
 func TestService_GetContractDiffs_RepositoryError(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	filter := export.GetIndicatorFilter{}
 
@@ -308,6 +314,7 @@ func TestService_GetContractDiffs_RepositoryError(t *testing.T) {
 }
 
 func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	rootContractID := int64(123)
 
@@ -363,6 +370,7 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 }
 
 func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 	rootContractID := int64(123)
 
@@ -390,6 +398,7 @@ func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
 }
 
 func TestService_EnrichContractDiffs(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 
 	contractDiffs := []analysis.ContractDiff{
@@ -444,6 +453,7 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 }
 
 func TestService_EnrichSingleContractDiff(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 
 	contractDiff := analysis.ContractDiff{

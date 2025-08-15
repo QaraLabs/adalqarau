@@ -1,13 +1,13 @@
 package minimal_dumping_contracts
 
 import (
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
 type Repository struct {
-	pool *pgxpool.Pool
+	pool database.DBPool
 }
 
-func NewRepository(pool *pgxpool.Pool) *Repository {
+func NewRepository(pool database.DBPool) *Repository {
 	return &Repository{pool: pool}
 }

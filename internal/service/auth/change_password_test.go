@@ -9,7 +9,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	authService "github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
-	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
+	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -54,16 +55,25 @@ func TestService_ChangePassword(t *testing.T) {
 			newPassword:     "new_password123",
 			contextUser:     testUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				// Calculate expected password hashes
-				currentPasswordHash, _ := password.HashPassword("old_password", secretKey)
-				newPasswordHash, _ := password.HashPassword("new_password123", secretKey)
+				// Stored hashed current password in DB (bcrypt)
+				bcryptOld, _ := password.HashPasswordBcrypt("old_password")
+				// New password hash will be generated inside service using bcrypt; we can't predict its value,
+				// so we accept any string by using Set with an inspector to validate inputs partially.
 
-				// Mock GetUserByUsername to get user info
-				repo.GetUserByUsernameMock.When(ctx, "testuser").Then(testUser, nil)
-				// Mock GetUser for current password verification
-				repo.GetUserMock.When(ctx, "testuser", currentPasswordHash).Then(testUser, nil)
-				// Mock UpdateUserPassword
-				repo.UpdateUserPasswordMock.When(ctx, int32(1), newPasswordHash).Then(nil)
+				// Mock GetUserByUsername to return user with bcrypt password
+				dbUser := testUser
+				dbUser.Password = bcryptOld
+				repo.GetUserByUsernameMock.When(ctx, "testuser").Then(dbUser, nil)
+
+				// Allow UpdateUserPassword to be called with any hash for this user
+				repo.UpdateUserPasswordMock.Set(
+					func(callCtx context.Context, userID int32, passwordHash string) error {
+						assert.Equal(t, ctx, callCtx)
+						assert.Equal(t, int32(1), userID)
+						assert.NotEmpty(t, passwordHash)
+						return nil
+					},
+				)
 			},
 		},
 		{
@@ -73,13 +83,16 @@ func TestService_ChangePassword(t *testing.T) {
 			newPassword:     "new_admin_password123",
 			contextUser:     adminUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				// Calculate expected password hash
-				newPasswordHash, _ := password.HashPassword("new_admin_password123", secretKey)
-
-				// Mock GetUserByUsername to get target user info
+				// Admin changes other's password: Get user by username, no need to verify current
 				repo.GetUserByUsernameMock.When(ctx, "testuser").Then(testUser, nil)
-				// Mock UpdateUserPassword
-				repo.UpdateUserPasswordMock.When(ctx, int32(1), newPasswordHash).Then(nil)
+				repo.UpdateUserPasswordMock.Set(
+					func(callCtx context.Context, userID int32, passwordHash string) error {
+						assert.Equal(t, ctx, callCtx)
+						assert.Equal(t, int32(1), userID)
+						assert.NotEmpty(t, passwordHash)
+						return nil
+					},
+				)
 			},
 		},
 		{
@@ -118,15 +131,13 @@ func TestService_ChangePassword(t *testing.T) {
 			newPassword:     "new_password123",
 			contextUser:     testUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				// Calculate wrong password hash
-				wrongPasswordHash, _ := password.HashPassword("wrong_password", secretKey)
-
-				repo.GetUserByUsernameMock.When(ctx, "testuser").Then(testUser, nil)
-				// Mock GetUser with wrong password hash - should fail
-				repo.GetUserMock.When(ctx, "testuser", wrongPasswordHash).
-					Then(auth.User{}, errors.New("user not found"))
+				// DB stores bcrypt hash for real current password, provided is wrong
+				bcryptOld, _ := password.HashPasswordBcrypt("old_password")
+				dbUser := testUser
+				dbUser.Password = bcryptOld
+				repo.GetUserByUsernameMock.When(ctx, "testuser").Then(dbUser, nil)
 			},
-			expectedError: "user not found",
+			expectedError: "Неверный текущий пароль",
 		},
 	}
 
@@ -138,7 +149,7 @@ func TestService_ChangePassword(t *testing.T) {
 			svc := authService.NewAuthService(repo, secretKey)
 
 			// Create context with user info
-			ctx := contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				Username: tt.contextUser.Username,
 				Roles:    tt.contextUser.Roles,
 				Regions:  tt.contextUser.Regions,
@@ -153,7 +164,12 @@ func TestService_ChangePassword(t *testing.T) {
 
 			if tt.expectedError != "" {
 				require.Error(t, err)
-				assert.Contains(t, err.Error(), tt.expectedError)
+				var he *human_error.HumanError
+				if errors.As(err, &he) {
+					assert.Contains(t, he.Description(), tt.expectedError)
+				} else {
+					assert.Contains(t, err.Error(), tt.expectedError)
+				}
 			} else {
 				require.NoError(t, err)
 			}
