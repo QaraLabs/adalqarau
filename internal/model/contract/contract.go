@@ -1,12 +1,22 @@
 package contract
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/region"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+)
+
+const (
+	minFinYear = 2016
 )
 
 type Contract struct {
@@ -55,58 +65,91 @@ type Unit struct {
 }
 
 func (c *Contract) UnmarshalJSON(data []byte) error {
-	type ContractJSON struct {
-		ID                    int64            `json:"id"`
-		ContractSum           interface{}      `json:"contractSum"`
-		FaktSum               interface{}      `json:"faktSum"`
-		RootID                int64            `json:"rootId"`
-		ParentID              int64            `json:"parentId"`
-		RefContractYearTypeID int64            `json:"refContractYearTypeId"`
-		CustomerBIN           string           `json:"customerBin"`
-		SupplierBIN           string           `json:"supplierBiin"`
-		CrDate                string           `json:"crdate"`
-		LastUpdateDate        string           `json:"lastUpdateDate"`
-		FinYear               int              `json:"finYear"`
-		RefContractStatusID   int64            `json:"refContractStatusId"`
-		RefSubjectTypeID      int64            `json:"refSubjectTypeId"`
-		RefContractTypeID     int64            `json:"refContractTypeId"`
-		CustomerLegalAddress  string           `json:"customerLegalAddress"`
-		SupplierLegalAddress  string           `json:"supplierLegalAddress"`
-		Supplier              company.Company  `json:"Supplier"`
-		Customer              company.Company  `json:"Customer"`
-		Acts                  []Act            `json:"Acts"`
-		ContractNumberSys     string           `json:"contractNumberSys"`
-		ContractPayments      []Payment        `json:"ContractPayment"`
-		RegionID              int32            `json:"regionId"`
-		FaktTradeMethods      FaktTradeMethods `json:"FaktTradeMethods"`
-		FaktTradeName         string           `json:"faktTradeName"`
-		ContractUnits         []Unit           `json:"ContractUnits"`
-		TrdBuy                TrdBuy           `json:"TrdBuy"`
-	}
-
-	var aux ContractJSON
+	var aux contractJSON
 	if err := json.Unmarshal(data, &aux); err != nil {
 		return err
 	}
 
-	parseFloat := func(val interface{}) float64 {
-		switch v := val.(type) {
-		case float64:
-			return v
-		case string:
-			f, _ := strconv.ParseFloat(v, 64)
-			return f
-		case int:
-			return float64(v)
-		default:
-			return 0
-		}
+	contractSum, err := parseFloat("contractSum", aux.ContractSum)
+	if err != nil {
+		return fmt.Errorf("failed to parse contractSum: %w", err)
 	}
 
+	faktSum, err := parseFloat("faktSum", aux.FaktSum)
+	if err != nil {
+		return fmt.Errorf("failed to parse faktSum: %w", err)
+	}
+
+	c.assignFromJSON(aux, contractSum, faktSum)
+	return nil
+}
+
+func parseFloat(fieldName string, val any) (float64, error) {
+	switch v := val.(type) {
+	case float64:
+		return v, nil
+	case string:
+		if v == "" {
+			return 0, nil
+		}
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			logger.Warn(context.Background(), "Failed to parse float from string",
+				logger.WithString("field", fieldName),
+				logger.WithString("value", v),
+				logger.WithError(err))
+			return 0, fmt.Errorf("invalid float value for field %s: %s", fieldName, v)
+		}
+		return f, nil
+	case int:
+		return float64(v), nil
+	case int64:
+		return float64(v), nil
+	case nil:
+		return 0, nil
+	default:
+		logger.Warn(context.Background(), "Unexpected type for float field",
+			logger.WithString("field", fieldName),
+			logger.WithString("type", fmt.Sprintf("%T", v)),
+			logger.WithString("value", fmt.Sprintf("%v", v)))
+		return 0, fmt.Errorf("unsupported type %T for field %s", v, fieldName)
+	}
+}
+
+type contractJSON struct {
+	ID                    int64            `json:"id"`
+	ContractSum           any              `json:"contractSum"`
+	FaktSum               any              `json:"faktSum"`
+	RootID                int64            `json:"rootId"`
+	ParentID              int64            `json:"parentId"`
+	RefContractYearTypeID int64            `json:"refContractYearTypeId"`
+	CustomerBIN           string           `json:"customerBin"`
+	SupplierBIN           string           `json:"supplierBiin"`
+	CrDate                string           `json:"crdate"`
+	LastUpdateDate        string           `json:"lastUpdateDate"`
+	FinYear               int              `json:"finYear"`
+	RefContractStatusID   int64            `json:"refContractStatusId"`
+	RefSubjectTypeID      int64            `json:"refSubjectTypeId"`
+	RefContractTypeID     int64            `json:"refContractTypeId"`
+	CustomerLegalAddress  string           `json:"customerLegalAddress"`
+	SupplierLegalAddress  string           `json:"supplierLegalAddress"`
+	Supplier              company.Company  `json:"Supplier"`
+	Customer              company.Company  `json:"Customer"`
+	Acts                  []Act            `json:"Acts"`
+	ContractNumberSys     string           `json:"contractNumberSys"`
+	ContractPayments      []Payment        `json:"ContractPayment"`
+	RegionID              int32            `json:"regionId"`
+	FaktTradeMethods      FaktTradeMethods `json:"FaktTradeMethods"`
+	FaktTradeName         string           `json:"faktTradeName"`
+	ContractUnits         []Unit           `json:"ContractUnits"`
+	TrdBuy                TrdBuy           `json:"TrdBuy"`
+}
+
+func (c *Contract) assignFromJSON(aux contractJSON, contractSum, faktSum float64) {
 	*c = Contract{
 		ID:                    aux.ID,
-		ContractSum:           parseFloat(aux.ContractSum),
-		FaktSum:               parseFloat(aux.FaktSum),
+		ContractSum:           contractSum,
+		FaktSum:               faktSum,
 		RootID:                aux.RootID,
 		ParentID:              aux.ParentID,
 		RefContractYearTypeID: aux.RefContractYearTypeID,
@@ -131,8 +174,6 @@ func (c *Contract) UnmarshalJSON(data []byte) error {
 		ContractUnits:         aux.ContractUnits,
 		TrdBuy:                aux.TrdBuy,
 	}
-
-	return nil
 }
 
 func (c *Contract) ToContractsProto(
@@ -154,4 +195,86 @@ func (c *Contract) ToContractsProto(
 		}
 	}
 	return pbContracts
+}
+
+// ValidateInvariants validates contract model invariants before persistence or usage.
+func (c *Contract) ValidateInvariants() error {
+	// Validate contract sum is not negative
+	if c.ContractSum < 0 {
+		return human_error.BadRequest(nil, "сумма договора не может быть отрицательной")
+	}
+
+	// Validate fakt sum is not negative
+	if c.FaktSum < 0 {
+		return human_error.BadRequest(nil, "фактическая сумма не может быть отрицательной")
+	}
+
+	// Validate ID is not negative
+	if c.ID < 0 {
+		return human_error.BadRequest(nil, "ID договора не может быть отрицательным")
+	}
+
+	// Validate RootID is not negative
+	if c.RootID < 0 {
+		return human_error.BadRequest(nil, "ID корневого договора не может быть отрицательным")
+	}
+
+	// Validate ParentID is not negative
+	if c.ParentID < 0 {
+		return human_error.BadRequest(nil, "ID родительского договора не может быть отрицательным")
+	}
+
+	// Validate RefContractYearTypeID is positive
+	if c.RefContractYearTypeID <= 0 {
+		return human_error.BadRequest(nil, "ID типа года договора должен быть положительным")
+	}
+
+	// Validate CustomerBIN is not blank
+	if c.CustomerBIN == "" {
+		return human_error.BadRequest(nil, "БИН заказчика не может быть пустым")
+	}
+
+	// Validate SupplierBIN is not blank
+	if c.SupplierBIN == "" {
+		return human_error.BadRequest(nil, "БИН поставщика не может быть пустым")
+	}
+
+	// Validate CrDate is not blank
+	if c.CrDate == "" {
+		return human_error.BadRequest(nil, "дата создания не может быть пустой")
+	}
+
+	// Validate FinYear is positive and within range
+	if c.FinYear <= 0 {
+		return human_error.BadRequest(nil, "финансовый год должен быть положительным")
+	}
+	if c.FinYear < minFinYear || c.FinYear > time.Now().Year() {
+		return human_error.BadRequest(
+			nil,
+			fmt.Sprintf("финансовый год должен быть между 2016 и %d", time.Now().Year()),
+		)
+	}
+
+	// Validate RefContractStatusID is positive
+	if c.RefContractStatusID <= 0 {
+		return human_error.BadRequest(nil, "ID статуса договора должен быть положительным")
+	}
+
+	// Validate RefSubjectTypeID is positive
+	if c.RefSubjectTypeID <= 0 {
+		return human_error.BadRequest(nil, "ID типа предмета должен быть положительным")
+	}
+
+	// Validate RefContractTypeID is positive
+	if c.RefContractTypeID <= 0 {
+		return human_error.BadRequest(nil, "ID типа договора должен быть положительным")
+	}
+
+	// Validate region
+	reg := region.FromInt32(c.RegionID)
+	if !reg.IsValid() {
+		return human_error.BadRequest(nil, "недопустимое значение региона")
+	}
+
+	return nil
 }

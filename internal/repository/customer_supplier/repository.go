@@ -1,11 +1,11 @@
 package customer_supplier
 
-import "github.com/jackc/pgx/v5/pgxpool"
+import "github.com/DACA-Project/daca-api/internal/tools/database"
 
 type Repository struct {
-	pool *pgxpool.Pool
+	pool database.DBPool
 }
 
-func NewCustomerSupplierRepository(pool *pgxpool.Pool) *Repository {
+func NewCustomerSupplierRepository(pool database.DBPool) *Repository {
 	return &Repository{pool: pool}
 }

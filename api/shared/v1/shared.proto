@@ -104,6 +104,25 @@ message SortCriteria {
   SortOrder sort_order = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
+// PaginationRequest provides standardized pagination
+// parameters for list operations.
+// Enforces consistent pagination behavior across all services.
+//
+// Migration Timeline:
+// - v1.1: Introduced alongside deprecated individual page/limit fields
+// - v1.2: Individual page/limit fields will show deprecation warnings
+// - v2.0: Individual page/limit fields will be removed (breaking change)
+message PaginationRequest {
+  // Page number to retrieve (1-based).
+  // Default: 1. Minimum: 1. Maximum: unlimited
+  // (but results are bounded by database limits).
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Number of items per page.
+  // Default: 20. Minimum: 1. Maximum: 1000
+  // (enforced to protect database performance).
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
 // PageDescriptor provides pagination metadata for list responses.
 message PageDescriptor {
   // The current page number (1-based).

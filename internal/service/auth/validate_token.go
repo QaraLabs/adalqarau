@@ -79,7 +79,7 @@ func (s *Service) ValidateToken(
 	if err != nil {
 		// User not found should be treated as unauthorized (token is for non-existent user)
 		return false, auth.User{}, 0, human_error.Unauthorized(
-			fmt.Errorf("%s: user not found: %w", op, err),
+			fmt.Errorf("%s: %w", op, err),
 			"Пользователь не найден",
 		)
 	}

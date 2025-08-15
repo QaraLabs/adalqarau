@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
@@ -15,7 +16,7 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 	const op = "Service.Register"
 
 	// Check if the current user has admin privileges to register new users
-	contextInfo, err := contextinfo.GetContextInfo(ctx)
+	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
 		// If no context info, this might be a bootstrap scenario (first admin user)
 		// For now, we'll require admin privileges for all registrations
@@ -64,7 +65,8 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 		)
 	}
 
-	passwordHash, err := password.HashPassword(user.Password, s.secretKey)
+	// Новые пользователи всегда используют bcrypt
+	passwordHash, err := password.HashPasswordBcrypt(user.Password)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}

@@ -5,7 +5,11 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"time"
 
+	health2 "github.com/DACA-Project/daca-api/internal/tools/health"
+
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/DACA-Project/daca-api/config"
@@ -43,14 +47,28 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+const (
+	// MaxConnectionLifetime defines the maximum lifetime for database connections.
+	MaxConnectionLifetime = 30 * time.Minute
+	// MaxConnectionIdleTime defines the maximum idle time for database connections.
+	MaxConnectionIdleTime = 5 * time.Minute
+	// DatabaseConnectTimeout defines the timeout for database connection attempts.
+	DatabaseConnectTimeout = 10 * time.Second
+)
+
 type Dependencies struct {
-	Services    *Services
-	Servers     *Servers
-	AuthSvc     *auth.Service
-	TelegramSvc *telegram.Service
-	Mux         *runtime.ServeMux
-	CTX         context.Context
-	Cancel      context.CancelFunc
+	Services        *Services
+	Servers         *Servers
+	AuthSvc         *auth.Service
+	TelegramSvc     *telegram.Service
+	Config          *config.Config
+	Mux             *runtime.ServeMux
+	CTX             context.Context
+	Cancel          context.CancelFunc
+	ShutdownManager *GracefulShutdownManager
+	Pool            *database.Pool
+	HealthChecker   *health2.Checker
+	HealthHandler   *health2.Handler
 }
 
 type Services struct {
@@ -86,21 +104,43 @@ func InitializeApp() *config.Config {
 	return cfg
 }
 
-func SetupDatabase(ctx context.Context, cfg config.Config) *pgxpool.Pool {
+func SetupDatabase(ctx context.Context, cfg config.Config) *database.Pool {
 	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
-	pool, err := pgxpool.New(ctx, dsn)
+	// Parse the DSN and configure timeouts
+	config, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		logger.Fatalf(ctx, "Failed to parse database config: %v", err)
+	}
+
+	// Configure connection pool timeouts
+	config.MaxConnLifetime = MaxConnectionLifetime
+	config.MaxConnIdleTime = MaxConnectionIdleTime
+	config.HealthCheckPeriod = 1 * time.Minute
+	config.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
+
+	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		logger.Fatalf(ctx, "Failed to connect to database: %v", err)
 	}
 
 	RunMigrations(ctx, dsn)
-	return pool
+	return database.NewPool(pool)
 }
 
-func SetupDependencies(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) *Dependencies {
+func SetupDependencies(
+	ctx context.Context,
+	cfg config.Config,
+	pool *database.Pool,
+) *Dependencies {
+	// Create shutdown manager early
+	shutdownManager := NewGracefulShutdownManager()
+
+	// Register database cleanup
+	SetupDatabaseShutdown(shutdownManager, pool)
+
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
 		logger.Fatalf(ctx, "Error creating minio client: %v", err)
@@ -116,21 +156,33 @@ func SetupDependencies(ctx context.Context, cfg config.Config, pool *pgxpool.Poo
 	services := setupServices(ctx, cfg, repos, s3, vaultClient)
 	servers := setupServiceServers(services)
 
+	// Setup health checker and handler
+	healthChecker, err := health2.NewChecker(pool, s3, vaultClient)
+	if err != nil {
+		logger.Fatalf(ctx, "Error creating health checker: %v", err)
+	}
+	healthHandler := health2.NewHandler(healthChecker)
+
 	ctx, cancel := context.WithCancel(ctx)
 	mux := SetupHTTPMux(ctx, services.Auth, servers)
 
 	return &Dependencies{
-		Services:    services,
-		Servers:     servers,
-		AuthSvc:     services.Auth,
-		TelegramSvc: services.TelegramSvc,
-		Mux:         mux,
-		CTX:         ctx,
-		Cancel:      cancel,
+		Services:        services,
+		Servers:         servers,
+		AuthSvc:         services.Auth,
+		TelegramSvc:     services.TelegramSvc,
+		Config:          &cfg,
+		Mux:             mux,
+		CTX:             ctx,
+		Cancel:          cancel,
+		ShutdownManager: shutdownManager,
+		Pool:            pool,
+		HealthChecker:   healthChecker,
+		HealthHandler:   healthHandler,
 	}
 }
 
-func setupRepositories(pool *pgxpool.Pool) struct {
+func setupRepositories(pool *database.Pool) struct {
 	Pair                *pair_repo.Repository
 	ProblematicContract *problematic_repo.Repository
 	ContractDiff        *contract_diff_repo.Repository

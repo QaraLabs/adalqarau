@@ -10,6 +10,7 @@ import (
 )
 
 func TestSetColumnWidths(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 
 	f := excelize.NewFile()
@@ -29,6 +30,7 @@ func TestSetColumnWidths(t *testing.T) {
 }
 
 func TestCreatePipeAndWrite(t *testing.T) {
+	t.Parallel()
 	f := excelize.NewFile()
 
 	// Add some data to the file
@@ -51,6 +53,7 @@ func TestCreatePipeAndWrite(t *testing.T) {
 }
 
 func TestApplyCellStyles(t *testing.T) {
+	t.Parallel()
 	f := excelize.NewFile()
 	sheet := "Sheet1"
 
@@ -85,6 +88,7 @@ func TestApplyCellStyles(t *testing.T) {
 }
 
 func TestApplyCellStyles_Error(t *testing.T) {
+	t.Parallel()
 	f := excelize.NewFile()
 	sheet := "NonExistentSheet"
 
@@ -103,6 +107,7 @@ func TestApplyCellStyles_Error(t *testing.T) {
 }
 
 func TestStyleRange(t *testing.T) {
+	t.Parallel()
 	sr := excel.StyleRange{
 		Start: "A1",
 		End:   "B2",

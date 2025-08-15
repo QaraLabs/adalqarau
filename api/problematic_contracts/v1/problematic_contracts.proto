@@ -52,14 +52,23 @@ service ProblematicContractsService {
 }
 
 message GetProblematicContractsRequest {
-  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
-  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Deprecated: Use pagination.page instead. Will be removed in v2.
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL, deprecated = true];
+  // Deprecated: Use pagination.limit instead. Will be removed in v2.
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL, deprecated = true];
+  // Search filters for customers, suppliers, and IDs.
   shared.v1.SortOptions search_text = 3 [
       (google.api.field_behavior) = OPTIONAL];
+  // Filter by financial year (e.g., 2023, 2024).
   int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Sorting criteria for result ordering.
   repeated shared.v1.SortCriteria sort_criteria = 5 [
       (google.api.field_behavior) = OPTIONAL];
+  // Filter by actual trade method.
   string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Pagination parameters (page and limit). Preferred over deprecated fields.
+  shared.v1.PaginationRequest pagination = 7 [
+    (google.api.field_behavior) = OPTIONAL];
 }
 
 message GetProblematicContractsResponse {

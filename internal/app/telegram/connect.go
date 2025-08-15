@@ -2,16 +2,19 @@ package telegram
 
 import (
 	"context"
-	"fmt"
 
+	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/go-playground/validator/v10"
 
 	telegramPb "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
+
+// ConnectRequest validation struct.
+type connectRequestValidation struct {
+	Code string `validate:"required,len=6" json:"code"`
+}
 
 func (s *Service) Connect(
 	ctx context.Context,
@@ -19,21 +22,24 @@ func (s *Service) Connect(
 ) (*telegramPb.ConnectResponse, error) {
 	const op = "Service.Connect"
 
-	if req.GetCode() == "" {
-		return nil, human_error.BadRequest(
-			fmt.Errorf("%s: code is empty", op),
-			"Код не может быть пустым",
-		)
+	// Validate request DTOs at API boundary
+	reqValidation := connectRequestValidation{
+		Code: req.GetCode(),
+	}
+
+	validate := validator.New()
+	if err := validate.Struct(reqValidation); err != nil {
+		return nil, human_error.BadRequest(err, "Ошибка валидации кода подключения")
 	}
 
 	// Extract username from JWT token
-	contextInfo, err := contextinfo.GetContextInfo(ctx)
+	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, status.Error(codes.Unauthenticated, "user not authenticated")
+		return nil, human_error.Unauthorized(err, "Пользователь не аутентифицирован")
 	}
 
 	if contextInfo.Username == "" {
-		return nil, status.Error(codes.Unauthenticated, "user not authenticated")
+		return nil, human_error.Unauthorized(nil, "Пользователь не аутентифицирован")
 	}
 
 	logger.Info(ctx, "Processing telegram connect request",
@@ -44,7 +50,12 @@ func (s *Service) Connect(
 	err = s.ConnectUser(ctx, req.GetCode(), contextInfo.Username)
 	if err != nil {
 		logger.Error(ctx, "Failed to connect user", logger.WithError(err))
-		return nil, status.Error(codes.InvalidArgument, fmt.Sprintf("failed to connect: %v", err))
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось подключиться к Telegram. Проверьте правильность кода.",
+			human_error.BadRequest,
+		)
 	}
 
 	logger.Info(ctx, "Successfully connected user to telegram",

@@ -82,7 +82,7 @@ func (r Region) ToProto() pb.Region {
 
 // FromInt32 converts int32 to Region for backward compatibility.
 func FromInt32(value int32) Region {
-	return Region(value)
+	return Region(pb.Region(value))
 }
 
 // ToInt32 converts Region to int32 for database storage.

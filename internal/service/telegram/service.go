@@ -36,7 +36,7 @@ func (s *Service) GenerateConnectCode(ctx context.Context, telegramID int64) (st
 
 	code, err := s.codeStore.GenerateCode(ctx, telegramID)
 	if err != nil {
-		return "", fmt.Errorf("%s: failed to generate connect code: %w", op, err)
+		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
 	return code, nil

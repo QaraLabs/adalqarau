@@ -5,6 +5,7 @@ package config
 import (
 	"os"
 
+	"github.com/joho/godotenv"
 	"gopkg.in/yaml.v3"
 )
 
@@ -136,9 +137,18 @@ type Minio struct {
 	SecretKey string `yaml:"secret_key"`
 }
 
+type ConfigTelegramErrorNotifications struct {
+	DeduplicationWindow string `yaml:"deduplication_window"`
+	Enabled             bool   `yaml:"enabled"`
+	MaxErrorBodySize    int    `yaml:"max_error_body_size"`
+	MaxErrorsPerWindow  int    `yaml:"max_errors_per_window"`
+	RateLimitWindow     string `yaml:"rate_limit_window"`
+}
+
 type ConfigTelegram struct {
-	ChatId string `yaml:"chat_id"`
-	Token  string `yaml:"token"`
+	ChatId             string                           `yaml:"chat_id"`
+	ErrorNotifications ConfigTelegramErrorNotifications `yaml:"error_notifications"`
+	Token              string                           `yaml:"token"`
 }
 
 type ConfigVault struct {
@@ -170,6 +180,7 @@ func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return 
 func (c ConfigCronJobsResyncContracts) IsEnabled() bool                { return c.Enabled }
 func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
 func (c ConfigCronJobsTelegramBot) IsEnabled() bool                    { return c.Enabled }
+func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }
 
 // IsLocal determines if the application is running in local development mode
 func (c *Config) IsLocal() bool {
@@ -177,12 +188,17 @@ func (c *Config) IsLocal() bool {
 }
 
 func LoadConfig() (*Config, error) {
+	// Try to load .env file from multiple locations
+	envFiles := []string{".env", "../.env", "../../.env"}
+	for _, envFile := range envFiles {
+		if err := godotenv.Load(envFile); err == nil {
+			break // Successfully loaded .env file
+		}
+	}
+
 	path := os.Getenv("CONFIG_PATH")
 	if path == "" {
-		path = "config/config_local.yaml"
-		if _, err := os.Stat(path); os.IsNotExist(err) {
-			path = "config/config.yaml"
-		}
+		path = "config/config.yaml"
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {

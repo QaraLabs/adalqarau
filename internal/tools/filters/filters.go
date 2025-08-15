@@ -11,6 +11,18 @@ import (
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
+// Pagination constants.
+const (
+	// DefaultLimit is the default number of items per page when none is specified.
+	DefaultLimit = 20
+	// MaxLimit is the maximum allowed items per page to protect database performance.
+	MaxLimit = 1000
+	// MinLimit is the minimum allowed items per page.
+	MinLimit = 1
+	// DefaultPage is the default page number when none is specified.
+	DefaultPage = 1
+)
+
 // RepackGetIndicatorFilter repacks filter parameters into a GetIndicatorFilter model.
 func RepackGetIndicatorFilter(
 	ctx context.Context,
@@ -23,12 +35,16 @@ func RepackGetIndicatorFilter(
 	indicator pb_shared.SortIndicator,
 	faktTradeMethod string,
 ) (export.GetIndicatorFilter, error) {
-	if page < 1 {
-		page = 1
+	// Validate and sanitize page parameter
+	if page < DefaultPage {
+		page = DefaultPage
 	}
 
-	if limit < 1 {
-		limit = 20
+	// Validate and sanitize limit parameter
+	if limit < MinLimit {
+		limit = DefaultLimit
+	} else if limit > MaxLimit {
+		limit = MaxLimit
 	}
 
 	offset := (page - 1) * limit

@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/appengine/log"
 )
 
@@ -68,60 +69,81 @@ func (s *Service) saveContractsBatches(
 }
 
 func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contract.Contract) error {
-	if err := s.repo.InsertContracts(ctx, contractBatch); err != nil {
-		return fmt.Errorf("failed to insert contracts batch: %w", err)
-	}
-
-	var companies []company.Company
-
-	for _, contract := range contractBatch {
-		if err := s.saveContractDetails(ctx, contract); err != nil {
-			return err
+	// Use transaction to ensure data consistency across multiple inserts
+	return s.repo.WithTx(ctx, func(tx pgx.Tx) error {
+		// Insert contracts first
+		if err := s.repo.InsertContractsTx(ctx, tx, contractBatch); err != nil {
+			return fmt.Errorf("failed to insert contracts batch: %w", err)
 		}
-		companies = append(companies, contract.Customer, contract.Supplier)
-	}
 
-	if err := s.repo.InsertCompanies(ctx, companies); err != nil {
-		return fmt.Errorf("failed to insert suppliers: %w", err)
-	}
+		var companies []company.Company
 
-	return nil
+		for _, contract := range contractBatch {
+			if err := s.saveContractDetailsTx(ctx, tx, contract); err != nil {
+				return err
+			}
+			companies = append(companies, contract.Customer, contract.Supplier)
+		}
+
+		if err := s.repo.InsertCompaniesTx(ctx, tx, companies); err != nil {
+			return fmt.Errorf("failed to insert suppliers: %w", err)
+		}
+
+		return nil
+	})
 }
 
-func (s *Service) saveContractDetails(ctx context.Context, contract contract.Contract) error {
-	if err := s.saveContractActs(ctx, contract); err != nil {
+// saveContractDetailsTx saves contract details within an existing transaction.
+func (s *Service) saveContractDetailsTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contract contract.Contract,
+) error {
+	if err := s.saveContractActsTx(ctx, tx, contract); err != nil {
 		return err
 	}
 
-	if err := s.saveContractPayments(ctx, contract); err != nil {
+	if err := s.saveContractPaymentsTx(ctx, tx, contract); err != nil {
 		return err
 	}
 
-	return s.saveContractPlans(ctx, contract)
+	return s.saveContractPlansTx(ctx, tx, contract)
 }
 
-func (s *Service) saveContractActs(ctx context.Context, contract contract.Contract) error {
+func (s *Service) saveContractActsTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contract contract.Contract,
+) error {
 	for _, act := range contract.Acts {
-		if err := s.repo.InsertAct(ctx, contract.ID, act); err != nil {
+		if err := s.repo.InsertActTx(ctx, tx, contract.ID, act); err != nil {
 			return fmt.Errorf("failed to insert act for contract %d: %w", contract.ID, err)
 		}
 	}
 	return nil
 }
 
-func (s *Service) saveContractPayments(ctx context.Context, contract contract.Contract) error {
+func (s *Service) saveContractPaymentsTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contract contract.Contract,
+) error {
 	for _, payment := range contract.ContractPayments {
-		if err := s.repo.InsertContractPayment(ctx, contract.ID, payment); err != nil {
+		if err := s.repo.InsertContractPaymentTx(ctx, tx, contract.ID, payment); err != nil {
 			return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
 		}
 	}
 	return nil
 }
 
-func (s *Service) saveContractPlans(ctx context.Context, contract contract.Contract) error {
+func (s *Service) saveContractPlansTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contract contract.Contract,
+) error {
 	for _, unit := range contract.ContractUnits {
 		if unit.Plans != nil {
-			if err := s.repo.InsertContractPlan(ctx, contract.ID, *unit.Plans); err != nil {
+			if err := s.repo.InsertContractPlanTx(ctx, tx, contract.ID, *unit.Plans); err != nil {
 				return fmt.Errorf(
 					"failed to insert contract plan for contract %d: %w",
 					contract.ID,

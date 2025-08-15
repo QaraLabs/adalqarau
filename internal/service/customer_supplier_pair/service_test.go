@@ -101,6 +101,7 @@ func (m *MockTelegramService) NotifyCloseIndicator(
 }
 
 func TestNewCustomerSupplierPairService(t *testing.T) {
+	t.Parallel()
 	repo := &MockRepository{}
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
 	telegramService := &MockTelegramService{}

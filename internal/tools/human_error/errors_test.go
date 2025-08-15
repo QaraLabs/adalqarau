@@ -10,6 +10,7 @@ import (
 )
 
 func TestNewHumanError(t *testing.T) {
+	t.Parallel()
 	originalErr := errors.New("original error")
 	msg := "Human readable message"
 
@@ -34,6 +35,7 @@ func TestNewHumanError(t *testing.T) {
 }
 
 func TestNewHumanErrorWithNilError(t *testing.T) {
+	t.Parallel()
 	msg := "Human readable message"
 
 	err := human_error.NewHumanError(nil, msg, codes.InvalidArgument)
@@ -53,6 +55,7 @@ func TestNewHumanErrorWithNilError(t *testing.T) {
 }
 
 func TestBadRequest(t *testing.T) {
+	t.Parallel()
 	originalErr := errors.New("validation failed")
 	msg := "Неверные данные"
 
@@ -69,6 +72,7 @@ func TestBadRequest(t *testing.T) {
 }
 
 func TestUnauthorized(t *testing.T) {
+	t.Parallel()
 	originalErr := errors.New("invalid credentials")
 	msg := "Неверное имя пользователя или пароль"
 
@@ -85,6 +89,7 @@ func TestUnauthorized(t *testing.T) {
 }
 
 func TestAccessDenied(t *testing.T) {
+	t.Parallel()
 	originalErr := errors.New("insufficient permissions")
 	msg := "Недостаточно прав"
 
@@ -101,6 +106,7 @@ func TestAccessDenied(t *testing.T) {
 }
 
 func TestNotFound(t *testing.T) {
+	t.Parallel()
 	originalErr := errors.New("user not found")
 	msg := "Пользователь не найден"
 
@@ -117,6 +123,7 @@ func TestNotFound(t *testing.T) {
 }
 
 func TestInternal(t *testing.T) {
+	t.Parallel()
 	originalErr := errors.New("database connection failed")
 	msg := "Внутренняя ошибка сервера"
 
@@ -133,6 +140,7 @@ func TestInternal(t *testing.T) {
 }
 
 func TestGRPCStatusDetails(t *testing.T) {
+	t.Parallel()
 	originalErr := errors.New("test error")
 	msg := "Тестовое сообщение"
 

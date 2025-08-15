@@ -5,18 +5,19 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	authservice "github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
-	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
-
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestService_UpdateUserRegions(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name           string
 		username       string
@@ -35,7 +36,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -63,7 +64,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "user",
 					Roles:    auth.UserRoles{auth.UserRoleUser},
 				})
@@ -80,7 +81,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -93,7 +94,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			username: "testuser",
 			regions:  region.Regions{region.Region(999)}, // invalid region
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -106,7 +107,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			username: "testuser",
 			regions:  region.Regions{region.Unspecified}, // unspecified not allowed
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -123,7 +124,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Astana,
 			}, // duplicate region
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -136,7 +137,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			username: "testuser",
 			regions:  region.Regions{},
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -153,7 +154,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -173,7 +174,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -192,6 +193,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			mc := minimock.NewController(t)
 
 			repoMock := mocks.NewRepositoryMock(mc)
@@ -215,6 +217,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 }
 
 func TestValidateUserRegions(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name          string
 		regions       region.Regions
@@ -301,6 +304,7 @@ func TestValidateUserRegions(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			// Test validation indirectly through UpdateUserRegions with admin context
 			mc := minimock.NewController(t)
 			repoMock := mocks.NewRepositoryMock(mc)
@@ -316,7 +320,7 @@ func TestValidateUserRegions(t *testing.T) {
 			}
 
 			service := authservice.NewAuthService(repoMock, "test-secret")
-			ctx := contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				Username: "admin",
 				Roles:    auth.UserRoles{auth.UserRoleAdmin},
 			})

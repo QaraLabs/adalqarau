@@ -3,19 +3,23 @@ package handlers
 import (
 	"context"
 
+	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/pagination"
 )
 
 // GetContextInfoSafely извлекает информацию о контексте с обработкой ошибок.
-func GetContextInfoSafely(ctx context.Context, operation string) (*contextinfo.ContextInfo, error) {
-	contextInfo, err := contextinfo.GetContextInfo(ctx)
+func GetContextInfoSafely(
+	ctx context.Context,
+	operation string,
+) (*context_info.ContextInfo, error) {
+	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			operation,
