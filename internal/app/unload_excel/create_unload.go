@@ -3,61 +3,48 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
-	"github.com/go-playground/validator/v10"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
-)
 
-// CreateUnloadRequest validation struct.
-type createUnloadRequestValidation struct {
-	Author string `validate:"required,min=3,max=50" json:"author"`
-}
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
 
 func (i *Implementation) CreateUnload(
 	ctx context.Context,
 	req *pb.CreateUnloadRequest,
 ) (*pb.CreateUnloadResponse, error) {
-	const op = "CreateUnload"
-
-	// Validate request DTOs at API boundary
-	reqValidation := createUnloadRequestValidation{
-		Author: req.GetAuthor(),
+	if req.GetAuthor() == "" {
+		logger.Error(ctx, "Missing required field: Author")
+		return nil, status.Errorf(codes.InvalidArgument, "Author must be provided")
 	}
 
-	validate := validator.New()
-	if err := validate.Struct(reqValidation); err != nil {
-		return nil, human_error.BadRequest(err, "Ошибка валидации данных выгрузки")
-	}
-
-	if req.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
-		return nil, human_error.BadRequest(nil, "недопустимый индикатор")
-	}
-
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		logger.Error(ctx, "Failed to get context info", logger.WithError(err))
-		return nil, human_error.Internal(err, "Не удалось получить информацию о пользователе")
+		return nil, status.Errorf(codes.Internal, "Failed to get context info")
 	}
 
 	if req.GetAuthor() != contextInfo.Username {
 		logger.Error(ctx, "Author does not match the context info")
-		return nil, human_error.AccessDenied(
-			nil,
-			"Недостаточно прав для создания выгрузки",
-		)
+		return nil, status.Errorf(codes.PermissionDenied, "Author does not match the context info")
+	}
+
+	if req.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
+		logger.Error(ctx, "Invalid indicator provided")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid indicator")
 	}
 
 	sortCriteria, err := new(export.SortCriteria).FromProto(req.GetRequest().GetSortCriteria())
 	if err != nil {
 		logger.Error(ctx, "Failed to extract sort criteria", logger.WithError(err))
-		return nil, human_error.BadRequest(err, "Неверные параметры сортировки")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid sorting parameters: %v", err)
 	}
 
 	searchText := export.SortOption{}
@@ -82,7 +69,7 @@ func (i *Implementation) CreateUnload(
 	)
 	if err != nil {
 		logger.Error(ctx, "Failed to repack request into filter", logger.WithError(err))
-		return nil, human_error.BadRequest(err, "Неверные параметры запроса")
+		return nil, status.Errorf(codes.InvalidArgument, "Invalid request parameters: %v", err)
 	}
 	filter.IsFetchAll = req.GetRequest().GetIsFetchAll()
 
@@ -92,12 +79,7 @@ func (i *Implementation) CreateUnload(
 	unloadID, err := i.svc.CreateUnload(ctx, unload)
 	if err != nil {
 		logger.Error(ctx, "Failed to create unload", logger.WithError(err))
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось создать выгрузку. Попробуйте позже.",
-			human_error.Internal,
-		)
+		return nil, status.Errorf(codes.Internal, "Could not create unload: %v", err)
 	}
 
 	return &pb.CreateUnloadResponse{

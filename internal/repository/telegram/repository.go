@@ -3,7 +3,7 @@ package telegram
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository interface {
@@ -18,10 +18,10 @@ type User struct {
 }
 
 type repository struct {
-	pool database.DBPool
+	pool *pgxpool.Pool
 }
 
-func New(pool database.DBPool) Repository {
+func New(pool *pgxpool.Pool) Repository {
 	return &repository{
 		pool: pool,
 	}

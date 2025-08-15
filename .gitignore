@@ -28,7 +28,7 @@ go.work.sum
 
 .DS_Store
 
-# Configuration no longer uses YAML files - see .env.example for environment variables
+config/config_local.yaml
 main
 vendor.protogen/*
 coverage

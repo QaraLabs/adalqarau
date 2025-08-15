@@ -2,7 +2,6 @@ package contract
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/export"
@@ -14,7 +13,6 @@ func (r *Repository) GetContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]contract.Contract, int, error) {
-	const op = "contract.Repository.GetContracts"
 	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
 	columns := []string{
@@ -30,7 +28,7 @@ func (r *Repository) GetContracts(
 
 	total, err := r.getContractsCount(ctx, psql, filter)
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, 0, err
 	}
 
 	if !filter.IsFetchAll {
@@ -39,7 +37,7 @@ func (r *Repository) GetContracts(
 
 	contracts, err := r.executeContractsQuery(ctx, whereBuilder)
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, 0, err
 	}
 
 	return contracts, total, nil
@@ -71,18 +69,17 @@ func (r *Repository) getContractsCount(
 	psql squirrel.StatementBuilderType,
 	filter export.GetIndicatorFilter,
 ) (int, error) {
-	const op = "contract.Repository.getContractsCount"
 	countBuilder := psql.Select("COUNT(*)").From("contracts")
 	countBuilder = applyFilters(countBuilder, filter)
 
 	countQuery, countArgs, err := countBuilder.ToSql()
 	if err != nil {
-		return 0, fmt.Errorf("%s: build count query: %w", op, err)
+		return 0, err
 	}
 
 	var total int
 	if err = r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&total); err != nil {
-		return 0, fmt.Errorf("%s: scan count result: %w", op, err)
+		return 0, err
 	}
 
 	return total, nil
@@ -105,15 +102,14 @@ func (r *Repository) executeContractsQuery(
 	ctx context.Context,
 	whereBuilder squirrel.SelectBuilder,
 ) ([]contract.Contract, error) {
-	const op = "contract.Repository.executeContractsQuery"
 	query, args, err := whereBuilder.ToSql()
 	if err != nil {
-		return nil, fmt.Errorf("%s: build query: %w", op, err)
+		return nil, err
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("%s: execute query: %w", op, err)
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -137,13 +133,13 @@ func (r *Repository) executeContractsQuery(
 			&contract.RegionID,
 			&contract.FaktTradeName,
 		); err != nil {
-			return nil, fmt.Errorf("%s: scan row: %w", op, err)
+			return nil, err
 		}
 		contracts = append(contracts, contract)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: rows iteration: %w", op, err)
+		return nil, err
 	}
 
 	return contracts, nil
@@ -152,13 +148,20 @@ func (r *Repository) executeContractsQuery(
 func (r *Repository) GetContractPayments(
 	ctx context.Context,
 ) ([]contract.Payment, int, error) {
-	const op = "contract.Repository.GetContractPayments"
+	psql := squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar)
 
-	const query = "SELECT contract_id, pay_date::text, pay_sum FROM contract_payments"
+	columns := []string{
+		"contract_id", "pay_date::text", "pay_sum",
+	}
 
-	rows, err := r.pool.Query(ctx, query)
+	query, args, err := psql.Select(columns...).From("contract_payments").ToSql()
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: execute query: %w", op, err)
+		return nil, 0, err
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, 0, err
 	}
 	defer rows.Close()
 
@@ -170,13 +173,13 @@ func (r *Repository) GetContractPayments(
 			&payment.PayDate,
 			&payment.PaySum,
 		); err != nil {
-			return nil, 0, fmt.Errorf("%s: scan payment row: %w", op, err)
+			return nil, 0, err
 		}
 		payments = append(payments, payment)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("%s: rows iteration: %w", op, err)
+		return nil, 0, err
 	}
 
 	return payments, len(payments), nil

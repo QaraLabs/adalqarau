@@ -121,7 +121,6 @@ func (m *MockS3) GetPermanentFileURL(bucket, key string) (string, error) {
 }
 
 func TestUnloadExcelService_Types(t *testing.T) {
-	t.Parallel()
 	repo := &MockRepository{}
 	s3 := &MockS3{}
 	minio := config.Minio{
@@ -137,7 +136,6 @@ func TestUnloadExcelService_Types(t *testing.T) {
 }
 
 func TestMockRepository_Methods(t *testing.T) {
-	t.Parallel()
 	repo := &MockRepository{}
 	ctx := t.Context()
 
@@ -169,7 +167,6 @@ func TestMockRepository_Methods(t *testing.T) {
 }
 
 func TestMockS3_Methods(t *testing.T) {
-	t.Parallel()
 	s3 := &MockS3{}
 	ctx := t.Context()
 

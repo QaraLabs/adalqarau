@@ -1,4 +1,4 @@
-package context_info
+package contextinfo
 
 import (
 	"context"

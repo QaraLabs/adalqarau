@@ -4,12 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
-
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -32,7 +31,7 @@ func ProcessContractUpdate[T any](
 ) (T, error) {
 	var zero T
 
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		return zero, human_error.GetHumanErrorOrWrap(
 			operation,
@@ -69,11 +68,8 @@ func ProcessContractUpdate[T any](
 
 // GetContractsRequest представляет общий запрос получения контрактов.
 type GetContractsRequest struct {
-	// Legacy fields (deprecated but supported for backward compatibility)
-	Page  int32
-	Limit int32
-	// New structured pagination (preferred)
-	Pagination      *pb_shared.PaginationRequest
+	Page            int32
+	Limit           int32
 	SortCriteria    []*pb_shared.SortCriteria
 	SearchText      *pb_shared.SortOptions
 	Year            int32
@@ -106,25 +102,11 @@ func ProcessGetContracts[T any, C any](
 	// Строим поисковый текст
 	searchText := BuildSearchText(req.SearchText)
 
-	// Извлекаем параметры пагинации с поддержкой обратной совместимости
-	page := int32(1)
-	limit := int32(0)
-
-	// Сначала проверяем новые поля (приоритет)
-	if req.Pagination != nil && (req.Pagination.GetPage() > 0 || req.Pagination.GetLimit() > 0) {
-		page = req.Pagination.GetPage()
-		limit = req.Pagination.GetLimit()
-	} else if req.Page > 0 || req.Limit > 0 {
-		// Используем legacy поля если новые не заданы
-		page = req.Page
-		limit = req.Limit
-	}
-
 	// Создаем фильтр
 	filter, err := BuildIndicatorFilter(
 		ctx,
-		page,
-		limit,
+		req.Page,
+		req.Limit,
 		sortCriteria,
 		searchText,
 		contextInfo.Regions,

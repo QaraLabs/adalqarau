@@ -128,9 +128,9 @@ generate-full: deps generate ## deps + generate combo
 # ---------------------------------------------------------------------------
 # Linting commands
 # ---------------------------------------------------------------------------
-lint: .lint-go .lint-migrations .lint-protobuf .lint-deprecated ## Run all linters
+lint: .lint-go .lint-migrations .lint-protobuf ## Run all linters
 
-lint-full: .lint-go-full .lint-migrations .lint-protobuf .lint-deprecated ## Run all linters (full)
+lint-full: .lint-go-full .lint-migrations .lint-protobuf ## Run all linters (full)
 
 # ---------------------------------------------------------------------------
 # Release preparation commands
@@ -207,11 +207,11 @@ test: ## Run Go tests with race & coverage, output HTML and open it
 
 .generate_rpc_stubs:
 	@echo "🚀 Generating RPC stubs for missing implementations..."
-	@go run scripts/generate_rpc_stubs/main.go
+	@go run scripts/generate_rpc_stubs.go
 
 .generate_config:
 	@echo "🔧 Generating Go config structs from YAML..."
-	@go run scripts/generate_config/main.go
+	@go run scripts/generate_config.go
 
 .deps_protobuf:
 	$(MAKE) .clean_protobuf
@@ -346,9 +346,6 @@ deps: .deps
 	./bin/buf lint $(PROTO_DIR)
 	./bin/protolint lint $(PROTO_DIR)
 
-.lint-deprecated: ## Enforce deprecations policy (errors after 2025-09-15)
-	go run ./scripts/lint-deprecated/main.go --since=2025-09-15
-
 ###############################################################################
 # PHONY DECLARATIONS
 ###############################################################################
@@ -356,5 +353,5 @@ deps: .deps
 				deploy deploy-databases deploy-swagger tag prepare-release deps force-deps \
         .deps .deps_protobuf .deps_tools .inject_openapi_version \
 				.generate_rpc_stubs .generate_config .lint-go .lint-go-full .lint-migrations \
-				.lint-protobuf .lint-deprecated .clean_protobuf .clean_tools .protobuf_google_core \
+				.lint-protobuf .clean_protobuf .clean_tools .protobuf_google_core \
 				.protobuf_google_api .protobuf_grpc_gateway .protobuf_validate

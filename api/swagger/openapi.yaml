@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
   title: DACA API
   description: Digital Anti-Corruption Analysis API - Comprehensive contract analysis and fraud detection system for procurement transparency
-  version: v1.1.0-38-gecf7945
+  version: v1.1.0-7-gcc5e1b3
 paths:
   /v1/auth/change-password:
     put:
@@ -1137,32 +1137,21 @@ components:
       properties:
         page:
           type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
           format: int32
         limit:
           type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
           format: int32
         searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
+          $ref: "#/components/schemas/shared.v1.SortOptions"
         year:
           type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
           format: int32
         sortCriteria:
           type: array
           items:
             $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
         faktTradeMethod:
           type: string
-          description: Filter by actual trade method.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
     contract_diff.v1.GetContractDiffsResponse:
       required:
         - contractDiffs
@@ -1233,29 +1222,19 @@ components:
       properties:
         page:
           type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
           format: int32
         limit:
           type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
           format: int32
         searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
+          $ref: "#/components/schemas/shared.v1.SortOptions"
         year:
           type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
           format: int32
         sortCriteria:
           type: array
           items:
             $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
     customer_supplier_pair.v1.GetCustomerSupplierPairsResponse:
       required:
         - pairs
@@ -1330,32 +1309,21 @@ components:
       properties:
         page:
           type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
           format: int32
         limit:
           type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
           format: int32
         searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
+          $ref: "#/components/schemas/shared.v1.SortOptions"
         year:
           type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
           format: int32
         sortCriteria:
           type: array
           items:
             $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
         faktTradeMethod:
           type: string
-          description: Filter by actual trade method.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
     dumping_contracts.v1.GetDumpingContractsResponse:
       required:
         - contracts
@@ -1410,32 +1378,21 @@ components:
       properties:
         page:
           type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
           format: int32
         limit:
           type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
           format: int32
         searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
+          $ref: "#/components/schemas/shared.v1.SortOptions"
         year:
           type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
           format: int32
         sortCriteria:
           type: array
           items:
             $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
         faktTradeMethod:
           type: string
-          description: Filter by actual trade method.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
     minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse:
       required:
         - contracts
@@ -1519,32 +1476,21 @@ components:
       properties:
         page:
           type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
           format: int32
         limit:
           type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
           format: int32
         searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
+          $ref: "#/components/schemas/shared.v1.SortOptions"
         year:
           type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
           format: int32
         sortCriteria:
           type: array
           items:
             $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
         faktTradeMethod:
           type: string
-          description: Filter by actual trade method.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
     problematic_contracts.v1.GetProblematicContractsResponse:
       required:
         - contracts
@@ -1723,32 +1669,6 @@ components:
           description: The maximum number of items per page.
           format: int32
       description: PageDescriptor provides pagination metadata for list responses.
-    shared.v1.PaginationRequest:
-      type: object
-      properties:
-        page:
-          type: integer
-          description: |-
-            Page number to retrieve (1-based).
-             Default: 1. Minimum: 1. Maximum: unlimited
-             (but results are bounded by database limits).
-          format: int32
-        limit:
-          type: integer
-          description: |-
-            Number of items per page.
-             Default: 20. Minimum: 1. Maximum: 1000
-             (enforced to protect database performance).
-          format: int32
-      description: |-
-        PaginationRequest provides standardized pagination
-         parameters for list operations.
-         Enforces consistent pagination behavior across all services.
-
-         Migration Timeline:
-         - v1.1: Introduced alongside deprecated individual page/limit fields
-         - v1.2: Individual page/limit fields will show deprecation warnings
-         - v2.0: Individual page/limit fields will be removed (breaking change)
     shared.v1.SortCriteria:
       required:
         - sortField

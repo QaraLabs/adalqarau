@@ -6,11 +6,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
-
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
 	auth_service "github.com/DACA-Project/daca-api/internal/service/auth"
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
@@ -60,16 +59,16 @@ func AuthInterceptor(
 		valid, user, _, err := validateTokenFunc(ctx, token)
 		if err != nil || !valid || user.Username == "" {
 			return nil, human_error.Unauthorized(
-				fmt.Errorf("%s: %w", op, err),
+				fmt.Errorf("%s: invalid token: %w", op, err),
 				"Неверный или истекший токен",
 			)
 		}
 
-		newCtx := context.WithValue(ctx, context_info.UserIDContextKey, user.ID)
-		newCtx = context.WithValue(newCtx, context_info.UsernameContextKey, user.Username)
-		newCtx = context.WithValue(newCtx, context_info.RegionsContextKey, user.Regions)
-		newCtx = context.WithValue(newCtx, context_info.NameContextKey, user.Name)
-		newCtx = context.WithValue(newCtx, context_info.RolesContextKey, user.Roles)
+		newCtx := context.WithValue(ctx, contextinfo.UserIDContextKey, user.ID)
+		newCtx = context.WithValue(newCtx, contextinfo.UsernameContextKey, user.Username)
+		newCtx = context.WithValue(newCtx, contextinfo.RegionsContextKey, user.Regions)
+		newCtx = context.WithValue(newCtx, contextinfo.NameContextKey, user.Name)
+		newCtx = context.WithValue(newCtx, contextinfo.RolesContextKey, user.Roles)
 
 		return handler(newCtx, req)
 	}
@@ -122,7 +121,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc *auth_service.Service) http.
 			human_error.SetHTTPError(
 				w,
 				human_error.Unauthorized(
-					fmt.Errorf("%s: %w", op, err),
+					fmt.Errorf("%s: invalid token: %w", op, err),
 					"Неверный или истекший токен",
 				),
 			)
@@ -130,11 +129,11 @@ func AuthHTTPInterceptor(next http.Handler, authSvc *auth_service.Service) http.
 		}
 
 		// Add user info to the context
-		ctx := context.WithValue(r.Context(), context_info.UserIDContextKey, user.ID)
-		ctx = context.WithValue(ctx, context_info.UsernameContextKey, user.Username)
-		ctx = context.WithValue(ctx, context_info.RegionsContextKey, user.Regions)
-		ctx = context.WithValue(ctx, context_info.NameContextKey, user.Name)
-		ctx = context.WithValue(ctx, context_info.RolesContextKey, user.Roles)
+		ctx := context.WithValue(r.Context(), contextinfo.UserIDContextKey, user.ID)
+		ctx = context.WithValue(ctx, contextinfo.UsernameContextKey, user.Username)
+		ctx = context.WithValue(ctx, contextinfo.RegionsContextKey, user.Regions)
+		ctx = context.WithValue(ctx, contextinfo.NameContextKey, user.Name)
+		ctx = context.WithValue(ctx, contextinfo.RolesContextKey, user.Roles)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

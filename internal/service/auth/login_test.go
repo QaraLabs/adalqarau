@@ -2,6 +2,7 @@ package auth_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	authmodel "github.com/DACA-Project/daca-api/internal/model/auth"
@@ -42,17 +43,16 @@ func TestService_Login(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				// Stored bcrypt hash for provided password
-				bcryptHash, _ := password.HashPasswordBcrypt("password123")
+				expectedPasswordHash := getTestPasswordHash("password123", "test-secret")
 				expectedUser := authmodel.User{
 					ID:       1,
 					Username: "testuser",
-					Password: bcryptHash,
 					Regions:  region.Regions{region.Astana, region.Almaty},
 					Name:     "Test User",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 				}
-				repo.GetUserByUsernameMock.When(t.Context(), "testuser").Then(expectedUser, nil)
+				repo.GetUserMock.Expect(t.Context(), "testuser", expectedPasswordHash).
+					Return(expectedUser, nil)
 				return repo
 			},
 			want: authmodel.Token{
@@ -78,10 +78,9 @@ func TestService_Login(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				// DB has bcrypt hash for the real password, but provided is wrong
-				bcryptHash, _ := password.HashPasswordBcrypt("password123")
-				expectedUser := authmodel.User{ID: 1, Username: "testuser", Password: bcryptHash}
-				repo.GetUserByUsernameMock.When(t.Context(), "testuser").Then(expectedUser, nil)
+				expectedPasswordHash := getTestPasswordHash("wrongpassword", "test-secret")
+				repo.GetUserMock.Expect(t.Context(), "testuser", expectedPasswordHash).
+					Return(authmodel.User{}, errors.New("user not found"))
 				return repo
 			},
 			want:     authmodel.Token{},
@@ -99,10 +98,6 @@ func TestService_Login(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				// Return any user with a stored hash; empty password should fail verification
-				bcryptHash, _ := password.HashPasswordBcrypt("some-pass")
-				u := authmodel.User{ID: 1, Username: "testuser", Password: bcryptHash}
-				repo.GetUserByUsernameMock.When(t.Context(), "testuser").Then(u, nil)
 				return repo
 			},
 			want:     authmodel.Token{},
@@ -120,11 +115,10 @@ func TestService_Login(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				bcryptHash, _ := password.HashPasswordBcrypt("adminpass")
+				expectedPasswordHash := getTestPasswordHash("adminpass", "test-secret")
 				expectedUser := authmodel.User{
 					ID:       2,
 					Username: "admin",
-					Password: bcryptHash,
 					Regions: region.Regions{
 						region.Astana,
 						region.Almaty,
@@ -133,7 +127,8 @@ func TestService_Login(t *testing.T) {
 					Name:  "Admin User",
 					Roles: authmodel.UserRoles{authmodel.UserRoleAdmin},
 				}
-				repo.GetUserByUsernameMock.When(t.Context(), "admin").Then(expectedUser, nil)
+				repo.GetUserMock.Expect(t.Context(), "admin", expectedPasswordHash).
+					Return(expectedUser, nil)
 				return repo
 			},
 			want: authmodel.Token{
@@ -181,6 +176,14 @@ func TestService_Login(t *testing.T) {
 			validateGeneratedToken(t, gotToken.RefreshToken, "test-secret", tt.wantUser)
 		})
 	}
+}
+
+func getTestPasswordHash(pwd, secretKey string) string {
+	hash, err := password.HashPassword(pwd, secretKey)
+	if err != nil {
+		panic(err) // This should never happen in tests with valid inputs
+	}
+	return hash
 }
 
 func validateGeneratedToken(

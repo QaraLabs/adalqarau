@@ -31,64 +31,24 @@ func New(token string, telegramService *telegramService.Service) *Service {
 	}
 }
 
-// StartPolling starts polling for Telegram updates with graceful shutdown support.
+// StartPolling starts polling for Telegram updates.
 func (s *Service) StartPolling(ctx context.Context) {
-	logger.Info(ctx, "Starting Telegram bot polling...")
 	offset := 0
-
 	for {
-		if ctx.Err() != nil {
-			logger.Info(ctx, "Telegram bot polling stopped due to context cancellation")
-			return
-		}
-
 		updates, err := s.getUpdates(ctx, offset)
 		if err != nil {
-			if ctx.Err() != nil {
-				logger.Info(ctx, "Telegram bot polling stopped due to context cancellation")
-				return
-			}
 			logger.Error(ctx, "Error getting updates", logger.WithError(err))
-
-			if waitOrStop(ctx, telegramPollingInterval) {
-				return
-			}
+			time.Sleep(telegramPollingInterval)
 			continue
 		}
 
-		if s.processUpdates(ctx, updates, &offset) {
-			return
+		for _, update := range updates {
+			s.handleUpdate(ctx, update)
+			offset = update.UpdateID + 1
 		}
 
-		if waitOrStop(ctx, time.Second) {
-			return
-		}
+		time.Sleep(time.Second)
 	}
-}
-
-// waitOrStop blocks for the given duration or returns early if the context is done.
-// It returns true if the context was cancelled.
-func waitOrStop(ctx context.Context, d time.Duration) bool {
-	select {
-	case <-ctx.Done():
-		return true
-	case <-time.After(d):
-		return false
-	}
-}
-
-// processUpdates handles a batch of updates and advances the offset.
-// It returns true if processing should stop due to context cancellation.
-func (s *Service) processUpdates(ctx context.Context, updates []telegram.Update, offset *int) bool {
-	for _, update := range updates {
-		if ctx.Err() != nil {
-			logger.Info(ctx, "Telegram bot polling stopped during update processing")
-			return true
-		}
-		s.handleUpdate(ctx, update)
-		*offset = update.UpdateID + 1
-	}
-	return false
 }
 
 func (s *Service) getUpdates(ctx context.Context, offset int) ([]telegram.Update, error) {

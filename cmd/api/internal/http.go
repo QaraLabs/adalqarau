@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"strings"
 
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
@@ -109,45 +108,26 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 }
 
 func SetupHTTPServer(ctx context.Context, deps *Dependencies) *http.Server {
-	// Health check paths that bypass authentication and middleware
-	healthPaths := []string{"/health", "/readiness", "/liveness", "/healthz", "/readyz", "/livez"}
-
-	// Build middleware chain from innermost to outermost
 	humanErrorMiddleware := middleware.HumanErrorHTTPMiddleware(deps.Mux)
 	errorNotificationMiddleware := middleware.ErrorNotificationHTTPMiddleware(
 		humanErrorMiddleware,
 		deps.TelegramSvc,
-		deps.Config.Telegram.ErrorNotifications,
 	)
 	loggingMiddleware := middleware.LoggingHTTPMiddleware(errorNotificationMiddleware)
 	authMiddleware := middleware.AuthHTTPInterceptor(loggingMiddleware, deps.AuthSvc)
 
-	// Add new middleware layers
-	corsMiddleware := middleware.CORSMiddleware(middleware.ConfigFromEnv(deps.Config))
-	realIPMiddleware := middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())
-	requestIDMiddleware := middleware.RequestIDHTTPMiddleware
-
-	// Complete middleware chain
-	fullMiddleware := corsMiddleware(realIPMiddleware(requestIDMiddleware(authMiddleware)))
-
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Handle health check endpoints without authentication
-		for _, healthPath := range healthPaths {
-			if strings.HasPrefix(r.URL.Path, healthPath) {
-				switch {
-				case strings.HasPrefix(r.URL.Path, "/health") || strings.HasPrefix(r.URL.Path, "/healthz"):
-					deps.HealthHandler.HealthHandler(w, r)
-				case strings.HasPrefix(r.URL.Path, "/readiness") || strings.HasPrefix(r.URL.Path, "/readyz"):
-					deps.HealthHandler.ReadinessHandler(w, r)
-				case strings.HasPrefix(r.URL.Path, "/liveness") || strings.HasPrefix(r.URL.Path, "/livez"):
-					deps.HealthHandler.LivenessHandler(w, r)
-				}
-				return
-			}
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "*")
+		w.Header().Set("Access-Control-Expose-Headers", "*")
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
 		}
 
-		// For all other endpoints, use full middleware chain
-		fullMiddleware.ServeHTTP(w, r)
+		authMiddleware.ServeHTTP(w, r)
 	})
 
 	httpServer := &http.Server{

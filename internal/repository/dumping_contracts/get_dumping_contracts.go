@@ -129,9 +129,14 @@ func (r *Repository) fetchDumpingContracts(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	const query = "SELECT DISTINCT year FROM dumping_contracts ORDER BY year ASC"
+	queryBuilder := squirrel.Select("DISTINCT year").From("dumping_contracts").OrderBy("year ASC")
 
-	rows, err := r.pool.Query(ctx, query)
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -157,9 +162,17 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	const query = "SELECT DISTINCT fakt_trade_name FROM dumping_contracts WHERE fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
+	queryBuilder := squirrel.Select("DISTINCT fakt_trade_name").
+		From("dumping_contracts").
+		Where(squirrel.NotEq{"fakt_trade_name": ""}).
+		OrderBy("fakt_trade_name ASC")
 
-	rows, err := r.pool.Query(ctx, query)
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

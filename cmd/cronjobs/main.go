@@ -7,14 +7,9 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
-	"github.com/DACA-Project/daca-api/internal/tools/cron"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/job_failure"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
@@ -35,36 +30,12 @@ const (
 	defaultGracefulShutdownTimeout = 30 * time.Second
 	logFlushDelay                  = 100 * time.Millisecond
 	telegramBotSleepInterval       = 30 * time.Second
-
-	// MaxConnectionLifetime defines the maximum lifetime for database connections.
-	MaxConnectionLifetime = 30 * time.Minute
-	// MaxConnectionIdleTime defines the maximum idle time for database connections.
-	MaxConnectionIdleTime = 5 * time.Minute
-	// DatabaseConnectTimeout defines the timeout for database connection attempts.
-	DatabaseConnectTimeout = 10 * time.Second
-
-	// Job failure tracking configuration.
-	jobFailureSummaryInterval = 2 * time.Hour
-	jobFailureMaxCount        = 5
-
-	// cronFieldCount6 represents the number of fields in a 6-field cron expression (with seconds).
-	cronFieldCount6 = 6
 )
 
 type JobDefinition struct {
 	Name    string
-	Handler func(ctx context.Context, cfg *config.Config, pool *database.Pool)
+	Handler func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool)
 	Config  config.JobConfig
-}
-
-// convertTo5FieldCron converts a 6-field cron expression to 5-field format by removing seconds.
-func convertTo5FieldCron(cronExpr string) string {
-	fields := strings.Fields(cronExpr)
-	if len(fields) == cronFieldCount6 {
-		// Remove the first field (seconds) and return the remaining 5 fields
-		return strings.Join(fields[1:], " ")
-	}
-	return cronExpr
 }
 
 func main() {
@@ -73,69 +44,208 @@ func main() {
 	defer cancel()
 	defer pool.Close()
 
-	// Initialize job registry
-	jobRegistry := cron.NewJobRegistry()
-
-	// Initialize telemetry manager
-	telemetryManager := cron.NewJobTelemetryManager(pool.Unwrap())
-	telemetryManager.StartCleanupJob(ctx, 30*24*time.Hour) // 30 days retention
-
-	// Initialize failure tracker
-	failureTracker := initializeFailureTracker(ctx, cfg)
-
-	// Initialize job wrapper with concurrency limits
-	jobWrapper := cron.NewJobWrapper(cfg.Cron.Scheduler.MaxConcurrentJobs, failureTracker)
-
-	// Start periodic summary for failure tracking
-	if failureTracker != nil {
-		failureTracker.StartPeriodicSummary(ctx)
-	}
-
 	// Setup event listeners if enabled
 	if cfg.Cron.Scheduler.EventListeners {
 		setupEventListeners(ctx, scheduler)
 	}
 
-	// Register and schedule all jobs
-	registerAndScheduleJobs(ctx, scheduler, jobRegistry, jobWrapper, telemetryManager, cfg, pool)
+	// Define and schedule all jobs
+	jobs := defineJobs(cfg)
+	scheduleAllJobs(ctx, scheduler, jobs, cfg, pool)
 
 	// Start scheduler and handle graceful shutdown
 	scheduler.Start()
-	logger.Info(ctx, "Scheduler started with enhanced telemetry and concurrency control")
+	logger.Info(ctx, "Scheduler started")
 	setupGracefulShutdown(ctx, cancel, scheduler, cfg)
 }
 
-func initializeFailureTracker(ctx context.Context, cfg *config.Config) *job_failure.FailureTracker {
-	// Initialize Telegram adapter if configured
-	var telegramAdapter *telegram.Adapter
-	if cfg.Telegram.ChatId != "" {
-		// Parse chat ID from string to int64
-		chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
-		if err != nil {
-			logger.Error(ctx, "Invalid Telegram chat ID format",
-				logger.WithString("chat_id", cfg.Telegram.ChatId),
-				logger.WithError(err))
+func scheduleJob(
+	ctx context.Context,
+	scheduler gocron.Scheduler,
+	jobDef JobDefinition,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) error {
+	if !jobDef.Config.IsEnabled() {
+		logger.Infof(ctx, "Job %s is disabled, skipping", jobDef.Name)
+		return nil
+	}
+
+	// Create job function with panic recovery
+	jobFunc := createJobFunc(ctx, jobDef.Name, jobDef.Handler, cfg, pool)
+
+	// Create task
+	task := gocron.NewTask(jobFunc)
+
+	// Build job schedule based on job type
+	var jobSchedule gocron.JobDefinition
+
+	// Handle different job types based on their configuration
+	switch jobConfig := jobDef.Config.(type) {
+	case config.ConfigCronJobsResyncContracts:
+		if jobConfig.RunAtStartup {
+			// One-time job at startup
+			jobSchedule = gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())
 		} else {
-			telegramAdapter = telegram.New(cfg.Telegram.Token, chatID)
-			logger.Info(ctx, "Telegram adapter initialized for job failure notifications")
+			logger.Warn(ctx, "Job has no schedule or startup flag, skipping", logger.WithString("job", jobDef.Name))
+			return nil
 		}
-	} else {
-		logger.Warn(ctx, "Telegram admin chat ID not configured, job failure notifications will only be logged")
+
+	case config.ConfigCronJobsTelegramBot:
+		if jobConfig.RunAtStartup {
+			// Long-running job (Telegram bot)
+			jobSchedule = gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())
+		} else {
+			logger.Warn(ctx, "Telegram bot is disabled", logger.WithString("job", jobDef.Name))
+			return nil
+		}
+
+	default:
+		// Regular scheduled jobs
+		scheduleExpr := getJobSchedule(jobDef.Config)
+		if scheduleExpr == "" {
+			logger.Warn(ctx, "Job has no schedule, skipping", logger.WithString("job", jobDef.Name))
+			return nil
+		}
+
+		jobSchedule = gocron.CronJob(scheduleExpr, false)
 	}
 
-	// Configure failure tracker
-	trackerCfg := &job_failure.Config{
-		TelegramAdapter: telegramAdapter,
-		SummaryInterval: jobFailureSummaryInterval, // Send summary every 2 hours
-		MaxFailureCount: jobFailureMaxCount,        // Dead-letter after 5 failures
+	// Apply common job options
+	options := []gocron.JobOption{
+		gocron.WithName(jobDef.Name),
+		gocron.WithSingletonMode(gocron.LimitModeWait), // All jobs are singleton by default
+		gocron.WithEventListeners(
+			gocron.BeforeJobRuns(func(jobID uuid.UUID, jobName string) {
+				logger.Info(
+					ctx,
+					"Job started",
+					logger.WithString("job_id", jobID.String()),
+					logger.WithString("job", jobName),
+				)
+			}),
+			gocron.AfterJobRuns(func(jobID uuid.UUID, jobName string) {
+				logger.Info(
+					ctx,
+					"Job completed",
+					logger.WithString("job_id", jobID.String()),
+					logger.WithString("job", jobName),
+				)
+			}),
+		),
 	}
 
-	tracker := job_failure.NewFailureTracker(trackerCfg)
-	logger.Info(ctx, "Job failure tracker initialized",
-		logger.WithString("summary_interval", trackerCfg.SummaryInterval.String()),
-		logger.WithInt("max_failure_count", trackerCfg.MaxFailureCount))
+	// Add timeout if specified
+	if timeout := getJobTimeout(ctx, jobDef.Config); timeout > 0 {
+		timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
+		defer cancel()
+		_ = timeoutCtx // Use timeout context in job execution
+	}
 
-	return tracker
+	// Schedule the job
+	job, err := scheduler.NewJob(jobSchedule, task, options...)
+	if err != nil {
+		return fmt.Errorf("failed to schedule job: %w", err)
+	}
+
+	logger.Info(ctx, "Job scheduled successfully",
+		logger.WithString("job", jobDef.Name),
+		logger.WithString("job_id", job.ID().String()))
+
+	return nil
+}
+
+func createJobFunc(
+	ctx context.Context,
+	jobName string,
+	handler func(context.Context, *config.Config, *pgxpool.Pool),
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+) func() {
+	return func() {
+		defer func() {
+			if r := recover(); r != nil {
+				// Use background context for panic logging
+				logger.Error(ctx, "Job panicked",
+					logger.WithString("job", jobName),
+					logger.WithString("panic", fmt.Sprintf("%v", r)))
+			}
+		}()
+
+		start := time.Now()
+		logger.Info(ctx, "Executing job", logger.WithString("job", jobName))
+
+		handler(ctx, cfg, pool)
+
+		duration := time.Since(start)
+		logger.Info(ctx, "Job execution completed",
+			logger.WithString("job", jobName),
+			logger.WithString("duration", duration.String()))
+	}
+}
+
+func getJobSchedule(jobConfig config.JobConfig) string {
+	switch config := jobConfig.(type) {
+	case config.ConfigCronJobsProcessContractDiff:
+		return config.Schedule
+	case config.ConfigCronJobsProcessDumpingContracts:
+		return config.Schedule
+	case config.ConfigCronJobsProcessMinimalDumpingContracts:
+		return config.Schedule
+	case config.ConfigCronJobsProcessPairs:
+		return config.Schedule
+	case config.ConfigCronJobsProcessProblematicContracts:
+		return config.Schedule
+	case config.ConfigCronJobsProcessUnloadRequests:
+		return config.Schedule
+	case config.ConfigCronJobsSyncContracts:
+		return config.Schedule
+	default:
+		return ""
+	}
+}
+
+func getJobTimeout(ctx context.Context, jobConfig config.JobConfig) time.Duration {
+	var timeoutStr string
+
+	switch config := jobConfig.(type) {
+	case config.ConfigCronJobsProcessContractDiff:
+		timeoutStr = config.Timeout
+	case config.ConfigCronJobsProcessDumpingContracts:
+		timeoutStr = config.Timeout
+	case config.ConfigCronJobsProcessMinimalDumpingContracts:
+		timeoutStr = config.Timeout
+	case config.ConfigCronJobsProcessPairs:
+		timeoutStr = config.Timeout
+	case config.ConfigCronJobsProcessProblematicContracts:
+		timeoutStr = config.Timeout
+	case config.ConfigCronJobsProcessUnloadRequests:
+		timeoutStr = config.Timeout
+	case config.ConfigCronJobsResyncContracts:
+		timeoutStr = config.Timeout
+	case config.ConfigCronJobsSyncContracts:
+		timeoutStr = config.Timeout
+	default:
+		return 0
+	}
+
+	if timeoutStr == "" {
+		return 0
+	}
+
+	timeout, err := time.ParseDuration(timeoutStr)
+	if err != nil {
+		// Use background context since we don't have ctx here
+		logger.Warnf(
+			ctx,
+			"Invalid timeout format %s: %v, using no timeout",
+			timeoutStr,
+			err,
+		)
+		return 0
+	}
+
+	return timeout
 }
 
 func parseTimezone(timezone string) (*time.Location, error) {
@@ -202,7 +312,7 @@ func setupGracefulShutdown(
 	logger.Info(ctx, "Application shutdown completed")
 }
 
-func initializeApp() (context.Context, context.CancelFunc, *config.Config, *database.Pool, gocron.Scheduler) {
+func initializeApp() (context.Context, context.CancelFunc, *config.Config, *pgxpool.Pool, gocron.Scheduler) {
 	// Load configuration
 	cfg, err := config.LoadConfig()
 	if err != nil {
@@ -245,305 +355,79 @@ func initializeApp() (context.Context, context.CancelFunc, *config.Config, *data
 func defineJobs(cfg *config.Config) []JobDefinition {
 	return []JobDefinition{
 		{
-			Name: "sync_contracts",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				sync_contracts.RunSyncContractsCron(ctx, cfg, pool.Unwrap())
-			},
-			Config: cfg.Cron.Jobs.SyncContracts,
+			Name:    "sync_contracts",
+			Handler: sync_contracts.RunSyncContractsCron,
+			Config:  cfg.Cron.Jobs.SyncContracts,
 		},
 		{
-			Name: "resync_contracts",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				resync_contracts.RunResyncContractsCron(ctx, cfg, pool.Unwrap())
-			},
-			Config: cfg.Cron.Jobs.ResyncContracts,
+			Name:    "resync_contracts",
+			Handler: resync_contracts.RunResyncContractsCron,
+			Config:  cfg.Cron.Jobs.ResyncContracts,
 		},
 		{
-			Name: "process_contract_diff",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_contract_diff.RunContractDiffCron(ctx, cfg, pool.Unwrap())
-			},
-			Config: cfg.Cron.Jobs.ProcessContractDiff,
+			Name:    "process_contract_diff",
+			Handler: process_contract_diff.RunContractDiffCron,
+			Config:  cfg.Cron.Jobs.ProcessContractDiff,
 		},
 		{
-			Name: "process_pairs",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_pairs.RunProcessPairsCron(ctx, cfg, pool.Unwrap())
-			},
-			Config: cfg.Cron.Jobs.ProcessPairs,
+			Name:    "process_pairs",
+			Handler: process_pairs.RunProcessPairsCron,
+			Config:  cfg.Cron.Jobs.ProcessPairs,
 		},
 		{
-			Name: "process_problematic_contracts",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_problematic_contracts.RunProblematicContractsCron(ctx, cfg, pool.Unwrap())
-			},
-			Config: cfg.Cron.Jobs.ProcessProblematicContracts,
+			Name:    "process_problematic_contracts",
+			Handler: process_problematic_contracts.RunProblematicContractsCron,
+			Config:  cfg.Cron.Jobs.ProcessProblematicContracts,
 		},
 		{
-			Name: "process_dumping_contracts",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_dumping_contracts.RunProcessDumpingContractsCron(ctx, cfg, pool.Unwrap())
-			},
-			Config: cfg.Cron.Jobs.ProcessDumpingContracts,
+			Name:    "process_dumping_contracts",
+			Handler: process_dumping_contracts.RunProcessDumpingContractsCron,
+			Config:  cfg.Cron.Jobs.ProcessDumpingContracts,
 		},
 		{
-			Name: "process_minimal_dumping_contracts",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron(
-					ctx,
-					cfg,
-					pool.Unwrap(),
-				)
-			},
-			Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
+			Name:    "process_minimal_dumping_contracts",
+			Handler: process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron,
+			Config:  cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
 		},
 		{
-			Name: "process_unload_requests",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_unload_requests.RunProcessUnloadRequests(ctx, cfg, pool.Unwrap())
-			},
-			Config: cfg.Cron.Jobs.ProcessUnloadRequests,
+			Name:    "process_unload_requests",
+			Handler: process_unload_requests.RunProcessUnloadRequests,
+			Config:  cfg.Cron.Jobs.ProcessUnloadRequests,
 		},
 		{
-			Name: "telegram_bot",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				RunTelegramBot(ctx, cfg, pool)
-			},
-			Config: cfg.Cron.Jobs.TelegramBot,
+			Name:    "telegram_bot",
+			Handler: RunTelegramBot,
+			Config:  cfg.Cron.Jobs.TelegramBot,
 		},
 	}
 }
 
-func registerAndScheduleJobs(
+func scheduleAllJobs(
 	ctx context.Context,
 	scheduler gocron.Scheduler,
-	jobRegistry *cron.JobRegistry,
-	jobWrapper *cron.JobWrapper,
-	telemetryManager *cron.JobTelemetryManager,
+	jobs []JobDefinition,
 	cfg *config.Config,
-	pool *database.Pool,
+	pool *pgxpool.Pool,
 ) {
-	// Define all jobs
-	jobDefinitions := defineJobs(cfg)
-
-	for _, jobDef := range jobDefinitions {
-		// Create adapter function to convert database.Pool to pgxpool.Pool for legacy cron system
-		adapterHandler := func(ctx context.Context, cfg *config.Config, pgxPool *pgxpool.Pool) {
-			jobDef.Handler(ctx, cfg, database.NewPool(pgxPool))
-		}
-
-		// Register job in registry
-		metadata, err := jobRegistry.RegisterJob(ctx, jobDef.Name, adapterHandler, jobDef.Config)
-		if err != nil {
-			logger.Error(ctx, "Failed to register job",
+	for _, jobDef := range jobs {
+		if scheduleErr := scheduleJob(ctx, scheduler, jobDef, cfg, pool); scheduleErr != nil {
+			logger.Error(
+				ctx,
+				"Failed to schedule job",
 				logger.WithString("job", jobDef.Name),
-				logger.WithError(err))
+				logger.WithError(scheduleErr),
+			)
 			continue
-		}
-
-		if !metadata.Enabled {
-			logger.Info(ctx, "Job is disabled, skipping scheduling",
-				logger.WithString("job", jobDef.Name))
-			continue
-		}
-
-		// Create wrapped handler with telemetry
-		wrappedHandler := createTelemetryWrappedHandler(
-			metadata.Name,
-			metadata.Handler,
-			telemetryManager,
-			jobWrapper,
-			metadata.Config,
-			metadata.Timeout,
-		)
-
-		// Schedule the job
-		if err = scheduleJobWithRegistry(ctx, scheduler, metadata, wrappedHandler, cfg, pool); err != nil {
-			logger.Error(ctx, "Failed to schedule job",
-				logger.WithString("job", metadata.Name),
-				logger.WithError(err))
-			continue
-		}
-	}
-
-	// Validate all schedules
-	if err := jobRegistry.ValidateAllSchedules(); err != nil {
-		logger.Error(ctx, "Schedule validation failed", logger.WithError(err))
-	}
-
-	logger.Info(ctx, "Job registration and scheduling completed",
-		logger.WithInt("total_jobs", jobRegistry.GetJobsCount()),
-		logger.WithInt("enabled_jobs", jobRegistry.GetEnabledJobsCount()))
-}
-
-func createTelemetryWrappedHandler(
-	jobName string,
-	handler cron.JobHandler,
-	telemetryManager *cron.JobTelemetryManager,
-	jobWrapper *cron.JobWrapper,
-	jobConfig config.JobConfig,
-	timeout time.Duration,
-) func(context.Context, *config.Config, *pgxpool.Pool) {
-	// First wrap with job wrapper (handles timeout and concurrency)
-	wrappedHandler := jobWrapper.WrapJobWithLimits(jobName, handler, jobConfig, timeout)
-
-	// Then wrap with telemetry
-	return func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
-		// Start telemetry tracking
-		record, err := telemetryManager.StartJobExecution(
-			ctx,
-			jobName,
-			uuid.New().String(),
-			map[string]interface{}{
-				"timeout": timeout.String(),
-				"config":  jobConfig,
-			},
-		)
-		if err != nil {
-			logger.Error(ctx, "Failed to start job telemetry tracking",
-				logger.WithString("job", jobName),
-				logger.WithError(err))
-			// Continue execution even if telemetry fails
-		}
-
-		start := time.Now()
-		var jobErr error
-		status := cron.JobStatusCompleted
-
-		// Execute the wrapped handler
-		func() {
-			defer func() {
-				if r := recover(); r != nil {
-					jobErr = fmt.Errorf("job panicked: %v", r)
-					status = cron.JobStatusFailed
-					panic(r) // Re-panic to let the job wrapper handle it
-				}
-			}()
-
-			wrappedHandler(ctx, cfg, pool)
-		}()
-
-		// Complete telemetry tracking
-		if record != nil {
-			duration := time.Since(start)
-			if err = telemetryManager.CompleteJobExecution(ctx, record.ID, status, &duration, jobErr); err != nil {
-				logger.Error(ctx, "Failed to complete job telemetry tracking",
-					logger.WithString("job", jobName),
-					logger.WithError(err))
-			}
 		}
 	}
 }
 
-func scheduleJobWithRegistry(
-	ctx context.Context,
-	scheduler gocron.Scheduler,
-	metadata *cron.JobMetadata,
-	wrappedHandler func(context.Context, *config.Config, *pgxpool.Pool),
-	cfg *config.Config,
-	pool *database.Pool,
-) error {
-	// Create task with closure that captures the required parameters
-	task := gocron.NewTask(func() {
-		wrappedHandler(ctx, cfg, pool.Unwrap())
-	})
-
-	// Build job schedule based on job type
-	var jobSchedule gocron.JobDefinition
-
-	// Handle different job types
-	switch jobConfig := metadata.Config.(type) {
-	case config.ConfigCronJobsResyncContracts:
-		if jobConfig.RunAtStartup {
-			jobSchedule = gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())
-		} else {
-			logger.Warn(ctx, "Job has no schedule or startup flag, skipping",
-				logger.WithString("job", metadata.Name))
-			return nil
-		}
-
-	case config.ConfigCronJobsTelegramBot:
-		if jobConfig.RunAtStartup {
-			jobSchedule = gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())
-		} else {
-			logger.Warn(ctx, "Telegram bot is disabled",
-				logger.WithString("job", metadata.Name))
-			return nil
-		}
-
-	default:
-		// Regular scheduled jobs
-		if metadata.Schedule == nil {
-			logger.Warn(ctx, "Job has no schedule, skipping",
-				logger.WithString("job", metadata.Name))
-			return nil
-		}
-
-		// Use jittered schedule if available, but convert to 5-field format for gocron
-		scheduleExpr := metadata.Schedule.WithJitter
-		if scheduleExpr == "" {
-			scheduleExpr = metadata.Schedule.Original
-		}
-
-		// Convert 6-field cron expression (with seconds) to 5-field format for gocron
-		scheduleExpr = convertTo5FieldCron(scheduleExpr)
-		jobSchedule = gocron.CronJob(scheduleExpr, false)
-	}
-
-	// Apply common job options
-	options := []gocron.JobOption{
-		gocron.WithName(metadata.Name),
-		gocron.WithSingletonMode(gocron.LimitModeWait),
-		gocron.WithEventListeners(
-			gocron.BeforeJobRuns(func(jobID uuid.UUID, jobName string) {
-				logger.Info(ctx, "Job started",
-					logger.WithString("job_id", jobID.String()),
-					logger.WithString("job", jobName))
-			}),
-			gocron.AfterJobRuns(func(jobID uuid.UUID, jobName string) {
-				logger.Info(ctx, "Job completed",
-					logger.WithString("job_id", jobID.String()),
-					logger.WithString("job", jobName))
-			}),
-		),
-	}
-
-	// Schedule the job
-	job, err := scheduler.NewJob(jobSchedule, task, options...)
-	if err != nil {
-		return fmt.Errorf("failed to schedule job: %w", err)
-	}
-
-	scheduleInfo := "one-time"
-	if metadata.Schedule != nil {
-		scheduleInfo = metadata.Schedule.WithJitter
-	}
-	logger.Info(ctx, "Job scheduled successfully",
-		logger.WithString("job", metadata.Name),
-		logger.WithString("job_id", job.ID().String()),
-		logger.WithString("schedule", scheduleInfo))
-
-	return nil
-}
-
-func initDB(ctx context.Context, cfg *config.Config) (*database.Pool, error) {
+func initDB(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
 	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
-	// Parse the DSN and configure timeouts
-	config, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse database config: %w", err)
-	}
-
-	// Configure connection pool timeouts
-	config.MaxConnLifetime = MaxConnectionLifetime
-	config.MaxConnIdleTime = MaxConnectionIdleTime
-	config.HealthCheckPeriod = 1 * time.Minute
-	config.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
-
-	pool, err := pgxpool.NewWithConfig(ctx, config)
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}
@@ -555,12 +439,12 @@ func initDB(ctx context.Context, cfg *config.Config) (*database.Pool, error) {
 	}
 
 	logger.Info(ctx, "Database connection established")
-	return database.NewPool(pool), nil
+	return pool, nil
 }
 
 // RunTelegramBot runs the Telegram bot as a long-running process.
 // This is a simplified implementation - for production use the actual telegram bot logic.
-func RunTelegramBot(ctx context.Context, _ *config.Config, _ *database.Pool) {
+func RunTelegramBot(ctx context.Context, _ *config.Config, _ *pgxpool.Pool) {
 	logger.Info(ctx, "Starting Telegram bot runner as a job")
 
 	// This is a placeholder - in production you would:

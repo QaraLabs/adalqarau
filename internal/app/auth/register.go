@@ -9,49 +9,13 @@ import (
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/go-playground/validator/v10"
 )
-
-// RegisterRequest validation struct.
-type registerRequestValidation struct {
-	Username string `validate:"required,min=3,max=50"  json:"username"`
-	Password string `validate:"required,min=6"         json:"password"`
-	Name     string `validate:"required,min=2,max=100" json:"name"`
-}
 
 func (i *Implementation) Register(
 	ctx context.Context,
 	req *pb.RegisterRequest,
 ) (*pb.RegisterResponse, error) {
 	const op = "Register"
-
-	// Validate basic fields using struct validation
-	reqValidation := registerRequestValidation{
-		Username: req.GetUsername(),
-		Password: req.GetPassword(),
-		Name:     req.GetName(),
-	}
-
-	validate := validator.New()
-	if err := validate.Struct(reqValidation); err != nil {
-		return nil, human_error.BadRequest(err, "Ошибка валидации данных регистрации")
-	}
-
-	// Validate regions
-	for _, pbRegion := range req.GetRegions() {
-		reg := region.FromProto(pbRegion)
-		if !reg.IsValid() {
-			return nil, human_error.BadRequest(nil, "недопустимый регион")
-		}
-	}
-
-	// Validate roles
-	for _, roleID := range req.GetRoles() {
-		role := auth.UserRole(roleID)
-		if role != auth.UserRoleUser && role != auth.UserRoleAdmin {
-			return nil, human_error.BadRequest(nil, "недопустимая роль")
-		}
-	}
 
 	var roles auth.UserRoles
 	if len(req.GetRoles()) > 0 {

@@ -1,16 +1,16 @@
 package repository
 
 import (
-	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository struct {
-	pool database.DBPool
+	pool *pgxpool.Pool
 	sb   squirrel.StatementBuilderType
 }
 
-func NewCustomerSupplierPairRepository(pool database.DBPool) *Repository {
+func NewCustomerSupplierPairRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{
 		pool: pool,
 		sb:   squirrel.StatementBuilder.PlaceholderFormat(squirrel.Dollar),

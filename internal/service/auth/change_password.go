@@ -5,8 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
-
+	"github.com/DACA-Project/daca-api/internal/tools/contextinfo"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
@@ -31,7 +30,7 @@ func (s *Service) ChangePassword(
 	}
 
 	// Get context information to identify the current user
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := contextinfo.GetContextInfo(ctx)
 	if err != nil {
 		return human_error.AccessDenied(
 			err,
@@ -72,17 +71,23 @@ func (s *Service) ChangePassword(
 			)
 		}
 
-		// Verify current password using hybrid method
-		_, err = password.VerifyPasswordHybrid(currentPassword, targetUser.Password, s.secretKey)
+		// Verify current password
+		currentPasswordHash, hashErr := password.HashPassword(currentPassword, s.secretKey)
+		if hashErr != nil {
+			return fmt.Errorf("%s: failed to hash current password: %w", op, hashErr)
+		}
+
+		// Check if the current password is correct by attempting to get user
+		_, err = s.repo.GetUser(ctx, targetUsername, currentPasswordHash)
 		if err != nil {
 			return human_error.BadRequest(err, "Неверный текущий пароль")
 		}
 	}
 
-	// Новые пароли всегда хешируются с bcrypt
-	newPasswordHash, err := password.HashPasswordBcrypt(newPassword)
+	// Hash the new password
+	newPasswordHash, err := password.HashPassword(newPassword, s.secretKey)
 	if err != nil {
-		return fmt.Errorf("%s: failed to hash new password with bcrypt: %w", op, err)
+		return fmt.Errorf("%s: failed to hash new password: %w", op, err)
 	}
 
 	// Update password in database

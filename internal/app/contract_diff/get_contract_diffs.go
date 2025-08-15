@@ -21,11 +21,8 @@ func (i *Implementation) GetContractDiffs(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			// Legacy fields for backward compatibility
-			Page:  req.GetPage(),  //nolint:staticcheck // deprecated until 2025-09-15
-			Limit: req.GetLimit(), //nolint:staticcheck // deprecated until 2025-09-15
-			// New structured pagination
-			Pagination:      req.GetPagination(),
+			Page:            req.GetPage(),
+			Limit:           req.GetLimit(),
 			SortCriteria:    req.GetSortCriteria(),
 			SearchText:      req.GetSearchText(),
 			Year:            req.GetYear(),
