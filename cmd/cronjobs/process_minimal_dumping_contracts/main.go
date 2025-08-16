@@ -8,13 +8,13 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	minimal_dumping_repo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	minimal_dumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
 func RunProcessMinimalDumpingContractsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool database.DBPool,
 ) {
 	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()

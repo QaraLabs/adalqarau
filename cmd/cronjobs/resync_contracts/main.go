@@ -8,10 +8,10 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
-func RunResyncContractsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
+func RunResyncContractsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	contractRepo := contract_repo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo)
 

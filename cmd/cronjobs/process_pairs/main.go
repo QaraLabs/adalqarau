@@ -8,10 +8,10 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	pair_service "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
-func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
+func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 

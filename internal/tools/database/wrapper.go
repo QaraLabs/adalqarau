@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 
+	"github.com/georgysavva/scany/v2/pgxscan"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -36,6 +37,12 @@ func (p *Pool) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 // Exec executes a query without returning any rows.
 func (p *Pool) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
 	return p.pool.Exec(ctx, sql, args...)
+}
+
+// Select executes a query and scans the result into dst.
+// dst should be a pointer to a slice or a pointer to a struct.
+func (p *Pool) Select(ctx context.Context, dst any, query string, args ...any) error {
+	return pgxscan.Select(ctx, p.pool, dst, query, args...)
 }
 
 // Begin starts a transaction.

@@ -5,17 +5,16 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/DACA-Project/daca-api/config"
 	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
 func RunProcessDumpingContractsCron(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool database.DBPool,
 ) {
 	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()

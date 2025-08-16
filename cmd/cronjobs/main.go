@@ -247,42 +247,42 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 		{
 			Name: "sync_contracts",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				sync_contracts.RunSyncContractsCron(ctx, cfg, pool.Unwrap())
+				sync_contracts.RunSyncContractsCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.SyncContracts,
 		},
 		{
 			Name: "resync_contracts",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				resync_contracts.RunResyncContractsCron(ctx, cfg, pool.Unwrap())
+				resync_contracts.RunResyncContractsCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ResyncContracts,
 		},
 		{
 			Name: "process_contract_diff",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_contract_diff.RunContractDiffCron(ctx, cfg, pool.Unwrap())
+				process_contract_diff.RunContractDiffCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ProcessContractDiff,
 		},
 		{
 			Name: "process_pairs",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_pairs.RunProcessPairsCron(ctx, cfg, pool.Unwrap())
+				process_pairs.RunProcessPairsCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ProcessPairs,
 		},
 		{
 			Name: "process_problematic_contracts",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_problematic_contracts.RunProblematicContractsCron(ctx, cfg, pool.Unwrap())
+				process_problematic_contracts.RunProblematicContractsCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ProcessProblematicContracts,
 		},
 		{
 			Name: "process_dumping_contracts",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_dumping_contracts.RunProcessDumpingContractsCron(ctx, cfg, pool.Unwrap())
+				process_dumping_contracts.RunProcessDumpingContractsCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ProcessDumpingContracts,
 		},
@@ -292,7 +292,7 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 				process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron(
 					ctx,
 					cfg,
-					pool.Unwrap(),
+					pool,
 				)
 			},
 			Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
@@ -300,7 +300,7 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 		{
 			Name: "process_unload_requests",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_unload_requests.RunProcessUnloadRequests(ctx, cfg, pool.Unwrap())
+				process_unload_requests.RunProcessUnloadRequests(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ProcessUnloadRequests,
 		},

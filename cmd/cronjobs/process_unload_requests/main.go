@@ -28,10 +28,10 @@ import (
 	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
-func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
+func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(pool)
 
 	problematicContractRepo := problematic_repo.NewProblematicContractRepository(pool)

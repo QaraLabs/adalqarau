@@ -8,10 +8,10 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
-func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
+func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 

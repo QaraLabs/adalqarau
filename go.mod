@@ -9,6 +9,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.17.36
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.63.2
 	github.com/dustin/go-humanize v1.0.1
+	github.com/georgysavva/scany/v2 v2.1.3
 	github.com/go-co-op/gocron/v2 v2.14.0
 	github.com/go-playground/validator/v10 v10.22.1
 	github.com/gojuno/minimock/v3 v3.4.5
