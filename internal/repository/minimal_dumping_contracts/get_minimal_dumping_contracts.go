@@ -5,22 +5,49 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/jackc/pgx/v5"
+)
+
+const (
+	// DefaultQueryTimeout defines the timeout for main data queries.
+	DefaultQueryTimeout = 30 * time.Second
+	// CountQueryTimeout defines the timeout for count queries.
+	CountQueryTimeout = 15 * time.Second
+	// AvailabilityQueryTimeout defines the timeout for availability queries.
+	AvailabilityQueryTimeout = 10 * time.Second
 )
 
 func (r *Repository) GetMinimalDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.MinimalDumpingContract, error) {
+	// Add timeout to prevent long-running queries
+	queryCtx, cancel := context.WithTimeout(ctx, DefaultQueryTimeout)
+	defer cancel()
+
 	query, args := r.buildQuery(filter)
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	logger.Debug(ctx, "Executing GetMinimalDumpingContracts query",
+		logger.WithString("query", query))
+
+	rows, err := r.pool.Query(queryCtx, query, args...)
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			logger.Warn(ctx, "Query context was canceled")
+			return nil, errors.New("request was canceled")
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			logger.Warn(ctx, "Query timeout exceeded")
+			return nil, errors.New("query timeout exceeded - please try refining your search criteria")
+		}
+		logger.Error(ctx, "Failed to execute query", logger.WithError(err))
 		return nil, fmt.Errorf("failed to execute query: %w", err)
 	}
 	defer rows.Close()
@@ -211,8 +238,11 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
+	// Add timeout to prevent long-running count queries
+	queryCtx, cancel := context.WithTimeout(ctx, CountQueryTimeout)
+	defer cancel()
 	var whereClauses []string
-	var args []interface{}
+	var args []any
 	argCounter := 1
 
 	if filter.Year != 0 {
@@ -264,11 +294,20 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	query := fmt.Sprintf("SELECT COUNT(*) FROM minimal_dumping_contracts %s", whereClause)
 
 	var count int64
-	err := r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	err := r.pool.QueryRow(queryCtx, query, args...).Scan(&count)
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			logger.Warn(ctx, "Count query context was canceled")
+			return 0, errors.New("request was canceled")
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			logger.Warn(ctx, "Count query timeout exceeded")
+			return 0, errors.New("count query timeout exceeded")
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, nil
 		}
+		logger.Error(ctx, "Failed to get total count", logger.WithError(err))
 		return 0, fmt.Errorf("failed to get total count: %w", err)
 	}
 
@@ -276,10 +315,23 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	// Add timeout for availability queries
+	queryCtx, cancel := context.WithTimeout(ctx, AvailabilityQueryTimeout)
+	defer cancel()
+
 	query := "SELECT DISTINCT year FROM minimal_dumping_contracts ORDER BY year DESC"
 
-	rows, err := r.pool.Query(ctx, query)
+	rows, err := r.pool.Query(queryCtx, query)
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			logger.Warn(ctx, "Years query context was canceled")
+			return nil, errors.New("request was canceled")
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			logger.Warn(ctx, "Years query timeout exceeded")
+			return nil, errors.New("years query timeout exceeded")
+		}
+		logger.Error(ctx, "Failed to get available years", logger.WithError(err))
 		return nil, fmt.Errorf("failed to get available years: %w", err)
 	}
 	defer rows.Close()
@@ -301,10 +353,23 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
+	// Add timeout for availability queries
+	queryCtx, cancel := context.WithTimeout(ctx, AvailabilityQueryTimeout)
+	defer cancel()
+
 	query := "SELECT DISTINCT fakt_trade_name FROM minimal_dumping_contracts ORDER BY fakt_trade_name"
 
-	rows, err := r.pool.Query(ctx, query)
+	rows, err := r.pool.Query(queryCtx, query)
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			logger.Warn(ctx, "Fakt trade methods query context was canceled")
+			return nil, errors.New("request was canceled")
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			logger.Warn(ctx, "Fakt trade methods query timeout exceeded")
+			return nil, errors.New("fakt trade methods query timeout exceeded")
+		}
+		logger.Error(ctx, "Failed to get available fakt trade methods", logger.WithError(err))
 		return nil, fmt.Errorf("failed to get available fakt trade methods: %w", err)
 	}
 	defer rows.Close()
