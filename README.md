@@ -1,4 +1,4 @@
-# DACA API - Project Documentation Index (last updated 03 August 2025)
+# DACA API - Project Documentation Index (last updated 16 August 2025)
 
 ## 📋 Table of Contents
 
@@ -58,7 +58,7 @@
 git clone https://github.com/DACA-Project/daca-api
 cd daca-api
 
-# Install dependencies and tools
+# Complete setup (dependencies + tools + generation)
 make setup
 
 # Generate code from protobuf
@@ -67,7 +67,7 @@ make generate
 # Build binaries
 make build
 
-# Run tests
+# Run tests with coverage
 make test
 
 # Start services
@@ -90,16 +90,19 @@ make deploy-swagger
 
 ### Essential Commands
 
-| Command                | Description                 |
-| ---------------------- | --------------------------- |
-| `make help`            | Show all available commands |
-| `make setup`           | Complete project setup      |
-| `make generate`        | Generate protobuf code      |
-| `make build`           | Build all binaries          |
-| `make test`            | Run tests with coverage     |
-| `make lint`            | Run all linters             |
-| `make format`          | Format code                 |
-| `make prepare-release` | Full validation pipeline    |
+| Command                | Description                     |
+| ---------------------- | ------------------------------- |
+| `make help`            | Show all available commands     |
+| `make setup`           | Complete project setup          |
+| `make generate`        | Generate protobuf code          |
+| `make build`           | Build all binaries              |
+| `make test`            | Run tests with coverage         |
+| `make lint`            | Run all linters                 |
+| `make format`          | Format code                     |
+| `make prepare-release` | Full validation pipeline        |
+| `make deploy`          | Deploy application containers   |
+| `make deploy-databases`| Deploy database containers      |
+| `make tag`             | Create git tag + GitHub release |
 
 ---
 
@@ -481,9 +484,9 @@ make lint-migrations
 
 ## 🚀 Deployment
 
-### Standard Deployment
+### Docker Compose Deployment
 
-**Docker Compose deployment**:
+**Standard deployment**:
 
 ```bash
 # Start databases first
@@ -507,32 +510,56 @@ make deploy-swagger
 
 ### Environment Configuration
 
-**Environment Variables**:
+**Environment Variables** - Core configuration now fully managed through environment variables:
 
 ```bash
+# Core
+ENVIRONMENT=production          # Set to "production" for production mode
+MIGRATION_PATH=./migrations     # Database migration path
+
 # Database
-DB_USER=postgres
-DB_PASSWORD=password
+DB_USER=daca-admin
+DB_PASSWORD=your_password
 DB_NAME=daca
 DB_HOST=localhost
 
-# Storage
-MINIO_ACCESS=admin
-MINIO_SECRET=password
+# MinIO Storage
+MINIO_BUCKET=dacadb
+MINIO_ENDPOINT=minio:9000
+MINIO_ACCESS=your_access_key
+MINIO_SECRET=your_secret_key
+MINIO_PUBLIC_URL=https://s3.daca.kz
 
-# Telegram
+# Authentication
+JWT_AUTH_KEY="your_super_secret_jwt_auth_key_here"
+
+# External API
+GZ_BASE_URL=https://ows.goszakup.gov.kz
+GZ_TOKEN=your_goszakup_token
+
+# Telegram Bot
 TELEGRAM_BOT_TOKEN=your_bot_token
-TELEGRAM_ADMIN_CHAT_ID=admin_chat_id
+TELEGRAM_CHAT_ID=your_chat_id
 
-# Vault
-VAULT_ADDR=http://localhost:8200
+# HashiCorp Vault
+VAULT_ADDR=http://vault:8200
 VAULT_TOKEN=root
+
+# PostgreSQL (for Docker)
+POSTGRES_USER=${DB_USER}
+POSTGRES_PASSWORD=${DB_PASSWORD}
+POSTGRES_DB=${DB_NAME}
+
+# MinIO (for Docker)
+MINIO_ROOT_USER=admin
+MINIO_ROOT_PASSWORD=password
 ```
 
 **Configuration Files**:
 
 - `.env`: Environment variables (copy from `.env.example`)
 - `.env.example`: Template with all available configuration options
+- `config/config.yaml`: YAML configuration with environment variable interpolation
 
 ---
 
@@ -1138,7 +1165,7 @@ gh pr create --title "Add suspicious payment analysis" \
 2. **Code Review**: Require approvals from maintainers
 3. **Testing**: Validate functionality and performance
 4. **Documentation**: Update relevant documentation
-5. **Deployment**: Use zero-downtime deployment strategy
+5. **Deployment**: Use Docker Compose deployment strategy
 
 ### Release Management
 
@@ -1170,7 +1197,7 @@ make tag
 1. **Lint & Test**: Code quality validation
 2. **Build**: Container image creation
 3. **Security Scan**: Vulnerability assessment
-4. **Deploy**: Standard deployment
+4. **Deploy**: Docker Compose deployment
 5. **Verify**: Health checks and monitoring
 
 ### CI/CD Pipeline
@@ -1186,14 +1213,25 @@ jobs:
   - test: Unit tests with coverage
   - build: Multi-platform container images
   - security: Vulnerability scanning
-  - deploy: Standard deployment (main branch only)
+  - deploy: Docker Compose deployment (main branch only)
 ```
 
-**Additional Workflows**:
+**CI/CD Workflows**:
 
-- `manual-deploy.yaml`: Manual deployment with options
-- `deploy-tag.yaml`: Tag-based releases
-- `rollback.yaml`: Emergency rollback capability
+- `ci-pipeline.yaml`: Main CI/CD pipeline (auto-deploy on main)
+- `auto-deploy.yaml`: Automatic deployment workflow
+- `manual-deploy.yaml`: Manual deployment with strategy selection
+- `deploy-tag.yaml`: Release tag deployment
+- `rollback.yaml`: Emergency rollback workflow
+- `lint.yaml`: Code quality checks
+- `publish.yaml`: Container image building
+
+**Deployment Features**:
+
+- **Automatic Deployment**: Push to main triggers automatic deployment
+- **Manual Deployment**: Manual trigger with tag selection
+- **Self-hosted Runner**: Deploys to production server (Ninkear)
+- **Container Strategy**: Docker Compose with health checks and volume management
 
 #### Quality Gates
 
@@ -1350,21 +1388,9 @@ message LoginRequest {
 
 - **Issues**: [GitHub Issues](https://github.com/DACA-Project/daca-api/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/DACA-Project/daca-api/discussions)
-- **Documentation**: This file (`PROJECT_INDEX.md`)
-- **Development Guide**: `CLAUDE.md`
 
 ---
 
-## 📄 License & Legal
-
-**Project License**: [Specify license]
-
-**Dependencies**: See `go.mod` for complete dependency list with versions
-
-**Government Compliance**: Designed for government procurement analysis with appropriate security and privacy controls.
-
----
-
-_Last Updated: August 2025_
+_Last Updated: August 16, 2025_
 _Project Version: Latest_
-_Documentation Version: 1.0_
+_Documentation Version: 1.2_
