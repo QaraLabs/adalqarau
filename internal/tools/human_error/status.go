@@ -154,3 +154,51 @@ func IsRPCUnknown(err error) bool {
 	}
 	return false
 }
+
+// ===============================================
+// Additional gRPC Status Check Functions
+// ===============================================
+
+// IsRPCCancelled проверяет, является ли ошибка ошибкой отмененной операции.
+func IsRPCCancelled(err error) bool {
+	if stErr, ok := status.FromError(err); ok {
+		if stErr.Code() == codes.Canceled {
+			return true
+		}
+	}
+	return false
+}
+
+// ===============================================
+// HTTP Status-based Check Functions for gRPC Gateway compatibility
+// ===============================================
+
+// IsConflict проверяет, является ли ошибка ошибкой конфликта.
+func IsConflict(err error) bool {
+	if stErr, ok := status.FromError(err); ok {
+		if stErr.Code() == codes.AlreadyExists {
+			return true
+		}
+	}
+	return false
+}
+
+// IsTooManyRequests проверяет, является ли ошибка ошибкой превышения лимита запросов.
+func IsTooManyRequests(err error) bool {
+	if stErr, ok := status.FromError(err); ok {
+		if stErr.Code() == codes.ResourceExhausted {
+			return true
+		}
+	}
+	return false
+}
+
+// IsServiceUnavailable проверяет, является ли ошибка ошибкой недоступности сервиса.
+func IsServiceUnavailable(err error) bool {
+	if stErr, ok := status.FromError(err); ok {
+		if stErr.Code() == codes.Unavailable {
+			return true
+		}
+	}
+	return false
+}

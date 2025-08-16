@@ -62,6 +62,11 @@ func TestUserRoleFromProto(t *testing.T) {
 			pbRole:   pb_shared.UserRole_USER_ROLE_UNSPECIFIED,
 			expected: auth.UserRoleUser,
 		},
+		{
+			name:     "invalid role defaults to user",
+			pbRole:   pb_shared.UserRole(999),
+			expected: auth.UserRoleUser,
+		},
 	}
 
 	for _, tt := range tests {

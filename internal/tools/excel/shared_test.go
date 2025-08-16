@@ -1,8 +1,9 @@
 package excel_test
 
 import (
-	"github.com/DACA-Project/daca-api/internal/tools/excel"
 	"testing"
+
+	"github.com/DACA-Project/daca-api/internal/tools/excel"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

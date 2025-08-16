@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	health2 "github.com/DACA-Project/daca-api/internal/tools/health"
+	"github.com/DACA-Project/daca-api/internal/tools/health"
 
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
@@ -67,8 +67,8 @@ type Dependencies struct {
 	Cancel          context.CancelFunc
 	ShutdownManager *GracefulShutdownManager
 	Pool            *database.Pool
-	HealthChecker   *health2.Checker
-	HealthHandler   *health2.Handler
+	HealthChecker   *health.Checker
+	HealthHandler   *health.Handler
 }
 
 type Services struct {
@@ -157,11 +157,11 @@ func SetupDependencies(
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
-	healthChecker, err := health2.NewChecker(pool, s3, vaultClient)
+	healthChecker, err := health.NewChecker(pool, s3, vaultClient)
 	if err != nil {
 		logger.Fatalf(ctx, "Error creating health checker: %v", err)
 	}
-	healthHandler := health2.NewHandler(healthChecker)
+	healthHandler := health.NewHandler(healthChecker)
 
 	ctx, cancel := context.WithCancel(ctx)
 	mux := SetupHTTPMux(ctx, services.Auth, servers)

@@ -69,6 +69,92 @@ func Internal(err error, msg string) error {
 	return NewHumanError(err, msg, codes.Internal)
 }
 
+// ===============================================
+// Additional HTTP status functions for gRPC Gateway compatibility
+// ===============================================
+
+// Conflict создает ошибку конфликта (409 Conflict).
+// Используется когда запрос конфликтует с текущим состоянием ресурса.
+func Conflict(err error, msg string) error {
+	return NewHumanError(err, msg, codes.AlreadyExists)
+}
+
+// TooManyRequests создает ошибку превышения лимита запросов (429 Too Many Requests).
+// Используется когда клиент отправил слишком много запросов.
+func TooManyRequests(err error, msg string) error {
+	return NewHumanError(err, msg, codes.ResourceExhausted)
+}
+
+// ServiceUnavailable создает ошибку недоступности сервиса (503 Service Unavailable).
+// Используется когда сервер временно недоступен.
+func ServiceUnavailable(err error, msg string) error {
+	return NewHumanError(err, msg, codes.Unavailable)
+}
+
+// ===============================================
+// Core gRPC error functions that map well to HTTP
+// ===============================================
+
+// Cancelled создает ошибку отмененной операции.
+// Используется когда операция была отменена клиентом.
+func Cancelled(err error, msg string) error {
+	return NewHumanError(err, msg, codes.Canceled)
+}
+
+// Unknown создает ошибку неизвестного типа.
+// Используется когда тип ошибки не может быть определен.
+func Unknown(err error, msg string) error {
+	return NewHumanError(err, msg, codes.Unknown)
+}
+
+// DeadlineExceeded создает ошибку превышения срока выполнения.
+// Используется когда операция не завершилась в отведенное время.
+func DeadlineExceeded(err error, msg string) error {
+	return NewHumanError(err, msg, codes.DeadlineExceeded)
+}
+
+// ResourceExhausted создает ошибку исчерпания ресурсов.
+// Используется когда какой-либо ресурс исчерпан (квота, лимиты и т.д.).
+func ResourceExhausted(err error, msg string) error {
+	return NewHumanError(err, msg, codes.ResourceExhausted)
+}
+
+// FailedPrecondition создает ошибку невыполненного предусловия.
+// Используется когда система не в состоянии для выполнения операции.
+func FailedPrecondition(err error, msg string) error {
+	return NewHumanError(err, msg, codes.FailedPrecondition)
+}
+
+// Aborted создает ошибку прерванной операции.
+// Используется когда операция была прервана из-за конкурентной модификации.
+func Aborted(err error, msg string) error {
+	return NewHumanError(err, msg, codes.Aborted)
+}
+
+// OutOfRange создает ошибку выхода за допустимые границы.
+// Используется когда операция выходит за допустимый диапазон.
+func OutOfRange(err error, msg string) error {
+	return NewHumanError(err, msg, codes.OutOfRange)
+}
+
+// Unimplemented создает ошибку нереализованной функциональности.
+// Используется когда операция не реализована или не поддерживается.
+func Unimplemented(err error, msg string) error {
+	return NewHumanError(err, msg, codes.Unimplemented)
+}
+
+// Unavailable создает ошибку недоступности сервиса.
+// Используется когда сервис временно недоступен.
+func Unavailable(err error, msg string) error {
+	return NewHumanError(err, msg, codes.Unavailable)
+}
+
+// DataLoss создает ошибку потери данных.
+// Используется когда произошла необратимая потеря или повреждение данных.
+func DataLoss(err error, msg string) error {
+	return NewHumanError(err, msg, codes.DataLoss)
+}
+
 // NewHumanError wrapper.
 func NewHumanError(err error, msg string, code codes.Code) error {
 	var errMsg string

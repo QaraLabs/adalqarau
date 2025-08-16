@@ -165,3 +165,225 @@ func TestGRPCStatusDetails(t *testing.T) {
 		t.Errorf("Expected detail value '%s', got '%s'", msg, stringValue.GetValue())
 	}
 }
+
+// Tests for HTTP status functions compatible with gRPC Gateway.
+func TestConflict(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("resource already exists")
+	msg := "Ресурс уже существует"
+
+	err := human_error.Conflict(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.AlreadyExists {
+		t.Errorf("Expected code %v, got %v", codes.AlreadyExists, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestTooManyRequests(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("rate limit exceeded")
+	msg := "Превышен лимит запросов"
+
+	err := human_error.TooManyRequests(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.ResourceExhausted {
+		t.Errorf("Expected code %v, got %v", codes.ResourceExhausted, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestServiceUnavailable(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("service temporarily unavailable")
+	msg := "Сервис временно недоступен"
+
+	err := human_error.ServiceUnavailable(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.Unavailable {
+		t.Errorf("Expected code %v, got %v", codes.Unavailable, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestCancelled(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("operation cancelled")
+	msg := "Операция отменена"
+
+	err := human_error.Cancelled(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.Canceled {
+		t.Errorf("Expected code %v, got %v", codes.Canceled, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestUnknown(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("unknown error")
+	msg := "Неизвестная ошибка"
+
+	err := human_error.Unknown(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.Unknown {
+		t.Errorf("Expected code %v, got %v", codes.Unknown, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestDeadlineExceeded(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("operation timeout")
+	msg := "Превышено время ожидания"
+
+	err := human_error.DeadlineExceeded(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.DeadlineExceeded {
+		t.Errorf("Expected code %v, got %v", codes.DeadlineExceeded, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestResourceExhausted(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("resource exhausted")
+	msg := "Ресурсы исчерпаны"
+
+	err := human_error.ResourceExhausted(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.ResourceExhausted {
+		t.Errorf("Expected code %v, got %v", codes.ResourceExhausted, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestFailedPrecondition(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("precondition failed")
+	msg := "Предусловие не выполнено"
+
+	err := human_error.FailedPrecondition(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.FailedPrecondition {
+		t.Errorf("Expected code %v, got %v", codes.FailedPrecondition, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestAborted(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("operation aborted")
+	msg := "Операция прервана"
+
+	err := human_error.Aborted(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.Aborted {
+		t.Errorf("Expected code %v, got %v", codes.Aborted, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestOutOfRange(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("out of range")
+	msg := "Выход за границы"
+
+	err := human_error.OutOfRange(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.OutOfRange {
+		t.Errorf("Expected code %v, got %v", codes.OutOfRange, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestUnimplemented(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("feature not implemented")
+	msg := "Функция не реализована"
+
+	err := human_error.Unimplemented(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.Unimplemented {
+		t.Errorf("Expected code %v, got %v", codes.Unimplemented, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestUnavailable(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("service unavailable")
+	msg := "Сервис недоступен"
+
+	err := human_error.Unavailable(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.Unavailable {
+		t.Errorf("Expected code %v, got %v", codes.Unavailable, humanErr.GRPCStatus().Code())
+	}
+}
+
+func TestDataLoss(t *testing.T) {
+	t.Parallel()
+	originalErr := errors.New("data corruption detected")
+	msg := "Потеря данных"
+
+	err := human_error.DataLoss(originalErr, msg)
+
+	var humanErr *human_error.HumanError
+	if !errors.As(err, &humanErr) {
+		t.Fatal("Expected HumanError type")
+	}
+
+	if humanErr.GRPCStatus().Code() != codes.DataLoss {
+		t.Errorf("Expected code %v, got %v", codes.DataLoss, humanErr.GRPCStatus().Code())
+	}
+}

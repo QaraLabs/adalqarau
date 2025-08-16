@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	contract2 "github.com/DACA-Project/daca-api/internal/model/contract"
+	contractmodel "github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 
@@ -28,7 +28,7 @@ func TestService_GetContracts(t *testing.T) {
 		name          string
 		args          args
 		prepare       func(mc *minimock.Controller) *mocks.RepositoryMock
-		wantContracts []contract2.Contract
+		wantContracts []contractmodel.Contract
 		wantTotal     int
 		wantErr       assert.ErrorAssertionFunc
 	}{
@@ -44,7 +44,7 @@ func TestService_GetContracts(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				expectedContracts := []contract2.Contract{
+				expectedContracts := []contractmodel.Contract{
 					{
 						ID:          1,
 						ContractSum: 1000.0,
@@ -67,7 +67,7 @@ func TestService_GetContracts(t *testing.T) {
 				}).Return(expectedContracts, 1, nil)
 				return repo
 			},
-			wantContracts: []contract2.Contract{
+			wantContracts: []contractmodel.Contract{
 				{
 					ID:          1,
 					ContractSum: 1000.0,
@@ -123,10 +123,10 @@ func TestService_GetContracts(t *testing.T) {
 					Page:    1,
 					Limit:   10,
 					Regions: region.Regions{999}, // non-existent region
-				}).Return([]contract2.Contract{}, 0, nil)
+				}).Return([]contractmodel.Contract{}, 0, nil)
 				return repo
 			},
-			wantContracts: []contract2.Contract{},
+			wantContracts: []contractmodel.Contract{},
 			wantTotal:     0,
 			wantErr:       assert.NoError,
 		},
@@ -160,7 +160,7 @@ func TestService_GetContractPayments(t *testing.T) {
 		name         string
 		args         args
 		prepare      func(mc *minimock.Controller) *mocks.RepositoryMock
-		wantPayments []contract2.Payment
+		wantPayments []contractmodel.Payment
 		wantTotal    int
 		wantErr      assert.ErrorAssertionFunc
 	}{
@@ -171,7 +171,7 @@ func TestService_GetContractPayments(t *testing.T) {
 			},
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				expectedPayments := []contract2.Payment{
+				expectedPayments := []contractmodel.Payment{
 					{
 						ContractID: 123,
 						PaySum:     1000.0,
@@ -187,7 +187,7 @@ func TestService_GetContractPayments(t *testing.T) {
 					Return(expectedPayments, 2, nil)
 				return repo
 			},
-			wantPayments: []contract2.Payment{
+			wantPayments: []contractmodel.Payment{
 				{
 					ContractID: 123,
 					PaySum:     1000.0,
@@ -225,10 +225,10 @@ func TestService_GetContractPayments(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				repo.GetContractPaymentsMock.Expect(t.Context()).
-					Return([]contract2.Payment{}, 0, nil)
+					Return([]contractmodel.Payment{}, 0, nil)
 				return repo
 			},
-			wantPayments: []contract2.Payment{},
+			wantPayments: []contractmodel.Payment{},
 			wantTotal:    0,
 			wantErr:      assert.NoError,
 		},

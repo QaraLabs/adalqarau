@@ -90,19 +90,19 @@ make deploy-swagger
 
 ### Essential Commands
 
-| Command                | Description                     |
-| ---------------------- | ------------------------------- |
-| `make help`            | Show all available commands     |
-| `make setup`           | Complete project setup          |
-| `make generate`        | Generate protobuf code          |
-| `make build`           | Build all binaries              |
-| `make test`            | Run tests with coverage         |
-| `make lint`            | Run all linters                 |
-| `make format`          | Format code                     |
-| `make prepare-release` | Full validation pipeline        |
-| `make deploy`          | Deploy application containers   |
-| `make deploy-databases`| Deploy database containers      |
-| `make tag`             | Create git tag + GitHub release |
+| Command                 | Description                     |
+| ----------------------- | ------------------------------- |
+| `make help`             | Show all available commands     |
+| `make setup`            | Complete project setup          |
+| `make generate`         | Generate protobuf code          |
+| `make build`            | Build all binaries              |
+| `make test`             | Run tests with coverage         |
+| `make lint`             | Run all linters                 |
+| `make format`           | Format code                     |
+| `make prepare-release`  | Full validation pipeline        |
+| `make deploy`           | Deploy application containers   |
+| `make deploy-databases` | Deploy database containers      |
+| `make tag`              | Create git tag + GitHub release |
 
 ---
 

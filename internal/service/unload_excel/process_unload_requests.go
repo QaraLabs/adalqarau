@@ -6,9 +6,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	excel2 "github.com/DACA-Project/daca-api/internal/tools/excel"
 	"io"
 	"strconv"
+
+	"github.com/DACA-Project/daca-api/internal/tools/excel"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
@@ -185,7 +186,7 @@ func (s *Service) handleContractDiff(
 		return nil, "", fmt.Errorf("failed to get contract diffs: %w", err)
 	}
 
-	reader, err := excel2.GenerateContractDiffExcelStream(ctx, contractDiffs)
+	reader, err := excel.GenerateContractDiffExcelStream(ctx, contractDiffs)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for contract diffs: %w", err)
 	}
@@ -212,7 +213,7 @@ func (s *Service) handleCustomerSupplierPairs(
 		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
 	}
 
-	reader, err := excel2.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
+	reader, err := excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for pairs: %w", err)
 	}
@@ -239,7 +240,7 @@ func (s *Service) handleProblematicContracts(
 		return nil, "", fmt.Errorf("failed to get problematic contracts: %w", err)
 	}
 
-	reader, err := excel2.GenerateProblematicContractsExcelStream(ctx, problematicContracts)
+	reader, err := excel.GenerateProblematicContractsExcelStream(ctx, problematicContracts)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for problematic contracts: %w", err)
 	}
@@ -318,7 +319,7 @@ func (s *Service) handlerAllIndicators(
 		return nil, "", fmt.Errorf("failed to get contract payments: %w", err)
 	}
 
-	reader, err := excel2.GenerateAllIndicatorsExcelStream(
+	reader, err := excel.GenerateAllIndicatorsExcelStream(
 		ctx,
 		contractDiffs,
 		pairs,
@@ -351,7 +352,7 @@ func (s *Service) handleDumpingContracts(
 		return nil, "", fmt.Errorf("failed to get dumping contracts: %w", err)
 	}
 
-	reader, err := excel2.GenerateDumpingContractsExcelStream(ctx, dumpingContracts)
+	reader, err := excel.GenerateDumpingContractsExcelStream(ctx, dumpingContracts)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for dumping contracts: %w", err)
 	}
@@ -378,7 +379,7 @@ func (s *Service) handleMinimalDumpingContracts(
 		return nil, "", fmt.Errorf("failed to get minimal dumping contracts: %w", err)
 	}
 
-	reader, err := excel2.GenerateMinimalDumpingContractsExcelStream(ctx, minimalDumpingContracts)
+	reader, err := excel.GenerateMinimalDumpingContractsExcelStream(ctx, minimalDumpingContracts)
 	if err != nil {
 		return nil, "", fmt.Errorf(
 			"failed to generate Excel for minimal dumping contracts: %w",
