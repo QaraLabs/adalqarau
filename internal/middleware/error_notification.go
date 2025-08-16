@@ -22,11 +22,10 @@ import (
 )
 
 const (
-	telegramNotificationTimeout = 10 * time.Second
-	httpErrorThreshold          = 400
-	responseBodyCaptureDelay    = 100 * time.Millisecond
-	astanaTimezoneOffset        = 6 * time.Hour
-	unknownUserText             = "Неизвестно"
+	httpErrorThreshold       = 400
+	responseBodyCaptureDelay = 100 * time.Millisecond
+	astanaTimezoneOffset     = 6 * time.Hour
+	unknownUserText          = "Неизвестно"
 )
 
 // TelegramNotifier interface for sending error notifications.
@@ -204,11 +203,7 @@ func (w *errorCapturingWriter) shouldSendNotification(statusCode int) bool {
 // sendErrorNotification sends the error notification to Telegram.
 func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 	// Use background context to avoid cancellation
-	notifyCtx, cancel := context.WithTimeout(
-		context.Background(),
-		telegramNotificationTimeout,
-	)
-	defer cancel()
+	notifyCtx := context.Background()
 
 	// Wait a bit to capture the response body
 	time.Sleep(responseBodyCaptureDelay)
@@ -453,11 +448,7 @@ func sendErrorNotification(
 	notificationManager *errorNotificationManager,
 ) {
 	// Use background context to avoid cancellation
-	notifyCtx, cancel := context.WithTimeout(
-		ctx,
-		telegramNotificationTimeout,
-	)
-	defer cancel()
+	notifyCtx := context.Background()
 
 	rawMessage := formatGRPCErrorMessage(ctx, method, err)
 	shouldSend, processedMessage := notificationManager.shouldSendNotification(rawMessage)

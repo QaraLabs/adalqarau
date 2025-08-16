@@ -210,76 +210,8 @@ func (jw *JobWrapper) WrapJobWithLimits(
 			logger.WithString("job_id", jobID),
 			logger.WithString("timeout", timeout.String()))
 
-		// Execute with timeout if specified
-		if timeout > 0 {
-			jw.executeWithTimeout(ctx, jobName, jobID, handler, cfg, pool, timeout, execution)
-		} else {
-			jw.executeWithoutTimeout(ctx, jobName, jobID, handler, cfg, pool, execution)
-		}
-	}
-}
-
-// executeWithTimeout executes a job with timeout control.
-func (jw *JobWrapper) executeWithTimeout(
-	ctx context.Context,
-	jobName, jobID string,
-	handler JobHandler,
-	cfg *config.Config,
-	pool *pgxpool.Pool,
-	timeout time.Duration,
-	execution *JobExecution,
-) {
-	// Create timeout context
-	timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	// Create a channel to signal completion
-	done := make(chan struct{})
-	var err error
-
-	// Execute job in goroutine
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				err = fmt.Errorf("job panicked: %v", r)
-				logger.Error(ctx, "Job panicked during execution",
-					logger.WithString("job", jobName),
-					logger.WithString("job_id", jobID),
-					logger.WithString("panic", fmt.Sprintf("%v", r)))
-			}
-			close(done)
-		}()
-
-		handler(timeoutCtx, cfg, pool)
-	}()
-
-	// Wait for completion or timeout
-	select {
-	case <-done:
-		jw.completeExecution(ctx, execution, err)
-	case <-timeoutCtx.Done():
-		if timeoutCtx.Err() == context.DeadlineExceeded {
-			err = fmt.Errorf("job timed out after %v", timeout)
-			execution.Status = JobStatusTimeout
-		} else {
-			err = fmt.Errorf("job canceled: %w", timeoutCtx.Err())
-			execution.Status = JobStatusCanceled
-		}
-		jw.completeExecution(ctx, execution, err)
-
-		// Record timeout as failure
-		if jw.failureTracker != nil {
-			record := &job_failure.FailureRecord{
-				JobName:    jobName,
-				JobID:      jobID,
-				Error:      err,
-				Timestamp:  time.Now(),
-				AttemptNum: 1,
-				MaxRetries: 1,
-				IsFinal:    true,
-			}
-			jw.failureTracker.RecordFailure(ctx, record)
-		}
+		// Execute job without timeout
+		jw.executeWithoutTimeout(ctx, jobName, jobID, handler, cfg, pool, execution)
 	}
 }
 

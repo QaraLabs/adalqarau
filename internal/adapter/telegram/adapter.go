@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	timeoutCtx "github.com/DACA-Project/daca-api/internal/tools/context/ctx_timeout"
 	"github.com/DACA-Project/daca-api/internal/tools/retry"
 
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
@@ -74,47 +73,42 @@ func (a *Adapter) SendMessageWithFormat(
 	parseMode string,
 ) error {
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
-		return timeoutCtx.ExecuteWithTelegramTimeout(
+		msg := Message{
+			ChatID:          a.chatID,
+			Text:            text,
+			MessageThreadID: topicID,
+			ParseMode:       parseMode,
+		}
+
+		jsonData, err := json.Marshal(msg)
+		if err != nil {
+			return fmt.Errorf("failed to marshal message: %w", err)
+		}
+
+		url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", a.token)
+		req, err := http.NewRequestWithContext(
 			ctx,
-			func(ctxWithTimeout context.Context) error {
-				msg := Message{
-					ChatID:          a.chatID,
-					Text:            text,
-					MessageThreadID: topicID,
-					ParseMode:       parseMode,
-				}
-
-				jsonData, err := json.Marshal(msg)
-				if err != nil {
-					return fmt.Errorf("failed to marshal message: %w", err)
-				}
-
-				url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", a.token)
-				req, err := http.NewRequestWithContext(
-					ctxWithTimeout,
-					http.MethodPost,
-					url,
-					bytes.NewBuffer(jsonData),
-				)
-				if err != nil {
-					return fmt.Errorf("failed to create request: %w", err)
-				}
-
-				req.Header.Set("Content-Type", "application/json")
-
-				resp, err := a.client.Do(req)
-				if err != nil {
-					return fmt.Errorf("failed to send message: %w", err)
-				}
-				defer resp.Body.Close()
-
-				if resp.StatusCode != http.StatusOK {
-					return fmt.Errorf("telegram API returned status %d", resp.StatusCode)
-				}
-
-				return nil
-			},
+			http.MethodPost,
+			url,
+			bytes.NewBuffer(jsonData),
 		)
+		if err != nil {
+			return fmt.Errorf("failed to create request: %w", err)
+		}
+
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, err := a.client.Do(req)
+		if err != nil {
+			return fmt.Errorf("failed to send message: %w", err)
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			return fmt.Errorf("telegram API returned status %d", resp.StatusCode)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return err

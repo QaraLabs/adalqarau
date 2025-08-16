@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	timeoutCtx "github.com/DACA-Project/daca-api/internal/tools/context/ctx_timeout"
 	"github.com/DACA-Project/daca-api/internal/tools/retry"
 
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
@@ -55,18 +54,13 @@ func NewAdapter(client *s3.Client, publicURL string) *Adapter {
 }
 
 func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) {
-	var awsCfg aws.Config
-	err := timeoutCtx.ExecuteWithS3Timeout(ctx, func(ctxWithTimeout context.Context) error {
-		var err error
-		awsCfg, err = aws_config.LoadDefaultConfig(
-			ctxWithTimeout,
-			aws_config.WithRegion("us-east-1"),
-			aws_config.WithCredentialsProvider(
-				credentials.NewStaticCredentialsProvider(cfg.AccessKey, cfg.SecretKey, ""),
-			),
-		)
-		return err
-	})
+	awsCfg, err := aws_config.LoadDefaultConfig(
+		ctx,
+		aws_config.WithRegion("us-east-1"),
+		aws_config.WithCredentialsProvider(
+			credentials.NewStaticCredentialsProvider(cfg.AccessKey, cfg.SecretKey, ""),
+		),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load aws config: %w", err)
 	}
@@ -190,16 +184,14 @@ func (a *Adapter) UploadFile(
 	contentType string,
 ) (string, error) {
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
-		return timeoutCtx.ExecuteWithS3Timeout(ctx, func(ctxWithTimeout context.Context) error {
-			r := bytes.NewReader(data)
-			_, err := a.client.PutObject(ctxWithTimeout, &s3.PutObjectInput{
-				Bucket:      aws.String(bucket),
-				Key:         aws.String(key),
-				Body:        r,
-				ContentType: aws.String(contentType),
-			})
-			return err
+		r := bytes.NewReader(data)
+		_, err := a.client.PutObject(ctx, &s3.PutObjectInput{
+			Bucket:      aws.String(bucket),
+			Key:         aws.String(key),
+			Body:        r,
+			ContentType: aws.String(contentType),
 		})
+		return err
 	})
 	if err != nil {
 		return "", fmt.Errorf("failed to upload file: %w", err)
@@ -210,23 +202,21 @@ func (a *Adapter) UploadFile(
 func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, error) {
 	var result []byte
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
-		return timeoutCtx.ExecuteWithS3Timeout(ctx, func(ctxWithTimeout context.Context) error {
-			output, err := a.client.GetObject(ctxWithTimeout, &s3.GetObjectInput{
-				Bucket: aws.String(bucket),
-				Key:    aws.String(key),
-			})
-			if err != nil {
-				return err
-			}
-			defer output.Body.Close()
-
-			content, err := io.ReadAll(output.Body)
-			if err != nil {
-				return err
-			}
-			result = content
-			return nil
+		output, err := a.client.GetObject(ctx, &s3.GetObjectInput{
+			Bucket: aws.String(bucket),
+			Key:    aws.String(key),
 		})
+		if err != nil {
+			return err
+		}
+		defer output.Body.Close()
+
+		content, err := io.ReadAll(output.Body)
+		if err != nil {
+			return err
+		}
+		result = content
+		return nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to get file: %w", err)
@@ -236,13 +226,11 @@ func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, erro
 
 func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
-		return timeoutCtx.ExecuteWithS3Timeout(ctx, func(ctxWithTimeout context.Context) error {
-			_, err := a.client.DeleteObject(ctxWithTimeout, &s3.DeleteObjectInput{
-				Bucket: aws.String(bucket),
-				Key:    aws.String(key),
-			})
-			return err
+		_, err := a.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+			Bucket: aws.String(bucket),
+			Key:    aws.String(key),
 		})
+		return err
 	})
 	if err != nil {
 		return fmt.Errorf("failed to delete file: %w", err)
@@ -271,11 +259,9 @@ func (a *Adapter) HealthCheck(ctx context.Context) error {
 	}
 
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
-		return timeoutCtx.ExecuteWithS3Timeout(ctx, func(ctxWithTimeout context.Context) error {
-			// Use ListBuckets as a simple health check operation
-			_, err := a.client.ListBuckets(ctxWithTimeout, &s3.ListBucketsInput{})
-			return err
-		})
+		// Use ListBuckets as a simple health check operation
+		_, err := a.client.ListBuckets(ctx, &s3.ListBucketsInput{})
+		return err
 	})
 	if err != nil {
 		return fmt.Errorf("S3 health check failed: %w", err)
