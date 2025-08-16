@@ -44,8 +44,6 @@ func NewAdapter(client *s3.Client, publicURL string) *Adapter {
 	config.BaseDelay = s3BaseDelayMs * time.Millisecond
 	config.MaxDelay = s3MaxDelaySeconds * time.Second
 	config.BackoffFactor = s3BackoffFactor
-	config.EnableCircuitBreaker = true
-	config.CBRecoveryTimeout = s3CBRecoveryTimeoutSeconds * time.Second
 
 	s3Retrier := retry.New(config)
 

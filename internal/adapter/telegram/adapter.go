@@ -46,8 +46,6 @@ func New(token string, chatID int64) *Adapter {
 	config.BaseDelay = telegramBaseDelayMs * time.Millisecond
 	config.MaxDelay = telegramMaxDelaySeconds * time.Second
 	config.BackoffFactor = telegramBackoffFactor
-	config.EnableCircuitBreaker = true
-	config.CBRecoveryTimeout = telegramCBRecoveryTimeoutSeconds * time.Second
 
 	telegramRetrier := retry.New(config)
 

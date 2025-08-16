@@ -1,35 +1,29 @@
 package error_notification
 
 import (
-	"crypto/sha256"
+	"crypto/md5"
 	"encoding/hex"
 	"sync"
 	"time"
 )
 
-// ErrorLimiter provides rate limiting and deduplication for error notifications.
+// ErrorEntry represents a single error record with timestamp and hash for deduplication.
+type ErrorEntry struct {
+	Timestamp time.Time
+	Hash      string
+}
+
+// ErrorLimiter manages rate limiting and deduplication of error notifications.
 type ErrorLimiter struct {
-	// Configuration
+	mu                  sync.RWMutex
+	entries             []ErrorEntry
 	rateLimitWindow     time.Duration
 	maxErrorsPerWindow  int
 	deduplicationWindow time.Duration
 	maxErrorBodySize    int
-
-	// Components
-	redactor *DataRedactor
-
-	// State
-	mu             sync.RWMutex
-	rateLimitState *rateLimitState
-	errorHashes    map[string]time.Time // hash -> first occurrence time
 }
 
-type rateLimitState struct {
-	windowStart time.Time
-	errorCount  int
-}
-
-// NewErrorLimiter creates a new ErrorLimiter with the given configuration.
+// NewErrorLimiter creates a new ErrorLimiter with the specified configuration.
 func NewErrorLimiter(
 	rateLimitWindow time.Duration,
 	maxErrorsPerWindow int,
@@ -37,105 +31,104 @@ func NewErrorLimiter(
 	maxErrorBodySize int,
 ) *ErrorLimiter {
 	return &ErrorLimiter{
+		entries:             make([]ErrorEntry, 0),
 		rateLimitWindow:     rateLimitWindow,
 		maxErrorsPerWindow:  maxErrorsPerWindow,
 		deduplicationWindow: deduplicationWindow,
 		maxErrorBodySize:    maxErrorBodySize,
-		redactor:            NewDataRedactor(),
-		rateLimitState: &rateLimitState{
-			windowStart: time.Now(),
-			errorCount:  0,
-		},
-		errorHashes: make(map[string]time.Time),
 	}
 }
 
-// ShouldSendNotification checks if the error notification should be sent.
-// It returns true if the notification should be sent, false if it should be suppressed.
-// It also returns the potentially redacted error message.
+// ShouldSendNotification checks if the error notification should be sent
+// based on rate limiting and deduplication rules.
+// Returns (shouldSend, processedMessage).
 func (l *ErrorLimiter) ShouldSendNotification(errorMessage string) (bool, string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	now := time.Now()
 
-	// Redact the error message first
-	redactedMessage := l.redactSensitiveData(errorMessage)
+	// Clean up old entries
+	l.cleanOldEntries(now)
 
-	// Generate hash for deduplication based on the redacted message
-	errorHash := l.generateErrorHash(redactedMessage)
+	// Create hash for deduplication
+	hash := l.createHash(errorMessage)
 
-	// Clean up expired entries
-	l.cleanupExpiredEntries(now)
-
-	// Check for duplicate within deduplication window
-	if lastSeen, exists := l.errorHashes[errorHash]; exists {
-		if now.Sub(lastSeen) < l.deduplicationWindow {
-			return false, redactedMessage // Suppress duplicate
-		}
+	// Check for recent duplicates
+	if l.isDuplicate(hash, now) {
+		return false, errorMessage
 	}
 
 	// Check rate limit
 	if l.isRateLimited(now) {
-		return false, redactedMessage // Suppress due to rate limit
+		return false, errorMessage
 	}
 
-	// Update state
-	l.errorHashes[errorHash] = now
-	l.rateLimitState.errorCount++
+	// Truncate message if too long
+	processedMessage := l.truncateMessage(errorMessage)
 
-	return true, redactedMessage
+	// Add new entry
+	l.entries = append(l.entries, ErrorEntry{
+		Timestamp: now,
+		Hash:      hash,
+	})
+
+	return true, processedMessage
+}
+
+// cleanOldEntries removes entries older than the rate limit window.
+func (l *ErrorLimiter) cleanOldEntries(now time.Time) {
+	cutoff := now.Add(-l.rateLimitWindow)
+	validEntries := make([]ErrorEntry, 0, len(l.entries))
+
+	for _, entry := range l.entries {
+		if entry.Timestamp.After(cutoff) {
+			validEntries = append(validEntries, entry)
+		}
+	}
+
+	l.entries = validEntries
+}
+
+// isDuplicate checks if we've seen this error recently.
+func (l *ErrorLimiter) isDuplicate(hash string, now time.Time) bool {
+	cutoff := now.Add(-l.deduplicationWindow)
+
+	for _, entry := range l.entries {
+		if entry.Hash == hash && entry.Timestamp.After(cutoff) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // isRateLimited checks if we've exceeded the rate limit.
 func (l *ErrorLimiter) isRateLimited(now time.Time) bool {
-	// Check if we need to reset the window
-	if now.Sub(l.rateLimitState.windowStart) >= l.rateLimitWindow {
-		l.rateLimitState.windowStart = now
-		l.rateLimitState.errorCount = 0
-	}
+	cutoff := now.Add(-l.rateLimitWindow)
+	count := 0
 
-	return l.rateLimitState.errorCount >= l.maxErrorsPerWindow
-}
-
-// cleanupExpiredEntries removes expired entries from the deduplication map.
-func (l *ErrorLimiter) cleanupExpiredEntries(now time.Time) {
-	for hash, timestamp := range l.errorHashes {
-		if now.Sub(timestamp) > l.deduplicationWindow {
-			delete(l.errorHashes, hash)
+	for _, entry := range l.entries {
+		if entry.Timestamp.After(cutoff) {
+			count++
 		}
 	}
+
+	return count >= l.maxErrorsPerWindow
 }
 
-// generateErrorHash creates a SHA256 hash of the error message for deduplication.
-func (l *ErrorLimiter) generateErrorHash(message string) string {
-	hash := sha256.Sum256([]byte(message))
-	return hex.EncodeToString(hash[:])
+// createHash creates an MD5 hash of the error message for deduplication.
+func (l *ErrorLimiter) createHash(message string) string {
+	hasher := md5.New()
+	hasher.Write([]byte(message))
+	return hex.EncodeToString(hasher.Sum(nil))
 }
 
-// redactSensitiveData removes potentially sensitive information from error messages.
-func (l *ErrorLimiter) redactSensitiveData(message string) string {
-	return l.redactor.RedactAndLimitSize(message, l.maxErrorBodySize)
-}
-
-// GetStats returns current statistics about the limiter.
-func (l *ErrorLimiter) GetStats() LimiterStats {
-	l.mu.RLock()
-	defer l.mu.RUnlock()
-
-	now := time.Now()
-	return LimiterStats{
-		CurrentWindowStart:      l.rateLimitState.windowStart,
-		CurrentWindowErrorCount: l.rateLimitState.errorCount,
-		DeduplicationEntries:    len(l.errorHashes),
-		TimeUntilWindowReset:    l.rateLimitWindow - now.Sub(l.rateLimitState.windowStart),
+// truncateMessage truncates the error message if it exceeds the maximum size.
+func (l *ErrorLimiter) truncateMessage(message string) string {
+	if len(message) <= l.maxErrorBodySize {
+		return message
 	}
-}
 
-// LimiterStats provides information about the current state of the limiter.
-type LimiterStats struct {
-	CurrentWindowStart      time.Time
-	CurrentWindowErrorCount int
-	DeduplicationEntries    int
-	TimeUntilWindowReset    time.Duration
+	return message[:l.maxErrorBodySize] + "... [TRUNCATED]"
 }

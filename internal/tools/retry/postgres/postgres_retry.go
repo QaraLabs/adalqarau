@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/retry"
+	retrygo "github.com/avast/retry-go/v4"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -75,24 +75,18 @@ type RetryableOperation func(ctx context.Context) error
 // RetryTransactionOperation wraps a transaction operation with retry logic.
 type RetryTransactionOperation func(tx pgx.Tx) error
 
-// NewPostgresRetrier creates a retrier configured specifically for PostgreSQL operations.
-func NewPostgresRetrier() *retry.Retrier {
-	config := retry.DefaultConfig()
-	config.MaxRetries = maxRetries
-	config.BaseDelay = baseDelayMs * time.Millisecond
-	config.MaxDelay = maxDelayMs * time.Millisecond
-	config.BackoffFactor = backoffFactor
-	config.EnableCircuitBreaker = false // Disable circuit breaker for database ops
-
-	return retry.New(config)
-}
-
 // RetryDatabaseOperation executes a database operation with retry logic.
 func RetryDatabaseOperation(ctx context.Context, operation RetryableOperation) error {
-	retrier := NewPostgresRetrier()
-	return retrier.Do(ctx, func(ctx context.Context) error {
+	return retrygo.Do(func() error {
 		return operation(ctx)
-	})
+	},
+		retrygo.Attempts(maxRetries),
+		retrygo.Delay(baseDelayMs*time.Millisecond),
+		retrygo.MaxDelay(maxDelayMs*time.Millisecond),
+		retrygo.DelayType(retrygo.BackOffDelay),
+		retrygo.Context(ctx),
+		retrygo.RetryIf(IsRetryableError),
+	)
 }
 
 // RetryTransaction executes a transaction operation with retry logic for serialization failures.
@@ -103,8 +97,7 @@ func RetryTransaction(
 	},
 	operation RetryTransactionOperation,
 ) error {
-	retrier := NewPostgresRetrier()
-	return retrier.Do(ctx, func(ctx context.Context) error {
+	return retrygo.Do(func() error {
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return err
@@ -133,5 +126,12 @@ func RetryTransaction(
 		}
 
 		return nil
-	})
+	},
+		retrygo.Attempts(maxRetries),
+		retrygo.Delay(baseDelayMs*time.Millisecond),
+		retrygo.MaxDelay(maxDelayMs*time.Millisecond),
+		retrygo.DelayType(retrygo.BackOffDelay),
+		retrygo.Context(ctx),
+		retrygo.RetryIf(IsRetryableError),
+	)
 }

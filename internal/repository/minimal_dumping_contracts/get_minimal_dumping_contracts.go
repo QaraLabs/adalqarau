@@ -28,6 +28,12 @@ func (r *Repository) GetMinimalDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.MinimalDumpingContract, error) {
+	// Check if context is already canceled before starting
+	if err := ctx.Err(); err != nil {
+		logger.Warn(ctx, "Context already canceled before query execution")
+		return nil, errors.New("request was canceled")
+	}
+
 	// Add timeout to prevent long-running queries
 	queryCtx, cancel := context.WithTimeout(ctx, DefaultQueryTimeout)
 	defer cancel()
@@ -45,7 +51,9 @@ func (r *Repository) GetMinimalDumpingContracts(
 		}
 		if errors.Is(err, context.DeadlineExceeded) {
 			logger.Warn(ctx, "Query timeout exceeded")
-			return nil, errors.New("query timeout exceeded - please try refining your search criteria")
+			return nil, errors.New(
+				"query timeout exceeded - please try refining your search criteria",
+			)
 		}
 		logger.Error(ctx, "Failed to execute query", logger.WithError(err))
 		return nil, fmt.Errorf("failed to execute query: %w", err)
@@ -228,6 +236,12 @@ func (r *Repository) scanContracts(
 	}
 
 	if err := rows.Err(); err != nil {
+		if errors.Is(err, context.Canceled) {
+			return nil, errors.New("request was canceled")
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, errors.New("query timeout exceeded")
+		}
 		return nil, fmt.Errorf("rows iteration error: %w", err)
 	}
 

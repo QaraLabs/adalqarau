@@ -130,36 +130,39 @@ func WithInt64(key string, value int64) slog.Attr {
 	return slog.Int64(key, value)
 }
 
-// PII Scrubbing patterns - compiled once for performance.
+// PII Scrubbing patterns - improved and compiled once for performance.
 var (
-	emailPattern = regexp.MustCompile(
-		`[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}`)
+	emailPattern = regexp.MustCompile(`[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}`)
 	tokenPattern = regexp.MustCompile(
-		`(?i)(token|key|secret|password|auth)["\s]*[:=]["\s]*[a-zA-Z0-9+/=]{8,}`)
-	binPattern = regexp.MustCompile(
-		`\b\d{12}\b`) // 12-digit BIN numbers.
-	phonePattern = regexp.MustCompile(
-		`\+?\d{1,4}[-.\s]?\(?\d{1,4}\)?[-.\s]?\d{1,4}[-.\s]?\d{1,9}`)
-	creditCardPattern = regexp.MustCompile(
-		`\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b`)
+		`(?i)(token|key|secret|password|auth)["\s]*[:=]["\s]*[a-zA-Z0-9+/=]{8,}`,
+	)
+	binPattern   = regexp.MustCompile(`\b\d{12}\b`) // 12-digit BIN numbers
+	phonePattern = regexp.MustCompile(`\+?\d{1,4}[-.\s]?\(?\d{1,4}\)?[-.\s]?\d{1,4}[-.\s]?\d{1,9}`)
+	cardPattern  = regexp.MustCompile(`\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b`)
+	jwtPattern   = regexp.MustCompile(`\b[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+\.[A-Za-z0-9\-_=]+\b`)
 )
 
 // ScrubPII removes personally identifiable information from a string for safe logging.
-// This includes emails, tokens, BINs, phone numbers, and credit card numbers.
+// This includes emails, tokens, BINs, phone numbers, credit card numbers, and JWTs.
 func ScrubPII(input string) string {
-	// Replace emails
-	result := emailPattern.ReplaceAllString(input, "[EMAIL_REDACTED]")
+	result := input
 
-	// Replace tokens/secrets
+	// Replace emails
+	result = emailPattern.ReplaceAllString(result, "[EMAIL_REDACTED]")
+
+	// Replace JWT tokens first (more specific)
+	result = jwtPattern.ReplaceAllString(result, "[JWT_REDACTED]")
+
+	// Replace other tokens/secrets
 	result = tokenPattern.ReplaceAllString(result, "$1: [TOKEN_REDACTED]")
 
-	// Replace credit card numbers first (more specific pattern)
-	result = creditCardPattern.ReplaceAllString(result, "[CARD_REDACTED]")
+	// Replace credit card numbers
+	result = cardPattern.ReplaceAllString(result, "[CARD_REDACTED]")
 
-	// Replace BIN numbers (12-digit business identification numbers)
+	// Replace BIN numbers
 	result = binPattern.ReplaceAllString(result, "[BIN_REDACTED]")
 
-	// Replace phone numbers (less specific, so do it after credit cards)
+	// Replace phone numbers
 	result = phonePattern.ReplaceAllString(result, "[PHONE_REDACTED]")
 
 	return result
