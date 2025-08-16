@@ -247,7 +247,7 @@ func applyDumpingContractCellStylesGeneric(
 			cellRef("C", rowIndex),
 			cellRef("C", rowIndex),
 			styles.floatStyle,
-		}, // Процент демпинга
+		},                                                                      // Процент демпинга
 		{cellRef("D", rowIndex), cellRef("E", rowIndex), styles.currencyStyle}, // Суммы
 		{
 			cellRef("F", rowIndex),
