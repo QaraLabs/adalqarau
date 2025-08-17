@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/password"

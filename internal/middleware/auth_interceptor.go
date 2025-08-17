@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
-	auth_service "github.com/DACA-Project/daca-api/internal/service/auth"
+	authservice "github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
@@ -75,7 +75,7 @@ func AuthInterceptor(
 	}
 }
 
-func AuthHTTPInterceptor(next http.Handler, authSvc *auth_service.Service) http.Handler {
+func AuthHTTPInterceptor(next http.Handler, authSvc *authservice.Service) http.Handler {
 	const op = "AuthHTTPInterceptor"
 
 	publicRoutes := map[string]bool{

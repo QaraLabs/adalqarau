@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -31,10 +31,10 @@ func (i *Implementation) GetContractDiffs(
 			Year:            req.GetYear(),
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 		},
-		pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 		i.svc.GetContractDiffs,
 		new(analysis.ContractDiff).ToProtoSlice,
-		func(pbContractDiffs []*pb.ContractDiff, page *pb_shared.PageDescriptor) interface{} {
+		func(pbContractDiffs []*pb.ContractDiff, page *pbshared.PageDescriptor) interface{} {
 			return &pb.GetContractDiffsResponse{
 				ContractDiffs: pbContractDiffs,
 				Page:          page,

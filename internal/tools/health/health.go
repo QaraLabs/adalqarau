@@ -168,12 +168,6 @@ func (hc *Checker) CheckLiveness(_ context.Context) map[string]interface{} {
 // Status represents the health status of a component (for backward compatibility).
 type Status string
 
-const (
-	StatusHealthy   Status = "UP"
-	StatusUnhealthy Status = "DOWN"
-	StatusDegraded  Status = "DEGRADED"
-)
-
 // ComponentHealth represents the health of a single component (for backward compatibility).
 type ComponentHealth struct {
 	Status    Status    `json:"status"`

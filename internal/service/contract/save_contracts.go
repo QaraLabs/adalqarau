@@ -30,9 +30,9 @@ func (s *Service) filterContracts(
 	threshold float64,
 ) []contract.Contract {
 	var filteredContracts []contract.Contract
-	for _, contract := range contracts {
-		if s.shouldIncludeContract(contract, threshold) {
-			filteredContracts = append(filteredContracts, contract)
+	for _, c := range contracts {
+		if s.shouldIncludeContract(c, threshold) {
+			filteredContracts = append(filteredContracts, c)
 		}
 	}
 	return filteredContracts
@@ -78,11 +78,11 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 
 		var companies []company.Company
 
-		for _, contract := range contractBatch {
-			if err := s.saveContractDetailsTx(ctx, tx, contract); err != nil {
+		for _, batch := range contractBatch {
+			if err := s.saveContractDetailsTx(ctx, tx, batch); err != nil {
 				return err
 			}
-			companies = append(companies, contract.Customer, contract.Supplier)
+			companies = append(companies, batch.Customer, batch.Supplier)
 		}
 
 		if err := s.repo.InsertCompaniesTx(ctx, tx, companies); err != nil {
@@ -164,8 +164,8 @@ func (s *Service) enrichRegionData(
 		return contracts
 	}
 
-	for i, contract := range contracts {
-		contracts[i].RegionID = s.determineRegionID(contract.CustomerLegalAddress, regionMap)
+	for i, c := range contracts {
+		contracts[i].RegionID = s.determineRegionID(c.CustomerLegalAddress, regionMap)
 	}
 
 	return contracts

@@ -55,8 +55,8 @@ func (r *Repository) GetCompaniesByBINs(
 		}
 
 		// Merge batch results
-		for bin, company := range batchResult {
-			companies[bin] = company
+		for bin, c := range batchResult {
+			companies[bin] = c
 		}
 	}
 
@@ -85,16 +85,16 @@ func (r *Repository) getCompaniesBatch(
 
 	companies := make(map[string]*company.Company, len(bins))
 	for rows.Next() {
-		var company company.Company
+		var c company.Company
 		if err = rows.Scan(
-			&company.PID, &company.BIN,
-			&company.NameRu, &company.FullNameRu, &company.Email, &company.Phone, &company.Website,
-			&company.CountryCode, &company.Qvazi, &company.Customer, &company.Organizer,
-			&company.MarkNationalCompany, &company.Year, &company.Supplier, &company.TypeSupplier,
+			&c.PID, &c.BIN,
+			&c.NameRu, &c.FullNameRu, &c.Email, &c.Phone, &c.Website,
+			&c.CountryCode, &c.Qvazi, &c.Customer, &c.Organizer,
+			&c.MarkNationalCompany, &c.Year, &c.Supplier, &c.TypeSupplier,
 		); err != nil {
-			return nil, fmt.Errorf("failed to scan company row: %w", err)
+			return nil, fmt.Errorf("failed to scan c row: %w", err)
 		}
-		companies[company.BIN] = &company
+		companies[c.BIN] = &c
 	}
 
 	if err = rows.Err(); err != nil {

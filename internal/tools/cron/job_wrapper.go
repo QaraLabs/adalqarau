@@ -38,8 +38,6 @@ const (
 	JobStatusRunning   JobStatus = "running"
 	JobStatusCompleted JobStatus = "completed"
 	JobStatusFailed    JobStatus = "failed"
-	JobStatusTimeout   JobStatus = "timeout"
-	JobStatusCanceled  JobStatus = "canceled"
 )
 
 // ConcurrencyLimiter manages job concurrency limits.
@@ -110,25 +108,25 @@ func (cl *ConcurrencyLimiter) GetGlobalRunningCount() int32 {
 
 // isSingleton checks if a job should run as singleton.
 func (cl *ConcurrencyLimiter) isSingleton(jobConfig config.JobConfig) bool {
-	switch config := jobConfig.(type) {
+	switch c := jobConfig.(type) {
 	case config.ConfigCronJobsProcessContractDiff:
-		return config.Singleton
+		return c.Singleton
 	case config.ConfigCronJobsProcessDumpingContracts:
-		return config.Singleton
+		return c.Singleton
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
-		return config.Singleton
+		return c.Singleton
 	case config.ConfigCronJobsProcessPairs:
-		return config.Singleton
+		return c.Singleton
 	case config.ConfigCronJobsProcessProblematicContracts:
-		return config.Singleton
+		return c.Singleton
 	case config.ConfigCronJobsProcessUnloadRequests:
-		return config.Singleton
+		return c.Singleton
 	case config.ConfigCronJobsResyncContracts:
-		return config.Singleton
+		return c.Singleton
 	case config.ConfigCronJobsSyncContracts:
-		return config.Singleton
+		return c.Singleton
 	case config.ConfigCronJobsTelegramBot:
-		return config.Singleton
+		return c.Singleton
 	default:
 		return true // Default to singleton for safety
 	}

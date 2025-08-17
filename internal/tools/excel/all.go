@@ -8,7 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 
-	excelize "github.com/xuri/excelize/v2"
+	"github.com/xuri/excelize/v2"
 	"google.golang.org/appengine/log"
 )
 
@@ -175,9 +175,9 @@ func populateContractData(
 	contracts []contract.Contract,
 	styles *contractStyles,
 ) error {
-	for i, contract := range contracts {
+	for i, c := range contracts {
 		rowIndex := i + headerRowOffset
-		row := buildContractRow(contract)
+		row := buildContractRow(c)
 
 		cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 		if err := f.SetSheetRow(sheetName, cell, &row); err != nil {

@@ -5,11 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	authService "github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 	"github.com/stretchr/testify/assert"

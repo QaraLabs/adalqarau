@@ -43,10 +43,10 @@ func (m *MockTelegramRepo) UpdateUserTelegramID(
 func TestNew(t *testing.T) {
 	t.Parallel()
 	telegramAdapter := telegram.New("test-token", 0)
-	telegramRepo := &MockTelegramRepo{}
+	repo := &MockTelegramRepo{}
 	vaultClient := (*vault.Client)(nil)
 
-	service := telegramService.New(telegramAdapter, telegramRepo, vaultClient)
+	service := telegramService.New(telegramAdapter, repo, vaultClient)
 
 	assert.NotNil(t, service)
 }
@@ -56,14 +56,14 @@ func TestService_SendNotificationToUser_UserNotFound(t *testing.T) {
 	ctx := t.Context()
 
 	telegramAdapter := telegram.New("test-token", 0)
-	telegramRepo := &MockTelegramRepo{
+	repo := &MockTelegramRepo{
 		getUser: func(_ context.Context, _ string) (*telegramRepo.User, error) {
 			return nil, errors.New("user not found")
 		},
 	}
 	vaultClient := (*vault.Client)(nil)
 
-	service := telegramService.New(telegramAdapter, telegramRepo, vaultClient)
+	service := telegramService.New(telegramAdapter, repo, vaultClient)
 
 	err := service.SendNotificationToUser(ctx, "nonexistent", "test message")
 
@@ -76,7 +76,7 @@ func TestService_SendNotificationToUser_NoTelegramID(t *testing.T) {
 	ctx := t.Context()
 
 	telegramAdapter := telegram.New("test-token", 0)
-	telegramRepo := &MockTelegramRepo{
+	repo := &MockTelegramRepo{
 		getUser: func(_ context.Context, _ string) (*telegramRepo.User, error) {
 			return &telegramRepo.User{
 				ID:         1,
@@ -87,7 +87,7 @@ func TestService_SendNotificationToUser_NoTelegramID(t *testing.T) {
 	}
 	vaultClient := (*vault.Client)(nil)
 
-	service := telegramService.New(telegramAdapter, telegramRepo, vaultClient)
+	service := telegramService.New(telegramAdapter, repo, vaultClient)
 
 	err := service.SendNotificationToUser(ctx, "testuser", "test message")
 

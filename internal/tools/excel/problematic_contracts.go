@@ -8,7 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	"github.com/DACA-Project/daca-api/internal/tools/formatters"
-	excelize "github.com/xuri/excelize/v2"
+	"github.com/xuri/excelize/v2"
 )
 
 func GenerateProblematicContractsExcelStream(

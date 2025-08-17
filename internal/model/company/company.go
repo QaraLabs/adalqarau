@@ -1,7 +1,7 @@
 package company
 
 import (
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 type Company struct {
@@ -25,8 +25,8 @@ type Company struct {
 	TypeSupplier        int    `json:"typeSupplier"        db:"type_supplier"`
 }
 
-func (c *Company) ToProtoCustomer() *pb_shared.Customer {
-	return &pb_shared.Customer{
+func (c *Company) ToProtoCustomer() *pbshared.Customer {
+	return &pbshared.Customer{
 		Pid:      c.PID,
 		Bin:      c.BIN,
 		Name:     c.NameRu,
@@ -34,8 +34,8 @@ func (c *Company) ToProtoCustomer() *pb_shared.Customer {
 	}
 }
 
-func (c *Company) ToProtoSupplier() *pb_shared.Supplier {
-	return &pb_shared.Supplier{
+func (c *Company) ToProtoSupplier() *pbshared.Supplier {
+	return &pbshared.Supplier{
 		Pid:      c.PID,
 		Bin:      c.BIN,
 		Name:     c.NameRu,

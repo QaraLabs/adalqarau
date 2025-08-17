@@ -17,8 +17,8 @@ func (r *Repository) InsertCompanies(ctx context.Context, companies []company.Co
 	}
 
 	uniqueCompanies := make(map[int64]company.Company)
-	for _, company := range companies {
-		uniqueCompanies[company.PID] = company
+	for _, companyEl := range companies {
+		uniqueCompanies[companyEl.PID] = companyEl
 	}
 
 	insertBuilder := sq.Insert("company").Columns(
@@ -39,23 +39,23 @@ func (r *Repository) InsertCompanies(ctx context.Context, companies []company.Co
 		"type_supplier",
 	)
 
-	for _, company := range uniqueCompanies {
+	for _, companyEl := range uniqueCompanies {
 		insertBuilder = insertBuilder.Values(
-			company.PID,
-			company.BIN,
-			company.NameRu,
-			company.FullNameRu,
-			company.Email,
-			company.Phone,
-			company.Website,
-			company.CountryCode,
-			company.Qvazi,
-			company.Customer,
-			company.Organizer,
-			company.MarkNationalCompany,
-			company.Year,
-			company.Supplier,
-			strconv.Itoa(company.TypeSupplier),
+			companyEl.PID,
+			companyEl.BIN,
+			companyEl.NameRu,
+			companyEl.FullNameRu,
+			companyEl.Email,
+			companyEl.Phone,
+			companyEl.Website,
+			companyEl.CountryCode,
+			companyEl.Qvazi,
+			companyEl.Customer,
+			companyEl.Organizer,
+			companyEl.MarkNationalCompany,
+			companyEl.Year,
+			companyEl.Supplier,
+			strconv.Itoa(companyEl.TypeSupplier),
 		)
 	}
 
@@ -101,11 +101,11 @@ func (r *Repository) InsertCompaniesTx(
 	}
 
 	uniqueCompanies := make(map[int64]company.Company)
-	for _, company := range companies {
-		uniqueCompanies[company.PID] = company
+	for _, c := range companies {
+		uniqueCompanies[c.PID] = c
 	}
 
-	insertBuilder := sq.Insert("company").Columns(
+	insertBuilder := sq.Insert("c").Columns(
 		"pid",
 		"bin",
 		"name_ru",
@@ -123,23 +123,23 @@ func (r *Repository) InsertCompaniesTx(
 		"type_supplier",
 	)
 
-	for _, company := range uniqueCompanies {
+	for _, c := range uniqueCompanies {
 		insertBuilder = insertBuilder.Values(
-			company.PID,
-			company.BIN,
-			company.NameRu,
-			company.FullNameRu,
-			company.Email,
-			company.Phone,
-			company.Website,
-			company.CountryCode,
-			company.Qvazi,
-			company.Customer,
-			company.Organizer,
-			company.MarkNationalCompany,
-			company.Year,
-			company.Supplier,
-			strconv.Itoa(company.TypeSupplier),
+			c.PID,
+			c.BIN,
+			c.NameRu,
+			c.FullNameRu,
+			c.Email,
+			c.Phone,
+			c.Website,
+			c.CountryCode,
+			c.Qvazi,
+			c.Customer,
+			c.Organizer,
+			c.MarkNationalCompany,
+			c.Year,
+			c.Supplier,
+			strconv.Itoa(c.TypeSupplier),
 		)
 	}
 

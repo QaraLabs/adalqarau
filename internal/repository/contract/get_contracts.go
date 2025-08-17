@@ -119,27 +119,27 @@ func (r *Repository) executeContractsQuery(
 
 	var contracts []contract.Contract
 	for rows.Next() {
-		var contract contract.Contract
+		var c contract.Contract
 		if err = rows.Scan(
-			&contract.ID,
-			&contract.ContractNumberSys,
-			&contract.CrDate,
-			&contract.LastUpdateDate,
-			&contract.ContractSum,
-			&contract.FaktSum,
-			&contract.RootID,
-			&contract.ParentID,
-			&contract.FinYear,
-			&contract.CustomerBIN,
-			&contract.SupplierBIN,
-			&contract.CustomerLegalAddress,
-			&contract.SupplierLegalAddress,
-			&contract.RegionID,
-			&contract.FaktTradeName,
+			&c.ID,
+			&c.ContractNumberSys,
+			&c.CrDate,
+			&c.LastUpdateDate,
+			&c.ContractSum,
+			&c.FaktSum,
+			&c.RootID,
+			&c.ParentID,
+			&c.FinYear,
+			&c.CustomerBIN,
+			&c.SupplierBIN,
+			&c.CustomerLegalAddress,
+			&c.SupplierLegalAddress,
+			&c.RegionID,
+			&c.FaktTradeName,
 		); err != nil {
 			return nil, fmt.Errorf("%s: scan row: %w", op, err)
 		}
-		contracts = append(contracts, contract)
+		contracts = append(contracts, c)
 	}
 
 	if err = rows.Err(); err != nil {

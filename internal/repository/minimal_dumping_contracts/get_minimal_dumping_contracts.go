@@ -292,62 +292,58 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	return count, nil
 }
 
-func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	query := "SELECT DISTINCT year FROM minimal_dumping_contracts ORDER BY year DESC"
-
+// queryDistinctValues executes a query and returns the results as a slice of type T.
+func queryDistinctValues[T any](
+	ctx context.Context,
+	r *Repository,
+	query, operation string,
+	scanFunc func(T) any,
+) ([]T, error) {
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
-			logger.Warn(ctx, "Years query context was canceled")
+			logger.Warn(ctx, operation+" query context was canceled")
 			return nil, errors.New("request was canceled")
 		}
-		logger.Error(ctx, "Failed to get available years", logger.WithError(err))
-		return nil, fmt.Errorf("failed to get available years: %w", err)
+		logger.Error(ctx, "Failed to execute "+operation, logger.WithError(err))
+		return nil, fmt.Errorf("failed to execute %s: %w", operation, err)
 	}
 	defer rows.Close()
 
-	var years []int32
+	var results []T
 	for rows.Next() {
-		var year int32
-		if scanErr := rows.Scan(&year); scanErr != nil {
-			return nil, fmt.Errorf("failed to scan year: %w", scanErr)
+		var value T
+		if scanErr := rows.Scan(scanFunc(value)); scanErr != nil {
+			return nil, fmt.Errorf("failed to scan %s: %w", operation, scanErr)
 		}
-		years = append(years, year)
+		results = append(results, value)
 	}
 
 	if err = rows.Err(); err != nil {
 		return nil, fmt.Errorf("rows iteration error: %w", err)
 	}
 
-	return years, nil
+	return results, nil
+}
+
+func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	query := "SELECT DISTINCT year FROM minimal_dumping_contracts ORDER BY year DESC"
+	return queryDistinctValues(
+		ctx,
+		r,
+		query,
+		"get available years",
+		func(year int32) any { return &year },
+	)
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	query := "SELECT DISTINCT fakt_trade_name FROM minimal_dumping_contracts ORDER BY fakt_trade_name"
-
-	rows, err := r.pool.Query(ctx, query)
-	if err != nil {
-		if errors.Is(err, context.Canceled) {
-			logger.Warn(ctx, "Fakt trade methods query context was canceled")
-			return nil, errors.New("request was canceled")
-		}
-		logger.Error(ctx, "Failed to get available fakt trade methods", logger.WithError(err))
-		return nil, fmt.Errorf("failed to get available fakt trade methods: %w", err)
-	}
-	defer rows.Close()
-
-	var methods []string
-	for rows.Next() {
-		var method string
-		if scanErr := rows.Scan(&method); scanErr != nil {
-			return nil, fmt.Errorf("failed to scan fakt trade method: %w", scanErr)
-		}
-		methods = append(methods, method)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows iteration error: %w", err)
-	}
-
-	return methods, nil
+	return queryDistinctValues(
+		ctx,
+		r,
+		query,
+		"get available fakt trade methods",
+		func(method string) any { return &method },
+	)
 }

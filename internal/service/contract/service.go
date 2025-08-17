@@ -31,7 +31,7 @@ type Repository interface {
 	GetContractPayments(ctx context.Context) ([]contract.Payment, int, error)
 	InsertContractPlan(ctx context.Context, contractID int64, plan contract.Plan) error
 
-	// Transaction methods
+	// WithTx Transaction methods
 	WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error
 	InsertContractsTx(ctx context.Context, tx pgx.Tx, contracts []contract.Contract) error
 	InsertCompaniesTx(ctx context.Context, tx pgx.Tx, companies []company.Company) error

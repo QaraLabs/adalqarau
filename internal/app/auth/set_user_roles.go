@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -20,8 +20,8 @@ func (i *Implementation) SetUserRoles(
 	var roles auth.UserRoles
 	if len(req.GetRoles()) > 0 {
 		roles = make(auth.UserRoles, len(req.GetRoles()))
-		for i, roleID := range req.GetRoles() {
-			roles[i] = auth.UserRole(roleID)
+		for idx, roleID := range req.GetRoles() {
+			roles[idx] = auth.UserRole(roleID)
 		}
 	}
 
@@ -29,14 +29,14 @@ func (i *Implementation) SetUserRoles(
 	updatedRoles, err := i.svc.SetUserRoles(ctx, req.GetUsername(), roles)
 	if err != nil {
 		return &pb.SetUserRolesResponse{
-			Roles: []pb_shared.UserRole{},
+			Roles: []pbshared.UserRole{},
 		}, human_error.GetHumanErrorOrWrap(op, err, "Ошибка при установке ролей пользователя", human_error.Internal)
 	}
 
-	// Convert UserRoles back to int32 array for protobuf response
-	roleIDs := make([]pb_shared.UserRole, len(updatedRoles))
-	for i, role := range updatedRoles {
-		roleIDs[i] = pb_shared.UserRole(role)
+	// Convert UserRoles back to an int32 array for protobuf response
+	roleIDs := make([]pbshared.UserRole, len(updatedRoles))
+	for idx, role := range updatedRoles {
+		roleIDs[idx] = pbshared.UserRole(role)
 	}
 
 	return &pb.SetUserRolesResponse{

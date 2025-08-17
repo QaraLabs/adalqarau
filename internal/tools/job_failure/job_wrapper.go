@@ -7,7 +7,6 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -15,81 +14,8 @@ import (
 type JobHandler func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool)
 
 // WrappedJobHandler wraps a job handler with failure tracking.
-func WrappedJobHandler(
-	tracker *FailureTracker,
-	jobName string,
-	handler JobHandler,
-) JobHandler {
-	return func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
-		jobID := uuid.New().String()
-		start := time.Now()
-
-		// Check if job is dead-lettered
-		if tracker.IsDeadLettered(jobName) {
-			logger.Warn(ctx, "Job is dead-lettered, skipping execution",
-				logger.WithString("job", jobName),
-				logger.WithString("job_id", jobID))
-			return
-		}
-
-		defer func() {
-			if r := recover(); r != nil {
-				// Handle panic as a job failure
-				err := fmt.Errorf("job panicked: %v", r)
-				record := &FailureRecord{
-					JobName:    jobName,
-					JobID:      jobID,
-					Error:      err,
-					Timestamp:  time.Now(),
-					AttemptNum: 1, // Panics are considered first attempt failures
-					MaxRetries: 1,
-					IsFinal:    true,
-				}
-
-				deadLettered := tracker.RecordFailure(ctx, record)
-				if deadLettered {
-					logger.Error(ctx, "Job dead-lettered after panic",
-						logger.WithString("job", jobName),
-						logger.WithString("job_id", jobID),
-						logger.WithString("panic", fmt.Sprintf("%v", r)))
-				}
-
-				// Re-panic to maintain the original behavior for logging
-				panic(r)
-			}
-		}()
-
-		// Execute the job with error handling
-		func() {
-			defer func() {
-				duration := time.Since(start)
-				logger.Info(ctx, "Job execution completed",
-					logger.WithString("job", jobName),
-					logger.WithString("job_id", jobID),
-					logger.WithString("duration", duration.String()))
-			}()
-
-			// This is where we would catch job-specific errors
-			// For now, we'll execute the handler and catch any panics
-			handler(ctx, cfg, pool)
-		}()
-	}
-}
 
 // CreateFailureTrackingWrapper creates a job wrapper with failure tracking.
-func CreateFailureTrackingWrapper(
-	ctx context.Context,
-	tracker *FailureTracker,
-	jobName string,
-	handler JobHandler,
-) func() {
-	wrappedHandler := WrappedJobHandler(tracker, jobName, handler)
-
-	return func() {
-		// Execute with a timeout context if needed
-		wrappedHandler(ctx, nil, nil)
-	}
-}
 
 // JobExecutor provides a way to execute jobs with retry and failure tracking.
 type JobExecutor struct {
@@ -98,12 +24,6 @@ type JobExecutor struct {
 }
 
 // NewJobExecutor creates a new job executor.
-func NewJobExecutor(tracker *FailureTracker, maxRetries int) *JobExecutor {
-	return &JobExecutor{
-		tracker:    tracker,
-		maxRetries: maxRetries,
-	}
-}
 
 // ExecuteWithRetry executes a job with retry logic and failure tracking.
 func (je *JobExecutor) ExecuteWithRetry(

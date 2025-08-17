@@ -12,14 +12,14 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/middleware"
-	pb_auth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pb_contract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
-	pb_pair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
-	pb_dumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
-	pb_minimal_dumping "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
-	pb_problematic_contract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
-	pb_telegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
-	pb_unload_excel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	pbpair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
+	pbdumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
+	pbminimaldumping "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
+	pbproblematiccontract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	pbtelegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
+	pbunloadexcel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -43,7 +43,7 @@ func SetupHTTPMux(ctx context.Context, _ *auth.Service, servers *Servers) *runti
 }
 
 func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *Servers) {
-	if err := pb_contract.RegisterContractDiffServiceHandlerServer(ctx, mux, servers.ContractDiff); err != nil {
+	if err := pbcontract.RegisterContractDiffServiceHandlerServer(ctx, mux, servers.ContractDiff); err != nil {
 		logger.Error(
 			ctx,
 			"Failed to register ContractDiff gRPC Gateway handler",
@@ -52,7 +52,7 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		os.Exit(1)
 	}
 
-	if err := pb_pair.RegisterCustomerSupplierPairServiceHandlerServer(ctx, mux, servers.Pair); err != nil {
+	if err := pbpair.RegisterCustomerSupplierPairServiceHandlerServer(ctx, mux, servers.Pair); err != nil {
 		logger.Error(
 			ctx,
 			"Failed to register CustomerSupplierPair gRPC Gateway handler",
@@ -61,7 +61,7 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		os.Exit(1)
 	}
 
-	if err := pb_problematic_contract.RegisterProblematicContractsServiceHandlerServer(ctx, mux, servers.Problematic); err != nil {
+	if err := pbproblematiccontract.RegisterProblematicContractsServiceHandlerServer(ctx, mux, servers.Problematic); err != nil {
 		logger.Error(
 			ctx,
 			"Failed to register ProblematicContracts gRPC Gateway handler",
@@ -70,12 +70,12 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		os.Exit(1)
 	}
 
-	if err := pb_auth.RegisterAuthServiceHandlerServer(ctx, mux, servers.Auth); err != nil {
+	if err := pbauth.RegisterAuthServiceHandlerServer(ctx, mux, servers.Auth); err != nil {
 		logger.Error(ctx, "Failed to register Auth gRPC Gateway handler", logger.WithError(err))
 		os.Exit(1)
 	}
 
-	if err := pb_unload_excel.RegisterUnloadExcelServiceHandlerServer(ctx, mux, servers.UnloadExcel); err != nil {
+	if err := pbunloadexcel.RegisterUnloadExcelServiceHandlerServer(ctx, mux, servers.UnloadExcel); err != nil {
 		logger.Error(
 			ctx,
 			"Failed to register UnloadExcel gRPC Gateway handler",
@@ -84,7 +84,7 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		os.Exit(1)
 	}
 
-	if err := pb_dumping.RegisterDumpingContractsServiceHandlerServer(ctx, mux, servers.Dumping); err != nil {
+	if err := pbdumping.RegisterDumpingContractsServiceHandlerServer(ctx, mux, servers.Dumping); err != nil {
 		logger.Error(
 			ctx,
 			"Failed to register DumpingContracts gRPC Gateway handler",
@@ -93,7 +93,7 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		os.Exit(1)
 	}
 
-	if err := pb_minimal_dumping.RegisterMinimalDumpingContractsServiceHandlerServer(ctx, mux, servers.MinimalDumping); err != nil {
+	if err := pbminimaldumping.RegisterMinimalDumpingContractsServiceHandlerServer(ctx, mux, servers.MinimalDumping); err != nil {
 		logger.Error(
 			ctx,
 			"Failed to register MinimalDumpingContracts gRPC Gateway handler",
@@ -102,7 +102,7 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		os.Exit(1)
 	}
 
-	if err := pb_telegram.RegisterTelegramServiceHandlerServer(ctx, mux, servers.Telegram); err != nil {
+	if err := pbtelegram.RegisterTelegramServiceHandlerServer(ctx, mux, servers.Telegram); err != nil {
 		logger.Error(ctx, "Failed to register Telegram gRPC Gateway handler", logger.WithError(err))
 		os.Exit(1)
 	}

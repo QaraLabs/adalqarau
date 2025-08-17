@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/DACA-Project/daca-api/config"
-	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
+	contractdiffrepo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
@@ -15,7 +15,7 @@ func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool database.
 	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 
-	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(pool)
+	contractDiffRepo := contractdiffrepo.NewContractDiffRepository(pool)
 	contractDiffService := contract_diff.NewContractDiffService(contractDiffRepo, nil, nil)
 
 	if !cfg.Cron.Jobs.ProcessContractDiff.Enabled {

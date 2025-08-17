@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -31,10 +31,10 @@ func (i *Implementation) GetMinimalDumpingContracts(
 			Year:            req.GetYear(),
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 		},
-		pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
 		i.svc.GetMinimalDumpingContracts,
 		new(analysis.MinimalDumpingContract).ToProtoSlice,
-		func(pbContracts []*pb.MinimalDumpingContract, page *pb_shared.PageDescriptor) interface{} {
+		func(pbContracts []*pb.MinimalDumpingContract, page *pbshared.PageDescriptor) interface{} {
 			return &pb.GetMinimalDumpingContractsResponse{
 				Contracts: pbContracts,
 				Page:      page,

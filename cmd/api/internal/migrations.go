@@ -7,7 +7,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
-	goose "github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3"
 )
 
 func RunMigrations(ctx context.Context, dsn string) {

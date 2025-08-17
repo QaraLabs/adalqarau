@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/DACA-Project/daca-api/config"
-	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
+	dumpingrepo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
@@ -19,7 +19,7 @@ func RunProcessDumpingContractsCron(
 	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 
-	dumpingRepo := dumping_repo.NewDumpingContractsRepository(pool)
+	dumpingRepo := dumpingrepo.NewDumpingContractsRepository(pool)
 	dumpingSvc := dumping.NewDumpingContractsService(
 		dumpingRepo,
 		nil,

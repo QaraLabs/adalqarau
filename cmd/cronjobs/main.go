@@ -532,18 +532,18 @@ func initDB(ctx context.Context, cfg *config.Config) (*database.Pool, error) {
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
 	// Parse the DSN and configure timeouts
-	config, err := pgxpool.ParseConfig(dsn)
+	parseConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse database config: %w", err)
+		return nil, fmt.Errorf("failed to parse database parseConfig: %w", err)
 	}
 
 	// Configure connection pool timeouts
-	config.MaxConnLifetime = MaxConnectionLifetime
-	config.MaxConnIdleTime = MaxConnectionIdleTime
-	config.HealthCheckPeriod = 1 * time.Minute
-	config.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
+	parseConfig.MaxConnLifetime = MaxConnectionLifetime
+	parseConfig.MaxConnIdleTime = MaxConnectionIdleTime
+	parseConfig.HealthCheckPeriod = 1 * time.Minute
+	parseConfig.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
 
-	pool, err := pgxpool.NewWithConfig(ctx, config)
+	pool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
 	}

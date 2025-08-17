@@ -15,11 +15,10 @@ import (
 )
 
 const (
-	telegramMaxRetries               = 3
-	telegramBaseDelayMs              = 500
-	telegramMaxDelaySeconds          = 30
-	telegramBackoffFactor            = 2.0
-	telegramCBRecoveryTimeoutSeconds = 30
+	telegramMaxRetries      = 3
+	telegramBaseDelayMs     = 500
+	telegramMaxDelaySeconds = 30
+	telegramBackoffFactor   = 2.0
 )
 
 type Message struct {

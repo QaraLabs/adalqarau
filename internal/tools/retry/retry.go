@@ -48,9 +48,6 @@ func New(config Config) *Retrier {
 }
 
 // NewWithDefaults creates a new Retrier with default configuration.
-func NewWithDefaults() *Retrier {
-	return New(DefaultConfig())
-}
 
 // Do executes an operation with retry logic.
 func (r *Retrier) Do(ctx context.Context, operation func(context.Context) error) error {

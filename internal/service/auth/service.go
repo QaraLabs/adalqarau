@@ -7,7 +7,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 
-	jwt "github.com/golang-jwt/jwt/v5"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 const (

@@ -210,24 +210,24 @@ func (r *Repository) GetContractsByRootID(
 
 	var contracts []contract.Contract
 	for rows.Next() {
-		var contract contract.Contract
+		var c contract.Contract
 		err = rows.Scan(
-			&contract.ID,
-			&contract.ContractSum,
-			&contract.FaktSum,
-			&contract.FaktTradeName,
-			&contract.RootID,
-			&contract.ParentID,
-			&contract.CustomerBIN,
-			&contract.SupplierBIN,
-			&contract.CrDate,
-			&contract.LastUpdateDate,
-			&contract.FinYear,
+			&c.ID,
+			&c.ContractSum,
+			&c.FaktSum,
+			&c.FaktTradeName,
+			&c.RootID,
+			&c.ParentID,
+			&c.CustomerBIN,
+			&c.SupplierBIN,
+			&c.CrDate,
+			&c.LastUpdateDate,
+			&c.FinYear,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
-		contracts = append(contracts, contract)
+		contracts = append(contracts, c)
 	}
 
 	if err = rows.Err(); err != nil {

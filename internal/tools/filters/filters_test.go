@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
 	"github.com/stretchr/testify/assert"
 )
@@ -16,97 +16,97 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		indicator pb_shared.SortIndicator
+		indicator pbshared.SortIndicator
 		want      []export.SortCriteria
 	}{
 		{
 			name:      "contract diff indicator",
-			indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 				{
 					SortField: "c_last.contract_sum",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 			},
 		},
 		{
 			name:      "customer supplier pair indicator",
-			indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN customer_bin IS NULL OR TRIM(customer_bin) = '' OR supplier_bin IS NULL OR TRIM(supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 				},
 				{
 					SortField: "customer_percentage",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 				},
 			},
 		},
 		{
 			name:      "problematic contract indicator",
-			indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN pc.customer_bin IS NULL OR TRIM(pc.customer_bin) = '' OR pc.supplier_bin IS NULL OR TRIM(pc.supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 				},
 				{
 					SortField: "pc.pay_date",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 				},
 			},
 		},
 		{
 			name:      "dumping contract indicator",
-			indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN dc.customer_bin IS NULL OR TRIM(dc.customer_bin) = '' OR dc.supplier_bin IS NULL OR TRIM(dc.supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 				},
 				{
 					SortField: "dc.dumping_percentage",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 				},
 			},
 		},
 		{
 			name:      "minimal dumping contract indicator",
-			indicator: pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN mdc.customer_bin IS NULL OR TRIM(mdc.customer_bin) = '' OR mdc.supplier_bin IS NULL OR TRIM(mdc.supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
 				},
 				{
 					SortField: "mdc.dumping_percentage",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
 				},
 			},
 		},
 		{
 			name:      "unspecified indicator",
-			indicator: pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			want:      []export.SortCriteria{},
 		},
 		{
 			name:      "all indicator",
-			indicator: pb_shared.SortIndicator_SORT_INDICATOR_ALL,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_ALL,
 			want:      []export.SortCriteria{},
 		},
 	}
@@ -124,63 +124,63 @@ func TestExtractSortCriteria(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		criteria []*pb_shared.SortCriteria
+		criteria []*pbshared.SortCriteria
 		want     []export.SortCriteria
 		wantErr  assert.ErrorAssertionFunc
 	}{
 		{
 			name: "valid sort criteria",
-			criteria: []*pb_shared.SortCriteria{
+			criteria: []*pbshared.SortCriteria{
 				{
 					SortField: "contract_sum",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 			},
 			want: []export.SortCriteria{
 				{
 					SortField: "contract_sum",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 			},
 			wantErr: assert.NoError,
 		},
 		{
 			name: "multiple sort criteria",
-			criteria: []*pb_shared.SortCriteria{
+			criteria: []*pbshared.SortCriteria{
 				{
 					SortField: "contract_sum",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 				{
 					SortField: "customer_percentage",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 				},
 			},
 			want: []export.SortCriteria{
 				{
 					SortField: "contract_sum",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 				{
 					SortField: "customer_percentage",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 				},
 			},
 			wantErr: assert.NoError,
 		},
 		{
 			name: "empty sort field error",
-			criteria: []*pb_shared.SortCriteria{
+			criteria: []*pbshared.SortCriteria{
 				{
 					SortField: "",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 			},
 			want:    nil,
@@ -188,7 +188,7 @@ func TestExtractSortCriteria(t *testing.T) {
 		},
 		{
 			name:     "empty criteria list",
-			criteria: []*pb_shared.SortCriteria{},
+			criteria: []*pbshared.SortCriteria{},
 			want:     nil,
 			wantErr:  assert.NoError,
 		},
@@ -217,7 +217,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 		searchText      export.SortOption
 		regions         region.Regions
 		year            int32
-		indicator       pb_shared.SortIndicator
+		indicator       pbshared.SortIndicator
 		faktTradeMethod string
 		want            export.GetIndicatorFilter
 		wantErr         assert.ErrorAssertionFunc
@@ -229,14 +229,14 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			sortCriteria: []export.SortCriteria{
 				{
 					SortField: "contract_sum",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 				},
 			},
 			searchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
 			regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
 			year:            2023,
-			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			indicator:       pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			faktTradeMethod: "online",
 			want: export.GetIndicatorFilter{
 				Page:            2,
@@ -259,7 +259,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			searchText:      export.SortOption{},
 			regions:         region.Regions{region.Astana},
 			year:            2023,
-			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			indicator:       pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			faktTradeMethod: "",
 			want: export.GetIndicatorFilter{
 				Page:   1,
@@ -285,7 +285,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			searchText:      export.SortOption{},
 			regions:         region.Regions{region.Astana},
 			year:            2023,
-			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+			indicator:       pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
 			want: export.GetIndicatorFilter{
 				Page:            1,
@@ -307,14 +307,14 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			sortCriteria: []export.SortCriteria{
 				{
 					SortField: "contract_date",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 				},
 			},
 			searchText:      export.SortOption{},
 			regions:         region.Regions{region.Astana},
 			year:            2023,
-			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+			indicator:       pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
 			want: export.GetIndicatorFilter{
 				Page:            1,
@@ -336,19 +336,19 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			sortCriteria: []export.SortCriteria{
 				{
 					SortField: "contract_sum",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 				},
 				{
 					SortField: "contract_date",
-					SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 				},
 			},
 			searchText:      export.SortOption{},
 			regions:         region.Regions{region.Astana},
 			year:            2023,
-			indicator:       pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+			indicator:       pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			faktTradeMethod: "",
 			want: export.GetIndicatorFilter{
 				Page:   1,

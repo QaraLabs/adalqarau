@@ -181,8 +181,8 @@ func TestProductionCORSConfigEmptyOrigins(t *testing.T) {
 }
 
 func TestConfigFromEnv(t *testing.T) {
-	config := &config.Config{} // Empty config for testing
-	cfg := middleware.ConfigFromEnv(config)
+	c := &config.Config{} // Empty c for testing
+	cfg := middleware.ConfigFromEnv(c)
 
 	assert.NotNil(t, cfg)
 	// Should return default configuration

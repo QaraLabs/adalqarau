@@ -3,7 +3,8 @@ package telegram
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/go-playground/validator/v10"
@@ -16,7 +17,7 @@ type connectRequestValidation struct {
 	Code string `validate:"required,len=6" json:"code"`
 }
 
-func (s *Service) Connect(
+func (i *Service) Connect(
 	ctx context.Context,
 	req *telegramPb.ConnectRequest,
 ) (*telegramPb.ConnectResponse, error) {
@@ -47,7 +48,7 @@ func (s *Service) Connect(
 		logger.WithString("code", req.GetCode()))
 
 	// Connect user using the code
-	err = s.ConnectUser(ctx, req.GetCode(), contextInfo.Username)
+	err = i.ConnectUser(ctx, req.GetCode(), contextInfo.Username)
 	if err != nil {
 		logger.Error(ctx, "Failed to connect user", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(

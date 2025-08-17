@@ -261,8 +261,8 @@ func TestService_GetContractDiffs_Success(t *testing.T) {
 		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*company.Company, error) {
 			result := make(map[string]*company.Company)
 			for _, bin := range bins {
-				if company, exists := companies[bin]; exists {
-					result[bin] = company
+				if c, exists := companies[bin]; exists {
+					result[bin] = c
 				}
 			}
 			return result, nil
@@ -424,8 +424,8 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*company.Company, error) {
 			result := make(map[string]*company.Company)
 			for _, bin := range bins {
-				if company, exists := companies[bin]; exists {
-					result[bin] = company
+				if c, exists := companies[bin]; exists {
+					result[bin] = c
 				}
 			}
 			return result, nil

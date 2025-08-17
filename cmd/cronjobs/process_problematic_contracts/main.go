@@ -6,8 +6,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/DACA-Project/daca-api/config"
-	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
-	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
+	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
+	problematicservice "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
@@ -15,8 +15,8 @@ func RunProblematicContractsCron(ctx context.Context, cfg *config.Config, pool d
 	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
 	defer cancel()
 
-	contractRepo := problematic_repo.NewProblematicContractRepository(pool)
-	contractService := problematic_service.NewProblematicContractService(contractRepo, nil, nil)
+	contractRepo := problematicrepo.NewProblematicContractRepository(pool)
+	contractService := problematicservice.NewProblematicContractService(contractRepo, nil, nil)
 
 	if !cfg.Cron.Jobs.ProcessProblematicContracts.Enabled {
 		logger.Error(ctx, "Cron job disabled: processing problematic contracts")

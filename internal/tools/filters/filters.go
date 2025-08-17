@@ -8,7 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 // Pagination constants.
@@ -32,7 +32,7 @@ func RepackGetIndicatorFilter(
 	searchText export.SortOption,
 	regions region.Regions,
 	year int32,
-	indicator pb_shared.SortIndicator,
+	indicator pbshared.SortIndicator,
 	faktTradeMethod string,
 ) (export.GetIndicatorFilter, error) {
 	// Validate and sanitize page parameter
@@ -93,10 +93,10 @@ func RepackGetIndicatorFilter(
 	var sortQueries []string
 	for _, sort := range sortCriteria {
 		order := "ASC NULLS LAST"
-		if sort.SortOrder == pb_shared.SortOrder_SORT_ORDER_ASC {
+		if sort.SortOrder == pbshared.SortOrder_SORT_ORDER_ASC {
 			order = "ASC NULLS LAST"
 		}
-		if sort.SortOrder == pb_shared.SortOrder_SORT_ORDER_DESC {
+		if sort.SortOrder == pbshared.SortOrder_SORT_ORDER_DESC {
 			order = "DESC NULLS LAST"
 		}
 
@@ -117,76 +117,76 @@ func RepackGetIndicatorFilter(
 }
 
 // SelectDefaultSortCriteria returns default sort criteria for different indicators.
-func SelectDefaultSortCriteria(indicator pb_shared.SortIndicator) []export.SortCriteria {
+func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCriteria {
 	switch indicator {
-	case pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
 		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			},
 			{
 				SortField: "c_last.contract_sum",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			},
 		}
-	case pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
+	case pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
 		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN customer_bin IS NULL OR TRIM(customer_bin) = '' OR supplier_bin IS NULL OR TRIM(supplier_bin) = '' THEN 1 ELSE 0 END",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 			},
 			{
 				SortField: "customer_percentage",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 			},
 		}
-	case pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
+	case pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
 		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN pc.customer_bin IS NULL OR TRIM(pc.customer_bin) = '' OR pc.supplier_bin IS NULL OR TRIM(pc.supplier_bin) = '' THEN 1 ELSE 0 END",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 			},
 			{
 				SortField: "pc.pay_date",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 			},
 		}
-	case pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
+	case pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
 		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN dc.customer_bin IS NULL OR TRIM(dc.customer_bin) = '' OR dc.supplier_bin IS NULL OR TRIM(dc.supplier_bin) = '' THEN 1 ELSE 0 END",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 			},
 			{
 				SortField: "dc.dumping_percentage",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 			},
 		}
-	case pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
+	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
 		return []export.SortCriteria{
 			{
 				SortField: "CASE WHEN mdc.customer_bin IS NULL OR TRIM(mdc.customer_bin) = '' OR mdc.supplier_bin IS NULL OR TRIM(mdc.supplier_bin) = '' THEN 1 ELSE 0 END",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
 			},
 			{
 				SortField: "mdc.dumping_percentage",
-				SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pb_shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
 			},
 		}
-	case pb_shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:
+	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:
 		return []export.SortCriteria{} // No default sort criteria for undefined indicator
-	case pb_shared.SortIndicator_SORT_INDICATOR_ALL:
+	case pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return []export.SortCriteria{} // No default sort criteria for all indicators
 	default:
 		return []export.SortCriteria{}

@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	"github.com/DACA-Project/daca-api/internal/tools/formatters"
-	excelize "github.com/xuri/excelize/v2"
+	"github.com/xuri/excelize/v2"
 	"google.golang.org/appengine/log"
 )
 

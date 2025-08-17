@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 func (i *Implementation) ValidateToken(
@@ -20,9 +20,9 @@ func (i *Implementation) ValidateToken(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	roleIDs := make([]pb_shared.UserRole, len(user.Roles))
-	for i, role := range user.Roles {
-		roleIDs[i] = pb_shared.UserRole(role)
+	roleIDs := make([]pbshared.UserRole, len(user.Roles))
+	for idx, role := range user.Roles {
+		roleIDs[idx] = pbshared.UserRole(role)
 	}
 
 	return &pb.ValidateTokenResponse{

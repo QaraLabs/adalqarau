@@ -168,10 +168,16 @@ func ConfigFromEnv(cfg *config.Config) *CORSConfig {
 	}
 
 	ctx := context.TODO()
+
+	var isProduction bool
+	if cfg != nil {
+		isProduction = !cfg.IsLocal()
+	}
+
 	logger.Info(ctx, "CORS configuration loaded",
 		logger.WithString("allowed_origins", strings.Join(corsConfig.AllowedOrigins, ",")),
 		logger.WithBool("allow_credentials", corsConfig.AllowCredentials),
-		logger.WithBool("is_production", cfg != nil && !cfg.IsLocal()))
+		logger.WithBool("is_production", isProduction))
 
 	return corsConfig
 }

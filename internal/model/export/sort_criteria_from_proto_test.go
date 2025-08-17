@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -12,16 +12,16 @@ import (
 func TestSortCriteria_FromProto_Success(t *testing.T) {
 	t.Parallel()
 
-	input := []*pb_shared.SortCriteria{
+	input := []*pbshared.SortCriteria{
 		{
 			SortField: "name",
-			SortOrder: pb_shared.SortOrder_SORT_ORDER_ASC,
-			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+			Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 		},
 		{
 			SortField: "date",
-			SortOrder: pb_shared.SortOrder_SORT_ORDER_DESC,
-			Indicator: pb_shared.SortIndicator_SORT_INDICATOR_ALL,
+			SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+			Indicator: pbshared.SortIndicator_SORT_INDICATOR_ALL,
 		},
 	}
 
@@ -30,17 +30,17 @@ func TestSortCriteria_FromProto_Success(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, out, 2)
 	assert.Equal(t, "name", out[0].SortField)
-	assert.Equal(t, pb_shared.SortOrder_SORT_ORDER_ASC, out[0].SortOrder)
-	assert.Equal(t, pb_shared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF, out[0].Indicator)
+	assert.Equal(t, pbshared.SortOrder_SORT_ORDER_ASC, out[0].SortOrder)
+	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF, out[0].Indicator)
 	assert.Equal(t, "date", out[1].SortField)
-	assert.Equal(t, pb_shared.SortOrder_SORT_ORDER_DESC, out[1].SortOrder)
-	assert.Equal(t, pb_shared.SortIndicator_SORT_INDICATOR_ALL, out[1].Indicator)
+	assert.Equal(t, pbshared.SortOrder_SORT_ORDER_DESC, out[1].SortOrder)
+	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_ALL, out[1].Indicator)
 }
 
 func TestSortCriteria_FromProto_ErrorOnEmptyField(t *testing.T) {
 	t.Parallel()
 
-	input := []*pb_shared.SortCriteria{
+	input := []*pbshared.SortCriteria{
 		{SortField: ""},
 	}
 

@@ -23,10 +23,10 @@ const (
 
 // Retry configuration constants.
 const (
-	maxRetries    = 5    // Maximum number of retry attempts
-	baseDelayMs   = 50   // Base delay in milliseconds
-	maxDelayMs    = 2000 // Maximum delay in milliseconds
-	backoffFactor = 1.5  // Backoff multiplication factor
+	maxRetries  = 5    // Maximum number of retry attempts
+	baseDelayMs = 50   // Base delay in milliseconds
+	maxDelayMs  = 2000 // Maximum delay in milliseconds
+
 )
 
 // IsRetryableError checks if a PostgreSQL error is retryable.
@@ -76,18 +76,6 @@ type RetryableOperation func(ctx context.Context) error
 type RetryTransactionOperation func(tx pgx.Tx) error
 
 // RetryDatabaseOperation executes a database operation with retry logic.
-func RetryDatabaseOperation(ctx context.Context, operation RetryableOperation) error {
-	return retrygo.Do(func() error {
-		return operation(ctx)
-	},
-		retrygo.Attempts(maxRetries),
-		retrygo.Delay(baseDelayMs*time.Millisecond),
-		retrygo.MaxDelay(maxDelayMs*time.Millisecond),
-		retrygo.DelayType(retrygo.BackOffDelay),
-		retrygo.Context(ctx),
-		retrygo.RetryIf(IsRetryableError),
-	)
-}
 
 // RetryTransaction executes a transaction operation with retry logic for serialization failures.
 func RetryTransaction(

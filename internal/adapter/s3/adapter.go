@@ -16,18 +16,17 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/aws/aws-sdk-go-v2/aws"
-	aws_config "github.com/aws/aws-sdk-go-v2/config"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 const (
-	s3MaxRetries               = 3
-	s3BaseDelayMs              = 200
-	s3MaxDelaySeconds          = 10
-	s3BackoffFactor            = 2.0
-	s3CBRecoveryTimeoutSeconds = 30
+	s3MaxRetries      = 3
+	s3BaseDelayMs     = 200
+	s3MaxDelaySeconds = 10
+	s3BackoffFactor   = 2.0
 )
 
 type Adapter struct {
@@ -38,13 +37,13 @@ type Adapter struct {
 
 func NewAdapter(client *s3.Client, publicURL string) *Adapter {
 	// Configure retrier with circuit breaker for S3 operations
-	config := retry.DefaultConfig()
-	config.MaxRetries = s3MaxRetries
-	config.BaseDelay = s3BaseDelayMs * time.Millisecond
-	config.MaxDelay = s3MaxDelaySeconds * time.Second
-	config.BackoffFactor = s3BackoffFactor
+	defaultConfig := retry.DefaultConfig()
+	defaultConfig.MaxRetries = s3MaxRetries
+	defaultConfig.BaseDelay = s3BaseDelayMs * time.Millisecond
+	defaultConfig.MaxDelay = s3MaxDelaySeconds * time.Second
+	defaultConfig.BackoffFactor = s3BackoffFactor
 
-	s3Retrier := retry.New(config)
+	s3Retrier := retry.New(defaultConfig)
 
 	return &Adapter{
 		client:    client,
@@ -54,10 +53,10 @@ func NewAdapter(client *s3.Client, publicURL string) *Adapter {
 }
 
 func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) {
-	awsCfg, err := aws_config.LoadDefaultConfig(
+	awsCfg, err := awsconfig.LoadDefaultConfig(
 		ctx,
-		aws_config.WithRegion("us-east-1"),
-		aws_config.WithCredentialsProvider(
+		awsconfig.WithRegion("us-east-1"),
+		awsconfig.WithCredentialsProvider(
 			credentials.NewStaticCredentialsProvider(cfg.AccessKey, cfg.SecretKey, ""),
 		),
 	)
@@ -255,7 +254,7 @@ func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
 // HealthCheck performs a health check on the S3/MinIO connection.
 func (a *Adapter) HealthCheck(ctx context.Context) error {
 	if a.client == nil {
-		return errors.New("S3 client not initialized")
+		return errors.New("s3 client not initialized")
 	}
 
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
@@ -264,7 +263,7 @@ func (a *Adapter) HealthCheck(ctx context.Context) error {
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("S3 health check failed: %w", err)
+		return fmt.Errorf("s3 health check failed: %w", err)
 	}
 
 	return nil

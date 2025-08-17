@@ -16,32 +16,32 @@ import (
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
-	auth_impl "github.com/DACA-Project/daca-api/internal/app/auth"
-	contract_diff_impl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
-	pair_impl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
-	dumping_impl "github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
-	minimal_dumping_impl "github.com/DACA-Project/daca-api/internal/app/minimal_dumping_contracts"
-	problematic_impl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
-	telegram_impl "github.com/DACA-Project/daca-api/internal/app/telegram"
-	unload_excel_impl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
-	auth_repo "github.com/DACA-Project/daca-api/internal/repository/auth"
-	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
-	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
-	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
-	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
-	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
-	minimal_dumping_repo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
-	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
-	telegram_repo "github.com/DACA-Project/daca-api/internal/repository/telegram"
-	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
+	authimpl "github.com/DACA-Project/daca-api/internal/app/auth"
+	contractdiffimpl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
+	pairimpl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
+	dumpingimpl "github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
+	minimaldumpingimpl "github.com/DACA-Project/daca-api/internal/app/minimal_dumping_contracts"
+	problematicimpl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
+	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
+	unloadexcelimpl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
+	authrepo "github.com/DACA-Project/daca-api/internal/repository/auth"
+	contractrepo "github.com/DACA-Project/daca-api/internal/repository/contract"
+	contractdiffrepo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
+	customersupplierrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
+	pairrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
+	dumpingrepo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
+	minimaldumpingrepo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
+	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
+	telegramrepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
+	unloadexcelrepo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
-	minimal_dumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
+	minimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
-	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
+	"github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -79,20 +79,20 @@ type Services struct {
 	Contract       *contract.Service
 	UnloadExcel    *unload_excel.Service
 	Dumping        *dumping.Service
-	MinimalDumping *minimal_dumping.Service
-	Telegram       *telegram_impl.Service
+	MinimalDumping *minimaldumping.Service
+	Telegram       *telegramimpl.Service
 	TelegramSvc    *telegram.Service
 }
 
 type Servers struct {
-	ContractDiff   *contract_diff_impl.Implementation
-	Pair           *pair_impl.Implementation
-	Problematic    *problematic_impl.Implementation
-	Auth           *auth_impl.Implementation
-	UnloadExcel    *unload_excel_impl.Implementation
-	Dumping        *dumping_impl.Implementation
-	MinimalDumping *minimal_dumping_impl.Implementation
-	Telegram       *telegram_impl.Service
+	ContractDiff   *contractdiffimpl.Implementation
+	Pair           *pairimpl.Implementation
+	Problematic    *problematicimpl.Implementation
+	Auth           *authimpl.Implementation
+	UnloadExcel    *unloadexcelimpl.Implementation
+	Dumping        *dumpingimpl.Implementation
+	MinimalDumping *minimaldumpingimpl.Implementation
+	Telegram       *telegramimpl.Service
 }
 
 func InitializeApp() *config.Config {
@@ -110,18 +110,18 @@ func SetupDatabase(ctx context.Context, cfg config.Config) *database.Pool {
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
 	// Parse the DSN and configure timeouts
-	config, err := pgxpool.ParseConfig(dsn)
+	parseConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		logger.Fatalf(ctx, "Failed to parse database config: %v", err)
+		logger.Fatalf(ctx, "Failed to parse database parseConfig: %v", err)
 	}
 
 	// Configure connection pool timeouts
-	config.MaxConnLifetime = MaxConnectionLifetime
-	config.MaxConnIdleTime = MaxConnectionIdleTime
-	config.HealthCheckPeriod = 1 * time.Minute
-	config.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
+	parseConfig.MaxConnLifetime = MaxConnectionLifetime
+	parseConfig.MaxConnIdleTime = MaxConnectionIdleTime
+	parseConfig.HealthCheckPeriod = 1 * time.Minute
+	parseConfig.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
 
-	pool, err := pgxpool.NewWithConfig(ctx, config)
+	pool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
 		logger.Fatalf(ctx, "Failed to connect to database: %v", err)
 	}
@@ -183,53 +183,53 @@ func SetupDependencies(
 }
 
 func setupRepositories(pool *database.Pool) struct {
-	Pair                *pair_repo.Repository
-	ProblematicContract *problematic_repo.Repository
-	ContractDiff        *contract_diff_repo.Repository
-	CustomerSupplier    *customer_supplier_repo.Repository
-	Auth                *auth_repo.Repository
-	Contract            *contract_repo.Repository
-	UnloadExcel         *unload_excel_repo.Repository
-	Dumping             *dumping_repo.Repository
-	MinimalDumping      *minimal_dumping_repo.Repository
-	Telegram            telegram_repo.Repository
+	Pair                *pairrepo.Repository
+	ProblematicContract *problematicrepo.Repository
+	ContractDiff        *contractdiffrepo.Repository
+	CustomerSupplier    *customersupplierrepo.Repository
+	Auth                *authrepo.Repository
+	Contract            *contractrepo.Repository
+	UnloadExcel         *unloadexcelrepo.Repository
+	Dumping             *dumpingrepo.Repository
+	MinimalDumping      *minimaldumpingrepo.Repository
+	Telegram            telegramrepo.Repository
 } {
 	return struct {
-		Pair                *pair_repo.Repository
-		ProblematicContract *problematic_repo.Repository
-		ContractDiff        *contract_diff_repo.Repository
-		CustomerSupplier    *customer_supplier_repo.Repository
-		Auth                *auth_repo.Repository
-		Contract            *contract_repo.Repository
-		UnloadExcel         *unload_excel_repo.Repository
-		Dumping             *dumping_repo.Repository
-		MinimalDumping      *minimal_dumping_repo.Repository
-		Telegram            telegram_repo.Repository
+		Pair                *pairrepo.Repository
+		ProblematicContract *problematicrepo.Repository
+		ContractDiff        *contractdiffrepo.Repository
+		CustomerSupplier    *customersupplierrepo.Repository
+		Auth                *authrepo.Repository
+		Contract            *contractrepo.Repository
+		UnloadExcel         *unloadexcelrepo.Repository
+		Dumping             *dumpingrepo.Repository
+		MinimalDumping      *minimaldumpingrepo.Repository
+		Telegram            telegramrepo.Repository
 	}{
-		Pair:                pair_repo.NewCustomerSupplierPairRepository(pool),
-		ProblematicContract: problematic_repo.NewProblematicContractRepository(pool),
-		ContractDiff:        contract_diff_repo.NewContractDiffRepository(pool),
-		CustomerSupplier:    customer_supplier_repo.NewCustomerSupplierRepository(pool),
-		Auth:                auth_repo.NewAuthRepository(pool),
-		Contract:            contract_repo.NewContractRepository(pool),
-		UnloadExcel:         unload_excel_repo.NewUnloadExcelRepository(pool),
-		Dumping:             dumping_repo.NewDumpingContractsRepository(pool),
-		MinimalDumping:      minimal_dumping_repo.NewRepository(pool),
-		Telegram:            telegram_repo.New(pool),
+		Pair:                pairrepo.NewCustomerSupplierPairRepository(pool),
+		ProblematicContract: problematicrepo.NewProblematicContractRepository(pool),
+		ContractDiff:        contractdiffrepo.NewContractDiffRepository(pool),
+		CustomerSupplier:    customersupplierrepo.NewCustomerSupplierRepository(pool),
+		Auth:                authrepo.NewAuthRepository(pool),
+		Contract:            contractrepo.NewContractRepository(pool),
+		UnloadExcel:         unloadexcelrepo.NewUnloadExcelRepository(pool),
+		Dumping:             dumpingrepo.NewDumpingContractsRepository(pool),
+		MinimalDumping:      minimaldumpingrepo.NewRepository(pool),
+		Telegram:            telegramrepo.New(pool),
 	}
 }
 
 func setupServices(ctx context.Context, cfg config.Config, repos struct {
-	Pair                *pair_repo.Repository
-	ProblematicContract *problematic_repo.Repository
-	ContractDiff        *contract_diff_repo.Repository
-	CustomerSupplier    *customer_supplier_repo.Repository
-	Auth                *auth_repo.Repository
-	Contract            *contract_repo.Repository
-	UnloadExcel         *unload_excel_repo.Repository
-	Dumping             *dumping_repo.Repository
-	MinimalDumping      *minimal_dumping_repo.Repository
-	Telegram            telegram_repo.Repository
+	Pair                *pairrepo.Repository
+	ProblematicContract *problematicrepo.Repository
+	ContractDiff        *contractdiffrepo.Repository
+	CustomerSupplier    *customersupplierrepo.Repository
+	Auth                *authrepo.Repository
+	Contract            *contractrepo.Repository
+	UnloadExcel         *unloadexcelrepo.Repository
+	Dumping             *dumpingrepo.Repository
+	MinimalDumping      *minimaldumpingrepo.Repository
+	Telegram            telegramrepo.Repository
 }, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
@@ -240,7 +240,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient)
-	telegramAppSvc := telegram_impl.New(telegramSvc)
+	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(
 		repos.ContractDiff,
@@ -261,7 +261,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		cfg.Cron.DumpingPercentageThreshold,
 		telegramSvc,
 	)
-	minimalDumpingSvc := minimal_dumping.NewMinimalDumpingContractsService(
+	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
 		repos.MinimalDumping,
 		repos.CustomerSupplier,
 		cfg.Cron.MinimalDumpingPercentageThreshold,
@@ -298,13 +298,13 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 
 func setupServiceServers(services *Services) *Servers {
 	return &Servers{
-		ContractDiff: contract_diff_impl.NewContractDiffServiceServer(services.ContractDiff),
-		Pair:         pair_impl.NewCustomerSupplierPairServiceServer(services.Pair),
-		Problematic:  problematic_impl.NewProblematicContractServiceServer(services.Problematic),
-		Auth:         auth_impl.NewAuthServiceServer(services.Auth),
-		UnloadExcel:  unload_excel_impl.NewUnloadExcelServiceServer(services.UnloadExcel),
-		Dumping:      dumping_impl.NewDumpingContractServiceServer(services.Dumping),
-		MinimalDumping: minimal_dumping_impl.NewMinimalDumpingContractServiceServer(
+		ContractDiff: contractdiffimpl.NewContractDiffServiceServer(services.ContractDiff),
+		Pair:         pairimpl.NewCustomerSupplierPairServiceServer(services.Pair),
+		Problematic:  problematicimpl.NewProblematicContractServiceServer(services.Problematic),
+		Auth:         authimpl.NewAuthServiceServer(services.Auth),
+		UnloadExcel:  unloadexcelimpl.NewUnloadExcelServiceServer(services.UnloadExcel),
+		Dumping:      dumpingimpl.NewDumpingContractServiceServer(services.Dumping),
+		MinimalDumping: minimaldumpingimpl.NewMinimalDumpingContractServiceServer(
 			services.MinimalDumping,
 		),
 		Telegram: services.Telegram,

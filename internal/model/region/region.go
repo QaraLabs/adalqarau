@@ -8,27 +8,27 @@ import (
 type Region pb.Region
 
 const (
-	Unspecified     Region = Region(pb.Region_REGION_UNSPECIFIED)
-	Astana          Region = Region(pb.Region_REGION_ASTANA)
-	Almaty          Region = Region(pb.Region_REGION_ALMATY)
-	Shymkent        Region = Region(pb.Region_REGION_SHYMKENT)
-	Abai            Region = Region(pb.Region_REGION_ABAI)
-	Akmola          Region = Region(pb.Region_REGION_AKMOLA)
-	Aktobe          Region = Region(pb.Region_REGION_AKTOBE)
-	AlmatyRegion    Region = Region(pb.Region_REGION_ALMATY_REGION)
-	Atyrau          Region = Region(pb.Region_REGION_ATYRAU)
-	EastKazakhstan  Region = Region(pb.Region_REGION_EAST_KAZAKHSTAN)
-	Zhambyl         Region = Region(pb.Region_REGION_ZHAMBYL)
-	Jetisu          Region = Region(pb.Region_REGION_JETISU)
-	WestKazakhstan  Region = Region(pb.Region_REGION_WEST_KAZAKHSTAN)
-	Karaganda       Region = Region(pb.Region_REGION_KARAGANDA)
-	Kostanay        Region = Region(pb.Region_REGION_KOSTANAY)
-	Kyzylorda       Region = Region(pb.Region_REGION_KYZYLORDA)
-	Mangystau       Region = Region(pb.Region_REGION_MANGYSTAU)
-	Pavlodar        Region = Region(pb.Region_REGION_PAVLODAR)
-	NorthKazakhstan Region = Region(pb.Region_REGION_NORTH_KAZAKHSTAN)
-	Turkestan       Region = Region(pb.Region_REGION_TURKESTAN)
-	Ulytau          Region = Region(pb.Region_REGION_ULYTAU)
+	Unspecified     = Region(pb.Region_REGION_UNSPECIFIED)
+	Astana          = Region(pb.Region_REGION_ASTANA)
+	Almaty          = Region(pb.Region_REGION_ALMATY)
+	Shymkent        = Region(pb.Region_REGION_SHYMKENT)
+	Abai            = Region(pb.Region_REGION_ABAI)
+	Akmola          = Region(pb.Region_REGION_AKMOLA)
+	Aktobe          = Region(pb.Region_REGION_AKTOBE)
+	AlmatyRegion    = Region(pb.Region_REGION_ALMATY_REGION)
+	Atyrau          = Region(pb.Region_REGION_ATYRAU)
+	EastKazakhstan  = Region(pb.Region_REGION_EAST_KAZAKHSTAN)
+	Zhambyl         = Region(pb.Region_REGION_ZHAMBYL)
+	Jetisu          = Region(pb.Region_REGION_JETISU)
+	WestKazakhstan  = Region(pb.Region_REGION_WEST_KAZAKHSTAN)
+	Karaganda       = Region(pb.Region_REGION_KARAGANDA)
+	Kostanay        = Region(pb.Region_REGION_KOSTANAY)
+	Kyzylorda       = Region(pb.Region_REGION_KYZYLORDA)
+	Mangystau       = Region(pb.Region_REGION_MANGYSTAU)
+	Pavlodar        = Region(pb.Region_REGION_PAVLODAR)
+	NorthKazakhstan = Region(pb.Region_REGION_NORTH_KAZAKHSTAN)
+	Turkestan       = Region(pb.Region_REGION_TURKESTAN)
+	Ulytau          = Region(pb.Region_REGION_ULYTAU)
 )
 
 // regionNames maps Region enum values to their Russian names.
@@ -82,7 +82,7 @@ func (r Region) ToProto() pb.Region {
 
 // FromInt32 converts int32 to Region for backward compatibility.
 func FromInt32(value int32) Region {
-	return Region(pb.Region(value))
+	return Region(value)
 }
 
 // ToInt32 converts Region to int32 for database storage.

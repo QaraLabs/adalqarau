@@ -4,12 +4,12 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -73,9 +73,9 @@ type GetContractsRequest struct {
 	Page  int32
 	Limit int32
 	// New structured pagination (preferred)
-	Pagination      *pb_shared.PaginationRequest
-	SortCriteria    []*pb_shared.SortCriteria
-	SearchText      *pb_shared.SortOptions
+	Pagination      *pbshared.PaginationRequest
+	SortCriteria    []*pbshared.SortCriteria
+	SearchText      *pbshared.SortOptions
 	Year            int32
 	FaktTradeMethod string
 }
@@ -85,10 +85,10 @@ func ProcessGetContracts[T any, C any](
 	ctx context.Context,
 	operation string,
 	req GetContractsRequest,
-	indicator pb_shared.SortIndicator,
+	indicator pbshared.SortIndicator,
 	getContractsFunc func(context.Context, export.GetIndicatorFilter) ([]C, int, error),
 	contractsToProto func([]C) []*T,
-	responseBuilder func([]*T, *pb_shared.PageDescriptor) interface{},
+	responseBuilder func([]*T, *pbshared.PageDescriptor) interface{},
 	notFoundMessage string,
 ) (interface{}, error) {
 	// Получаем информацию о контексте

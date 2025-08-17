@@ -9,7 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	jwt "github.com/golang-jwt/jwt/v5"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 // ValidateToken checks if the provided JWT token is valid and extracts user information from it.

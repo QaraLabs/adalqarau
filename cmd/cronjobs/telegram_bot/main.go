@@ -36,7 +36,7 @@ func main() {
 	ctx := context.Background()
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		panic(fmt.Sprintf("Failed to load config: %v", err))
+		panic(fmt.Sprintf("Failed to load parseConfig: %v", err))
 	}
 
 	// Initialize logger
@@ -46,18 +46,18 @@ func main() {
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 
 	// Parse the DSN and configure timeouts
-	config, err := pgxpool.ParseConfig(dsn)
+	parseConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
-		logger.Fatal(ctx, "Failed to parse database config", logger.WithError(err))
+		logger.Fatal(ctx, "Failed to parse database parseConfig", logger.WithError(err))
 	}
 
 	// Configure connection pool timeouts
-	config.MaxConnLifetime = MaxConnectionLifetime
-	config.MaxConnIdleTime = MaxConnectionIdleTime
-	config.HealthCheckPeriod = 1 * time.Minute
-	config.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
+	parseConfig.MaxConnLifetime = MaxConnectionLifetime
+	parseConfig.MaxConnIdleTime = MaxConnectionIdleTime
+	parseConfig.HealthCheckPeriod = 1 * time.Minute
+	parseConfig.ConnConfig.ConnectTimeout = DatabaseConnectTimeout
 
-	pgxPool, err := pgxpool.NewWithConfig(ctx, config)
+	pgxPool, err := pgxpool.NewWithConfig(ctx, parseConfig)
 	if err != nil {
 		logger.Error(ctx, "Failed to connect to database", logger.WithError(err))
 		panic(err)

@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -31,10 +31,10 @@ func (i *Implementation) GetDumpingContracts(
 			Year:            req.GetYear(),
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 		},
-		pb_shared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+		pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 		i.svc.GetDumpingContracts,
 		new(analysis.DumpingContract).ToProtoSlice,
-		func(pbContracts []*pb.DumpingContract, page *pb_shared.PageDescriptor) interface{} {
+		func(pbContracts []*pb.DumpingContract, page *pbshared.PageDescriptor) interface{} {
 			return &pb.GetDumpingContractsResponse{
 				Contracts: pbContracts,
 				Page:      page,

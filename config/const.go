@@ -4,7 +4,6 @@ import "time"
 
 const (
 	DefaultCronTimeout = 10 * time.Minute
-	ShortCronTimeout   = 30 * time.Second
 )
 
 const (

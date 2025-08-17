@@ -3,12 +3,12 @@ package handlers
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/pagination"
@@ -33,7 +33,7 @@ func GetContextInfoSafely(
 
 // ParseSortCriteria парсит критерии сортировки с обработкой ошибок.
 func ParseSortCriteria(
-	sortCriteria []*pb_shared.SortCriteria,
+	sortCriteria []*pbshared.SortCriteria,
 	operation string,
 ) ([]export.SortCriteria, error) {
 	criteria, err := new(export.SortCriteria).FromProto(sortCriteria)
@@ -49,7 +49,7 @@ func ParseSortCriteria(
 }
 
 // BuildSearchText создает поисковый текст из протобуф сообщения.
-func BuildSearchText(searchText *pb_shared.SortOptions) export.SortOption {
+func BuildSearchText(searchText *pbshared.SortOptions) export.SortOption {
 	result := export.SortOption{}
 	if searchText != nil {
 		result = export.SortOption{
@@ -69,7 +69,7 @@ func BuildIndicatorFilter(
 	searchText export.SortOption,
 	regions region.Regions,
 	year *int32,
-	indicator pb_shared.SortIndicator,
+	indicator pbshared.SortIndicator,
 	faktTradeMethod *string,
 	operation string,
 ) (export.GetIndicatorFilter, error) {
@@ -107,9 +107,9 @@ func BuildIndicatorFilter(
 func BuildPageDescriptor(
 	totalCount int,
 	filter *export.GetIndicatorFilter,
-) *pb_shared.PageDescriptor {
+) *pbshared.PageDescriptor {
 	totalPages := pagination.GetTotalPages(totalCount, filter.Limit)
-	return &pb_shared.PageDescriptor{
+	return &pbshared.PageDescriptor{
 		CurrentPage:  filter.Page,
 		TotalPages:   int32(totalPages),
 		TotalCount:   int32(totalCount),

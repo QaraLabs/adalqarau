@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -31,10 +31,10 @@ func (i *Implementation) GetProblematicContracts(
 			Year:            req.GetYear(),
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 		},
-		pb_shared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+		pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 		i.svc.GetProblematicContracts,
 		new(analysis.ProblematicContract).ToProtoSlice,
-		func(pbContracts []*pb.ProblematicContract, page *pb_shared.PageDescriptor) interface{} {
+		func(pbContracts []*pb.ProblematicContract, page *pbshared.PageDescriptor) interface{} {
 			return &pb.GetProblematicContractsResponse{
 				Contracts: pbContracts,
 				Page:      page,

@@ -71,7 +71,7 @@ func testRequestIDHTTPMiddlewareCase(t *testing.T, tc requestIDTestCase) {
 func createTestHandler(t *testing.T, tc requestIDTestCase) http.HandlerFunc {
 	t.Helper()
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
 		requestID := middleware.GetRequestID(r.Context())
 		correlationID := middleware.GetCorrelationID(r.Context())
 
@@ -80,7 +80,7 @@ func createTestHandler(t *testing.T, tc requestIDTestCase) http.HandlerFunc {
 
 		assertExpectedIDs(t, tc, requestID, correlationID)
 		w.WriteHeader(http.StatusOK)
-	})
+	}
 }
 
 func createTestRequest(tc requestIDTestCase) *http.Request {

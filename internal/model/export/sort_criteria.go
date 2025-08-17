@@ -1,17 +1,17 @@
 package export
 
 import (
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/pkg/errors"
 )
 
 type SortCriteria struct {
-	SortField string                  `json:"sortField"`
-	SortOrder pb_shared.SortOrder     `json:"sortOrder"`
-	Indicator pb_shared.SortIndicator `json:"indicator"`
+	SortField string                 `json:"sortField"`
+	SortOrder pbshared.SortOrder     `json:"sortOrder"`
+	Indicator pbshared.SortIndicator `json:"indicator"`
 }
 
-func (sc *SortCriteria) FromProto(criteria []*pb_shared.SortCriteria) ([]SortCriteria, error) {
+func (sc *SortCriteria) FromProto(criteria []*pbshared.SortCriteria) ([]SortCriteria, error) {
 	var extractedCriteria []SortCriteria
 
 	for _, crit := range criteria {

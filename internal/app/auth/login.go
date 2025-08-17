@@ -6,7 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/go-playground/validator/v10"
 )
@@ -47,9 +47,9 @@ func (i *Implementation) Login(
 		)
 	}
 
-	roleIDs := make([]pb_shared.UserRole, len(user.Roles))
+	roleIDs := make([]pbshared.UserRole, len(user.Roles))
 	for i, role := range user.Roles {
-		roleIDs[i] = pb_shared.UserRole(role)
+		roleIDs[i] = pbshared.UserRole(role)
 	}
 
 	return &pb.LoginResponse{

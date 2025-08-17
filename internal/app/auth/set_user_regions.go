@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -23,7 +23,7 @@ func (i *Implementation) SetUserRegions(
 	)
 	if err != nil {
 		return &pb.UpdateUserRegionsResponse{
-			Regions: []pb_shared.Region{},
+			Regions: []pbshared.Region{},
 		}, human_error.GetHumanErrorOrWrap(op, err, "Ошибка при установке регионов пользователя", human_error.Internal)
 	}
 

@@ -25,7 +25,6 @@ func NewPool(pool *pgxpool.Pool) *Pool {
 // Query executes a query.
 // The returned rows must be closed by the caller.
 func (p *Pool) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
-	//nolint:sqlclosecheck // rows are intentionally returned; the caller must close them.
 	return p.pool.Query(ctx, sql, args...)
 }
 

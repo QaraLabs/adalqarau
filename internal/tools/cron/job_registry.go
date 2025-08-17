@@ -171,19 +171,19 @@ func (jr *JobRegistry) ValidateAllSchedules() error {
 	jr.mu.RLock()
 	defer jr.mu.RUnlock()
 
-	var errors []string
+	var errorMessages []string
 	for name, job := range jr.jobs {
 		if job.Schedule != nil {
 			// Re-validate schedule
 			_, err := jr.validator.ValidateSchedule(job.Schedule.Original)
 			if err != nil {
-				errors = append(errors, fmt.Sprintf("job '%s': %v", name, err))
+				errorMessages = append(errorMessages, fmt.Sprintf("job '%s': %v", name, err))
 			}
 		}
 	}
 
-	if len(errors) > 0 {
-		return fmt.Errorf("schedule validation errors: %v", errors)
+	if len(errorMessages) > 0 {
+		return fmt.Errorf("schedule validation errorMessages: %v", errorMessages)
 	}
 
 	return nil
@@ -191,21 +191,21 @@ func (jr *JobRegistry) ValidateAllSchedules() error {
 
 // getJobSchedule extracts schedule from job config.
 func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
-	switch config := jobConfig.(type) {
+	switch c := jobConfig.(type) {
 	case config.ConfigCronJobsProcessContractDiff:
-		return config.Schedule
+		return c.Schedule
 	case config.ConfigCronJobsProcessDumpingContracts:
-		return config.Schedule
+		return c.Schedule
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
-		return config.Schedule
+		return c.Schedule
 	case config.ConfigCronJobsProcessPairs:
-		return config.Schedule
+		return c.Schedule
 	case config.ConfigCronJobsProcessProblematicContracts:
-		return config.Schedule
+		return c.Schedule
 	case config.ConfigCronJobsProcessUnloadRequests:
-		return config.Schedule
+		return c.Schedule
 	case config.ConfigCronJobsSyncContracts:
-		return config.Schedule
+		return c.Schedule
 	default:
 		return ""
 	}
@@ -215,23 +215,23 @@ func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobConfig) time.Duration {
 	var timeoutStr string
 
-	switch config := jobConfig.(type) {
+	switch c := jobConfig.(type) {
 	case config.ConfigCronJobsProcessContractDiff:
-		timeoutStr = config.Timeout
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessDumpingContracts:
-		timeoutStr = config.Timeout
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessMinimalDumpingContracts:
-		timeoutStr = config.Timeout
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessPairs:
-		timeoutStr = config.Timeout
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessProblematicContracts:
-		timeoutStr = config.Timeout
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessUnloadRequests:
-		timeoutStr = config.Timeout
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsResyncContracts:
-		timeoutStr = config.Timeout
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsSyncContracts:
-		timeoutStr = config.Timeout
+		timeoutStr = c.Timeout
 	default:
 		return 0
 	}

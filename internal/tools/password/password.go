@@ -16,7 +16,7 @@ const (
 	BcryptCost = 12
 	// LegacyPasswordLength - длина legacy HMAC пароля (64 hex символа).
 	LegacyPasswordLength = 64
-	PasswordMaxLength    = 72
+	MaxLength            = 72
 )
 
 // HashPasswordBcrypt generates a secure password hash using bcrypt.
@@ -27,7 +27,7 @@ func HashPasswordBcrypt(password string) (string, error) {
 	}
 	// bcrypt has a 72-byte input limit; beyond that the extra bytes are ignored.
 	// We enforce this to prevent surprising behavior.
-	if len([]byte(password)) > PasswordMaxLength {
+	if len([]byte(password)) > MaxLength {
 		return "", errors.New("password length exceeds 72 bytes")
 	}
 

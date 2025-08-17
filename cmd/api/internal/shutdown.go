@@ -87,28 +87,6 @@ func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 	}
 }
 
-func ShutdownServers(ctx context.Context, grpcServer *grpc.Server, httpServer *http.Server) {
-	shutdownManager := NewGracefulShutdownManager()
-
-	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-		logger.Info(ctx, "Shutting down gRPC server...")
-		grpcServer.GracefulStop()
-		return nil
-	})
-
-	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-		logger.Info(ctx, "Shutting down HTTP server...")
-		return httpServer.Shutdown(ctx)
-	})
-
-	cancelApp := make(chan os.Signal, 1)
-	signal.Notify(cancelApp, os.Interrupt, syscall.SIGTERM)
-	<-cancelApp
-
-	shutdownManager.Shutdown(ctx)
-	logger.Info(ctx, "Servers exited properly")
-}
-
 // ShutdownServersWithDependencies shuts down servers and cleans up dependencies.
 func ShutdownServersWithDependencies(
 	ctx context.Context,

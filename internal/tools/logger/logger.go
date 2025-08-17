@@ -12,7 +12,7 @@ import (
 // ContextKey is the key used to store logger in context.
 type ContextKey string
 
-const LoggerKey ContextKey = "logger"
+const Key ContextKey = "logger"
 
 // InitLogger initializes slog and stores it in the returned context.
 func InitLogger(ctx context.Context, isLocal bool) context.Context {
@@ -31,12 +31,12 @@ func InitLogger(ctx context.Context, isLocal bool) context.Context {
 	}
 
 	logger := slog.New(handler)
-	return context.WithValue(ctx, LoggerKey, logger)
+	return context.WithValue(ctx, Key, logger)
 }
 
 // fromContext retrieves the logger from context or returns default logger.
 func fromContext(ctx context.Context) *slog.Logger {
-	if logger, ok := ctx.Value(LoggerKey).(*slog.Logger); ok {
+	if logger, ok := ctx.Value(Key).(*slog.Logger); ok {
 		return logger
 	}
 	// Return default logger if not found in context

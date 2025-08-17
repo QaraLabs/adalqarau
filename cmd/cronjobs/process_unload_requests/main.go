@@ -10,60 +10,60 @@ import (
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
-	telegram_impl "github.com/DACA-Project/daca-api/internal/app/telegram"
-	contract_repo "github.com/DACA-Project/daca-api/internal/repository/contract"
-	contract_diff_repo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
-	customer_supplier_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
-	pair_repo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
-	dumping_repo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
-	minimal_dumping_repo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
-	problematic_repo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
-	telegram_repo "github.com/DACA-Project/daca-api/internal/repository/telegram"
-	unload_excel_repo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
+	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
+	contractrepo "github.com/DACA-Project/daca-api/internal/repository/contract"
+	contractdiffrepo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
+	customersupplierrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
+	pairrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
+	dumpingrepo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
+	minimaldumpingrepo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
+	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
+	telegramrepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
+	unloadexcelrepo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
-	pair_service "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
-	dumping_service "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
-	minimal_dumping_service "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
-	problematic_service "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
-	telegram "github.com/DACA-Project/daca-api/internal/service/telegram"
+	pairservice "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
+	dumpingservice "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
+	minimaldumpingservice "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
+	problematicservice "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
+	"github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
 
 func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	customerSupplierRepo := customer_supplier_repo.NewCustomerSupplierRepository(pool)
+	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
 
-	problematicContractRepo := problematic_repo.NewProblematicContractRepository(pool)
-	problematicContractService := problematic_service.NewProblematicContractService(
+	problematicContractRepo := problematicrepo.NewProblematicContractRepository(pool)
+	problematicContractService := problematicservice.NewProblematicContractService(
 		problematicContractRepo,
 		customerSupplierRepo,
 		nil,
 	)
 
-	contractDiffRepo := contract_diff_repo.NewContractDiffRepository(pool)
+	contractDiffRepo := contractdiffrepo.NewContractDiffRepository(pool)
 	contractDiffService := contract_diff.NewContractDiffService(
 		contractDiffRepo,
 		customerSupplierRepo,
 		nil,
 	)
 
-	pairRepo := pair_repo.NewCustomerSupplierPairRepository(pool)
-	pairService := pair_service.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo, nil)
+	pairRepo := pairrepo.NewCustomerSupplierPairRepository(pool)
+	pairService := pairservice.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo, nil)
 
-	contractRepo := contract_repo.NewContractRepository(pool)
+	contractRepo := contractrepo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo)
 
-	dumpingRepo := dumping_repo.NewDumpingContractsRepository(pool)
-	dumpingService := dumping_service.NewDumpingContractsService(
+	dumpingRepo := dumpingrepo.NewDumpingContractsRepository(pool)
+	dumpingService := dumpingservice.NewDumpingContractsService(
 		dumpingRepo,
 		customerSupplierRepo,
 		cfg.Cron.DumpingPercentageThreshold,
 		nil,
 	)
 
-	minimalDumpingRepo := minimal_dumping_repo.NewRepository(pool)
-	minimalDumpingService := minimal_dumping_service.NewMinimalDumpingContractsService(
+	minimalDumpingRepo := minimaldumpingrepo.NewRepository(pool)
+	minimalDumpingService := minimaldumpingservice.NewMinimalDumpingContractsService(
 		minimalDumpingRepo,
 		customerSupplierRepo,
 		cfg.Cron.MinimalDumpingPercentageThreshold,
@@ -77,7 +77,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl)
 
-	telegramRepo := telegram_repo.New(pool)
+	telegramRepo := telegramrepo.New(pool)
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
 		logger.Error(ctx, "Error parsing telegram chat ID", logger.WithError(err))
@@ -93,9 +93,9 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	}
 
 	telegramSvc := telegram.New(telegramAdapter, telegramRepo, vaultClient)
-	telegramAppSvc := telegram_impl.New(telegramSvc)
+	telegramAppSvc := telegramimpl.New(telegramSvc)
 
-	unloadExcelRepo := unload_excel_repo.NewUnloadExcelRepository(pool)
+	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(pool)
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		unloadExcelRepo,
 		contractDiffService,

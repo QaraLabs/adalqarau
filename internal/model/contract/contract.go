@@ -12,7 +12,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 const (
@@ -178,10 +178,10 @@ func (c *Contract) assignFromJSON(aux contractJSON, contractSum, faktSum float64
 
 func (c *Contract) ToContractsProto(
 	contracts []Contract,
-) []*pb_shared.Contract {
-	pbContracts := make([]*pb_shared.Contract, len(contracts))
+) []*pbshared.Contract {
+	pbContracts := make([]*pbshared.Contract, len(contracts))
 	for i, contract := range contracts {
-		pbContracts[i] = &pb_shared.Contract{
+		pbContracts[i] = &pbshared.Contract{
 			Id:             contract.ID,
 			ContractSum:    contract.ContractSum,
 			FaktSum:        contract.FaktSum,

@@ -23,19 +23,6 @@ func NewHandler(healthChecker *Checker) *Handler {
 	}
 }
 
-// NewHandlerWithTelemetry creates a new health check handler with job telemetry support.
-func NewHandlerWithTelemetry(
-	healthChecker *Checker,
-	telemetryManager *cron.JobTelemetryManager,
-	jobWrapper *cron.JobWrapper,
-) *Handler {
-	return &Handler{
-		healthChecker:    healthChecker,
-		telemetryManager: telemetryManager,
-		jobWrapper:       jobWrapper,
-	}
-}
-
 // HealthHandler handles GET /health requests.
 func (h *Handler) HealthHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()

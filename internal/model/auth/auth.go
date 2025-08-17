@@ -4,8 +4,8 @@ import (
 	"slices"
 
 	"github.com/DACA-Project/daca-api/internal/model/region"
-	pb_auth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pb_shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 // UserRole представляет роль пользователя в системе.
@@ -46,25 +46,25 @@ func UserRoleFromString(s string) UserRole {
 }
 
 // ToProto converts UserRole to protobuf UserRole.
-func (r UserRole) ToProto() pb_shared.UserRole {
+func (r UserRole) ToProto() pbshared.UserRole {
 	switch r {
 	case UserRoleUser:
-		return pb_shared.UserRole_USER_ROLE_USER
+		return pbshared.UserRole_USER_ROLE_USER
 	case UserRoleAdmin:
-		return pb_shared.UserRole_USER_ROLE_ADMIN
+		return pbshared.UserRole_USER_ROLE_ADMIN
 	default:
-		return pb_shared.UserRole_USER_ROLE_UNSPECIFIED
+		return pbshared.UserRole_USER_ROLE_UNSPECIFIED
 	}
 }
 
 // UserRoleFromProto creates UserRole from protobuf UserRole.
-func UserRoleFromProto(pbRole pb_shared.UserRole) UserRole {
+func UserRoleFromProto(pbRole pbshared.UserRole) UserRole {
 	switch pbRole {
-	case pb_shared.UserRole_USER_ROLE_USER:
+	case pbshared.UserRole_USER_ROLE_USER:
 		return UserRoleUser
-	case pb_shared.UserRole_USER_ROLE_ADMIN:
+	case pbshared.UserRole_USER_ROLE_ADMIN:
 		return UserRoleAdmin
-	case pb_shared.UserRole_USER_ROLE_UNSPECIFIED:
+	case pbshared.UserRole_USER_ROLE_UNSPECIFIED:
 		return UserRoleUser // default to user role
 	default:
 		return UserRoleUser // default to user role
@@ -94,8 +94,8 @@ func (roles UserRoles) Strings() []string {
 }
 
 // ToProto converts UserRoles to protobuf UserRole slice.
-func (roles UserRoles) ToProto() []pb_shared.UserRole {
-	result := make([]pb_shared.UserRole, len(roles))
+func (roles UserRoles) ToProto() []pbshared.UserRole {
+	result := make([]pbshared.UserRole, len(roles))
 	for i, role := range roles {
 		result[i] = role.ToProto()
 	}
@@ -103,7 +103,7 @@ func (roles UserRoles) ToProto() []pb_shared.UserRole {
 }
 
 // UserRolesFromProto creates UserRoles from protobuf UserRole slice.
-func UserRolesFromProto(pbRoles []pb_shared.UserRole) UserRoles {
+func UserRolesFromProto(pbRoles []pbshared.UserRole) UserRoles {
 	result := make(UserRoles, len(pbRoles))
 	for i, pbRole := range pbRoles {
 		result[i] = UserRoleFromProto(pbRole)
@@ -122,8 +122,8 @@ type User struct {
 }
 
 // ToProto converts User to protobuf User.
-func (u *User) ToProto() *pb_auth.User {
-	return &pb_auth.User{
+func (u *User) ToProto() *pbauth.User {
+	return &pbauth.User{
 		Username:          u.Username,
 		Name:              u.Name,
 		Roles:             u.Roles.ToProto(),
@@ -133,7 +133,7 @@ func (u *User) ToProto() *pb_auth.User {
 }
 
 // UserFromProto creates User from protobuf User.
-func UserFromProto(pbUser *pb_auth.User) *User {
+func UserFromProto(pbUser *pbauth.User) *User {
 	if pbUser == nil {
 		return nil
 	}
@@ -153,12 +153,12 @@ type Token struct {
 }
 
 // ToProto converts Token to protobuf LoginResponse.
-func (t *Token) ToProto(user *User) *pb_auth.LoginResponse {
-	var pbUser *pb_auth.User
+func (t *Token) ToProto(user *User) *pbauth.LoginResponse {
+	var pbUser *pbauth.User
 	if user != nil {
 		pbUser = user.ToProto()
 	}
-	return &pb_auth.LoginResponse{
+	return &pbauth.LoginResponse{
 		AccessToken:  t.AccessToken,
 		RefreshToken: t.RefreshToken,
 		ExpiresIn:    t.ExpiresIn,
@@ -167,7 +167,7 @@ func (t *Token) ToProto(user *User) *pb_auth.LoginResponse {
 }
 
 // TokenFromProto creates Token from protobuf LoginResponse.
-func TokenFromProto(pbResponse *pb_auth.LoginResponse) (*Token, *User) {
+func TokenFromProto(pbResponse *pbauth.LoginResponse) (*Token, *User) {
 	if pbResponse == nil {
 		return nil, nil
 	}

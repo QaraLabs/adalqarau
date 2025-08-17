@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -66,14 +66,14 @@ func validateRegions(regions region.Regions) error {
 	}
 
 	seen := make(map[region.Region]bool)
-	for _, region := range regions {
-		if region < 0 || region > 20 {
-			return fmt.Errorf("регион %d должен быть в диапазоне от 0 до 20", region)
+	for _, r := range regions {
+		if r < 0 || r > 20 {
+			return fmt.Errorf("регион %d должен быть в диапазоне от 0 до 20", r)
 		}
-		if seen[region] {
-			return fmt.Errorf("регион %d дублируется в списке", region)
+		if seen[r] {
+			return fmt.Errorf("регион %d дублируется в списке", r)
 		}
-		seen[region] = true
+		seen[r] = true
 	}
 
 	return nil

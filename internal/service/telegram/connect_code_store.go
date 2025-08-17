@@ -16,7 +16,6 @@ import (
 )
 
 const (
-	sixDigitCodeLength    = 6
 	minSixDigitCode       = 100000 // Minimum value for a 6-digit code
 	maxSixDigitCode       = 999999 // Maximum value for a 6-digit code
 	connectCodeExpiration = 5 * time.Minute

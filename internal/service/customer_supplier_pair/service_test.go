@@ -10,7 +10,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
-	customer_supplier_pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
+	customersupplierpair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -106,7 +106,7 @@ func TestNewCustomerSupplierPairService(t *testing.T) {
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
 	telegramService := &MockTelegramService{}
 
-	service := customer_supplier_pair.NewCustomerSupplierPairService(
+	service := customersupplierpair.NewCustomerSupplierPairService(
 		repo,
 		customerSupplierRepo,
 		telegramService,
