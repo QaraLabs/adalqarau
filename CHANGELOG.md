@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.9.5](https://github.com/DACA-Project/daca-fe/compare/v3.9.4...v3.9.5) (2025-09-05)
+
+
+### Bug Fixes
+
+* dedupe deps ([f55e344](https://github.com/DACA-Project/daca-fe/commit/f55e3448d392aed7c4fff2e4f8547d841bf259ba))
+
 ## [3.9.4](https://github.com/DACA-Project/daca-fe/compare/v3.9.3...v3.9.4) (2025-08-03)
 
 
