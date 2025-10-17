@@ -12,6 +12,7 @@ import (
 
 	authservice "github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 )
@@ -24,7 +25,7 @@ func AuthInterceptor(
 	publicMethods := map[string]bool{
 		"/auth.v1.AuthService/Login":         true,
 		"/auth.v1.AuthService/RefreshToken":  true,
-		"/auth.v1.AuthService/Register":      true,
+		"/auth.v1.AuthService/Register":      false,
 		"/auth.v1.AuthService/ValidateToken": true,
 	}
 
@@ -81,7 +82,7 @@ func AuthHTTPInterceptor(next http.Handler, authSvc *authservice.Service) http.H
 	publicRoutes := map[string]bool{
 		"/v1/auth/login":    true,
 		"/v1/auth/refresh":  true,
-		"/v1/auth/register": true,
+		"/v1/auth/register": false,
 		"/v1/auth/validate": true,
 		"/short_hash":       true,
 	}
@@ -128,6 +129,13 @@ func AuthHTTPInterceptor(next http.Handler, authSvc *authservice.Service) http.H
 			)
 			return
 		}
+
+		logger.Infof(
+			r.Context(),
+			"[AUTH] Authenticated user: %s (ID: %d), roles: %v",
+			user.Username,
+			user.ID,
+			user.Roles.Strings())
 
 		// Add user info to the context
 		ctx := context.WithValue(r.Context(), context_info.UserIDContextKey, user.ID)

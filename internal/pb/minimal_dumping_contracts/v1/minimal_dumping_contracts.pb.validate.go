@@ -177,7 +177,7 @@ type GetMinimalDumpingContractsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetMinimalDumpingContractsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -345,7 +345,7 @@ type GetMinimalDumpingContractsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetMinimalDumpingContractsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -479,7 +479,7 @@ type GetMinimalDumpingContractResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetMinimalDumpingContractResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -650,7 +650,7 @@ type MinimalDumpingContractMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m MinimalDumpingContractMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -762,7 +762,7 @@ type UpdateMinimalDumpingContractRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UpdateMinimalDumpingContractRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -868,7 +868,7 @@ type GetMinimalDumpingContractsYearsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetMinimalDumpingContractsYearsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -974,7 +974,7 @@ type GetMinimalDumpingContractsYearsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetMinimalDumpingContractsYearsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1080,7 +1080,7 @@ type GetMinimalDumpingContractsFaktTradeMethodsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetMinimalDumpingContractsFaktTradeMethodsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1194,7 +1194,7 @@ type GetMinimalDumpingContractsFaktTradeMethodsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetMinimalDumpingContractsFaktTradeMethodsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1306,7 +1306,7 @@ type UpdateMinimalDumpingContractResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UpdateMinimalDumpingContractResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}

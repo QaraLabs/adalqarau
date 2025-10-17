@@ -73,7 +73,7 @@ type GetUnloadListRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetUnloadListRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -209,7 +209,7 @@ type GetUnloadListResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetUnloadListResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -311,7 +311,7 @@ type GetAllUnloadListRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetAllUnloadListRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -447,7 +447,7 @@ type GetAllUnloadListResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetAllUnloadListResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -584,7 +584,7 @@ type CreateUnloadRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CreateUnloadRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -688,7 +688,7 @@ type CreateUnloadResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CreateUnloadResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -792,7 +792,7 @@ type DownloadUnloadRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m DownloadUnloadRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -896,7 +896,7 @@ type DownloadUnloadResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m DownloadUnloadResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1000,7 +1000,7 @@ type CancelUnloadRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CancelUnloadRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1102,7 +1102,7 @@ type CancelUnloadResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CancelUnloadResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1300,7 +1300,7 @@ type UnloadInfoMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UnloadInfoMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1469,7 +1469,7 @@ type RequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m RequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}

@@ -5,8 +5,6 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // CreateUser inserts a new user into the database.
@@ -29,14 +27,16 @@ func (r *Repository) CreateUser(ctx context.Context, user auth.User) error {
 		roleIDs = []int32{int32(auth.UserRoleUser)}
 	}
 
+	regionIDs := user.Regions.ToInt32s()
+
 	_, err := r.pool.Exec(
 		ctx,
 		query,
 		user.Username,
 		user.Password,
-		pgtype.Array[int32]{Elements: user.Regions.ToInt32s(), Valid: true},
+		regionIDs,
 		user.Name,
-		pgtype.Array[int32]{Elements: roleIDs, Valid: true},
+		roleIDs,
 	)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)

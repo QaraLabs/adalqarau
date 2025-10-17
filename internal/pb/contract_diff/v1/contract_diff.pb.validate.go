@@ -175,7 +175,7 @@ type GetContractDiffsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -340,7 +340,7 @@ type GetContractDiffsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -471,7 +471,7 @@ type GetContractDiffResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -650,7 +650,7 @@ type ContractDiffMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ContractDiffMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -753,7 +753,7 @@ type GetContractDiffsByRootContractIdsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffsByRootContractIdsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -893,7 +893,7 @@ type GetContractDiffsByRootContractIdsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffsByRootContractIdsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1068,7 +1068,7 @@ type ContractDiffsByRootContractIdResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ContractDiffsByRootContractIdResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1179,7 +1179,7 @@ type UpdateContractDiffRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UpdateContractDiffRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1281,7 +1281,7 @@ type GetContractDiffYearsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffYearsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1384,7 +1384,7 @@ type GetContractDiffYearsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffYearsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1490,7 +1490,7 @@ type GetContractDiffFaktTradeMethodsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffFaktTradeMethodsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1596,7 +1596,7 @@ type GetContractDiffFaktTradeMethodsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetContractDiffFaktTradeMethodsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1699,7 +1699,7 @@ type UpdateContractDiffResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UpdateContractDiffResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}

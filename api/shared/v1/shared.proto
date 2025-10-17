@@ -46,6 +46,8 @@ enum UserRole {
   USER_ROLE_USER = 1;
   // Administrator with full system access and user management.
   USER_ROLE_ADMIN = 2;
+  // Viewer with only-read access
+  USER_ROLE_VIEWER = 3;
 }
 
 // Region defines the Kazakhstan regions and cities for data access control.

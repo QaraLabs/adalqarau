@@ -198,6 +198,112 @@ func TestUserRoles_IsAdmin(t *testing.T) {
 	}
 }
 
+func TestUserRole_Viewer(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		role auth.UserRole
+		want string
+	}{
+		{
+			name: "Viewer role",
+			role: auth.UserRoleViewer,
+			want: "viewer",
+		},
+		{
+			name: "Unknown role is not viewer",
+			role: auth.UserRole(999),
+			want: "unknown",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.want, tt.role.String())
+		})
+	}
+}
+
+func TestUserRole_IsViewer(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		role auth.UserRole
+		want bool
+	}{
+		{
+			name: "Viewer role is viewer",
+			role: auth.UserRoleViewer,
+			want: true,
+		},
+		{
+			name: "User role is not viewer",
+			role: auth.UserRoleUser,
+			want: false,
+		},
+		{
+			name: "Admin role is not viewer",
+			role: auth.UserRoleAdmin,
+			want: false,
+		},
+		{
+			name: "Unknown role is not viewer",
+			role: auth.UserRole(999),
+			want: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := tt.role.IsViewer(); got != tt.want {
+				t.Errorf("UserRole.IsViewer() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestUserRoles_HasViewerRole(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name  string
+		roles auth.UserRoles
+		want  bool
+	}{
+		{
+			name:  "Has viewer role",
+			roles: auth.UserRoles{auth.UserRoleViewer},
+			want:  true,
+		},
+		{
+			name:  "Has viewer and user roles",
+			roles: auth.UserRoles{auth.UserRoleUser, auth.UserRoleViewer},
+			want:  true,
+		},
+		{
+			name:  "No viewer role",
+			roles: auth.UserRoles{auth.UserRoleUser, auth.UserRoleAdmin},
+			want:  false,
+		},
+		{
+			name:  "Empty roles",
+			roles: auth.UserRoles{},
+			want:  false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := tt.roles.IsViewer(); got != tt.want {
+				t.Errorf("UserRoles.HasRole(viewer) = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestUserRoles_Strings(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

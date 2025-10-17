@@ -12,8 +12,9 @@ import (
 type UserRole int32
 
 const (
-	UserRoleUser  UserRole = 1
-	UserRoleAdmin UserRole = 2
+	UserRoleUser   UserRole = 1
+	UserRoleAdmin  UserRole = 2
+	UserRoleViewer UserRole = 3
 )
 
 // String возвращает строковое представление роли.
@@ -23,6 +24,8 @@ func (r UserRole) String() string {
 		return "user"
 	case UserRoleAdmin:
 		return "admin"
+	case UserRoleViewer:
+		return "viewer"
 	default:
 		return "unknown"
 	}
@@ -33,6 +36,10 @@ func (r UserRole) IsAdmin() bool {
 	return r == UserRoleAdmin
 }
 
+func (r UserRole) IsViewer() bool {
+	return r == UserRoleViewer
+}
+
 // UserRoleFromString создает UserRole из строки.
 func UserRoleFromString(s string) UserRole {
 	switch s {
@@ -40,6 +47,9 @@ func UserRoleFromString(s string) UserRole {
 		return UserRoleUser
 	case "admin":
 		return UserRoleAdmin
+	case "viewer":
+		return UserRoleViewer
+
 	default:
 		return UserRoleUser // default to user role.
 	}
@@ -52,6 +62,8 @@ func (r UserRole) ToProto() pbshared.UserRole {
 		return pbshared.UserRole_USER_ROLE_USER
 	case UserRoleAdmin:
 		return pbshared.UserRole_USER_ROLE_ADMIN
+	case UserRoleViewer:
+		return pbshared.UserRole_USER_ROLE_VIEWER
 	default:
 		return pbshared.UserRole_USER_ROLE_UNSPECIFIED
 	}
@@ -66,6 +78,9 @@ func UserRoleFromProto(pbRole pbshared.UserRole) UserRole {
 		return UserRoleAdmin
 	case pbshared.UserRole_USER_ROLE_UNSPECIFIED:
 		return UserRoleUser // default to user role
+	case pbshared.UserRole_USER_ROLE_VIEWER:
+		return UserRoleViewer
+
 	default:
 		return UserRoleUser // default to user role
 	}
@@ -82,6 +97,10 @@ func (roles UserRoles) HasRole(role UserRole) bool {
 // IsAdmin проверяет, есть ли у пользователя роль администратора.
 func (roles UserRoles) IsAdmin() bool {
 	return roles.HasRole(UserRoleAdmin)
+}
+
+func (roles UserRoles) IsViewer() bool {
+	return roles.HasRole(UserRoleViewer)
 }
 
 // Strings возвращает строковые представления всех ролей.

@@ -126,9 +126,10 @@ func SetupHTTPServer(ctx context.Context, deps *Dependencies) *http.Server {
 	corsMiddleware := middleware.CORSMiddleware(middleware.ConfigFromEnv(deps.Config))
 	realIPMiddleware := middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())
 	requestIDMiddleware := middleware.RequestIDHTTPMiddleware
+	viewerAccessMiddleware := middleware.ViewerAccessMiddleware
 
 	// Complete middleware chain
-	fullMiddleware := corsMiddleware(realIPMiddleware(requestIDMiddleware(authMiddleware)))
+	fullMiddleware := corsMiddleware(realIPMiddleware(requestIDMiddleware(viewerAccessMiddleware(authMiddleware))))
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Handle health check endpoints without authentication

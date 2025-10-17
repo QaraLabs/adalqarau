@@ -173,7 +173,7 @@ type GetCustomerSupplierPairsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCustomerSupplierPairsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -341,7 +341,7 @@ type GetCustomerSupplierPairsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCustomerSupplierPairsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -473,7 +473,7 @@ type GetCustomerSupplierPairResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCustomerSupplierPairResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -646,7 +646,7 @@ type CustomerSupplierPairMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CustomerSupplierPairMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -758,7 +758,7 @@ type UpdateCustomerSupplierPairRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UpdateCustomerSupplierPairRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -863,7 +863,7 @@ type UpdateCustomerSupplierPairResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UpdateCustomerSupplierPairResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}

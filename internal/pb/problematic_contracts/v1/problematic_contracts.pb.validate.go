@@ -175,7 +175,7 @@ type GetProblematicContractsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetProblematicContractsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -341,7 +341,7 @@ type GetProblematicContractsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetProblematicContractsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -473,7 +473,7 @@ type GetProblematicContractResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetProblematicContractResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -648,7 +648,7 @@ type ProblematicContractMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ProblematicContractMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -760,7 +760,7 @@ type UpdateProblematicContractRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UpdateProblematicContractRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -865,7 +865,7 @@ type GetProblematicContractsYearsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetProblematicContractsYearsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -970,7 +970,7 @@ type GetProblematicContractsYearsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetProblematicContractsYearsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1076,7 +1076,7 @@ type GetProblematicContractsFaktTradeMethodsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetProblematicContractsFaktTradeMethodsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1185,7 +1185,7 @@ type GetProblematicContractsFaktTradeMethodsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetProblematicContractsFaktTradeMethodsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1295,7 +1295,7 @@ type UpdateProblematicContractResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m UpdateProblematicContractResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}

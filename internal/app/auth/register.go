@@ -48,7 +48,7 @@ func (i *Implementation) Register(
 	// Validate roles
 	for _, roleID := range req.GetRoles() {
 		role := auth.UserRole(roleID)
-		if role != auth.UserRoleUser && role != auth.UserRoleAdmin {
+		if role != auth.UserRoleUser && role != auth.UserRoleAdmin && role != auth.UserRoleViewer {
 			return nil, human_error.BadRequest(nil, "недопустимая роль")
 		}
 	}

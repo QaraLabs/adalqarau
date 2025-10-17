@@ -10,6 +10,7 @@ package v1
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 
@@ -24,99 +25,110 @@ import (
 )
 
 // Suppress "imported and not used" errors
-var _ codes.Code
-var _ io.Reader
-var _ status.Status
-var _ = runtime.String
-var _ = utilities.NewDoubleArray
-var _ = metadata.Join
+var (
+	_ codes.Code
+	_ io.Reader
+	_ status.Status
+	_ = errors.New
+	_ = runtime.String
+	_ = utilities.NewDoubleArray
+	_ = metadata.Join
+)
 
 func request_MinimalDumpingContractsService_GetMinimalDumpingContracts_0(ctx context.Context, marshaler runtime.Marshaler, client MinimalDumpingContractsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetMinimalDumpingContractsRequest
-	var metadata runtime.ServerMetadata
-
-	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && err != io.EOF {
+	var (
+		protoReq GetMinimalDumpingContractsRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
 	msg, err := client.GetMinimalDumpingContracts(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
-
 }
 
 func local_request_MinimalDumpingContractsService_GetMinimalDumpingContracts_0(ctx context.Context, marshaler runtime.Marshaler, server MinimalDumpingContractsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetMinimalDumpingContractsRequest
-	var metadata runtime.ServerMetadata
-
-	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && err != io.EOF {
+	var (
+		protoReq GetMinimalDumpingContractsRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
 	msg, err := server.GetMinimalDumpingContracts(ctx, &protoReq)
 	return msg, metadata, err
-
 }
 
 func request_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0(ctx context.Context, marshaler runtime.Marshaler, client MinimalDumpingContractsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetMinimalDumpingContractsYearsRequest
-	var metadata runtime.ServerMetadata
-
+	var (
+		protoReq GetMinimalDumpingContractsYearsRequest
+		metadata runtime.ServerMetadata
+	)
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
 	msg, err := client.GetMinimalDumpingContractsYears(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
-
 }
 
 func local_request_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0(ctx context.Context, marshaler runtime.Marshaler, server MinimalDumpingContractsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetMinimalDumpingContractsYearsRequest
-	var metadata runtime.ServerMetadata
-
+	var (
+		protoReq GetMinimalDumpingContractsYearsRequest
+		metadata runtime.ServerMetadata
+	)
 	msg, err := server.GetMinimalDumpingContractsYears(ctx, &protoReq)
 	return msg, metadata, err
-
 }
 
 func request_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0(ctx context.Context, marshaler runtime.Marshaler, client MinimalDumpingContractsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetMinimalDumpingContractsFaktTradeMethodsRequest
-	var metadata runtime.ServerMetadata
-
+	var (
+		protoReq GetMinimalDumpingContractsFaktTradeMethodsRequest
+		metadata runtime.ServerMetadata
+	)
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
 	msg, err := client.GetMinimalDumpingContractsFaktTradeMethods(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
-
 }
 
 func local_request_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0(ctx context.Context, marshaler runtime.Marshaler, server MinimalDumpingContractsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetMinimalDumpingContractsFaktTradeMethodsRequest
-	var metadata runtime.ServerMetadata
-
+	var (
+		protoReq GetMinimalDumpingContractsFaktTradeMethodsRequest
+		metadata runtime.ServerMetadata
+	)
 	msg, err := server.GetMinimalDumpingContractsFaktTradeMethods(ctx, &protoReq)
 	return msg, metadata, err
-
 }
 
 func request_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0(ctx context.Context, marshaler runtime.Marshaler, client MinimalDumpingContractsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq UpdateMinimalDumpingContractRequest
-	var metadata runtime.ServerMetadata
-
-	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && err != io.EOF {
+	var (
+		protoReq UpdateMinimalDumpingContractRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
 	msg, err := client.UpdateMinimalDumpingContract(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
-
 }
 
 func local_request_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0(ctx context.Context, marshaler runtime.Marshaler, server MinimalDumpingContractsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq UpdateMinimalDumpingContractRequest
-	var metadata runtime.ServerMetadata
-
-	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && err != io.EOF {
+	var (
+		protoReq UpdateMinimalDumpingContractRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq); err != nil && !errors.Is(err, io.EOF) {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
 	msg, err := server.UpdateMinimalDumpingContract(ctx, &protoReq)
 	return msg, metadata, err
-
 }
 
 // RegisterMinimalDumpingContractsServiceHandlerServer registers the http handlers for service MinimalDumpingContractsService to "mux".
@@ -125,16 +137,13 @@ func local_request_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0
 // Note that using this registration option will cause many gRPC library features to stop working. Consider using RegisterMinimalDumpingContractsServiceHandlerFromEndpoint instead.
 // GRPC interceptors will not work for this type of registration. To use interceptors, you must use the "runtime.WithMiddlewares" option in the "runtime.NewServeMux" call.
 func RegisterMinimalDumpingContractsServiceHandlerServer(ctx context.Context, mux *runtime.ServeMux, server MinimalDumpingContractsServiceServer) error {
-
-	mux.Handle("POST", pattern_MinimalDumpingContractsService_GetMinimalDumpingContracts_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodPost, pattern_MinimalDumpingContractsService_GetMinimalDumpingContracts_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContracts", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contracts"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContracts", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contracts"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -146,20 +155,15 @@ func RegisterMinimalDumpingContractsServiceHandlerServer(ctx context.Context, mu
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_MinimalDumpingContractsService_GetMinimalDumpingContracts_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("GET", pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContractsYears", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/years"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContractsYears", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/years"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -171,20 +175,15 @@ func RegisterMinimalDumpingContractsServiceHandlerServer(ctx context.Context, mu
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("GET", pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContractsFaktTradeMethods", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/fakt_trade_methods"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContractsFaktTradeMethods", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/fakt_trade_methods"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -196,20 +195,15 @@ func RegisterMinimalDumpingContractsServiceHandlerServer(ctx context.Context, mu
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("POST", pattern_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodPost, pattern_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/UpdateMinimalDumpingContract", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/update"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/UpdateMinimalDumpingContract", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/update"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -221,9 +215,7 @@ func RegisterMinimalDumpingContractsServiceHandlerServer(ctx context.Context, mu
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
 
 	return nil
@@ -250,7 +242,6 @@ func RegisterMinimalDumpingContractsServiceHandlerFromEndpoint(ctx context.Conte
 			}
 		}()
 	}()
-
 	return RegisterMinimalDumpingContractsServiceHandler(ctx, mux, conn)
 }
 
@@ -266,14 +257,11 @@ func RegisterMinimalDumpingContractsServiceHandler(ctx context.Context, mux *run
 // doesn't go through the normal gRPC flow (creating a gRPC client etc.) then it will be up to the passed in
 // "MinimalDumpingContractsServiceClient" to call the correct interceptors. This client ignores the HTTP middlewares.
 func RegisterMinimalDumpingContractsServiceHandlerClient(ctx context.Context, mux *runtime.ServeMux, client MinimalDumpingContractsServiceClient) error {
-
-	mux.Handle("POST", pattern_MinimalDumpingContractsService_GetMinimalDumpingContracts_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodPost, pattern_MinimalDumpingContractsService_GetMinimalDumpingContracts_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContracts", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contracts"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContracts", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contracts"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -284,18 +272,13 @@ func RegisterMinimalDumpingContractsServiceHandlerClient(ctx context.Context, mu
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_MinimalDumpingContractsService_GetMinimalDumpingContracts_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("GET", pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContractsYears", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/years"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContractsYears", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/years"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -306,18 +289,13 @@ func RegisterMinimalDumpingContractsServiceHandlerClient(ctx context.Context, mu
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("GET", pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContractsFaktTradeMethods", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/fakt_trade_methods"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/GetMinimalDumpingContractsFaktTradeMethods", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/fakt_trade_methods"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -328,18 +306,13 @@ func RegisterMinimalDumpingContractsServiceHandlerClient(ctx context.Context, mu
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("POST", pattern_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodPost, pattern_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/UpdateMinimalDumpingContract", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/update"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/minimal_dumping_contracts.v1.MinimalDumpingContractsService/UpdateMinimalDumpingContract", runtime.WithHTTPPathPattern("/v1/minimal_dumping_contract/update"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -350,30 +323,21 @@ func RegisterMinimalDumpingContractsServiceHandlerClient(ctx context.Context, mu
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
 	return nil
 }
 
 var (
-	pattern_MinimalDumpingContractsService_GetMinimalDumpingContracts_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "minimal_dumping_contracts"}, ""))
-
-	pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "minimal_dumping_contract", "years"}, ""))
-
+	pattern_MinimalDumpingContractsService_GetMinimalDumpingContracts_0                 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1}, []string{"v1", "minimal_dumping_contracts"}, ""))
+	pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "minimal_dumping_contract", "years"}, ""))
 	pattern_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "minimal_dumping_contract", "fakt_trade_methods"}, ""))
-
-	pattern_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "minimal_dumping_contract", "update"}, ""))
+	pattern_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0               = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "minimal_dumping_contract", "update"}, ""))
 )
 
 var (
-	forward_MinimalDumpingContractsService_GetMinimalDumpingContracts_0 = runtime.ForwardResponseMessage
-
-	forward_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0 = runtime.ForwardResponseMessage
-
+	forward_MinimalDumpingContractsService_GetMinimalDumpingContracts_0                 = runtime.ForwardResponseMessage
+	forward_MinimalDumpingContractsService_GetMinimalDumpingContractsYears_0            = runtime.ForwardResponseMessage
 	forward_MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods_0 = runtime.ForwardResponseMessage
-
-	forward_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0 = runtime.ForwardResponseMessage
+	forward_MinimalDumpingContractsService_UpdateMinimalDumpingContract_0               = runtime.ForwardResponseMessage
 )
