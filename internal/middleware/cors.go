@@ -21,10 +21,10 @@ type CORSConfig struct {
 	MaxAge           int      // Preflight cache duration in seconds
 }
 
-// DefaultCORSConfig returns a secure default CORS configuration.
+// DefaultCORSConfig returns a permissive CORS configuration that allows all origins.
 func DefaultCORSConfig() *CORSConfig {
 	return &CORSConfig{
-		AllowedOrigins: []string{"*"}, // Should be restricted in production
+		AllowedOrigins: []string{"*"}, // Allow requests from any origin
 		AllowedMethods: []string{
 			http.MethodGet,
 			http.MethodPost,
@@ -154,18 +154,9 @@ func contains(slice []string, item string) bool {
 
 // ConfigFromEnv creates CORS configuration from environment variables or config.
 func ConfigFromEnv(cfg *config.Config) *CORSConfig {
-	var corsConfig *CORSConfig
-
-	// Use production configuration with specific origins for production
-	if cfg != nil && !cfg.IsLocal() {
-		corsConfig = ProductionCORSConfig([]string{
-			"https://api.daca.kz",
-			"https://daca.kz",
-		})
-	} else {
-		// Use permissive defaults for local development
-		corsConfig = DefaultCORSConfig()
-	}
+	// Always use permissive CORS configuration to allow requests from any origin
+	// This allows any website to call the backend without CORS errors
+	corsConfig := DefaultCORSConfig()
 
 	ctx := context.TODO()
 

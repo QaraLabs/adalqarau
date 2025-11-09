@@ -53,6 +53,23 @@ GOLANGCI_LINT_VERSION?= v2.1.6
 PROTOLINT_VERSION    ?= v0.55.6
 SQUAWK_VERSION       ?= v2.11.0
 
+# ---------------------------------------------------------------------------
+# Tool paths (prefer system binaries, fallback to local bin/)
+# ---------------------------------------------------------------------------
+BUF              := $(shell command -v buf 2>/dev/null || echo $(BIN_DIR)/buf)
+GOLANGCI_LINT    := $(shell command -v golangci-lint 2>/dev/null || echo $(BIN_DIR)/golangci-lint)
+PROTOLINT        := $(shell command -v protolint 2>/dev/null || echo $(BIN_DIR)/protolint)
+SQUAWK           := $(shell command -v squawk 2>/dev/null || echo $(BIN_DIR)/squawk)
+GOOSE            := $(shell command -v goose 2>/dev/null || echo $(BIN_DIR)/goose)
+STATIK           := $(shell command -v statik 2>/dev/null || echo $(BIN_DIR)/statik)
+PROTOC_GEN_GO    := $(shell command -v protoc-gen-go 2>/dev/null || echo $(BIN_DIR)/protoc-gen-go)
+PROTOC_GEN_GO_GRPC := $(shell command -v protoc-gen-go-grpc 2>/dev/null || echo $(BIN_DIR)/protoc-gen-go-grpc)
+PROTOC_GEN_GRPC_GW := $(shell command -v protoc-gen-grpc-gateway 2>/dev/null || echo $(BIN_DIR)/protoc-gen-grpc-gateway)
+PROTOC_GEN_OPENAPIV2 := $(shell command -v protoc-gen-openapiv2 2>/dev/null || echo $(BIN_DIR)/protoc-gen-openapiv2)
+PROTOC_GEN_VALIDATE := $(shell command -v protoc-gen-validate 2>/dev/null || echo $(BIN_DIR)/protoc-gen-validate)
+PROTOC_GEN_VTPROTO := $(shell command -v protoc-gen-go-vtproto 2>/dev/null || echo $(BIN_DIR)/protoc-gen-go-vtproto)
+PROTOC_GEN_OPENAPI := $(shell command -v protoc-gen-openapi 2>/dev/null || echo $(BIN_DIR)/protoc-gen-openapi)
+
 ###############################################################################
 # PUBLIC COMMANDS (visible in help - sorted alphabetically)
 ###############################################################################
@@ -84,6 +101,9 @@ clean: ## Remove built artefacts, vendor protos & coverage files
 # ---------------------------------------------------------------------------
 # Deployment commands
 # ---------------------------------------------------------------------------
+build-local: ## Build Docker image from local code
+	docker build --build-arg BUILD_HASH=$$(git rev-parse --short HEAD) -t daca-api:local .
+
 deploy: ## Re-deploy app containers (compose.apps)
 	docker pull ghcr.io/daca-project/daca-api:main && \
 	docker compose -f docker-compose.apps.yaml down && sleep 2 && \
@@ -91,6 +111,21 @@ deploy: ## Re-deploy app containers (compose.apps)
 	rm -rf ~/.local/share/docker/volumes/daca-api_app_data && sleep 2 && \
 	git pull && sleep 2 && \
 	docker compose -f docker-compose.apps.yaml up -d && sleep 2
+
+deploy-local: build-local deploy-databases-local ## Build and deploy all services from local code
+	docker compose -f docker-compose.apps.local.yaml down && sleep 2 && \
+	docker volume rm -f daca-api_app_data || true && \
+	rm -rf ~/.local/share/docker/volumes/daca-api_app_data && sleep 2 && \
+	docker compose -f docker-compose.apps.local.yaml up -d && sleep 2
+
+deploy-local-only: build-local ## Build and deploy only app containers (databases must be running)
+	docker compose -f docker-compose.apps.local.yaml down && sleep 2 && \
+	docker volume rm -f daca-api_app_data || true && \
+	rm -rf ~/.local/share/docker/volumes/daca-api_app_data && sleep 2 && \
+	docker compose -f docker-compose.apps.local.yaml up -d && sleep 2
+
+deploy-databases-local: ## Start database containers (PostgreSQL, MinIO, Vault)
+	docker compose -f docker-compose.databases.yaml up -d
 
 deploy-databases: ## Re-deploy DB containers (compose.databases)
 	docker pull ghcr.io/daca-project/daca-api:main && \
@@ -102,6 +137,29 @@ deploy-swagger: ## Deploy Swagger UI container (compose.swagger)
 	docker compose -f docker-compose.swagger.yaml down && sleep 2 && \
 	git pull && sleep 2 && \
 	docker compose -f docker-compose.swagger.yaml up -d && sleep 2
+
+stop-all: ## Stop all containers (apps + databases + swagger)
+	docker compose -f docker-compose.apps.local.yaml down 2>/dev/null || true
+	docker compose -f docker-compose.apps.yaml down 2>/dev/null || true
+	docker compose -f docker-compose.databases.yaml down 2>/dev/null || true
+	docker compose -f docker-compose.swagger.yaml down 2>/dev/null || true
+	@echo "All containers stopped"
+
+stop-local: ## Stop local app containers only
+	docker compose -f docker-compose.apps.local.yaml down
+	@echo "Local app containers stopped"
+
+stop-apps: ## Stop production app containers only
+	docker compose -f docker-compose.apps.yaml down
+	@echo "Production app containers stopped"
+
+stop-databases: ## Stop database containers (PostgreSQL, MinIO, Vault)
+	docker compose -f docker-compose.databases.yaml down
+	@echo "Database containers stopped"
+
+stop-swagger: ## Stop Swagger UI container
+	docker compose -f docker-compose.swagger.yaml down
+	@echo "Swagger container stopped"
 
 # ---------------------------------------------------------------------------
 # Code formatting commands
@@ -118,10 +176,10 @@ format: ## Run all code formatters
 # ---------------------------------------------------------------------------
 generate: ## Generate protobuf, RPC stubs, config, mocks, OpenAPI & run go:generate
 	$(MAKE) .inject_openapi_version
-	./bin/buf generate $(PROTO_DIR)
+	$(BUF) generate
 	$(MAKE) .generate_rpc_stubs
 	$(MAKE) .generate_config
-	go generate ./...
+	PATH="$(BIN_DIR):$$PATH" go generate ./...
 
 generate-full: deps generate ## deps + generate combo
 
@@ -317,34 +375,39 @@ deps: .deps
 	else \
 		echo "✅ Protobuf dependencies already installed"; \
 	fi
-	@if [ ! -d "$(BIN_DIR)" ] || [ ! -f "$(BIN_DIR)/buf" ]; then \
-		echo "🔧 Installing tools..."; \
+	@if command -v buf >/dev/null 2>&1 && \
+	   command -v golangci-lint >/dev/null 2>&1 && \
+	   command -v protolint >/dev/null 2>&1 && \
+	   command -v squawk >/dev/null 2>&1; then \
+		echo "✅ All required tools found in system PATH"; \
+	elif [ ! -d "$(BIN_DIR)" ] || [ ! -f "$(BIN_DIR)/buf" ]; then \
+		echo "🔧 Installing tools to $(BIN_DIR)..."; \
 		$(MAKE) .deps_tools; \
 	else \
-		echo "✅ Tools already installed"; \
+		echo "✅ Tools already installed in $(BIN_DIR)"; \
 	fi
 
 # ---------------------------------------------------------------------------
 # Linting sub-commands
 # ---------------------------------------------------------------------------
 .lint-go: ## Run golangci-lint (diff-only vs origin/main)
-	./bin/golangci-lint run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
+	$(GOLANGCI_LINT) run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
 
 .lint-go-full: ## Run golangci-lint (full run)
-	./bin/golangci-lint run --config=.golangci.pipeline.yaml ./...
+	$(GOLANGCI_LINT) run --config=.golangci.pipeline.yaml ./...
 
 .lint-migrations: ## Run SQL migration linter with Squawk
 	@if [ -f $(SQUAWK_CONFIG) ]; then \
 		echo "🔍 Running Squawk with config file: $(SQUAWK_CONFIG)"; \
-		$(BIN_DIR)/squawk --config=$(SQUAWK_CONFIG) $(MIGRATION_PATTERN); \
+		$(SQUAWK) --config=$(SQUAWK_CONFIG) $(MIGRATION_PATTERN); \
 	else \
 		echo "⚠️  Config file not found, using default exclude rules"; \
-		$(BIN_DIR)/squawk --exclude=ban-drop-table $(MIGRATION_PATTERN); \
+		$(SQUAWK) --exclude=ban-drop-table $(MIGRATION_PATTERN); \
 	fi
 
 .lint-protobuf: ## Run buf and protolint protobuf linters
-	./bin/buf lint $(PROTO_DIR)
-	./bin/protolint lint $(PROTO_DIR)
+	$(BUF) lint $(PROTO_DIR)
+	$(PROTOLINT) lint $(PROTO_DIR)
 
 .lint-deprecated: ## Enforce deprecations policy (errors after 2025-09-15)
 	go run ./scripts/lint-deprecated/main.go --since=2025-09-15
@@ -353,7 +416,9 @@ deps: .deps
 # PHONY DECLARATIONS
 ###############################################################################
 .PHONY: help setup generate generate-full format lint lint-full test build clean \
-				deploy deploy-databases deploy-swagger tag prepare-release deps force-deps \
+				build-local deploy deploy-local deploy-local-only deploy-databases-local deploy-databases deploy-swagger \
+				stop-all stop-local stop-apps stop-databases stop-swagger \
+				tag prepare-release deps force-deps \
         .deps .deps_protobuf .deps_tools .inject_openapi_version \
 				.generate_rpc_stubs .generate_config .lint-go .lint-go-full .lint-migrations \
 				.lint-protobuf .lint-deprecated .clean_protobuf .clean_tools .protobuf_google_core \
