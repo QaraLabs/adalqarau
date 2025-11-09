@@ -109,8 +109,8 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 }
 
 func SetupHTTPServer(ctx context.Context, deps *Dependencies) *http.Server {
-	// Health check paths that bypass authentication and middleware
-	healthPaths := []string{"/health", "/readiness", "/liveness", "/healthz", "/readyz", "/livez"}
+	// Health check paths that bypass authentication
+	healthPaths := []string{"/health"}
 
 	// Build middleware chain from innermost to outermost
 	humanErrorMiddleware := middleware.HumanErrorHTTPMiddleware(deps.Mux)
@@ -128,21 +128,25 @@ func SetupHTTPServer(ctx context.Context, deps *Dependencies) *http.Server {
 	requestIDMiddleware := middleware.RequestIDHTTPMiddleware
 	viewerAccessMiddleware := middleware.ViewerAccessMiddleware
 
-	// Complete middleware chain
-	fullMiddleware := corsMiddleware(realIPMiddleware(requestIDMiddleware(viewerAccessMiddleware(authMiddleware))))
+	// Complete middleware chain for authenticated endpoints
+	fullMiddleware := corsMiddleware(
+		realIPMiddleware(requestIDMiddleware(viewerAccessMiddleware(authMiddleware))),
+	)
+
+	// Health check middleware chain - only CORS, RealIP, and RequestID (no auth)
+	healthMiddleware := corsMiddleware(
+		realIPMiddleware(
+			requestIDMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				deps.HealthHandler.HealthHandler(w, r)
+			})),
+		),
+	)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Handle health check endpoints without authentication
+		// Handle health check endpoints with CORS but without authentication
 		for _, healthPath := range healthPaths {
 			if strings.HasPrefix(r.URL.Path, healthPath) {
-				switch {
-				case strings.HasPrefix(r.URL.Path, "/health") || strings.HasPrefix(r.URL.Path, "/healthz"):
-					deps.HealthHandler.HealthHandler(w, r)
-				case strings.HasPrefix(r.URL.Path, "/readiness") || strings.HasPrefix(r.URL.Path, "/readyz"):
-					deps.HealthHandler.ReadinessHandler(w, r)
-				case strings.HasPrefix(r.URL.Path, "/liveness") || strings.HasPrefix(r.URL.Path, "/livez"):
-					deps.HealthHandler.LivenessHandler(w, r)
-				}
+				healthMiddleware.ServeHTTP(w, r)
 				return
 			}
 		}

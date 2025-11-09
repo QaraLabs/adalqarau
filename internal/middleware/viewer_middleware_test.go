@@ -58,9 +58,11 @@ func TestViewerAccessMiddleware(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			handler := mdw.ViewerAccessMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				w.WriteHeader(http.StatusOK)
-			}))
+			handler := mdw.ViewerAccessMiddleware(
+				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					w.WriteHeader(http.StatusOK)
+				}),
+			)
 
 			req := httptest.NewRequest(tt.method, "/resource", nil)
 			ctx := context_info.SetContextInfo(req.Context(), context_info.ContextInfo{
