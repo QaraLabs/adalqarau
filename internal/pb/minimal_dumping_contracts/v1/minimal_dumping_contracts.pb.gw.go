@@ -2,11 +2,11 @@
 // source: minimal_dumping_contracts/v1/minimal_dumping_contracts.proto
 
 /*
-Package v1 is a reverse proxy.
+Package minimal_dumping_contractsv1 is a reverse proxy.
 
 It translates gRPC into RESTful JSON APIs.
 */
-package v1
+package minimal_dumping_contractsv1
 
 import (
 	"context"

@@ -2,11 +2,11 @@
 // source: auth/v1/auth.proto
 
 /*
-Package v1 is a reverse proxy.
+Package authv1 is a reverse proxy.
 
 It translates gRPC into RESTful JSON APIs.
 */
-package v1
+package authv1
 
 import (
 	"context"

@@ -10,6 +10,8 @@ import (
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
+//go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
+//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 type Repository interface {
 	ProcessContractsForPairs(ctx context.Context) error
 	GetCustomerSupplierPairs(

@@ -2,11 +2,11 @@
 // source: problematic_contracts/v1/problematic_contracts.proto
 
 /*
-Package v1 is a reverse proxy.
+Package problematic_contractsv1 is a reverse proxy.
 
 It translates gRPC into RESTful JSON APIs.
 */
-package v1
+package problematic_contractsv1
 
 import (
 	"context"

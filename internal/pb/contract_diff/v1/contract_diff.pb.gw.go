@@ -2,11 +2,11 @@
 // source: contract_diff/v1/contract_diff.proto
 
 /*
-Package v1 is a reverse proxy.
+Package contract_diffv1 is a reverse proxy.
 
 It translates gRPC into RESTful JSON APIs.
 */
-package v1
+package contract_diffv1
 
 import (
 	"context"

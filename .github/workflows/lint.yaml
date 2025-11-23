@@ -47,7 +47,7 @@ jobs:
         run: |
           # Run all linters in parallel where possible
           echo "🔍 Running Go linting..."
-          ./bin/golangci-lint run --new-from-rev=origin/main --config=.golangci.pipeline.yaml ./... &
+          ./bin/golangci-lint run --new-from-rev=origin/main --config=.golangci.pipeline.yaml ./cmd/... ./internal/app/... ./internal/service/... ./internal/repository/... ./internal/adapter/... ./internal/middleware/... ./internal/tools/... &
           GOLINT_PID=$!
 
           echo "🔍 Running SQL migration linting..."

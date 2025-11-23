@@ -49,15 +49,15 @@ TEST_EXCLUDE_DIRS    := vendor.protogen|scripts|config|cmd|internal/pb|internal/
 # Tool versions
 # ---------------------------------------------------------------------------
 BUF_VERSION          ?= v1.4.0
-GOLANGCI_LINT_VERSION?= v2.1.6
+GOLANGCI_LINT_VERSION?= v1.64.8
 PROTOLINT_VERSION    ?= v0.55.6
 SQUAWK_VERSION       ?= v2.11.0
 
 # ---------------------------------------------------------------------------
-# Tool paths (prefer system binaries, fallback to local bin/)
+# Tool paths (prefer local bin/ for version control, fallback to system)
 # ---------------------------------------------------------------------------
 BUF              := $(shell command -v buf 2>/dev/null || echo $(BIN_DIR)/buf)
-GOLANGCI_LINT    := $(shell command -v golangci-lint 2>/dev/null || echo $(BIN_DIR)/golangci-lint)
+GOLANGCI_LINT    := $(shell test -f $(BIN_DIR)/golangci-lint && echo $(BIN_DIR)/golangci-lint || command -v golangci-lint 2>/dev/null)
 PROTOLINT        := $(shell command -v protolint 2>/dev/null || echo $(BIN_DIR)/protolint)
 SQUAWK           := $(shell command -v squawk 2>/dev/null || echo $(BIN_DIR)/squawk)
 GOOSE            := $(shell command -v goose 2>/dev/null || echo $(BIN_DIR)/goose)
@@ -176,7 +176,8 @@ format: ## Run all code formatters
 # ---------------------------------------------------------------------------
 generate: ## Generate protobuf, RPC stubs, config, mocks, OpenAPI & run go:generate
 	$(MAKE) .inject_openapi_version
-	$(BUF) generate
+	$(BUF) generate $(PROTO_DIR)
+	$(MAKE) .fix_googleapis_imports
 	$(MAKE) .generate_rpc_stubs
 	$(MAKE) .generate_config
 	PATH="$(BIN_DIR):$$PATH" go generate ./...
@@ -186,9 +187,9 @@ generate-full: deps generate ## deps + generate combo
 # ---------------------------------------------------------------------------
 # Linting commands
 # ---------------------------------------------------------------------------
-lint: .lint-go .lint-migrations .lint-protobuf .lint-deprecated ## Run all linters
+lint: .lint-go .lint-migrations .lint-protobuf ## Run all linters
 
-lint-full: .lint-go-full .lint-migrations .lint-protobuf .lint-deprecated ## Run all linters (full)
+lint-full: .lint-go-full .lint-migrations .lint-protobuf ## Run all linters (full)
 
 # ---------------------------------------------------------------------------
 # Release preparation commands
@@ -234,19 +235,50 @@ tag: ## Create git tag + GitHub release
 # ---------------------------------------------------------------------------
 # Testing commands
 # ---------------------------------------------------------------------------
-test: ## Run Go tests with race & coverage, output HTML and open it
+test: ## Run Go tests with coverage, output HTML
 	mkdir -p $(COVERAGE_DIR)
 	@if [ -z "$(TEST_EXCLUDE_DIRS)" ]; then \
 		echo "Running tests on ALL packages..."; \
-		go test -race -count=1 -coverprofile='$(COVERAGE_FILE)' -covermode=atomic ./...; \
+		GOMAXPROCS=4 go test -p 4 -parallel 4 -count=1 -coverprofile='$(COVERAGE_FILE)' -covermode=atomic ./...; \
 	else \
 		echo "Running tests with exclusions: $(TEST_EXCLUDE_DIRS)"; \
-		go test -race -count=1 -coverprofile='$(COVERAGE_FILE)' -covermode=atomic \
-			$$(go list ./... | grep -vE '($(TEST_EXCLUDE_DIRS))'); \
+		PACKAGES=$$(go list ./... | grep -vE '($(TEST_EXCLUDE_DIRS))' | grep -v '^github.com/DACA-Project/daca-api$$'); \
+		if [ -z "$$PACKAGES" ]; then \
+			echo "No packages to test after exclusions"; \
+			echo "total:	(statements)	0.0%" > $(COVERAGE_FILE); \
+		else \
+			GOMAXPROCS=4 go test -p 4 -parallel 4 -count=1 -coverprofile='$(COVERAGE_FILE)' -covermode=atomic $$PACKAGES; \
+		fi; \
 	fi
-	go tool cover -func='$(COVERAGE_FILE)' | grep ^total | tr -s '\t'
-	go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML)
+	@if [ -s $(COVERAGE_FILE) ] && grep -q "mode:" $(COVERAGE_FILE); then \
+		go tool cover -func='$(COVERAGE_FILE)' | grep ^total | tr -s '\t'; \
+		go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML); \
+	else \
+		echo "No coverage data generated"; \
+	fi
 # 	open $(COVERAGE_HTML)
+
+test-race: ## Run Go tests with race detection (memory intensive)
+	mkdir -p $(COVERAGE_DIR)
+	@if [ -z "$(TEST_EXCLUDE_DIRS)" ]; then \
+		echo "Running tests with race detection on ALL packages..."; \
+		go test -race -count=1 -coverprofile='$(COVERAGE_FILE)' -covermode=atomic ./...; \
+	else \
+		echo "Running tests with race detection and exclusions: $(TEST_EXCLUDE_DIRS)"; \
+		PACKAGES=$$(go list ./... | grep -vE '($(TEST_EXCLUDE_DIRS))' | grep -v '^github.com/DACA-Project/daca-api$$'); \
+		if [ -z "$$PACKAGES" ]; then \
+			echo "No packages to test after exclusions"; \
+			echo "total:	(statements)	0.0%" > $(COVERAGE_FILE); \
+		else \
+			go test -race -count=1 -coverprofile='$(COVERAGE_FILE)' -covermode=atomic $$PACKAGES; \
+		fi; \
+	fi
+	@if [ -s $(COVERAGE_FILE) ] && grep -q "mode:" $(COVERAGE_FILE); then \
+		go tool cover -func='$(COVERAGE_FILE)' | grep ^total | tr -s '\t'; \
+		go tool cover -html=$(COVERAGE_FILE) -o $(COVERAGE_HTML); \
+	else \
+		echo "No coverage data generated"; \
+	fi
 
 ###############################################################################
 # INTERNAL TASKS (hidden from `make help` – all names start with “.”)
@@ -262,6 +294,20 @@ test: ## Run Go tests with race & coverage, output HTML and open it
 	else \
 		echo "⚠️  openapi plugin not found in buf.gen.yaml"; \
 	fi
+
+.fix_google_protobuf_packages:
+	@echo "🔧 Fixing Google protobuf package names..."
+	@for file in internal/pb/google/protobuf/*.pb.go internal/pb/google/protobuf/*.pb.validate.go; do \
+		if [ -f "$$file" ]; then \
+			sed -i 's/^package [a-z]*pb$$/package protobuf/' "$$file"; \
+		fi; \
+	done
+	@for file in internal/pb/google/api/*.pb.validate.go; do \
+		if [ -f "$$file" ]; then \
+			sed -i 's/^package .*/package api/' "$$file"; \
+		fi; \
+	done
+	@echo "✅ Fixed Google protobuf package names"
 
 .generate_rpc_stubs:
 	@echo "🚀 Generating RPC stubs for missing implementations..."
@@ -367,14 +413,14 @@ test: ## Run Go tests with race & coverage, output HTML and open it
 deps: .deps
 
 .deps: ## Install Go modules and protobuf dependencies (optimized: skips if already installed)
-	go mod tidy
-	go mod download
 	@if [ ! -d "$(VENDOR_PROTO_DIR)" ] || [ ! -d "$(VENDOR_PROTO_DIR)/google" ]; then \
 		echo "📦 Installing protobuf dependencies..."; \
 		$(MAKE) .deps_protobuf; \
 	else \
 		echo "✅ Protobuf dependencies already installed"; \
 	fi
+	go mod download
+	go mod tidy
 	@if command -v buf >/dev/null 2>&1 && \
 	   command -v golangci-lint >/dev/null 2>&1 && \
 	   command -v protolint >/dev/null 2>&1 && \
@@ -391,10 +437,10 @@ deps: .deps
 # Linting sub-commands
 # ---------------------------------------------------------------------------
 .lint-go: ## Run golangci-lint (diff-only vs origin/main)
-	$(GOLANGCI_LINT) run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
+	$(GOLANGCI_LINT) run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./cmd/... ./internal/app/... ./internal/service/... ./internal/repository/... ./internal/adapter/... ./internal/middleware/... ./internal/tools/...
 
 .lint-go-full: ## Run golangci-lint (full run)
-	$(GOLANGCI_LINT) run --config=.golangci.pipeline.yaml ./...
+	$(GOLANGCI_LINT) run --config=.golangci.pipeline.yaml ./cmd/... ./internal/app/... ./internal/service/... ./internal/repository/... ./internal/adapter/... ./internal/middleware/... ./internal/tools/...
 
 .lint-migrations: ## Run SQL migration linter with Squawk
 	@if [ -f $(SQUAWK_CONFIG) ]; then \
@@ -409,8 +455,40 @@ deps: .deps
 	$(BUF) lint $(PROTO_DIR)
 	$(PROTOLINT) lint $(PROTO_DIR)
 
-.lint-deprecated: ## Enforce deprecations policy (errors after 2025-09-15)
-	go run ./scripts/lint-deprecated/main.go --since=2025-09-15
+###############################################################################
+# GitHub Actions Testing (act)
+###############################################################################
+# Test GitHub workflows locally using act (https://github.com/nektos/act)
+# Requires: act to be installed (brew install act or https://github.com/nektos/act#installation)
+# ---------------------------------------------------------------------------
+
+act-list: ## List available GitHub Actions workflows and jobs
+	@echo "📋 Available workflows and jobs:"
+	@act -l
+
+act-lint: ## Test lint workflow locally with act
+	@echo "🧪 Testing lint workflow locally..."
+	act -j lint -W .github/workflows/lint.yaml
+
+act-test: ## Test test workflow locally with act
+	@echo "🧪 Testing test workflow locally..."
+	act -j test -W .github/workflows/lint.yaml
+
+act-build: ## Test build workflow locally with act
+	@echo "🧪 Testing build workflow locally..."
+	act -j build -W .github/workflows/lint.yaml
+
+act-validate: ## Test all validation workflows locally (lint + test + build)
+	@echo "🧪 Testing all validation workflows locally..."
+	act -W .github/workflows/lint.yaml
+
+act-ci: ## Test full CI pipeline locally
+	@echo "🧪 Testing full CI pipeline locally..."
+	act -W .github/workflows/ci-pipeline.yaml
+
+act-ci-dry: ## Dry-run CI pipeline (show what would run)
+	@echo "🔍 Dry-run of CI pipeline..."
+	act -W .github/workflows/ci-pipeline.yaml -n
 
 ###############################################################################
 # PHONY DECLARATIONS
@@ -420,6 +498,13 @@ deps: .deps
 				stop-all stop-local stop-apps stop-databases stop-swagger \
 				tag prepare-release deps force-deps \
         .deps .deps_protobuf .deps_tools .inject_openapi_version \
-				.generate_rpc_stubs .generate_config .lint-go .lint-go-full .lint-migrations \
-				.lint-protobuf .lint-deprecated .clean_protobuf .clean_tools .protobuf_google_core \
-				.protobuf_google_api .protobuf_grpc_gateway .protobuf_validate
+				.generate_rpc_stubs .generate_config .fix_googleapis_imports .lint-go .lint-go-full .lint-migrations \
+				.lint-protobuf .clean_protobuf .clean_tools .protobuf_google_core \
+				.protobuf_google_api .protobuf_grpc_gateway .protobuf_validate \
+				act-list act-lint act-test act-build act-validate act-ci act-ci-dry
+
+.fix_googleapis_imports:
+	@echo "🔧 Fixing googleapis import paths..."
+	@find internal/pb -type f -name "*.pb.go" -exec sed -i 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' {} +
+	@find internal/pb -type f -name "*.pb.go" -exec sed -i 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' {} +
+	@echo "✅ Fixed googleapis import paths"

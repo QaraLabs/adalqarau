@@ -28,11 +28,13 @@ type Repository interface {
 	UpdateContractDiff(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
+//go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
 	GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error)
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
+//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 type TelegramService interface {
 	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }

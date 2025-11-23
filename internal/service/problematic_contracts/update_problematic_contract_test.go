@@ -1,0 +1,134 @@
+package problematic_contracts_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+	probcontracts "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
+	"github.com/DACA-Project/daca-api/internal/service/problematic_contracts/mocks"
+	"github.com/gojuno/minimock/v3"
+	"github.com/stretchr/testify/assert"
+)
+
+func TestService_UpdateProblematicContract(t *testing.T) {
+	t.Parallel()
+
+	type args struct {
+		ctx           context.Context
+		updateRequest common.UpdateRequest
+	}
+
+	tests := []struct {
+		name    string
+		args    args
+		prepare func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock)
+		wantErr assert.ErrorAssertionFunc
+	}{
+		{
+			name: "successful update problematic contract",
+			args: args{
+				ctx: t.Context(),
+				updateRequest: common.UpdateRequest{
+					IndicatorID: 123,
+					Status:      common.Done,
+					Login:       "testuser",
+					Indicator:   export.IndicatorProblematicContracts,
+				},
+			},
+			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
+				repo := mocks.NewRepositoryMock(mc)
+				telegramService := mocks.NewTelegramServiceMock(mc)
+
+				updateReq := common.UpdateRequest{
+					IndicatorID: 123,
+					Status:      common.Done,
+					Login:       "testuser",
+					Indicator:   export.IndicatorProblematicContracts,
+				}
+
+				repo.UpdateProblematicContractMock.Expect(t.Context(), updateReq).Return(nil)
+				telegramService.NotifyCloseIndicatorMock.Expect(t.Context(), updateReq).Return(nil)
+
+				return repo, telegramService
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "repository error on update",
+			args: args{
+				ctx: t.Context(),
+				updateRequest: common.UpdateRequest{
+					IndicatorID: 123,
+					Status:      common.Done,
+					Login:       "testuser",
+					Indicator:   export.IndicatorProblematicContracts,
+				},
+			},
+			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
+				repo := mocks.NewRepositoryMock(mc)
+				telegramService := mocks.NewTelegramServiceMock(mc)
+
+				updateReq := common.UpdateRequest{
+					IndicatorID: 123,
+					Status:      common.Done,
+					Login:       "testuser",
+					Indicator:   export.IndicatorProblematicContracts,
+				}
+
+				repo.UpdateProblematicContractMock.Expect(t.Context(), updateReq).
+					Return(errors.New("database error"))
+
+				return repo, telegramService
+			},
+			wantErr: assert.Error,
+		},
+		{
+			name: "telegram notification error",
+			args: args{
+				ctx: t.Context(),
+				updateRequest: common.UpdateRequest{
+					IndicatorID: 123,
+					Status:      common.Done,
+					Login:       "testuser",
+					Indicator:   export.IndicatorProblematicContracts,
+				},
+			},
+			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
+				repo := mocks.NewRepositoryMock(mc)
+				telegramService := mocks.NewTelegramServiceMock(mc)
+
+				updateReq := common.UpdateRequest{
+					IndicatorID: 123,
+					Status:      common.Done,
+					Login:       "testuser",
+					Indicator:   export.IndicatorProblematicContracts,
+				}
+
+				repo.UpdateProblematicContractMock.Expect(t.Context(), updateReq).Return(nil)
+				telegramService.NotifyCloseIndicatorMock.Expect(t.Context(), updateReq).
+					Return(errors.New("telegram error"))
+
+				return repo, telegramService
+			},
+			wantErr: assert.Error,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			mc := minimock.NewController(t)
+			repo, telegramService := tt.prepare(mc)
+			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
+			service := probcontracts.NewProblematicContractService(repo, custRepo, telegramService)
+
+			err := service.UpdateProblematicContract(tt.args.ctx, tt.args.updateRequest)
+
+			tt.wantErr(t, err)
+		})
+	}
+}

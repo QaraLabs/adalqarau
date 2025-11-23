@@ -2,11 +2,11 @@
 // source: telegram/v1/telegram.proto
 
 /*
-Package v1 is a reverse proxy.
+Package telegramv1 is a reverse proxy.
 
 It translates gRPC into RESTful JSON APIs.
 */
-package v1
+package telegramv1
 
 import (
 	"context"

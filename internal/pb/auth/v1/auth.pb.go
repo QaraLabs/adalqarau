@@ -4,16 +4,17 @@
 // 	protoc        (unknown)
 // source: auth/v1/auth.proto
 
-package v1
+package authv1
 
 import (
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	_ "google.golang.org/genproto/googleapis/api/annotations"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -1013,8 +1014,8 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\bRegister\x12\x18.auth.v1.RegisterRequest\x1a\x19.auth.v1.RegisterResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/auth/register\x12w\n" +
 	"\fSetUserRoles\x12\x1c.auth.v1.SetUserRolesRequest\x1a\x1d.auth.v1.SetUserRolesResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\x1a\x1f/v1/auth/users/{username}/roles\x12\x88\x01\n" +
 	"\x11UpdateUserRegions\x12!.auth.v1.UpdateUserRegionsRequest\x1a\".auth.v1.UpdateUserRegionsResponse\",\x82\xd3\xe4\x93\x02&:\x01*\x1a!/v1/auth/users/{username}/regions\x12v\n" +
-	"\x0eChangePassword\x12\x1e.auth.v1.ChangePasswordRequest\x1a\x1f.auth.v1.ChangePasswordResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\x1a\x18/v1/auth/change-passwordB\x8b\x01\n" +
-	"\vcom.auth.v1B\tAuthProtoP\x01Z4github.com/DACA-Project/daca-api/internal/pb/auth/v1\xa2\x02\x03AXX\xaa\x02\aAuth.V1\xca\x02\aAuth\\V1\xe2\x02\x13Auth\\V1\\GPBMetadata\xea\x02\bAuth::V1b\x06proto3"
+	"\x0eChangePassword\x12\x1e.auth.v1.ChangePasswordRequest\x1a\x1f.auth.v1.ChangePasswordResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\x1a\x18/v1/auth/change-passwordB\x92\x01\n" +
+	"\vcom.auth.v1B\tAuthProtoP\x01Z;github.com/DACA-Project/daca-api/internal/pb/auth/v1;authv1\xa2\x02\x03AXX\xaa\x02\aAuth.V1\xca\x02\aAuth\\V1\xe2\x02\x13Auth\\V1\\GPBMetadata\xea\x02\bAuth::V1b\x06proto3"
 
 var (
 	file_auth_v1_auth_proto_rawDescOnce sync.Once

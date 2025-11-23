@@ -10,6 +10,8 @@ import (
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
+//go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
+//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 type Repository interface {
 	ProcessDumpingContracts(ctx context.Context, threshold float64) error
 	GetDumpingContracts(

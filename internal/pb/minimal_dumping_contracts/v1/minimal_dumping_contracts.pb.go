@@ -4,16 +4,17 @@
 // 	protoc        (unknown)
 // source: minimal_dumping_contracts/v1/minimal_dumping_contracts.proto
 
-package v1
+package minimal_dumping_contractsv1
 
 import (
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	_ "google.golang.org/genproto/googleapis/api/annotations"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -618,8 +619,8 @@ const file_minimal_dumping_contracts_v1_minimal_dumping_contracts_proto_rawDesc 
 	"\x1aGetMinimalDumpingContracts\x12?.minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest\x1a@.minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1/minimal_dumping_contracts\x12\xda\x01\n" +
 	"\x1fGetMinimalDumpingContractsYears\x12D.minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsRequest\x1aE.minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse\"*\x82\xd3\xe4\x93\x02$\x12\"/v1/minimal_dumping_contract/years\x12\x88\x02\n" +
 	"*GetMinimalDumpingContractsFaktTradeMethods\x12O.minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsRequest\x1aP.minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse\"7\x82\xd3\xe4\x93\x021\x12//v1/minimal_dumping_contract/fakt_trade_methods\x12\xd5\x01\n" +
-	"\x1cUpdateMinimalDumpingContract\x12A.minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest\x1aB.minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse\".\x82\xd3\xe4\x93\x02(:\x01*\"#/v1/minimal_dumping_contract/updateB\x94\x02\n" +
-	" com.minimal_dumping_contracts.v1B\x1cMinimalDumpingContractsProtoP\x01ZIgithub.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1\xa2\x02\x03MXX\xaa\x02\x1aMinimalDumpingContracts.V1\xca\x02\x1aMinimalDumpingContracts\\V1\xe2\x02&MinimalDumpingContracts\\V1\\GPBMetadata\xea\x02\x1bMinimalDumpingContracts::V1b\x06proto3"
+	"\x1cUpdateMinimalDumpingContract\x12A.minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest\x1aB.minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse\".\x82\xd3\xe4\x93\x02(:\x01*\"#/v1/minimal_dumping_contract/updateB\xb0\x02\n" +
+	" com.minimal_dumping_contracts.v1B\x1cMinimalDumpingContractsProtoP\x01Zegithub.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1;minimal_dumping_contractsv1\xa2\x02\x03MXX\xaa\x02\x1aMinimalDumpingContracts.V1\xca\x02\x1aMinimalDumpingContracts\\V1\xe2\x02&MinimalDumpingContracts\\V1\\GPBMetadata\xea\x02\x1bMinimalDumpingContracts::V1b\x06proto3"
 
 var (
 	file_minimal_dumping_contracts_v1_minimal_dumping_contracts_proto_rawDescOnce sync.Once

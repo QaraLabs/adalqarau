@@ -4,16 +4,17 @@
 // 	protoc        (unknown)
 // source: dumping_contracts/v1/dumping_contracts.proto
 
-package v1
+package dumping_contractsv1
 
 import (
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	_ "google.golang.org/genproto/googleapis/api/annotations"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -617,8 +618,8 @@ const file_dumping_contracts_v1_dumping_contracts_proto_rawDesc = "" +
 	"\x13GetDumpingContracts\x120.dumping_contracts.v1.GetDumpingContractsRequest\x1a1.dumping_contracts.v1.GetDumpingContractsResponse\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/dumping_contracts\x12\xad\x01\n" +
 	"\x18GetDumpingContractsYears\x125.dumping_contracts.v1.GetDumpingContractsYearsRequest\x1a6.dumping_contracts.v1.GetDumpingContractsYearsResponse\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/dumping_contract/years\x12\xdb\x01\n" +
 	"#GetDumpingContractsFaktTradeMethods\x12@.dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsRequest\x1aA.dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse\"/\x82\xd3\xe4\x93\x02)\x12'/v1/dumping_contract/fakt_trade_methods\x12\xa8\x01\n" +
-	"\x15UpdateDumpingContract\x122.dumping_contracts.v1.UpdateDumpingContractRequest\x1a3.dumping_contracts.v1.UpdateDumpingContractResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/dumping_contract/updateB\xe1\x01\n" +
-	"\x18com.dumping_contracts.v1B\x15DumpingContractsProtoP\x01ZAgithub.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1\xa2\x02\x03DXX\xaa\x02\x13DumpingContracts.V1\xca\x02\x13DumpingContracts\\V1\xe2\x02\x1fDumpingContracts\\V1\\GPBMetadata\xea\x02\x14DumpingContracts::V1b\x06proto3"
+	"\x15UpdateDumpingContract\x122.dumping_contracts.v1.UpdateDumpingContractRequest\x1a3.dumping_contracts.v1.UpdateDumpingContractResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/dumping_contract/updateB\xf5\x01\n" +
+	"\x18com.dumping_contracts.v1B\x15DumpingContractsProtoP\x01ZUgithub.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1;dumping_contractsv1\xa2\x02\x03DXX\xaa\x02\x13DumpingContracts.V1\xca\x02\x13DumpingContracts\\V1\xe2\x02\x1fDumpingContracts\\V1\\GPBMetadata\xea\x02\x14DumpingContracts::V1b\x06proto3"
 
 var (
 	file_dumping_contracts_v1_dumping_contracts_proto_rawDescOnce sync.Once

@@ -4,16 +4,17 @@
 // 	protoc        (unknown)
 // source: problematic_contracts/v1/problematic_contracts.proto
 
-package v1
+package problematic_contractsv1
 
 import (
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	_ "google.golang.org/genproto/googleapis/api/annotations"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -645,8 +646,8 @@ const file_problematic_contracts_v1_problematic_contracts_proto_rawDesc = "" +
 	"\x17GetProblematicContracts\x128.problematic_contracts.v1.GetProblematicContractsRequest\x1a9.problematic_contracts.v1.GetProblematicContractsResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/problematic_contracts\x12\xc5\x01\n" +
 	"\x1cGetProblematicContractsYears\x12=.problematic_contracts.v1.GetProblematicContractsYearsRequest\x1a>.problematic_contracts.v1.GetProblematicContractsYearsResponse\"&\x82\xd3\xe4\x93\x02 \x12\x1e/v1/problematic_contract/years\x12\xf3\x01\n" +
 	"'GetProblematicContractsFaktTradeMethods\x12H.problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsRequest\x1aI.problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse\"3\x82\xd3\xe4\x93\x02-\x12+/v1/problematic_contract/fakt_trade_methods\x12\xc0\x01\n" +
-	"\x19UpdateProblematicContract\x12:.problematic_contracts.v1.UpdateProblematicContractRequest\x1a;.problematic_contracts.v1.UpdateProblematicContractResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/problematic_contract/updateB\xfd\x01\n" +
-	"\x1ccom.problematic_contracts.v1B\x19ProblematicContractsProtoP\x01ZEgithub.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1\xa2\x02\x03PXX\xaa\x02\x17ProblematicContracts.V1\xca\x02\x17ProblematicContracts\\V1\xe2\x02#ProblematicContracts\\V1\\GPBMetadata\xea\x02\x18ProblematicContracts::V1b\x06proto3"
+	"\x19UpdateProblematicContract\x12:.problematic_contracts.v1.UpdateProblematicContractRequest\x1a;.problematic_contracts.v1.UpdateProblematicContractResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/v1/problematic_contract/updateB\x95\x02\n" +
+	"\x1ccom.problematic_contracts.v1B\x19ProblematicContractsProtoP\x01Z]github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1;problematic_contractsv1\xa2\x02\x03PXX\xaa\x02\x17ProblematicContracts.V1\xca\x02\x17ProblematicContracts\\V1\xe2\x02#ProblematicContracts\\V1\\GPBMetadata\xea\x02\x18ProblematicContracts::V1b\x06proto3"
 
 var (
 	file_problematic_contracts_v1_problematic_contracts_proto_rawDescOnce sync.Once

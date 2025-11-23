@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
@@ -41,6 +42,11 @@ func (s *Service) EnrichDumpingContracts(
 	ctx context.Context,
 	contracts []analysis.DumpingContract,
 ) ([]analysis.DumpingContract, error) {
+	// Skip enrichment if there are no contracts
+	if len(contracts) == 0 {
+		return contracts, nil
+	}
+
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, contract := range contracts {
@@ -62,14 +68,21 @@ func (s *Service) EnrichDumpingContracts(
 		customerBINList = append(customerBINList, bin)
 	}
 
-	suppliers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
-	if err != nil {
-		return nil, err
+	var suppliers map[string]*company.Company
+	var err error
+	if len(supplierBINList) > 0 {
+		suppliers, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, supplierBINList)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	customers, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
-	if err != nil {
-		return nil, err
+	var customers map[string]*company.Company
+	if len(customerBINList) > 0 {
+		customers, err = s.customerSupplierRepo.GetCompaniesByBINs(ctx, customerBINList)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	for i, pair := range contracts {

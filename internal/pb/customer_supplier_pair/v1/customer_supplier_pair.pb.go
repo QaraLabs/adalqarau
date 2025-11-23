@@ -4,16 +4,17 @@
 // 	protoc        (unknown)
 // source: customer_supplier_pair/v1/customer_supplier_pair.proto
 
-package v1
+package customer_supplier_pairv1
 
 import (
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	_ "google.golang.org/genproto/googleapis/api/annotations"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -448,8 +449,8 @@ const file_customer_supplier_pair_v1_customer_supplier_pair_proto_rawDesc = "" +
 	"\"UpdateCustomerSupplierPairResponse2\xa5\x03\n" +
 	"\x1bCustomerSupplierPairService\x12\xbb\x01\n" +
 	"\x18GetCustomerSupplierPairs\x12:.customer_supplier_pair.v1.GetCustomerSupplierPairsRequest\x1a;.customer_supplier_pair.v1.GetCustomerSupplierPairsResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/customer_supplier_pairs\x12\xc7\x01\n" +
-	"\x1aUpdateCustomerSupplierPair\x12<.customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest\x1a=.customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/customer_supplier_pair/updateB\xff\x01\n" +
-	"\x1dcom.customer_supplier_pair.v1B\x19CustomerSupplierPairProtoP\x01ZFgithub.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1\xa2\x02\x03CXX\xaa\x02\x17CustomerSupplierPair.V1\xca\x02\x17CustomerSupplierPair\\V1\xe2\x02#CustomerSupplierPair\\V1\\GPBMetadata\xea\x02\x18CustomerSupplierPair::V1b\x06proto3"
+	"\x1aUpdateCustomerSupplierPair\x12<.customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest\x1a=.customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/v1/customer_supplier_pair/updateB\x98\x02\n" +
+	"\x1dcom.customer_supplier_pair.v1B\x19CustomerSupplierPairProtoP\x01Z_github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1;customer_supplier_pairv1\xa2\x02\x03CXX\xaa\x02\x17CustomerSupplierPair.V1\xca\x02\x17CustomerSupplierPair\\V1\xe2\x02#CustomerSupplierPair\\V1\\GPBMetadata\xea\x02\x18CustomerSupplierPair::V1b\x06proto3"
 
 var (
 	file_customer_supplier_pair_v1_customer_supplier_pair_proto_rawDescOnce sync.Once

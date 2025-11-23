@@ -58,6 +58,11 @@ func (s *Service) EnrichContractDiffs(
 ) ([]analysis.ContractDiff, error) {
 	const op = "Service.EnrichContractDiffs"
 
+	// Skip enrichment if there are no contract diffs
+	if len(contractDiffs) == 0 {
+		return contractDiffs, nil
+	}
+
 	supplierBINs := make(map[string]struct{})
 	customerBINs := make(map[string]struct{})
 	for _, diff := range contractDiffs {
@@ -79,14 +84,21 @@ func (s *Service) EnrichContractDiffs(
 		customerBINList = append(customerBINList, bin)
 	}
 
-	suppliers, err := s.customerSupplierRepository.GetCompaniesByBINs(ctx, supplierBINList)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+	var suppliers map[string]*company.Company
+	var err error
+	if len(supplierBINList) > 0 {
+		suppliers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, supplierBINList)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
 	}
 
-	customers, err := s.customerSupplierRepository.GetCompaniesByBINs(ctx, customerBINList)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+	var customers map[string]*company.Company
+	if len(customerBINList) > 0 {
+		customers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, customerBINList)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
 	}
 
 	for i, diff := range contractDiffs {

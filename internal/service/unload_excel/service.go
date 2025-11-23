@@ -3,10 +3,8 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/model/export"
-
 	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/app/telegram"
+	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	servicecontractdiff "github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	servicepair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
@@ -22,10 +20,10 @@ type Service struct {
 	problematicContracts    *serviceproblematic.Service
 	dumpingContracts        *servicedumping.Service
 	minimalDumpingContracts *serviceminimaldumping.Service
-	contract                contract.Service
+	contract                *contract.Service
 	s3                      S3
 	minio                   config.Minio
-	telegram                telegram.Service
+	telegram                TelegramService
 	secretKey               string
 }
 
@@ -41,6 +39,7 @@ type Repository interface {
 	CompleteUnload(ctx context.Context, unloadID int64, url string) error
 }
 
+//go:generate minimock -i S3 -o ./mocks -s "_mock.go"
 type S3 interface {
 	UploadFile(
 		ctx context.Context,
@@ -52,6 +51,15 @@ type S3 interface {
 	GetPermanentFileURL(bucket, key string) (string, error)
 }
 
+//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
+
+// TelegramService defines the interface for sending unload-related notifications via Telegram.
+type TelegramService interface {
+	NotifyUnloadCreated(ctx context.Context, unload export.Unload) error
+	NotifyUnloadCompleted(ctx context.Context, unload export.Unload) error
+	NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error
+}
+
 func NewUnloadExcelService(
 	repo Repository,
 	contractDiff *servicecontractdiff.Service,
@@ -59,10 +67,10 @@ func NewUnloadExcelService(
 	problematicContracts *serviceproblematic.Service,
 	dumpingContracts *servicedumping.Service,
 	minimalDumpingContracts *serviceminimaldumping.Service,
-	contract contract.Service,
+	contract *contract.Service,
 	s3 S3,
 	minio config.Minio,
-	telegram telegram.Service,
+	telegram TelegramService,
 	secretKey string,
 ) *Service {
 	return &Service{

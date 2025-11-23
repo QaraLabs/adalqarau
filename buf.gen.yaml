@@ -1,6 +1,10 @@
 version: v1
 managed:
   enabled: true
+  go_package_prefix:
+    default: github.com/DACA-Project/daca-api/internal/pb
+    override:
+      buf.build/vendor/protogen: google.golang.org/genproto/googleapis
 
 plugins:
   - name: go
@@ -27,7 +31,7 @@ plugins:
     out: api/swagger
     strategy: all
     opt:
-      - version=v1.2.0-5-g4d310d0
+      - version=v1.2.0-10-gf7d254d
       - title=DACA API
       - description=Digital Anti-Corruption Analysis API - Comprehensive contract analysis and fraud detection system for procurement transparency
       - naming=json

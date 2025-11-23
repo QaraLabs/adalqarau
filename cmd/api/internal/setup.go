@@ -275,10 +275,10 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		problematicSvc,
 		dumpingSvc,
 		minimalDumpingSvc,
-		*contractSvc,
+		contractSvc,
 		s3,
 		cfg.Minio,
-		*telegramAppSvc,
+		telegramAppSvc,
 		cfg.AuthSecretKey,
 	)
 
