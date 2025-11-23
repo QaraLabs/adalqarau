@@ -4,15 +4,16 @@
 // 	protoc        (unknown)
 // source: shared/v1/shared.proto
 
-package v1
+package sharedv1
 
 import (
-	_ "google.golang.org/genproto/googleapis/api/annotations"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -1125,8 +1126,8 @@ const file_shared_v1_shared_proto_rawDesc = "" +
 	"\x1aINDICATOR_STATUS_IN_REVIEW\x10\x01\x12 \n" +
 	"\x1cINDICATOR_STATUS_IN_PROGRESS\x10\x02\x12\x19\n" +
 	"\x15INDICATOR_STATUS_DONE\x10\x03\x12\x1e\n" +
-	"\x1aINDICATOR_STATUS_CANCELLED\x10\x04B\x99\x01\n" +
-	"\rcom.shared.v1B\vSharedProtoP\x01Z6github.com/DACA-Project/daca-api/internal/pb/shared/v1\xa2\x02\x03SXX\xaa\x02\tShared.V1\xca\x02\tShared\\V1\xe2\x02\x15Shared\\V1\\GPBMetadata\xea\x02\n" +
+	"\x1aINDICATOR_STATUS_CANCELLED\x10\x04B\xa2\x01\n" +
+	"\rcom.shared.v1B\vSharedProtoP\x01Z?github.com/DACA-Project/daca-api/internal/pb/shared/v1;sharedv1\xa2\x02\x03SXX\xaa\x02\tShared.V1\xca\x02\tShared\\V1\xe2\x02\x15Shared\\V1\\GPBMetadata\xea\x02\n" +
 	"Shared::V1b\x06proto3"
 
 var (

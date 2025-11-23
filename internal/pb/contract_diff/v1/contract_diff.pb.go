@@ -4,16 +4,17 @@
 // 	protoc        (unknown)
 // source: contract_diff/v1/contract_diff.proto
 
-package v1
+package contract_diffv1
 
 import (
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	_ "google.golang.org/genproto/googleapis/api/annotations"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -820,8 +821,8 @@ const file_contract_diff_v1_contract_diff_proto_rawDesc = "" +
 	"!GetContractDiffsByRootContractIds\x12:.contract_diff.v1.GetContractDiffsByRootContractIdsRequest\x1a;.contract_diff.v1.GetContractDiffsByRootContractIdsResponse\"+\x82\xd3\xe4\x93\x02%\x12#/v1/contract_diff/root_contract_ids\x12\x96\x01\n" +
 	"\x14GetContractDiffYears\x12-.contract_diff.v1.GetContractDiffYearsRequest\x1a..contract_diff.v1.GetContractDiffYearsResponse\"\x1f\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/contract_diff/years\x12\xc4\x01\n" +
 	"\x1fGetContractDiffFaktTradeMethods\x128.contract_diff.v1.GetContractDiffFaktTradeMethodsRequest\x1a9.contract_diff.v1.GetContractDiffFaktTradeMethodsResponse\",\x82\xd3\xe4\x93\x02&\x12$/v1/contract_diff/fakt_trade_methods\x12\x94\x01\n" +
-	"\x12UpdateContractDiff\x12+.contract_diff.v1.UpdateContractDiffRequest\x1a,.contract_diff.v1.UpdateContractDiffResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/contract_diff/updateB\xc5\x01\n" +
-	"\x14com.contract_diff.v1B\x11ContractDiffProtoP\x01Z=github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1\xa2\x02\x03CXX\xaa\x02\x0fContractDiff.V1\xca\x02\x0fContractDiff\\V1\xe2\x02\x1bContractDiff\\V1\\GPBMetadata\xea\x02\x10ContractDiff::V1b\x06proto3"
+	"\x12UpdateContractDiff\x12+.contract_diff.v1.UpdateContractDiffRequest\x1a,.contract_diff.v1.UpdateContractDiffResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/contract_diff/updateB\xd5\x01\n" +
+	"\x14com.contract_diff.v1B\x11ContractDiffProtoP\x01ZMgithub.com/DACA-Project/daca-api/internal/pb/contract_diff/v1;contract_diffv1\xa2\x02\x03CXX\xaa\x02\x0fContractDiff.V1\xca\x02\x0fContractDiff\\V1\xe2\x02\x1bContractDiff\\V1\\GPBMetadata\xea\x02\x10ContractDiff::V1b\x06proto3"
 
 var (
 	file_contract_diff_v1_contract_diff_proto_rawDescOnce sync.Once

@@ -10,9 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
-
 	"github.com/DACA-Project/daca-api/internal/adapter/vault"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 const (
@@ -28,10 +27,11 @@ type ConnectCode struct {
 }
 
 type ConnectCodeStore struct {
-	vaultClient *vault.Client
+	vaultClient VaultClient
 }
 
-func NewConnectCodeStore(vaultClient *vault.Client) *ConnectCodeStore {
+// NewConnectCodeStore creates a new instance of ConnectCodeStore with the provided Vault client.
+func NewConnectCodeStore(vaultClient VaultClient) *ConnectCodeStore {
 	return &ConnectCodeStore{
 		vaultClient: vaultClient,
 	}

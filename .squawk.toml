@@ -5,5 +5,10 @@ excluded_rules = [
     "ban-drop-table",
     "ban-drop-column",
     "require-concurrent-index-creation",
-    "prefer-text-field"
+    "prefer-text-field",
+    "prefer-bigint-over-int",
+    "prefer-bigint-over-smallint",
+    "ban-char-field",
+    "prefer-timestamptz",
+    "prefer-identity"
 ]

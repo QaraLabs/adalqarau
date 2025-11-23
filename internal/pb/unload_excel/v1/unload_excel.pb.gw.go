@@ -2,11 +2,11 @@
 // source: unload_excel/v1/unload_excel.proto
 
 /*
-Package v1 is a reverse proxy.
+Package unload_excelv1 is a reverse proxy.
 
 It translates gRPC into RESTful JSON APIs.
 */
-package v1
+package unload_excelv1
 
 import (
 	"context"

@@ -3,26 +3,52 @@ package telegram
 import (
 	"context"
 	"fmt"
-
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
-	"github.com/DACA-Project/daca-api/internal/adapter/vault"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+
 	telegramRepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 )
+
+//go:generate minimock -i Adapter -o ./mocks/ -s "_mock.go"
+
+// Adapter defines the interface for sending messages via Telegram.
+type Adapter interface {
+	SendMessage(ctx context.Context, text string, topicID *int) error
+	SendMessageWithFormat(ctx context.Context, text string, topicID *int, parseMode string) error
+	GetToken() string
+}
+
+//go:generate minimock -i Repository -o ./mocks/ -s "_mock.go"
+
+// Repository defines the interface for telegram-related database operations.
+type Repository interface {
+	UpdateUserTelegramID(ctx context.Context, username string, telegramID int64) error
+	GetUserByUsername(ctx context.Context, username string) (*telegramRepo.User, error)
+}
+
+//go:generate minimock -i VaultClient -o ./mocks/ -s "_mock.go"
+
+// VaultClient defines the interface for interacting with HashiCorp Vault.
+type VaultClient interface {
+	StoreWithTTL(ctx context.Context, key string, value interface{}, ttl time.Duration) error
+	Get(ctx context.Context, key string) (interface{}, error)
+	Delete(ctx context.Context, key string) error
+}
 
 var errorsTopic = 3 //nolint:gochecknoglobals // errorsTopic is the topic ID for error notifications in Telegram.
 
 type Service struct {
-	telegram     *telegram.Adapter
+	telegram     Adapter
 	codeStore    *ConnectCodeStore
-	telegramRepo telegramRepo.Repository
+	telegramRepo Repository
 }
 
 func New(
-	telegram *telegram.Adapter,
-	telegramRepo telegramRepo.Repository,
-	vaultClient *vault.Client,
+	telegram Adapter,
+	telegramRepo Repository,
+	vaultClient VaultClient,
 ) *Service {
 	return &Service{
 		telegram:     telegram,

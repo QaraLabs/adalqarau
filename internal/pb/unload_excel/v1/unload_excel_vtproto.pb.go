@@ -2,11 +2,13 @@
 // protoc-gen-go-vtproto version: v0.6.0
 // source: unload_excel/v1/unload_excel.proto
 
-package v1
+package unload_excelv1
 
 import (
 	context "context"
 	fmt "fmt"
+	io "io"
+
 	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	timestamppb "github.com/planetscale/vtprotobuf/types/known/timestamppb"
@@ -16,7 +18,6 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb1 "google.golang.org/protobuf/types/known/timestamppb"
-	io "io"
 )
 
 const (

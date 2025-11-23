@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/samber/lo"
+
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
@@ -16,10 +18,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func stringPtr(s string) *string {
-	return &s
-}
 
 func TestNewMinimalDumpingContractsService(t *testing.T) {
 	t.Parallel()
@@ -445,7 +443,7 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 		IndicatorID: 123,
 		Status:      common.Done,
 		Login:       "testuser",
-		Reason:      stringPtr("Test reason"),
+		Reason:      lo.ToPtr("Test reason"),
 	}
 
 	tests := []struct {

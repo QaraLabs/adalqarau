@@ -103,10 +103,10 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		problematicContractService,
 		dumpingService,
 		minimalDumpingService,
-		*contractService,
+		contractService,
 		s3,
 		cfg.Minio,
-		*telegramAppSvc,
+		telegramAppSvc,
 		cfg.AuthSecretKey,
 	)
 
