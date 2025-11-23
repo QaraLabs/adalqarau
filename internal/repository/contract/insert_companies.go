@@ -105,7 +105,7 @@ func (r *Repository) InsertCompaniesTx(
 		uniqueCompanies[c.PID] = c
 	}
 
-	insertBuilder := sq.Insert("c").Columns(
+	insertBuilder := sq.Insert("company").Columns(
 		"pid",
 		"bin",
 		"name_ru",
