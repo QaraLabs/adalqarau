@@ -1,0 +1,210 @@
+# Unified Docker Compose for DACA API
+# Environment is configured via .env file
+# Usage: docker compose up -d
+
+services:
+  # ===================
+  # Database Services
+  # ===================
+  db:
+    image: postgres:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-db
+    ports:
+      - "${DB_PORT_EXTERNAL:-5432}:5432"
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_DB: ${DB_NAME}
+      PGDATA: /data/postgres
+    volumes:
+      - db_data:/data/postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d ${DB_NAME} -U ${DB_USER}"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: always
+    networks:
+      - daca-network
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-02-18T16-25-55Z
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-minio
+    command: server --console-address ":9001" /minio-data
+    ports:
+      - "${MINIO_PORT_API:-9000}:9000"
+      - "${MINIO_PORT_CONSOLE:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/minio-data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: always
+    networks:
+      - daca-network
+
+  vault:
+    image: hashicorp/vault:1.18.1
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-vault
+    command: vault server -dev -dev-root-token-id=${VAULT_TOKEN:-root}
+    ports:
+      - "${VAULT_PORT:-8200}:8200"
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_TOKEN:-root}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+      VAULT_ADDR: http://0.0.0.0:8200
+    cap_add:
+      - IPC_LOCK
+    healthcheck:
+      test: ["CMD", "vault", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    networks:
+      - daca-network
+
+  # ===================
+  # Application Services
+  # ===================
+  api:
+    image: ghcr.io/daca-project/daca-api:${IMAGE_TAG:-main}
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-api
+    command: ./daca-api
+    ports:
+      - "${API_PORT:-7000}:7000"
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_HOST: db
+      DB_PORT: 5432
+      MINIO_ACCESS: ${MINIO_ACCESS}
+      MINIO_SECRET: ${MINIO_SECRET}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL}
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:-root}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      GZ_BASE_URL: ${GZ_BASE_URL}
+      GZ_TOKEN: ${GZ_TOKEN}
+      JWT_AUTH_KEY: ${JWT_AUTH_KEY}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+    restart: always
+    networks:
+      - daca-network
+
+  jobs:
+    image: ghcr.io/daca-project/daca-api:${IMAGE_TAG:-main}
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-jobs
+    command: ./daca-jobs
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_HOST: db
+      DB_PORT: 5432
+      MINIO_ACCESS: ${MINIO_ACCESS}
+      MINIO_SECRET: ${MINIO_SECRET}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL}
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:-root}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      GZ_BASE_URL: ${GZ_BASE_URL}
+      GZ_TOKEN: ${GZ_TOKEN}
+      JWT_AUTH_KEY: ${JWT_AUTH_KEY}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+    restart: always
+    networks:
+      - daca-network
+
+  telegram-bot:
+    image: ghcr.io/daca-project/daca-api:${IMAGE_TAG:-main}
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-telegram-bot
+    command: ./daca-telegram-bot
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_HOST: db
+      DB_PORT: 5432
+      MINIO_ACCESS: ${MINIO_ACCESS}
+      MINIO_SECRET: ${MINIO_SECRET}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: ${MINIO_BUCKET}
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL}
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:-root}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      GZ_BASE_URL: ${GZ_BASE_URL}
+      GZ_TOKEN: ${GZ_TOKEN}
+      JWT_AUTH_KEY: ${JWT_AUTH_KEY}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+    restart: always
+    networks:
+      - daca-network
+
+  # ===================
+  # Swagger UI
+  # ===================
+  swagger:
+    image: swaggerapi/swagger-ui:v5.10.3
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-swagger
+    ports:
+      - "${SWAGGER_PORT:-7003}:8080"
+    environment:
+      SWAGGER_JSON: /app/openapi.yaml
+      BASE_URL: "/"
+      DISABLE_SYNTAX_HIGHLIGHTING: "false"
+      SHOW_EXTENSIONS: "true"
+      SHOW_COMMON_EXTENSIONS: "true"
+    volumes:
+      - ./api/swagger:/app:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - daca-network
+
+volumes:
+  db_data:
+  minio_data:
+
+networks:
+  daca-network:
+    name: ${COMPOSE_PROJECT_NAME:-daca}-network
