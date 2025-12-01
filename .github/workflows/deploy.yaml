@@ -1,0 +1,87 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "Environment to deploy to (prod or test)"
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, adalqarau]
+
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set deployment variables
+        run: |
+          ENVIRONMENT="${{ inputs.environment }}"
+          DEPLOY_DIR="/home/vm/daca-api/${ENVIRONMENT}"
+          IMAGE_TAG="${{ github.ref_name }}"
+
+          echo "ENVIRONMENT=${ENVIRONMENT}" >> $GITHUB_ENV
+          echo "DEPLOY_DIR=${DEPLOY_DIR}" >> $GITHUB_ENV
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> $GITHUB_ENV
+
+          echo "Deploying to ${ENVIRONMENT} environment"
+          echo "Deploy directory: ${DEPLOY_DIR}"
+          echo "Image tag: ${IMAGE_TAG}"
+
+      - name: Clone/update repository
+        run: |
+          if [ ! -d "${{ env.DEPLOY_DIR }}/.git" ]; then
+            echo "Cloning repository..."
+            git clone https://github.com/DACA-Project/daca-api.git ${{ env.DEPLOY_DIR }}
+          fi
+
+          cd ${{ env.DEPLOY_DIR }}
+          git fetch origin
+          git checkout ${{ github.ref_name }}
+          git reset --hard origin/${{ github.ref_name }}
+
+      - name: Pull latest Docker image
+        run: |
+          docker pull ghcr.io/daca-project/daca-api:${{ env.IMAGE_TAG }}
+
+      - name: Deploy application
+        run: |
+          cd ${{ env.DEPLOY_DIR }}
+
+          # Stop existing containers
+          docker compose down --remove-orphans || true
+
+          # Start new containers
+          docker compose up -d
+
+          # Wait for services to be healthy
+          echo "Waiting for services to start..."
+          sleep 10
+
+      - name: Verify deployment
+        run: |
+          cd ${{ env.DEPLOY_DIR }}
+          echo "Deployment completed. Running containers:"
+          docker compose ps
+
+          # Check if API is responding
+          API_PORT=$(grep API_PORT .env | cut -d= -f2)
+          echo "Checking API health on port ${API_PORT}..."
+
+          for i in {1..30}; do
+            if curl -sf http://localhost:${API_PORT}/health > /dev/null 2>&1; then
+              echo "API is healthy!"
+              exit 0
+            fi
+            echo "Waiting for API... ($i/30)"
+            sleep 2
+          done
+
+          echo "Warning: API health check did not pass within timeout"
+          docker compose logs api --tail 50
