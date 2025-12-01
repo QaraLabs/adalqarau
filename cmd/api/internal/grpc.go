@@ -10,6 +10,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/middleware"
 	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	pbpair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	pbdumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
@@ -71,4 +72,8 @@ func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
 		servers.MinimalDumping,
 	)
 	pbtelegram.RegisterTelegramServiceServer(grpcServer, servers.Telegram)
+	pbcompanyindicators.RegisterCompanyIndicatorsServiceServer(
+		grpcServer,
+		servers.CompanyIndicators,
+	)
 }

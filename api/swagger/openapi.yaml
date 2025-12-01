@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
   title: DACA API
   description: Digital Anti-Corruption Analysis API - Comprehensive contract analysis and fraud detection system for procurement transparency
-  version: v1.2.0-10-gf7d254d
+  version: v1.2.0-10-g535e6f0
 paths:
   /v1/auth/change-password:
     put:
@@ -175,6 +175,100 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/auth.v1.ValidateTokenResponse"
+  /v1/company_indicators/{bin}:
+    get:
+      tags:
+        - CompanyIndicatorsService
+      description: |-
+        GetCompanyIndicators retrieves all appearances of a company (by BIN)
+         across all corruption risk indicators.
+         Returns paginated results showing the company's involvement in:
+         - Dumping contracts
+         - Minimal dumping contracts
+         - Contract differences
+         - Customer-supplier pairs
+         - Problematic contracts
+      operationId: CompanyIndicatorsService_GetCompanyIndicators
+      parameters:
+        - name: bin
+          in: path
+          description: Business Identification Number (BIN) of the company.
+          required: true
+          schema:
+            type: string
+        - name: year
+          in: query
+          description: Filter by financial year (e.g., 2023, 2024).
+          schema:
+            type: integer
+            format: int32
+        - name: pagination.page
+          in: query
+          description: |-
+            Page number to retrieve (1-based).
+             Default: 1. Minimum: 1. Maximum: unlimited
+             (but results are bounded by database limits).
+          schema:
+            type: integer
+            format: int32
+        - name: pagination.limit
+          in: query
+          description: |-
+            Number of items per page.
+             Default: 20. Minimum: 1. Maximum: 1000
+             (enforced to protect database performance).
+          schema:
+            type: integer
+            format: int32
+        - name: indicatorType
+          in: query
+          description: Filter by specific indicator type.
+          schema:
+            enum:
+              - SORT_INDICATOR_UNSPECIFIED
+              - SORT_INDICATOR_CONTRACT_DIFF
+              - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+              - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+              - SORT_INDICATOR_DUMPING_CONTRACT
+              - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+              - SORT_INDICATOR_ALL
+            type: string
+            format: enum
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/company_indicators.v1.GetCompanyIndicatorsResponse"
+  /v1/company_indicators/{bin}/summary:
+    get:
+      tags:
+        - CompanyIndicatorsService
+      description: |-
+        GetCompanyIndicatorsSummary provides a summary count of appearances
+         for a company across all indicators.
+      operationId: CompanyIndicatorsService_GetCompanyIndicatorsSummary
+      parameters:
+        - name: bin
+          in: path
+          description: Business Identification Number (BIN) of the company.
+          required: true
+          schema:
+            type: string
+        - name: year
+          in: query
+          description: Filter by financial year (e.g., 2023, 2024).
+          schema:
+            type: integer
+            format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/company_indicators.v1.GetCompanyIndicatorsSummaryResponse"
   /v1/contract_diff/fakt_trade_methods:
     get:
       tags:
@@ -1051,6 +1145,273 @@ components:
             - $ref: "#/components/schemas/auth.v1.User"
           description: User details and current permissions (if token is valid).
       description: ValidateTokenResponse contains token validation results.
+    company_indicators.v1.CompanyInfo:
+      required:
+        - bin
+        - name
+        - fullName
+      type: object
+      properties:
+        bin:
+          type: string
+          description: Business Identification Number (BIN).
+        name:
+          type: string
+          description: Company name.
+        fullName:
+          type: string
+          description: Full legal name.
+      description: CompanyInfo contains basic information about the company.
+    company_indicators.v1.ContractDiffDetails:
+      required:
+        - contractSumDiffPercent
+        - faktSumDiffPercent
+        - contractCount
+        - faktTradeMethod
+      type: object
+      properties:
+        contractSumDiffPercent:
+          type: number
+          description: Contract sum difference percentage.
+          format: double
+        faktSumDiffPercent:
+          type: number
+          description: Actual sum difference percentage.
+          format: double
+        contractCount:
+          type: integer
+          description: Number of contracts in the chain.
+          format: int32
+        faktTradeMethod:
+          type: string
+          description: Actual trade method.
+    company_indicators.v1.Counterparty:
+      required:
+        - bin
+        - name
+      type: object
+      properties:
+        bin:
+          type: string
+          description: Business Identification Number (BIN).
+        name:
+          type: string
+          description: Company name.
+      description: Counterparty represents the other party in a transaction.
+    company_indicators.v1.CustomerSupplierPairDetails:
+      required:
+        - count
+        - customerPercentage
+        - supplierPercentage
+      type: object
+      properties:
+        count:
+          type: integer
+          description: Number of contracts between the pair.
+          format: int32
+        customerPercentage:
+          type: number
+          description: Percentage for the customer.
+          format: double
+        supplierPercentage:
+          type: number
+          description: Percentage for the supplier.
+          format: double
+    company_indicators.v1.DumpingContractDetails:
+      required:
+        - dumpingPercentage
+        - totalPlannedSum
+        - totalContractSum
+        - faktTradeMethod
+      type: object
+      properties:
+        dumpingPercentage:
+          type: number
+          description: Dumping percentage.
+          format: double
+        totalPlannedSum:
+          type: number
+          description: Total planned sum.
+          format: double
+        totalContractSum:
+          type: number
+          description: Total contract sum.
+          format: double
+        faktTradeMethod:
+          type: string
+          description: Actual trade method.
+    company_indicators.v1.GetCompanyIndicatorsResponse:
+      required:
+        - company
+        - appearances
+        - page
+      type: object
+      properties:
+        company:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.CompanyInfo"
+          description: Company information.
+        appearances:
+          type: array
+          items:
+            $ref: "#/components/schemas/company_indicators.v1.IndicatorAppearance"
+          description: All indicators where the company appears.
+        page:
+          allOf:
+            - $ref: "#/components/schemas/shared.v1.PageDescriptor"
+          description: Pagination metadata.
+    company_indicators.v1.GetCompanyIndicatorsSummaryResponse:
+      required:
+        - company
+        - summary
+      type: object
+      properties:
+        company:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.CompanyInfo"
+          description: Company information.
+        summary:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.IndicatorSummary"
+          description: Summary of appearances by indicator type.
+    company_indicators.v1.IndicatorAppearance:
+      required:
+        - id
+        - indicatorType
+        - role
+        - counterparty
+        - year
+        - details
+        - createdAt
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of the indicator record.
+        indicatorType:
+          enum:
+            - SORT_INDICATOR_UNSPECIFIED
+            - SORT_INDICATOR_CONTRACT_DIFF
+            - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+            - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+            - SORT_INDICATOR_DUMPING_CONTRACT
+            - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+            - SORT_INDICATOR_ALL
+          type: string
+          description: Type of indicator.
+          format: enum
+        role:
+          enum:
+            - COMPANY_ROLE_UNSPECIFIED
+            - COMPANY_ROLE_CUSTOMER
+            - COMPANY_ROLE_SUPPLIER
+          type: string
+          description: Role of the company in this indicator (customer or supplier).
+          format: enum
+        counterparty:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.Counterparty"
+          description: Counterparty information (the other party in the transaction).
+        year:
+          type: integer
+          description: Financial year of the indicator.
+          format: int32
+        details:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.IndicatorDetails"
+          description: Indicator-specific details (JSON format for flexibility).
+        createdAt:
+          type: string
+          description: Creation date of the indicator record.
+      description: |-
+        IndicatorAppearance represents a single appearance of the company
+         in an indicator.
+    company_indicators.v1.IndicatorDetails:
+      type: object
+      properties:
+        dumpingContract:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.DumpingContractDetails"
+          description: For dumping contracts and minimal dumping contracts.
+        contractDiff:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.ContractDiffDetails"
+          description: For contract differences.
+        customerSupplierPair:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.CustomerSupplierPairDetails"
+          description: For customer-supplier pairs.
+        problematicContract:
+          allOf:
+            - $ref: "#/components/schemas/company_indicators.v1.ProblematicContractDetails"
+          description: For problematic contracts.
+      description: IndicatorDetails contains indicator-specific information.
+    company_indicators.v1.IndicatorSummary:
+      required:
+        - totalCount
+        - dumpingContractsCount
+        - minimalDumpingContractsCount
+        - contractDiffCount
+        - customerSupplierPairCount
+        - problematicContractsCount
+      type: object
+      properties:
+        totalCount:
+          type: integer
+          description: Total count across all indicators.
+          format: int32
+        dumpingContractsCount:
+          type: integer
+          description: Count in dumping contracts indicator.
+          format: int32
+        minimalDumpingContractsCount:
+          type: integer
+          description: Count in minimal dumping contracts indicator.
+          format: int32
+        contractDiffCount:
+          type: integer
+          description: Count in contract differences indicator.
+          format: int32
+        customerSupplierPairCount:
+          type: integer
+          description: Count in customer-supplier pairs indicator.
+          format: int32
+        problematicContractsCount:
+          type: integer
+          description: Count in problematic contracts indicator.
+          format: int32
+      description: IndicatorSummary provides count statistics by indicator type.
+    company_indicators.v1.ProblematicContractDetails:
+      required:
+        - contractNumberSys
+        - crdate
+        - payDate
+        - actTypes
+        - paySum
+        - faktTradeMethod
+      type: object
+      properties:
+        contractNumberSys:
+          type: string
+          description: Contract number in the system.
+        crdate:
+          type: string
+          description: Contract creation date.
+        payDate:
+          type: string
+          description: Payment date.
+        actTypes:
+          type: array
+          items:
+            type: string
+          description: Act types.
+        paySum:
+          type: number
+          description: Payment sum.
+          format: double
+        faktTradeMethod:
+          type: string
+          description: Actual trade method.
     contract_diff.v1.ContractDiff:
       required:
         - id
@@ -2025,6 +2386,11 @@ components:
       description: UnloadInfo contains comprehensive details about an export request.
 tags:
   - name: AuthService
+  - name: CompanyIndicatorsService
+    description: |-
+      CompanyIndicatorsService provides information about a company's appearances
+       across all corruption risk indicators. This service allows tracking where
+       and how often a specific company (by BIN) appears in various risk indicators.
   - name: ContractDiffService
   - name: CustomerSupplierPairService
   - name: DumpingContractsService

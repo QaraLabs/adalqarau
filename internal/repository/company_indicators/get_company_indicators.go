@@ -1,0 +1,609 @@
+package company_indicators
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
+	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/Masterminds/squirrel"
+)
+
+// GetCompanyIndicators retrieves all appearances of a company across all indicators.
+//
+//nolint:gocognit,nestif // Complexity is acceptable for orchestrating multiple indicator queries
+func (r *Repository) GetCompanyIndicators(
+	ctx context.Context,
+	bin string,
+	year int32,
+	indicatorType *pbshared.SortIndicator,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.GetCompanyIndicators"
+
+	var appearances []company_indicators.IndicatorAppearance
+
+	// If specific indicator is requested, fetch only from that indicator
+	if indicatorType != nil &&
+		*indicatorType != pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED &&
+		*indicatorType != pbshared.SortIndicator_SORT_INDICATOR_ALL {
+		switch *indicatorType {
+		case pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
+			apps, err := r.getDumpingContractAppearances(ctx, bin, year, limit, offset)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
+			apps, err := r.getMinimalDumpingContractAppearances(ctx, bin, year, limit, offset)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
+			apps, err := r.getContractDiffAppearances(ctx, bin, year, limit, offset)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
+			apps, err := r.getCustomerSupplierPairAppearances(ctx, bin, year, limit, offset)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
+			apps, err := r.getProblematicContractAppearances(ctx, bin, year, limit, offset)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+			pbshared.SortIndicator_SORT_INDICATOR_ALL:
+			// Handled in else block below
+		}
+	} else {
+		// Fetch from all indicators
+		apps1, err := r.getDumpingContractAppearances(ctx, bin, year, 0, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s: dumping contracts: %w", op, err)
+		}
+		appearances = append(appearances, apps1...)
+
+		apps2, err := r.getMinimalDumpingContractAppearances(ctx, bin, year, 0, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s: minimal dumping contracts: %w", op, err)
+		}
+		appearances = append(appearances, apps2...)
+
+		apps3, err := r.getContractDiffAppearances(ctx, bin, year, 0, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s: contract diffs: %w", op, err)
+		}
+		appearances = append(appearances, apps3...)
+
+		apps4, err := r.getCustomerSupplierPairAppearances(ctx, bin, year, 0, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s: customer supplier pairs: %w", op, err)
+		}
+		appearances = append(appearances, apps4...)
+
+		apps5, err := r.getProblematicContractAppearances(ctx, bin, year, 0, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s: problematic contracts: %w", op, err)
+		}
+		appearances = append(appearances, apps5...)
+
+		// Apply pagination to combined results
+		if limit > 0 {
+			start := offset
+			end := offset + limit
+			if start > uint64(len(appearances)) {
+				return []company_indicators.IndicatorAppearance{}, nil
+			}
+			if end > uint64(len(appearances)) {
+				end = uint64(len(appearances))
+			}
+			appearances = appearances[start:end]
+		}
+	}
+
+	return appearances, nil
+}
+
+//nolint:dupl // Similar structure but different table schemas and columns
+func (r *Repository) getDumpingContractAppearances(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.getDumpingContractAppearances"
+
+	queryBuilder := squirrel.Select(
+		"dc.id",
+		"dc.dumping_percentage",
+		"dc.total_planned_sum",
+		"dc.total_contract_sum",
+		"dc.fakt_trade_name",
+		"dc.customer_bin",
+		"dc.supplier_bin",
+		"dc.year",
+		"COALESCE(c.crdate::text, '')",
+	).From("dumping_contracts dc").
+		LeftJoin("contracts c ON dc.id = c.id").
+		Where(squirrel.Or{
+			squirrel.Eq{"dc.customer_bin": bin},
+			squirrel.Eq{"dc.supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.year": year})
+	}
+
+	if limit > 0 {
+		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		var (
+			id                int64
+			dumpingPercentage float64
+			totalPlannedSum   float64
+			totalContractSum  float64
+			faktTradeMethod   string
+			customerBin       string
+			supplierBin       string
+			yearVal           int32
+			createdAt         string
+		)
+
+		err = rows.Scan(
+			&id,
+			&dumpingPercentage,
+			&totalPlannedSum,
+			&totalContractSum,
+			&faktTradeMethod,
+			&customerBin,
+			&supplierBin,
+			&yearVal,
+			&createdAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		role := pb.CompanyRole_COMPANY_ROLE_CUSTOMER
+		counterpartyBin := supplierBin
+		if bin == supplierBin {
+			role = pb.CompanyRole_COMPANY_ROLE_SUPPLIER
+			counterpartyBin = customerBin
+		}
+
+		appearance := company_indicators.IndicatorAppearance{
+			ID:              id,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			Role:            role,
+			CounterpartyBIN: counterpartyBin,
+			Year:            yearVal,
+			CreatedAt:       createdAt,
+		}
+
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
+}
+
+//nolint:dupl // Similar structure but different table schemas and columns
+func (r *Repository) getMinimalDumpingContractAppearances(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.getMinimalDumpingContractAppearances"
+
+	queryBuilder := squirrel.Select(
+		"mdc.id",
+		"mdc.dumping_percentage",
+		"mdc.total_planned_sum",
+		"mdc.total_contract_sum",
+		"mdc.fakt_trade_name",
+		"mdc.customer_bin",
+		"mdc.supplier_bin",
+		"mdc.year",
+		"COALESCE(c.crdate::text, '')",
+	).From("minimal_dumping_contracts mdc").
+		LeftJoin("contracts c ON mdc.id = c.id").
+		Where(squirrel.Or{
+			squirrel.Eq{"mdc.customer_bin": bin},
+			squirrel.Eq{"mdc.supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"mdc.year": year})
+	}
+
+	if limit > 0 {
+		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		var (
+			id                int64
+			dumpingPercentage float64
+			totalPlannedSum   float64
+			totalContractSum  float64
+			faktTradeMethod   string
+			customerBin       string
+			supplierBin       string
+			yearVal           int32
+			createdAt         string
+		)
+
+		err = rows.Scan(
+			&id,
+			&dumpingPercentage,
+			&totalPlannedSum,
+			&totalContractSum,
+			&faktTradeMethod,
+			&customerBin,
+			&supplierBin,
+			&yearVal,
+			&createdAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		role := pb.CompanyRole_COMPANY_ROLE_CUSTOMER
+		counterpartyBin := supplierBin
+		if bin == supplierBin {
+			role = pb.CompanyRole_COMPANY_ROLE_SUPPLIER
+			counterpartyBin = customerBin
+		}
+
+		appearance := company_indicators.IndicatorAppearance{
+			ID:              id,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+			Role:            role,
+			CounterpartyBIN: counterpartyBin,
+			Year:            yearVal,
+			CreatedAt:       createdAt,
+		}
+
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
+}
+
+//nolint:dupl // Similar structure but different table schemas and columns
+func (r *Repository) getContractDiffAppearances(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.getContractDiffAppearances"
+
+	queryBuilder := squirrel.Select(
+		"cd.id",
+		"cd.contract_sum_diff_percent",
+		"cd.fakt_sum_diff_percent",
+		"cd.contract_count",
+		"cd.fakt_trade_name",
+		"cd.customer_bin",
+		"cd.supplier_bin",
+		"cd.year",
+		"COALESCE(c.crdate::text, '')",
+	).From("contract_diffs cd").
+		LeftJoin("contracts c ON cd.id = c.id").
+		Where(squirrel.Or{
+			squirrel.Eq{"cd.customer_bin": bin},
+			squirrel.Eq{"cd.supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.year": year})
+	}
+
+	if limit > 0 {
+		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		var (
+			id                     int64
+			contractSumDiffPercent float64
+			faktSumDiffPercent     float64
+			contractCount          int32
+			faktTradeMethod        string
+			customerBin            string
+			supplierBin            string
+			yearVal                int32
+			createdAt              string
+		)
+
+		err = rows.Scan(
+			&id,
+			&contractSumDiffPercent,
+			&faktSumDiffPercent,
+			&contractCount,
+			&faktTradeMethod,
+			&customerBin,
+			&supplierBin,
+			&yearVal,
+			&createdAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		role := pb.CompanyRole_COMPANY_ROLE_CUSTOMER
+		counterpartyBin := supplierBin
+		if bin == supplierBin {
+			role = pb.CompanyRole_COMPANY_ROLE_SUPPLIER
+			counterpartyBin = customerBin
+		}
+
+		appearance := company_indicators.IndicatorAppearance{
+			ID:              id,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			Role:            role,
+			CounterpartyBIN: counterpartyBin,
+			Year:            yearVal,
+			CreatedAt:       createdAt,
+		}
+
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
+}
+
+func (r *Repository) getCustomerSupplierPairAppearances(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.getCustomerSupplierPairAppearances"
+
+	queryBuilder := squirrel.Select(
+		"csp.id",
+		"csp.count",
+		"csp.customer_percentage",
+		"csp.supplier_percentage",
+		"csp.customer_bin",
+		"csp.supplier_bin",
+		"csp.year",
+		"COALESCE(csp.created_at::text, '')",
+	).From("customer_supplier_pairs csp").
+		Where(squirrel.Or{
+			squirrel.Eq{"csp.customer_bin": bin},
+			squirrel.Eq{"csp.supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.year": year})
+	}
+
+	if limit > 0 {
+		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		var (
+			id                 int64
+			count              int32
+			customerPercentage float64
+			supplierPercentage float64
+			customerBin        string
+			supplierBin        string
+			yearVal            int32
+			createdAt          string
+		)
+
+		err = rows.Scan(
+			&id,
+			&count,
+			&customerPercentage,
+			&supplierPercentage,
+			&customerBin,
+			&supplierBin,
+			&yearVal,
+			&createdAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		role := pb.CompanyRole_COMPANY_ROLE_CUSTOMER
+		counterpartyBin := supplierBin
+		if bin == supplierBin {
+			role = pb.CompanyRole_COMPANY_ROLE_SUPPLIER
+			counterpartyBin = customerBin
+		}
+
+		appearance := company_indicators.IndicatorAppearance{
+			ID:              id,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+			Role:            role,
+			CounterpartyBIN: counterpartyBin,
+			Year:            yearVal,
+			CreatedAt:       createdAt,
+		}
+
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
+}
+
+func (r *Repository) getProblematicContractAppearances(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.getProblematicContractAppearances"
+
+	queryBuilder := squirrel.Select(
+		"pc.id",
+		"pc.contract_number_sys",
+		"pc.crdate",
+		"pc.pay_date",
+		"pc.pay_sum",
+		"pc.fakt_trade_name",
+		"pc.customer_bin",
+		"pc.supplier_bin",
+		"pc.year",
+		"COALESCE(pc.created_at::text, '')",
+	).From("problematic_contracts pc").
+		Where(squirrel.Or{
+			squirrel.Eq{"pc.customer_bin": bin},
+			squirrel.Eq{"pc.supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.year": year})
+	}
+
+	if limit > 0 {
+		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		var (
+			id                int64
+			contractNumberSys string
+			crdate            string
+			payDate           string
+			paySum            float64
+			faktTradeMethod   string
+			customerBin       string
+			supplierBin       string
+			yearVal           int32
+			createdAt         string
+		)
+
+		err = rows.Scan(
+			&id,
+			&contractNumberSys,
+			&crdate,
+			&payDate,
+			&paySum,
+			&faktTradeMethod,
+			&customerBin,
+			&supplierBin,
+			&yearVal,
+			&createdAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		role := pb.CompanyRole_COMPANY_ROLE_CUSTOMER
+		counterpartyBin := supplierBin
+		if bin == supplierBin {
+			role = pb.CompanyRole_COMPANY_ROLE_SUPPLIER
+			counterpartyBin = customerBin
+		}
+
+		appearance := company_indicators.IndicatorAppearance{
+			ID:              id,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+			Role:            role,
+			CounterpartyBIN: counterpartyBin,
+			Year:            yearVal,
+			CreatedAt:       createdAt,
+		}
+
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
+}

@@ -1,0 +1,48 @@
+package company_indicators
+
+import (
+	"context"
+
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+)
+
+//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
+//go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
+
+type Repository interface {
+	GetCompanyIndicators(
+		ctx context.Context,
+		bin string,
+		year int32,
+		indicatorType *pbshared.SortIndicator,
+		limit, offset uint64,
+	) ([]company_indicators.IndicatorAppearance, error)
+
+	GetCompanyIndicatorsSummary(
+		ctx context.Context,
+		bin string,
+		year int32,
+	) (*company_indicators.IndicatorSummary, error)
+}
+
+type CustomerSupplierRepository interface {
+	GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error)
+	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
+}
+
+type Service struct {
+	repo                 Repository
+	customerSupplierRepo CustomerSupplierRepository
+}
+
+func NewCompanyIndicatorsService(
+	repo Repository,
+	customerSupplierRepo CustomerSupplierRepository,
+) *Service {
+	return &Service{
+		repo:                 repo,
+		customerSupplierRepo: customerSupplierRepo,
+	}
+}

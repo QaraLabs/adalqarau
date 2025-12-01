@@ -1,0 +1,38 @@
+x-app-base: &app-base
+  image: ghcr.io/daca-project/daca-api:test
+  env_file:
+    - .env
+  environment:
+    DB_USER: ${DB_USER}
+    DB_PASSWORD: ${DB_PASSWORD}
+    DB_NAME: ${DB_NAME}
+    DB_HOST: db-test
+    DB_PORT: 5432
+    MINIO_ACCESS: ${MINIO_ACCESS}
+    MINIO_SECRET: ${MINIO_SECRET}
+    MINIO_ENDPOINT: http://minio-test:9000
+    VAULT_ADDR: http://vault-test:8200
+    VAULT_TOKEN: ${VAULT_TOKEN:-root}
+    ENVIRONMENT: test
+  restart: always
+  networks:
+    - daca-network-test
+
+services:
+  api-test:
+    <<: *app-base
+    command: ./daca-api
+    ports:
+      - "7100:7000"
+
+  jobs-test:
+    <<: *app-base
+    command: ./daca-jobs
+
+  telegram-bot-test:
+    <<: *app-base
+    command: ./daca-telegram-bot
+
+networks:
+  daca-network-test:
+    external: true
