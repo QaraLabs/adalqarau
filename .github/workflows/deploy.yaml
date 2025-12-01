@@ -43,7 +43,7 @@ jobs:
               cp "${{ env.DEPLOY_DIR }}/.env" /tmp/.env.backup
             fi
 
-            # Clone into temp and move
+            # Clone repo
             rm -rf "${{ env.DEPLOY_DIR }}"
             git clone https://github.com/DACA-Project/daca-api.git "${{ env.DEPLOY_DIR }}"
 
