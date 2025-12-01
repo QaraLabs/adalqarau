@@ -3,2398 +3,2398 @@
 
 openapi: 3.0.3
 info:
-  title: DACA API
-  description: Digital Anti-Corruption Analysis API - Comprehensive contract analysis and fraud detection system for procurement transparency
-  version: v1.2.0-10-g535e6f0
+    title: DACA API
+    description: Digital Anti-Corruption Analysis API
+    version: v1.3.0-2-g2701a32
 paths:
-  /v1/auth/change-password:
-    put:
-      tags:
-        - AuthService
-      description: |-
-        ChangePassword updates user password.
-         Users can change their own password, or administrators can change any
-         user's password. Requires current password for own password changes.
-      operationId: AuthService_ChangePassword
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/auth.v1.ChangePasswordRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/auth.v1.ChangePasswordResponse"
-  /v1/auth/login:
-    post:
-      tags:
-        - AuthService
-      description: |-
-        Login authenticates a user with username and password.
-         Returns JWT access and refresh tokens for subsequent API calls.
-         The access token expires in 1 hour, refresh token in 1 week.
-      operationId: AuthService_Login
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/auth.v1.LoginRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/auth.v1.LoginResponse"
-  /v1/auth/refresh:
-    post:
-      tags:
-        - AuthService
-      description: |-
-        RefreshToken generates new access and refresh tokens.
-         Extends the user session without requiring re-authentication.
-         The old refresh token is invalidated when new tokens are issued.
-      operationId: AuthService_RefreshToken
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/auth.v1.RefreshTokenRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/auth.v1.RefreshTokenResponse"
-  /v1/auth/register:
-    post:
-      tags:
-        - AuthService
-      description: |-
-        Register creates a new user account with role-based access.
-         Requires admin privileges to assign roles other than USER.
-         Regional access is enforced based on user assignment.
-      operationId: AuthService_Register
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/auth.v1.RegisterRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/auth.v1.RegisterResponse"
-  /v1/auth/users/{username}/regions:
-    put:
-      tags:
-        - AuthService
-      description: |-
-        UpdateUserRegions updates user's authorized regions.
-         Only administrators can modify user regions.
-         Validates region array (0-20, unique values, no duplicates).
-      operationId: AuthService_UpdateUserRegions
-      parameters:
-        - name: username
-          in: path
-          description: Username of the user whose regions are being updated.
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/auth.v1.UpdateUserRegionsRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/auth.v1.UpdateUserRegionsResponse"
-  /v1/auth/users/{username}/roles:
-    put:
-      tags:
-        - AuthService
-      description: |-
-        SetUserRoles updates user permissions and access levels.
-         Only administrators can modify user roles.
-         Changes take effect immediately for new token requests.
-      operationId: AuthService_SetUserRoles
-      parameters:
-        - name: username
-          in: path
-          description: Username of the user whose roles are being updated.
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/auth.v1.SetUserRolesRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/auth.v1.SetUserRolesResponse"
-  /v1/auth/validate:
-    post:
-      tags:
-        - AuthService
-      description: |-
-        ValidateToken verifies if an access token is valid and not expired.
-         Returns user information and token expiration details.
-         Used internally by services to authorize requests.
-      operationId: AuthService_ValidateToken
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/auth.v1.ValidateTokenRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/auth.v1.ValidateTokenResponse"
-  /v1/company_indicators/{bin}:
-    get:
-      tags:
-        - CompanyIndicatorsService
-      description: |-
-        GetCompanyIndicators retrieves all appearances of a company (by BIN)
-         across all corruption risk indicators.
-         Returns paginated results showing the company's involvement in:
-         - Dumping contracts
-         - Minimal dumping contracts
-         - Contract differences
-         - Customer-supplier pairs
-         - Problematic contracts
-      operationId: CompanyIndicatorsService_GetCompanyIndicators
-      parameters:
-        - name: bin
-          in: path
-          description: Business Identification Number (BIN) of the company.
-          required: true
-          schema:
-            type: string
-        - name: year
-          in: query
-          description: Filter by financial year (e.g., 2023, 2024).
-          schema:
-            type: integer
-            format: int32
-        - name: pagination.page
-          in: query
-          description: |-
-            Page number to retrieve (1-based).
-             Default: 1. Minimum: 1. Maximum: unlimited
-             (but results are bounded by database limits).
-          schema:
-            type: integer
-            format: int32
-        - name: pagination.limit
-          in: query
-          description: |-
-            Number of items per page.
-             Default: 20. Minimum: 1. Maximum: 1000
-             (enforced to protect database performance).
-          schema:
-            type: integer
-            format: int32
-        - name: indicatorType
-          in: query
-          description: Filter by specific indicator type.
-          schema:
-            enum:
-              - SORT_INDICATOR_UNSPECIFIED
-              - SORT_INDICATOR_CONTRACT_DIFF
-              - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-              - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-              - SORT_INDICATOR_DUMPING_CONTRACT
-              - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-              - SORT_INDICATOR_ALL
-            type: string
-            format: enum
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/company_indicators.v1.GetCompanyIndicatorsResponse"
-  /v1/company_indicators/{bin}/summary:
-    get:
-      tags:
-        - CompanyIndicatorsService
-      description: |-
-        GetCompanyIndicatorsSummary provides a summary count of appearances
-         for a company across all indicators.
-      operationId: CompanyIndicatorsService_GetCompanyIndicatorsSummary
-      parameters:
-        - name: bin
-          in: path
-          description: Business Identification Number (BIN) of the company.
-          required: true
-          schema:
-            type: string
-        - name: year
-          in: query
-          description: Filter by financial year (e.g., 2023, 2024).
-          schema:
-            type: integer
-            format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/company_indicators.v1.GetCompanyIndicatorsSummaryResponse"
-  /v1/contract_diff/fakt_trade_methods:
-    get:
-      tags:
-        - ContractDiffService
-      description: |-
-        GetContractDiffFaktTradeMethods lists procurement methods used in
-         modified contracts.
-         Shows actual trade methods employed versus original contract
-         specifications.
-         Helps identify patterns in procurement method changes that may indicate
-         irregularities.
-      operationId: ContractDiffService_GetContractDiffFaktTradeMethods
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/contract_diff.v1.GetContractDiffFaktTradeMethodsResponse"
-  /v1/contract_diff/root_contract_ids:
-    get:
-      tags:
-        - ContractDiffService
-      description: |-
-        GetContractDiffsByRootContractIds performs bulk analysis for specific
-         contracts.
-         Analyzes complete contract chains from root to final amendments.
-         Useful for investigating specific procurement cases or following up on
-         alerts.
-      operationId: ContractDiffService_GetContractDiffsByRootContractIds
-      parameters:
-        - name: rootContractIds
-          in: query
-          schema:
-            type: array
-            items:
-              type: string
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/contract_diff.v1.GetContractDiffsByRootContractIdsResponse"
-  /v1/contract_diff/update:
-    post:
-      tags:
-        - ContractDiffService
-      description: |-
-        UpdateContractDiff updates the status and reason for a specific contract
-         difference.
-      operationId: ContractDiffService_UpdateContractDiff
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/contract_diff.v1.UpdateContractDiffRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/contract_diff.v1.UpdateContractDiffResponse"
-  /v1/contract_diff/years:
-    get:
-      tags:
-        - ContractDiffService
-      description: |-
-        GetContractDiffYears provides available time periods for difference
-         analysis.
-         Returns financial years with contract modification data.
-         Used for temporal filtering and trend analysis of contract changes.
-      operationId: ContractDiffService_GetContractDiffYears
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/contract_diff.v1.GetContractDiffYearsResponse"
-  /v1/contract_diffs:
-    post:
-      tags:
-        - ContractDiffService
-      description: |-
-        GetContractDiffs analyzes contract modifications and amendments.
-         Identifies suspicious changes in contract amounts, terms, and execution
-         methods.
-         Returns paginated results with fraud risk scoring and detailed change
-         analysis.
-      operationId: ContractDiffService_GetContractDiffs
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/contract_diff.v1.GetContractDiffsRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/contract_diff.v1.GetContractDiffsResponse"
-  /v1/customer_supplier_pair/update:
-    post:
-      tags:
-        - CustomerSupplierPairService
-      description: |-
-        UpdateCustomerSupplierPair updates the status and reason for a specific
-         customer-supplier pair.
-      operationId: CustomerSupplierPairService_UpdateCustomerSupplierPair
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse"
-  /v1/customer_supplier_pairs:
-    post:
-      tags:
-        - CustomerSupplierPairService
-      description: |-
-        GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
-         pairs based on filter criteria.
-      operationId: CustomerSupplierPairService_GetCustomerSupplierPairs
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsResponse"
-  /v1/dumping_contract/fakt_trade_methods:
-    get:
-      tags:
-        - DumpingContractsService
-      description: |-
-        GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
-         methods for dumping contracts.
-      operationId: DumpingContractsService_GetDumpingContractsFaktTradeMethods
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse"
-  /v1/dumping_contract/update:
-    post:
-      tags:
-        - DumpingContractsService
-      description: |-
-        UpdateDumpingContract updates the status and reason for a specific
-         dumping contract.
-      operationId: DumpingContractsService_UpdateDumpingContract
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/dumping_contracts.v1.UpdateDumpingContractRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/dumping_contracts.v1.UpdateDumpingContractResponse"
-  /v1/dumping_contract/years:
-    get:
-      tags:
-        - DumpingContractsService
-      description: |-
-        GetDumpingContractsYears retrieves the available years for dumping
-         contracts.
-      operationId: DumpingContractsService_GetDumpingContractsYears
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/dumping_contracts.v1.GetDumpingContractsYearsResponse"
-  /v1/dumping_contracts:
-    post:
-      tags:
-        - DumpingContractsService
-      description: |-
-        GetDumpingContracts retrieves a paginated list of dumping contracts based
-         on filter criteria.
-      operationId: DumpingContractsService_GetDumpingContracts
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/dumping_contracts.v1.GetDumpingContractsRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/dumping_contracts.v1.GetDumpingContractsResponse"
-  /v1/minimal_dumping_contract/fakt_trade_methods:
-    get:
-      tags:
-        - MinimalDumpingContractsService
-      description: |-
-        GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
-         trade methods for minimal dumping contracts.
-      operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse"
-  /v1/minimal_dumping_contract/update:
-    post:
-      tags:
-        - MinimalDumpingContractsService
-      description: |-
-        UpdateMinimalDumpingContract updates the status and reason for a specific
-         minimal dumping contract.
-      operationId: MinimalDumpingContractsService_UpdateMinimalDumpingContract
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse"
-  /v1/minimal_dumping_contract/years:
-    get:
-      tags:
-        - MinimalDumpingContractsService
-      description: |-
-        GetMinimalDumpingContractsYears retrieves the available years for minimal
-         dumping contracts.
-      operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsYears
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse"
-  /v1/minimal_dumping_contracts:
-    post:
-      tags:
-        - MinimalDumpingContractsService
-      description: |-
-        GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
-         contracts (less than 5% dumping).
-      operationId: MinimalDumpingContractsService_GetMinimalDumpingContracts
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse"
-  /v1/problematic_contract/fakt_trade_methods:
-    get:
-      tags:
-        - ProblematicContractsService
-      description: |-
-        GetProblematicContractsFaktTradeMethods retrieves the available fakt
-         trade methods for problematic contracts.
-      operationId: ProblematicContractsService_GetProblematicContractsFaktTradeMethods
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse"
-  /v1/problematic_contract/update:
-    post:
-      tags:
-        - ProblematicContractsService
-      description: |-
-        UpdateProblematicContract updates the status and reason for a specific
-         problematic contract.
-      operationId: ProblematicContractsService_UpdateProblematicContract
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/problematic_contracts.v1.UpdateProblematicContractRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/problematic_contracts.v1.UpdateProblematicContractResponse"
-  /v1/problematic_contract/years:
-    get:
-      tags:
-        - ProblematicContractsService
-      description: |-
-        GetProblematicContractsYears retrieves the available years for
-         problematic contracts.
-      operationId: ProblematicContractsService_GetProblematicContractsYears
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/problematic_contracts.v1.GetProblematicContractsYearsResponse"
-  /v1/problematic_contracts:
-    post:
-      tags:
-        - ProblematicContractsService
-      description: |-
-        GetProblematicContracts retrieves a paginated list of problematic
-         contracts based on filter criteria.
-      operationId: ProblematicContractsService_GetProblematicContracts
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/problematic_contracts.v1.GetProblematicContractsRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/problematic_contracts.v1.GetProblematicContractsResponse"
-  /v1/telegram/auth/connect:
-    post:
-      tags:
-        - TelegramService
-      description: |-
-        Connect securely links a Telegram account to a DACA user account.
-         Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
-         Once linked, users receive automatic notifications for export completions.
-      operationId: TelegramService_Connect
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/telegram.v1.ConnectRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/telegram.v1.ConnectResponse"
-  /v1/unload:
-    post:
-      tags:
-        - UnloadExcelService
-      description: |-
-        CreateUnload initiates a new Excel export operation.
-         Supports priority queuing and various analysis indicator types.
-         Processing happens asynchronously with Telegram notifications.
-      operationId: UnloadExcelService_CreateUnload
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/unload_excel.v1.CreateUnloadRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/unload_excel.v1.CreateUnloadResponse"
-  /v1/unload/all:
-    get:
-      tags:
-        - UnloadExcelService
-      description: |-
-        GetAllUnloadList retrieves all Excel export requests across users.
-         Admin-only endpoint for monitoring system-wide export activity.
-         Includes queue status and processing performance metrics.
-      operationId: UnloadExcelService_GetAllUnloadList
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/unload_excel.v1.GetAllUnloadListResponse"
-  /v1/unload/download/{unloadId}:
-    get:
-      tags:
-        - UnloadExcelService
-      description: |-
-        DownloadUnload provides secure download URL for completed exports.
-         URLs are time-limited and require authentication.
-         Files are stored in S3-compatible MinIO storage.
-      operationId: UnloadExcelService_DownloadUnload
-      parameters:
-        - name: unloadId
-          in: path
-          description: Unique identifier of the completed export request.
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/unload_excel.v1.DownloadUnloadResponse"
-  /v1/unload/{login}:
-    get:
-      tags:
-        - UnloadExcelService
-      description: |-
-        GetUnloadList retrieves Excel export requests for a specific user.
-         Returns export history with status, priority, and completion details.
-         Useful for tracking personal export requests and download availability.
-      operationId: UnloadExcelService_GetUnloadList
-      parameters:
-        - name: login
-          in: path
-          description: Username whose export requests should be retrieved.
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/unload_excel.v1.GetUnloadListResponse"
-  /v1/unload/{unloadId}/cancel:
-    post:
-      tags:
-        - UnloadExcelService
-      description: |-
-        CancelUnload stops processing of pending export requests.
-         Only pending and in-progress exports can be cancelled.
-         Completed exports cannot be cancelled but can be deleted.
-      operationId: UnloadExcelService_CancelUnload
-      parameters:
-        - name: unloadId
-          in: path
-          description: Unique identifier of the export request to cancel.
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/unload_excel.v1.CancelUnloadRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/unload_excel.v1.CancelUnloadResponse"
+    /v1/auth/change-password:
+        put:
+            tags:
+                - AuthService
+            description: |-
+                ChangePassword updates user password.
+                 Users can change their own password, or administrators can change any
+                 user's password. Requires current password for own password changes.
+            operationId: AuthService_ChangePassword
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.ChangePasswordRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.ChangePasswordResponse'
+    /v1/auth/login:
+        post:
+            tags:
+                - AuthService
+            description: |-
+                Login authenticates a user with username and password.
+                 Returns JWT access and refresh tokens for subsequent API calls.
+                 The access token expires in 1 hour, refresh token in 1 week.
+            operationId: AuthService_Login
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.LoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.LoginResponse'
+    /v1/auth/refresh:
+        post:
+            tags:
+                - AuthService
+            description: |-
+                RefreshToken generates new access and refresh tokens.
+                 Extends the user session without requiring re-authentication.
+                 The old refresh token is invalidated when new tokens are issued.
+            operationId: AuthService_RefreshToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.RefreshTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.RefreshTokenResponse'
+    /v1/auth/register:
+        post:
+            tags:
+                - AuthService
+            description: |-
+                Register creates a new user account with role-based access.
+                 Requires admin privileges to assign roles other than USER.
+                 Regional access is enforced based on user assignment.
+            operationId: AuthService_Register
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.RegisterRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.RegisterResponse'
+    /v1/auth/users/{username}/regions:
+        put:
+            tags:
+                - AuthService
+            description: |-
+                UpdateUserRegions updates user's authorized regions.
+                 Only administrators can modify user regions.
+                 Validates region array (0-20, unique values, no duplicates).
+            operationId: AuthService_UpdateUserRegions
+            parameters:
+                - name: username
+                  in: path
+                  description: Username of the user whose regions are being updated.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.UpdateUserRegionsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.UpdateUserRegionsResponse'
+    /v1/auth/users/{username}/roles:
+        put:
+            tags:
+                - AuthService
+            description: |-
+                SetUserRoles updates user permissions and access levels.
+                 Only administrators can modify user roles.
+                 Changes take effect immediately for new token requests.
+            operationId: AuthService_SetUserRoles
+            parameters:
+                - name: username
+                  in: path
+                  description: Username of the user whose roles are being updated.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.SetUserRolesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.SetUserRolesResponse'
+    /v1/auth/validate:
+        post:
+            tags:
+                - AuthService
+            description: |-
+                ValidateToken verifies if an access token is valid and not expired.
+                 Returns user information and token expiration details.
+                 Used internally by services to authorize requests.
+            operationId: AuthService_ValidateToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.ValidateTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.ValidateTokenResponse'
+    /v1/company_indicators/{bin}:
+        get:
+            tags:
+                - CompanyIndicatorsService
+            description: |-
+                GetCompanyIndicators retrieves all appearances of a company (by BIN)
+                 across all corruption risk indicators.
+                 Returns paginated results showing the company's involvement in:
+                 - Dumping contracts
+                 - Minimal dumping contracts
+                 - Contract differences
+                 - Customer-supplier pairs
+                 - Problematic contracts
+            operationId: CompanyIndicatorsService_GetCompanyIndicators
+            parameters:
+                - name: bin
+                  in: path
+                  description: Business Identification Number (BIN) of the company.
+                  required: true
+                  schema:
+                    type: string
+                - name: year
+                  in: query
+                  description: Filter by financial year (e.g., 2023, 2024).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pagination.page
+                  in: query
+                  description: |-
+                    Page number to retrieve (1-based).
+                     Default: 1. Minimum: 1. Maximum: unlimited
+                     (but results are bounded by database limits).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pagination.limit
+                  in: query
+                  description: |-
+                    Number of items per page.
+                     Default: 20. Minimum: 1. Maximum: 1000
+                     (enforced to protect database performance).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: indicatorType
+                  in: query
+                  description: Filter by specific indicator type.
+                  schema:
+                    enum:
+                        - SORT_INDICATOR_UNSPECIFIED
+                        - SORT_INDICATOR_CONTRACT_DIFF
+                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+                        - SORT_INDICATOR_DUMPING_CONTRACT
+                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_ALL
+                    type: string
+                    format: enum
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/company_indicators.v1.GetCompanyIndicatorsResponse'
+    /v1/company_indicators/{bin}/summary:
+        get:
+            tags:
+                - CompanyIndicatorsService
+            description: |-
+                GetCompanyIndicatorsSummary provides a summary count of appearances
+                 for a company across all indicators.
+            operationId: CompanyIndicatorsService_GetCompanyIndicatorsSummary
+            parameters:
+                - name: bin
+                  in: path
+                  description: Business Identification Number (BIN) of the company.
+                  required: true
+                  schema:
+                    type: string
+                - name: year
+                  in: query
+                  description: Filter by financial year (e.g., 2023, 2024).
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/company_indicators.v1.GetCompanyIndicatorsSummaryResponse'
+    /v1/contract_diff/fakt_trade_methods:
+        get:
+            tags:
+                - ContractDiffService
+            description: |-
+                GetContractDiffFaktTradeMethods lists procurement methods used in
+                 modified contracts.
+                 Shows actual trade methods employed versus original contract
+                 specifications.
+                 Helps identify patterns in procurement method changes that may indicate
+                 irregularities.
+            operationId: ContractDiffService_GetContractDiffFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffFaktTradeMethodsResponse'
+    /v1/contract_diff/root_contract_ids:
+        get:
+            tags:
+                - ContractDiffService
+            description: |-
+                GetContractDiffsByRootContractIds performs bulk analysis for specific
+                 contracts.
+                 Analyzes complete contract chains from root to final amendments.
+                 Useful for investigating specific procurement cases or following up on
+                 alerts.
+            operationId: ContractDiffService_GetContractDiffsByRootContractIds
+            parameters:
+                - name: rootContractIds
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsByRootContractIdsResponse'
+    /v1/contract_diff/update:
+        post:
+            tags:
+                - ContractDiffService
+            description: |-
+                UpdateContractDiff updates the status and reason for a specific contract
+                 difference.
+            operationId: ContractDiffService_UpdateContractDiff
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/contract_diff.v1.UpdateContractDiffRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_diff.v1.UpdateContractDiffResponse'
+    /v1/contract_diff/years:
+        get:
+            tags:
+                - ContractDiffService
+            description: |-
+                GetContractDiffYears provides available time periods for difference
+                 analysis.
+                 Returns financial years with contract modification data.
+                 Used for temporal filtering and trend analysis of contract changes.
+            operationId: ContractDiffService_GetContractDiffYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffYearsResponse'
+    /v1/contract_diffs:
+        post:
+            tags:
+                - ContractDiffService
+            description: |-
+                GetContractDiffs analyzes contract modifications and amendments.
+                 Identifies suspicious changes in contract amounts, terms, and execution
+                 methods.
+                 Returns paginated results with fraud risk scoring and detailed change
+                 analysis.
+            operationId: ContractDiffService_GetContractDiffs
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsResponse'
+    /v1/customer_supplier_pair/update:
+        post:
+            tags:
+                - CustomerSupplierPairService
+            description: |-
+                UpdateCustomerSupplierPair updates the status and reason for a specific
+                 customer-supplier pair.
+            operationId: CustomerSupplierPairService_UpdateCustomerSupplierPair
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse'
+    /v1/customer_supplier_pairs:
+        post:
+            tags:
+                - CustomerSupplierPairService
+            description: |-
+                GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
+                 pairs based on filter criteria.
+            operationId: CustomerSupplierPairService_GetCustomerSupplierPairs
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsResponse'
+    /v1/dumping_contract/fakt_trade_methods:
+        get:
+            tags:
+                - DumpingContractsService
+            description: |-
+                GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
+                 methods for dumping contracts.
+            operationId: DumpingContractsService_GetDumpingContractsFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse'
+    /v1/dumping_contract/update:
+        post:
+            tags:
+                - DumpingContractsService
+            description: |-
+                UpdateDumpingContract updates the status and reason for a specific
+                 dumping contract.
+            operationId: DumpingContractsService_UpdateDumpingContract
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/dumping_contracts.v1.UpdateDumpingContractRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dumping_contracts.v1.UpdateDumpingContractResponse'
+    /v1/dumping_contract/years:
+        get:
+            tags:
+                - DumpingContractsService
+            description: |-
+                GetDumpingContractsYears retrieves the available years for dumping
+                 contracts.
+            operationId: DumpingContractsService_GetDumpingContractsYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsYearsResponse'
+    /v1/dumping_contracts:
+        post:
+            tags:
+                - DumpingContractsService
+            description: |-
+                GetDumpingContracts retrieves a paginated list of dumping contracts based
+                 on filter criteria.
+            operationId: DumpingContractsService_GetDumpingContracts
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsResponse'
+    /v1/minimal_dumping_contract/fakt_trade_methods:
+        get:
+            tags:
+                - MinimalDumpingContractsService
+            description: |-
+                GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
+                 trade methods for minimal dumping contracts.
+            operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse'
+    /v1/minimal_dumping_contract/update:
+        post:
+            tags:
+                - MinimalDumpingContractsService
+            description: |-
+                UpdateMinimalDumpingContract updates the status and reason for a specific
+                 minimal dumping contract.
+            operationId: MinimalDumpingContractsService_UpdateMinimalDumpingContract
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse'
+    /v1/minimal_dumping_contract/years:
+        get:
+            tags:
+                - MinimalDumpingContractsService
+            description: |-
+                GetMinimalDumpingContractsYears retrieves the available years for minimal
+                 dumping contracts.
+            operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse'
+    /v1/minimal_dumping_contracts:
+        post:
+            tags:
+                - MinimalDumpingContractsService
+            description: |-
+                GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
+                 contracts (less than 5% dumping).
+            operationId: MinimalDumpingContractsService_GetMinimalDumpingContracts
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse'
+    /v1/problematic_contract/fakt_trade_methods:
+        get:
+            tags:
+                - ProblematicContractsService
+            description: |-
+                GetProblematicContractsFaktTradeMethods retrieves the available fakt
+                 trade methods for problematic contracts.
+            operationId: ProblematicContractsService_GetProblematicContractsFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse'
+    /v1/problematic_contract/update:
+        post:
+            tags:
+                - ProblematicContractsService
+            description: |-
+                UpdateProblematicContract updates the status and reason for a specific
+                 problematic contract.
+            operationId: ProblematicContractsService_UpdateProblematicContract
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/problematic_contracts.v1.UpdateProblematicContractRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/problematic_contracts.v1.UpdateProblematicContractResponse'
+    /v1/problematic_contract/years:
+        get:
+            tags:
+                - ProblematicContractsService
+            description: |-
+                GetProblematicContractsYears retrieves the available years for
+                 problematic contracts.
+            operationId: ProblematicContractsService_GetProblematicContractsYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsYearsResponse'
+    /v1/problematic_contracts:
+        post:
+            tags:
+                - ProblematicContractsService
+            description: |-
+                GetProblematicContracts retrieves a paginated list of problematic
+                 contracts based on filter criteria.
+            operationId: ProblematicContractsService_GetProblematicContracts
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsResponse'
+    /v1/telegram/auth/connect:
+        post:
+            tags:
+                - TelegramService
+            description: |-
+                Connect securely links a Telegram account to a DACA user account.
+                 Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
+                 Once linked, users receive automatic notifications for export completions.
+            operationId: TelegramService_Connect
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/telegram.v1.ConnectRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/telegram.v1.ConnectResponse'
+    /v1/unload:
+        post:
+            tags:
+                - UnloadExcelService
+            description: |-
+                CreateUnload initiates a new Excel export operation.
+                 Supports priority queuing and various analysis indicator types.
+                 Processing happens asynchronously with Telegram notifications.
+            operationId: UnloadExcelService_CreateUnload
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/unload_excel.v1.CreateUnloadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/unload_excel.v1.CreateUnloadResponse'
+    /v1/unload/all:
+        get:
+            tags:
+                - UnloadExcelService
+            description: |-
+                GetAllUnloadList retrieves all Excel export requests across users.
+                 Admin-only endpoint for monitoring system-wide export activity.
+                 Includes queue status and processing performance metrics.
+            operationId: UnloadExcelService_GetAllUnloadList
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/unload_excel.v1.GetAllUnloadListResponse'
+    /v1/unload/download/{unloadId}:
+        get:
+            tags:
+                - UnloadExcelService
+            description: |-
+                DownloadUnload provides secure download URL for completed exports.
+                 URLs are time-limited and require authentication.
+                 Files are stored in S3-compatible MinIO storage.
+            operationId: UnloadExcelService_DownloadUnload
+            parameters:
+                - name: unloadId
+                  in: path
+                  description: Unique identifier of the completed export request.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/unload_excel.v1.DownloadUnloadResponse'
+    /v1/unload/{login}:
+        get:
+            tags:
+                - UnloadExcelService
+            description: |-
+                GetUnloadList retrieves Excel export requests for a specific user.
+                 Returns export history with status, priority, and completion details.
+                 Useful for tracking personal export requests and download availability.
+            operationId: UnloadExcelService_GetUnloadList
+            parameters:
+                - name: login
+                  in: path
+                  description: Username whose export requests should be retrieved.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/unload_excel.v1.GetUnloadListResponse'
+    /v1/unload/{unloadId}/cancel:
+        post:
+            tags:
+                - UnloadExcelService
+            description: |-
+                CancelUnload stops processing of pending export requests.
+                 Only pending and in-progress exports can be cancelled.
+                 Completed exports cannot be cancelled but can be deleted.
+            operationId: UnloadExcelService_CancelUnload
+            parameters:
+                - name: unloadId
+                  in: path
+                  description: Unique identifier of the export request to cancel.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/unload_excel.v1.CancelUnloadRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
 components:
-  schemas:
-    auth.v1.ChangePasswordRequest:
-      required:
-        - newPassword
-      type: object
-      properties:
-        username:
-          type: string
-          description: |-
-            Username whose password is being changed.
-             If empty, changes the authenticated user's own password.
-        currentPassword:
-          type: string
-          description: Current password (required for own password changes, optional for admin).
-        newPassword:
-          type: string
-          description: New password (minimum 8 characters, will be securely hashed).
-      description: ChangePasswordRequest contains information for changing a user password.
-    auth.v1.ChangePasswordResponse:
-      required:
-        - message
-      type: object
-      properties:
-        message:
-          type: string
-          description: Confirmation message of successful password change.
-      description: ChangePasswordResponse contains the result of password change.
-    auth.v1.LoginRequest:
-      required:
-        - username
-        - password
-      type: object
-      properties:
-        username:
-          type: string
-          description: Username for authentication (case-sensitive).
-        password:
-          type: string
-          description: User password (minimum 8 characters, will be hashed).
-      description: LoginRequest contains credentials for user authentication.
-    auth.v1.LoginResponse:
-      required:
-        - accessToken
-        - refreshToken
-        - expiresIn
-        - user
-      type: object
-      properties:
-        accessToken:
-          type: string
-          description: JWT access token for API authentication (expires in 1 hour).
-        refreshToken:
-          type: string
-          description: Refresh token for obtaining new access tokens (expires in 1 week).
-        expiresIn:
-          type: string
-          description: Access token expiration time in seconds from now.
-        user:
-          allOf:
-            - $ref: "#/components/schemas/auth.v1.User"
-          description: Authenticated user details and permissions.
-      description: LoginResponse contains authentication tokens and user information.
-    auth.v1.RefreshTokenRequest:
-      required:
-        - refreshToken
-      type: object
-      properties:
-        refreshToken:
-          type: string
-          description: Valid refresh token obtained from login or previous refresh.
-      description: |-
-        RefreshTokenRequest contains the refresh token for obtaining new access
-         tokens.
-    auth.v1.RefreshTokenResponse:
-      required:
-        - accessToken
-        - refreshToken
-        - expiresIn
-        - user
-      type: object
-      properties:
-        accessToken:
-          type: string
-          description: New JWT access token (previous token is invalidated).
-        refreshToken:
-          type: string
-          description: New refresh token (previous refresh token is invalidated).
-        expiresIn:
-          type: string
-          description: New access token expiration time in seconds from now.
-        user:
-          allOf:
-            - $ref: "#/components/schemas/auth.v1.User"
-          description: Current user details and permissions.
-      description: RefreshTokenResponse contains new authentication tokens.
-    auth.v1.RegisterRequest:
-      required:
-        - username
-        - password
-        - regions
-        - name
-      type: object
-      properties:
-        username:
-          type: string
-          description: Unique username (3-50 alphanumeric characters, case-sensitive).
-        password:
-          type: string
-          description: User password (minimum 8 characters, will be securely hashed).
-        regions:
-          type: array
-          items:
-            enum:
-              - REGION_UNSPECIFIED
-              - REGION_ASTANA
-              - REGION_ALMATY
-              - REGION_SHYMKENT
-              - REGION_ABAI
-              - REGION_AKMOLA
-              - REGION_AKTOBE
-              - REGION_ALMATY_REGION
-              - REGION_ATYRAU
-              - REGION_EAST_KAZAKHSTAN
-              - REGION_ZHAMBYL
-              - REGION_JETISU
-              - REGION_WEST_KAZAKHSTAN
-              - REGION_KARAGANDA
-              - REGION_KOSTANAY
-              - REGION_KYZYLORDA
-              - REGION_MANGYSTAU
-              - REGION_PAVLODAR
-              - REGION_NORTH_KAZAKHSTAN
-              - REGION_TURKESTAN
-              - REGION_ULYTAU
-            type: string
-            format: enum
-          description: Authorized regions for data access (must be valid regions).
-        name:
-          type: string
-          description: Full display name of the user.
-        roles:
-          type: array
-          items:
-            enum:
-              - USER_ROLE_UNSPECIFIED
-              - USER_ROLE_USER
-              - USER_ROLE_ADMIN
-              - USER_ROLE_VIEWER
-            type: string
-            format: enum
-          description: |-
-            User roles (defaults to USER role if not specified, admin required for
-             other roles).
-      description: RegisterRequest contains information for creating a new user account.
-    auth.v1.RegisterResponse:
-      required:
-        - accessToken
-        - refreshToken
-        - expiresIn
-        - user
-      type: object
-      properties:
-        accessToken:
-          type: string
-          description: JWT access token for immediate API access.
-        refreshToken:
-          type: string
-          description: Refresh token for obtaining new access tokens.
-        expiresIn:
-          type: string
-          description: Access token expiration time in seconds from now.
-        user:
-          allOf:
-            - $ref: "#/components/schemas/auth.v1.User"
-          description: Created user details and assigned permissions.
-      description: RegisterResponse contains authentication tokens for the newly created user.
-    auth.v1.SetUserRolesRequest:
-      required:
-        - username
-        - roles
-      type: object
-      properties:
-        username:
-          type: string
-          description: Username of the user whose roles are being updated.
-        roles:
-          type: array
-          items:
-            enum:
-              - USER_ROLE_UNSPECIFIED
-              - USER_ROLE_USER
-              - USER_ROLE_ADMIN
-              - USER_ROLE_VIEWER
-            type: string
-            format: enum
-          description: New roles to assign to the user (replaces existing roles).
-      description: SetUserRolesRequest contains information for updating user roles.
-    auth.v1.SetUserRolesResponse:
-      required:
-        - roles
-      type: object
-      properties:
-        roles:
-          type: array
-          items:
-            enum:
-              - USER_ROLE_UNSPECIFIED
-              - USER_ROLE_USER
-              - USER_ROLE_ADMIN
-              - USER_ROLE_VIEWER
-            type: string
-            format: enum
-          description: The updated roles now assigned to the user.
-      description: SetUserRolesResponse contains the result of role assignment.
-    auth.v1.UpdateUserRegionsRequest:
-      required:
-        - username
-        - regions
-      type: object
-      properties:
-        username:
-          type: string
-          description: Username of the user whose regions are being updated.
-        regions:
-          type: array
-          items:
-            enum:
-              - REGION_UNSPECIFIED
-              - REGION_ASTANA
-              - REGION_ALMATY
-              - REGION_SHYMKENT
-              - REGION_ABAI
-              - REGION_AKMOLA
-              - REGION_AKTOBE
-              - REGION_ALMATY_REGION
-              - REGION_ATYRAU
-              - REGION_EAST_KAZAKHSTAN
-              - REGION_ZHAMBYL
-              - REGION_JETISU
-              - REGION_WEST_KAZAKHSTAN
-              - REGION_KARAGANDA
-              - REGION_KOSTANAY
-              - REGION_KYZYLORDA
-              - REGION_MANGYSTAU
-              - REGION_PAVLODAR
-              - REGION_NORTH_KAZAKHSTAN
-              - REGION_TURKESTAN
-              - REGION_ULYTAU
-            type: string
-            format: enum
-          description: |-
-            New regions to assign to the user (replaces existing regions).
-             Must contain valid Region enum values, no duplicates allowed.
-      description: UpdateUserRegionsRequest contains information for updating user regions.
-    auth.v1.UpdateUserRegionsResponse:
-      required:
-        - regions
-      type: object
-      properties:
-        regions:
-          type: array
-          items:
-            enum:
-              - REGION_UNSPECIFIED
-              - REGION_ASTANA
-              - REGION_ALMATY
-              - REGION_SHYMKENT
-              - REGION_ABAI
-              - REGION_AKMOLA
-              - REGION_AKTOBE
-              - REGION_ALMATY_REGION
-              - REGION_ATYRAU
-              - REGION_EAST_KAZAKHSTAN
-              - REGION_ZHAMBYL
-              - REGION_JETISU
-              - REGION_WEST_KAZAKHSTAN
-              - REGION_KARAGANDA
-              - REGION_KOSTANAY
-              - REGION_KYZYLORDA
-              - REGION_MANGYSTAU
-              - REGION_PAVLODAR
-              - REGION_NORTH_KAZAKHSTAN
-              - REGION_TURKESTAN
-              - REGION_ULYTAU
-            type: string
-            format: enum
-          description: The updated regions now assigned to the user.
-      description: UpdateUserRegionsResponse contains the result of region assignment.
-    auth.v1.User:
-      required:
-        - username
-        - name
-        - roles
-        - regions
-      type: object
-      properties:
-        username:
-          type: string
-          description: Unique username for login (alphanumeric, 3-50 characters).
-        name:
-          type: string
-          description: Full display name of the user.
-        roles:
-          type: array
-          items:
-            enum:
-              - USER_ROLE_UNSPECIFIED
-              - USER_ROLE_USER
-              - USER_ROLE_ADMIN
-              - USER_ROLE_VIEWER
-            type: string
-            format: enum
-          description: User roles determining system permissions and access levels.
-        regions:
-          type: array
-          items:
-            enum:
-              - REGION_UNSPECIFIED
-              - REGION_ASTANA
-              - REGION_ALMATY
-              - REGION_SHYMKENT
-              - REGION_ABAI
-              - REGION_AKMOLA
-              - REGION_AKTOBE
-              - REGION_ALMATY_REGION
-              - REGION_ATYRAU
-              - REGION_EAST_KAZAKHSTAN
-              - REGION_ZHAMBYL
-              - REGION_JETISU
-              - REGION_WEST_KAZAKHSTAN
-              - REGION_KARAGANDA
-              - REGION_KOSTANAY
-              - REGION_KYZYLORDA
-              - REGION_MANGYSTAU
-              - REGION_PAVLODAR
-              - REGION_NORTH_KAZAKHSTAN
-              - REGION_TURKESTAN
-              - REGION_ULYTAU
-            type: string
-            format: enum
-          description: Authorized regions for data access.
-        telegramConnected:
-          type: boolean
-          description: Whether user has connected their Telegram account for notifications.
-      description: User represents a system user with authentication and authorization details.
-    auth.v1.ValidateTokenRequest:
-      required:
-        - accessToken
-      type: object
-      properties:
-        accessToken:
-          type: string
-          description: JWT access token to validate (without 'Bearer ' prefix).
-      description: ValidateTokenRequest contains the access token to be validated.
-    auth.v1.ValidateTokenResponse:
-      required:
-        - valid
-        - username
-        - expiresAt
-        - user
-      type: object
-      properties:
-        valid:
-          type: boolean
-          description: Whether the token is valid and not expired.
-        username:
-          type: string
-          description: Username extracted from the token (if valid).
-        expiresAt:
-          type: string
-          description: Token expiration timestamp (Unix epoch seconds).
-        user:
-          allOf:
-            - $ref: "#/components/schemas/auth.v1.User"
-          description: User details and current permissions (if token is valid).
-      description: ValidateTokenResponse contains token validation results.
-    company_indicators.v1.CompanyInfo:
-      required:
-        - bin
-        - name
-        - fullName
-      type: object
-      properties:
-        bin:
-          type: string
-          description: Business Identification Number (BIN).
-        name:
-          type: string
-          description: Company name.
-        fullName:
-          type: string
-          description: Full legal name.
-      description: CompanyInfo contains basic information about the company.
-    company_indicators.v1.ContractDiffDetails:
-      required:
-        - contractSumDiffPercent
-        - faktSumDiffPercent
-        - contractCount
-        - faktTradeMethod
-      type: object
-      properties:
-        contractSumDiffPercent:
-          type: number
-          description: Contract sum difference percentage.
-          format: double
-        faktSumDiffPercent:
-          type: number
-          description: Actual sum difference percentage.
-          format: double
-        contractCount:
-          type: integer
-          description: Number of contracts in the chain.
-          format: int32
-        faktTradeMethod:
-          type: string
-          description: Actual trade method.
-    company_indicators.v1.Counterparty:
-      required:
-        - bin
-        - name
-      type: object
-      properties:
-        bin:
-          type: string
-          description: Business Identification Number (BIN).
-        name:
-          type: string
-          description: Company name.
-      description: Counterparty represents the other party in a transaction.
-    company_indicators.v1.CustomerSupplierPairDetails:
-      required:
-        - count
-        - customerPercentage
-        - supplierPercentage
-      type: object
-      properties:
-        count:
-          type: integer
-          description: Number of contracts between the pair.
-          format: int32
-        customerPercentage:
-          type: number
-          description: Percentage for the customer.
-          format: double
-        supplierPercentage:
-          type: number
-          description: Percentage for the supplier.
-          format: double
-    company_indicators.v1.DumpingContractDetails:
-      required:
-        - dumpingPercentage
-        - totalPlannedSum
-        - totalContractSum
-        - faktTradeMethod
-      type: object
-      properties:
-        dumpingPercentage:
-          type: number
-          description: Dumping percentage.
-          format: double
-        totalPlannedSum:
-          type: number
-          description: Total planned sum.
-          format: double
-        totalContractSum:
-          type: number
-          description: Total contract sum.
-          format: double
-        faktTradeMethod:
-          type: string
-          description: Actual trade method.
-    company_indicators.v1.GetCompanyIndicatorsResponse:
-      required:
-        - company
-        - appearances
-        - page
-      type: object
-      properties:
-        company:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.CompanyInfo"
-          description: Company information.
-        appearances:
-          type: array
-          items:
-            $ref: "#/components/schemas/company_indicators.v1.IndicatorAppearance"
-          description: All indicators where the company appears.
-        page:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PageDescriptor"
-          description: Pagination metadata.
-    company_indicators.v1.GetCompanyIndicatorsSummaryResponse:
-      required:
-        - company
-        - summary
-      type: object
-      properties:
-        company:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.CompanyInfo"
-          description: Company information.
-        summary:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.IndicatorSummary"
-          description: Summary of appearances by indicator type.
-    company_indicators.v1.IndicatorAppearance:
-      required:
-        - id
-        - indicatorType
-        - role
-        - counterparty
-        - year
-        - details
-        - createdAt
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique identifier of the indicator record.
-        indicatorType:
-          enum:
-            - SORT_INDICATOR_UNSPECIFIED
-            - SORT_INDICATOR_CONTRACT_DIFF
-            - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-            - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-            - SORT_INDICATOR_DUMPING_CONTRACT
-            - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-            - SORT_INDICATOR_ALL
-          type: string
-          description: Type of indicator.
-          format: enum
-        role:
-          enum:
-            - COMPANY_ROLE_UNSPECIFIED
-            - COMPANY_ROLE_CUSTOMER
-            - COMPANY_ROLE_SUPPLIER
-          type: string
-          description: Role of the company in this indicator (customer or supplier).
-          format: enum
-        counterparty:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.Counterparty"
-          description: Counterparty information (the other party in the transaction).
-        year:
-          type: integer
-          description: Financial year of the indicator.
-          format: int32
-        details:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.IndicatorDetails"
-          description: Indicator-specific details (JSON format for flexibility).
-        createdAt:
-          type: string
-          description: Creation date of the indicator record.
-      description: |-
-        IndicatorAppearance represents a single appearance of the company
-         in an indicator.
-    company_indicators.v1.IndicatorDetails:
-      type: object
-      properties:
-        dumpingContract:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.DumpingContractDetails"
-          description: For dumping contracts and minimal dumping contracts.
-        contractDiff:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.ContractDiffDetails"
-          description: For contract differences.
-        customerSupplierPair:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.CustomerSupplierPairDetails"
-          description: For customer-supplier pairs.
-        problematicContract:
-          allOf:
-            - $ref: "#/components/schemas/company_indicators.v1.ProblematicContractDetails"
-          description: For problematic contracts.
-      description: IndicatorDetails contains indicator-specific information.
-    company_indicators.v1.IndicatorSummary:
-      required:
-        - totalCount
-        - dumpingContractsCount
-        - minimalDumpingContractsCount
-        - contractDiffCount
-        - customerSupplierPairCount
-        - problematicContractsCount
-      type: object
-      properties:
-        totalCount:
-          type: integer
-          description: Total count across all indicators.
-          format: int32
-        dumpingContractsCount:
-          type: integer
-          description: Count in dumping contracts indicator.
-          format: int32
-        minimalDumpingContractsCount:
-          type: integer
-          description: Count in minimal dumping contracts indicator.
-          format: int32
-        contractDiffCount:
-          type: integer
-          description: Count in contract differences indicator.
-          format: int32
-        customerSupplierPairCount:
-          type: integer
-          description: Count in customer-supplier pairs indicator.
-          format: int32
-        problematicContractsCount:
-          type: integer
-          description: Count in problematic contracts indicator.
-          format: int32
-      description: IndicatorSummary provides count statistics by indicator type.
-    company_indicators.v1.ProblematicContractDetails:
-      required:
-        - contractNumberSys
-        - crdate
-        - payDate
-        - actTypes
-        - paySum
-        - faktTradeMethod
-      type: object
-      properties:
-        contractNumberSys:
-          type: string
-          description: Contract number in the system.
-        crdate:
-          type: string
-          description: Contract creation date.
-        payDate:
-          type: string
-          description: Payment date.
-        actTypes:
-          type: array
-          items:
-            type: string
-          description: Act types.
-        paySum:
-          type: number
-          description: Payment sum.
-          format: double
-        faktTradeMethod:
-          type: string
-          description: Actual trade method.
-    contract_diff.v1.ContractDiff:
-      required:
-        - id
-        - lastId
-        - firstId
-        - contractSumDiffPercent
-        - faktSumDiffPercent
-        - customerBin
-        - supplierBin
-        - customer
-        - supplier
-        - contractCount
-        - regionId
-        - faktTradeMethod
-      type: object
-      properties:
-        id:
-          type: string
-        lastId:
-          type: string
-        firstId:
-          type: string
-        contractSumDiffPercent:
-          type: number
-          format: double
-        faktSumDiffPercent:
-          type: number
-          format: double
-        customerBin:
-          type: string
-        supplierBin:
-          type: string
-        customer:
-          $ref: "#/components/schemas/shared.v1.Customer"
-        supplier:
-          $ref: "#/components/schemas/shared.v1.Supplier"
-        contractCount:
-          type: integer
-          format: int32
-        regionId:
-          type: integer
-          format: int32
-        faktTradeMethod:
-          type: string
-    contract_diff.v1.ContractDiffsByRootContractIdResponse:
-      required:
-        - rootContractId
-        - contractDiffs
-        - contracts
-      type: object
-      properties:
-        rootContractId:
-          type: string
-        contractDiffs:
-          type: array
-          items:
-            $ref: "#/components/schemas/contract_diff.v1.ContractDiff"
-        contracts:
-          type: array
-          items:
-            $ref: "#/components/schemas/shared.v1.Contract"
-    contract_diff.v1.GetContractDiffFaktTradeMethodsResponse:
-      type: object
-      properties:
-        faktTradeMethods:
-          type: array
-          items:
-            type: string
-    contract_diff.v1.GetContractDiffYearsResponse:
-      type: object
-      properties:
-        years:
-          type: array
-          items:
-            type: integer
-            format: int32
-    contract_diff.v1.GetContractDiffsByRootContractIdsResponse:
-      required:
-        - contracts
-      type: object
-      properties:
-        contracts:
-          type: array
-          items:
-            $ref: "#/components/schemas/contract_diff.v1.ContractDiffsByRootContractIdResponse"
-    contract_diff.v1.GetContractDiffsRequest:
-      type: object
-      properties:
-        page:
-          type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
-          format: int32
-        limit:
-          type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
-          format: int32
-        searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
-        year:
-          type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
-          format: int32
-        sortCriteria:
-          type: array
-          items:
-            $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
-        faktTradeMethod:
-          type: string
-          description: Filter by actual trade method.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
-    contract_diff.v1.GetContractDiffsResponse:
-      required:
-        - contractDiffs
-        - page
-      type: object
-      properties:
-        contractDiffs:
-          type: array
-          items:
-            $ref: "#/components/schemas/contract_diff.v1.ContractDiff"
-        page:
-          $ref: "#/components/schemas/shared.v1.PageDescriptor"
-    contract_diff.v1.UpdateContractDiffRequest:
-      required:
-        - id
-        - status
-      type: object
-      properties:
-        id:
-          type: string
-        status:
-          enum:
-            - INDICATOR_STATUS_UNSPECIFIED
-            - INDICATOR_STATUS_IN_REVIEW
-            - INDICATOR_STATUS_IN_PROGRESS
-            - INDICATOR_STATUS_DONE
-            - INDICATOR_STATUS_CANCELLED
-          type: string
-          format: enum
-        reason:
-          type: string
-    contract_diff.v1.UpdateContractDiffResponse:
-      type: object
-      properties: {}
-    customer_supplier_pair.v1.CustomerSupplierPair:
-      required:
-        - id
-        - customerBin
-        - supplierBin
-        - count
-        - customerPercentage
-        - supplierPercentage
-        - customer
-        - supplier
-      type: object
-      properties:
-        id:
-          type: string
-        customerBin:
-          type: string
-        supplierBin:
-          type: string
-        count:
-          type: integer
-          format: int32
-        customerPercentage:
-          type: number
-          format: double
-        supplierPercentage:
-          type: number
-          format: double
-        customer:
-          $ref: "#/components/schemas/shared.v1.Customer"
-        supplier:
-          $ref: "#/components/schemas/shared.v1.Supplier"
-    customer_supplier_pair.v1.GetCustomerSupplierPairsRequest:
-      type: object
-      properties:
-        page:
-          type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
-          format: int32
-        limit:
-          type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
-          format: int32
-        searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
-        year:
-          type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
-          format: int32
-        sortCriteria:
-          type: array
-          items:
-            $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
-    customer_supplier_pair.v1.GetCustomerSupplierPairsResponse:
-      required:
-        - pairs
-        - page
-      type: object
-      properties:
-        pairs:
-          type: array
-          items:
-            $ref: "#/components/schemas/customer_supplier_pair.v1.CustomerSupplierPair"
-        page:
-          $ref: "#/components/schemas/shared.v1.PageDescriptor"
-    customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest:
-      required:
-        - id
-        - status
-      type: object
-      properties:
-        id:
-          type: string
-        status:
-          enum:
-            - INDICATOR_STATUS_UNSPECIFIED
-            - INDICATOR_STATUS_IN_REVIEW
-            - INDICATOR_STATUS_IN_PROGRESS
-            - INDICATOR_STATUS_DONE
-            - INDICATOR_STATUS_CANCELLED
-          type: string
-          format: enum
-        reason:
-          type: string
-    customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse:
-      type: object
-      properties: {}
-    dumping_contracts.v1.DumpingContract:
-      required:
-        - id
-        - dumpingPercentage
-        - totalPlannedSum
-        - totalContractSum
-        - faktTradeMethod
-        - customer
-        - supplier
-      type: object
-      properties:
-        id:
-          type: string
-        dumpingPercentage:
-          type: number
-          format: double
-        totalPlannedSum:
-          type: number
-          format: double
-        totalContractSum:
-          type: number
-          format: double
-        faktTradeMethod:
-          type: string
-        customer:
-          $ref: "#/components/schemas/shared.v1.Customer"
-        supplier:
-          $ref: "#/components/schemas/shared.v1.Supplier"
-    dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse:
-      type: object
-      properties:
-        faktTradeMethods:
-          type: array
-          items:
-            type: string
-    dumping_contracts.v1.GetDumpingContractsRequest:
-      type: object
-      properties:
-        page:
-          type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
-          format: int32
-        limit:
-          type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
-          format: int32
-        searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
-        year:
-          type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
-          format: int32
-        sortCriteria:
-          type: array
-          items:
-            $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
-        faktTradeMethod:
-          type: string
-          description: Filter by actual trade method.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
-    dumping_contracts.v1.GetDumpingContractsResponse:
-      required:
-        - contracts
-        - page
-      type: object
-      properties:
-        contracts:
-          type: array
-          items:
-            $ref: "#/components/schemas/dumping_contracts.v1.DumpingContract"
-        page:
-          $ref: "#/components/schemas/shared.v1.PageDescriptor"
-    dumping_contracts.v1.GetDumpingContractsYearsResponse:
-      type: object
-      properties:
-        years:
-          type: array
-          items:
-            type: integer
-            format: int32
-    dumping_contracts.v1.UpdateDumpingContractRequest:
-      required:
-        - id
-        - status
-      type: object
-      properties:
-        id:
-          type: string
-        status:
-          enum:
-            - INDICATOR_STATUS_UNSPECIFIED
-            - INDICATOR_STATUS_IN_REVIEW
-            - INDICATOR_STATUS_IN_PROGRESS
-            - INDICATOR_STATUS_DONE
-            - INDICATOR_STATUS_CANCELLED
-          type: string
-          format: enum
-        reason:
-          type: string
-    dumping_contracts.v1.UpdateDumpingContractResponse:
-      type: object
-      properties: {}
-    minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
-      type: object
-      properties:
-        faktTradeMethods:
-          type: array
-          items:
-            type: string
-    minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest:
-      type: object
-      properties:
-        page:
-          type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
-          format: int32
-        limit:
-          type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
-          format: int32
-        searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
-        year:
-          type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
-          format: int32
-        sortCriteria:
-          type: array
-          items:
-            $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
-        faktTradeMethod:
-          type: string
-          description: Filter by actual trade method.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
-    minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse:
-      required:
-        - contracts
-        - page
-      type: object
-      properties:
-        contracts:
-          type: array
-          items:
-            $ref: "#/components/schemas/minimal_dumping_contracts.v1.MinimalDumpingContract"
-        page:
-          $ref: "#/components/schemas/shared.v1.PageDescriptor"
-    minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse:
-      type: object
-      properties:
-        years:
-          type: array
-          items:
-            type: integer
-            format: int32
-    minimal_dumping_contracts.v1.MinimalDumpingContract:
-      required:
-        - id
-        - dumpingPercentage
-        - totalPlannedSum
-        - totalContractSum
-        - faktTradeMethod
-        - customer
-        - supplier
-      type: object
-      properties:
-        id:
-          type: string
-        dumpingPercentage:
-          type: number
-          description: Dumping percentage (0% - 5%)
-          format: double
-        totalPlannedSum:
-          type: number
-          format: double
-        totalContractSum:
-          type: number
-          format: double
-        faktTradeMethod:
-          type: string
-        customer:
-          $ref: "#/components/schemas/shared.v1.Customer"
-        supplier:
-          $ref: "#/components/schemas/shared.v1.Supplier"
-    minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest:
-      required:
-        - id
-        - status
-      type: object
-      properties:
-        id:
-          type: string
-        status:
-          enum:
-            - INDICATOR_STATUS_UNSPECIFIED
-            - INDICATOR_STATUS_IN_REVIEW
-            - INDICATOR_STATUS_IN_PROGRESS
-            - INDICATOR_STATUS_DONE
-            - INDICATOR_STATUS_CANCELLED
-          type: string
-          format: enum
-        reason:
-          type: string
-    minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse:
-      type: object
-      properties: {}
-    problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse:
-      type: object
-      properties:
-        faktTradeMethods:
-          type: array
-          items:
-            type: string
-    problematic_contracts.v1.GetProblematicContractsRequest:
-      type: object
-      properties:
-        page:
-          type: integer
-          description: "Deprecated: Use pagination.page instead. Will be removed in v2."
-          format: int32
-        limit:
-          type: integer
-          description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
-          format: int32
-        searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Search filters for customers, suppliers, and IDs.
-        year:
-          type: integer
-          description: Filter by financial year (e.g., 2023, 2024).
-          format: int32
-        sortCriteria:
-          type: array
-          items:
-            $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for result ordering.
-        faktTradeMethod:
-          type: string
-          description: Filter by actual trade method.
-        pagination:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.PaginationRequest"
-          description: Pagination parameters (page and limit). Preferred over deprecated fields.
-    problematic_contracts.v1.GetProblematicContractsResponse:
-      required:
-        - contracts
-        - page
-      type: object
-      properties:
-        contracts:
-          type: array
-          items:
-            $ref: "#/components/schemas/problematic_contracts.v1.ProblematicContract"
-        page:
-          $ref: "#/components/schemas/shared.v1.PageDescriptor"
-    problematic_contracts.v1.GetProblematicContractsYearsResponse:
-      type: object
-      properties:
-        years:
-          type: array
-          items:
-            type: integer
-            format: int32
-    problematic_contracts.v1.ProblematicContract:
-      required:
-        - id
-        - contractNumberSys
-        - crdate
-        - payDate
-        - actTypes
-        - paySum
-        - customer
-        - supplier
-        - regionId
-        - faktTradeMethod
-      type: object
-      properties:
-        id:
-          type: string
-        contractNumberSys:
-          type: string
-        crdate:
-          type: string
-        payDate:
-          type: string
-        actTypes:
-          type: array
-          items:
-            type: string
-        paySum:
-          type: number
-          format: double
-        customer:
-          $ref: "#/components/schemas/shared.v1.Customer"
-        supplier:
-          $ref: "#/components/schemas/shared.v1.Supplier"
-        regionId:
-          type: integer
-          format: int32
-        faktTradeMethod:
-          type: string
-    problematic_contracts.v1.UpdateProblematicContractRequest:
-      required:
-        - id
-        - status
-      type: object
-      properties:
-        id:
-          type: string
-        status:
-          enum:
-            - INDICATOR_STATUS_UNSPECIFIED
-            - INDICATOR_STATUS_IN_REVIEW
-            - INDICATOR_STATUS_IN_PROGRESS
-            - INDICATOR_STATUS_DONE
-            - INDICATOR_STATUS_CANCELLED
-          type: string
-          format: enum
-        reason:
-          type: string
-    problematic_contracts.v1.UpdateProblematicContractResponse:
-      type: object
-      properties: {}
-    shared.v1.Contract:
-      required:
-        - id
-        - contractSum
-        - faktSum
-        - rootId
-        - parentId
-        - customerBin
-        - supplierBin
-        - crdate
-        - lastUpdateDate
-        - finYear
-        - faktTradeMethod
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique contract identifier.
-        contractSum:
-          type: number
-          description: Original contract amount.
-          format: double
-        faktSum:
-          type: number
-          description: Actual executed amount.
-          format: double
-        rootId:
-          type: string
-          description: Root contract ID for contract chains.
-        parentId:
-          type: string
-          description: Parent contract ID for amendments.
-        customerBin:
-          type: string
-          description: Customer's Business Identification Number.
-        supplierBin:
-          type: string
-          description: Supplier's Business Identification Number.
-        crdate:
-          type: string
-          description: Contract creation date (YYYY-MM-DD format).
-        lastUpdateDate:
-          type: string
-          description: Last modification date (YYYY-MM-DD format).
-        finYear:
-          type: integer
-          description: Financial year of the contract.
-          format: int32
-        faktTradeMethod:
-          type: string
-          description: Actual trade method used.
-      description: Contract represents a procurement contract in the system.
-    shared.v1.Customer:
-      required:
-        - pid
-        - bin
-        - name
-        - fullName
-      type: object
-      properties:
-        pid:
-          type: string
-          description: Unique customer identifier.
-        bin:
-          type: string
-          description: Business Identification Number (BIN) of the customer.
-        name:
-          type: string
-          description: Short name of the customer.
-        fullName:
-          type: string
-          description: Full legal name of the customer.
-      description: Customer represents a contract customer entity.
-    shared.v1.PageDescriptor:
-      required:
-        - currentPage
-        - totalPages
-        - totalCount
-        - currentLimit
-      type: object
-      properties:
-        currentPage:
-          type: integer
-          description: The current page number (1-based).
-          format: int32
-        totalPages:
-          type: integer
-          description: The total number of pages available.
-          format: int32
-        totalCount:
-          type: integer
-          description: The total number of items across all pages.
-          format: int32
-        currentLimit:
-          type: integer
-          description: The maximum number of items per page.
-          format: int32
-      description: PageDescriptor provides pagination metadata for list responses.
-    shared.v1.PaginationRequest:
-      type: object
-      properties:
-        page:
-          type: integer
-          description: |-
-            Page number to retrieve (1-based).
-             Default: 1. Minimum: 1. Maximum: unlimited
-             (but results are bounded by database limits).
-          format: int32
-        limit:
-          type: integer
-          description: |-
-            Number of items per page.
-             Default: 20. Minimum: 1. Maximum: 1000
-             (enforced to protect database performance).
-          format: int32
-      description: |-
-        PaginationRequest provides standardized pagination
-         parameters for list operations.
-         Enforces consistent pagination behavior across all services.
+    schemas:
+        auth.v1.ChangePasswordRequest:
+            required:
+                - newPassword
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: |-
+                        Username whose password is being changed.
+                         If empty, changes the authenticated user's own password.
+                currentPassword:
+                    type: string
+                    description: Current password (required for own password changes, optional for admin).
+                newPassword:
+                    type: string
+                    description: New password (minimum 8 characters, will be securely hashed).
+            description: ChangePasswordRequest contains information for changing a user password.
+        auth.v1.ChangePasswordResponse:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Confirmation message of successful password change.
+            description: ChangePasswordResponse contains the result of password change.
+        auth.v1.LoginRequest:
+            required:
+                - username
+                - password
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Username for authentication (case-sensitive).
+                password:
+                    type: string
+                    description: User password (minimum 8 characters, will be hashed).
+            description: LoginRequest contains credentials for user authentication.
+        auth.v1.LoginResponse:
+            required:
+                - accessToken
+                - refreshToken
+                - expiresIn
+                - user
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                    description: JWT access token for API authentication (expires in 1 hour).
+                refreshToken:
+                    type: string
+                    description: Refresh token for obtaining new access tokens (expires in 1 week).
+                expiresIn:
+                    type: string
+                    description: Access token expiration time in seconds from now.
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/auth.v1.User'
+                    description: Authenticated user details and permissions.
+            description: LoginResponse contains authentication tokens and user information.
+        auth.v1.RefreshTokenRequest:
+            required:
+                - refreshToken
+            type: object
+            properties:
+                refreshToken:
+                    type: string
+                    description: Valid refresh token obtained from login or previous refresh.
+            description: |-
+                RefreshTokenRequest contains the refresh token for obtaining new access
+                 tokens.
+        auth.v1.RefreshTokenResponse:
+            required:
+                - accessToken
+                - refreshToken
+                - expiresIn
+                - user
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                    description: New JWT access token (previous token is invalidated).
+                refreshToken:
+                    type: string
+                    description: New refresh token (previous refresh token is invalidated).
+                expiresIn:
+                    type: string
+                    description: New access token expiration time in seconds from now.
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/auth.v1.User'
+                    description: Current user details and permissions.
+            description: RefreshTokenResponse contains new authentication tokens.
+        auth.v1.RegisterRequest:
+            required:
+                - username
+                - password
+                - regions
+                - name
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Unique username (3-50 alphanumeric characters, case-sensitive).
+                password:
+                    type: string
+                    description: User password (minimum 8 characters, will be securely hashed).
+                regions:
+                    type: array
+                    items:
+                        enum:
+                            - REGION_UNSPECIFIED
+                            - REGION_ASTANA
+                            - REGION_ALMATY
+                            - REGION_SHYMKENT
+                            - REGION_ABAI
+                            - REGION_AKMOLA
+                            - REGION_AKTOBE
+                            - REGION_ALMATY_REGION
+                            - REGION_ATYRAU
+                            - REGION_EAST_KAZAKHSTAN
+                            - REGION_ZHAMBYL
+                            - REGION_JETISU
+                            - REGION_WEST_KAZAKHSTAN
+                            - REGION_KARAGANDA
+                            - REGION_KOSTANAY
+                            - REGION_KYZYLORDA
+                            - REGION_MANGYSTAU
+                            - REGION_PAVLODAR
+                            - REGION_NORTH_KAZAKHSTAN
+                            - REGION_TURKESTAN
+                            - REGION_ULYTAU
+                        type: string
+                        format: enum
+                    description: Authorized regions for data access (must be valid regions).
+                name:
+                    type: string
+                    description: Full display name of the user.
+                roles:
+                    type: array
+                    items:
+                        enum:
+                            - USER_ROLE_UNSPECIFIED
+                            - USER_ROLE_USER
+                            - USER_ROLE_ADMIN
+                            - USER_ROLE_VIEWER
+                        type: string
+                        format: enum
+                    description: |-
+                        User roles (defaults to USER role if not specified, admin required for
+                         other roles).
+            description: RegisterRequest contains information for creating a new user account.
+        auth.v1.RegisterResponse:
+            required:
+                - accessToken
+                - refreshToken
+                - expiresIn
+                - user
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                    description: JWT access token for immediate API access.
+                refreshToken:
+                    type: string
+                    description: Refresh token for obtaining new access tokens.
+                expiresIn:
+                    type: string
+                    description: Access token expiration time in seconds from now.
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/auth.v1.User'
+                    description: Created user details and assigned permissions.
+            description: RegisterResponse contains authentication tokens for the newly created user.
+        auth.v1.SetUserRolesRequest:
+            required:
+                - username
+                - roles
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Username of the user whose roles are being updated.
+                roles:
+                    type: array
+                    items:
+                        enum:
+                            - USER_ROLE_UNSPECIFIED
+                            - USER_ROLE_USER
+                            - USER_ROLE_ADMIN
+                            - USER_ROLE_VIEWER
+                        type: string
+                        format: enum
+                    description: New roles to assign to the user (replaces existing roles).
+            description: SetUserRolesRequest contains information for updating user roles.
+        auth.v1.SetUserRolesResponse:
+            required:
+                - roles
+            type: object
+            properties:
+                roles:
+                    type: array
+                    items:
+                        enum:
+                            - USER_ROLE_UNSPECIFIED
+                            - USER_ROLE_USER
+                            - USER_ROLE_ADMIN
+                            - USER_ROLE_VIEWER
+                        type: string
+                        format: enum
+                    description: The updated roles now assigned to the user.
+            description: SetUserRolesResponse contains the result of role assignment.
+        auth.v1.UpdateUserRegionsRequest:
+            required:
+                - username
+                - regions
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Username of the user whose regions are being updated.
+                regions:
+                    type: array
+                    items:
+                        enum:
+                            - REGION_UNSPECIFIED
+                            - REGION_ASTANA
+                            - REGION_ALMATY
+                            - REGION_SHYMKENT
+                            - REGION_ABAI
+                            - REGION_AKMOLA
+                            - REGION_AKTOBE
+                            - REGION_ALMATY_REGION
+                            - REGION_ATYRAU
+                            - REGION_EAST_KAZAKHSTAN
+                            - REGION_ZHAMBYL
+                            - REGION_JETISU
+                            - REGION_WEST_KAZAKHSTAN
+                            - REGION_KARAGANDA
+                            - REGION_KOSTANAY
+                            - REGION_KYZYLORDA
+                            - REGION_MANGYSTAU
+                            - REGION_PAVLODAR
+                            - REGION_NORTH_KAZAKHSTAN
+                            - REGION_TURKESTAN
+                            - REGION_ULYTAU
+                        type: string
+                        format: enum
+                    description: |-
+                        New regions to assign to the user (replaces existing regions).
+                         Must contain valid Region enum values, no duplicates allowed.
+            description: UpdateUserRegionsRequest contains information for updating user regions.
+        auth.v1.UpdateUserRegionsResponse:
+            required:
+                - regions
+            type: object
+            properties:
+                regions:
+                    type: array
+                    items:
+                        enum:
+                            - REGION_UNSPECIFIED
+                            - REGION_ASTANA
+                            - REGION_ALMATY
+                            - REGION_SHYMKENT
+                            - REGION_ABAI
+                            - REGION_AKMOLA
+                            - REGION_AKTOBE
+                            - REGION_ALMATY_REGION
+                            - REGION_ATYRAU
+                            - REGION_EAST_KAZAKHSTAN
+                            - REGION_ZHAMBYL
+                            - REGION_JETISU
+                            - REGION_WEST_KAZAKHSTAN
+                            - REGION_KARAGANDA
+                            - REGION_KOSTANAY
+                            - REGION_KYZYLORDA
+                            - REGION_MANGYSTAU
+                            - REGION_PAVLODAR
+                            - REGION_NORTH_KAZAKHSTAN
+                            - REGION_TURKESTAN
+                            - REGION_ULYTAU
+                        type: string
+                        format: enum
+                    description: The updated regions now assigned to the user.
+            description: UpdateUserRegionsResponse contains the result of region assignment.
+        auth.v1.User:
+            required:
+                - username
+                - name
+                - roles
+                - regions
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Unique username for login (alphanumeric, 3-50 characters).
+                name:
+                    type: string
+                    description: Full display name of the user.
+                roles:
+                    type: array
+                    items:
+                        enum:
+                            - USER_ROLE_UNSPECIFIED
+                            - USER_ROLE_USER
+                            - USER_ROLE_ADMIN
+                            - USER_ROLE_VIEWER
+                        type: string
+                        format: enum
+                    description: User roles determining system permissions and access levels.
+                regions:
+                    type: array
+                    items:
+                        enum:
+                            - REGION_UNSPECIFIED
+                            - REGION_ASTANA
+                            - REGION_ALMATY
+                            - REGION_SHYMKENT
+                            - REGION_ABAI
+                            - REGION_AKMOLA
+                            - REGION_AKTOBE
+                            - REGION_ALMATY_REGION
+                            - REGION_ATYRAU
+                            - REGION_EAST_KAZAKHSTAN
+                            - REGION_ZHAMBYL
+                            - REGION_JETISU
+                            - REGION_WEST_KAZAKHSTAN
+                            - REGION_KARAGANDA
+                            - REGION_KOSTANAY
+                            - REGION_KYZYLORDA
+                            - REGION_MANGYSTAU
+                            - REGION_PAVLODAR
+                            - REGION_NORTH_KAZAKHSTAN
+                            - REGION_TURKESTAN
+                            - REGION_ULYTAU
+                        type: string
+                        format: enum
+                    description: Authorized regions for data access.
+                telegramConnected:
+                    type: boolean
+                    description: Whether user has connected their Telegram account for notifications.
+            description: User represents a system user with authentication and authorization details.
+        auth.v1.ValidateTokenRequest:
+            required:
+                - accessToken
+            type: object
+            properties:
+                accessToken:
+                    type: string
+                    description: JWT access token to validate (without 'Bearer ' prefix).
+            description: ValidateTokenRequest contains the access token to be validated.
+        auth.v1.ValidateTokenResponse:
+            required:
+                - valid
+                - username
+                - expiresAt
+                - user
+            type: object
+            properties:
+                valid:
+                    type: boolean
+                    description: Whether the token is valid and not expired.
+                username:
+                    type: string
+                    description: Username extracted from the token (if valid).
+                expiresAt:
+                    type: string
+                    description: Token expiration timestamp (Unix epoch seconds).
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/auth.v1.User'
+                    description: User details and current permissions (if token is valid).
+            description: ValidateTokenResponse contains token validation results.
+        company_indicators.v1.CompanyInfo:
+            required:
+                - bin
+                - name
+                - fullName
+            type: object
+            properties:
+                bin:
+                    type: string
+                    description: Business Identification Number (BIN).
+                name:
+                    type: string
+                    description: Company name.
+                fullName:
+                    type: string
+                    description: Full legal name.
+            description: CompanyInfo contains basic information about the company.
+        company_indicators.v1.ContractDiffDetails:
+            required:
+                - contractSumDiffPercent
+                - faktSumDiffPercent
+                - contractCount
+                - faktTradeMethod
+            type: object
+            properties:
+                contractSumDiffPercent:
+                    type: number
+                    description: Contract sum difference percentage.
+                    format: double
+                faktSumDiffPercent:
+                    type: number
+                    description: Actual sum difference percentage.
+                    format: double
+                contractCount:
+                    type: integer
+                    description: Number of contracts in the chain.
+                    format: int32
+                faktTradeMethod:
+                    type: string
+                    description: Actual trade method.
+        company_indicators.v1.Counterparty:
+            required:
+                - bin
+                - name
+            type: object
+            properties:
+                bin:
+                    type: string
+                    description: Business Identification Number (BIN).
+                name:
+                    type: string
+                    description: Company name.
+            description: Counterparty represents the other party in a transaction.
+        company_indicators.v1.CustomerSupplierPairDetails:
+            required:
+                - count
+                - customerPercentage
+                - supplierPercentage
+            type: object
+            properties:
+                count:
+                    type: integer
+                    description: Number of contracts between the pair.
+                    format: int32
+                customerPercentage:
+                    type: number
+                    description: Percentage for the customer.
+                    format: double
+                supplierPercentage:
+                    type: number
+                    description: Percentage for the supplier.
+                    format: double
+        company_indicators.v1.DumpingContractDetails:
+            required:
+                - dumpingPercentage
+                - totalPlannedSum
+                - totalContractSum
+                - faktTradeMethod
+            type: object
+            properties:
+                dumpingPercentage:
+                    type: number
+                    description: Dumping percentage.
+                    format: double
+                totalPlannedSum:
+                    type: number
+                    description: Total planned sum.
+                    format: double
+                totalContractSum:
+                    type: number
+                    description: Total contract sum.
+                    format: double
+                faktTradeMethod:
+                    type: string
+                    description: Actual trade method.
+        company_indicators.v1.GetCompanyIndicatorsResponse:
+            required:
+                - company
+                - appearances
+                - page
+            type: object
+            properties:
+                company:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.CompanyInfo'
+                    description: Company information.
+                appearances:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/company_indicators.v1.IndicatorAppearance'
+                    description: All indicators where the company appears.
+                page:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    description: Pagination metadata.
+        company_indicators.v1.GetCompanyIndicatorsSummaryResponse:
+            required:
+                - company
+                - summary
+            type: object
+            properties:
+                company:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.CompanyInfo'
+                    description: Company information.
+                summary:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.IndicatorSummary'
+                    description: Summary of appearances by indicator type.
+        company_indicators.v1.IndicatorAppearance:
+            required:
+                - id
+                - indicatorType
+                - role
+                - counterparty
+                - year
+                - details
+                - createdAt
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Unique identifier of the indicator record.
+                indicatorType:
+                    enum:
+                        - SORT_INDICATOR_UNSPECIFIED
+                        - SORT_INDICATOR_CONTRACT_DIFF
+                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+                        - SORT_INDICATOR_DUMPING_CONTRACT
+                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_ALL
+                    type: string
+                    description: Type of indicator.
+                    format: enum
+                role:
+                    enum:
+                        - COMPANY_ROLE_UNSPECIFIED
+                        - COMPANY_ROLE_CUSTOMER
+                        - COMPANY_ROLE_SUPPLIER
+                    type: string
+                    description: Role of the company in this indicator (customer or supplier).
+                    format: enum
+                counterparty:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.Counterparty'
+                    description: Counterparty information (the other party in the transaction).
+                year:
+                    type: integer
+                    description: Financial year of the indicator.
+                    format: int32
+                details:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.IndicatorDetails'
+                    description: Indicator-specific details (JSON format for flexibility).
+                createdAt:
+                    type: string
+                    description: Creation date of the indicator record.
+            description: |-
+                IndicatorAppearance represents a single appearance of the company
+                 in an indicator.
+        company_indicators.v1.IndicatorDetails:
+            type: object
+            properties:
+                dumpingContract:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.DumpingContractDetails'
+                    description: For dumping contracts and minimal dumping contracts.
+                contractDiff:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.ContractDiffDetails'
+                    description: For contract differences.
+                customerSupplierPair:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.CustomerSupplierPairDetails'
+                    description: For customer-supplier pairs.
+                problematicContract:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.ProblematicContractDetails'
+                    description: For problematic contracts.
+            description: IndicatorDetails contains indicator-specific information.
+        company_indicators.v1.IndicatorSummary:
+            required:
+                - totalCount
+                - dumpingContractsCount
+                - minimalDumpingContractsCount
+                - contractDiffCount
+                - customerSupplierPairCount
+                - problematicContractsCount
+            type: object
+            properties:
+                totalCount:
+                    type: integer
+                    description: Total count across all indicators.
+                    format: int32
+                dumpingContractsCount:
+                    type: integer
+                    description: Count in dumping contracts indicator.
+                    format: int32
+                minimalDumpingContractsCount:
+                    type: integer
+                    description: Count in minimal dumping contracts indicator.
+                    format: int32
+                contractDiffCount:
+                    type: integer
+                    description: Count in contract differences indicator.
+                    format: int32
+                customerSupplierPairCount:
+                    type: integer
+                    description: Count in customer-supplier pairs indicator.
+                    format: int32
+                problematicContractsCount:
+                    type: integer
+                    description: Count in problematic contracts indicator.
+                    format: int32
+            description: IndicatorSummary provides count statistics by indicator type.
+        company_indicators.v1.ProblematicContractDetails:
+            required:
+                - contractNumberSys
+                - crdate
+                - payDate
+                - actTypes
+                - paySum
+                - faktTradeMethod
+            type: object
+            properties:
+                contractNumberSys:
+                    type: string
+                    description: Contract number in the system.
+                crdate:
+                    type: string
+                    description: Contract creation date.
+                payDate:
+                    type: string
+                    description: Payment date.
+                actTypes:
+                    type: array
+                    items:
+                        type: string
+                    description: Act types.
+                paySum:
+                    type: number
+                    description: Payment sum.
+                    format: double
+                faktTradeMethod:
+                    type: string
+                    description: Actual trade method.
+        contract_diff.v1.ContractDiff:
+            required:
+                - id
+                - lastId
+                - firstId
+                - contractSumDiffPercent
+                - faktSumDiffPercent
+                - customerBin
+                - supplierBin
+                - customer
+                - supplier
+                - contractCount
+                - regionId
+                - faktTradeMethod
+            type: object
+            properties:
+                id:
+                    type: string
+                lastId:
+                    type: string
+                firstId:
+                    type: string
+                contractSumDiffPercent:
+                    type: number
+                    format: double
+                faktSumDiffPercent:
+                    type: number
+                    format: double
+                customerBin:
+                    type: string
+                supplierBin:
+                    type: string
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+                contractCount:
+                    type: integer
+                    format: int32
+                regionId:
+                    type: integer
+                    format: int32
+                faktTradeMethod:
+                    type: string
+        contract_diff.v1.ContractDiffsByRootContractIdResponse:
+            required:
+                - rootContractId
+                - contractDiffs
+                - contracts
+            type: object
+            properties:
+                rootContractId:
+                    type: string
+                contractDiffs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/contract_diff.v1.ContractDiff'
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.Contract'
+        contract_diff.v1.GetContractDiffFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        contract_diff.v1.GetContractDiffYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        contract_diff.v1.GetContractDiffsByRootContractIdsResponse:
+            required:
+                - contracts
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/contract_diff.v1.ContractDiffsByRootContractIdResponse'
+        contract_diff.v1.GetContractDiffsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    format: int32
+                limit:
+                    type: integer
+                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    format: int32
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                faktTradeMethod:
+                    type: string
+                    description: Filter by actual trade method.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
+        contract_diff.v1.GetContractDiffsResponse:
+            required:
+                - contractDiffs
+                - page
+            type: object
+            properties:
+                contractDiffs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/contract_diff.v1.ContractDiff'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        contract_diff.v1.UpdateContractDiffRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        contract_diff.v1.UpdateContractDiffResponse:
+            type: object
+            properties: {}
+        customer_supplier_pair.v1.CustomerSupplierPair:
+            required:
+                - id
+                - customerBin
+                - supplierBin
+                - count
+                - customerPercentage
+                - supplierPercentage
+                - customer
+                - supplier
+            type: object
+            properties:
+                id:
+                    type: string
+                customerBin:
+                    type: string
+                supplierBin:
+                    type: string
+                count:
+                    type: integer
+                    format: int32
+                customerPercentage:
+                    type: number
+                    format: double
+                supplierPercentage:
+                    type: number
+                    format: double
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+        customer_supplier_pair.v1.GetCustomerSupplierPairsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    format: int32
+                limit:
+                    type: integer
+                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    format: int32
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
+        customer_supplier_pair.v1.GetCustomerSupplierPairsResponse:
+            required:
+                - pairs
+                - page
+            type: object
+            properties:
+                pairs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/customer_supplier_pair.v1.CustomerSupplierPair'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse:
+            type: object
+            properties: {}
+        dumping_contracts.v1.DumpingContract:
+            required:
+                - id
+                - dumpingPercentage
+                - totalPlannedSum
+                - totalContractSum
+                - faktTradeMethod
+                - customer
+                - supplier
+            type: object
+            properties:
+                id:
+                    type: string
+                dumpingPercentage:
+                    type: number
+                    format: double
+                totalPlannedSum:
+                    type: number
+                    format: double
+                totalContractSum:
+                    type: number
+                    format: double
+                faktTradeMethod:
+                    type: string
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+        dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        dumping_contracts.v1.GetDumpingContractsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    format: int32
+                limit:
+                    type: integer
+                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    format: int32
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                faktTradeMethod:
+                    type: string
+                    description: Filter by actual trade method.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
+        dumping_contracts.v1.GetDumpingContractsResponse:
+            required:
+                - contracts
+                - page
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/dumping_contracts.v1.DumpingContract'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        dumping_contracts.v1.GetDumpingContractsYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        dumping_contracts.v1.UpdateDumpingContractRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        dumping_contracts.v1.UpdateDumpingContractResponse:
+            type: object
+            properties: {}
+        minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    format: int32
+                limit:
+                    type: integer
+                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    format: int32
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                faktTradeMethod:
+                    type: string
+                    description: Filter by actual trade method.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
+        minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse:
+            required:
+                - contracts
+                - page
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/minimal_dumping_contracts.v1.MinimalDumpingContract'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        minimal_dumping_contracts.v1.MinimalDumpingContract:
+            required:
+                - id
+                - dumpingPercentage
+                - totalPlannedSum
+                - totalContractSum
+                - faktTradeMethod
+                - customer
+                - supplier
+            type: object
+            properties:
+                id:
+                    type: string
+                dumpingPercentage:
+                    type: number
+                    description: Dumping percentage (0% - 5%)
+                    format: double
+                totalPlannedSum:
+                    type: number
+                    format: double
+                totalContractSum:
+                    type: number
+                    format: double
+                faktTradeMethod:
+                    type: string
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+        minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse:
+            type: object
+            properties: {}
+        problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        problematic_contracts.v1.GetProblematicContractsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    format: int32
+                limit:
+                    type: integer
+                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    format: int32
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                faktTradeMethod:
+                    type: string
+                    description: Filter by actual trade method.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
+        problematic_contracts.v1.GetProblematicContractsResponse:
+            required:
+                - contracts
+                - page
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/problematic_contracts.v1.ProblematicContract'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        problematic_contracts.v1.GetProblematicContractsYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        problematic_contracts.v1.ProblematicContract:
+            required:
+                - id
+                - contractNumberSys
+                - crdate
+                - payDate
+                - actTypes
+                - paySum
+                - customer
+                - supplier
+                - regionId
+                - faktTradeMethod
+            type: object
+            properties:
+                id:
+                    type: string
+                contractNumberSys:
+                    type: string
+                crdate:
+                    type: string
+                payDate:
+                    type: string
+                actTypes:
+                    type: array
+                    items:
+                        type: string
+                paySum:
+                    type: number
+                    format: double
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+                regionId:
+                    type: integer
+                    format: int32
+                faktTradeMethod:
+                    type: string
+        problematic_contracts.v1.UpdateProblematicContractRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        problematic_contracts.v1.UpdateProblematicContractResponse:
+            type: object
+            properties: {}
+        shared.v1.Contract:
+            required:
+                - id
+                - contractSum
+                - faktSum
+                - rootId
+                - parentId
+                - customerBin
+                - supplierBin
+                - crdate
+                - lastUpdateDate
+                - finYear
+                - faktTradeMethod
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Unique contract identifier.
+                contractSum:
+                    type: number
+                    description: Original contract amount.
+                    format: double
+                faktSum:
+                    type: number
+                    description: Actual executed amount.
+                    format: double
+                rootId:
+                    type: string
+                    description: Root contract ID for contract chains.
+                parentId:
+                    type: string
+                    description: Parent contract ID for amendments.
+                customerBin:
+                    type: string
+                    description: Customer's Business Identification Number.
+                supplierBin:
+                    type: string
+                    description: Supplier's Business Identification Number.
+                crdate:
+                    type: string
+                    description: Contract creation date (YYYY-MM-DD format).
+                lastUpdateDate:
+                    type: string
+                    description: Last modification date (YYYY-MM-DD format).
+                finYear:
+                    type: integer
+                    description: Financial year of the contract.
+                    format: int32
+                faktTradeMethod:
+                    type: string
+                    description: Actual trade method used.
+            description: Contract represents a procurement contract in the system.
+        shared.v1.Customer:
+            required:
+                - pid
+                - bin
+                - name
+                - fullName
+            type: object
+            properties:
+                pid:
+                    type: string
+                    description: Unique customer identifier.
+                bin:
+                    type: string
+                    description: Business Identification Number (BIN) of the customer.
+                name:
+                    type: string
+                    description: Short name of the customer.
+                fullName:
+                    type: string
+                    description: Full legal name of the customer.
+            description: Customer represents a contract customer entity.
+        shared.v1.PageDescriptor:
+            required:
+                - currentPage
+                - totalPages
+                - totalCount
+                - currentLimit
+            type: object
+            properties:
+                currentPage:
+                    type: integer
+                    description: The current page number (1-based).
+                    format: int32
+                totalPages:
+                    type: integer
+                    description: The total number of pages available.
+                    format: int32
+                totalCount:
+                    type: integer
+                    description: The total number of items across all pages.
+                    format: int32
+                currentLimit:
+                    type: integer
+                    description: The maximum number of items per page.
+                    format: int32
+            description: PageDescriptor provides pagination metadata for list responses.
+        shared.v1.PaginationRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: |-
+                        Page number to retrieve (1-based).
+                         Default: 1. Minimum: 1. Maximum: unlimited
+                         (but results are bounded by database limits).
+                    format: int32
+                limit:
+                    type: integer
+                    description: |-
+                        Number of items per page.
+                         Default: 20. Minimum: 1. Maximum: 1000
+                         (enforced to protect database performance).
+                    format: int32
+            description: |-
+                PaginationRequest provides standardized pagination
+                 parameters for list operations.
+                 Enforces consistent pagination behavior across all services.
 
-         Migration Timeline:
-         - v1.1: Introduced alongside deprecated individual page/limit fields
-         - v1.2: Individual page/limit fields will show deprecation warnings
-         - v2.0: Individual page/limit fields will be removed (breaking change)
-    shared.v1.SortCriteria:
-      required:
-        - sortField
-        - indicator
-        - sortOrder
-      type: object
-      properties:
-        sortField:
-          type: string
-          description: The field name to sort by (e.g., "customer_name", "contract_sum").
-        indicator:
-          enum:
-            - SORT_INDICATOR_UNSPECIFIED
-            - SORT_INDICATOR_CONTRACT_DIFF
-            - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-            - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-            - SORT_INDICATOR_DUMPING_CONTRACT
-            - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-            - SORT_INDICATOR_ALL
-          type: string
-          description: The analysis indicator this sort applies to.
-          format: enum
-        sortOrder:
-          enum:
-            - SORT_ORDER_UNSPECIFIED
-            - SORT_ORDER_ASC
-            - SORT_ORDER_DESC
-          type: string
-          description: The sort direction (ascending or descending).
-          format: enum
-      description: SortCriteria defines how to sort a specific field.
-    shared.v1.SortOptions:
-      type: object
-      properties:
-        customer:
-          type: string
-          description: Filter by customer name or identifier.
-        supplier:
-          type: string
-          description: Filter by supplier name or identifier.
-        id:
-          type: string
-          description: Filter by entity ID.
-      description: SortOptions defines search filters for entities.
-    shared.v1.Supplier:
-      required:
-        - pid
-        - bin
-        - name
-        - fullName
-      type: object
-      properties:
-        pid:
-          type: string
-          description: Unique supplier identifier.
-        bin:
-          type: string
-          description: Business Identification Number (BIN) of the supplier.
-        name:
-          type: string
-          description: Short name of the supplier.
-        fullName:
-          type: string
-          description: Full legal name of the supplier.
-      description: Supplier represents a contract supplier entity.
-    telegram.v1.ConnectRequest:
-      required:
-        - code
-      type: object
-      properties:
-        code:
-          type: string
-          description: |-
-            6-digit verification code obtained from Telegram bot (expires in 5
-             minutes).
-      description: ConnectRequest contains the temporary code for Telegram account linking.
-    telegram.v1.ConnectResponse:
-      required:
-        - success
-        - message
-      type: object
-      properties:
-        success:
-          type: boolean
-          description: Whether the Telegram account was successfully linked to DACA user.
-        message:
-          type: string
-          description: Success confirmation or error details for display to user.
-      description: ConnectResponse confirms the result of Telegram account linking.
-    unload_excel.v1.CancelUnloadRequest:
-      required:
-        - unloadId
-      type: object
-      properties:
-        unloadId:
-          type: string
-          description: Unique identifier of the export request to cancel.
-      description: CancelUnloadRequest specifies which export to cancel.
-    unload_excel.v1.CancelUnloadResponse:
-      type: object
-      properties: {}
-      description: CancelUnloadResponse confirms cancellation (empty response).
-    unload_excel.v1.CreateUnloadRequest:
-      required:
-        - priority
-        - request
-        - author
-        - indicator
-      type: object
-      properties:
-        priority:
-          enum:
-            - PRIORITY_UNSPECIFIED
-            - PRIORITY_LOW
-            - PRIORITY_MEDIUM
-            - PRIORITY_HIGH
-          type: string
-          description: Export processing priority (HIGH processes before LOW).
-          format: enum
-        request:
-          allOf:
-            - $ref: "#/components/schemas/unload_excel.v1.Request"
-          description: Data filtering and pagination parameters for the export.
-        author:
-          type: string
-          description: Username of the user requesting the export.
-        indicator:
-          enum:
-            - INDICATOR_UNSPECIFIED
-            - INDICATOR_CONTRACT_DIFF
-            - INDICATOR_CUSTOMER_SUPPLIER_PAIR
-            - INDICATOR_PROBLEMATIC_CONTRACT
-            - INDICATOR_ALL
-            - INDICATOR_DUMPING_CONTRACT
-            - INDICATOR_MINIMAL_DUMPING_CONTRACT
-          type: string
-          description: Type of analysis data to export (contracts, indicators, etc.).
-          format: enum
-      description: CreateUnloadRequest contains parameters for initiating an Excel export.
-    unload_excel.v1.CreateUnloadResponse:
-      required:
-        - unloadId
-      type: object
-      properties:
-        unloadId:
-          type: string
-          description: Unique export request ID for tracking and downloading.
-      description: CreateUnloadResponse contains the unique identifier for the export request.
-    unload_excel.v1.DownloadUnloadResponse:
-      required:
-        - url
-      type: object
-      properties:
-        url:
-          type: string
-          description: Time-limited pre-signed URL for downloading the Excel file.
-      description: DownloadUnloadResponse provides the secure download URL.
-    unload_excel.v1.GetAllUnloadListResponse:
-      required:
-        - unloads
-      type: object
-      properties:
-        unloads:
-          type: array
-          items:
-            $ref: "#/components/schemas/unload_excel.v1.UnloadInfo"
-          description: Complete list of export requests across all users (admin view).
-      description: GetAllUnloadListResponse contains all system export requests.
-    unload_excel.v1.GetUnloadListResponse:
-      required:
-        - unloads
-      type: object
-      properties:
-        unloads:
-          type: array
-          items:
-            $ref: "#/components/schemas/unload_excel.v1.UnloadInfo"
-          description: List of export requests ordered by creation date (newest first).
-      description: GetUnloadListResponse contains the user's export request history.
-    unload_excel.v1.Request:
-      type: object
-      properties:
-        page:
-          type: integer
-          description: Page number for paginated exports (1-based, ignored if is_fetch_all=true).
-          format: int32
-        limit:
-          type: integer
-          description: Maximum records per page (ignored if is_fetch_all=true).
-          format: int32
-        isFetchAll:
-          type: boolean
-          description: Export all matching records (ignores page/limit when true).
-        searchText:
-          allOf:
-            - $ref: "#/components/schemas/shared.v1.SortOptions"
-          description: Text-based search filters for customers, suppliers, and IDs.
-        sortCriteria:
-          type: array
-          items:
-            $ref: "#/components/schemas/shared.v1.SortCriteria"
-          description: Sorting criteria for export data ordering.
-        year:
-          type: integer
-          description: Financial year filter (e.g., 2023, 2024).
-          format: int32
-      description: Request defines data filtering and export parameters.
-    unload_excel.v1.UnloadInfo:
-      required:
-        - unloadId
-        - author
-        - priority
-        - request
-        - status
-        - createdAt
-        - updatedAt
-        - indicator
-      type: object
-      properties:
-        unloadId:
-          type: string
-          description: Unique identifier for this export request.
-        author:
-          type: string
-          description: Username who requested the export.
-        priority:
-          enum:
-            - PRIORITY_UNSPECIFIED
-            - PRIORITY_LOW
-            - PRIORITY_MEDIUM
-            - PRIORITY_HIGH
-          type: string
-          description: Processing priority assigned to this export.
-          format: enum
-        request:
-          allOf:
-            - $ref: "#/components/schemas/unload_excel.v1.Request"
-          description: Original request parameters (filters, pagination, etc.).
-        status:
-          enum:
-            - UNLOAD_STATUS_UNSPECIFIED
-            - UNLOAD_STATUS_PENDING
-            - UNLOAD_STATUS_PROCESSING
-            - UNLOAD_STATUS_COMPLETED
-            - UNLOAD_STATUS_FAILED
-            - UNLOAD_STATUS_CANCELLED
-          type: string
-          description: Current processing status of the export.
-          format: enum
-        createdAt:
-          type: string
-          description: When the export request was initially created.
-          format: date-time
-        updatedAt:
-          type: string
-          description: Last status update timestamp (processing, completion, etc.).
-          format: date-time
-        indicator:
-          enum:
-            - INDICATOR_UNSPECIFIED
-            - INDICATOR_CONTRACT_DIFF
-            - INDICATOR_CUSTOMER_SUPPLIER_PAIR
-            - INDICATOR_PROBLEMATIC_CONTRACT
-            - INDICATOR_ALL
-            - INDICATOR_DUMPING_CONTRACT
-            - INDICATOR_MINIMAL_DUMPING_CONTRACT
-          type: string
-          description: Type of analysis data being exported.
-          format: enum
-      description: UnloadInfo contains comprehensive details about an export request.
+                 Migration Timeline:
+                 - v1.1: Introduced alongside deprecated individual page/limit fields
+                 - v1.2: Individual page/limit fields will show deprecation warnings
+                 - v2.0: Individual page/limit fields will be removed (breaking change)
+        shared.v1.SortCriteria:
+            required:
+                - sortField
+                - indicator
+                - sortOrder
+            type: object
+            properties:
+                sortField:
+                    type: string
+                    description: The field name to sort by (e.g., "customer_name", "contract_sum").
+                indicator:
+                    enum:
+                        - SORT_INDICATOR_UNSPECIFIED
+                        - SORT_INDICATOR_CONTRACT_DIFF
+                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+                        - SORT_INDICATOR_DUMPING_CONTRACT
+                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_ALL
+                    type: string
+                    description: The analysis indicator this sort applies to.
+                    format: enum
+                sortOrder:
+                    enum:
+                        - SORT_ORDER_UNSPECIFIED
+                        - SORT_ORDER_ASC
+                        - SORT_ORDER_DESC
+                    type: string
+                    description: The sort direction (ascending or descending).
+                    format: enum
+            description: SortCriteria defines how to sort a specific field.
+        shared.v1.SortOptions:
+            type: object
+            properties:
+                customer:
+                    type: string
+                    description: Filter by customer name or identifier.
+                supplier:
+                    type: string
+                    description: Filter by supplier name or identifier.
+                id:
+                    type: string
+                    description: Filter by entity ID.
+            description: SortOptions defines search filters for entities.
+        shared.v1.Supplier:
+            required:
+                - pid
+                - bin
+                - name
+                - fullName
+            type: object
+            properties:
+                pid:
+                    type: string
+                    description: Unique supplier identifier.
+                bin:
+                    type: string
+                    description: Business Identification Number (BIN) of the supplier.
+                name:
+                    type: string
+                    description: Short name of the supplier.
+                fullName:
+                    type: string
+                    description: Full legal name of the supplier.
+            description: Supplier represents a contract supplier entity.
+        telegram.v1.ConnectRequest:
+            required:
+                - code
+            type: object
+            properties:
+                code:
+                    type: string
+                    description: |-
+                        6-digit verification code obtained from Telegram bot (expires in 5
+                         minutes).
+            description: ConnectRequest contains the temporary code for Telegram account linking.
+        telegram.v1.ConnectResponse:
+            required:
+                - success
+                - message
+            type: object
+            properties:
+                success:
+                    type: boolean
+                    description: Whether the Telegram account was successfully linked to DACA user.
+                message:
+                    type: string
+                    description: Success confirmation or error details for display to user.
+            description: ConnectResponse confirms the result of Telegram account linking.
+        unload_excel.v1.CancelUnloadRequest:
+            required:
+                - unloadId
+            type: object
+            properties:
+                unloadId:
+                    type: string
+                    description: Unique identifier of the export request to cancel.
+            description: CancelUnloadRequest specifies which export to cancel.
+        unload_excel.v1.CancelUnloadResponse:
+            type: object
+            properties: {}
+            description: CancelUnloadResponse confirms cancellation (empty response).
+        unload_excel.v1.CreateUnloadRequest:
+            required:
+                - priority
+                - request
+                - author
+                - indicator
+            type: object
+            properties:
+                priority:
+                    enum:
+                        - PRIORITY_UNSPECIFIED
+                        - PRIORITY_LOW
+                        - PRIORITY_MEDIUM
+                        - PRIORITY_HIGH
+                    type: string
+                    description: Export processing priority (HIGH processes before LOW).
+                    format: enum
+                request:
+                    allOf:
+                        - $ref: '#/components/schemas/unload_excel.v1.Request'
+                    description: Data filtering and pagination parameters for the export.
+                author:
+                    type: string
+                    description: Username of the user requesting the export.
+                indicator:
+                    enum:
+                        - INDICATOR_UNSPECIFIED
+                        - INDICATOR_CONTRACT_DIFF
+                        - INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                        - INDICATOR_PROBLEMATIC_CONTRACT
+                        - INDICATOR_ALL
+                        - INDICATOR_DUMPING_CONTRACT
+                        - INDICATOR_MINIMAL_DUMPING_CONTRACT
+                    type: string
+                    description: Type of analysis data to export (contracts, indicators, etc.).
+                    format: enum
+            description: CreateUnloadRequest contains parameters for initiating an Excel export.
+        unload_excel.v1.CreateUnloadResponse:
+            required:
+                - unloadId
+            type: object
+            properties:
+                unloadId:
+                    type: string
+                    description: Unique export request ID for tracking and downloading.
+            description: CreateUnloadResponse contains the unique identifier for the export request.
+        unload_excel.v1.DownloadUnloadResponse:
+            required:
+                - url
+            type: object
+            properties:
+                url:
+                    type: string
+                    description: Time-limited pre-signed URL for downloading the Excel file.
+            description: DownloadUnloadResponse provides the secure download URL.
+        unload_excel.v1.GetAllUnloadListResponse:
+            required:
+                - unloads
+            type: object
+            properties:
+                unloads:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/unload_excel.v1.UnloadInfo'
+                    description: Complete list of export requests across all users (admin view).
+            description: GetAllUnloadListResponse contains all system export requests.
+        unload_excel.v1.GetUnloadListResponse:
+            required:
+                - unloads
+            type: object
+            properties:
+                unloads:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/unload_excel.v1.UnloadInfo'
+                    description: List of export requests ordered by creation date (newest first).
+            description: GetUnloadListResponse contains the user's export request history.
+        unload_excel.v1.Request:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: Page number for paginated exports (1-based, ignored if is_fetch_all=true).
+                    format: int32
+                limit:
+                    type: integer
+                    description: Maximum records per page (ignored if is_fetch_all=true).
+                    format: int32
+                isFetchAll:
+                    type: boolean
+                    description: Export all matching records (ignores page/limit when true).
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Text-based search filters for customers, suppliers, and IDs.
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for export data ordering.
+                year:
+                    type: integer
+                    description: Financial year filter (e.g., 2023, 2024).
+                    format: int32
+            description: Request defines data filtering and export parameters.
+        unload_excel.v1.UnloadInfo:
+            required:
+                - unloadId
+                - author
+                - priority
+                - request
+                - status
+                - createdAt
+                - updatedAt
+                - indicator
+            type: object
+            properties:
+                unloadId:
+                    type: string
+                    description: Unique identifier for this export request.
+                author:
+                    type: string
+                    description: Username who requested the export.
+                priority:
+                    enum:
+                        - PRIORITY_UNSPECIFIED
+                        - PRIORITY_LOW
+                        - PRIORITY_MEDIUM
+                        - PRIORITY_HIGH
+                    type: string
+                    description: Processing priority assigned to this export.
+                    format: enum
+                request:
+                    allOf:
+                        - $ref: '#/components/schemas/unload_excel.v1.Request'
+                    description: Original request parameters (filters, pagination, etc.).
+                status:
+                    enum:
+                        - UNLOAD_STATUS_UNSPECIFIED
+                        - UNLOAD_STATUS_PENDING
+                        - UNLOAD_STATUS_PROCESSING
+                        - UNLOAD_STATUS_COMPLETED
+                        - UNLOAD_STATUS_FAILED
+                        - UNLOAD_STATUS_CANCELLED
+                    type: string
+                    description: Current processing status of the export.
+                    format: enum
+                createdAt:
+                    type: string
+                    description: When the export request was initially created.
+                    format: date-time
+                updatedAt:
+                    type: string
+                    description: Last status update timestamp (processing, completion, etc.).
+                    format: date-time
+                indicator:
+                    enum:
+                        - INDICATOR_UNSPECIFIED
+                        - INDICATOR_CONTRACT_DIFF
+                        - INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                        - INDICATOR_PROBLEMATIC_CONTRACT
+                        - INDICATOR_ALL
+                        - INDICATOR_DUMPING_CONTRACT
+                        - INDICATOR_MINIMAL_DUMPING_CONTRACT
+                    type: string
+                    description: Type of analysis data being exported.
+                    format: enum
+            description: UnloadInfo contains comprehensive details about an export request.
 tags:
-  - name: AuthService
-  - name: CompanyIndicatorsService
-    description: |-
-      CompanyIndicatorsService provides information about a company's appearances
-       across all corruption risk indicators. This service allows tracking where
-       and how often a specific company (by BIN) appears in various risk indicators.
-  - name: ContractDiffService
-  - name: CustomerSupplierPairService
-  - name: DumpingContractsService
-  - name: MinimalDumpingContractsService
-  - name: ProblematicContractsService
-  - name: TelegramService
-  - name: UnloadExcelService
+    - name: AuthService
+    - name: CompanyIndicatorsService
+      description: |-
+        CompanyIndicatorsService provides information about a company's appearances
+         across all corruption risk indicators. This service allows tracking where
+         and how often a specific company (by BIN) appears in various risk indicators.
+    - name: ContractDiffService
+    - name: CustomerSupplierPairService
+    - name: DumpingContractsService
+    - name: MinimalDumpingContractsService
+    - name: ProblematicContractsService
+    - name: TelegramService
+    - name: UnloadExcelService

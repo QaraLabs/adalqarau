@@ -26,6 +26,9 @@ go.work.sum
 /vendor/
 /bin/
 
+# Generated files
+buf.gen.yaml
+
 .DS_Store
 
 # Configuration no longer uses YAML files - see .env.example for environment variables
