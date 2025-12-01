@@ -1,4 +1,4 @@
-# DACA API - Project Documentation Index (last updated 16 August 2025)
+# DACA API - Project Documentation Index (last updated 23 November 2025)
 
 ## 📋 Table of Contents
 
@@ -8,12 +8,15 @@
 - [API Services](#api-services)
 - [Development](#development)
 - [Database](#database)
+- [Environment Configuration](#environment-configuration)
 - [Deployment](#deployment)
 - [Infrastructure](#infrastructure)
 - [Testing](#testing)
 - [Security](#security)
 - [Monitoring](#monitoring)
 - [Contributing](#contributing)
+- [Troubleshooting](#troubleshooting)
+- [Additional Documentation](#additional-documentation)
 
 ---
 
@@ -61,6 +64,12 @@ cd daca-api
 # Complete setup (dependencies + tools + generation)
 make setup
 
+# Configure environment
+cp .env.example.prod .env  # For production
+# OR
+cp .env.example.test .env  # For test environment
+# Edit .env with your credentials
+
 # Generate code from protobuf
 make generate
 
@@ -70,39 +79,90 @@ make build
 # Run tests with coverage
 make test
 
-# Start services
+# Start services (Production)
 make deploy-databases  # Start PostgreSQL, MinIO, Vault
 make deploy            # Start API and background jobs
+make deploy-swagger    # Start Swagger UI (optional)
+
+# OR start services (Test environment)
+make deploy-test       # Start all test environment services
 ```
 
 ### Deployment
 
+#### Production Environment
+
 ```bash
-# Start databases first
-make deploy-databases
+# Deploy production services (ports: 5432, 9000-9001, 8200, 7000, 7003)
+make deploy-databases  # PostgreSQL, MinIO, Vault
+make deploy           # API and background jobs
+make deploy-swagger   # Swagger UI (optional)
+```
 
-# Deploy applications
-make deploy
+#### Test Environment
 
-# Deploy Swagger UI (optional)
-make deploy-swagger
+```bash
+# Deploy test environment (ports: 6432, 9100-9101, 8300, 7100, 7103)
+make deploy-test                # All test services
+# OR deploy selectively
+make deploy-test-databases      # Test databases only
+make deploy-test-apps          # Test applications only
+make deploy-test-swagger       # Test Swagger UI only
+```
+
+#### Both Environments Simultaneously
+
+```bash
+# Run production and test side-by-side
+make deploy-all        # Deploy both environments
+make stop-all-envs     # Stop all environments
 ```
 
 ### Essential Commands
 
-| Command                 | Description                     |
-| ----------------------- | ------------------------------- |
-| `make help`             | Show all available commands     |
-| `make setup`            | Complete project setup          |
-| `make generate`         | Generate protobuf code          |
-| `make build`            | Build all binaries              |
-| `make test`             | Run tests with coverage         |
-| `make lint`             | Run all linters                 |
-| `make format`           | Format code                     |
-| `make prepare-release`  | Full validation pipeline        |
-| `make deploy`           | Deploy application containers   |
-| `make deploy-databases` | Deploy database containers      |
-| `make tag`              | Create git tag + GitHub release |
+#### Core Development
+
+| Command                | Description                     |
+| ---------------------- | ------------------------------- |
+| `make help`            | Show all available commands     |
+| `make setup`           | Complete project setup          |
+| `make generate`        | Generate protobuf code          |
+| `make build`           | Build all binaries              |
+| `make test`            | Run tests with coverage         |
+| `make lint`            | Run all linters                 |
+| `make format`          | Format code                     |
+| `make prepare-release` | Full validation pipeline        |
+| `make tag`             | Create git tag + GitHub release |
+
+#### Production Deployment
+
+| Command                 | Description                         |
+| ----------------------- | ----------------------------------- |
+| `make deploy`           | Deploy production API containers    |
+| `make deploy-databases` | Deploy production databases         |
+| `make deploy-swagger`   | Deploy production Swagger UI        |
+| `make stop-all`         | Stop all production containers      |
+| `make stop-apps`        | Stop production app containers      |
+| `make stop-databases`   | Stop production database containers |
+
+#### Test Environment
+
+| Command                      | Description                   |
+| ---------------------------- | ----------------------------- |
+| `make deploy-test`           | Deploy all test services      |
+| `make deploy-test-databases` | Deploy test databases only    |
+| `make deploy-test-apps`      | Deploy test apps only         |
+| `make deploy-test-swagger`   | Deploy test Swagger UI only   |
+| `make stop-test`             | Stop all test containers      |
+| `make stop-test-apps`        | Stop test app containers      |
+| `make stop-test-databases`   | Stop test database containers |
+
+#### Combined Management
+
+| Command              | Description                          |
+| -------------------- | ------------------------------------ |
+| `make deploy-all`    | Deploy both production and test envs |
+| `make stop-all-envs` | Stop all containers (prod + test)    |
 
 ---
 
@@ -482,84 +542,277 @@ make lint-migrations
 
 ---
 
+## 🌍 Environment Configuration
+
+The project supports multiple environments (production, test, development) running simultaneously with isolated port configurations to prevent conflicts.
+
+### Port Configuration
+
+#### Production Environment (Default)
+
+| Service       | Port(s) | Description                        |
+| ------------- | ------- | ---------------------------------- |
+| PostgreSQL    | `5432`  | Database server                    |
+| MinIO API     | `9000`  | S3-compatible storage API          |
+| MinIO Console | `9001`  | MinIO web console                  |
+| Vault         | `8200`  | HashiCorp Vault secrets management |
+| API Server    | `7000`  | Main gRPC/REST API endpoint        |
+| Swagger UI    | `7003`  | API documentation interface        |
+| _Reserved_    | `7002`  | Reserved for future gRPC services  |
+
+**Access URLs**:
+
+- API: `http://localhost:7000`
+- Swagger UI: `http://localhost:7003`
+- MinIO Console: `http://localhost:9001`
+- Vault: `http://localhost:8200`
+- PostgreSQL: `localhost:5432`
+
+#### Test Environment
+
+| Service       | Port(s) | Description                            |
+| ------------- | ------- | -------------------------------------- |
+| PostgreSQL    | `6432`  | Test database server                   |
+| MinIO API     | `9100`  | Test S3-compatible storage API         |
+| MinIO Console | `9101`  | Test MinIO web console                 |
+| Vault         | `8300`  | Test Vault instance                    |
+| API Server    | `7100`  | Test gRPC/REST API endpoint            |
+| Swagger UI    | `7103`  | Test API documentation                 |
+| _Reserved_    | `7102`  | Reserved for future test gRPC services |
+
+**Access URLs**:
+
+- API: `http://localhost:7100`
+- Swagger UI: `http://localhost:7103`
+- MinIO Console: `http://localhost:9101`
+- Vault: `http://localhost:8300`
+- PostgreSQL: `localhost:6432`
+
+### Environment Templates
+
+The project provides three environment templates:
+
+1. **`.env.example`** - Development/default configuration with standard ports
+2. **`.env.example.prod`** - Production configuration (ports: 5432, 9000-9001, 8200, 7000, 7003)
+3. **`.env.example.test`** - Test configuration (ports: 6432, 9100-9101, 8300, 7100, 7103)
+
+#### Setup Instructions
+
+**Production Environment**:
+
+```bash
+# Copy production template
+cp .env.example.prod .env
+
+# Edit and configure credentials
+vim .env
+
+# Start production services
+docker-compose -f docker-compose.databases.yaml up -d
+docker-compose -f docker-compose.apps.yaml up -d
+docker-compose -f docker-compose.swagger.yaml up -d
+
+# Or use Makefile
+make deploy-databases
+make deploy
+make deploy-swagger
+```
+
+**Test Environment**:
+
+```bash
+# Copy test template
+cp .env.example.test .env
+
+# Edit and configure test credentials
+vim .env
+
+# Start test services
+make deploy-test
+
+# Or selectively
+make deploy-test-databases
+make deploy-test-apps
+make deploy-test-swagger
+```
+
+**Running Both Simultaneously**:
+
+```bash
+# Production and test can run side-by-side without port conflicts
+# Use appropriate .env file for each environment
+make deploy-all
+```
+
+### Docker Compose Files
+
+#### Production Files
+
+- `docker-compose.databases.yaml` - PostgreSQL, MinIO, Vault (ports: 5432, 9000-9001, 8200)
+- `docker-compose.apps.yaml` - API, Jobs, Telegram Bot (port: 7000)
+- `docker-compose.swagger.yaml` - Swagger UI (port: 7003)
+
+#### Test Files
+
+- `docker-compose.databases.test.yaml` - Test databases (ports: 6432, 9100-9101, 8300)
+- `docker-compose.apps.test.yaml` - Test applications (port: 7100)
+- `docker-compose.swagger.test.yaml` - Test Swagger UI (port: 7103)
+
+### Network Isolation
+
+Each environment uses its own Docker network for complete isolation:
+
+- **Production**: `daca-network`
+- **Test**: `daca-network-test`
+
+This ensures services don't conflict and can run simultaneously without interference.
+
+---
+
 ## 🚀 Deployment
 
 ### Docker Compose Deployment
 
-**Standard deployment**:
+#### Production Deployment
+
+**Standard deployment** (ports: 5432, 9000-9001, 8200, 7000, 7003):
 
 ```bash
-# Start databases first
-make deploy-databases
+# Start production databases first
+make deploy-databases  # PostgreSQL:5432, MinIO:9000-9001, Vault:8200
 
-# Deploy applications
-make deploy
+# Deploy production applications
+make deploy            # API:7000, Jobs, Telegram Bot
 
 # Deploy Swagger UI (optional)
-make deploy-swagger
+make deploy-swagger    # Swagger:7003
 ```
 
-**Services**:
+#### Test Deployment
 
-- **PostgreSQL**: Database with persistent volumes
-- **MinIO**: S3-compatible storage
-- **Vault**: Secrets management
-- **API**: Main application server
-- **Jobs**: Background job processors
-- **Telegram Bot**: Message handling service
-
-### Environment Configuration
-
-**Environment Variables** - Core configuration now fully managed through environment variables:
+**Test environment deployment** (ports: 6432, 9100-9101, 8300, 7100, 7103):
 
 ```bash
-# Core
-ENVIRONMENT=production          # Set to "production" for production mode
+# Deploy complete test environment
+make deploy-test       # All test services
+
+# OR deploy selectively
+make deploy-test-databases  # PostgreSQL:6432, MinIO:9100-9101, Vault:8300
+make deploy-test-apps      # API:7100, Jobs, Telegram Bot
+make deploy-test-swagger   # Swagger:7103
+```
+
+#### Simultaneous Deployment
+
+**Run both environments side-by-side**:
+
+```bash
+# Deploy both production and test
+make deploy-all
+
+# Stop all environments
+make stop-all-envs
+```
+
+**Services Overview**:
+
+| Service       | Production Port | Test Port | Description                      |
+| ------------- | --------------- | --------- | -------------------------------- |
+| PostgreSQL    | 5432            | 6432      | Database with persistent volumes |
+| MinIO API     | 9000            | 9100      | S3-compatible storage            |
+| MinIO Console | 9001            | 9101      | Web UI for storage management    |
+| Vault         | 8200            | 8300      | Secrets management               |
+| API           | 7000            | 7100      | Main application server          |
+| Jobs          | -               | -         | Background job processors        |
+| Telegram Bot  | -               | -         | Message handling service         |
+| Swagger UI    | 7003            | 7103      | API documentation interface      |
+
+### Environment Variables
+
+**Configuration** - Core configuration fully managed through environment variables:
+
+```bash
+# Core Configuration
+ENVIRONMENT=production          # production|test|development
 MIGRATION_PATH=./migrations     # Database migration path
 
-# Database
+# Database Configuration (PostgreSQL)
 DB_USER=daca-admin
-DB_PASSWORD=your_password
+DB_PASSWORD=your_secure_password
 DB_NAME=daca
 DB_HOST=localhost
+DB_PORT=5432                    # 5432 for prod, 6432 for test
 
-# MinIO Storage
+# MinIO Configuration (S3-Compatible Storage)
 MINIO_BUCKET=dacadb
-MINIO_ENDPOINT=minio:9000
+MINIO_ENDPOINT=minio:9000       # minio:9000 for prod, minio-test:9000 for test
 MINIO_ACCESS=your_access_key
 MINIO_SECRET=your_secret_key
 MINIO_PUBLIC_URL=https://s3.daca.kz
 
+# MinIO Root Credentials (for Docker)
+MINIO_ROOT_USER=admin
+MINIO_ROOT_PASSWORD=your_minio_root_password
+
 # Authentication
 JWT_AUTH_KEY="your_super_secret_jwt_auth_key_here"
 
-# External API
+# GosZakup API Configuration
 GZ_BASE_URL=https://ows.goszakup.gov.kz
-GZ_TOKEN=your_goszakup_token
+GZ_TOKEN=your_goszakup_api_token
 
-# Telegram Bot
-TELEGRAM_BOT_TOKEN=your_bot_token
-TELEGRAM_CHAT_ID=your_chat_id
+# Telegram Bot Configuration
+TELEGRAM_BOT_TOKEN=your_bot_token_here
+TELEGRAM_CHAT_ID=your_chat_id_here
 
-# HashiCorp Vault
-VAULT_ADDR=http://vault:8200
+# HashiCorp Vault Configuration
+VAULT_ADDR=http://vault:8200    # http://vault:8200 for prod, http://vault-test:8200 for test
 VAULT_TOKEN=root
-
-# PostgreSQL (for Docker)
-POSTGRES_USER=${DB_USER}
-POSTGRES_PASSWORD=${DB_PASSWORD}
-POSTGRES_DB=${DB_NAME}
-
-# MinIO (for Docker)
-MINIO_ROOT_USER=admin
-MINIO_ROOT_PASSWORD=password
 ```
 
-**Configuration Files**:
+**Environment-Specific Configuration**:
 
-- `.env`: Environment variables (copy from `.env.example`)
-- `.env.example`: Template with all available configuration options
-- `config/config.yaml`: YAML configuration with environment variable interpolation
+The project provides three environment templates with appropriate port configurations:
+
+- **`.env.example`** - Development/default configuration
+  - Standard ports (5432, 9000-9001, 8200, 7000, 7003)
+  - Development mode settings
+  - Simplified configuration
+
+- **`.env.example.prod`** - Production configuration
+  - Standard ports (5432, 9000-9001, 8200, 7000, 7003)
+  - `ENVIRONMENT=production`
+  - Production-grade security settings
+  - Production URLs and endpoints
+
+- **`.env.example.test`** - Test configuration
+  - Alternate ports (6432, 9100-9101, 8300, 7100, 7103)
+  - `ENVIRONMENT=test`
+  - Test data and credentials
+  - Can run alongside production
+
+**Configuration Setup**:
+
+```bash
+# For production
+cp .env.example.prod .env
+
+# For test environment
+cp .env.example.test .env
+
+# For development (default)
+cp .env.example .env
+
+# Edit with your credentials
+vim .env
+```
+
+**Configuration Best Practices**:
+
+1. **Never commit `.env` files** - They contain secrets
+2. **Use environment-specific templates** - Copy the appropriate `.env.example.*` file
+3. **Keep production and test separate** - Use different credentials and databases
+4. **Validate configuration** - Check all required variables are set before deployment
 
 ---
 
@@ -1391,6 +1644,178 @@ message LoginRequest {
 
 ---
 
-_Last Updated: August 16, 2025_
-_Project Version: Latest_
-_Documentation Version: 1.2_
+## 🔧 Troubleshooting
+
+### Common Issues
+
+#### Port Conflicts
+
+**Problem**: `Error: port already in use`
+
+```bash
+# Check what's using the port
+sudo lsof -i :7000
+
+# Stop conflicting services
+make stop-all-envs
+
+# Try deployment again
+make deploy-databases
+make deploy
+```
+
+#### Database Connection Issues
+
+**Problem**: `Failed to connect to PostgreSQL`
+
+```bash
+# Check if database container is running
+docker ps | grep postgres
+
+# View database logs
+docker compose -f docker-compose.databases.yaml logs db
+docker compose -f docker-compose.databases.test.yaml logs db-test
+
+# Restart databases
+make stop-databases
+make deploy-databases
+```
+
+#### Environment Configuration Issues
+
+**Problem**: `Missing required environment variable`
+
+```bash
+# Verify .env file exists
+ls -la .env
+
+# Check for required variables
+grep -E "^(DB_USER|DB_PASSWORD|DB_NAME|MINIO_)" .env
+
+# Copy from template if missing
+cp .env.example.prod .env
+vim .env
+```
+
+#### Volume Permission Issues
+
+**Problem**: `Permission denied` when starting containers
+
+```bash
+# Remove volumes and restart (WARNING: deletes data)
+docker compose -f docker-compose.databases.yaml down -v
+docker compose -f docker-compose.databases.yaml up -d
+
+# For test environment
+docker compose -f docker-compose.databases.test.yaml down -v
+docker compose -f docker-compose.databases.test.yaml up -d
+```
+
+#### Container Health Check Failures
+
+**Problem**: Containers restart continuously
+
+```bash
+# Check container logs
+docker compose -f docker-compose.apps.yaml logs -f api
+docker compose -f docker-compose.databases.yaml logs -f db
+
+# Check health status
+docker ps --format "table {{.Names}}\t{{.Status}}"
+
+# Verify environment variables
+docker exec daca-api env | grep -E "^(DB_|MINIO_|VAULT_)"
+```
+
+### Service Management
+
+**Check running services**:
+
+```bash
+# View all containers
+docker ps
+
+# View specific environment
+docker ps | grep daca-
+
+# View logs for specific service
+docker compose -f docker-compose.apps.yaml logs -f api
+docker compose -f docker-compose.apps.test.yaml logs -f api-test
+```
+
+**Restart services**:
+
+```bash
+# Restart production
+make stop-all
+make deploy-databases
+make deploy
+
+# Restart test
+make stop-test
+make deploy-test
+```
+
+### Performance Optimization
+
+**Database performance**:
+
+```sql
+-- Check slow queries (requires pg_stat_statements extension)
+SELECT query, mean_time, calls
+FROM pg_stat_statements
+ORDER BY mean_time DESC LIMIT 10;
+
+-- Check connection usage
+SELECT state, count(*)
+FROM pg_stat_activity
+GROUP BY state;
+```
+
+**Container resource monitoring**:
+
+```bash
+# Monitor container resources
+docker stats daca-api
+
+# Check disk usage
+docker system df
+
+# Clean up unused resources
+docker system prune -a --volumes
+```
+
+---
+
+## 📚 Additional Documentation
+
+### Project Files
+
+- **[CLAUDE.md](./CLAUDE.md)** - Claude Code development guidance and project guidelines
+- **[ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md)** - Detailed environment configuration guide
+- **[Makefile](./Makefile)** - Build automation and deployment commands
+- **[.env.example](/.env.example)** - Development environment template
+- **[.env.example.prod](/.env.example.prod)** - Production environment template
+- **[.env.example.test](/.env.example.test)** - Test environment template
+
+### API Documentation
+
+- **OpenAPI Spec**: `/swagger/` endpoint when running locally
+- **gRPC Reflection**: Available for development tools (e.g., grpcurl, Postman)
+- **Protocol Buffers**: Source definitions in `api/` directory
+
+### Key Statistics
+
+- **Lines of Code**: ~50,000+ lines of Go code
+- **Database Migrations**: 37 migrations (~1,500 lines SQL)
+- **API Services**: 10+ gRPC services with dual REST support
+- **Test Coverage**: >80% for core business logic
+- **Dependencies**: 40+ Go modules managed via go.mod
+
+---
+
+_Last Updated: November 23, 2025_
+_Project Version: v1.3.0_
+_Documentation Version: 2.0_
+_Go Version: 1.24.4_
+_Architecture: gRPC + HTTP Gateway_

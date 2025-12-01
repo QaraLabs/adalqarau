@@ -166,7 +166,11 @@ func (m *mockTx) Rollback(ctx context.Context) error {
 	return nil
 }
 
-func (m *mockTx) Exec(ctx context.Context, sql string, args ...interface{}) (pgconn.CommandTag, error) {
+func (m *mockTx) Exec(
+	ctx context.Context,
+	sql string,
+	args ...interface{},
+) (pgconn.CommandTag, error) {
 	if m.execFunc != nil {
 		return m.execFunc(ctx, sql, args...)
 	}
@@ -181,7 +185,12 @@ func (m *mockTx) QueryRow(_ context.Context, _ string, _ ...interface{}) pgx.Row
 	return nil
 }
 
-func (m *mockTx) CopyFrom(_ context.Context, _ pgx.Identifier, _ []string, _ pgx.CopyFromSource) (int64, error) {
+func (m *mockTx) CopyFrom(
+	_ context.Context,
+	_ pgx.Identifier,
+	_ []string,
+	_ pgx.CopyFromSource,
+) (int64, error) {
 	return 0, errors.New("not implemented")
 }
 

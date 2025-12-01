@@ -1,0 +1,35 @@
+services:
+  swagger-ui-test:
+    image: swaggerapi/swagger-ui:v5.10.3
+    ports:
+      - "7103:8080"
+    environment:
+      SWAGGER_JSON: /app/openapi.yaml
+      BASE_URL: "/"
+      DISABLE_SYNTAX_HIGHLIGHTING: "false"
+      SHOW_EXTENSIONS: "true"
+      SHOW_COMMON_EXTENSIONS: "true"
+      VALIDATOR_URL: "https://validator.swagger.io/validator"
+    volumes:
+      - ./api/swagger:/app:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8080/",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - daca-network-test
+
+networks:
+  daca-network-test:
+    name: daca-network-test
+    external: true

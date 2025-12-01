@@ -1,0 +1,36 @@
+x-app-base: &app-base
+  image: daca-api:local
+  env_file:
+    - .env
+  environment:
+    DB_USER: ${DB_USER}
+    DB_PASSWORD: ${DB_PASSWORD}
+    DB_NAME: ${DB_NAME}
+    DB_HOST: db
+    MINIO_ACCESS: ${MINIO_ACCESS}
+    MINIO_SECRET: ${MINIO_SECRET}
+    MINIO_ENDPOINT: http://minio:9000
+    VAULT_ADDR: http://vault:8200
+    VAULT_TOKEN: ${VAULT_TOKEN:-root}
+  restart: always
+  networks:
+    - daca-network
+
+services:
+  api:
+    <<: *app-base
+    command: ./daca-api
+    ports:
+      - "7000:7000"
+
+  jobs:
+    <<: *app-base
+    command: ./daca-jobs
+
+  telegram-bot:
+    <<: *app-base
+    command: ./daca-telegram-bot
+
+networks:
+  daca-network:
+    external: true

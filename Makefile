@@ -157,6 +157,48 @@ stop-databases: ## Stop database containers (PostgreSQL, MinIO, Vault)
 	docker compose -f docker-compose.databases.yaml down
 	@echo "Database containers stopped"
 
+# ---------------------------------------------------------------------------
+# Test environment deployment
+# ---------------------------------------------------------------------------
+deploy-test: ## Deploy test environment (all test services)
+	docker compose -f docker-compose.databases.test.yaml up -d && sleep 5 && \
+	docker compose -f docker-compose.apps.test.yaml up -d && sleep 2 && \
+	docker compose -f docker-compose.swagger.test.yaml up -d && sleep 2
+	@echo "Test environment deployed on ports: DB:6432, MinIO:9100-9101, Vault:8300, API:7100, Swagger:7103"
+
+deploy-test-databases: ## Start test database containers only
+	docker compose -f docker-compose.databases.test.yaml up -d
+	@echo "Test databases started on ports: DB:6432, MinIO:9100-9101, Vault:8300"
+
+deploy-test-apps: ## Start test app containers only (requires test databases)
+	docker compose -f docker-compose.apps.test.yaml up -d
+	@echo "Test apps started on port: API:7100"
+
+deploy-test-swagger: ## Start test Swagger UI only
+	docker compose -f docker-compose.swagger.test.yaml up -d
+	@echo "Test Swagger UI started on port: 7103"
+
+stop-test: ## Stop all test environment containers
+	docker compose -f docker-compose.apps.test.yaml down 2>/dev/null || true
+	docker compose -f docker-compose.databases.test.yaml down 2>/dev/null || true
+	docker compose -f docker-compose.swagger.test.yaml down 2>/dev/null || true
+	@echo "All test environment containers stopped"
+
+stop-test-apps: ## Stop test app containers only
+	docker compose -f docker-compose.apps.test.yaml down
+	@echo "Test app containers stopped"
+
+stop-test-databases: ## Stop test database containers only
+	docker compose -f docker-compose.databases.test.yaml down
+	@echo "Test database containers stopped"
+
+# ---------------------------------------------------------------------------
+# Combined environment management
+# ---------------------------------------------------------------------------
+deploy-all: deploy-databases deploy deploy-swagger deploy-test ## Deploy both production and test environments
+
+stop-all-envs: stop-all stop-test ## Stop all containers (production + test)
+
 stop-swagger: ## Stop Swagger UI container
 	docker compose -f docker-compose.swagger.yaml down
 	@echo "Swagger container stopped"

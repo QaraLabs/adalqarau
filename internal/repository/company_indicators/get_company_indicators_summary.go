@@ -1,0 +1,98 @@
+package company_indicators
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
+	"github.com/Masterminds/squirrel"
+)
+
+// GetCompanyIndicatorsSummary retrieves summary statistics for a company's appearances.
+func (r *Repository) GetCompanyIndicatorsSummary(
+	ctx context.Context,
+	bin string,
+	year int32,
+) (*company_indicators.IndicatorSummary, error) {
+	const op = "Repository.GetCompanyIndicatorsSummary"
+
+	summary := &company_indicators.IndicatorSummary{}
+
+	// Get dumping contracts count
+	dumpingCount, err := r.getIndicatorCount(ctx, "dumping_contracts", bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: dumping contracts: %w", op, err)
+	}
+	summary.DumpingContractsCount = dumpingCount
+
+	// Get minimal dumping contracts count
+	minimalDumpingCount, err := r.getIndicatorCount(ctx, "minimal_dumping_contracts", bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: minimal dumping contracts: %w", op, err)
+	}
+	summary.MinimalDumpingContractsCount = minimalDumpingCount
+
+	// Get contract diffs count
+	contractDiffCount, err := r.getIndicatorCount(ctx, "contract_diffs", bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: contract diffs: %w", op, err)
+	}
+	summary.ContractDiffCount = contractDiffCount
+
+	// Get customer supplier pairs count
+	pairCount, err := r.getIndicatorCount(ctx, "customer_supplier_pairs", bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: customer supplier pairs: %w", op, err)
+	}
+	summary.CustomerSupplierPairCount = pairCount
+
+	// Get problematic contracts count
+	problematicCount, err := r.getIndicatorCount(ctx, "problematic_contracts", bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: problematic contracts: %w", op, err)
+	}
+	summary.ProblematicContractsCount = problematicCount
+
+	// Calculate total
+	summary.TotalCount = summary.DumpingContractsCount +
+		summary.MinimalDumpingContractsCount +
+		summary.ContractDiffCount +
+		summary.CustomerSupplierPairCount +
+		summary.ProblematicContractsCount
+
+	return summary, nil
+}
+
+// getIndicatorCount is a helper function to get count from a specific indicator table.
+func (r *Repository) getIndicatorCount(
+	ctx context.Context,
+	tableName string,
+	bin string,
+	year int32,
+) (int32, error) {
+	const op = "Repository.getIndicatorCount"
+
+	queryBuilder := squirrel.Select("COUNT(*)").
+		From(tableName).
+		Where(squirrel.Or{
+			squirrel.Eq{"customer_bin": bin},
+			squirrel.Eq{"supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	var count int32
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
+}

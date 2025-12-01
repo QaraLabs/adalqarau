@@ -1,0 +1,81 @@
+package company_indicators
+
+import (
+	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+)
+
+// IndicatorAppearance represents a single appearance of a company in an indicator
+type IndicatorAppearance struct {
+	ID               int64
+	IndicatorType    pbshared.SortIndicator
+	Role             pbcompanyindicators.CompanyRole
+	CounterpartyBIN  string
+	CounterpartyName string
+	Year             int32
+	Details          interface{}
+	CreatedAt        string
+}
+
+// DumpingContractAppearance represents dumping contract details
+type DumpingContractAppearance struct {
+	ID                int64
+	DumpingPercentage float64
+	TotalPlannedSum   float64
+	TotalContractSum  float64
+	FaktTradeMethod   string
+	CounterpartyBIN   string
+	CounterpartyName  string
+	Year              int32
+	CreatedAt         string
+}
+
+// ContractDiffAppearance represents contract difference details
+type ContractDiffAppearance struct {
+	ID                     int64
+	ContractSumDiffPercent float64
+	FaktSumDiffPercent     float64
+	ContractCount          int32
+	FaktTradeMethod        string
+	CounterpartyBIN        string
+	CounterpartyName       string
+	Year                   int32
+	CreatedAt              string
+}
+
+// CustomerSupplierPairAppearance represents customer-supplier pair details
+type CustomerSupplierPairAppearance struct {
+	ID                 int64
+	Count              int32
+	CustomerPercentage float64
+	SupplierPercentage float64
+	CounterpartyBIN    string
+	CounterpartyName   string
+	Year               int32
+	CreatedAt          string
+}
+
+// ProblematicContractAppearance represents problematic contract details
+type ProblematicContractAppearance struct {
+	ID                int64
+	ContractNumberSys string
+	Crdate            string
+	PayDate           string
+	ActTypes          []string
+	PaySum            float64
+	FaktTradeMethod   string
+	CounterpartyBIN   string
+	CounterpartyName  string
+	Year              int32
+	CreatedAt         string
+}
+
+// IndicatorSummary provides count statistics by indicator type
+type IndicatorSummary struct {
+	TotalCount                   int32
+	DumpingContractsCount        int32
+	MinimalDumpingContractsCount int32
+	ContractDiffCount            int32
+	CustomerSupplierPairCount    int32
+	ProblematicContractsCount    int32
+}

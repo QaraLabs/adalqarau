@@ -1,0 +1,202 @@
+syntax = "proto3";
+
+package company_indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1";
+
+// CompanyIndicatorsService provides information about a company's appearances
+// across all corruption risk indicators. This service allows tracking where
+// and how often a specific company (by BIN) appears in various risk indicators.
+service CompanyIndicatorsService {
+  // GetCompanyIndicators retrieves all appearances of a company (by BIN)
+  // across all corruption risk indicators.
+  // Returns paginated results showing the company's involvement in:
+  // - Dumping contracts
+  // - Minimal dumping contracts
+  // - Contract differences
+  // - Customer-supplier pairs
+  // - Problematic contracts
+  rpc GetCompanyIndicators(GetCompanyIndicatorsRequest) returns (
+      GetCompanyIndicatorsResponse) {
+    option (google.api.http) = {
+      get: "/v1/company_indicators/{bin}"
+    };
+  }
+
+  // GetCompanyIndicatorsSummary provides a summary count of appearances
+  // for a company across all indicators.
+  rpc GetCompanyIndicatorsSummary(GetCompanyIndicatorsSummaryRequest) returns (
+      GetCompanyIndicatorsSummaryResponse) {
+    option (google.api.http) = {
+      get: "/v1/company_indicators/{bin}/summary"
+    };
+  }
+}
+
+message GetCompanyIndicatorsRequest {
+  // Business Identification Number (BIN) of the company.
+  string bin = 1 [(google.api.field_behavior) = REQUIRED];
+  // Filter by financial year (e.g., 2023, 2024).
+  optional int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Pagination parameters (page and limit).
+  shared.v1.PaginationRequest pagination = 3 [
+    (google.api.field_behavior) = OPTIONAL];
+  // Filter by specific indicator type.
+  optional shared.v1.SortIndicator indicator_type = 4 [
+    (google.api.field_behavior) = OPTIONAL];
+}
+
+message GetCompanyIndicatorsResponse {
+  // Company information.
+  CompanyInfo company = 1 [(google.api.field_behavior) = REQUIRED];
+  // All indicators where the company appears.
+  repeated IndicatorAppearance appearances = 2 [
+      (google.api.field_behavior) = REQUIRED];
+  // Pagination metadata.
+  shared.v1.PageDescriptor page = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetCompanyIndicatorsSummaryRequest {
+  // Business Identification Number (BIN) of the company.
+  string bin = 1 [(google.api.field_behavior) = REQUIRED];
+  // Filter by financial year (e.g., 2023, 2024).
+  optional int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetCompanyIndicatorsSummaryResponse {
+  // Company information.
+  CompanyInfo company = 1 [(google.api.field_behavior) = REQUIRED];
+  // Summary of appearances by indicator type.
+  IndicatorSummary summary = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CompanyInfo contains basic information about the company.
+message CompanyInfo {
+  // Business Identification Number (BIN).
+  string bin = 1 [(google.api.field_behavior) = REQUIRED];
+  // Company name.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  // Full legal name.
+  string full_name = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// IndicatorAppearance represents a single appearance of the company
+// in an indicator.
+message IndicatorAppearance {
+  // Unique identifier of the indicator record.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Type of indicator.
+  shared.v1.SortIndicator indicator_type = 2 [
+      (google.api.field_behavior) = REQUIRED];
+  // Role of the company in this indicator (customer or supplier).
+  CompanyRole role = 3 [(google.api.field_behavior) = REQUIRED];
+  // Counterparty information (the other party in the transaction).
+  Counterparty counterparty = 4 [(google.api.field_behavior) = REQUIRED];
+  // Financial year of the indicator.
+  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
+  // Indicator-specific details (JSON format for flexibility).
+  IndicatorDetails details = 6 [(google.api.field_behavior) = REQUIRED];
+  // Creation date of the indicator record.
+  string created_at = 7 [(google.api.field_behavior) = REQUIRED];
+}
+
+// IndicatorSummary provides count statistics by indicator type.
+message IndicatorSummary {
+  // Total count across all indicators.
+  int32 total_count = 1 [(google.api.field_behavior) = REQUIRED];
+  // Count in dumping contracts indicator.
+  int32 dumping_contracts_count = 2 [(google.api.field_behavior) = REQUIRED];
+  // Count in minimal dumping contracts indicator.
+  int32 minimal_dumping_contracts_count = 3 [
+      (google.api.field_behavior) = REQUIRED];
+  // Count in contract differences indicator.
+  int32 contract_diff_count = 4 [(google.api.field_behavior) = REQUIRED];
+  // Count in customer-supplier pairs indicator.
+  int32 customer_supplier_pair_count = 5 [
+      (google.api.field_behavior) = REQUIRED];
+  // Count in problematic contracts indicator.
+  int32 problematic_contracts_count = 6 [
+      (google.api.field_behavior) = REQUIRED];
+}
+
+// CompanyRole defines the role of the company in an indicator.
+enum CompanyRole {
+  // Default value, should not be used.
+  COMPANY_ROLE_UNSPECIFIED = 0;
+  // Company acts as a customer (buyer).
+  COMPANY_ROLE_CUSTOMER = 1;
+  // Company acts as a supplier (seller).
+  COMPANY_ROLE_SUPPLIER = 2;
+}
+
+// Counterparty represents the other party in a transaction.
+message Counterparty {
+  // Business Identification Number (BIN).
+  string bin = 1 [(google.api.field_behavior) = REQUIRED];
+  // Company name.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// IndicatorDetails contains indicator-specific information.
+message IndicatorDetails {
+  // For dumping contracts and minimal dumping contracts.
+  optional DumpingContractDetails dumping_contract = 1;
+  // For contract differences.
+  optional ContractDiffDetails contract_diff = 2;
+  // For customer-supplier pairs.
+  optional CustomerSupplierPairDetails customer_supplier_pair = 3;
+  // For problematic contracts.
+  optional ProblematicContractDetails problematic_contract = 4;
+}
+
+message DumpingContractDetails {
+  // Dumping percentage.
+  double dumping_percentage = 1 [(google.api.field_behavior) = REQUIRED];
+  // Total planned sum.
+  double total_planned_sum = 2 [(google.api.field_behavior) = REQUIRED];
+  // Total contract sum.
+  double total_contract_sum = 3 [(google.api.field_behavior) = REQUIRED];
+  // Actual trade method.
+  string fakt_trade_method = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ContractDiffDetails {
+  // Contract sum difference percentage.
+  double contract_sum_diff_percent = 1 [(google.api.field_behavior) = REQUIRED];
+  // Actual sum difference percentage.
+  double fakt_sum_diff_percent = 2 [(google.api.field_behavior) = REQUIRED];
+  // Number of contracts in the chain.
+  int32 contract_count = 3 [(google.api.field_behavior) = REQUIRED];
+  // Actual trade method.
+  string fakt_trade_method = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CustomerSupplierPairDetails {
+  // Number of contracts between the pair.
+  int32 count = 1 [(google.api.field_behavior) = REQUIRED];
+  // Percentage for the customer.
+  double customer_percentage = 2 [(google.api.field_behavior) = REQUIRED];
+  // Percentage for the supplier.
+  double supplier_percentage = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ProblematicContractDetails {
+  // Contract number in the system.
+  string contract_number_sys = 1 [(google.api.field_behavior) = REQUIRED];
+  // Contract creation date.
+  string crdate = 2 [(google.api.field_behavior) = REQUIRED];
+  // Payment date.
+  string pay_date = 3 [(google.api.field_behavior) = REQUIRED];
+  // Act types.
+  repeated string act_types = 4 [(google.api.field_behavior) = REQUIRED];
+  // Payment sum.
+  double pay_sum = 5 [(google.api.field_behavior) = REQUIRED];
+  // Actual trade method.
+  string fakt_trade_method = 6 [(google.api.field_behavior) = REQUIRED];
+}
