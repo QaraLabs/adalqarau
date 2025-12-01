@@ -9,21 +9,17 @@ plugins:
   - name: go
     out: internal/pb
     opt: paths=source_relative
-    path: /run/current-system/sw/bin/protoc-gen-go
     strategy: directory
   - name: grpc-gateway
     out: internal/pb
     opt: [logtostderr=true, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-grpc-gateway
     strategy: directory
   - name: gen-validate
     out: internal/pb
     opt: [lang=go, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-validate
     strategy: directory
   - name: openapi
     out: api/swagger
-    path: /run/current-system/sw/bin/protoc-gen-openapi
     strategy: all
     opt:
       - version=v1.3.0-12-g683767e
@@ -37,5 +33,4 @@ plugins:
   - name: go-vtproto
     out: internal/pb
     opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-go-vtproto
     strategy: directory
