@@ -38,7 +38,19 @@ jobs:
         run: |
           if [ ! -d "${{ env.DEPLOY_DIR }}/.git" ]; then
             echo "Cloning repository..."
-            git clone https://github.com/DACA-Project/daca-api.git ${{ env.DEPLOY_DIR }}
+            # Save .env if exists
+            if [ -f "${{ env.DEPLOY_DIR }}/.env" ]; then
+              cp "${{ env.DEPLOY_DIR }}/.env" /tmp/.env.backup
+            fi
+
+            # Clone into temp and move
+            rm -rf "${{ env.DEPLOY_DIR }}"
+            git clone https://github.com/DACA-Project/daca-api.git "${{ env.DEPLOY_DIR }}"
+
+            # Restore .env if was saved
+            if [ -f /tmp/.env.backup ]; then
+              mv /tmp/.env.backup "${{ env.DEPLOY_DIR }}/.env"
+            fi
           fi
 
           cd ${{ env.DEPLOY_DIR }}
