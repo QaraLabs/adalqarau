@@ -32,7 +32,7 @@ x-app-depends: &app-depends
 services:
   # Infrastructure
   db:
-    image: postgres:16-alpine
+    image: postgres:latest
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-db
     ports:
       - "${DB_PORT_EXTERNAL:-5432}:5432"
