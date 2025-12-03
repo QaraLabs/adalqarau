@@ -297,7 +297,6 @@ func queryDistinctValues[T any](
 	ctx context.Context,
 	r *Repository,
 	query, operation string,
-	scanFunc func(T) any,
 ) ([]T, error) {
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -313,7 +312,7 @@ func queryDistinctValues[T any](
 	var results []T
 	for rows.Next() {
 		var value T
-		if scanErr := rows.Scan(scanFunc(value)); scanErr != nil {
+		if scanErr := rows.Scan(&value); scanErr != nil {
 			return nil, fmt.Errorf("failed to scan %s: %w", operation, scanErr)
 		}
 		results = append(results, value)
@@ -328,22 +327,10 @@ func queryDistinctValues[T any](
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	query := "SELECT DISTINCT year FROM minimal_dumping_contracts ORDER BY year DESC"
-	return queryDistinctValues(
-		ctx,
-		r,
-		query,
-		"get available years",
-		func(year int32) any { return &year },
-	)
+	return queryDistinctValues[int32](ctx, r, query, "get available years")
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	query := "SELECT DISTINCT fakt_trade_name FROM minimal_dumping_contracts ORDER BY fakt_trade_name"
-	return queryDistinctValues(
-		ctx,
-		r,
-		query,
-		"get available fakt trade methods",
-		func(method string) any { return &method },
-	)
+	return queryDistinctValues[string](ctx, r, query, "get available fakt trade methods")
 }

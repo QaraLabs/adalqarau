@@ -13,6 +13,7 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/middleware"
 	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	pbpair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	pbdumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
@@ -104,6 +105,19 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 
 	if err := pbtelegram.RegisterTelegramServiceHandlerServer(ctx, mux, servers.Telegram); err != nil {
 		logger.Error(ctx, "Failed to register Telegram gRPC Gateway handler", logger.WithError(err))
+		os.Exit(1)
+	}
+
+	if err := pbcompanyindicators.RegisterCompanyIndicatorsServiceHandlerServer(
+		ctx,
+		mux,
+		servers.CompanyIndicators,
+	); err != nil {
+		logger.Error(
+			ctx,
+			"Failed to register CompanyIndicators gRPC Gateway handler",
+			logger.WithError(err),
+		)
 		os.Exit(1)
 	}
 }

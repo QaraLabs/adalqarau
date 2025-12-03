@@ -363,6 +363,73 @@ daca-api/
 - Comprehensive date information
 - Multiple export formats
 
+### Company Indicators Service (`company_indicators/v1`)
+
+**Purpose**: Cross-indicator analysis for companies by BIN
+
+| Endpoint                              | Method | Description                                |
+| ------------------------------------- | ------ | ------------------------------------------ |
+| `/v1/company_indicators/{bin}`        | GET    | Get all indicator appearances for a company |
+| `/v1/company_indicators/{bin}/summary`| GET    | Get summary counts by indicator type        |
+
+**Response Example** (`/v1/company_indicators/{bin}`):
+
+```json
+{
+  "company": {
+    "bin": "161040019460",
+    "name": "КГУ \"Управление городской мобильности города Алматы\"",
+    "fullName": "Коммунальное государственное учреждение..."
+  },
+  "appearances": [
+    {
+      "id": "23315980",
+      "indicatorType": "SORT_INDICATOR_DUMPING_CONTRACT",
+      "role": "COMPANY_ROLE_CUSTOMER",
+      "counterparty": {
+        "bin": "170240002155",
+        "name": "ТОО \"Дор Строй Сапа\""
+      },
+      "year": 2025,
+      "createdAt": "2025-08-15 16:53:51"
+    }
+  ],
+  "page": {
+    "currentPage": 1,
+    "totalPages": 8,
+    "totalCount": 148,
+    "currentLimit": 20
+  }
+}
+```
+
+**Response Example** (`/v1/company_indicators/{bin}/summary`):
+
+```json
+{
+  "company": {
+    "bin": "161040019460",
+    "name": "КГУ \"Управление городской мобильности города Алматы\"",
+    "fullName": "..."
+  },
+  "summary": {
+    "totalCount": 148,
+    "dumpingContractsCount": 2,
+    "minimalDumpingContractsCount": 62,
+    "contractDiffCount": 30,
+    "customerSupplierPairCount": 53,
+    "problematicContractsCount": 1
+  }
+}
+```
+
+**Features**:
+
+- Aggregates data from all 5 indicator types
+- Shows company role (customer/supplier) in each indicator
+- Includes counterparty information
+- Supports pagination and year filtering
+
 ### Telegram Service (`telegram/v1`)
 
 **Purpose**: Bot integration and user notification management
