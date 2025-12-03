@@ -428,7 +428,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 		"csp.customer_bin",
 		"csp.supplier_bin",
 		"csp.year",
-		"COALESCE(csp.created_at::text, '')",
+		"''", // customer_supplier_pairs table doesn't have created_at column
 	).From("customer_supplier_pairs csp").
 		Where(squirrel.Or{
 			squirrel.Eq{"csp.customer_bin": bin},
@@ -518,14 +518,14 @@ func (r *Repository) getProblematicContractAppearances(
 	queryBuilder := squirrel.Select(
 		"pc.id",
 		"pc.contract_number_sys",
-		"pc.crdate",
-		"pc.pay_date",
+		"COALESCE(pc.crdate::text, '')",
+		"COALESCE(pc.pay_date::text, '')",
 		"pc.pay_sum",
 		"pc.fakt_trade_name",
 		"pc.customer_bin",
 		"pc.supplier_bin",
 		"pc.year",
-		"COALESCE(pc.created_at::text, '')",
+		"''", // problematic_contracts table doesn't have created_at column
 	).From("problematic_contracts pc").
 		Where(squirrel.Or{
 			squirrel.Eq{"pc.customer_bin": bin},
