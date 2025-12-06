@@ -20,7 +20,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/auth.v1.ChangePasswordRequest'
+                            $ref: "#/components/schemas/auth.v1.ChangePasswordRequest"
                 required: true
             responses:
                 "200":
@@ -28,7 +28,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/auth.v1.ChangePasswordResponse'
+                                $ref: "#/components/schemas/auth.v1.ChangePasswordResponse"
     /v1/auth/login:
         post:
             tags:
@@ -42,7 +42,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/auth.v1.LoginRequest'
+                            $ref: "#/components/schemas/auth.v1.LoginRequest"
                 required: true
             responses:
                 "200":
@@ -50,7 +50,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/auth.v1.LoginResponse'
+                                $ref: "#/components/schemas/auth.v1.LoginResponse"
     /v1/auth/refresh:
         post:
             tags:
@@ -64,7 +64,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/auth.v1.RefreshTokenRequest'
+                            $ref: "#/components/schemas/auth.v1.RefreshTokenRequest"
                 required: true
             responses:
                 "200":
@@ -72,7 +72,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/auth.v1.RefreshTokenResponse'
+                                $ref: "#/components/schemas/auth.v1.RefreshTokenResponse"
     /v1/auth/register:
         post:
             tags:
@@ -86,7 +86,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/auth.v1.RegisterRequest'
+                            $ref: "#/components/schemas/auth.v1.RegisterRequest"
                 required: true
             responses:
                 "200":
@@ -94,7 +94,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/auth.v1.RegisterResponse'
+                                $ref: "#/components/schemas/auth.v1.RegisterResponse"
     /v1/auth/users/{username}/regions:
         put:
             tags:
@@ -110,12 +110,12 @@ paths:
                   description: Username of the user whose regions are being updated.
                   required: true
                   schema:
-                    type: string
+                      type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/auth.v1.UpdateUserRegionsRequest'
+                            $ref: "#/components/schemas/auth.v1.UpdateUserRegionsRequest"
                 required: true
             responses:
                 "200":
@@ -123,7 +123,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/auth.v1.UpdateUserRegionsResponse'
+                                $ref: "#/components/schemas/auth.v1.UpdateUserRegionsResponse"
     /v1/auth/users/{username}/roles:
         put:
             tags:
@@ -139,12 +139,12 @@ paths:
                   description: Username of the user whose roles are being updated.
                   required: true
                   schema:
-                    type: string
+                      type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/auth.v1.SetUserRolesRequest'
+                            $ref: "#/components/schemas/auth.v1.SetUserRolesRequest"
                 required: true
             responses:
                 "200":
@@ -152,7 +152,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/auth.v1.SetUserRolesResponse'
+                                $ref: "#/components/schemas/auth.v1.SetUserRolesResponse"
     /v1/auth/validate:
         post:
             tags:
@@ -166,7 +166,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/auth.v1.ValidateTokenRequest'
+                            $ref: "#/components/schemas/auth.v1.ValidateTokenRequest"
                 required: true
             responses:
                 "200":
@@ -174,7 +174,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/auth.v1.ValidateTokenResponse'
+                                $ref: "#/components/schemas/auth.v1.ValidateTokenResponse"
     /v1/company_indicators/{bin}:
         get:
             tags:
@@ -195,53 +195,53 @@ paths:
                   description: Business Identification Number (BIN) of the company.
                   required: true
                   schema:
-                    type: string
+                      type: string
                 - name: year
                   in: query
                   description: Filter by financial year (e.g., 2023, 2024).
                   schema:
-                    type: integer
-                    format: int32
+                      type: integer
+                      format: int32
                 - name: pagination.page
                   in: query
                   description: |-
-                    Page number to retrieve (1-based).
-                     Default: 1. Minimum: 1. Maximum: unlimited
-                     (but results are bounded by database limits).
+                      Page number to retrieve (1-based).
+                       Default: 1. Minimum: 1. Maximum: unlimited
+                       (but results are bounded by database limits).
                   schema:
-                    type: integer
-                    format: int32
+                      type: integer
+                      format: int32
                 - name: pagination.limit
                   in: query
                   description: |-
-                    Number of items per page.
-                     Default: 20. Minimum: 1. Maximum: 1000
-                     (enforced to protect database performance).
+                      Number of items per page.
+                       Default: 20. Minimum: 1. Maximum: 1000
+                       (enforced to protect database performance).
                   schema:
-                    type: integer
-                    format: int32
+                      type: integer
+                      format: int32
                 - name: indicatorType
                   in: query
                   description: Filter by specific indicator type.
                   schema:
-                    enum:
-                        - SORT_INDICATOR_UNSPECIFIED
-                        - SORT_INDICATOR_CONTRACT_DIFF
-                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-                        - SORT_INDICATOR_DUMPING_CONTRACT
-                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-                        - SORT_INDICATOR_FREQUENT_COBIDDERS
-                        - SORT_INDICATOR_ALL
-                    type: string
-                    format: enum
+                      enum:
+                          - SORT_INDICATOR_UNSPECIFIED
+                          - SORT_INDICATOR_CONTRACT_DIFF
+                          - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                          - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+                          - SORT_INDICATOR_DUMPING_CONTRACT
+                          - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                          - SORT_INDICATOR_FREQUENT_COBIDDERS
+                          - SORT_INDICATOR_ALL
+                      type: string
+                      format: enum
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/company_indicators.v1.GetCompanyIndicatorsResponse'
+                                $ref: "#/components/schemas/company_indicators.v1.GetCompanyIndicatorsResponse"
     /v1/company_indicators/{bin}/summary:
         get:
             tags:
@@ -256,20 +256,20 @@ paths:
                   description: Business Identification Number (BIN) of the company.
                   required: true
                   schema:
-                    type: string
+                      type: string
                 - name: year
                   in: query
                   description: Filter by financial year (e.g., 2023, 2024).
                   schema:
-                    type: integer
-                    format: int32
+                      type: integer
+                      format: int32
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/company_indicators.v1.GetCompanyIndicatorsSummaryResponse'
+                                $ref: "#/components/schemas/company_indicators.v1.GetCompanyIndicatorsSummaryResponse"
     /v1/contract_diff/fakt_trade_methods:
         get:
             tags:
@@ -288,7 +288,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffFaktTradeMethodsResponse'
+                                $ref: "#/components/schemas/contract_diff.v1.GetContractDiffFaktTradeMethodsResponse"
     /v1/contract_diff/root_contract_ids:
         get:
             tags:
@@ -304,16 +304,16 @@ paths:
                 - name: rootContractIds
                   in: query
                   schema:
-                    type: array
-                    items:
-                        type: string
+                      type: array
+                      items:
+                          type: string
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsByRootContractIdsResponse'
+                                $ref: "#/components/schemas/contract_diff.v1.GetContractDiffsByRootContractIdsResponse"
     /v1/contract_diff/update:
         post:
             tags:
@@ -326,7 +326,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/contract_diff.v1.UpdateContractDiffRequest'
+                            $ref: "#/components/schemas/contract_diff.v1.UpdateContractDiffRequest"
                 required: true
             responses:
                 "200":
@@ -334,7 +334,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.UpdateContractDiffResponse'
+                                $ref: "#/components/schemas/contract_diff.v1.UpdateContractDiffResponse"
     /v1/contract_diff/years:
         get:
             tags:
@@ -351,7 +351,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffYearsResponse'
+                                $ref: "#/components/schemas/contract_diff.v1.GetContractDiffYearsResponse"
     /v1/contract_diffs:
         post:
             tags:
@@ -367,7 +367,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsRequest'
+                            $ref: "#/components/schemas/contract_diff.v1.GetContractDiffsRequest"
                 required: true
             responses:
                 "200":
@@ -375,7 +375,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsResponse'
+                                $ref: "#/components/schemas/contract_diff.v1.GetContractDiffsResponse"
     /v1/customer_supplier_pair/update:
         post:
             tags:
@@ -388,7 +388,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest'
+                            $ref: "#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest"
                 required: true
             responses:
                 "200":
@@ -396,7 +396,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse'
+                                $ref: "#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse"
     /v1/customer_supplier_pairs:
         post:
             tags:
@@ -409,7 +409,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsRequest'
+                            $ref: "#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsRequest"
                 required: true
             responses:
                 "200":
@@ -417,7 +417,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsResponse'
+                                $ref: "#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsResponse"
     /v1/dumping_contract/fakt_trade_methods:
         get:
             tags:
@@ -432,7 +432,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse'
+                                $ref: "#/components/schemas/dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse"
     /v1/dumping_contract/update:
         post:
             tags:
@@ -445,7 +445,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/dumping_contracts.v1.UpdateDumpingContractRequest'
+                            $ref: "#/components/schemas/dumping_contracts.v1.UpdateDumpingContractRequest"
                 required: true
             responses:
                 "200":
@@ -453,7 +453,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dumping_contracts.v1.UpdateDumpingContractResponse'
+                                $ref: "#/components/schemas/dumping_contracts.v1.UpdateDumpingContractResponse"
     /v1/dumping_contract/years:
         get:
             tags:
@@ -468,7 +468,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsYearsResponse'
+                                $ref: "#/components/schemas/dumping_contracts.v1.GetDumpingContractsYearsResponse"
     /v1/dumping_contracts:
         post:
             tags:
@@ -481,7 +481,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsRequest'
+                            $ref: "#/components/schemas/dumping_contracts.v1.GetDumpingContractsRequest"
                 required: true
             responses:
                 "200":
@@ -489,7 +489,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsResponse'
+                                $ref: "#/components/schemas/dumping_contracts.v1.GetDumpingContractsResponse"
     /v1/frequent_cobidders:
         post:
             tags:
@@ -502,7 +502,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/frequent_cobidders.v1.GetFrequentCobiddersRequest'
+                            $ref: "#/components/schemas/frequent_cobidders.v1.GetFrequentCobiddersRequest"
                 required: true
             responses:
                 "200":
@@ -510,7 +510,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/frequent_cobidders.v1.GetFrequentCobiddersResponse'
+                                $ref: "#/components/schemas/frequent_cobidders.v1.GetFrequentCobiddersResponse"
     /v1/frequent_cobidders/update:
         post:
             tags:
@@ -523,7 +523,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/frequent_cobidders.v1.UpdateFrequentCobidderRequest'
+                            $ref: "#/components/schemas/frequent_cobidders.v1.UpdateFrequentCobidderRequest"
                 required: true
             responses:
                 "200":
@@ -531,7 +531,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/frequent_cobidders.v1.UpdateFrequentCobidderResponse'
+                                $ref: "#/components/schemas/frequent_cobidders.v1.UpdateFrequentCobidderResponse"
     /v1/frequent_cobidders/years:
         get:
             tags:
@@ -544,7 +544,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/frequent_cobidders.v1.GetAvailableYearsResponse'
+                                $ref: "#/components/schemas/frequent_cobidders.v1.GetAvailableYearsResponse"
     /v1/minimal_dumping_contract/fakt_trade_methods:
         get:
             tags:
@@ -559,7 +559,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse'
+                                $ref: "#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse"
     /v1/minimal_dumping_contract/update:
         post:
             tags:
@@ -572,7 +572,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest'
+                            $ref: "#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest"
                 required: true
             responses:
                 "200":
@@ -580,7 +580,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse'
+                                $ref: "#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse"
     /v1/minimal_dumping_contract/years:
         get:
             tags:
@@ -595,7 +595,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse'
+                                $ref: "#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse"
     /v1/minimal_dumping_contracts:
         post:
             tags:
@@ -608,7 +608,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest'
+                            $ref: "#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest"
                 required: true
             responses:
                 "200":
@@ -616,7 +616,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse'
+                                $ref: "#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse"
     /v1/problematic_contract/fakt_trade_methods:
         get:
             tags:
@@ -631,7 +631,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse'
+                                $ref: "#/components/schemas/problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse"
     /v1/problematic_contract/update:
         post:
             tags:
@@ -644,7 +644,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/problematic_contracts.v1.UpdateProblematicContractRequest'
+                            $ref: "#/components/schemas/problematic_contracts.v1.UpdateProblematicContractRequest"
                 required: true
             responses:
                 "200":
@@ -652,7 +652,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/problematic_contracts.v1.UpdateProblematicContractResponse'
+                                $ref: "#/components/schemas/problematic_contracts.v1.UpdateProblematicContractResponse"
     /v1/problematic_contract/years:
         get:
             tags:
@@ -667,7 +667,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsYearsResponse'
+                                $ref: "#/components/schemas/problematic_contracts.v1.GetProblematicContractsYearsResponse"
     /v1/problematic_contracts:
         post:
             tags:
@@ -680,7 +680,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsRequest'
+                            $ref: "#/components/schemas/problematic_contracts.v1.GetProblematicContractsRequest"
                 required: true
             responses:
                 "200":
@@ -688,7 +688,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsResponse'
+                                $ref: "#/components/schemas/problematic_contracts.v1.GetProblematicContractsResponse"
     /v1/telegram/auth/connect:
         post:
             tags:
@@ -702,7 +702,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/telegram.v1.ConnectRequest'
+                            $ref: "#/components/schemas/telegram.v1.ConnectRequest"
                 required: true
             responses:
                 "200":
@@ -710,7 +710,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/telegram.v1.ConnectResponse'
+                                $ref: "#/components/schemas/telegram.v1.ConnectResponse"
     /v1/unload:
         post:
             tags:
@@ -724,7 +724,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/unload_excel.v1.CreateUnloadRequest'
+                            $ref: "#/components/schemas/unload_excel.v1.CreateUnloadRequest"
                 required: true
             responses:
                 "200":
@@ -732,7 +732,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/unload_excel.v1.CreateUnloadResponse'
+                                $ref: "#/components/schemas/unload_excel.v1.CreateUnloadResponse"
     /v1/unload/all:
         get:
             tags:
@@ -748,7 +748,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/unload_excel.v1.GetAllUnloadListResponse'
+                                $ref: "#/components/schemas/unload_excel.v1.GetAllUnloadListResponse"
     /v1/unload/download/{unloadId}:
         get:
             tags:
@@ -764,14 +764,14 @@ paths:
                   description: Unique identifier of the completed export request.
                   required: true
                   schema:
-                    type: string
+                      type: string
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/unload_excel.v1.DownloadUnloadResponse'
+                                $ref: "#/components/schemas/unload_excel.v1.DownloadUnloadResponse"
     /v1/unload/{login}:
         get:
             tags:
@@ -787,14 +787,14 @@ paths:
                   description: Username whose export requests should be retrieved.
                   required: true
                   schema:
-                    type: string
+                      type: string
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/unload_excel.v1.GetUnloadListResponse'
+                                $ref: "#/components/schemas/unload_excel.v1.GetUnloadListResponse"
     /v1/unload/{unloadId}/cancel:
         post:
             tags:
@@ -810,12 +810,12 @@ paths:
                   description: Unique identifier of the export request to cancel.
                   required: true
                   schema:
-                    type: string
+                      type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/unload_excel.v1.CancelUnloadRequest'
+                            $ref: "#/components/schemas/unload_excel.v1.CancelUnloadRequest"
                 required: true
             responses:
                 "200":
@@ -823,7 +823,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
+                                $ref: "#/components/schemas/unload_excel.v1.CancelUnloadResponse"
 components:
     schemas:
         auth.v1.ChangePasswordRequest:
@@ -884,7 +884,7 @@ components:
                     description: Access token expiration time in seconds from now.
                 user:
                     allOf:
-                        - $ref: '#/components/schemas/auth.v1.User'
+                        - $ref: "#/components/schemas/auth.v1.User"
                     description: Authenticated user details and permissions.
             description: LoginResponse contains authentication tokens and user information.
         auth.v1.RefreshTokenRequest:
@@ -917,7 +917,7 @@ components:
                     description: New access token expiration time in seconds from now.
                 user:
                     allOf:
-                        - $ref: '#/components/schemas/auth.v1.User'
+                        - $ref: "#/components/schemas/auth.v1.User"
                     description: Current user details and permissions.
             description: RefreshTokenResponse contains new authentication tokens.
         auth.v1.RegisterRequest:
@@ -998,7 +998,7 @@ components:
                     description: Access token expiration time in seconds from now.
                 user:
                     allOf:
-                        - $ref: '#/components/schemas/auth.v1.User'
+                        - $ref: "#/components/schemas/auth.v1.User"
                     description: Created user details and assigned permissions.
             description: RegisterResponse contains authentication tokens for the newly created user.
         auth.v1.SetUserRolesRequest:
@@ -1198,7 +1198,7 @@ components:
                     description: Token expiration timestamp (Unix epoch seconds).
                 user:
                     allOf:
-                        - $ref: '#/components/schemas/auth.v1.User'
+                        - $ref: "#/components/schemas/auth.v1.User"
                     description: User details and current permissions (if token is valid).
             description: ValidateTokenResponse contains token validation results.
         company_indicators.v1.CompanyInfo:
@@ -1305,16 +1305,16 @@ components:
             properties:
                 company:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.CompanyInfo'
+                        - $ref: "#/components/schemas/company_indicators.v1.CompanyInfo"
                     description: Company information.
                 appearances:
                     type: array
                     items:
-                        $ref: '#/components/schemas/company_indicators.v1.IndicatorAppearance'
+                        $ref: "#/components/schemas/company_indicators.v1.IndicatorAppearance"
                     description: All indicators where the company appears.
                 page:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                        - $ref: "#/components/schemas/shared.v1.PageDescriptor"
                     description: Pagination metadata.
         company_indicators.v1.GetCompanyIndicatorsSummaryResponse:
             required:
@@ -1324,11 +1324,11 @@ components:
             properties:
                 company:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.CompanyInfo'
+                        - $ref: "#/components/schemas/company_indicators.v1.CompanyInfo"
                     description: Company information.
                 summary:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.IndicatorSummary'
+                        - $ref: "#/components/schemas/company_indicators.v1.IndicatorSummary"
                     description: Summary of appearances by indicator type.
         company_indicators.v1.IndicatorAppearance:
             required:
@@ -1367,7 +1367,7 @@ components:
                     format: enum
                 counterparty:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.Counterparty'
+                        - $ref: "#/components/schemas/company_indicators.v1.Counterparty"
                     description: Counterparty information (the other party in the transaction).
                 year:
                     type: integer
@@ -1375,7 +1375,7 @@ components:
                     format: int32
                 details:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.IndicatorDetails'
+                        - $ref: "#/components/schemas/company_indicators.v1.IndicatorDetails"
                     description: Indicator-specific details (JSON format for flexibility).
                 createdAt:
                     type: string
@@ -1388,19 +1388,19 @@ components:
             properties:
                 dumpingContract:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.DumpingContractDetails'
+                        - $ref: "#/components/schemas/company_indicators.v1.DumpingContractDetails"
                     description: For dumping contracts and minimal dumping contracts.
                 contractDiff:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.ContractDiffDetails'
+                        - $ref: "#/components/schemas/company_indicators.v1.ContractDiffDetails"
                     description: For contract differences.
                 customerSupplierPair:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.CustomerSupplierPairDetails'
+                        - $ref: "#/components/schemas/company_indicators.v1.CustomerSupplierPairDetails"
                     description: For customer-supplier pairs.
                 problematicContract:
                     allOf:
-                        - $ref: '#/components/schemas/company_indicators.v1.ProblematicContractDetails'
+                        - $ref: "#/components/schemas/company_indicators.v1.ProblematicContractDetails"
                     description: For problematic contracts.
             description: IndicatorDetails contains indicator-specific information.
         company_indicators.v1.IndicatorSummary:
@@ -1502,9 +1502,9 @@ components:
                 supplierBin:
                     type: string
                 customer:
-                    $ref: '#/components/schemas/shared.v1.Customer'
+                    $ref: "#/components/schemas/shared.v1.Customer"
                 supplier:
-                    $ref: '#/components/schemas/shared.v1.Supplier'
+                    $ref: "#/components/schemas/shared.v1.Supplier"
                 contractCount:
                     type: integer
                     format: int32
@@ -1525,11 +1525,11 @@ components:
                 contractDiffs:
                     type: array
                     items:
-                        $ref: '#/components/schemas/contract_diff.v1.ContractDiff'
+                        $ref: "#/components/schemas/contract_diff.v1.ContractDiff"
                 contracts:
                     type: array
                     items:
-                        $ref: '#/components/schemas/shared.v1.Contract'
+                        $ref: "#/components/schemas/shared.v1.Contract"
         contract_diff.v1.GetContractDiffFaktTradeMethodsResponse:
             type: object
             properties:
@@ -1553,21 +1553,21 @@ components:
                 contracts:
                     type: array
                     items:
-                        $ref: '#/components/schemas/contract_diff.v1.ContractDiffsByRootContractIdResponse'
+                        $ref: "#/components/schemas/contract_diff.v1.ContractDiffsByRootContractIdResponse"
         contract_diff.v1.GetContractDiffsRequest:
             type: object
             properties:
                 page:
                     type: integer
-                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.page instead. Will be removed in v2."
                     format: int32
                 limit:
                     type: integer
-                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
                     format: int32
                 searchText:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                        - $ref: "#/components/schemas/shared.v1.SortOptions"
                     description: Search filters for customers, suppliers, and IDs.
                 year:
                     type: integer
@@ -1576,14 +1576,14 @@ components:
                 sortCriteria:
                     type: array
                     items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                        $ref: "#/components/schemas/shared.v1.SortCriteria"
                     description: Sorting criteria for result ordering.
                 faktTradeMethod:
                     type: string
                     description: Filter by actual trade method.
                 pagination:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                        - $ref: "#/components/schemas/shared.v1.PaginationRequest"
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
         contract_diff.v1.GetContractDiffsResponse:
             required:
@@ -1594,9 +1594,9 @@ components:
                 contractDiffs:
                     type: array
                     items:
-                        $ref: '#/components/schemas/contract_diff.v1.ContractDiff'
+                        $ref: "#/components/schemas/contract_diff.v1.ContractDiff"
                 page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    $ref: "#/components/schemas/shared.v1.PageDescriptor"
         contract_diff.v1.UpdateContractDiffRequest:
             required:
                 - id
@@ -1647,23 +1647,23 @@ components:
                     type: number
                     format: double
                 customer:
-                    $ref: '#/components/schemas/shared.v1.Customer'
+                    $ref: "#/components/schemas/shared.v1.Customer"
                 supplier:
-                    $ref: '#/components/schemas/shared.v1.Supplier'
+                    $ref: "#/components/schemas/shared.v1.Supplier"
         customer_supplier_pair.v1.GetCustomerSupplierPairsRequest:
             type: object
             properties:
                 page:
                     type: integer
-                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.page instead. Will be removed in v2."
                     format: int32
                 limit:
                     type: integer
-                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
                     format: int32
                 searchText:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                        - $ref: "#/components/schemas/shared.v1.SortOptions"
                     description: Search filters for customers, suppliers, and IDs.
                 year:
                     type: integer
@@ -1672,11 +1672,11 @@ components:
                 sortCriteria:
                     type: array
                     items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                        $ref: "#/components/schemas/shared.v1.SortCriteria"
                     description: Sorting criteria for result ordering.
                 pagination:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                        - $ref: "#/components/schemas/shared.v1.PaginationRequest"
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
         customer_supplier_pair.v1.GetCustomerSupplierPairsResponse:
             required:
@@ -1687,9 +1687,9 @@ components:
                 pairs:
                     type: array
                     items:
-                        $ref: '#/components/schemas/customer_supplier_pair.v1.CustomerSupplierPair'
+                        $ref: "#/components/schemas/customer_supplier_pair.v1.CustomerSupplierPair"
                 page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    $ref: "#/components/schemas/shared.v1.PageDescriptor"
         customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest:
             required:
                 - id
@@ -1737,9 +1737,9 @@ components:
                 faktTradeMethod:
                     type: string
                 customer:
-                    $ref: '#/components/schemas/shared.v1.Customer'
+                    $ref: "#/components/schemas/shared.v1.Customer"
                 supplier:
-                    $ref: '#/components/schemas/shared.v1.Supplier'
+                    $ref: "#/components/schemas/shared.v1.Supplier"
         dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse:
             type: object
             properties:
@@ -1752,15 +1752,15 @@ components:
             properties:
                 page:
                     type: integer
-                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.page instead. Will be removed in v2."
                     format: int32
                 limit:
                     type: integer
-                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
                     format: int32
                 searchText:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                        - $ref: "#/components/schemas/shared.v1.SortOptions"
                     description: Search filters for customers, suppliers, and IDs.
                 year:
                     type: integer
@@ -1769,14 +1769,14 @@ components:
                 sortCriteria:
                     type: array
                     items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                        $ref: "#/components/schemas/shared.v1.SortCriteria"
                     description: Sorting criteria for result ordering.
                 faktTradeMethod:
                     type: string
                     description: Filter by actual trade method.
                 pagination:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                        - $ref: "#/components/schemas/shared.v1.PaginationRequest"
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
         dumping_contracts.v1.GetDumpingContractsResponse:
             required:
@@ -1787,9 +1787,9 @@ components:
                 contracts:
                     type: array
                     items:
-                        $ref: '#/components/schemas/dumping_contracts.v1.DumpingContract'
+                        $ref: "#/components/schemas/dumping_contracts.v1.DumpingContract"
                 page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    $ref: "#/components/schemas/shared.v1.PageDescriptor"
         dumping_contracts.v1.GetDumpingContractsYearsResponse:
             type: object
             properties:
@@ -1880,11 +1880,11 @@ components:
                     format: int32
                 participant1:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                        - $ref: "#/components/schemas/shared.v1.Supplier"
                     description: Enriched company data for participant 1.
                 participant2:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                        - $ref: "#/components/schemas/shared.v1.Supplier"
                     description: Enriched company data for participant 2.
                 status:
                     enum:
@@ -1915,11 +1915,11 @@ components:
             properties:
                 pagination:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                        - $ref: "#/components/schemas/shared.v1.PaginationRequest"
                     description: Pagination parameters.
                 searchText:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                        - $ref: "#/components/schemas/shared.v1.SortOptions"
                     description: Search filters for participant BINs and names.
                 year:
                     type: integer
@@ -1934,7 +1934,7 @@ components:
                 sortCriteria:
                     type: array
                     items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                        $ref: "#/components/schemas/shared.v1.SortCriteria"
                     description: Sorting criteria for result ordering.
                 status:
                     enum:
@@ -1955,9 +1955,9 @@ components:
                 cobidders:
                     type: array
                     items:
-                        $ref: '#/components/schemas/frequent_cobidders.v1.FrequentCobidder'
+                        $ref: "#/components/schemas/frequent_cobidders.v1.FrequentCobidder"
                 page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    $ref: "#/components/schemas/shared.v1.PageDescriptor"
         frequent_cobidders.v1.UpdateFrequentCobidderRequest:
             required:
                 - id
@@ -1992,15 +1992,15 @@ components:
             properties:
                 page:
                     type: integer
-                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.page instead. Will be removed in v2."
                     format: int32
                 limit:
                     type: integer
-                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
                     format: int32
                 searchText:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                        - $ref: "#/components/schemas/shared.v1.SortOptions"
                     description: Search filters for customers, suppliers, and IDs.
                 year:
                     type: integer
@@ -2009,14 +2009,14 @@ components:
                 sortCriteria:
                     type: array
                     items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                        $ref: "#/components/schemas/shared.v1.SortCriteria"
                     description: Sorting criteria for result ordering.
                 faktTradeMethod:
                     type: string
                     description: Filter by actual trade method.
                 pagination:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                        - $ref: "#/components/schemas/shared.v1.PaginationRequest"
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse:
             required:
@@ -2027,9 +2027,9 @@ components:
                 contracts:
                     type: array
                     items:
-                        $ref: '#/components/schemas/minimal_dumping_contracts.v1.MinimalDumpingContract'
+                        $ref: "#/components/schemas/minimal_dumping_contracts.v1.MinimalDumpingContract"
                 page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    $ref: "#/components/schemas/shared.v1.PageDescriptor"
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse:
             type: object
             properties:
@@ -2064,9 +2064,9 @@ components:
                 faktTradeMethod:
                     type: string
                 customer:
-                    $ref: '#/components/schemas/shared.v1.Customer'
+                    $ref: "#/components/schemas/shared.v1.Customer"
                 supplier:
-                    $ref: '#/components/schemas/shared.v1.Supplier'
+                    $ref: "#/components/schemas/shared.v1.Supplier"
         minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest:
             required:
                 - id
@@ -2101,15 +2101,15 @@ components:
             properties:
                 page:
                     type: integer
-                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.page instead. Will be removed in v2."
                     format: int32
                 limit:
                     type: integer
-                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    description: "Deprecated: Use pagination.limit instead. Will be removed in v2."
                     format: int32
                 searchText:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                        - $ref: "#/components/schemas/shared.v1.SortOptions"
                     description: Search filters for customers, suppliers, and IDs.
                 year:
                     type: integer
@@ -2118,14 +2118,14 @@ components:
                 sortCriteria:
                     type: array
                     items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                        $ref: "#/components/schemas/shared.v1.SortCriteria"
                     description: Sorting criteria for result ordering.
                 faktTradeMethod:
                     type: string
                     description: Filter by actual trade method.
                 pagination:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                        - $ref: "#/components/schemas/shared.v1.PaginationRequest"
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
         problematic_contracts.v1.GetProblematicContractsResponse:
             required:
@@ -2136,9 +2136,9 @@ components:
                 contracts:
                     type: array
                     items:
-                        $ref: '#/components/schemas/problematic_contracts.v1.ProblematicContract'
+                        $ref: "#/components/schemas/problematic_contracts.v1.ProblematicContract"
                 page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    $ref: "#/components/schemas/shared.v1.PageDescriptor"
         problematic_contracts.v1.GetProblematicContractsYearsResponse:
             type: object
             properties:
@@ -2177,9 +2177,9 @@ components:
                     type: number
                     format: double
                 customer:
-                    $ref: '#/components/schemas/shared.v1.Customer'
+                    $ref: "#/components/schemas/shared.v1.Customer"
                 supplier:
-                    $ref: '#/components/schemas/shared.v1.Supplier'
+                    $ref: "#/components/schemas/shared.v1.Supplier"
                 regionId:
                     type: integer
                     format: int32
@@ -2453,7 +2453,7 @@ components:
                     format: enum
                 request:
                     allOf:
-                        - $ref: '#/components/schemas/unload_excel.v1.Request'
+                        - $ref: "#/components/schemas/unload_excel.v1.Request"
                     description: Data filtering and pagination parameters for the export.
                 author:
                     type: string
@@ -2497,7 +2497,7 @@ components:
                 unloads:
                     type: array
                     items:
-                        $ref: '#/components/schemas/unload_excel.v1.UnloadInfo'
+                        $ref: "#/components/schemas/unload_excel.v1.UnloadInfo"
                     description: Complete list of export requests across all users (admin view).
             description: GetAllUnloadListResponse contains all system export requests.
         unload_excel.v1.GetUnloadListResponse:
@@ -2508,7 +2508,7 @@ components:
                 unloads:
                     type: array
                     items:
-                        $ref: '#/components/schemas/unload_excel.v1.UnloadInfo'
+                        $ref: "#/components/schemas/unload_excel.v1.UnloadInfo"
                     description: List of export requests ordered by creation date (newest first).
             description: GetUnloadListResponse contains the user's export request history.
         unload_excel.v1.Request:
@@ -2527,12 +2527,12 @@ components:
                     description: Export all matching records (ignores page/limit when true).
                 searchText:
                     allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                        - $ref: "#/components/schemas/shared.v1.SortOptions"
                     description: Text-based search filters for customers, suppliers, and IDs.
                 sortCriteria:
                     type: array
                     items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                        $ref: "#/components/schemas/shared.v1.SortCriteria"
                     description: Sorting criteria for export data ordering.
                 year:
                     type: integer
@@ -2568,7 +2568,7 @@ components:
                     format: enum
                 request:
                     allOf:
-                        - $ref: '#/components/schemas/unload_excel.v1.Request'
+                        - $ref: "#/components/schemas/unload_excel.v1.Request"
                     description: Original request parameters (filters, pagination, etc.).
                 status:
                     enum:
@@ -2606,17 +2606,17 @@ tags:
     - name: AuthService
     - name: CompanyIndicatorsService
       description: |-
-        CompanyIndicatorsService provides information about a company's appearances
-         across all corruption risk indicators. This service allows tracking where
-         and how often a specific company (by BIN) appears in various risk indicators.
+          CompanyIndicatorsService provides information about a company's appearances
+           across all corruption risk indicators. This service allows tracking where
+           and how often a specific company (by BIN) appears in various risk indicators.
     - name: ContractDiffService
     - name: CustomerSupplierPairService
     - name: DumpingContractsService
     - name: FrequentCobiddersService
       description: |-
-        FrequentCobiddersService provides endpoints for managing frequent co-bidders.
-         This indicator identifies pairs of companies that frequently appear together
-         in tenders, which may indicate potential collusion.
+          FrequentCobiddersService provides endpoints for managing frequent co-bidders.
+           This indicator identifies pairs of companies that frequently appear together
+           in tenders, which may indicate potential collusion.
     - name: MinimalDumpingContractsService
     - name: ProblematicContractsService
     - name: TelegramService
