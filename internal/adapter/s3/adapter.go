@@ -32,10 +32,11 @@ const (
 type Adapter struct {
 	client    *s3.Client
 	publicURL string
+	bucket    string
 	retrier   *retry.Retrier
 }
 
-func NewAdapter(client *s3.Client, publicURL string) *Adapter {
+func NewAdapter(client *s3.Client, publicURL, bucket string) *Adapter {
 	// Configure retrier with circuit breaker for S3 operations
 	defaultConfig := retry.DefaultConfig()
 	defaultConfig.MaxRetries = s3MaxRetries
@@ -48,6 +49,7 @@ func NewAdapter(client *s3.Client, publicURL string) *Adapter {
 	return &Adapter{
 		client:    client,
 		publicURL: publicURL,
+		bucket:    bucket,
 		retrier:   s3Retrier,
 	}
 }
@@ -267,4 +269,9 @@ func (a *Adapter) HealthCheck(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// GetBucket returns the configured bucket name.
+func (a *Adapter) GetBucket() string {
+	return a.bucket
 }

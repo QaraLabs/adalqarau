@@ -120,6 +120,10 @@ func (m *MockS3) GetPermanentFileURL(bucket, key string) (string, error) {
 	return "", errors.New("not implemented")
 }
 
+func (m *MockS3) GetBucket() string {
+	return "test-bucket"
+}
+
 func TestUnloadExcelService_Types(t *testing.T) {
 	t.Parallel()
 	repo := &MockRepository{}
