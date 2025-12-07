@@ -6,6 +6,8 @@ import (
 	"io"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -33,7 +35,7 @@ func createSheetFrequentCobidders(
 		"ID", "БИН Участника 1", "БИН Участника 2", "Количество совместных тендеров",
 		"Всего тендеров участника 1", "Всего тендеров участника 2",
 		"Процент участника 1 %", "Процент участника 2 %", "Макс. процент %",
-		"Регион ID", "Год", "Статус", "Причина",
+		"Регион", "Год", "Статус", "Причина",
 	}
 
 	total := len(cobidders)
@@ -133,6 +135,18 @@ func buildFrequentCobidderRow(cobidder analysis.FrequentCobidder) []interface{} 
 		reason = *cobidder.Reason
 	}
 
+	// Convert region ID to name
+	regionName := region.FromInt32(cobidder.RegionID).String()
+
+	// Convert status to text
+	status := int(cobidder.Status)
+	var statusText string
+	if status >= 0 && status <= 4 {
+		statusText = common.IndicatorStatus(status).String()
+	} else {
+		statusText = "Не определен"
+	}
+
 	return []interface{}{
 		cobidder.ID,
 		cobidder.ParticipantBIN1,
@@ -143,9 +157,9 @@ func buildFrequentCobidderRow(cobidder analysis.FrequentCobidder) []interface{} 
 		fmt.Sprintf("%.2f", cobidder.Participant1Percentage),
 		fmt.Sprintf("%.2f", cobidder.Participant2Percentage),
 		fmt.Sprintf("%.2f", cobidder.MaxPercentage),
-		cobidder.RegionID,
+		regionName,
 		cobidder.Year,
-		int(cobidder.Status),
+		statusText,
 		reason,
 	}
 }
@@ -166,9 +180,9 @@ func applyFrequentCobidderCellStyles(
 		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), styles.floatStyle},  // Percentage 1
 		{fmt.Sprintf("H%d", rowIndex), fmt.Sprintf("H%d", rowIndex), styles.floatStyle},  // Percentage 2
 		{fmt.Sprintf("I%d", rowIndex), fmt.Sprintf("I%d", rowIndex), styles.floatStyle},  // Max percentage
-		{fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("J%d", rowIndex), styles.numberStyle}, // Region ID
+		{fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("J%d", rowIndex), styles.textStyle},   // Region (text)
 		{fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("K%d", rowIndex), styles.numberStyle}, // Year
-		{fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.numberStyle}, // Status
+		{fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.textStyle},   // Status (text)
 		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("M%d", rowIndex), styles.textStyle},   // Reason
 	}
 
