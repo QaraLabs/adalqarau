@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/export"
-
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -183,4 +183,211 @@ func TestMockS3_Methods(t *testing.T) {
 
 	_, err = s3.GetPermanentFileURL("bucket", "key")
 	require.Error(t, err)
+}
+
+func TestNewUnloadExcelService(t *testing.T) {
+	t.Parallel()
+
+	repo := &MockRepository{}
+	s3 := &MockS3{}
+	minio := config.Minio{
+		Endpoint: "localhost:9000",
+		Bucket:   "test-bucket",
+	}
+	telegram := &MockTelegramService{}
+	secretKey := "test-secret-key"
+
+	service := unload_excel.NewUnloadExcelService(
+		repo,
+		nil, // contractDiff
+		nil, // customerSupplierPair
+		nil, // problematicContracts
+		nil, // dumpingContracts
+		nil, // minimalDumpingContracts
+		nil, // contract
+		s3,
+		minio,
+		telegram,
+		secretKey,
+	)
+
+	require.NotNil(t, service)
+}
+
+func TestNewUnloadExcelService_NilDependencies(t *testing.T) {
+	t.Parallel()
+
+	// Test that service can be created with nil dependencies
+	// This is useful for tests that only need specific functionality
+	service := unload_excel.NewUnloadExcelService(
+		nil, // repo
+		nil, // contractDiff
+		nil, // customerSupplierPair
+		nil, // problematicContracts
+		nil, // dumpingContracts
+		nil, // minimalDumpingContracts
+		nil, // contract
+		nil, // s3
+		config.Minio{},
+		nil, // telegram
+		"",  // secretKey
+	)
+
+	require.NotNil(t, service)
+}
+
+// MockTelegramService mocks the TelegramService interface.
+type MockTelegramService struct {
+	notifyUnloadCreated      func(ctx context.Context, unload export.Unload) error
+	notifyUnloadCompleted    func(ctx context.Context, unload export.Unload) error
+	notifyUserUnloadComplete func(ctx context.Context, unload export.Unload) error
+}
+
+func (m *MockTelegramService) NotifyUnloadCreated(ctx context.Context, unload export.Unload) error {
+	if m.notifyUnloadCreated != nil {
+		return m.notifyUnloadCreated(ctx, unload)
+	}
+	return errors.New("not implemented")
+}
+
+func (m *MockTelegramService) NotifyUnloadCompleted(
+	ctx context.Context,
+	unload export.Unload,
+) error {
+	if m.notifyUnloadCompleted != nil {
+		return m.notifyUnloadCompleted(ctx, unload)
+	}
+	return errors.New("not implemented")
+}
+
+func (m *MockTelegramService) NotifyUserUnloadCompleted(
+	ctx context.Context,
+	unload export.Unload,
+) error {
+	if m.notifyUserUnloadComplete != nil {
+		return m.notifyUserUnloadComplete(ctx, unload)
+	}
+	return errors.New("not implemented")
+}
+
+func TestMockTelegramService_Methods(t *testing.T) {
+	t.Parallel()
+	telegram := &MockTelegramService{}
+	ctx := t.Context()
+	unload := export.Unload{}
+
+	// Test that mock methods return errors when not implemented
+	err := telegram.NotifyUnloadCreated(ctx, unload)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "not implemented")
+
+	err = telegram.NotifyUnloadCompleted(ctx, unload)
+	require.Error(t, err)
+
+	err = telegram.NotifyUserUnloadCompleted(ctx, unload)
+	require.Error(t, err)
+}
+
+func TestMockTelegramService_WithImplementation(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	unload := export.Unload{ID: 1, Author: "testuser"}
+
+	telegram := &MockTelegramService{
+		notifyUnloadCreated: func(_ context.Context, u export.Unload) error {
+			assert.Equal(t, int64(1), u.ID)
+			return nil
+		},
+		notifyUnloadCompleted: func(_ context.Context, u export.Unload) error {
+			assert.Equal(t, "testuser", u.Author)
+			return nil
+		},
+		notifyUserUnloadComplete: func(_ context.Context, _ export.Unload) error {
+			return nil
+		},
+	}
+
+	err := telegram.NotifyUnloadCreated(ctx, unload)
+	require.NoError(t, err)
+
+	err = telegram.NotifyUnloadCompleted(ctx, unload)
+	require.NoError(t, err)
+
+	err = telegram.NotifyUserUnloadCompleted(ctx, unload)
+	require.NoError(t, err)
+}
+
+func TestMockRepository_WithImplementation(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	expectedUnloads := []export.Unload{
+		{ID: 1, Author: "user1"},
+		{ID: 2, Author: "user2"},
+	}
+
+	repo := &MockRepository{
+		getUnloadList: func(_ context.Context) ([]export.Unload, error) {
+			return expectedUnloads, nil
+		},
+		createUnload: func(_ context.Context, _ export.Unload) (int64, error) {
+			return 100, nil
+		},
+		cancelUnload: func(_ context.Context, id int64) error {
+			if id == 999 {
+				return errors.New("not found")
+			}
+			return nil
+		},
+	}
+
+	// Test GetUnloadList
+	unloads, err := repo.GetUnloadList(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, expectedUnloads, unloads)
+
+	// Test CreateUnload
+	id, err := repo.CreateUnload(ctx, export.Unload{})
+	require.NoError(t, err)
+	assert.Equal(t, int64(100), id)
+
+	// Test CancelUnload - success
+	err = repo.CancelUnload(ctx, 1)
+	require.NoError(t, err)
+
+	// Test CancelUnload - not found
+	err = repo.CancelUnload(ctx, 999)
+	require.Error(t, err)
+}
+
+func TestMockS3_WithImplementation(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	s3 := &MockS3{
+		uploadFile: func(_ context.Context, bucket, key string, _ []byte, _ string) (string, error) {
+			return bucket + "/" + key, nil
+		},
+		getFile: func(_ context.Context, bucket, key string) ([]byte, error) {
+			return []byte("file content for " + bucket + "/" + key), nil
+		},
+		getPermanentFileURL: func(bucket, key string) (string, error) {
+			return "https://s3.example.com/" + bucket + "/" + key, nil
+		},
+	}
+
+	// Test UploadFile
+	location, err := s3.UploadFile(ctx, "test-bucket", "test-key", []byte("data"), "text/plain")
+	require.NoError(t, err)
+	assert.Equal(t, "test-bucket/test-key", location)
+
+	// Test GetFile
+	data, err := s3.GetFile(ctx, "test-bucket", "test-key")
+	require.NoError(t, err)
+	assert.Equal(t, []byte("file content for test-bucket/test-key"), data)
+
+	// Test GetPermanentFileURL
+	url, err := s3.GetPermanentFileURL("test-bucket", "test-key")
+	require.NoError(t, err)
+	assert.Equal(t, "https://s3.example.com/test-bucket/test-key", url)
 }
