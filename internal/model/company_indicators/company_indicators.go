@@ -81,7 +81,7 @@ type IndicatorSummary struct {
 	FrequentCobiddersCount       int32
 }
 
-// FrequentCobiddersAppearance represents frequent co-bidders details
+// FrequentCobiddersAppearance represents frequent co-bidders details.
 type FrequentCobiddersAppearance struct {
 	ID                     int64
 	JointTenderCount       int32

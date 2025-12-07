@@ -3,11 +3,12 @@ package unload_excel
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"io"
 	"strconv"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/DACA-Project/daca-api/internal/tools/excel"
 
@@ -20,7 +21,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	for {
 		unload, err := s.repo.GetNextUnloadRequest(ctx)
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, pgx.ErrNoRows) {
 				logger.Info(ctx, "No more unload requests to process")
 				return nil
 			}
