@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-18-g95596bf
+    version: v1.3.0-21-g632bb43
 paths:
     /v1/auth/change-password:
         put:
@@ -2505,6 +2505,7 @@ components:
                         - INDICATOR_ALL
                         - INDICATOR_DUMPING_CONTRACT
                         - INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - INDICATOR_FREQUENT_COBIDDERS
                     type: string
                     description: Type of analysis data to export (contracts, indicators, etc.).
                     format: enum
@@ -2636,6 +2637,7 @@ components:
                         - INDICATOR_ALL
                         - INDICATOR_DUMPING_CONTRACT
                         - INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - INDICATOR_FREQUENT_COBIDDERS
                     type: string
                     description: Type of analysis data being exported.
                     format: enum
