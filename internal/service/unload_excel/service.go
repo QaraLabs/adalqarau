@@ -51,6 +51,7 @@ type S3 interface {
 	) (string, error)
 	GetFile(ctx context.Context, bucket, key string) ([]byte, error)
 	GetPermanentFileURL(bucket, key string) (string, error)
+	GetBucket() string
 }
 
 //go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"

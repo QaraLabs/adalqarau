@@ -110,9 +110,10 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("failed to read Excel stream: %w", err)
 	}
 
+	bucket := s.s3.GetBucket()
 	key, err := s.s3.UploadFile(
 		ctx,
-		"dacadb",
+		bucket,
 		fileName,
 		buf.Bytes(),
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -121,7 +122,7 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("failed to upload file to S3: %w", err)
 	}
 
-	url, err := s.s3.GetPermanentFileURL("dacadb", key)
+	url, err := s.s3.GetPermanentFileURL(bucket, key)
 	if err != nil {
 		return fmt.Errorf("failed to get permanent file URL: %w", err)
 	}

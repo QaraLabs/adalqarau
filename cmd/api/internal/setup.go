@@ -156,7 +156,7 @@ func SetupDependencies(
 	if err != nil {
 		logger.Fatalf(ctx, "Error creating minio client: %v", err)
 	}
-	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl)
+	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
 	vaultClient, err := vaultAdapter.NewClient(ctx, cfg.Vault.Address, cfg.Vault.Token)
 	if err != nil {

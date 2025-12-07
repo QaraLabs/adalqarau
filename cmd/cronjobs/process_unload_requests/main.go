@@ -87,7 +87,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		logger.Error(ctx, "Error creating minio client", logger.WithError(err))
 		return
 	}
-	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl)
+	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
 	telegramRepo := telegramrepo.New(pool)
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
