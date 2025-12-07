@@ -18,10 +18,10 @@ import (
 
 // MockRepository mocks the frequent cobidders repository.
 type MockRepository struct {
-	getFrequentCobidders    func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
-	getTotalCount           func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
-	getAvailableYears       func(ctx context.Context) ([]int32, error)
-	updateFrequentCobidder  func(ctx context.Context, updateRequest common.UpdateRequest) error
+	getFrequentCobidders     func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
+	getTotalCount            func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
+	getAvailableYears        func(ctx context.Context) ([]int32, error)
+	updateFrequentCobidder   func(ctx context.Context, updateRequest common.UpdateRequest) error
 	processFrequentCobidders func(ctx context.Context, threshold float64) error
 }
 
@@ -600,7 +600,7 @@ func TestService_ProcessFrequentCobidders_Success(t *testing.T) {
 
 	repo := &MockRepository{
 		processFrequentCobidders: func(_ context.Context, th float64) error {
-			assert.Equal(t, threshold, th)
+			assert.InDelta(t, threshold, th, 0.0001)
 			return nil
 		},
 	}
@@ -632,7 +632,7 @@ func TestService_ProcessFrequentCobidders_ConfigError_UsesDefault(t *testing.T) 
 	repo := &MockRepository{
 		processFrequentCobidders: func(_ context.Context, th float64) error {
 			// Should use default threshold when config errors
-			assert.Equal(t, defaultCfg.FrequentCobiddersThreshold, th)
+			assert.InDelta(t, defaultCfg.FrequentCobiddersThreshold, th, 0.0001)
 			return nil
 		},
 	}

@@ -19,7 +19,7 @@ func TestHumanErrorInterceptor_NoError(t *testing.T) {
 
 	interceptor := middleware.HumanErrorInterceptor()
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return "success", nil
 	}
 
@@ -27,7 +27,7 @@ func TestHumanErrorInterceptor_NoError(t *testing.T) {
 		FullMethod: "/test.v1.TestService/TestMethod",
 	}
 
-	resp, err := interceptor(context.Background(), nil, info, handler)
+	resp, err := interceptor(t.Context(), nil, info, handler)
 
 	require.NoError(t, err)
 	assert.Equal(t, "success", resp)
@@ -39,7 +39,7 @@ func TestHumanErrorInterceptor_HumanError(t *testing.T) {
 	interceptor := middleware.HumanErrorInterceptor()
 
 	humanErr := human_error.BadRequest(errors.New("bad input"), "Invalid request")
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return nil, humanErr
 	}
 
@@ -47,13 +47,13 @@ func TestHumanErrorInterceptor_HumanError(t *testing.T) {
 		FullMethod: "/test.v1.TestService/TestMethod",
 	}
 
-	resp, err := interceptor(context.Background(), nil, info, handler)
+	resp, err := interceptor(t.Context(), nil, info, handler)
 
 	require.Error(t, err)
 	assert.Nil(t, resp)
 
 	var he *human_error.HumanError
-	assert.True(t, errors.As(err, &he))
+	assert.ErrorAs(t, err, &he)
 }
 
 func TestHumanErrorInterceptor_NonHumanError(t *testing.T) {
@@ -62,7 +62,7 @@ func TestHumanErrorInterceptor_NonHumanError(t *testing.T) {
 	interceptor := middleware.HumanErrorInterceptor()
 
 	standardErr := errors.New("standard error")
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return nil, standardErr
 	}
 
@@ -70,19 +70,19 @@ func TestHumanErrorInterceptor_NonHumanError(t *testing.T) {
 		FullMethod: "/test.v1.TestService/TestMethod",
 	}
 
-	resp, err := interceptor(context.Background(), nil, info, handler)
+	resp, err := interceptor(t.Context(), nil, info, handler)
 
 	require.Error(t, err)
 	assert.Nil(t, resp)
 
 	var he *human_error.HumanError
-	assert.True(t, errors.As(err, &he))
+	assert.ErrorAs(t, err, &he)
 }
 
 func TestHumanErrorHTTPMiddleware_Success(t *testing.T) {
 	t.Parallel()
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("success"))
 	})
@@ -101,7 +101,7 @@ func TestHumanErrorHTTPMiddleware_Success(t *testing.T) {
 func TestHumanErrorHTTPMiddleware_ErrorWithJSON(t *testing.T) {
 	t.Parallel()
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write([]byte(`{"error": "test"}`))
@@ -120,7 +120,7 @@ func TestHumanErrorHTTPMiddleware_ErrorWithJSON(t *testing.T) {
 func TestHumanErrorHTTPMiddleware_ErrorWithoutJSON(t *testing.T) {
 	t.Parallel()
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	})
 
@@ -137,7 +137,7 @@ func TestHumanErrorHTTPMiddleware_ErrorWithoutJSON(t *testing.T) {
 func TestHumanErrorHTTPMiddleware_Write(t *testing.T) {
 	t.Parallel()
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("response body"))
 	})
 
@@ -155,7 +155,7 @@ func TestHumanErrorHTTPMiddleware_Write(t *testing.T) {
 func TestHumanErrorHTTPMiddleware_ClientError(t *testing.T) {
 	t.Parallel()
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 	})
 
@@ -187,7 +187,7 @@ func TestHumanErrorInterceptor_DifferentMethods(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+			handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 				return nil, errors.New("test error")
 			}
 
@@ -195,7 +195,7 @@ func TestHumanErrorInterceptor_DifferentMethods(t *testing.T) {
 				FullMethod: tc.method,
 			}
 
-			resp, err := interceptor(context.Background(), nil, info, handler)
+			resp, err := interceptor(t.Context(), nil, info, handler)
 
 			require.Error(t, err)
 			assert.Nil(t, resp)

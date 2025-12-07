@@ -1,4 +1,4 @@
-package cron
+package cron //nolint:testpackage // whitebox testing for internal functions
 
 import (
 	"context"
@@ -26,8 +26,8 @@ func TestJobRegistry_RegisterJob_Success(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 	jobConfig := config.ConfigCronJobsProcessContractDiff{
 		Schedule: "0 */5 * * * *",
 		Timeout:  "5m",
@@ -51,8 +51,8 @@ func TestJobRegistry_RegisterJob_EmptyName(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 	jobConfig := config.ConfigCronJobsProcessContractDiff{}
 
 	metadata, err := registry.RegisterJob(ctx, "", handler, jobConfig)
@@ -66,7 +66,7 @@ func TestJobRegistry_RegisterJob_NilHandler(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
+	ctx := t.Context()
 	jobConfig := config.ConfigCronJobsProcessContractDiff{}
 
 	metadata, err := registry.RegisterJob(ctx, "test-job", nil, jobConfig)
@@ -80,8 +80,8 @@ func TestJobRegistry_RegisterJob_NilConfig(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 
 	metadata, err := registry.RegisterJob(ctx, "test-job", handler, nil)
 
@@ -94,8 +94,8 @@ func TestJobRegistry_RegisterJob_DuplicateName(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 	jobConfig := config.ConfigCronJobsProcessContractDiff{
 		Schedule: "0 */5 * * * *",
 	}
@@ -116,8 +116,8 @@ func TestJobRegistry_RegisterJob_InvalidSchedule(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 	jobConfig := config.ConfigCronJobsProcessContractDiff{
 		Schedule: "invalid-schedule",
 	}
@@ -133,8 +133,8 @@ func TestJobRegistry_RegisterJob_NoSchedule(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 	jobConfig := config.ConfigCronJobsProcessContractDiff{
 		Schedule: "",
 		Enabled:  true,
@@ -151,8 +151,8 @@ func TestJobRegistry_GetJob_Exists(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 	jobConfig := config.ConfigCronJobsProcessContractDiff{
 		Schedule: "0 */5 * * * *",
 	}
@@ -182,8 +182,8 @@ func TestJobRegistry_GetAllJobs(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 
 	jobs := []string{"job1", "job2", "job3"}
 	for _, jobName := range jobs {
@@ -206,8 +206,8 @@ func TestJobRegistry_GetEnabledJobs(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 
 	// Register enabled job
 	enabledConfig := config.ConfigCronJobsProcessContractDiff{
@@ -236,8 +236,8 @@ func TestJobRegistry_UnregisterJob_Success(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 	jobConfig := config.ConfigCronJobsProcessContractDiff{
 		Schedule: "0 */5 * * * *",
 	}
@@ -258,7 +258,7 @@ func TestJobRegistry_UnregisterJob_NotFound(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
+	ctx := t.Context()
 
 	err := registry.UnregisterJob(ctx, "non-existent-job")
 
@@ -270,8 +270,8 @@ func TestJobRegistry_ValidateAllSchedules_Success(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 
 	jobConfig := config.ConfigCronJobsProcessContractDiff{
 		Schedule: "0 */5 * * * *",
@@ -298,8 +298,8 @@ func TestJobRegistry_GetJobsCount(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 
 	assert.Equal(t, 0, registry.GetJobsCount())
 
@@ -318,8 +318,8 @@ func TestJobRegistry_GetEnabledJobsCount(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
-	handler := func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {}
+	ctx := t.Context()
+	handler := func(_ context.Context, _ *config.Config, _ *pgxpool.Pool) {}
 
 	// Register 2 enabled and 1 disabled
 	for i := range 2 {
@@ -357,8 +357,10 @@ func TestJobRegistry_getJobSchedule_AllJobTypes(t *testing.T) {
 			expectSchedule: "0 */5 * * * *",
 		},
 		{
-			name:           "ProcessDumpingContracts",
-			config:         config.ConfigCronJobsProcessDumpingContracts{Schedule: "0 */10 * * * *"},
+			name: "ProcessDumpingContracts",
+			config: config.ConfigCronJobsProcessDumpingContracts{
+				Schedule: "0 */10 * * * *",
+			},
 			expectSchedule: "0 */10 * * * *",
 		},
 		{
@@ -367,8 +369,10 @@ func TestJobRegistry_getJobSchedule_AllJobTypes(t *testing.T) {
 			expectSchedule: "0 0 * * * *",
 		},
 		{
-			name:           "ProcessMinimalDumpingContracts",
-			config:         config.ConfigCronJobsProcessMinimalDumpingContracts{Schedule: "0 */15 * * * *"},
+			name: "ProcessMinimalDumpingContracts",
+			config: config.ConfigCronJobsProcessMinimalDumpingContracts{
+				Schedule: "0 */15 * * * *",
+			},
 			expectSchedule: "0 */15 * * * *",
 		},
 		{
@@ -377,8 +381,10 @@ func TestJobRegistry_getJobSchedule_AllJobTypes(t *testing.T) {
 			expectSchedule: "0 */20 * * * *",
 		},
 		{
-			name:           "ProcessProblematicContracts",
-			config:         config.ConfigCronJobsProcessProblematicContracts{Schedule: "0 */30 * * * *"},
+			name: "ProcessProblematicContracts",
+			config: config.ConfigCronJobsProcessProblematicContracts{
+				Schedule: "0 */30 * * * *",
+			},
 			expectSchedule: "0 */30 * * * *",
 		},
 		{
@@ -413,7 +419,7 @@ func TestJobRegistry_parseTimeout_AllJobTypes(t *testing.T) {
 	t.Parallel()
 
 	registry := NewJobRegistry()
-	ctx := context.Background()
+	ctx := t.Context()
 
 	testCases := []struct {
 		name          string
@@ -499,8 +505,6 @@ func TestJobMetadata_Fields(t *testing.T) {
 	metadata := &JobMetadata{
 		ID:           "test-id",
 		Name:         "test-job",
-		Handler:      nil,
-		Config:       config.ConfigCronJobsProcessContractDiff{},
 		Schedule:     schedule,
 		Timeout:      5 * time.Minute,
 		Enabled:      true,

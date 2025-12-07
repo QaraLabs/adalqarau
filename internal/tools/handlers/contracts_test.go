@@ -288,11 +288,11 @@ func TestProcessGetContracts_MissingContextInfo(t *testing.T) {
 		return nil, 0, nil
 	}
 
-	contractsToProto := func(contracts []testContract) []*testContractProto {
+	contractsToProto := func(_ []testContract) []*testContractProto {
 		return nil
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
 		return nil
 	}
 
@@ -330,11 +330,11 @@ func TestProcessGetContracts_GetContractsError(t *testing.T) {
 		return nil, 0, expectedErr
 	}
 
-	contractsToProto := func(contracts []testContract) []*testContractProto {
+	contractsToProto := func(_ []testContract) []*testContractProto {
 		return nil
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
 		return nil
 	}
 
@@ -371,11 +371,11 @@ func TestProcessGetContracts_EmptyResult(t *testing.T) {
 		return []testContract{}, 0, nil
 	}
 
-	contractsToProto := func(contracts []testContract) []*testContractProto {
+	contractsToProto := func(_ []testContract) []*testContractProto {
 		return nil
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
 		return nil
 	}
 
@@ -415,11 +415,11 @@ func TestProcessGetContracts_InvalidSortCriteria(t *testing.T) {
 		return nil, 0, nil
 	}
 
-	contractsToProto := func(contracts []testContract) []*testContractProto {
+	contractsToProto := func(_ []testContract) []*testContractProto {
 		return nil
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
 		return nil
 	}
 
@@ -507,11 +507,11 @@ func TestProcessGetContracts_ZeroTotalCount(t *testing.T) {
 		return []testContract{{ID: 1, Name: "Contract 1"}}, 0, nil
 	}
 
-	contractsToProto := func(contracts []testContract) []*testContractProto {
+	contractsToProto := func(_ []testContract) []*testContractProto {
 		return nil
 	}
 
-	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
 		return nil
 	}
 

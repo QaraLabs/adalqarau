@@ -305,10 +305,12 @@ func (mmGetAvailableYears *RepositoryMock) GetAvailableYears(ctx context.Context
 		mm_got := RepositoryMockGetAvailableYearsParams{ctx}
 
 		if mm_want_ptrs != nil {
+
 			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
 				mmGetAvailableYears.t.Errorf("RepositoryMock.GetAvailableYears got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmGetAvailableYears.GetAvailableYearsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
 			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmGetAvailableYears.t.Errorf("RepositoryMock.GetAvailableYears got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmGetAvailableYears.GetAvailableYearsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
