@@ -2,9 +2,10 @@ package unload_excel //nolint:testpackage // whitebox testing for internal funct
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/model/export"
@@ -120,12 +121,12 @@ func TestProcessUnloadRequests_NoRowsError(t *testing.T) {
 	telegram := mocks.NewTelegramServiceMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
 
-	// Return sql.ErrNoRows to indicate no pending requests
-	repo.GetNextUnloadRequestMock.Expect(minimock.AnyContext).Return(export.Unload{}, sql.ErrNoRows)
+	// Return pgx.ErrNoRows to indicate no pending requests
+	repo.GetNextUnloadRequestMock.Expect(minimock.AnyContext).Return(export.Unload{}, pgx.ErrNoRows)
 
 	service := NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.Minio{},
 		telegram,
@@ -150,7 +151,7 @@ func TestProcessUnloadRequests_RepositoryError(t *testing.T) {
 
 	service := NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.Minio{},
 		telegram,
@@ -180,7 +181,7 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 				Indicator: export.IndicatorUnknown,
 			}, nil
 		}
-		return export.Unload{}, sql.ErrNoRows
+		return export.Unload{}, pgx.ErrNoRows
 	})
 
 	repo.UpdateUnloadStatusMock.Return(nil)
@@ -188,7 +189,7 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 
 	service := NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.Minio{},
 		telegram,
@@ -217,7 +218,7 @@ func TestService_Fields(t *testing.T) {
 
 	service := NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		minio,
 		telegram,

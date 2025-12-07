@@ -53,12 +53,20 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	}
 	summary.ProblematicContractsCount = problematicCount
 
+	// Get frequent cobidders count
+	frequentCobiddersCount, err := r.getFrequentCobiddersCount(ctx, bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: frequent cobidders: %w", op, err)
+	}
+	summary.FrequentCobiddersCount = frequentCobiddersCount
+
 	// Calculate total
 	summary.TotalCount = summary.DumpingContractsCount +
 		summary.MinimalDumpingContractsCount +
 		summary.ContractDiffCount +
 		summary.CustomerSupplierPairCount +
-		summary.ProblematicContractsCount
+		summary.ProblematicContractsCount +
+		summary.FrequentCobiddersCount
 
 	return summary, nil
 }
@@ -77,6 +85,40 @@ func (r *Repository) getIndicatorCount(
 		Where(squirrel.Or{
 			squirrel.Eq{"customer_bin": bin},
 			squirrel.Eq{"supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	var count int32
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
+}
+
+// getFrequentCobiddersCount is a helper function to get count from frequent_cobidders table.
+// This table uses participant_bin_1 and participant_bin_2 instead of customer_bin/supplier_bin.
+func (r *Repository) getFrequentCobiddersCount(
+	ctx context.Context,
+	bin string,
+	year int32,
+) (int32, error) {
+	const op = "Repository.getFrequentCobiddersCount"
+
+	queryBuilder := squirrel.Select("COUNT(*)").
+		From("frequent_cobidders").
+		Where(squirrel.Or{
+			squirrel.Eq{"participant_bin_1": bin},
+			squirrel.Eq{"participant_bin_2": bin},
 		})
 
 	if year != 0 {

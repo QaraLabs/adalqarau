@@ -212,4 +212,6 @@ enum Indicator {
   INDICATOR_DUMPING_CONTRACT = 5;
   // Export minimal dumping contract subset.
   INDICATOR_MINIMAL_DUMPING_CONTRACT = 6;
+  // Export frequent co-bidders analysis.
+  INDICATOR_FREQUENT_COBIDDERS = 7;
 }
