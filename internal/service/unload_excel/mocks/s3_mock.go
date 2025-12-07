@@ -18,6 +18,13 @@ type S3Mock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
+	funcGetBucket          func() (s1 string)
+	funcGetBucketOrigin    string
+	inspectFuncGetBucket   func()
+	afterGetBucketCounter  uint64
+	beforeGetBucketCounter uint64
+	GetBucketMock          mS3MockGetBucket
+
 	funcGetFile          func(ctx context.Context, bucket string, key string) (ba1 []byte, err error)
 	funcGetFileOrigin    string
 	inspectFuncGetFile   func(ctx context.Context, bucket string, key string)
@@ -48,6 +55,8 @@ func NewS3Mock(t minimock.Tester) *S3Mock {
 		controller.RegisterMocker(m)
 	}
 
+	m.GetBucketMock = mS3MockGetBucket{mock: m}
+
 	m.GetFileMock = mS3MockGetFile{mock: m}
 	m.GetFileMock.callArgs = []*S3MockGetFileParams{}
 
@@ -60,6 +69,192 @@ func NewS3Mock(t minimock.Tester) *S3Mock {
 	t.Cleanup(m.MinimockFinish)
 
 	return m
+}
+
+type mS3MockGetBucket struct {
+	optional           bool
+	mock               *S3Mock
+	defaultExpectation *S3MockGetBucketExpectation
+	expectations       []*S3MockGetBucketExpectation
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// S3MockGetBucketExpectation specifies expectation struct of the S3.GetBucket
+type S3MockGetBucketExpectation struct {
+	mock *S3Mock
+
+	results      *S3MockGetBucketResults
+	returnOrigin string
+	Counter      uint64
+}
+
+// S3MockGetBucketResults contains results of the S3.GetBucket
+type S3MockGetBucketResults struct {
+	s1 string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetBucket *mS3MockGetBucket) Optional() *mS3MockGetBucket {
+	mmGetBucket.optional = true
+	return mmGetBucket
+}
+
+// Expect sets up expected params for S3.GetBucket
+func (mmGetBucket *mS3MockGetBucket) Expect() *mS3MockGetBucket {
+	if mmGetBucket.mock.funcGetBucket != nil {
+		mmGetBucket.mock.t.Fatalf("S3Mock.GetBucket mock is already set by Set")
+	}
+
+	if mmGetBucket.defaultExpectation == nil {
+		mmGetBucket.defaultExpectation = &S3MockGetBucketExpectation{}
+	}
+
+	return mmGetBucket
+}
+
+// Inspect accepts an inspector function that has same arguments as the S3.GetBucket
+func (mmGetBucket *mS3MockGetBucket) Inspect(f func()) *mS3MockGetBucket {
+	if mmGetBucket.mock.inspectFuncGetBucket != nil {
+		mmGetBucket.mock.t.Fatalf("Inspect function is already set for S3Mock.GetBucket")
+	}
+
+	mmGetBucket.mock.inspectFuncGetBucket = f
+
+	return mmGetBucket
+}
+
+// Return sets up results that will be returned by S3.GetBucket
+func (mmGetBucket *mS3MockGetBucket) Return(s1 string) *S3Mock {
+	if mmGetBucket.mock.funcGetBucket != nil {
+		mmGetBucket.mock.t.Fatalf("S3Mock.GetBucket mock is already set by Set")
+	}
+
+	if mmGetBucket.defaultExpectation == nil {
+		mmGetBucket.defaultExpectation = &S3MockGetBucketExpectation{mock: mmGetBucket.mock}
+	}
+	mmGetBucket.defaultExpectation.results = &S3MockGetBucketResults{s1}
+	mmGetBucket.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetBucket.mock
+}
+
+// Set uses given function f to mock the S3.GetBucket method
+func (mmGetBucket *mS3MockGetBucket) Set(f func() (s1 string)) *S3Mock {
+	if mmGetBucket.defaultExpectation != nil {
+		mmGetBucket.mock.t.Fatalf("Default expectation is already set for the S3.GetBucket method")
+	}
+
+	if len(mmGetBucket.expectations) > 0 {
+		mmGetBucket.mock.t.Fatalf("Some expectations are already set for the S3.GetBucket method")
+	}
+
+	mmGetBucket.mock.funcGetBucket = f
+	mmGetBucket.mock.funcGetBucketOrigin = minimock.CallerInfo(1)
+	return mmGetBucket.mock
+}
+
+// Times sets number of times S3.GetBucket should be invoked
+func (mmGetBucket *mS3MockGetBucket) Times(n uint64) *mS3MockGetBucket {
+	if n == 0 {
+		mmGetBucket.mock.t.Fatalf("Times of S3Mock.GetBucket mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetBucket.expectedInvocations, n)
+	mmGetBucket.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetBucket
+}
+
+func (mmGetBucket *mS3MockGetBucket) invocationsDone() bool {
+	if len(mmGetBucket.expectations) == 0 && mmGetBucket.defaultExpectation == nil && mmGetBucket.mock.funcGetBucket == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetBucket.mock.afterGetBucketCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetBucket.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetBucket implements mm_unload_excel.S3
+func (mmGetBucket *S3Mock) GetBucket() (s1 string) {
+	mm_atomic.AddUint64(&mmGetBucket.beforeGetBucketCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetBucket.afterGetBucketCounter, 1)
+
+	mmGetBucket.t.Helper()
+
+	if mmGetBucket.inspectFuncGetBucket != nil {
+		mmGetBucket.inspectFuncGetBucket()
+	}
+
+	if mmGetBucket.GetBucketMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetBucket.GetBucketMock.defaultExpectation.Counter, 1)
+
+		mm_results := mmGetBucket.GetBucketMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetBucket.t.Fatal("No results are set for the S3Mock.GetBucket")
+		}
+		return (*mm_results).s1
+	}
+	if mmGetBucket.funcGetBucket != nil {
+		return mmGetBucket.funcGetBucket()
+	}
+	mmGetBucket.t.Fatalf("Unexpected call to S3Mock.GetBucket.")
+	return
+}
+
+// GetBucketAfterCounter returns a count of finished S3Mock.GetBucket invocations
+func (mmGetBucket *S3Mock) GetBucketAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetBucket.afterGetBucketCounter)
+}
+
+// GetBucketBeforeCounter returns a count of S3Mock.GetBucket invocations
+func (mmGetBucket *S3Mock) GetBucketBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetBucket.beforeGetBucketCounter)
+}
+
+// MinimockGetBucketDone returns true if the count of the GetBucket invocations corresponds
+// the number of defined expectations
+func (m *S3Mock) MinimockGetBucketDone() bool {
+	if m.GetBucketMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetBucketMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetBucketMock.invocationsDone()
+}
+
+// MinimockGetBucketInspect logs each unmet expectation
+func (m *S3Mock) MinimockGetBucketInspect() {
+	for _, e := range m.GetBucketMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Error("Expected call to S3Mock.GetBucket")
+		}
+	}
+
+	afterGetBucketCounter := mm_atomic.LoadUint64(&m.afterGetBucketCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetBucketMock.defaultExpectation != nil && afterGetBucketCounter < 1 {
+		m.t.Errorf("Expected call to S3Mock.GetBucket at\n%s", m.GetBucketMock.defaultExpectation.returnOrigin)
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetBucket != nil && afterGetBucketCounter < 1 {
+		m.t.Errorf("Expected call to S3Mock.GetBucket at\n%s", m.funcGetBucketOrigin)
+	}
+
+	if !m.GetBucketMock.invocationsDone() && afterGetBucketCounter > 0 {
+		m.t.Errorf("Expected %d calls to S3Mock.GetBucket at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetBucketMock.expectedInvocations), m.GetBucketMock.expectedInvocationsOrigin, afterGetBucketCounter)
+	}
 }
 
 type mS3MockGetFile struct {
@@ -1219,6 +1414,8 @@ func (m *S3Mock) MinimockUploadFileInspect() {
 func (m *S3Mock) MinimockFinish() {
 	m.finishOnce.Do(func() {
 		if !m.minimockDone() {
+			m.MinimockGetBucketInspect()
+
 			m.MinimockGetFileInspect()
 
 			m.MinimockGetPermanentFileURLInspect()
@@ -1247,6 +1444,7 @@ func (m *S3Mock) MinimockWait(timeout mm_time.Duration) {
 func (m *S3Mock) minimockDone() bool {
 	done := true
 	return done &&
+		m.MinimockGetBucketDone() &&
 		m.MinimockGetFileDone() &&
 		m.MinimockGetPermanentFileURLDone() &&
 		m.MinimockUploadFileDone()
