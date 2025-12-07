@@ -1,9 +1,11 @@
 package service_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	custsupp "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	"github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -13,27 +15,54 @@ import (
 func TestService_ProcessContractsForPairs(t *testing.T) {
 	t.Parallel()
 
+	defaultConfig := serviceconfig.DefaultBusinessConfig()
+
 	tests := []struct {
 		name    string
-		prepare func(mc *minimock.Controller) *mocks.RepositoryMock
+		prepare func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock)
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
 			name: "successful process contracts for pairs",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock) {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.ProcessContractsForPairsMock.Expect(t.Context()).Return(nil)
-				return repo
+				configRepo := mocks.NewConfigRepositoryMock(mc)
+				configRepo.GetBusinessConfigMock.Return(defaultConfig, nil)
+				repo.ProcessContractsForPairsMock.Set(
+					func(_ context.Context, threshold float64, minCount int) error {
+						assert.InDelta(
+							t,
+							defaultConfig.CustomerSupplierPairsThreshold,
+							threshold,
+							0.0001,
+						)
+						assert.Equal(t, defaultConfig.CustomerSupplierPairsMinCount, minCount)
+						return nil
+					},
+				)
+				return repo, configRepo
 			},
 			wantErr: assert.NoError,
 		},
 		{
 			name: "repository error",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock) {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.ProcessContractsForPairsMock.Expect(t.Context()).
-					Return(errors.New("database error"))
-				return repo
+				configRepo := mocks.NewConfigRepositoryMock(mc)
+				configRepo.GetBusinessConfigMock.Return(defaultConfig, nil)
+				repo.ProcessContractsForPairsMock.Set(
+					func(_ context.Context, threshold float64, minCount int) error {
+						assert.InDelta(
+							t,
+							defaultConfig.CustomerSupplierPairsThreshold,
+							threshold,
+							0.0001,
+						)
+						assert.Equal(t, defaultConfig.CustomerSupplierPairsMinCount, minCount)
+						return errors.New("database error")
+					},
+				)
+				return repo, configRepo
 			},
 			wantErr: assert.Error,
 		},
@@ -44,10 +73,15 @@ func TestService_ProcessContractsForPairs(t *testing.T) {
 			t.Parallel()
 
 			mc := minimock.NewController(t)
-			repo := tt.prepare(mc)
+			repo, configRepo := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
-			service := custsupp.NewCustomerSupplierPairService(repo, custRepo, telegramService)
+			service := custsupp.NewCustomerSupplierPairService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			err := service.ProcessContractsForPairs(t.Context())
 

@@ -226,8 +226,14 @@ func TestService_GetCustomerSupplierPairs(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo, custRepo := tt.prepare(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
-			svc := custsupp.NewCustomerSupplierPairService(repo, custRepo, telegramService)
+			svc := custsupp.NewCustomerSupplierPairService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			gotPairs, gotTotal, err := svc.GetCustomerSupplierPairs(tt.args.ctx, tt.args.filter)
 

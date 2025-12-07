@@ -271,10 +271,16 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		repos.ServiceConfig,
 		telegramSvc,
 	)
-	pairSvc := pair.NewCustomerSupplierPairService(repos.Pair, repos.CustomerSupplier, telegramSvc)
+	pairSvc := pair.NewCustomerSupplierPairService(
+		repos.Pair,
+		repos.CustomerSupplier,
+		repos.ServiceConfig,
+		telegramSvc,
+	)
 	problematicSvc := problematic.NewProblematicContractService(
 		repos.ProblematicContract,
 		repos.CustomerSupplier,
+		repos.ServiceConfig,
 		telegramSvc,
 	)
 	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey)

@@ -54,6 +54,7 @@ func (r *Repository) applyFilters(
 ) squirrel.SelectBuilder {
 	if !filter.Hidden {
 		qb = qb.Where(squirrel.Eq{"status": common.InReview})
+		qb = qb.Where(squirrel.Eq{"hidden": false})
 	}
 	if len(filter.Regions) > 0 {
 		qb = qb.Where(squirrel.Eq{"region_id": filter.Regions})
@@ -127,6 +128,7 @@ func (r *Repository) GetTotalCount(
 
 	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": common.InReview})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
 	}
 
 	if len(filter.Regions) > 0 {

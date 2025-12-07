@@ -216,8 +216,14 @@ func TestService_GetProblematicContracts(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo, custRepo := tt.prepare(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
-			service := probcontracts.NewProblematicContractService(repo, custRepo, telegramService)
+			service := probcontracts.NewProblematicContractService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			gotContracts, gotTotal, err := service.GetProblematicContracts(
 				tt.args.ctx,
@@ -271,8 +277,14 @@ func TestService_GetAvailableYears(t *testing.T) {
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
-			service := probcontracts.NewProblematicContractService(repo, custRepo, telegramService)
+			service := probcontracts.NewProblematicContractService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			gotYears, err := service.GetAvailableYears(t.Context())
 
@@ -322,8 +334,14 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
-			service := probcontracts.NewProblematicContractService(repo, custRepo, telegramService)
+			service := probcontracts.NewProblematicContractService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			gotMethods, err := service.GetAvailableFaktTradeMethods(t.Context())
 

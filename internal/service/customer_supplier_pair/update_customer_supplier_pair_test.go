@@ -124,7 +124,13 @@ func TestService_UpdateCustomerSupplierPair(t *testing.T) {
 			mc := minimock.NewController(t)
 			repo, telegramService := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-			service := custsupp.NewCustomerSupplierPairService(repo, custRepo, telegramService)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			service := custsupp.NewCustomerSupplierPairService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			err := service.UpdateCustomerSupplierPair(tt.args.ctx, tt.args.request)
 

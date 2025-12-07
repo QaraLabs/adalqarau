@@ -35,9 +35,9 @@ type RepositoryMock struct {
 	beforeGetTotalCustomerSupplierPairsCountCounter uint64
 	GetTotalCustomerSupplierPairsCountMock          mRepositoryMockGetTotalCustomerSupplierPairsCount
 
-	funcProcessContractsForPairs          func(ctx context.Context) (err error)
+	funcProcessContractsForPairs          func(ctx context.Context, threshold float64, minCount int) (err error)
 	funcProcessContractsForPairsOrigin    string
-	inspectFuncProcessContractsForPairs   func(ctx context.Context)
+	inspectFuncProcessContractsForPairs   func(ctx context.Context, threshold float64, minCount int)
 	afterProcessContractsForPairsCounter  uint64
 	beforeProcessContractsForPairsCounter uint64
 	ProcessContractsForPairsMock          mRepositoryMockProcessContractsForPairs
@@ -787,12 +787,16 @@ type RepositoryMockProcessContractsForPairsExpectation struct {
 
 // RepositoryMockProcessContractsForPairsParams contains parameters of the Repository.ProcessContractsForPairs
 type RepositoryMockProcessContractsForPairsParams struct {
-	ctx context.Context
+	ctx       context.Context
+	threshold float64
+	minCount  int
 }
 
 // RepositoryMockProcessContractsForPairsParamPtrs contains pointers to parameters of the Repository.ProcessContractsForPairs
 type RepositoryMockProcessContractsForPairsParamPtrs struct {
-	ctx *context.Context
+	ctx       *context.Context
+	threshold *float64
+	minCount  *int
 }
 
 // RepositoryMockProcessContractsForPairsResults contains results of the Repository.ProcessContractsForPairs
@@ -802,8 +806,10 @@ type RepositoryMockProcessContractsForPairsResults struct {
 
 // RepositoryMockProcessContractsForPairsOrigins contains origins of expectations of the Repository.ProcessContractsForPairs
 type RepositoryMockProcessContractsForPairsExpectationOrigins struct {
-	origin    string
-	originCtx string
+	origin          string
+	originCtx       string
+	originThreshold string
+	originMinCount  string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -817,7 +823,7 @@ func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Optio
 }
 
 // Expect sets up expected params for Repository.ProcessContractsForPairs
-func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Expect(ctx context.Context) *mRepositoryMockProcessContractsForPairs {
+func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Expect(ctx context.Context, threshold float64, minCount int) *mRepositoryMockProcessContractsForPairs {
 	if mmProcessContractsForPairs.mock.funcProcessContractsForPairs != nil {
 		mmProcessContractsForPairs.mock.t.Fatalf("RepositoryMock.ProcessContractsForPairs mock is already set by Set")
 	}
@@ -830,7 +836,7 @@ func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Expec
 		mmProcessContractsForPairs.mock.t.Fatalf("RepositoryMock.ProcessContractsForPairs mock is already set by ExpectParams functions")
 	}
 
-	mmProcessContractsForPairs.defaultExpectation.params = &RepositoryMockProcessContractsForPairsParams{ctx}
+	mmProcessContractsForPairs.defaultExpectation.params = &RepositoryMockProcessContractsForPairsParams{ctx, threshold, minCount}
 	mmProcessContractsForPairs.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmProcessContractsForPairs.expectations {
 		if minimock.Equal(e.params, mmProcessContractsForPairs.defaultExpectation.params) {
@@ -864,8 +870,54 @@ func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Expec
 	return mmProcessContractsForPairs
 }
 
+// ExpectThresholdParam2 sets up expected param threshold for Repository.ProcessContractsForPairs
+func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) ExpectThresholdParam2(threshold float64) *mRepositoryMockProcessContractsForPairs {
+	if mmProcessContractsForPairs.mock.funcProcessContractsForPairs != nil {
+		mmProcessContractsForPairs.mock.t.Fatalf("RepositoryMock.ProcessContractsForPairs mock is already set by Set")
+	}
+
+	if mmProcessContractsForPairs.defaultExpectation == nil {
+		mmProcessContractsForPairs.defaultExpectation = &RepositoryMockProcessContractsForPairsExpectation{}
+	}
+
+	if mmProcessContractsForPairs.defaultExpectation.params != nil {
+		mmProcessContractsForPairs.mock.t.Fatalf("RepositoryMock.ProcessContractsForPairs mock is already set by Expect")
+	}
+
+	if mmProcessContractsForPairs.defaultExpectation.paramPtrs == nil {
+		mmProcessContractsForPairs.defaultExpectation.paramPtrs = &RepositoryMockProcessContractsForPairsParamPtrs{}
+	}
+	mmProcessContractsForPairs.defaultExpectation.paramPtrs.threshold = &threshold
+	mmProcessContractsForPairs.defaultExpectation.expectationOrigins.originThreshold = minimock.CallerInfo(1)
+
+	return mmProcessContractsForPairs
+}
+
+// ExpectMinCountParam3 sets up expected param minCount for Repository.ProcessContractsForPairs
+func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) ExpectMinCountParam3(minCount int) *mRepositoryMockProcessContractsForPairs {
+	if mmProcessContractsForPairs.mock.funcProcessContractsForPairs != nil {
+		mmProcessContractsForPairs.mock.t.Fatalf("RepositoryMock.ProcessContractsForPairs mock is already set by Set")
+	}
+
+	if mmProcessContractsForPairs.defaultExpectation == nil {
+		mmProcessContractsForPairs.defaultExpectation = &RepositoryMockProcessContractsForPairsExpectation{}
+	}
+
+	if mmProcessContractsForPairs.defaultExpectation.params != nil {
+		mmProcessContractsForPairs.mock.t.Fatalf("RepositoryMock.ProcessContractsForPairs mock is already set by Expect")
+	}
+
+	if mmProcessContractsForPairs.defaultExpectation.paramPtrs == nil {
+		mmProcessContractsForPairs.defaultExpectation.paramPtrs = &RepositoryMockProcessContractsForPairsParamPtrs{}
+	}
+	mmProcessContractsForPairs.defaultExpectation.paramPtrs.minCount = &minCount
+	mmProcessContractsForPairs.defaultExpectation.expectationOrigins.originMinCount = minimock.CallerInfo(1)
+
+	return mmProcessContractsForPairs
+}
+
 // Inspect accepts an inspector function that has same arguments as the Repository.ProcessContractsForPairs
-func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Inspect(f func(ctx context.Context)) *mRepositoryMockProcessContractsForPairs {
+func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Inspect(f func(ctx context.Context, threshold float64, minCount int)) *mRepositoryMockProcessContractsForPairs {
 	if mmProcessContractsForPairs.mock.inspectFuncProcessContractsForPairs != nil {
 		mmProcessContractsForPairs.mock.t.Fatalf("Inspect function is already set for RepositoryMock.ProcessContractsForPairs")
 	}
@@ -890,7 +942,7 @@ func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Retur
 }
 
 // Set uses given function f to mock the Repository.ProcessContractsForPairs method
-func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Set(f func(ctx context.Context) (err error)) *RepositoryMock {
+func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Set(f func(ctx context.Context, threshold float64, minCount int) (err error)) *RepositoryMock {
 	if mmProcessContractsForPairs.defaultExpectation != nil {
 		mmProcessContractsForPairs.mock.t.Fatalf("Default expectation is already set for the Repository.ProcessContractsForPairs method")
 	}
@@ -906,14 +958,14 @@ func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) Set(f
 
 // When sets expectation for the Repository.ProcessContractsForPairs which will trigger the result defined by the following
 // Then helper
-func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) When(ctx context.Context) *RepositoryMockProcessContractsForPairsExpectation {
+func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) When(ctx context.Context, threshold float64, minCount int) *RepositoryMockProcessContractsForPairsExpectation {
 	if mmProcessContractsForPairs.mock.funcProcessContractsForPairs != nil {
 		mmProcessContractsForPairs.mock.t.Fatalf("RepositoryMock.ProcessContractsForPairs mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockProcessContractsForPairsExpectation{
 		mock:               mmProcessContractsForPairs.mock,
-		params:             &RepositoryMockProcessContractsForPairsParams{ctx},
+		params:             &RepositoryMockProcessContractsForPairsParams{ctx, threshold, minCount},
 		expectationOrigins: RepositoryMockProcessContractsForPairsExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmProcessContractsForPairs.expectations = append(mmProcessContractsForPairs.expectations, expectation)
@@ -948,17 +1000,17 @@ func (mmProcessContractsForPairs *mRepositoryMockProcessContractsForPairs) invoc
 }
 
 // ProcessContractsForPairs implements mm_service.Repository
-func (mmProcessContractsForPairs *RepositoryMock) ProcessContractsForPairs(ctx context.Context) (err error) {
+func (mmProcessContractsForPairs *RepositoryMock) ProcessContractsForPairs(ctx context.Context, threshold float64, minCount int) (err error) {
 	mm_atomic.AddUint64(&mmProcessContractsForPairs.beforeProcessContractsForPairsCounter, 1)
 	defer mm_atomic.AddUint64(&mmProcessContractsForPairs.afterProcessContractsForPairsCounter, 1)
 
 	mmProcessContractsForPairs.t.Helper()
 
 	if mmProcessContractsForPairs.inspectFuncProcessContractsForPairs != nil {
-		mmProcessContractsForPairs.inspectFuncProcessContractsForPairs(ctx)
+		mmProcessContractsForPairs.inspectFuncProcessContractsForPairs(ctx, threshold, minCount)
 	}
 
-	mm_params := RepositoryMockProcessContractsForPairsParams{ctx}
+	mm_params := RepositoryMockProcessContractsForPairsParams{ctx, threshold, minCount}
 
 	// Record call args
 	mmProcessContractsForPairs.ProcessContractsForPairsMock.mutex.Lock()
@@ -977,13 +1029,23 @@ func (mmProcessContractsForPairs *RepositoryMock) ProcessContractsForPairs(ctx c
 		mm_want := mmProcessContractsForPairs.ProcessContractsForPairsMock.defaultExpectation.params
 		mm_want_ptrs := mmProcessContractsForPairs.ProcessContractsForPairsMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockProcessContractsForPairsParams{ctx}
+		mm_got := RepositoryMockProcessContractsForPairsParams{ctx, threshold, minCount}
 
 		if mm_want_ptrs != nil {
 
 			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
 				mmProcessContractsForPairs.t.Errorf("RepositoryMock.ProcessContractsForPairs got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmProcessContractsForPairs.ProcessContractsForPairsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.threshold != nil && !minimock.Equal(*mm_want_ptrs.threshold, mm_got.threshold) {
+				mmProcessContractsForPairs.t.Errorf("RepositoryMock.ProcessContractsForPairs got unexpected parameter threshold, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmProcessContractsForPairs.ProcessContractsForPairsMock.defaultExpectation.expectationOrigins.originThreshold, *mm_want_ptrs.threshold, mm_got.threshold, minimock.Diff(*mm_want_ptrs.threshold, mm_got.threshold))
+			}
+
+			if mm_want_ptrs.minCount != nil && !minimock.Equal(*mm_want_ptrs.minCount, mm_got.minCount) {
+				mmProcessContractsForPairs.t.Errorf("RepositoryMock.ProcessContractsForPairs got unexpected parameter minCount, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmProcessContractsForPairs.ProcessContractsForPairsMock.defaultExpectation.expectationOrigins.originMinCount, *mm_want_ptrs.minCount, mm_got.minCount, minimock.Diff(*mm_want_ptrs.minCount, mm_got.minCount))
 			}
 
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
@@ -998,9 +1060,9 @@ func (mmProcessContractsForPairs *RepositoryMock) ProcessContractsForPairs(ctx c
 		return (*mm_results).err
 	}
 	if mmProcessContractsForPairs.funcProcessContractsForPairs != nil {
-		return mmProcessContractsForPairs.funcProcessContractsForPairs(ctx)
+		return mmProcessContractsForPairs.funcProcessContractsForPairs(ctx, threshold, minCount)
 	}
-	mmProcessContractsForPairs.t.Fatalf("Unexpected call to RepositoryMock.ProcessContractsForPairs. %v", ctx)
+	mmProcessContractsForPairs.t.Fatalf("Unexpected call to RepositoryMock.ProcessContractsForPairs. %v %v %v", ctx, threshold, minCount)
 	return
 }
 

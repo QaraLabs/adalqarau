@@ -2,45 +2,111 @@ package repository
 
 import (
 	"context"
+	"fmt"
+	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
-
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
-func (r *Repository) ProcessProblematicContracts(
-	ctx context.Context,
-	contract analysis.ProblematicContract,
-) error {
-	const query = `
-		INSERT INTO problematic_contracts (
-			id, contract_number_sys, crdate, pay_date, act_types, pay_sum,
-			customer_bin, supplier_bin, year, region_id, fakt_trade_name
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-		ON CONFLICT (contract_number_sys) DO UPDATE SET
-			id = EXCLUDED.id,
-			crdate = EXCLUDED.crdate,
-			pay_date = EXCLUDED.pay_date,
-			act_types = EXCLUDED.act_types,
-			pay_sum = EXCLUDED.pay_sum,
-			customer_bin = EXCLUDED.customer_bin,
-			supplier_bin = EXCLUDED.supplier_bin,
-			year = EXCLUDED.year,
-			region_id = EXCLUDED.region_id,
-			fakt_trade_name = EXCLUDED.fakt_trade_name`
+const (
+	contractStatusID   = 390
+	contractYearTypeID = 1
+	contractTypeID     = 1
+)
 
-	_, err := r.pool.Exec(ctx, query,
-		contract.ID,
-		contract.ContractNumberSys,
-		contract.CrDate,
-		contract.PayDate,
-		pgtype.Array[string]{Elements: contract.ActTypes, Valid: true},
-		contract.PaySum,
-		contract.CustomerBIN,
-		contract.SupplierBIN,
-		contract.Year,
-		contract.RegionID,
-		contract.FaktTradeName,
+const (
+	subjectTypeCustomer = 2
+	subjectTypeSupplier = 3
+)
+
+func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDays int) error {
+	start := time.Now()
+
+	const query = `
+		WITH valid_contracts AS (
+			SELECT
+				c.id,
+				c.contract_number_sys,
+				c.crdate::text,
+				cp.pay_date::text,
+				cp.pay_sum,
+				COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types,
+				c.customer_bin,
+				c.supplier_bin,
+				c.region_id,
+				c.fin_year,
+				c.fakt_trade_name
+			FROM contracts c
+			INNER JOIN LATERAL (
+				SELECT cp.pay_date, cp.pay_sum
+				FROM contract_payments cp
+				WHERE cp.contract_id = c.id
+					AND cp.pay_date - c.crdate < ($6 || ' days')::INTERVAL
+				ORDER BY cp.pay_date ASC
+				LIMIT 1
+			) cp ON TRUE
+			LEFT JOIN acts a ON a.contract_id = c.id
+			WHERE c.ref_contract_status_id = $1
+				AND c.ref_contract_year_type_id = $2
+				AND c.ref_contract_type_id = $3
+				AND c.organizer = false
+				AND c.ref_subject_type_id IN ($4, $5)
+			GROUP BY c.id, c.contract_number_sys, c.crdate, cp.pay_date, cp.pay_sum
+		),
+		deleted AS (
+			DELETE FROM problematic_contracts pc
+			WHERE NOT EXISTS (
+				SELECT 1 FROM valid_contracts vc
+				WHERE vc.contract_number_sys = pc.contract_number_sys
+			)
+			RETURNING pc.id
+		),
+		inserted AS (
+			INSERT INTO problematic_contracts (
+				id, contract_number_sys, crdate, pay_date, act_types, pay_sum,
+				customer_bin, supplier_bin, year, region_id, fakt_trade_name
+			)
+			SELECT
+				id, contract_number_sys, crdate, pay_date, act_types, pay_sum,
+				customer_bin, supplier_bin, fin_year, region_id, fakt_trade_name
+			FROM valid_contracts
+			ON CONFLICT (contract_number_sys) DO UPDATE SET
+				id = EXCLUDED.id,
+				crdate = EXCLUDED.crdate,
+				pay_date = EXCLUDED.pay_date,
+				act_types = EXCLUDED.act_types,
+				pay_sum = EXCLUDED.pay_sum,
+				customer_bin = EXCLUDED.customer_bin,
+				supplier_bin = EXCLUDED.supplier_bin,
+				year = EXCLUDED.year,
+				region_id = EXCLUDED.region_id,
+				fakt_trade_name = EXCLUDED.fakt_trade_name
+			RETURNING id
+		)
+		SELECT
+			(SELECT COUNT(*) FROM deleted),
+			(SELECT COUNT(*) FROM inserted)
+	`
+
+	var deletedCount, upsertedCount int
+	err := r.pool.QueryRow(ctx, query,
+		contractStatusID,
+		contractYearTypeID,
+		contractTypeID,
+		subjectTypeCustomer,
+		subjectTypeSupplier,
+		paymentDays,
+	).Scan(&deletedCount, &upsertedCount)
+	if err != nil {
+		return fmt.Errorf("failed to process problematic contracts: %w", err)
+	}
+
+	logger.Info(ctx, "Processed problematic contracts",
+		"deleted", deletedCount,
+		"upserted", upsertedCount,
+		"payment_days", paymentDays,
+		"duration_ms", time.Since(start).Milliseconds(),
 	)
-	return err
+
+	return nil
 }

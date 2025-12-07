@@ -2,95 +2,92 @@ package repository
 
 import (
 	"context"
+	"fmt"
+	"time"
+
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
-func (r *Repository) ProcessContractsForPairs(ctx context.Context) error {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if p := recover(); p != nil {
-			err = tx.Rollback(ctx)
-			panic(p)
-		} else if err != nil {
-			err = tx.Rollback(ctx)
-		} else {
-			err = tx.Commit(ctx)
-		}
-	}()
+func (r *Repository) ProcessContractsForPairs(
+	ctx context.Context,
+	threshold float64,
+	minCount int,
+) error {
+	start := time.Now()
 
-	query := `
-		WITH supplier_totals AS (
-			SELECT supplier_bin, COUNT(*) AS total_supplier_count
+	const query = `
+		WITH base_contracts AS (
+			SELECT customer_bin, supplier_bin, region_id, fin_year
 			FROM contracts
 			WHERE id = root_id
 				AND parent_id = 0
 				AND ref_contract_year_type_id = 1
 				AND ref_contract_type_id = 1
-				AND supplier_bin IS NOT NULL
 				AND customer_bin IS NOT NULL
+				AND supplier_bin IS NOT NULL
+		),
+		supplier_totals AS (
+			SELECT supplier_bin, COUNT(*) AS total
+			FROM base_contracts
 			GROUP BY supplier_bin
 		),
 		customer_totals AS (
-			SELECT customer_bin, COUNT(*) AS total_customer_count
-			FROM contracts
-			WHERE id = root_id
-				AND parent_id = 0
-				AND ref_contract_year_type_id = 1
-				AND ref_contract_type_id = 1
-				AND customer_bin IS NOT NULL
-				AND supplier_bin IS NOT NULL
+			SELECT customer_bin, COUNT(*) AS total
+			FROM base_contracts
 			GROUP BY customer_bin
 		),
-		deduplicated_data AS (
+		pair_data AS (
 			SELECT
 				c.customer_bin,
 				c.supplier_bin,
 				COUNT(*) AS count,
-				COALESCE(COUNT(*) * 1.0 / NULLIF(st.total_supplier_count, 0), 0) AS supplier_percentage,
-				COALESCE(COUNT(*) * 1.0 / NULLIF(ct.total_customer_count, 0), 0) AS customer_percentage,
-				(COUNT(*) < 5 OR (COALESCE(COUNT(*) * 1.0 / NULLIF(st.total_supplier_count, 0), 0) < 0.7 AND
-				COALESCE(COUNT(*) * 1.0 / NULLIF(ct.total_customer_count, 0), 0) < 0.7)) AS hidden,
-				c.region_id,
-				c.fin_year AS year
-			FROM contracts AS c
-			LEFT JOIN supplier_totals AS st ON c.supplier_bin = st.supplier_bin
-			LEFT JOIN customer_totals AS ct ON c.customer_bin = ct.customer_bin
-			WHERE c.customer_bin IS NOT NULL
-				AND c.supplier_bin IS NOT NULL
-				AND c.ref_contract_year_type_id = 1
-				AND c.ref_contract_type_id = 1
-				AND c.root_id = c.id
-				AND c.parent_id = 0
-			GROUP BY c.customer_bin, c.supplier_bin, st.total_supplier_count, ct.total_customer_count, c.region_id, c.fin_year
+				COUNT(*) * 1.0 / NULLIF(st.total, 0) AS supplier_percentage,
+				COUNT(*) * 1.0 / NULLIF(ct.total, 0) AS customer_percentage,
+				MODE() WITHIN GROUP (ORDER BY c.region_id) AS region_id,
+				MAX(c.fin_year) AS year
+			FROM base_contracts c
+			JOIN supplier_totals st ON c.supplier_bin = st.supplier_bin
+			JOIN customer_totals ct ON c.customer_bin = ct.customer_bin
+			GROUP BY c.customer_bin, c.supplier_bin, st.total, ct.total
+		),
+		inserted AS (
+			INSERT INTO customer_supplier_pairs (
+				customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year
+			)
+			SELECT
+				customer_bin,
+				supplier_bin,
+				count,
+				COALESCE(supplier_percentage, 0),
+				COALESCE(customer_percentage, 0),
+				count < $1 OR (COALESCE(supplier_percentage, 0) < $2 AND COALESCE(customer_percentage, 0) < $2),
+				region_id,
+				year
+			FROM pair_data
+			ON CONFLICT (customer_bin, supplier_bin) DO UPDATE SET
+				count = EXCLUDED.count,
+				supplier_percentage = EXCLUDED.supplier_percentage,
+				customer_percentage = EXCLUDED.customer_percentage,
+				hidden = EXCLUDED.hidden,
+				region_id = EXCLUDED.region_id,
+				year = EXCLUDED.year
+			RETURNING customer_bin
 		)
-		INSERT INTO customer_supplier_pairs (
-			customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year
-		)
-		SELECT DISTINCT ON (customer_bin, supplier_bin)
-			customer_bin,
-			supplier_bin,
-			count,
-			supplier_percentage,
-			customer_percentage,
-			hidden,
-			region_id,
-			year
-		FROM deduplicated_data
-		ON CONFLICT (customer_bin, supplier_bin) DO UPDATE
-		SET count = EXCLUDED.count,
-			supplier_percentage = EXCLUDED.supplier_percentage,
-			customer_percentage = EXCLUDED.customer_percentage,
-			hidden = EXCLUDED.hidden,
-			region_id = EXCLUDED.region_id,
-			year = EXCLUDED.year
+		SELECT COUNT(*) FROM inserted
 	`
 
-	_, err = tx.Exec(ctx, query)
+	var upsertedCount int
+	err := r.pool.QueryRow(ctx, query, minCount, threshold).Scan(&upsertedCount)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to process customer supplier pairs: %w", err)
 	}
+
+	logger.Info(ctx, "Processed customer supplier pairs",
+		"upserted", upsertedCount,
+		"threshold", threshold,
+		"min_count", minCount,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
 
 	return nil
 }
