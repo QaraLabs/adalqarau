@@ -6,6 +6,8 @@ import (
 	"io"
 	"strconv"
 
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	"github.com/xuri/excelize/v2"
 	"google.golang.org/appengine/log"
@@ -137,7 +139,7 @@ func createSheetDumpingContractsGeneric[T DumpingContractLike](
 	headers := []string{
 		"ID", "Номер договора", "Процент демпинга %", "Запланированная сумма",
 		"Сумма договора", "Фактическое торговое наименование", "БИН Заказчика",
-		"БИН Исполнителя", "Регион ID", "Год", "Статус", "Причина", "Дата создания",
+		"БИН Исполнителя", "Регион", "Год", "Статус", "Причина", "Дата создания",
 		"Дата заключения последнего договора",
 	}
 
@@ -212,6 +214,19 @@ func createOrRenameSheetGeneric(
 
 func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
 	reason := contract.GetReason()
+
+	// Convert region ID to name
+	regionName := region.FromInt32(int32(contract.GetRegionID())).String()
+
+	// Convert status to text
+	status := contract.GetStatus()
+	var statusText string
+	if status >= 0 && status <= 4 {
+		statusText = common.IndicatorStatus(status).String()
+	} else {
+		statusText = "Не определен"
+	}
+
 	return []any{
 		contract.GetID(),
 		contract.GetContractNumberSys(),
@@ -221,9 +236,9 @@ func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
 		contract.GetFaktTradeName(),
 		contract.GetCustomerBIN(),
 		contract.GetSupplierBIN(),
-		contract.GetRegionID(),
+		regionName,
 		contract.GetYear(),
-		contract.GetStatus(),
+		statusText,
 		formatters.StringValueOrDash(&reason),
 		contract.GetCreatedAt(),
 		formatters.StringValueOrDash(contract.GetLastContractDate()),
@@ -261,14 +276,19 @@ func applyDumpingContractCellStylesGeneric(
 		}, // БИН заказчика и поставщика
 		{
 			cellRef("I", rowIndex),
+			cellRef("I", rowIndex),
+			styles.textStyle,
+		}, // Регион (текст)
+		{
+			cellRef("J", rowIndex),
 			cellRef("J", rowIndex),
 			styles.numberStyle,
-		}, // Регион ID и Год
+		}, // Год
 		{
 			cellRef("K", rowIndex),
 			cellRef("K", rowIndex),
-			styles.numberStyle,
-		}, // Статус
+			styles.textStyle,
+		}, // Статус (текст)
 		{
 			cellRef("L", rowIndex),
 			cellRef("L", rowIndex),
