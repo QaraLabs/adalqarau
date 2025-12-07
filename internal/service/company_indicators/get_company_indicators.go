@@ -161,8 +161,7 @@ func (s *Service) buildIndicatorDetails(app company_indicators.IndicatorAppearan
 		return details
 	}
 
-	switch d := app.Details.(type) {
-	case company_indicators.FrequentCobiddersAppearance:
+	if d, ok := app.Details.(company_indicators.FrequentCobiddersAppearance); ok {
 		details.FrequentCobidders = &pb.FrequentCobiddersDetails{
 			JointTenderCount:       d.JointTenderCount,
 			ParticipantTotal:       d.ParticipantTotal,
