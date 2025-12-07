@@ -171,19 +171,43 @@ func applyFrequentCobidderCellStyles(
 	styles *frequentCobiddersStyles,
 ) error {
 	styleRanges := []StyleRange{
-		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), styles.textStyle},   // ID
-		{fmt.Sprintf("B%d", rowIndex), fmt.Sprintf("B%d", rowIndex), styles.textStyle},   // BIN 1
-		{fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), styles.textStyle},   // BIN 2
-		{fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("D%d", rowIndex), styles.numberStyle}, // Joint count
+		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), styles.textStyle}, // ID
+		{fmt.Sprintf("B%d", rowIndex), fmt.Sprintf("B%d", rowIndex), styles.textStyle}, // BIN 1
+		{fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), styles.textStyle}, // BIN 2
+		{
+			fmt.Sprintf("D%d", rowIndex),
+			fmt.Sprintf("D%d", rowIndex),
+			styles.numberStyle,
+		}, // Joint count
 		{fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.numberStyle}, // Total 1
 		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), styles.numberStyle}, // Total 2
-		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), styles.floatStyle},  // Percentage 1
-		{fmt.Sprintf("H%d", rowIndex), fmt.Sprintf("H%d", rowIndex), styles.floatStyle},  // Percentage 2
-		{fmt.Sprintf("I%d", rowIndex), fmt.Sprintf("I%d", rowIndex), styles.floatStyle},  // Max percentage
-		{fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("J%d", rowIndex), styles.textStyle},   // Region (text)
+		{
+			fmt.Sprintf("G%d", rowIndex),
+			fmt.Sprintf("G%d", rowIndex),
+			styles.floatStyle,
+		}, // Percentage 1
+		{
+			fmt.Sprintf("H%d", rowIndex),
+			fmt.Sprintf("H%d", rowIndex),
+			styles.floatStyle,
+		}, // Percentage 2
+		{
+			fmt.Sprintf("I%d", rowIndex),
+			fmt.Sprintf("I%d", rowIndex),
+			styles.floatStyle,
+		}, // Max percentage
+		{
+			fmt.Sprintf("J%d", rowIndex),
+			fmt.Sprintf("J%d", rowIndex),
+			styles.textStyle,
+		}, // Region (text)
 		{fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("K%d", rowIndex), styles.numberStyle}, // Year
-		{fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.textStyle},   // Status (text)
-		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("M%d", rowIndex), styles.textStyle},   // Reason
+		{
+			fmt.Sprintf("L%d", rowIndex),
+			fmt.Sprintf("L%d", rowIndex),
+			styles.textStyle,
+		}, // Status (text)
+		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("M%d", rowIndex), styles.textStyle}, // Reason
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)

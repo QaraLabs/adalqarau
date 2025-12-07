@@ -42,9 +42,9 @@ type RepositoryMock struct {
 	beforeGetTotalCountCounter uint64
 	GetTotalCountMock          mRepositoryMockGetTotalCount
 
-	funcProcessFrequentCobidders          func(ctx context.Context, threshold float64) (err error)
+	funcProcessFrequentCobidders          func(ctx context.Context, threshold float64, yearsLookback int) (err error)
 	funcProcessFrequentCobiddersOrigin    string
-	inspectFuncProcessFrequentCobidders   func(ctx context.Context, threshold float64)
+	inspectFuncProcessFrequentCobidders   func(ctx context.Context, threshold float64, yearsLookback int)
 	afterProcessFrequentCobiddersCounter  uint64
 	beforeProcessFrequentCobiddersCounter uint64
 	ProcessFrequentCobiddersMock          mRepositoryMockProcessFrequentCobidders
@@ -1109,14 +1109,16 @@ type RepositoryMockProcessFrequentCobiddersExpectation struct {
 
 // RepositoryMockProcessFrequentCobiddersParams contains parameters of the Repository.ProcessFrequentCobidders
 type RepositoryMockProcessFrequentCobiddersParams struct {
-	ctx       context.Context
-	threshold float64
+	ctx           context.Context
+	threshold     float64
+	yearsLookback int
 }
 
 // RepositoryMockProcessFrequentCobiddersParamPtrs contains pointers to parameters of the Repository.ProcessFrequentCobidders
 type RepositoryMockProcessFrequentCobiddersParamPtrs struct {
-	ctx       *context.Context
-	threshold *float64
+	ctx           *context.Context
+	threshold     *float64
+	yearsLookback *int
 }
 
 // RepositoryMockProcessFrequentCobiddersResults contains results of the Repository.ProcessFrequentCobidders
@@ -1126,9 +1128,10 @@ type RepositoryMockProcessFrequentCobiddersResults struct {
 
 // RepositoryMockProcessFrequentCobiddersOrigins contains origins of expectations of the Repository.ProcessFrequentCobidders
 type RepositoryMockProcessFrequentCobiddersExpectationOrigins struct {
-	origin          string
-	originCtx       string
-	originThreshold string
+	origin              string
+	originCtx           string
+	originThreshold     string
+	originYearsLookback string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -1142,7 +1145,7 @@ func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Optio
 }
 
 // Expect sets up expected params for Repository.ProcessFrequentCobidders
-func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Expect(ctx context.Context, threshold float64) *mRepositoryMockProcessFrequentCobidders {
+func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Expect(ctx context.Context, threshold float64, yearsLookback int) *mRepositoryMockProcessFrequentCobidders {
 	if mmProcessFrequentCobidders.mock.funcProcessFrequentCobidders != nil {
 		mmProcessFrequentCobidders.mock.t.Fatalf("RepositoryMock.ProcessFrequentCobidders mock is already set by Set")
 	}
@@ -1155,7 +1158,7 @@ func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Expec
 		mmProcessFrequentCobidders.mock.t.Fatalf("RepositoryMock.ProcessFrequentCobidders mock is already set by ExpectParams functions")
 	}
 
-	mmProcessFrequentCobidders.defaultExpectation.params = &RepositoryMockProcessFrequentCobiddersParams{ctx, threshold}
+	mmProcessFrequentCobidders.defaultExpectation.params = &RepositoryMockProcessFrequentCobiddersParams{ctx, threshold, yearsLookback}
 	mmProcessFrequentCobidders.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmProcessFrequentCobidders.expectations {
 		if minimock.Equal(e.params, mmProcessFrequentCobidders.defaultExpectation.params) {
@@ -1212,8 +1215,31 @@ func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Expec
 	return mmProcessFrequentCobidders
 }
 
+// ExpectYearsLookbackParam3 sets up expected param yearsLookback for Repository.ProcessFrequentCobidders
+func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) ExpectYearsLookbackParam3(yearsLookback int) *mRepositoryMockProcessFrequentCobidders {
+	if mmProcessFrequentCobidders.mock.funcProcessFrequentCobidders != nil {
+		mmProcessFrequentCobidders.mock.t.Fatalf("RepositoryMock.ProcessFrequentCobidders mock is already set by Set")
+	}
+
+	if mmProcessFrequentCobidders.defaultExpectation == nil {
+		mmProcessFrequentCobidders.defaultExpectation = &RepositoryMockProcessFrequentCobiddersExpectation{}
+	}
+
+	if mmProcessFrequentCobidders.defaultExpectation.params != nil {
+		mmProcessFrequentCobidders.mock.t.Fatalf("RepositoryMock.ProcessFrequentCobidders mock is already set by Expect")
+	}
+
+	if mmProcessFrequentCobidders.defaultExpectation.paramPtrs == nil {
+		mmProcessFrequentCobidders.defaultExpectation.paramPtrs = &RepositoryMockProcessFrequentCobiddersParamPtrs{}
+	}
+	mmProcessFrequentCobidders.defaultExpectation.paramPtrs.yearsLookback = &yearsLookback
+	mmProcessFrequentCobidders.defaultExpectation.expectationOrigins.originYearsLookback = minimock.CallerInfo(1)
+
+	return mmProcessFrequentCobidders
+}
+
 // Inspect accepts an inspector function that has same arguments as the Repository.ProcessFrequentCobidders
-func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Inspect(f func(ctx context.Context, threshold float64)) *mRepositoryMockProcessFrequentCobidders {
+func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Inspect(f func(ctx context.Context, threshold float64, yearsLookback int)) *mRepositoryMockProcessFrequentCobidders {
 	if mmProcessFrequentCobidders.mock.inspectFuncProcessFrequentCobidders != nil {
 		mmProcessFrequentCobidders.mock.t.Fatalf("Inspect function is already set for RepositoryMock.ProcessFrequentCobidders")
 	}
@@ -1238,7 +1264,7 @@ func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Retur
 }
 
 // Set uses given function f to mock the Repository.ProcessFrequentCobidders method
-func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Set(f func(ctx context.Context, threshold float64) (err error)) *RepositoryMock {
+func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Set(f func(ctx context.Context, threshold float64, yearsLookback int) (err error)) *RepositoryMock {
 	if mmProcessFrequentCobidders.defaultExpectation != nil {
 		mmProcessFrequentCobidders.mock.t.Fatalf("Default expectation is already set for the Repository.ProcessFrequentCobidders method")
 	}
@@ -1254,14 +1280,14 @@ func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) Set(f
 
 // When sets expectation for the Repository.ProcessFrequentCobidders which will trigger the result defined by the following
 // Then helper
-func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) When(ctx context.Context, threshold float64) *RepositoryMockProcessFrequentCobiddersExpectation {
+func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) When(ctx context.Context, threshold float64, yearsLookback int) *RepositoryMockProcessFrequentCobiddersExpectation {
 	if mmProcessFrequentCobidders.mock.funcProcessFrequentCobidders != nil {
 		mmProcessFrequentCobidders.mock.t.Fatalf("RepositoryMock.ProcessFrequentCobidders mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockProcessFrequentCobiddersExpectation{
 		mock:               mmProcessFrequentCobidders.mock,
-		params:             &RepositoryMockProcessFrequentCobiddersParams{ctx, threshold},
+		params:             &RepositoryMockProcessFrequentCobiddersParams{ctx, threshold, yearsLookback},
 		expectationOrigins: RepositoryMockProcessFrequentCobiddersExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmProcessFrequentCobidders.expectations = append(mmProcessFrequentCobidders.expectations, expectation)
@@ -1296,17 +1322,17 @@ func (mmProcessFrequentCobidders *mRepositoryMockProcessFrequentCobidders) invoc
 }
 
 // ProcessFrequentCobidders implements mm_frequent_cobidders.Repository
-func (mmProcessFrequentCobidders *RepositoryMock) ProcessFrequentCobidders(ctx context.Context, threshold float64) (err error) {
+func (mmProcessFrequentCobidders *RepositoryMock) ProcessFrequentCobidders(ctx context.Context, threshold float64, yearsLookback int) (err error) {
 	mm_atomic.AddUint64(&mmProcessFrequentCobidders.beforeProcessFrequentCobiddersCounter, 1)
 	defer mm_atomic.AddUint64(&mmProcessFrequentCobidders.afterProcessFrequentCobiddersCounter, 1)
 
 	mmProcessFrequentCobidders.t.Helper()
 
 	if mmProcessFrequentCobidders.inspectFuncProcessFrequentCobidders != nil {
-		mmProcessFrequentCobidders.inspectFuncProcessFrequentCobidders(ctx, threshold)
+		mmProcessFrequentCobidders.inspectFuncProcessFrequentCobidders(ctx, threshold, yearsLookback)
 	}
 
-	mm_params := RepositoryMockProcessFrequentCobiddersParams{ctx, threshold}
+	mm_params := RepositoryMockProcessFrequentCobiddersParams{ctx, threshold, yearsLookback}
 
 	// Record call args
 	mmProcessFrequentCobidders.ProcessFrequentCobiddersMock.mutex.Lock()
@@ -1325,7 +1351,7 @@ func (mmProcessFrequentCobidders *RepositoryMock) ProcessFrequentCobidders(ctx c
 		mm_want := mmProcessFrequentCobidders.ProcessFrequentCobiddersMock.defaultExpectation.params
 		mm_want_ptrs := mmProcessFrequentCobidders.ProcessFrequentCobiddersMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockProcessFrequentCobiddersParams{ctx, threshold}
+		mm_got := RepositoryMockProcessFrequentCobiddersParams{ctx, threshold, yearsLookback}
 
 		if mm_want_ptrs != nil {
 
@@ -1337,6 +1363,11 @@ func (mmProcessFrequentCobidders *RepositoryMock) ProcessFrequentCobidders(ctx c
 			if mm_want_ptrs.threshold != nil && !minimock.Equal(*mm_want_ptrs.threshold, mm_got.threshold) {
 				mmProcessFrequentCobidders.t.Errorf("RepositoryMock.ProcessFrequentCobidders got unexpected parameter threshold, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmProcessFrequentCobidders.ProcessFrequentCobiddersMock.defaultExpectation.expectationOrigins.originThreshold, *mm_want_ptrs.threshold, mm_got.threshold, minimock.Diff(*mm_want_ptrs.threshold, mm_got.threshold))
+			}
+
+			if mm_want_ptrs.yearsLookback != nil && !minimock.Equal(*mm_want_ptrs.yearsLookback, mm_got.yearsLookback) {
+				mmProcessFrequentCobidders.t.Errorf("RepositoryMock.ProcessFrequentCobidders got unexpected parameter yearsLookback, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmProcessFrequentCobidders.ProcessFrequentCobiddersMock.defaultExpectation.expectationOrigins.originYearsLookback, *mm_want_ptrs.yearsLookback, mm_got.yearsLookback, minimock.Diff(*mm_want_ptrs.yearsLookback, mm_got.yearsLookback))
 			}
 
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
@@ -1351,9 +1382,9 @@ func (mmProcessFrequentCobidders *RepositoryMock) ProcessFrequentCobidders(ctx c
 		return (*mm_results).err
 	}
 	if mmProcessFrequentCobidders.funcProcessFrequentCobidders != nil {
-		return mmProcessFrequentCobidders.funcProcessFrequentCobidders(ctx, threshold)
+		return mmProcessFrequentCobidders.funcProcessFrequentCobidders(ctx, threshold, yearsLookback)
 	}
-	mmProcessFrequentCobidders.t.Fatalf("Unexpected call to RepositoryMock.ProcessFrequentCobidders. %v %v", ctx, threshold)
+	mmProcessFrequentCobidders.t.Fatalf("Unexpected call to RepositoryMock.ProcessFrequentCobidders. %v %v %v", ctx, threshold, yearsLookback)
 	return
 }
 

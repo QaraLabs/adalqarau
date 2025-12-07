@@ -21,13 +21,6 @@ type RepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcFetchContracts          func(ctx context.Context) (pa1 []analysis.ProblematicContract, err error)
-	funcFetchContractsOrigin    string
-	inspectFuncFetchContracts   func(ctx context.Context)
-	afterFetchContractsCounter  uint64
-	beforeFetchContractsCounter uint64
-	FetchContractsMock          mRepositoryMockFetchContracts
-
 	funcGetAvailableFaktTradeMethods          func(ctx context.Context) (sa1 []string, err error)
 	funcGetAvailableFaktTradeMethodsOrigin    string
 	inspectFuncGetAvailableFaktTradeMethods   func(ctx context.Context)
@@ -56,9 +49,9 @@ type RepositoryMock struct {
 	beforeGetTotalProblematicContractsCountCounter uint64
 	GetTotalProblematicContractsCountMock          mRepositoryMockGetTotalProblematicContractsCount
 
-	funcProcessProblematicContracts          func(ctx context.Context, contract analysis.ProblematicContract) (err error)
+	funcProcessProblematicContracts          func(ctx context.Context, paymentDays int) (err error)
 	funcProcessProblematicContractsOrigin    string
-	inspectFuncProcessProblematicContracts   func(ctx context.Context, contract analysis.ProblematicContract)
+	inspectFuncProcessProblematicContracts   func(ctx context.Context, paymentDays int)
 	afterProcessProblematicContractsCounter  uint64
 	beforeProcessProblematicContractsCounter uint64
 	ProcessProblematicContractsMock          mRepositoryMockProcessProblematicContracts
@@ -78,9 +71,6 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	if controller, ok := t.(minimock.MockController); ok {
 		controller.RegisterMocker(m)
 	}
-
-	m.FetchContractsMock = mRepositoryMockFetchContracts{mock: m}
-	m.FetchContractsMock.callArgs = []*RepositoryMockFetchContractsParams{}
 
 	m.GetAvailableFaktTradeMethodsMock = mRepositoryMockGetAvailableFaktTradeMethods{mock: m}
 	m.GetAvailableFaktTradeMethodsMock.callArgs = []*RepositoryMockGetAvailableFaktTradeMethodsParams{}
@@ -103,318 +93,6 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	t.Cleanup(m.MinimockFinish)
 
 	return m
-}
-
-type mRepositoryMockFetchContracts struct {
-	optional           bool
-	mock               *RepositoryMock
-	defaultExpectation *RepositoryMockFetchContractsExpectation
-	expectations       []*RepositoryMockFetchContractsExpectation
-
-	callArgs []*RepositoryMockFetchContractsParams
-	mutex    sync.RWMutex
-
-	expectedInvocations       uint64
-	expectedInvocationsOrigin string
-}
-
-// RepositoryMockFetchContractsExpectation specifies expectation struct of the Repository.FetchContracts
-type RepositoryMockFetchContractsExpectation struct {
-	mock               *RepositoryMock
-	params             *RepositoryMockFetchContractsParams
-	paramPtrs          *RepositoryMockFetchContractsParamPtrs
-	expectationOrigins RepositoryMockFetchContractsExpectationOrigins
-	results            *RepositoryMockFetchContractsResults
-	returnOrigin       string
-	Counter            uint64
-}
-
-// RepositoryMockFetchContractsParams contains parameters of the Repository.FetchContracts
-type RepositoryMockFetchContractsParams struct {
-	ctx context.Context
-}
-
-// RepositoryMockFetchContractsParamPtrs contains pointers to parameters of the Repository.FetchContracts
-type RepositoryMockFetchContractsParamPtrs struct {
-	ctx *context.Context
-}
-
-// RepositoryMockFetchContractsResults contains results of the Repository.FetchContracts
-type RepositoryMockFetchContractsResults struct {
-	pa1 []analysis.ProblematicContract
-	err error
-}
-
-// RepositoryMockFetchContractsOrigins contains origins of expectations of the Repository.FetchContracts
-type RepositoryMockFetchContractsExpectationOrigins struct {
-	origin    string
-	originCtx string
-}
-
-// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
-// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
-// Optional() makes method check to work in '0 or more' mode.
-// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
-// catch the problems when the expected method call is totally skipped during test run.
-func (mmFetchContracts *mRepositoryMockFetchContracts) Optional() *mRepositoryMockFetchContracts {
-	mmFetchContracts.optional = true
-	return mmFetchContracts
-}
-
-// Expect sets up expected params for Repository.FetchContracts
-func (mmFetchContracts *mRepositoryMockFetchContracts) Expect(ctx context.Context) *mRepositoryMockFetchContracts {
-	if mmFetchContracts.mock.funcFetchContracts != nil {
-		mmFetchContracts.mock.t.Fatalf("RepositoryMock.FetchContracts mock is already set by Set")
-	}
-
-	if mmFetchContracts.defaultExpectation == nil {
-		mmFetchContracts.defaultExpectation = &RepositoryMockFetchContractsExpectation{}
-	}
-
-	if mmFetchContracts.defaultExpectation.paramPtrs != nil {
-		mmFetchContracts.mock.t.Fatalf("RepositoryMock.FetchContracts mock is already set by ExpectParams functions")
-	}
-
-	mmFetchContracts.defaultExpectation.params = &RepositoryMockFetchContractsParams{ctx}
-	mmFetchContracts.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
-	for _, e := range mmFetchContracts.expectations {
-		if minimock.Equal(e.params, mmFetchContracts.defaultExpectation.params) {
-			mmFetchContracts.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmFetchContracts.defaultExpectation.params)
-		}
-	}
-
-	return mmFetchContracts
-}
-
-// ExpectCtxParam1 sets up expected param ctx for Repository.FetchContracts
-func (mmFetchContracts *mRepositoryMockFetchContracts) ExpectCtxParam1(ctx context.Context) *mRepositoryMockFetchContracts {
-	if mmFetchContracts.mock.funcFetchContracts != nil {
-		mmFetchContracts.mock.t.Fatalf("RepositoryMock.FetchContracts mock is already set by Set")
-	}
-
-	if mmFetchContracts.defaultExpectation == nil {
-		mmFetchContracts.defaultExpectation = &RepositoryMockFetchContractsExpectation{}
-	}
-
-	if mmFetchContracts.defaultExpectation.params != nil {
-		mmFetchContracts.mock.t.Fatalf("RepositoryMock.FetchContracts mock is already set by Expect")
-	}
-
-	if mmFetchContracts.defaultExpectation.paramPtrs == nil {
-		mmFetchContracts.defaultExpectation.paramPtrs = &RepositoryMockFetchContractsParamPtrs{}
-	}
-	mmFetchContracts.defaultExpectation.paramPtrs.ctx = &ctx
-	mmFetchContracts.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
-
-	return mmFetchContracts
-}
-
-// Inspect accepts an inspector function that has same arguments as the Repository.FetchContracts
-func (mmFetchContracts *mRepositoryMockFetchContracts) Inspect(f func(ctx context.Context)) *mRepositoryMockFetchContracts {
-	if mmFetchContracts.mock.inspectFuncFetchContracts != nil {
-		mmFetchContracts.mock.t.Fatalf("Inspect function is already set for RepositoryMock.FetchContracts")
-	}
-
-	mmFetchContracts.mock.inspectFuncFetchContracts = f
-
-	return mmFetchContracts
-}
-
-// Return sets up results that will be returned by Repository.FetchContracts
-func (mmFetchContracts *mRepositoryMockFetchContracts) Return(pa1 []analysis.ProblematicContract, err error) *RepositoryMock {
-	if mmFetchContracts.mock.funcFetchContracts != nil {
-		mmFetchContracts.mock.t.Fatalf("RepositoryMock.FetchContracts mock is already set by Set")
-	}
-
-	if mmFetchContracts.defaultExpectation == nil {
-		mmFetchContracts.defaultExpectation = &RepositoryMockFetchContractsExpectation{mock: mmFetchContracts.mock}
-	}
-	mmFetchContracts.defaultExpectation.results = &RepositoryMockFetchContractsResults{pa1, err}
-	mmFetchContracts.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
-	return mmFetchContracts.mock
-}
-
-// Set uses given function f to mock the Repository.FetchContracts method
-func (mmFetchContracts *mRepositoryMockFetchContracts) Set(f func(ctx context.Context) (pa1 []analysis.ProblematicContract, err error)) *RepositoryMock {
-	if mmFetchContracts.defaultExpectation != nil {
-		mmFetchContracts.mock.t.Fatalf("Default expectation is already set for the Repository.FetchContracts method")
-	}
-
-	if len(mmFetchContracts.expectations) > 0 {
-		mmFetchContracts.mock.t.Fatalf("Some expectations are already set for the Repository.FetchContracts method")
-	}
-
-	mmFetchContracts.mock.funcFetchContracts = f
-	mmFetchContracts.mock.funcFetchContractsOrigin = minimock.CallerInfo(1)
-	return mmFetchContracts.mock
-}
-
-// When sets expectation for the Repository.FetchContracts which will trigger the result defined by the following
-// Then helper
-func (mmFetchContracts *mRepositoryMockFetchContracts) When(ctx context.Context) *RepositoryMockFetchContractsExpectation {
-	if mmFetchContracts.mock.funcFetchContracts != nil {
-		mmFetchContracts.mock.t.Fatalf("RepositoryMock.FetchContracts mock is already set by Set")
-	}
-
-	expectation := &RepositoryMockFetchContractsExpectation{
-		mock:               mmFetchContracts.mock,
-		params:             &RepositoryMockFetchContractsParams{ctx},
-		expectationOrigins: RepositoryMockFetchContractsExpectationOrigins{origin: minimock.CallerInfo(1)},
-	}
-	mmFetchContracts.expectations = append(mmFetchContracts.expectations, expectation)
-	return expectation
-}
-
-// Then sets up Repository.FetchContracts return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockFetchContractsExpectation) Then(pa1 []analysis.ProblematicContract, err error) *RepositoryMock {
-	e.results = &RepositoryMockFetchContractsResults{pa1, err}
-	return e.mock
-}
-
-// Times sets number of times Repository.FetchContracts should be invoked
-func (mmFetchContracts *mRepositoryMockFetchContracts) Times(n uint64) *mRepositoryMockFetchContracts {
-	if n == 0 {
-		mmFetchContracts.mock.t.Fatalf("Times of RepositoryMock.FetchContracts mock can not be zero")
-	}
-	mm_atomic.StoreUint64(&mmFetchContracts.expectedInvocations, n)
-	mmFetchContracts.expectedInvocationsOrigin = minimock.CallerInfo(1)
-	return mmFetchContracts
-}
-
-func (mmFetchContracts *mRepositoryMockFetchContracts) invocationsDone() bool {
-	if len(mmFetchContracts.expectations) == 0 && mmFetchContracts.defaultExpectation == nil && mmFetchContracts.mock.funcFetchContracts == nil {
-		return true
-	}
-
-	totalInvocations := mm_atomic.LoadUint64(&mmFetchContracts.mock.afterFetchContractsCounter)
-	expectedInvocations := mm_atomic.LoadUint64(&mmFetchContracts.expectedInvocations)
-
-	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
-}
-
-// FetchContracts implements mm_problematic_contracts.Repository
-func (mmFetchContracts *RepositoryMock) FetchContracts(ctx context.Context) (pa1 []analysis.ProblematicContract, err error) {
-	mm_atomic.AddUint64(&mmFetchContracts.beforeFetchContractsCounter, 1)
-	defer mm_atomic.AddUint64(&mmFetchContracts.afterFetchContractsCounter, 1)
-
-	mmFetchContracts.t.Helper()
-
-	if mmFetchContracts.inspectFuncFetchContracts != nil {
-		mmFetchContracts.inspectFuncFetchContracts(ctx)
-	}
-
-	mm_params := RepositoryMockFetchContractsParams{ctx}
-
-	// Record call args
-	mmFetchContracts.FetchContractsMock.mutex.Lock()
-	mmFetchContracts.FetchContractsMock.callArgs = append(mmFetchContracts.FetchContractsMock.callArgs, &mm_params)
-	mmFetchContracts.FetchContractsMock.mutex.Unlock()
-
-	for _, e := range mmFetchContracts.FetchContractsMock.expectations {
-		if minimock.Equal(*e.params, mm_params) {
-			mm_atomic.AddUint64(&e.Counter, 1)
-			return e.results.pa1, e.results.err
-		}
-	}
-
-	if mmFetchContracts.FetchContractsMock.defaultExpectation != nil {
-		mm_atomic.AddUint64(&mmFetchContracts.FetchContractsMock.defaultExpectation.Counter, 1)
-		mm_want := mmFetchContracts.FetchContractsMock.defaultExpectation.params
-		mm_want_ptrs := mmFetchContracts.FetchContractsMock.defaultExpectation.paramPtrs
-
-		mm_got := RepositoryMockFetchContractsParams{ctx}
-
-		if mm_want_ptrs != nil {
-
-			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
-				mmFetchContracts.t.Errorf("RepositoryMock.FetchContracts got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmFetchContracts.FetchContractsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
-			}
-
-		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
-			mmFetchContracts.t.Errorf("RepositoryMock.FetchContracts got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-				mmFetchContracts.FetchContractsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
-		}
-
-		mm_results := mmFetchContracts.FetchContractsMock.defaultExpectation.results
-		if mm_results == nil {
-			mmFetchContracts.t.Fatal("No results are set for the RepositoryMock.FetchContracts")
-		}
-		return (*mm_results).pa1, (*mm_results).err
-	}
-	if mmFetchContracts.funcFetchContracts != nil {
-		return mmFetchContracts.funcFetchContracts(ctx)
-	}
-	mmFetchContracts.t.Fatalf("Unexpected call to RepositoryMock.FetchContracts. %v", ctx)
-	return
-}
-
-// FetchContractsAfterCounter returns a count of finished RepositoryMock.FetchContracts invocations
-func (mmFetchContracts *RepositoryMock) FetchContractsAfterCounter() uint64 {
-	return mm_atomic.LoadUint64(&mmFetchContracts.afterFetchContractsCounter)
-}
-
-// FetchContractsBeforeCounter returns a count of RepositoryMock.FetchContracts invocations
-func (mmFetchContracts *RepositoryMock) FetchContractsBeforeCounter() uint64 {
-	return mm_atomic.LoadUint64(&mmFetchContracts.beforeFetchContractsCounter)
-}
-
-// Calls returns a list of arguments used in each call to RepositoryMock.FetchContracts.
-// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
-func (mmFetchContracts *mRepositoryMockFetchContracts) Calls() []*RepositoryMockFetchContractsParams {
-	mmFetchContracts.mutex.RLock()
-
-	argCopy := make([]*RepositoryMockFetchContractsParams, len(mmFetchContracts.callArgs))
-	copy(argCopy, mmFetchContracts.callArgs)
-
-	mmFetchContracts.mutex.RUnlock()
-
-	return argCopy
-}
-
-// MinimockFetchContractsDone returns true if the count of the FetchContracts invocations corresponds
-// the number of defined expectations
-func (m *RepositoryMock) MinimockFetchContractsDone() bool {
-	if m.FetchContractsMock.optional {
-		// Optional methods provide '0 or more' call count restriction.
-		return true
-	}
-
-	for _, e := range m.FetchContractsMock.expectations {
-		if mm_atomic.LoadUint64(&e.Counter) < 1 {
-			return false
-		}
-	}
-
-	return m.FetchContractsMock.invocationsDone()
-}
-
-// MinimockFetchContractsInspect logs each unmet expectation
-func (m *RepositoryMock) MinimockFetchContractsInspect() {
-	for _, e := range m.FetchContractsMock.expectations {
-		if mm_atomic.LoadUint64(&e.Counter) < 1 {
-			m.t.Errorf("Expected call to RepositoryMock.FetchContracts at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
-		}
-	}
-
-	afterFetchContractsCounter := mm_atomic.LoadUint64(&m.afterFetchContractsCounter)
-	// if default expectation was set then invocations count should be greater than zero
-	if m.FetchContractsMock.defaultExpectation != nil && afterFetchContractsCounter < 1 {
-		if m.FetchContractsMock.defaultExpectation.params == nil {
-			m.t.Errorf("Expected call to RepositoryMock.FetchContracts at\n%s", m.FetchContractsMock.defaultExpectation.returnOrigin)
-		} else {
-			m.t.Errorf("Expected call to RepositoryMock.FetchContracts at\n%s with params: %#v", m.FetchContractsMock.defaultExpectation.expectationOrigins.origin, *m.FetchContractsMock.defaultExpectation.params)
-		}
-	}
-	// if func was set then invocations count should be greater than zero
-	if m.funcFetchContracts != nil && afterFetchContractsCounter < 1 {
-		m.t.Errorf("Expected call to RepositoryMock.FetchContracts at\n%s", m.funcFetchContractsOrigin)
-	}
-
-	if !m.FetchContractsMock.invocationsDone() && afterFetchContractsCounter > 0 {
-		m.t.Errorf("Expected %d calls to RepositoryMock.FetchContracts at\n%s but found %d calls",
-			mm_atomic.LoadUint64(&m.FetchContractsMock.expectedInvocations), m.FetchContractsMock.expectedInvocationsOrigin, afterFetchContractsCounter)
-	}
 }
 
 type mRepositoryMockGetAvailableFaktTradeMethods struct {
@@ -1753,14 +1431,14 @@ type RepositoryMockProcessProblematicContractsExpectation struct {
 
 // RepositoryMockProcessProblematicContractsParams contains parameters of the Repository.ProcessProblematicContracts
 type RepositoryMockProcessProblematicContractsParams struct {
-	ctx      context.Context
-	contract analysis.ProblematicContract
+	ctx         context.Context
+	paymentDays int
 }
 
 // RepositoryMockProcessProblematicContractsParamPtrs contains pointers to parameters of the Repository.ProcessProblematicContracts
 type RepositoryMockProcessProblematicContractsParamPtrs struct {
-	ctx      *context.Context
-	contract *analysis.ProblematicContract
+	ctx         *context.Context
+	paymentDays *int
 }
 
 // RepositoryMockProcessProblematicContractsResults contains results of the Repository.ProcessProblematicContracts
@@ -1770,9 +1448,9 @@ type RepositoryMockProcessProblematicContractsResults struct {
 
 // RepositoryMockProcessProblematicContractsOrigins contains origins of expectations of the Repository.ProcessProblematicContracts
 type RepositoryMockProcessProblematicContractsExpectationOrigins struct {
-	origin         string
-	originCtx      string
-	originContract string
+	origin            string
+	originCtx         string
+	originPaymentDays string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -1786,7 +1464,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 }
 
 // Expect sets up expected params for Repository.ProcessProblematicContracts
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Expect(ctx context.Context, contract analysis.ProblematicContract) *mRepositoryMockProcessProblematicContracts {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Expect(ctx context.Context, paymentDays int) *mRepositoryMockProcessProblematicContracts {
 	if mmProcessProblematicContracts.mock.funcProcessProblematicContracts != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("RepositoryMock.ProcessProblematicContracts mock is already set by Set")
 	}
@@ -1799,7 +1477,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 		mmProcessProblematicContracts.mock.t.Fatalf("RepositoryMock.ProcessProblematicContracts mock is already set by ExpectParams functions")
 	}
 
-	mmProcessProblematicContracts.defaultExpectation.params = &RepositoryMockProcessProblematicContractsParams{ctx, contract}
+	mmProcessProblematicContracts.defaultExpectation.params = &RepositoryMockProcessProblematicContractsParams{ctx, paymentDays}
 	mmProcessProblematicContracts.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmProcessProblematicContracts.expectations {
 		if minimock.Equal(e.params, mmProcessProblematicContracts.defaultExpectation.params) {
@@ -1833,8 +1511,8 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 	return mmProcessProblematicContracts
 }
 
-// ExpectContractParam2 sets up expected param contract for Repository.ProcessProblematicContracts
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) ExpectContractParam2(contract analysis.ProblematicContract) *mRepositoryMockProcessProblematicContracts {
+// ExpectPaymentDaysParam2 sets up expected param paymentDays for Repository.ProcessProblematicContracts
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) ExpectPaymentDaysParam2(paymentDays int) *mRepositoryMockProcessProblematicContracts {
 	if mmProcessProblematicContracts.mock.funcProcessProblematicContracts != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("RepositoryMock.ProcessProblematicContracts mock is already set by Set")
 	}
@@ -1850,14 +1528,14 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 	if mmProcessProblematicContracts.defaultExpectation.paramPtrs == nil {
 		mmProcessProblematicContracts.defaultExpectation.paramPtrs = &RepositoryMockProcessProblematicContractsParamPtrs{}
 	}
-	mmProcessProblematicContracts.defaultExpectation.paramPtrs.contract = &contract
-	mmProcessProblematicContracts.defaultExpectation.expectationOrigins.originContract = minimock.CallerInfo(1)
+	mmProcessProblematicContracts.defaultExpectation.paramPtrs.paymentDays = &paymentDays
+	mmProcessProblematicContracts.defaultExpectation.expectationOrigins.originPaymentDays = minimock.CallerInfo(1)
 
 	return mmProcessProblematicContracts
 }
 
 // Inspect accepts an inspector function that has same arguments as the Repository.ProcessProblematicContracts
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Inspect(f func(ctx context.Context, contract analysis.ProblematicContract)) *mRepositoryMockProcessProblematicContracts {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Inspect(f func(ctx context.Context, paymentDays int)) *mRepositoryMockProcessProblematicContracts {
 	if mmProcessProblematicContracts.mock.inspectFuncProcessProblematicContracts != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("Inspect function is already set for RepositoryMock.ProcessProblematicContracts")
 	}
@@ -1882,7 +1560,7 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 }
 
 // Set uses given function f to mock the Repository.ProcessProblematicContracts method
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Set(f func(ctx context.Context, contract analysis.ProblematicContract) (err error)) *RepositoryMock {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) Set(f func(ctx context.Context, paymentDays int) (err error)) *RepositoryMock {
 	if mmProcessProblematicContracts.defaultExpectation != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("Default expectation is already set for the Repository.ProcessProblematicContracts method")
 	}
@@ -1898,14 +1576,14 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 
 // When sets expectation for the Repository.ProcessProblematicContracts which will trigger the result defined by the following
 // Then helper
-func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) When(ctx context.Context, contract analysis.ProblematicContract) *RepositoryMockProcessProblematicContractsExpectation {
+func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts) When(ctx context.Context, paymentDays int) *RepositoryMockProcessProblematicContractsExpectation {
 	if mmProcessProblematicContracts.mock.funcProcessProblematicContracts != nil {
 		mmProcessProblematicContracts.mock.t.Fatalf("RepositoryMock.ProcessProblematicContracts mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockProcessProblematicContractsExpectation{
 		mock:               mmProcessProblematicContracts.mock,
-		params:             &RepositoryMockProcessProblematicContractsParams{ctx, contract},
+		params:             &RepositoryMockProcessProblematicContractsParams{ctx, paymentDays},
 		expectationOrigins: RepositoryMockProcessProblematicContractsExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmProcessProblematicContracts.expectations = append(mmProcessProblematicContracts.expectations, expectation)
@@ -1940,17 +1618,17 @@ func (mmProcessProblematicContracts *mRepositoryMockProcessProblematicContracts)
 }
 
 // ProcessProblematicContracts implements mm_problematic_contracts.Repository
-func (mmProcessProblematicContracts *RepositoryMock) ProcessProblematicContracts(ctx context.Context, contract analysis.ProblematicContract) (err error) {
+func (mmProcessProblematicContracts *RepositoryMock) ProcessProblematicContracts(ctx context.Context, paymentDays int) (err error) {
 	mm_atomic.AddUint64(&mmProcessProblematicContracts.beforeProcessProblematicContractsCounter, 1)
 	defer mm_atomic.AddUint64(&mmProcessProblematicContracts.afterProcessProblematicContractsCounter, 1)
 
 	mmProcessProblematicContracts.t.Helper()
 
 	if mmProcessProblematicContracts.inspectFuncProcessProblematicContracts != nil {
-		mmProcessProblematicContracts.inspectFuncProcessProblematicContracts(ctx, contract)
+		mmProcessProblematicContracts.inspectFuncProcessProblematicContracts(ctx, paymentDays)
 	}
 
-	mm_params := RepositoryMockProcessProblematicContractsParams{ctx, contract}
+	mm_params := RepositoryMockProcessProblematicContractsParams{ctx, paymentDays}
 
 	// Record call args
 	mmProcessProblematicContracts.ProcessProblematicContractsMock.mutex.Lock()
@@ -1969,7 +1647,7 @@ func (mmProcessProblematicContracts *RepositoryMock) ProcessProblematicContracts
 		mm_want := mmProcessProblematicContracts.ProcessProblematicContractsMock.defaultExpectation.params
 		mm_want_ptrs := mmProcessProblematicContracts.ProcessProblematicContractsMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockProcessProblematicContractsParams{ctx, contract}
+		mm_got := RepositoryMockProcessProblematicContractsParams{ctx, paymentDays}
 
 		if mm_want_ptrs != nil {
 
@@ -1978,9 +1656,9 @@ func (mmProcessProblematicContracts *RepositoryMock) ProcessProblematicContracts
 					mmProcessProblematicContracts.ProcessProblematicContractsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
 			}
 
-			if mm_want_ptrs.contract != nil && !minimock.Equal(*mm_want_ptrs.contract, mm_got.contract) {
-				mmProcessProblematicContracts.t.Errorf("RepositoryMock.ProcessProblematicContracts got unexpected parameter contract, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmProcessProblematicContracts.ProcessProblematicContractsMock.defaultExpectation.expectationOrigins.originContract, *mm_want_ptrs.contract, mm_got.contract, minimock.Diff(*mm_want_ptrs.contract, mm_got.contract))
+			if mm_want_ptrs.paymentDays != nil && !minimock.Equal(*mm_want_ptrs.paymentDays, mm_got.paymentDays) {
+				mmProcessProblematicContracts.t.Errorf("RepositoryMock.ProcessProblematicContracts got unexpected parameter paymentDays, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmProcessProblematicContracts.ProcessProblematicContractsMock.defaultExpectation.expectationOrigins.originPaymentDays, *mm_want_ptrs.paymentDays, mm_got.paymentDays, minimock.Diff(*mm_want_ptrs.paymentDays, mm_got.paymentDays))
 			}
 
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
@@ -1995,9 +1673,9 @@ func (mmProcessProblematicContracts *RepositoryMock) ProcessProblematicContracts
 		return (*mm_results).err
 	}
 	if mmProcessProblematicContracts.funcProcessProblematicContracts != nil {
-		return mmProcessProblematicContracts.funcProcessProblematicContracts(ctx, contract)
+		return mmProcessProblematicContracts.funcProcessProblematicContracts(ctx, paymentDays)
 	}
-	mmProcessProblematicContracts.t.Fatalf("Unexpected call to RepositoryMock.ProcessProblematicContracts. %v %v", ctx, contract)
+	mmProcessProblematicContracts.t.Fatalf("Unexpected call to RepositoryMock.ProcessProblematicContracts. %v %v", ctx, paymentDays)
 	return
 }
 
@@ -2415,8 +2093,6 @@ func (m *RepositoryMock) MinimockUpdateProblematicContractInspect() {
 func (m *RepositoryMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
 		if !m.minimockDone() {
-			m.MinimockFetchContractsInspect()
-
 			m.MinimockGetAvailableFaktTradeMethodsInspect()
 
 			m.MinimockGetAvailableYearsInspect()
@@ -2451,7 +2127,6 @@ func (m *RepositoryMock) MinimockWait(timeout mm_time.Duration) {
 func (m *RepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
-		m.MinimockFetchContractsDone() &&
 		m.MinimockGetAvailableFaktTradeMethodsDone() &&
 		m.MinimockGetAvailableYearsDone() &&
 		m.MinimockGetProblematicContractsDone() &&
