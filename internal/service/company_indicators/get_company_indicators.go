@@ -154,7 +154,9 @@ func (s *Service) enrichAppearancesWithCounterparties(
 }
 
 // buildIndicatorDetails builds proto IndicatorDetails based on appearance type.
-func (s *Service) buildIndicatorDetails(app company_indicators.IndicatorAppearance) *pb.IndicatorDetails {
+func (s *Service) buildIndicatorDetails(
+	app company_indicators.IndicatorAppearance,
+) *pb.IndicatorDetails {
 	details := &pb.IndicatorDetails{}
 
 	if app.Details == nil {

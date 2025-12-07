@@ -124,7 +124,13 @@ func TestService_UpdateProblematicContract(t *testing.T) {
 			mc := minimock.NewController(t)
 			repo, telegramService := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-			service := probcontracts.NewProblematicContractService(repo, custRepo, telegramService)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			service := probcontracts.NewProblematicContractService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			err := service.UpdateProblematicContract(tt.args.ctx, tt.args.updateRequest)
 

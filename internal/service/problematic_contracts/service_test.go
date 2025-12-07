@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 
 	"github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/stretchr/testify/assert"
@@ -16,8 +17,7 @@ import (
 
 // MockRepository mocks the problematic contracts repository.
 type MockRepository struct {
-	fetchContracts                    func(ctx context.Context) ([]analysis.ProblematicContract, error)
-	processProblematicContracts       func(ctx context.Context, contract analysis.ProblematicContract) error
+	processProblematicContracts       func(ctx context.Context, paymentDays int) error
 	getProblematicContracts           func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ProblematicContract, error)
 	getTotalProblematicContractsCount func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
 	getAvailableYears                 func(ctx context.Context) ([]int32, error)
@@ -25,21 +25,9 @@ type MockRepository struct {
 	updateProblematicContract         func(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
-func (m *MockRepository) FetchContracts(
-	ctx context.Context,
-) ([]analysis.ProblematicContract, error) {
-	if m.fetchContracts != nil {
-		return m.fetchContracts(ctx)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *MockRepository) ProcessProblematicContracts(
-	ctx context.Context,
-	contract analysis.ProblematicContract,
-) error {
+func (m *MockRepository) ProcessProblematicContracts(ctx context.Context, paymentDays int) error {
 	if m.processProblematicContracts != nil {
-		return m.processProblematicContracts(ctx, contract)
+		return m.processProblematicContracts(ctx, paymentDays)
 	}
 	return errors.New("not implemented")
 }
@@ -129,15 +117,31 @@ func (m *MockTelegramService) NotifyCloseIndicator(
 	return nil
 }
 
+// MockConfigRepository mocks the config repository.
+type MockConfigRepository struct {
+	getBusinessConfig func(ctx context.Context) (serviceconfig.BusinessConfig, error)
+}
+
+func (m *MockConfigRepository) GetBusinessConfig(
+	ctx context.Context,
+) (serviceconfig.BusinessConfig, error) {
+	if m.getBusinessConfig != nil {
+		return m.getBusinessConfig(ctx)
+	}
+	return serviceconfig.DefaultBusinessConfig(), nil
+}
+
 func TestNewProblematicContractService(t *testing.T) {
 	t.Parallel()
 	repo := &MockRepository{}
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
+	configRepo := &MockConfigRepository{}
 	telegramService := &MockTelegramService{}
 
 	service := problematic_contracts.NewProblematicContractService(
 		repo,
 		customerSupplierRepo,
+		configRepo,
 		telegramService,
 	)
 

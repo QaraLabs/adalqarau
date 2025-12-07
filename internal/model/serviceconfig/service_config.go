@@ -14,6 +14,16 @@ const (
 	KeyFrequentCobiddersThreshold        = "frequent_cobidders_threshold"
 	KeyFetchContractsBatchSize           = "fetch_contracts_batch_size"
 	KeySaveContractsBatchSize            = "save_contracts_batch_size"
+
+	// Customer-supplier pairs config.
+	KeyCustomerSupplierPairsThreshold = "customer_supplier_pairs_threshold"
+	KeyCustomerSupplierPairsMinCount  = "customer_supplier_pairs_min_count"
+
+	// Problematic contracts config.
+	KeyProblematicContractsPaymentDays = "problematic_contracts_payment_days"
+
+	// Frequent co-bidders config.
+	KeyFrequentCobiddersYearsLookback = "frequent_cobidders_years_lookback"
 )
 
 // Default configuration values.
@@ -25,6 +35,16 @@ const (
 	DefaultFrequentCobiddersThreshold        = 70.0
 	DefaultFetchContractsBatchSize           = 30
 	DefaultSaveContractsBatchSize            = 30
+
+	// Customer-supplier pairs defaults.
+	DefaultCustomerSupplierPairsThreshold = 0.7
+	DefaultCustomerSupplierPairsMinCount  = 5
+
+	// Problematic contracts defaults.
+	DefaultProblematicContractsPaymentDays = 5
+
+	// Frequent co-bidders defaults.
+	DefaultFrequentCobiddersYearsLookback = 2
 )
 
 // Value types.
@@ -111,6 +131,16 @@ type BusinessConfig struct {
 	FrequentCobiddersThreshold        float64
 	FetchContractsBatchSize           int
 	SaveContractsBatchSize            int
+
+	// Customer-supplier pairs.
+	CustomerSupplierPairsThreshold float64
+	CustomerSupplierPairsMinCount  int
+
+	// Problematic contracts.
+	ProblematicContractsPaymentDays int
+
+	// Frequent co-bidders.
+	FrequentCobiddersYearsLookback int
 }
 
 // DefaultBusinessConfig returns default values for business configuration.
@@ -123,6 +153,10 @@ func DefaultBusinessConfig() BusinessConfig {
 		FrequentCobiddersThreshold:        DefaultFrequentCobiddersThreshold,
 		FetchContractsBatchSize:           DefaultFetchContractsBatchSize,
 		SaveContractsBatchSize:            DefaultSaveContractsBatchSize,
+		CustomerSupplierPairsThreshold:    DefaultCustomerSupplierPairsThreshold,
+		CustomerSupplierPairsMinCount:     DefaultCustomerSupplierPairsMinCount,
+		ProblematicContractsPaymentDays:   DefaultProblematicContractsPaymentDays,
+		FrequentCobiddersYearsLookback:    DefaultFrequentCobiddersYearsLookback,
 	}
 }
 
@@ -157,6 +191,22 @@ func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
 		SaveContractsBatchSize: m.GetInt(
 			KeySaveContractsBatchSize,
 			defaults.SaveContractsBatchSize,
+		),
+		CustomerSupplierPairsThreshold: m.GetFloat(
+			KeyCustomerSupplierPairsThreshold,
+			defaults.CustomerSupplierPairsThreshold,
+		),
+		CustomerSupplierPairsMinCount: m.GetInt(
+			KeyCustomerSupplierPairsMinCount,
+			defaults.CustomerSupplierPairsMinCount,
+		),
+		ProblematicContractsPaymentDays: m.GetInt(
+			KeyProblematicContractsPaymentDays,
+			defaults.ProblematicContractsPaymentDays,
+		),
+		FrequentCobiddersYearsLookback: m.GetInt(
+			KeyFrequentCobiddersYearsLookback,
+			defaults.FrequentCobiddersYearsLookback,
 		),
 	}
 }

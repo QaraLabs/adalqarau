@@ -1,98 +1,103 @@
 package contract_diff
 
-import "context"
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+)
 
 func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64) error {
-	queryDiffs := `
-		WITH root_contracts AS (
+	start := time.Now()
+
+	const query = `
+		WITH valid_diffs AS (
 			SELECT
-				id AS firstID,
-				contract_sum,
-				fakt_sum,
-				fakt_trade_name,
-				customer_bin,
-				supplier_bin,
-				region_id,
-				fin_year AS year
-			FROM contracts
-			WHERE parent_id = 0 AND ref_contract_year_type_id = 1
+				leaf.id AS last_id,
+				root.id AS first_id,
+				CASE WHEN root.contract_sum != 0
+					THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100
+				END AS contract_sum_diff_percent,
+				CASE WHEN root.fakt_sum != 0
+					THEN ((leaf.fakt_sum - root.fakt_sum) / root.fakt_sum) * 100
+				END AS fakt_sum_diff_percent,
+				root.customer_bin,
+				root.supplier_bin,
+				root.region_id,
+				root.fin_year AS year,
+				root.fakt_trade_name,
+				(SELECT COUNT(*) FROM contracts c WHERE c.root_id = root.id) AS contract_count
+			FROM contracts root
+			JOIN contracts leaf ON leaf.root_id = root.id
+				AND leaf.parent_id IS NOT NULL
+				AND leaf.ref_contract_year_type_id = 1
+				AND NOT EXISTS (SELECT 1 FROM contracts ic WHERE ic.parent_id = leaf.id)
+			WHERE root.parent_id = 0
+				AND root.ref_contract_year_type_id = 1
+				AND (
+					CASE WHEN root.contract_sum != 0
+						THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100
+						ELSE 0
+					END > $1
+					OR
+					CASE WHEN root.fakt_sum != 0
+						THEN ((leaf.fakt_sum - root.fakt_sum) / root.fakt_sum) * 100
+						ELSE 0
+					END > $1
+				)
 		),
-		leaf_contracts AS (
+		deleted AS (
+			DELETE FROM contract_diffs cd
+			WHERE NOT EXISTS (
+				SELECT 1 FROM valid_diffs vd
+				WHERE vd.last_id = cd.last_id AND vd.first_id = cd.first_id
+			)
+			RETURNING cd.last_id
+		),
+		inserted AS (
+			INSERT INTO contract_diffs (
+				last_id, first_id, contract_sum_diff_percent, fakt_sum_diff_percent,
+				calculated_at, customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count
+			)
 			SELECT
-				lc.id AS lastID,
-				lc.root_id,
-				lc.contract_sum,
-				lc.fakt_sum,
-				lc.region_id,
-				lc.fin_year AS year
-			FROM contracts lc
-			WHERE lc.parent_id IS NOT NULL AND ref_contract_year_type_id = 1
-			  AND NOT EXISTS (SELECT 1 FROM contracts ic WHERE ic.parent_id = lc.id)
-		)
-		INSERT INTO contract_diffs (
-			last_id,
-			first_id,
-			contract_sum_diff_percent,
-			fakt_sum_diff_percent,
-			calculated_at,
-			customer_bin,
-			supplier_bin,
-			region_id,
-			year,
-			fakt_trade_name
+				last_id, first_id, contract_sum_diff_percent, fakt_sum_diff_percent,
+				NOW(), customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count
+			FROM valid_diffs
+			ON CONFLICT (last_id, first_id) DO UPDATE SET
+				contract_sum_diff_percent = EXCLUDED.contract_sum_diff_percent,
+				fakt_sum_diff_percent = EXCLUDED.fakt_sum_diff_percent,
+				calculated_at = EXCLUDED.calculated_at,
+				region_id = EXCLUDED.region_id,
+				year = EXCLUDED.year,
+				fakt_trade_name = EXCLUDED.fakt_trade_name,
+				contract_count = EXCLUDED.contract_count
+			WHERE
+				contract_diffs.contract_sum_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_diff_percent OR
+				contract_diffs.fakt_sum_diff_percent IS DISTINCT FROM EXCLUDED.fakt_sum_diff_percent OR
+				contract_diffs.region_id IS DISTINCT FROM EXCLUDED.region_id OR
+				contract_diffs.year IS DISTINCT FROM EXCLUDED.year OR
+				contract_diffs.fakt_trade_name IS DISTINCT FROM EXCLUDED.fakt_trade_name OR
+				contract_diffs.contract_count IS DISTINCT FROM EXCLUDED.contract_count
+			RETURNING last_id
 		)
 		SELECT
-			leaf.lastID,
-			root.firstID,
-			CASE WHEN root.contract_sum != 0 THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100 ELSE NULL END AS contract_sum_diff_percent,
-			CASE WHEN root.fakt_sum != 0 THEN ((leaf.fakt_sum - root.fakt_sum) / root.fakt_sum) * 100 ELSE NULL END AS fakt_sum_diff_percent,
-			NOW(),
-			root.customer_bin,
-			root.supplier_bin,
-			root.region_id,
-			root.year,
-			root.fakt_trade_name
-		FROM leaf_contracts leaf
-		JOIN root_contracts root ON leaf.root_id = root.firstID
-		WHERE
-			CASE WHEN root.contract_sum != 0 THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100 ELSE 0 END > $1 OR
-			CASE WHEN root.fakt_sum != 0 THEN ((leaf.fakt_sum - root.fakt_sum) / root.fakt_sum) * 100 ELSE 0 END > $1
-		ON CONFLICT (last_id, first_id) DO UPDATE SET
-			contract_sum_diff_percent = EXCLUDED.contract_sum_diff_percent,
-			fakt_sum_diff_percent = EXCLUDED.fakt_sum_diff_percent,
-			calculated_at = EXCLUDED.calculated_at,
-			region_id = EXCLUDED.region_id,
-			year = EXCLUDED.year,
-			fakt_trade_name = EXCLUDED.fakt_trade_name
-		WHERE
-			(contract_diffs.contract_sum_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_diff_percent OR
-			 contract_diffs.fakt_sum_diff_percent IS DISTINCT FROM EXCLUDED.fakt_sum_diff_percent OR
-			 contract_diffs.region_id IS DISTINCT FROM EXCLUDED.region_id OR
-			 contract_diffs.year IS DISTINCT FROM EXCLUDED.year OR
-			 contract_diffs.fakt_trade_name IS DISTINCT FROM EXCLUDED.fakt_trade_name)
-			AND
-			(EXCLUDED.contract_sum_diff_percent > $1 OR
-			 EXCLUDED.fakt_sum_diff_percent > $1);
+			(SELECT COUNT(*) FROM deleted),
+			(SELECT COUNT(*) FROM inserted)
 	`
 
-	_, err := r.pool.Exec(ctx, queryDiffs, threshold)
+	var deletedCount, upsertedCount int
+	err := r.pool.QueryRow(ctx, query, threshold).Scan(&deletedCount, &upsertedCount)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to process contract diffs: %w", err)
 	}
 
-	queryCount := `
-		UPDATE contract_diffs
-		SET contract_count = sub.count
-		FROM (
-			SELECT
-				root_id AS first_id,
-				COUNT(*) AS count
-			FROM contracts
-			GROUP BY root_id
-		) sub
-		WHERE contract_diffs.first_id = sub.first_id;
-	`
+	logger.Info(ctx, "Processed contract diffs",
+		"deleted", deletedCount,
+		"upserted", upsertedCount,
+		"threshold", threshold,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
 
-	_, err = r.pool.Exec(ctx, queryCount)
-	return err
+	return nil
 }

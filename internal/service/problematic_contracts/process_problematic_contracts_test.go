@@ -1,10 +1,11 @@
 package problematic_contracts_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	probcontracts "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/problematic_contracts/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -14,59 +15,44 @@ import (
 func TestService_ProcessProblematicContracts(t *testing.T) {
 	t.Parallel()
 
+	defaultConfig := serviceconfig.DefaultBusinessConfig()
+
 	tests := []struct {
 		name    string
-		prepare func(mc *minimock.Controller) *mocks.RepositoryMock
+		prepare func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock)
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
 			name: "successful process problematic contracts",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock) {
 				repo := mocks.NewRepositoryMock(mc)
-				contracts := []analysis.ProblematicContract{
-					{ID: 1},
-					{ID: 2},
-				}
-				repo.FetchContractsMock.Expect(t.Context()).Return(contracts, nil)
-				// Use When/Then pattern for flexible matching
-				repo.ProcessProblematicContractsMock.When(t.Context(), contracts[0]).Then(nil)
-				repo.ProcessProblematicContractsMock.When(t.Context(), contracts[1]).Then(nil)
-				return repo
+				configRepo := mocks.NewConfigRepositoryMock(mc)
+				configRepo.GetBusinessConfigMock.Return(defaultConfig, nil)
+				repo.ProcessProblematicContractsMock.Set(
+					func(_ context.Context, paymentDays int) error {
+						assert.Equal(t, defaultConfig.ProblematicContractsPaymentDays, paymentDays)
+						return nil
+					},
+				)
+				return repo, configRepo
 			},
 			wantErr: assert.NoError,
 		},
 		{
-			name: "fetch contracts error",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+			name: "process contracts error",
+			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock) {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.FetchContractsMock.Expect(t.Context()).Return(nil, errors.New("fetch error"))
-				return repo
+				configRepo := mocks.NewConfigRepositoryMock(mc)
+				configRepo.GetBusinessConfigMock.Return(defaultConfig, nil)
+				repo.ProcessProblematicContractsMock.Set(
+					func(_ context.Context, paymentDays int) error {
+						assert.Equal(t, defaultConfig.ProblematicContractsPaymentDays, paymentDays)
+						return errors.New("process error")
+					},
+				)
+				return repo, configRepo
 			},
 			wantErr: assert.Error,
-		},
-		{
-			name: "process contract error",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				repo := mocks.NewRepositoryMock(mc)
-				contracts := []analysis.ProblematicContract{
-					{ID: 1},
-				}
-				repo.FetchContractsMock.Expect(t.Context()).Return(contracts, nil)
-				repo.ProcessProblematicContractsMock.When(t.Context(), contracts[0]).
-					Then(errors.New("process error"))
-				return repo
-			},
-			wantErr: assert.Error,
-		},
-		{
-			name: "empty contracts list",
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				repo := mocks.NewRepositoryMock(mc)
-				repo.FetchContractsMock.Expect(t.Context()).
-					Return([]analysis.ProblematicContract{}, nil)
-				return repo
-			},
-			wantErr: assert.NoError,
 		},
 	}
 
@@ -75,10 +61,15 @@ func TestService_ProcessProblematicContracts(t *testing.T) {
 			t.Parallel()
 
 			mc := minimock.NewController(t)
-			repo := tt.prepare(mc)
+			repo, configRepo := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
-			service := probcontracts.NewProblematicContractService(repo, custRepo, telegramService)
+			service := probcontracts.NewProblematicContractService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			err := service.ProcessProblematicContracts(t.Context())
 

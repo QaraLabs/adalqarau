@@ -41,6 +41,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	problematicContractService := problematicservice.NewProblematicContractService(
 		problematicContractRepo,
 		customerSupplierRepo,
+		configRepo,
 		nil,
 	)
 
@@ -53,7 +54,12 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	)
 
 	pairRepo := pairrepo.NewCustomerSupplierPairRepository(pool)
-	pairService := pairservice.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo, nil)
+	pairService := pairservice.NewCustomerSupplierPairService(
+		pairRepo,
+		customerSupplierRepo,
+		configRepo,
+		nil,
+	)
 
 	contractRepo := contractrepo.NewContractRepository(pool)
 	contractService := contract.NewContractService(contractRepo, configRepo)
