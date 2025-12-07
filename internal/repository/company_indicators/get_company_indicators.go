@@ -8,6 +8,7 @@ import (
 	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
 )
 
 // GetCompanyIndicators retrieves all appearances of a company across all indicators.
@@ -628,6 +629,38 @@ func (r *Repository) getFrequentCobiddersAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "Repository.getFrequentCobiddersAppearances"
 
+	query, args, err := r.buildFrequentCobiddersQuery(bin, year, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		appearance, scanErr := r.scanFrequentCobidderRow(rows, bin)
+		if scanErr != nil {
+			return nil, fmt.Errorf("%s: %w", op, scanErr)
+		}
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
+}
+
+func (r *Repository) buildFrequentCobiddersQuery(
+	bin string,
+	year int32,
+	limit, offset uint64,
+) (string, []interface{}, error) {
 	queryBuilder := squirrel.Select(
 		"fc.id",
 		"fc.participant_bin_1",
@@ -654,88 +687,75 @@ func (r *Repository) getFrequentCobiddersAppearances(
 		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
 	}
 
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	return queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+}
+
+type frequentCobidderRow struct {
+	id, participant1Total, participant2Total                      int32
+	jointTenderCount, yearVal                                     int32
+	participant1Percentage, participant2Percentage, maxPercentage float64
+	participantBin1, participantBin2, createdAt                   string
+	rowID                                                         int64
+}
+
+func (r *Repository) scanFrequentCobidderRow(
+	rows pgx.Rows,
+	bin string,
+) (company_indicators.IndicatorAppearance, error) {
+	var row frequentCobidderRow
+	err := rows.Scan(
+		&row.rowID,
+		&row.participantBin1,
+		&row.participantBin2,
+		&row.jointTenderCount,
+		&row.participant1Total,
+		&row.participant2Total,
+		&row.participant1Percentage,
+		&row.participant2Percentage,
+		&row.maxPercentage,
+		&row.yearVal,
+		&row.createdAt,
+	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return company_indicators.IndicatorAppearance{}, err
 	}
 
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
+	return r.buildFrequentCobidderAppearance(row, bin), nil
+}
 
-	var appearances []company_indicators.IndicatorAppearance
-	for rows.Next() {
-		var (
-			id                     int64
-			participantBin1        string
-			participantBin2        string
-			jointTenderCount       int32
-			participant1Total      int32
-			participant2Total      int32
-			participant1Percentage float64
-			participant2Percentage float64
-			maxPercentage          float64
-			yearVal                int32
-			createdAt              string
-		)
+func (r *Repository) buildFrequentCobidderAppearance(
+	row frequentCobidderRow,
+	bin string,
+) company_indicators.IndicatorAppearance {
+	counterpartyBin := row.participantBin2
+	participantTotal := row.participant1Total
+	participantPercentage := row.participant1Percentage
+	counterpartyPercentage := row.participant2Percentage
 
-		err = rows.Scan(
-			&id,
-			&participantBin1,
-			&participantBin2,
-			&jointTenderCount,
-			&participant1Total,
-			&participant2Total,
-			&participant1Percentage,
-			&participant2Percentage,
-			&maxPercentage,
-			&yearVal,
-			&createdAt,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-
-		// Determine counterparty and participant's stats based on which BIN matches
-		counterpartyBin := participantBin2
-		participantTotal := participant1Total
-		participantPercentage := participant1Percentage
-		counterpartyPercentage := participant2Percentage
-		if bin == participantBin2 {
-			counterpartyBin = participantBin1
-			participantTotal = participant2Total
-			participantPercentage = participant2Percentage
-			counterpartyPercentage = participant1Percentage
-		}
-
-		appearance := company_indicators.IndicatorAppearance{
-			ID:              id,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
-			Role:            pb.CompanyRole_COMPANY_ROLE_UNSPECIFIED, // No customer/supplier role for cobidders
-			CounterpartyBIN: counterpartyBin,
-			Year:            yearVal,
-			CreatedAt:       createdAt,
-			Details: company_indicators.FrequentCobiddersAppearance{
-				ID:                     id,
-				JointTenderCount:       jointTenderCount,
-				ParticipantTotal:       participantTotal,
-				ParticipantPercentage:  participantPercentage,
-				CounterpartyPercentage: counterpartyPercentage,
-				MaxPercentage:          maxPercentage,
-				CounterpartyBIN:        counterpartyBin,
-				Year:                   yearVal,
-				CreatedAt:              createdAt,
-			},
-		}
-
-		appearances = append(appearances, appearance)
+	if bin == row.participantBin2 {
+		counterpartyBin = row.participantBin1
+		participantTotal = row.participant2Total
+		participantPercentage = row.participant2Percentage
+		counterpartyPercentage = row.participant1Percentage
 	}
 
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+	return company_indicators.IndicatorAppearance{
+		ID:              row.rowID,
+		IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
+		Role:            pb.CompanyRole_COMPANY_ROLE_UNSPECIFIED,
+		CounterpartyBIN: counterpartyBin,
+		Year:            row.yearVal,
+		CreatedAt:       row.createdAt,
+		Details: company_indicators.FrequentCobiddersAppearance{
+			ID:                     row.rowID,
+			JointTenderCount:       row.jointTenderCount,
+			ParticipantTotal:       participantTotal,
+			ParticipantPercentage:  participantPercentage,
+			CounterpartyPercentage: counterpartyPercentage,
+			MaxPercentage:          row.maxPercentage,
+			CounterpartyBIN:        counterpartyBin,
+			Year:                   row.yearVal,
+			CreatedAt:              row.createdAt,
+		},
 	}
-
-	return appearances, nil
 }
