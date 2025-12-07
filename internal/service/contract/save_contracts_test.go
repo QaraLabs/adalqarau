@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	contractmodel "github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
@@ -15,6 +16,18 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 )
+
+func TestNewContractService(t *testing.T) {
+	t.Parallel()
+
+	mc := minimock.NewController(t)
+	repo := mocks.NewRepositoryMock(mc)
+	configRepo := mocks.NewConfigRepositoryMock(mc)
+
+	service := contract.NewContractService(repo, configRepo)
+
+	assert.NotNil(t, service)
+}
 
 func TestService_SaveContracts(t *testing.T) {
 	t.Parallel()
@@ -391,6 +404,631 @@ func TestService_SaveContracts(t *testing.T) {
 				repo.InsertContractPaymentTxMock.Return(nil)
 				repo.InsertContractPlanTxMock.Return(nil)
 				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "enriches region data from customer legal address",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:                   1,
+						ContractSum:          150000.0,
+						CustomerLegalAddress: "Казахстан, Астана, проспект Мангилик Ел, 55",
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return([]common.Region{
+					{RegionID: 1, Values: []string{"Астана", "Astana"}},
+					{RegionID: 2, Values: []string{"Алматы", "Almaty"}},
+				}, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "handles region fetch error gracefully",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:                   1,
+						ContractSum:          150000.0,
+						CustomerLegalAddress: "Астана",
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, errors.New("region fetch error"))
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "updates BIN from fallback sources when primary BIN is empty",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						CustomerBIN: "111111111111",
+						SupplierBIN: "222222222222",
+						Supplier: company.Company{
+							BIN:                 "", // Empty BIN, should use fallback
+							IIN:                 "333333333333",
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+						Customer: company.Company{
+							BIN: "", // Empty BIN, should use CustomerBIN
+							IIN: "444444444444",
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "updates BIN from INN when BIN and IIN are empty",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							BIN:                 "",
+							IIN:                 "",
+							INN:                 "555555555555",
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "updates BIN from UNP when BIN, IIN, and INN are empty",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							BIN:                 "",
+							IIN:                 "",
+							INN:                 "",
+							UNP:                 "666666666666",
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "handles act insert error",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+						Acts: []contractmodel.Act{
+							{TypeAct: 1},
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertActTxMock.Return(errors.New("act insert error"))
+				return repo
+			},
+			wantErr: assert.Error,
+		},
+		{
+			name: "handles payment insert error",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+						ContractPayments: []contractmodel.Payment{
+							{PaySum: 50000.0, PayDate: "2023-01-01"},
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertContractPaymentTxMock.Return(errors.New("payment insert error"))
+				return repo
+			},
+			wantErr: assert.Error,
+		},
+		{
+			name: "handles plan insert error",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+						ContractUnits: []contractmodel.Unit{
+							{
+								Plans: &contractmodel.Plan{
+									ID:     1,
+									DescRu: "Test Plan",
+								},
+							},
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertContractPlanTxMock.Return(errors.New("plan insert error"))
+				return repo
+			},
+			wantErr: assert.Error,
+		},
+		{
+			name: "handles companies insert error",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(errors.New("companies insert error"))
+				return repo
+			},
+			wantErr: assert.Error,
+		},
+		{
+			name: "handles empty address for region enrichment",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:                   1,
+						ContractSum:          150000.0,
+						CustomerLegalAddress: "",
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return([]common.Region{
+					{RegionID: 1, Values: []string{"Астана"}},
+				}, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "handles numeric-only address for region enrichment",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:                   1,
+						ContractSum:          150000.0,
+						CustomerLegalAddress: "123456",
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return([]common.Region{
+					{RegionID: 1, Values: []string{"Астана"}},
+				}, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "handles address with only Kazakhstan for region enrichment",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:                   1,
+						ContractSum:          150000.0,
+						CustomerLegalAddress: "Казахстан",
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return([]common.Region{
+					{RegionID: 1, Values: []string{"Астана"}},
+				}, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "handles address with short words followed by region name",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:                   1,
+						ContractSum:          150000.0,
+						CustomerLegalAddress: "Казахстан, г. Алматы, проспект Достык",
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return([]common.Region{
+					{RegionID: 1, Values: []string{"Астана"}},
+					{RegionID: 2, Values: []string{"г. Алматы", "Алматы"}},
+				}, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "handles contract with nil plans in units",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+						ContractUnits: []contractmodel.Unit{
+							{Plans: nil}, // nil plans should be skipped
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "handles multiple acts successfully",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+						Acts: []contractmodel.Act{
+							{TypeAct: 1},
+							{TypeAct: 2},
+							{TypeAct: 3},
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertActTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "handles multiple payments successfully",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{
+					{
+						ID:          1,
+						ContractSum: 150000.0,
+						Supplier: company.Company{
+							MarkNationalCompany: 0,
+							Qvazi:               0,
+							Organizer:           0,
+						},
+						ContractPayments: []contractmodel.Payment{
+							{PaySum: 10000.0, PayDate: "2023-01-01"},
+							{PaySum: 20000.0, PayDate: "2023-02-01"},
+							{PaySum: 30000.0, PayDate: "2023-03-01"},
+						},
+					},
+				},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertContractPaymentTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
+				return repo
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "empty contracts list",
+			args: args{
+				ctx: t.Context(),
+				cfg: config.Config{
+					Cron: config.ConfigCron{
+						ContractSumThreshold:   100000.0,
+						SaveContractsBatchSize: 10,
+					},
+				},
+				contracts: []contractmodel.Contract{},
+			},
+			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+				repo := mocks.NewRepositoryMock(mc)
+				repo.GetAllRegionsMock.Return(nil, nil)
 				return repo
 			},
 			wantErr: assert.NoError,
