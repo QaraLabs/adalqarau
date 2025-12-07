@@ -19,7 +19,7 @@ import (
 
 func newTestService(mc *minimock.Controller, repo *mocks.RepositoryMock) *contract_diff.Service {
 	return contract_diff.NewContractDiffService(repo, mocks.NewCustomerSupplierRepositoryMock(mc),
-		mocks.NewTelegramServiceMock(mc))
+		mocks.NewConfigRepositoryMock(mc), mocks.NewTelegramServiceMock(mc))
 }
 
 func TestService_GetContractDiffs(t *testing.T) {
@@ -219,8 +219,14 @@ func TestService_GetContractDiffs(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo, custRepo := tt.prepare(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
-			service := contract_diff.NewContractDiffService(repo, custRepo, telegramService)
+			service := contract_diff.NewContractDiffService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			gotDiffs, gotTotal, err := service.GetContractDiffs(tt.args.ctx, tt.args.filter)
 

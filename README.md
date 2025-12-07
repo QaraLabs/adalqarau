@@ -1858,7 +1858,6 @@ docker system prune -a --volumes
 
 ### Project Files
 
-- **[CLAUDE.md](./CLAUDE.md)** - Claude Code development guidance and project guidelines
 - **[ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md)** - Detailed environment configuration guide
 - **[Makefile](./Makefile)** - Build automation and deployment commands
 - **[.env.example](/.env.example)** - Development environment template

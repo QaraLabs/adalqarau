@@ -21,7 +21,8 @@ func TestService_FetchContracts_RepositoryErrors(t *testing.T) {
 
 		mc := minimock.NewController(t)
 		repo := mocks.NewRepositoryMock(mc)
-		service := contract.NewContractService(repo)
+		configRepo := mocks.NewConfigRepositoryMock(mc)
+		service := contract.NewContractService(repo, configRepo)
 
 		// Note: Can't call FetchContracts without a real config with API endpoints
 		// This test documents that GetLastProcessedID would be the first repository call
@@ -44,7 +45,8 @@ func TestService_ResyncContracts_RepositoryErrors(t *testing.T) {
 
 		mc := minimock.NewController(t)
 		repo := mocks.NewRepositoryMock(mc)
-		service := contract.NewContractService(repo)
+		configRepo := mocks.NewConfigRepositoryMock(mc)
+		service := contract.NewContractService(repo, configRepo)
 
 		// Note: Can't call ResyncContracts without a real config with API endpoints
 		// This test documents that GetAllContractIDs would be the first repository call

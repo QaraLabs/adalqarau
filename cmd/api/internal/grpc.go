@@ -14,6 +14,7 @@ import (
 	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
 	pbpair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	pbdumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
+	pbfrequentcobidders "github.com/DACA-Project/daca-api/internal/pb/frequent_cobidders/v1"
 	pbminimaldumping "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
 	pbproblematiccontract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
 	pbtelegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
@@ -70,6 +71,10 @@ func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
 	pbminimaldumping.RegisterMinimalDumpingContractsServiceServer(
 		grpcServer,
 		servers.MinimalDumping,
+	)
+	pbfrequentcobidders.RegisterFrequentCobiddersServiceServer(
+		grpcServer,
+		servers.FrequentCobidders,
 	)
 	pbtelegram.RegisterTelegramServiceServer(grpcServer, servers.Telegram)
 	pbcompanyindicators.RegisterCompanyIndicatorsServiceServer(

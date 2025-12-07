@@ -35,6 +35,8 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.C
 		"customer_legal_address",
 		"region_id",
 		"fakt_trade_name",
+		"trd_buy_id",
+		"trd_buy_number_anno",
 	)
 
 	for _, c := range contracts {
@@ -59,6 +61,8 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.C
 			c.CustomerLegalAddress,
 			c.RegionID,
 			c.FaktTradeMethods.NameRu,
+			c.TrdBuyID,
+			c.TrdBuyNumberAnno,
 		)
 	}
 
@@ -82,7 +86,9 @@ func (r *Repository) InsertContracts(ctx context.Context, contracts []contract.C
             supplier_legal_address = EXCLUDED.supplier_legal_address,
             customer_legal_address = EXCLUDED.customer_legal_address,
             region_id = EXCLUDED.region_id,
-            fakt_trade_name = EXCLUDED.fakt_trade_name
+            fakt_trade_name = EXCLUDED.fakt_trade_name,
+            trd_buy_id = EXCLUDED.trd_buy_id,
+            trd_buy_number_anno = EXCLUDED.trd_buy_number_anno
     `)
 
 	query, args, err := insertBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
@@ -125,6 +131,8 @@ func (r *Repository) InsertContractsTx(
 		"customer_legal_address",
 		"region_id",
 		"fakt_trade_name",
+		"trd_buy_id",
+		"trd_buy_number_anno",
 	)
 
 	for _, c := range contracts {
@@ -149,6 +157,8 @@ func (r *Repository) InsertContractsTx(
 			c.CustomerLegalAddress,
 			c.RegionID,
 			c.FaktTradeMethods.NameRu,
+			c.TrdBuyID,
+			c.TrdBuyNumberAnno,
 		)
 	}
 
@@ -172,7 +182,9 @@ func (r *Repository) InsertContractsTx(
             supplier_legal_address = EXCLUDED.supplier_legal_address,
             customer_legal_address = EXCLUDED.customer_legal_address,
             region_id = EXCLUDED.region_id,
-            fakt_trade_name = EXCLUDED.fakt_trade_name
+            fakt_trade_name = EXCLUDED.fakt_trade_name,
+            trd_buy_id = EXCLUDED.trd_buy_id,
+            trd_buy_number_anno = EXCLUDED.trd_buy_number_anno
     `)
 
 	query, args, err := insertBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -16,82 +16,82 @@ func TestService_ProcessContractDiffs(t *testing.T) {
 	t.Parallel()
 
 	type args struct {
-		ctx context.Context
-		cfg config.Config
+		ctx       context.Context
+		threshold float64
 	}
 
 	tests := []struct {
 		name    string
 		args    args
-		prepare func(mc *minimock.Controller) *mocks.RepositoryMock
+		prepare func(mc *minimock.Controller, threshold float64) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock)
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
 			name: "successful process contract diffs",
 			args: args{
-				ctx: t.Context(),
-				cfg: config.Config{
-					Cron: config.ConfigCron{
-						ContractDiffPercentageThreshold: 10.0,
-					},
-				},
+				ctx:       t.Context(),
+				threshold: 10.0,
 			},
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+			prepare: func(mc *minimock.Controller, threshold float64) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock) {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.ProcessContractDiffsMock.Expect(t.Context(), 10.0).Return(nil)
-				return repo
+				repo.ProcessContractDiffsMock.Expect(t.Context(), threshold).Return(nil)
+				configRepo := mocks.NewConfigRepositoryMock(mc)
+				configRepo.GetBusinessConfigMock.Return(serviceconfig.BusinessConfig{
+					ContractDiffPercentageThreshold: threshold,
+				}, nil)
+				return repo, configRepo
 			},
 			wantErr: assert.NoError,
 		},
 		{
 			name: "repository error",
 			args: args{
-				ctx: t.Context(),
-				cfg: config.Config{
-					Cron: config.ConfigCron{
-						ContractDiffPercentageThreshold: 15.0,
-					},
-				},
+				ctx:       t.Context(),
+				threshold: 15.0,
 			},
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+			prepare: func(mc *minimock.Controller, threshold float64) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock) {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.ProcessContractDiffsMock.Expect(t.Context(), 15.0).
+				repo.ProcessContractDiffsMock.Expect(t.Context(), threshold).
 					Return(errors.New("database error"))
-				return repo
+				configRepo := mocks.NewConfigRepositoryMock(mc)
+				configRepo.GetBusinessConfigMock.Return(serviceconfig.BusinessConfig{
+					ContractDiffPercentageThreshold: threshold,
+				}, nil)
+				return repo, configRepo
 			},
 			wantErr: assert.Error,
 		},
 		{
 			name: "process with zero threshold",
 			args: args{
-				ctx: t.Context(),
-				cfg: config.Config{
-					Cron: config.ConfigCron{
-						ContractDiffPercentageThreshold: 0.0,
-					},
-				},
+				ctx:       t.Context(),
+				threshold: 0.0,
 			},
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+			prepare: func(mc *minimock.Controller, threshold float64) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock) {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.ProcessContractDiffsMock.Expect(t.Context(), 0.0).Return(nil)
-				return repo
+				repo.ProcessContractDiffsMock.Expect(t.Context(), threshold).Return(nil)
+				configRepo := mocks.NewConfigRepositoryMock(mc)
+				configRepo.GetBusinessConfigMock.Return(serviceconfig.BusinessConfig{
+					ContractDiffPercentageThreshold: threshold,
+				}, nil)
+				return repo, configRepo
 			},
 			wantErr: assert.NoError,
 		},
 		{
 			name: "process with high threshold",
 			args: args{
-				ctx: t.Context(),
-				cfg: config.Config{
-					Cron: config.ConfigCron{
-						ContractDiffPercentageThreshold: 100.0,
-					},
-				},
+				ctx:       t.Context(),
+				threshold: 100.0,
 			},
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
+			prepare: func(mc *minimock.Controller, threshold float64) (*mocks.RepositoryMock, *mocks.ConfigRepositoryMock) {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.ProcessContractDiffsMock.Expect(t.Context(), 100.0).Return(nil)
-				return repo
+				repo.ProcessContractDiffsMock.Expect(t.Context(), threshold).Return(nil)
+				configRepo := mocks.NewConfigRepositoryMock(mc)
+				configRepo.GetBusinessConfigMock.Return(serviceconfig.BusinessConfig{
+					ContractDiffPercentageThreshold: threshold,
+				}, nil)
+				return repo, configRepo
 			},
 			wantErr: assert.NoError,
 		},
@@ -102,12 +102,17 @@ func TestService_ProcessContractDiffs(t *testing.T) {
 			t.Parallel()
 
 			mc := minimock.NewController(t)
-			repo := tt.prepare(mc)
+			repo, configRepo := tt.prepare(mc, tt.args.threshold)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
-			service := contract_diff.NewContractDiffService(repo, custRepo, telegramService)
+			service := contract_diff.NewContractDiffService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
-			err := service.ProcessContractDiffs(tt.args.ctx, tt.args.cfg)
+			err := service.ProcessContractDiffs(tt.args.ctx)
 
 			tt.wantErr(t, err)
 		})

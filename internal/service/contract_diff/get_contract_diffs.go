@@ -120,49 +120,102 @@ func (s *Service) GetContractDiffsByRootContractID(
 ) (*analysis.ContractDiff, []contract.Contract, error) {
 	const op = "Service.GetContractDiffsByRootContractID"
 
-	logger.Debugf(ctx, "%s: START - Fetching contract diffs for rootContractID=%d", op, rootContractID)
+	logger.Debugf(
+		ctx,
+		"%s: START - Fetching contract diffs for rootContractID=%d",
+		op,
+		rootContractID,
+	)
 
 	contractDiff, err := s.repo.GetContractDiffByRootID(ctx, rootContractID)
 	if err != nil {
-		logger.Errorf(ctx, "%s: ERROR - Failed to get contract diff by root ID=%d, error: %v", op, rootContractID, err)
+		logger.Errorf(
+			ctx,
+			"%s: ERROR - Failed to get contract diff by root ID=%d, error: %v",
+			op,
+			rootContractID,
+			err,
+		)
 		return nil, nil, err
 	}
 
 	if contractDiff == nil {
-		logger.Debugf(ctx, "%s: No contract diff found for rootContractID=%d (query returned nil)", op, rootContractID)
+		logger.Debugf(
+			ctx,
+			"%s: No contract diff found for rootContractID=%d (query returned nil)",
+			op,
+			rootContractID,
+		)
 		return nil, nil, nil
 	}
 
-	logger.Debugf(ctx, "%s: Found contract diff for rootContractID=%d: ID=%d, FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v, FaktSumDiffPercent=%v",
-		op, rootContractID,
+	logger.Debugf(
+		ctx,
+		"%s: Found contract diff for rootContractID=%d: ID=%d, FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v, FaktSumDiffPercent=%v",
+		op,
+		rootContractID,
 		contractDiff.ID,
 		contractDiff.FirstID,
 		contractDiff.LastID,
 		contractDiff.CustomerBIN,
 		contractDiff.SupplierBIN,
 		contractDiff.ContractSumDiffPercent,
-		contractDiff.FaktSumDiffPercent)
+		contractDiff.FaktSumDiffPercent,
+	)
 
 	contracts, err := s.repo.GetContractsByRootID(ctx, rootContractID)
 	if err != nil {
-		logger.Errorf(ctx, "%s: ERROR - Failed to get contracts by root ID=%d, error: %v", op, rootContractID, err)
+		logger.Errorf(
+			ctx,
+			"%s: ERROR - Failed to get contracts by root ID=%d, error: %v",
+			op,
+			rootContractID,
+			err,
+		)
 		return nil, nil, err
 	}
 
-	logger.Debugf(ctx, "%s: Retrieved %d contracts for rootContractID=%d", op, len(contracts), rootContractID)
+	logger.Debugf(
+		ctx,
+		"%s: Retrieved %d contracts for rootContractID=%d",
+		op,
+		len(contracts),
+		rootContractID,
+	)
 	for i, c := range contracts {
-		logger.Debugf(ctx, "%s: Contract[%d]: ID=%d, ParentID=%d, RootID=%d, ContractSum=%v, FaktSum=%v",
-			op, i, c.ID, c.ParentID, c.RootID, c.ContractSum, c.FaktSum)
+		logger.Debugf(
+			ctx,
+			"%s: Contract[%d]: ID=%d, ParentID=%d, RootID=%d, ContractSum=%v, FaktSum=%v",
+			op,
+			i,
+			c.ID,
+			c.ParentID,
+			c.RootID,
+			c.ContractSum,
+			c.FaktSum,
+		)
 	}
 
 	enrichedContractDiff, err := s.EnrichSingleContractDiff(ctx, *contractDiff)
 	if err != nil {
-		logger.Errorf(ctx, "%s: ERROR - Failed to enrich contract diff for rootContractID=%d, error: %v", op, rootContractID, err)
+		logger.Errorf(
+			ctx,
+			"%s: ERROR - Failed to enrich contract diff for rootContractID=%d, error: %v",
+			op,
+			rootContractID,
+			err,
+		)
 		return nil, nil, err
 	}
 
-	logger.Debugf(ctx, "%s: COMPLETE - Successfully processed rootContractID=%d, returning contractDiff with ID=%d and %d contracts",
-		op, rootContractID, enrichedContractDiff.ID, len(contracts))
+	logger.Debugf(
+		ctx,
+		"%s: COMPLETE - Successfully processed rootContractID=%d, returning contractDiff with ID=%d and %d contracts",
+		op,
+		rootContractID,
+		enrichedContractDiff.ID,
+		len(contracts),
+	)
 
 	return &enrichedContractDiff, contracts, nil
 }
@@ -183,12 +236,23 @@ func (s *Service) EnrichSingleContractDiff(
 			contractDiff.SupplierBIN,
 		)
 		if err != nil {
-			logger.Errorf(ctx, "%s: ERROR - Failed to get supplier by BIN=%s, error: %v", op, contractDiff.SupplierBIN, err)
+			logger.Errorf(
+				ctx,
+				"%s: ERROR - Failed to get supplier by BIN=%s, error: %v",
+				op,
+				contractDiff.SupplierBIN,
+				err,
+			)
 			return contractDiff, err
 		}
 		if supplierData != nil {
 			supplier = supplierData
-			logger.Debugf(ctx, "%s: Found supplier company for BIN=%s", op, contractDiff.SupplierBIN)
+			logger.Debugf(
+				ctx,
+				"%s: Found supplier company for BIN=%s",
+				op,
+				contractDiff.SupplierBIN,
+			)
 		} else {
 			logger.Debugf(ctx, "%s: No supplier company found for BIN=%s", op, contractDiff.SupplierBIN)
 		}
@@ -202,12 +266,23 @@ func (s *Service) EnrichSingleContractDiff(
 			contractDiff.CustomerBIN,
 		)
 		if err != nil {
-			logger.Errorf(ctx, "%s: ERROR - Failed to get customer by BIN=%s, error: %v", op, contractDiff.CustomerBIN, err)
+			logger.Errorf(
+				ctx,
+				"%s: ERROR - Failed to get customer by BIN=%s, error: %v",
+				op,
+				contractDiff.CustomerBIN,
+				err,
+			)
 			return contractDiff, err
 		}
 		if customerData != nil {
 			customer = customerData
-			logger.Debugf(ctx, "%s: Found customer company for BIN=%s", op, contractDiff.CustomerBIN)
+			logger.Debugf(
+				ctx,
+				"%s: Found customer company for BIN=%s",
+				op,
+				contractDiff.CustomerBIN,
+			)
 		} else {
 			logger.Debugf(ctx, "%s: No customer company found for BIN=%s", op, contractDiff.CustomerBIN)
 		}

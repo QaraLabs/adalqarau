@@ -7,6 +7,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -30,6 +31,10 @@ type Repository interface {
 	) ([]contract.Contract, int, error)
 	GetContractPayments(ctx context.Context) ([]contract.Payment, int, error)
 	InsertContractPlan(ctx context.Context, contractID int64, plan contract.Plan) error
+	InsertTenderParticipants(
+		ctx context.Context,
+		participants []contract.TenderParticipant,
+	) error
 
 	// WithTx Transaction methods
 	WithTx(ctx context.Context, fn func(tx pgx.Tx) error) error
@@ -43,14 +48,26 @@ type Repository interface {
 		payment contract.Payment,
 	) error
 	InsertContractPlanTx(ctx context.Context, tx pgx.Tx, contractID int64, plan contract.Plan) error
+	InsertTenderParticipantsTx(
+		ctx context.Context,
+		tx pgx.Tx,
+		participants []contract.TenderParticipant,
+	) error
+}
+
+//go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
+type ConfigRepository interface {
+	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
 }
 
 type Service struct {
-	repo Repository
+	repo       Repository
+	configRepo ConfigRepository
 }
 
-func NewContractService(repo Repository) *Service {
+func NewContractService(repo Repository, configRepo ConfigRepository) *Service {
 	return &Service{
-		repo: repo,
+		repo:       repo,
+		configRepo: configRepo,
 	}
 }

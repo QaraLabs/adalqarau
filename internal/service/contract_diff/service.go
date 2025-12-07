@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -39,20 +40,28 @@ type TelegramService interface {
 	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
+//go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
+type ConfigRepository interface {
+	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
+}
+
 type Service struct {
 	repo                       Repository
 	customerSupplierRepository CustomerSupplierRepository
+	configRepo                 ConfigRepository
 	telegramService            TelegramService
 }
 
 func NewContractDiffService(
 	repo Repository,
 	customerSupplierRepo CustomerSupplierRepository,
+	configRepo ConfigRepository,
 	telegramService TelegramService,
 ) *Service {
 	return &Service{
 		repo:                       repo,
 		customerSupplierRepository: customerSupplierRepo,
+		configRepo:                 configRepo,
 		telegramService:            telegramService,
 	}
 }

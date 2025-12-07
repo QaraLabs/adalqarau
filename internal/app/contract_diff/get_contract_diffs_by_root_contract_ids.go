@@ -17,7 +17,13 @@ func (i *Implementation) GetContractDiffsByRootContractIds(
 	const op = "GetContractDiffsByRootContractIds"
 
 	rootContractIDs := req.GetRootContractIds()
-	logger.Debugf(ctx, "%s: START - Received request with %d root_contract_ids: %v", op, len(rootContractIDs), rootContractIDs)
+	logger.Debugf(
+		ctx,
+		"%s: START - Received request with %d root_contract_ids: %v",
+		op,
+		len(rootContractIDs),
+		rootContractIDs,
+	)
 
 	if len(rootContractIDs) == 0 {
 		logger.Warnf(ctx, "%s: Empty root_contract_ids list received", op)
@@ -32,19 +38,44 @@ func (i *Implementation) GetContractDiffsByRootContractIds(
 	var responseItems []*pb.ContractDiffsByRootContractIdResponse
 
 	for idx, rootContractID := range rootContractIDs {
-		logger.Debugf(ctx, "%s: Processing root_contract_id[%d/%d]: %d", op, idx+1, len(rootContractIDs), rootContractID)
+		logger.Debugf(
+			ctx,
+			"%s: Processing root_contract_id[%d/%d]: %d",
+			op,
+			idx+1,
+			len(rootContractIDs),
+			rootContractID,
+		)
 		if responseItem := i.processRootContractID(ctx, rootContractID, op); responseItem != nil {
 			responseItems = append(responseItems, responseItem)
-			logger.Debugf(ctx, "%s: Successfully processed root_contract_id=%d, total responses so far: %d", op, rootContractID, len(responseItems))
+			logger.Debugf(
+				ctx,
+				"%s: Successfully processed root_contract_id=%d, total responses so far: %d",
+				op,
+				rootContractID,
+				len(responseItems),
+			)
 		} else {
 			logger.Debugf(ctx, "%s: No response item returned for root_contract_id=%d", op, rootContractID)
 		}
 	}
 
-	logger.Debugf(ctx, "%s: Finished processing all root_contract_ids. Total successful responses: %d out of %d", op, len(responseItems), len(rootContractIDs))
+	logger.Debugf(
+		ctx,
+		"%s: Finished processing all root_contract_ids. Total successful responses: %d out of %d",
+		op,
+		len(responseItems),
+		len(rootContractIDs),
+	)
 
 	if len(responseItems) == 0 {
-		logger.Warnf(ctx, "%s: No contracts found for any of the %d root_contract_ids: %v", op, len(rootContractIDs), rootContractIDs)
+		logger.Warnf(
+			ctx,
+			"%s: No contracts found for any of the %d root_contract_ids: %v",
+			op,
+			len(rootContractIDs),
+			rootContractIDs,
+		)
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
 			nil,
@@ -53,7 +84,12 @@ func (i *Implementation) GetContractDiffsByRootContractIds(
 		)
 	}
 
-	logger.Debugf(ctx, "%s: COMPLETE - Returning response with %d contract items", op, len(responseItems))
+	logger.Debugf(
+		ctx,
+		"%s: COMPLETE - Returning response with %d contract items",
+		op,
+		len(responseItems),
+	)
 
 	return &pb.GetContractDiffsByRootContractIdsResponse{
 		Contracts: responseItems,
@@ -65,14 +101,29 @@ func (i *Implementation) processRootContractID(
 	rootContractID int64,
 	op string,
 ) *pb.ContractDiffsByRootContractIdResponse {
-	logger.Debugf(ctx, "%s.processRootContractID: START - Processing rootContractID=%d", op, rootContractID)
+	logger.Debugf(
+		ctx,
+		"%s.processRootContractID: START - Processing rootContractID=%d",
+		op,
+		rootContractID,
+	)
 
 	if rootContractID <= 0 {
-		logger.Errorf(ctx, "%s.processRootContractID: Invalid root_contract_id=%d (must be > 0)", op, rootContractID)
+		logger.Errorf(
+			ctx,
+			"%s.processRootContractID: Invalid root_contract_id=%d (must be > 0)",
+			op,
+			rootContractID,
+		)
 		return nil
 	}
 
-	logger.Debugf(ctx, "%s.processRootContractID: Calling service GetContractDiffsByRootContractID for rootContractID=%d", op, rootContractID)
+	logger.Debugf(
+		ctx,
+		"%s.processRootContractID: Calling service GetContractDiffsByRootContractID for rootContractID=%d",
+		op,
+		rootContractID,
+	)
 
 	contractDiff, contracts, err := i.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
 	if err != nil {
@@ -87,22 +138,36 @@ func (i *Implementation) processRootContractID(
 	}
 
 	if contractDiff == nil {
-		logger.Warnf(ctx, "%s.processRootContractID: No contract diff found for root_contract_id=%d (service returned nil)", op, rootContractID)
+		logger.Warnf(
+			ctx,
+			"%s.processRootContractID: No contract diff found for root_contract_id=%d (service returned nil)",
+			op,
+			rootContractID,
+		)
 		return nil
 	}
 
-	logger.Debugf(ctx, "%s.processRootContractID: SUCCESS - Found contractDiff ID=%d with %d contracts for rootContractID=%d",
-		op, contractDiff.ID, len(contracts), rootContractID)
+	logger.Debugf(
+		ctx,
+		"%s.processRootContractID: SUCCESS - Found contractDiff ID=%d with %d contracts for rootContractID=%d",
+		op,
+		contractDiff.ID,
+		len(contracts),
+		rootContractID,
+	)
 
 	// Log contract diff details
-	logger.Debugf(ctx, "%s.processRootContractID: ContractDiff details - FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v, FaktSumDiffPercent=%v",
+	logger.Debugf(
+		ctx,
+		"%s.processRootContractID: ContractDiff details - FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v, FaktSumDiffPercent=%v",
 		op,
 		contractDiff.FirstID,
 		contractDiff.LastID,
 		contractDiff.CustomerBIN,
 		contractDiff.SupplierBIN,
 		formatFloat64Ptr(contractDiff.ContractSumDiffPercent),
-		formatFloat64Ptr(contractDiff.FaktSumDiffPercent))
+		formatFloat64Ptr(contractDiff.FaktSumDiffPercent),
+	)
 
 	return &pb.ContractDiffsByRootContractIdResponse{
 		RootContractId: rootContractID,

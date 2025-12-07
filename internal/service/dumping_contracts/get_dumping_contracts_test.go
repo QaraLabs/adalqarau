@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/model/region"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	"github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/dumping_contracts/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -215,10 +216,14 @@ func TestService_GetDumpingContracts(t *testing.T) {
 			mc := minimock.NewController(t)
 			repo, custRepo := tt.prepare(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			configRepo.GetBusinessConfigMock.Optional().Return(serviceconfig.BusinessConfig{
+				DumpingPercentageThreshold: 10.0,
+			}, nil)
 			service := dumping_contracts.NewDumpingContractsService(
 				repo,
 				custRepo,
-				10.0,
+				configRepo,
 				telegramService,
 			)
 
@@ -272,10 +277,14 @@ func TestService_GetAvailableYears(t *testing.T) {
 			repo := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			configRepo.GetBusinessConfigMock.Optional().Return(serviceconfig.BusinessConfig{
+				DumpingPercentageThreshold: 10.0,
+			}, nil)
 			service := dumping_contracts.NewDumpingContractsService(
 				repo,
 				custRepo,
-				10.0,
+				configRepo,
 				telegramService,
 			)
 
@@ -328,10 +337,14 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 			repo := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			configRepo.GetBusinessConfigMock.Optional().Return(serviceconfig.BusinessConfig{
+				DumpingPercentageThreshold: 10.0,
+			}, nil)
 			service := dumping_contracts.NewDumpingContractsService(
 				repo,
 				custRepo,
-				10.0,
+				configRepo,
 				telegramService,
 			)
 
