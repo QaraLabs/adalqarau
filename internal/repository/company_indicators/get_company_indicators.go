@@ -691,11 +691,11 @@ func (r *Repository) buildFrequentCobiddersQuery(
 }
 
 type frequentCobidderRow struct {
-	id, participant1Total, participant2Total                      int32
+	rowID                                                         int64
+	participant1Total, participant2Total                          int32
 	jointTenderCount, yearVal                                     int32
 	participant1Percentage, participant2Percentage, maxPercentage float64
 	participantBin1, participantBin2, createdAt                   string
-	rowID                                                         int64
 }
 
 func (r *Repository) scanFrequentCobidderRow(
