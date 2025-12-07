@@ -125,7 +125,7 @@ func TestProcessUnloadRequests_NoRowsError(t *testing.T) {
 
 	service := NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.Minio{},
 		telegram,
@@ -150,7 +150,7 @@ func TestProcessUnloadRequests_RepositoryError(t *testing.T) {
 
 	service := NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.Minio{},
 		telegram,
@@ -188,7 +188,7 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 
 	service := NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.Minio{},
 		telegram,
@@ -217,7 +217,7 @@ func TestService_Fields(t *testing.T) {
 
 	service := NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		minio,
 		telegram,

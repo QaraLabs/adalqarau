@@ -311,6 +311,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		problematicSvc,
 		dumpingSvc,
 		minimalDumpingSvc,
+		frequentCobiddersSvc,
 		contractSvc,
 		s3,
 		cfg.Minio,

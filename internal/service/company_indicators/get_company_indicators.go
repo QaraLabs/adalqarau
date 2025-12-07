@@ -142,10 +142,8 @@ func (s *Service) enrichAppearancesWithCounterparties(
 				Bin:  app.CounterpartyBIN,
 				Name: counterpartyName,
 			},
-			Year:    app.Year,
-			Details: &pb.IndicatorDetails{
-				// Details will be populated based on indicator type
-			},
+			Year:      app.Year,
+			Details:   s.buildIndicatorDetails(app),
 			CreatedAt: app.CreatedAt,
 		}
 
@@ -153,6 +151,28 @@ func (s *Service) enrichAppearancesWithCounterparties(
 	}
 
 	return pbAppearances, nil
+}
+
+// buildIndicatorDetails builds proto IndicatorDetails based on appearance type.
+func (s *Service) buildIndicatorDetails(app company_indicators.IndicatorAppearance) *pb.IndicatorDetails {
+	details := &pb.IndicatorDetails{}
+
+	if app.Details == nil {
+		return details
+	}
+
+	switch d := app.Details.(type) {
+	case company_indicators.FrequentCobiddersAppearance:
+		details.FrequentCobidders = &pb.FrequentCobiddersDetails{
+			JointTenderCount:       d.JointTenderCount,
+			ParticipantTotal:       d.ParticipantTotal,
+			ParticipantPercentage:  d.ParticipantPercentage,
+			CounterpartyPercentage: d.CounterpartyPercentage,
+			MaxPercentage:          d.MaxPercentage,
+		}
+	}
+
+	return details
 }
 
 // calculateTotalCount calculates total count based on indicator type.
@@ -175,6 +195,8 @@ func (s *Service) calculateTotalCount(
 		return summary.CustomerSupplierPairCount
 	case pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
 		return summary.ProblematicContractsCount
+	case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
+		return summary.FrequentCobiddersCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return summary.TotalCount
