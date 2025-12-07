@@ -79,7 +79,7 @@ func TestGenerateFileName(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			assert.True(t, len(fileName) > 0, "filename should not be empty")
+			assert.NotEmpty(t, fileName, "filename should not be empty")
 			assert.Contains(t, fileName, tc.wantPrefix)
 			assert.Contains(t, fileName, ".xlsx")
 		})

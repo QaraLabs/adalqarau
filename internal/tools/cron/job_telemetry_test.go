@@ -1,6 +1,7 @@
-package cron
+package cron //nolint:testpackage // whitebox testing for internal functions
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ func TestJobTelemetryRecord_Fields(t *testing.T) {
 	duration := 5 * time.Second
 	errorMsg := "test error"
 
+	expectedMetadata := json.RawMessage(`{"key": "value"}`)
 	record := &JobTelemetryRecord{
 		ID:        1,
 		JobName:   "test-job",
@@ -23,7 +25,7 @@ func TestJobTelemetryRecord_Fields(t *testing.T) {
 		Duration:  &duration,
 		Status:    JobStatusCompleted,
 		ErrorMsg:  &errorMsg,
-		Metadata:  []byte(`{"key": "value"}`),
+		Metadata:  expectedMetadata,
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
@@ -34,6 +36,7 @@ func TestJobTelemetryRecord_Fields(t *testing.T) {
 	assert.Equal(t, now, record.StartTime)
 	assert.Equal(t, &now, record.EndTime)
 	assert.Equal(t, &duration, record.Duration)
+	assert.Equal(t, expectedMetadata, record.Metadata)
 	assert.Equal(t, JobStatusCompleted, record.Status)
 	assert.Equal(t, &errorMsg, record.ErrorMsg)
 	assert.Equal(t, now, record.CreatedAt)
@@ -71,7 +74,7 @@ func TestJobMetrics_Fields(t *testing.T) {
 	assert.Equal(t, int64(5), metrics.FailedRuns)
 	assert.Equal(t, int64(0), metrics.TimeoutRuns)
 	assert.Equal(t, &avgDuration, metrics.AverageDuration)
-	assert.Equal(t, 95.0, metrics.SuccessRate)
+	assert.InDelta(t, 95.0, metrics.SuccessRate, 0.0001)
 	assert.True(t, metrics.IsHealthy)
 	assert.Equal(t, &lastError, metrics.LastError)
 }
@@ -199,7 +202,7 @@ func TestTelemetryConstants(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, 100, PercentageBase)
-	assert.Equal(t, 80.0, MinSuccessRateThreshold)
+	assert.InDelta(t, 80.0, MinSuccessRateThreshold, 0.0001)
 	assert.Equal(t, 5*time.Minute, MetricsCacheExpiry)
 	assert.Equal(t, 24*time.Hour, MetricsCleanupInterval)
 }
@@ -245,7 +248,7 @@ func TestJobTelemetryManager_CacheExpiry(t *testing.T) {
 	manager.lastCacheUpdate = time.Now()
 
 	// Cache should be considered valid
-	assert.True(t, time.Since(manager.lastCacheUpdate) < manager.cacheExpiry)
+	assert.Less(t, time.Since(manager.lastCacheUpdate), manager.cacheExpiry)
 }
 
 func TestJobTelemetryManager_CacheInvalidation(t *testing.T) {
@@ -263,7 +266,7 @@ func TestJobTelemetryManager_CacheInvalidation(t *testing.T) {
 	manager.cacheMu.Unlock()
 
 	// Cache should now be considered invalid
-	assert.True(t, time.Since(manager.lastCacheUpdate) >= manager.cacheExpiry)
+	assert.GreaterOrEqual(t, time.Since(manager.lastCacheUpdate), manager.cacheExpiry)
 }
 
 func TestJobMetrics_SuccessRateCalculation(t *testing.T) {
@@ -316,7 +319,7 @@ func TestJobMetrics_SuccessRateCalculation(t *testing.T) {
 				rate = float64(tc.successful) / float64(tc.total) * PercentageBase
 			}
 
-			assert.Equal(t, tc.expectedRate, rate)
+			assert.InDelta(t, tc.expectedRate, rate, 0.0001)
 		})
 	}
 }
@@ -326,9 +329,9 @@ func TestJobStatusTimeout(t *testing.T) {
 
 	// Verify JobStatusTimeout constant exists and has expected value
 	// This tests the timeout status used in telemetry
-	assert.Equal(t, JobStatus("running"), JobStatusRunning)
-	assert.Equal(t, JobStatus("completed"), JobStatusCompleted)
-	assert.Equal(t, JobStatus("failed"), JobStatusFailed)
+	assert.Equal(t, JobStatusRunning, JobStatus("running"))
+	assert.Equal(t, JobStatusCompleted, JobStatus("completed"))
+	assert.Equal(t, JobStatusFailed, JobStatus("failed"))
 }
 
 func TestJobTelemetryManager_GetHealthStatus_EmptyMetrics(t *testing.T) {

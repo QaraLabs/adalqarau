@@ -1,4 +1,4 @@
-package cron
+package cron //nolint:testpackage // whitebox testing for internal functions
 
 import (
 	"testing"

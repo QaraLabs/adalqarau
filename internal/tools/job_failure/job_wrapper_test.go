@@ -37,8 +37,6 @@ func TestFailureRecord_FinalAttempt(t *testing.T) {
 	t.Parallel()
 
 	record := &job_failure.FailureRecord{
-		JobName:    "final-job",
-		JobID:      "job-456",
 		AttemptNum: 3,
 		MaxRetries: 3,
 		IsFinal:    true,
@@ -53,8 +51,7 @@ func TestFailureRecord_WithError(t *testing.T) {
 
 	testErr := assert.AnError
 	record := &job_failure.FailureRecord{
-		JobName: "error-job",
-		Error:   testErr,
+		Error: testErr,
 	}
 
 	assert.Equal(t, testErr, record.Error)

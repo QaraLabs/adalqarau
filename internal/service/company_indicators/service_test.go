@@ -115,7 +115,7 @@ func TestService_GetCompanyIndicators_Success(t *testing.T) {
 			}
 			return nil, errors.New("not found")
 		},
-		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*company.Company, error) {
+		getCompaniesByBINs: func(_ context.Context, _ []string) (map[string]*company.Company, error) {
 			return map[string]*company.Company{
 				"987654321098": {BIN: "987654321098", NameRu: "Counterparty"},
 			}, nil
@@ -141,10 +141,10 @@ func TestService_GetCompanyIndicators_Success(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, result)
-	assert.Equal(t, testBIN, result.Company.Bin)
-	assert.Equal(t, testCompany.NameRu, result.Company.Name)
-	assert.Len(t, result.Appearances, 1)
-	assert.NotNil(t, result.Page)
+	assert.Equal(t, testBIN, result.GetCompany().GetBin())
+	assert.Equal(t, testCompany.NameRu, result.GetCompany().GetName())
+	assert.Len(t, result.GetAppearances(), 1)
+	assert.NotNil(t, result.GetPage())
 }
 
 func TestService_GetCompanyIndicators_EmptyBIN(t *testing.T) {
@@ -231,8 +231,8 @@ func TestService_GetCompanyIndicators_WithPagination(t *testing.T) {
 	require.NotNil(t, result)
 	assert.Equal(t, uint64(25), capturedLimit)
 	assert.Equal(t, uint64(25), capturedOffset) // (page-1) * limit = (2-1) * 25 = 25
-	assert.Equal(t, int32(2), result.Page.CurrentPage)
-	assert.Equal(t, int32(25), result.Page.CurrentLimit)
+	assert.Equal(t, int32(2), result.GetPage().GetCurrentPage())
+	assert.Equal(t, int32(25), result.GetPage().GetCurrentLimit())
 }
 
 func TestService_GetCompanyIndicators_WithYear(t *testing.T) {
@@ -321,7 +321,11 @@ func TestService_GetCompanyIndicators_WithIndicatorType(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, capturedIndicatorType)
 	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT, *capturedIndicatorType)
-	assert.Equal(t, int32(25), result.Page.TotalCount) // Should use indicator-specific count
+	assert.Equal(
+		t,
+		int32(25),
+		result.GetPage().GetTotalCount(),
+	) // Should use indicator-specific count
 }
 
 func TestService_GetCompanyIndicators_RepositoryError(t *testing.T) {
@@ -478,14 +482,26 @@ func TestService_GetCompanyIndicatorsSummary_Success(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, result)
-	assert.Equal(t, testBIN, result.Company.Bin)
-	assert.Equal(t, testCompany.NameRu, result.Company.Name)
-	assert.Equal(t, summary.TotalCount, result.Summary.TotalCount)
-	assert.Equal(t, summary.DumpingContractsCount, result.Summary.DumpingContractsCount)
-	assert.Equal(t, summary.MinimalDumpingContractsCount, result.Summary.MinimalDumpingContractsCount)
-	assert.Equal(t, summary.ContractDiffCount, result.Summary.ContractDiffCount)
-	assert.Equal(t, summary.CustomerSupplierPairCount, result.Summary.CustomerSupplierPairCount)
-	assert.Equal(t, summary.ProblematicContractsCount, result.Summary.ProblematicContractsCount)
+	assert.Equal(t, testBIN, result.GetCompany().GetBin())
+	assert.Equal(t, testCompany.NameRu, result.GetCompany().GetName())
+	assert.Equal(t, summary.TotalCount, result.GetSummary().GetTotalCount())
+	assert.Equal(t, summary.DumpingContractsCount, result.GetSummary().GetDumpingContractsCount())
+	assert.Equal(
+		t,
+		summary.MinimalDumpingContractsCount,
+		result.GetSummary().GetMinimalDumpingContractsCount(),
+	)
+	assert.Equal(t, summary.ContractDiffCount, result.GetSummary().GetContractDiffCount())
+	assert.Equal(
+		t,
+		summary.CustomerSupplierPairCount,
+		result.GetSummary().GetCustomerSupplierPairCount(),
+	)
+	assert.Equal(
+		t,
+		summary.ProblematicContractsCount,
+		result.GetSummary().GetProblematicContractsCount(),
+	)
 }
 
 func TestService_GetCompanyIndicatorsSummary_EmptyBIN(t *testing.T) {
@@ -662,7 +678,7 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 			if tc.indicatorType == nil {
 				result = summary.TotalCount
 			} else {
-				switch *tc.indicatorType {
+				switch *tc.indicatorType { //nolint:exhaustive // default case handles all other values
 				case pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
 					result = summary.DumpingContractsCount
 				case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:

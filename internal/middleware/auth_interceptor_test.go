@@ -18,14 +18,14 @@ import (
 func TestAuthInterceptor_PublicMethod(t *testing.T) {
 	t.Parallel()
 
-	validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+	validateFunc := func(_ context.Context, _ string) (bool, auth.User, int64, error) {
 		t.Fatal("validateFunc should not be called for public methods")
 		return false, auth.User{}, 0, nil
 	}
 
 	interceptor := middleware.AuthInterceptor(validateFunc)
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return "success", nil
 	}
 
@@ -33,7 +33,7 @@ func TestAuthInterceptor_PublicMethod(t *testing.T) {
 		FullMethod: "/auth.v1.AuthService/Login",
 	}
 
-	resp, err := interceptor(context.Background(), nil, info, handler)
+	resp, err := interceptor(t.Context(), nil, info, handler)
 
 	require.NoError(t, err)
 	assert.Equal(t, "success", resp)
@@ -42,13 +42,13 @@ func TestAuthInterceptor_PublicMethod(t *testing.T) {
 func TestAuthInterceptor_MissingMetadata(t *testing.T) {
 	t.Parallel()
 
-	validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+	validateFunc := func(_ context.Context, _ string) (bool, auth.User, int64, error) {
 		return true, auth.User{Username: "testuser"}, 0, nil
 	}
 
 	interceptor := middleware.AuthInterceptor(validateFunc)
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return "success", nil
 	}
 
@@ -56,7 +56,7 @@ func TestAuthInterceptor_MissingMetadata(t *testing.T) {
 		FullMethod: "/contract.v1.ContractService/GetContract",
 	}
 
-	_, err := interceptor(context.Background(), nil, info, handler)
+	_, err := interceptor(t.Context(), nil, info, handler)
 
 	require.Error(t, err)
 }
@@ -64,13 +64,13 @@ func TestAuthInterceptor_MissingMetadata(t *testing.T) {
 func TestAuthInterceptor_MissingAuthorizationHeader(t *testing.T) {
 	t.Parallel()
 
-	validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+	validateFunc := func(_ context.Context, _ string) (bool, auth.User, int64, error) {
 		return true, auth.User{Username: "testuser"}, 0, nil
 	}
 
 	interceptor := middleware.AuthInterceptor(validateFunc)
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return "success", nil
 	}
 
@@ -79,7 +79,7 @@ func TestAuthInterceptor_MissingAuthorizationHeader(t *testing.T) {
 	}
 
 	md := metadata.New(map[string]string{})
-	ctx := metadata.NewIncomingContext(context.Background(), md)
+	ctx := metadata.NewIncomingContext(t.Context(), md)
 
 	_, err := interceptor(ctx, nil, info, handler)
 
@@ -89,13 +89,13 @@ func TestAuthInterceptor_MissingAuthorizationHeader(t *testing.T) {
 func TestAuthInterceptor_InvalidAuthorizationFormat(t *testing.T) {
 	t.Parallel()
 
-	validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+	validateFunc := func(_ context.Context, _ string) (bool, auth.User, int64, error) {
 		return true, auth.User{Username: "testuser"}, 0, nil
 	}
 
 	interceptor := middleware.AuthInterceptor(validateFunc)
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return "success", nil
 	}
 
@@ -106,7 +106,7 @@ func TestAuthInterceptor_InvalidAuthorizationFormat(t *testing.T) {
 	md := metadata.New(map[string]string{
 		"authorization": "InvalidFormat",
 	})
-	ctx := metadata.NewIncomingContext(context.Background(), md)
+	ctx := metadata.NewIncomingContext(t.Context(), md)
 
 	_, err := interceptor(ctx, nil, info, handler)
 
@@ -116,13 +116,13 @@ func TestAuthInterceptor_InvalidAuthorizationFormat(t *testing.T) {
 func TestAuthInterceptor_InvalidToken(t *testing.T) {
 	t.Parallel()
 
-	validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+	validateFunc := func(_ context.Context, _ string) (bool, auth.User, int64, error) {
 		return false, auth.User{}, 0, errors.New("invalid token")
 	}
 
 	interceptor := middleware.AuthInterceptor(validateFunc)
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return "success", nil
 	}
 
@@ -133,7 +133,7 @@ func TestAuthInterceptor_InvalidToken(t *testing.T) {
 	md := metadata.New(map[string]string{
 		"authorization": "Bearer invalid-token",
 	})
-	ctx := metadata.NewIncomingContext(context.Background(), md)
+	ctx := metadata.NewIncomingContext(t.Context(), md)
 
 	_, err := interceptor(ctx, nil, info, handler)
 
@@ -143,13 +143,13 @@ func TestAuthInterceptor_InvalidToken(t *testing.T) {
 func TestAuthInterceptor_EmptyUsername(t *testing.T) {
 	t.Parallel()
 
-	validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+	validateFunc := func(_ context.Context, _ string) (bool, auth.User, int64, error) {
 		return true, auth.User{Username: ""}, 0, nil
 	}
 
 	interceptor := middleware.AuthInterceptor(validateFunc)
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return "success", nil
 	}
 
@@ -160,7 +160,7 @@ func TestAuthInterceptor_EmptyUsername(t *testing.T) {
 	md := metadata.New(map[string]string{
 		"authorization": "Bearer valid-token",
 	})
-	ctx := metadata.NewIncomingContext(context.Background(), md)
+	ctx := metadata.NewIncomingContext(t.Context(), md)
 
 	_, err := interceptor(ctx, nil, info, handler)
 
@@ -178,14 +178,14 @@ func TestAuthInterceptor_Success(t *testing.T) {
 		Roles:    auth.UserRoles{auth.UserRoleAdmin},
 	}
 
-	validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+	validateFunc := func(_ context.Context, token string) (bool, auth.User, int64, error) {
 		assert.Equal(t, "valid-token", token)
 		return true, expectedUser, 0, nil
 	}
 
 	interceptor := middleware.AuthInterceptor(validateFunc)
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(ctx context.Context, _ interface{}) (interface{}, error) {
 		// Verify context values are set correctly
 		userID := ctx.Value(context_info.UserIDContextKey)
 		username := ctx.Value(context_info.UsernameContextKey)
@@ -209,7 +209,7 @@ func TestAuthInterceptor_Success(t *testing.T) {
 	md := metadata.New(map[string]string{
 		"authorization": "Bearer valid-token",
 	})
-	ctx := metadata.NewIncomingContext(context.Background(), md)
+	ctx := metadata.NewIncomingContext(t.Context(), md)
 
 	resp, err := interceptor(ctx, nil, info, handler)
 
@@ -226,7 +226,7 @@ func TestAuthInterceptor_PublicMethods(t *testing.T) {
 		"/auth.v1.AuthService/ValidateToken",
 	}
 
-	validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+	validateFunc := func(_ context.Context, _ string) (bool, auth.User, int64, error) {
 		t.Fatal("validateFunc should not be called for public methods")
 		return false, auth.User{}, 0, nil
 	}
@@ -237,7 +237,7 @@ func TestAuthInterceptor_PublicMethods(t *testing.T) {
 		t.Run(method, func(t *testing.T) {
 			t.Parallel()
 
-			handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+			handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 				return "success", nil
 			}
 
@@ -245,7 +245,7 @@ func TestAuthInterceptor_PublicMethods(t *testing.T) {
 				FullMethod: method,
 			}
 
-			resp, err := interceptor(context.Background(), nil, info, handler)
+			resp, err := interceptor(t.Context(), nil, info, handler)
 
 			require.NoError(t, err)
 			assert.Equal(t, "success", resp)
@@ -266,13 +266,13 @@ func TestAuthInterceptor_ProtectedMethods(t *testing.T) {
 		t.Run(method, func(t *testing.T) {
 			t.Parallel()
 
-			validateFunc := func(ctx context.Context, token string) (bool, auth.User, int64, error) {
+			validateFunc := func(_ context.Context, _ string) (bool, auth.User, int64, error) {
 				return true, auth.User{Username: "testuser"}, 0, nil
 			}
 
 			interceptor := middleware.AuthInterceptor(validateFunc)
 
-			handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+			handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 				return "success", nil
 			}
 
@@ -283,7 +283,7 @@ func TestAuthInterceptor_ProtectedMethods(t *testing.T) {
 			md := metadata.New(map[string]string{
 				"authorization": "Bearer valid-token",
 			})
-			ctx := metadata.NewIncomingContext(context.Background(), md)
+			ctx := metadata.NewIncomingContext(t.Context(), md)
 
 			resp, err := interceptor(ctx, nil, info, handler)
 

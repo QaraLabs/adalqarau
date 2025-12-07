@@ -1,7 +1,6 @@
-package cron
+package cron //nolint:testpackage // whitebox testing for internal functions
 
 import (
-	"context"
 	"sync"
 	"testing"
 	"time"
@@ -321,15 +320,15 @@ func TestJobExecution_Fields(t *testing.T) {
 	assert.Equal(t, &endTime, exec.EndTime)
 	assert.Equal(t, &duration, exec.Duration)
 	assert.Equal(t, JobStatusCompleted, exec.Status)
-	assert.Nil(t, exec.Error)
+	assert.NoError(t, exec.Error)
 }
 
 func TestJobStatus_Constants(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, JobStatus("running"), JobStatusRunning)
-	assert.Equal(t, JobStatus("completed"), JobStatusCompleted)
-	assert.Equal(t, JobStatus("failed"), JobStatusFailed)
+	assert.Equal(t, JobStatusRunning, JobStatus("running"))
+	assert.Equal(t, JobStatusCompleted, JobStatus("completed"))
+	assert.Equal(t, JobStatusFailed, JobStatus("failed"))
 }
 
 func TestExecutionCleanupDelay_Constant(t *testing.T) {
@@ -342,7 +341,7 @@ func TestJobWrapper_completeExecution_Success(t *testing.T) {
 	t.Parallel()
 
 	wrapper := NewJobWrapper(10, nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	execution := &JobExecution{
 		JobID:     "test-123",
@@ -356,14 +355,14 @@ func TestJobWrapper_completeExecution_Success(t *testing.T) {
 	assert.Equal(t, JobStatusCompleted, execution.Status)
 	assert.NotNil(t, execution.EndTime)
 	assert.NotNil(t, execution.Duration)
-	assert.Nil(t, execution.Error)
+	assert.NoError(t, execution.Error)
 }
 
 func TestJobWrapper_completeExecution_WithError(t *testing.T) {
 	t.Parallel()
 
 	wrapper := NewJobWrapper(10, nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	execution := &JobExecution{
 		JobID:     "test-123",
@@ -386,7 +385,7 @@ func TestJobWrapper_completeExecution_AlreadyFailed(t *testing.T) {
 	t.Parallel()
 
 	wrapper := NewJobWrapper(10, nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	execution := &JobExecution{
 		JobID:     "test-123",

@@ -20,7 +20,7 @@ func TestLoggingInterceptor_Success(t *testing.T) {
 
 	interceptor := middleware.LoggingInterceptor()
 
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return "success", nil
 	}
 
@@ -28,7 +28,7 @@ func TestLoggingInterceptor_Success(t *testing.T) {
 		FullMethod: "/test.v1.TestService/TestMethod",
 	}
 
-	resp, err := interceptor(context.Background(), nil, info, handler)
+	resp, err := interceptor(t.Context(), nil, info, handler)
 
 	require.NoError(t, err)
 	assert.Equal(t, "success", resp)
@@ -40,7 +40,7 @@ func TestLoggingInterceptor_Error(t *testing.T) {
 	interceptor := middleware.LoggingInterceptor()
 
 	expectedErr := status.Error(codes.Internal, "test error")
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return nil, expectedErr
 	}
 
@@ -48,7 +48,7 @@ func TestLoggingInterceptor_Error(t *testing.T) {
 		FullMethod: "/test.v1.TestService/TestMethod",
 	}
 
-	resp, err := interceptor(context.Background(), nil, info, handler)
+	resp, err := interceptor(t.Context(), nil, info, handler)
 
 	require.Error(t, err)
 	assert.Nil(t, resp)
@@ -73,7 +73,7 @@ func TestLoggingInterceptor_DifferentMethods(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+			handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 				return "response", nil
 			}
 
@@ -81,7 +81,7 @@ func TestLoggingInterceptor_DifferentMethods(t *testing.T) {
 				FullMethod: tc.method,
 			}
 
-			resp, err := interceptor(context.Background(), nil, info, handler)
+			resp, err := interceptor(t.Context(), nil, info, handler)
 
 			require.NoError(t, err)
 			assert.Equal(t, "response", resp)
@@ -92,7 +92,7 @@ func TestLoggingInterceptor_DifferentMethods(t *testing.T) {
 func TestLoggingHTTPMiddleware_Success(t *testing.T) {
 	t.Parallel()
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("OK"))
 	})
@@ -126,7 +126,7 @@ func TestLoggingHTTPMiddleware_DifferentMethods(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusOK)
 			})
 
@@ -145,7 +145,7 @@ func TestLoggingHTTPMiddleware_DifferentMethods(t *testing.T) {
 func TestLoggingHTTPMiddleware_WithQueryParams(t *testing.T) {
 	t.Parallel()
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
 
@@ -177,7 +177,7 @@ func TestLoggingHTTPMiddleware_ErrorStatusCodes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(tc.statusCode)
 			})
 
@@ -199,7 +199,7 @@ func TestLoggingInterceptor_NonGRPCError(t *testing.T) {
 	interceptor := middleware.LoggingInterceptor()
 
 	standardErr := errors.New("standard error")
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
 		return nil, standardErr
 	}
 
@@ -207,7 +207,7 @@ func TestLoggingInterceptor_NonGRPCError(t *testing.T) {
 		FullMethod: "/test.v1.TestService/TestMethod",
 	}
 
-	resp, err := interceptor(context.Background(), nil, info, handler)
+	resp, err := interceptor(t.Context(), nil, info, handler)
 
 	require.Error(t, err)
 	assert.Nil(t, resp)

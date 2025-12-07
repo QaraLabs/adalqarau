@@ -1,4 +1,4 @@
-package telegram_bot
+package telegram_bot //nolint:testpackage // whitebox testing for internal functions
 
 import (
 	"context"
@@ -26,7 +26,7 @@ func TestNew(t *testing.T) {
 func TestWaitOrStop_ContextCancelled(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel() // Cancel immediately
 
 	start := time.Now()
@@ -40,7 +40,7 @@ func TestWaitOrStop_ContextCancelled(t *testing.T) {
 func TestWaitOrStop_TimeoutElapsed(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	start := time.Now()
 	stopped := waitOrStop(ctx, 50*time.Millisecond)
@@ -54,7 +54,7 @@ func TestProcessUpdates_EmptyUpdates(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 	offset := 0
 
 	stopped := service.processUpdates(ctx, []telegram.Update{}, &offset)
@@ -67,7 +67,7 @@ func TestProcessUpdates_ContextCancelled(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel() // Cancel context
 
 	updates := []telegram.Update{
@@ -85,7 +85,7 @@ func TestProcessUpdates_AdvancesOffset(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	updates := []telegram.Update{
 		{UpdateID: 100, Message: telegram.Message{Text: ""}},
@@ -103,7 +103,7 @@ func TestProcessUpdates_AdvancesOffset(t *testing.T) {
 func TestGetUpdates_Success(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{
 			"ok": true,
@@ -122,7 +122,7 @@ func TestGetUpdates_Success(t *testing.T) {
 
 	// Override the getUpdates to use test server
 	// Since we can't easily override the URL, we'll test the response parsing
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test the actual getUpdates would require more setup
 	// For now, just verify the service can be created
@@ -148,7 +148,7 @@ func TestHandleUpdate_EmptyMessage(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	update := telegram.Update{
 		UpdateID: 1,
@@ -175,7 +175,7 @@ func TestHandleUpdate_HelpCommand(t *testing.T) {
 	defer server.Close()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	update := telegram.Update{
 		UpdateID: 1,
@@ -198,7 +198,7 @@ func TestHandleUpdate_StartCommand(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	update := telegram.Update{
 		UpdateID: 1,
@@ -225,7 +225,7 @@ func TestHandleUpdate_UnknownCommand(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	update := telegram.Update{
 		UpdateID: 1,
@@ -252,7 +252,7 @@ func TestHandleUpdate_CallbackQueryUnknown(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	update := telegram.Update{
 		UpdateID: 1,
@@ -275,7 +275,7 @@ func TestStartPolling_ImmediateCancel(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel() // Cancel immediately
 
 	done := make(chan struct{})
@@ -302,7 +302,7 @@ func TestHandleStartCommand_WithParameters(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test with additional parameters
 	update := telegram.Update{
@@ -322,7 +322,7 @@ func TestSendMessage_ErrorHandling(t *testing.T) {
 	t.Parallel()
 
 	service := New("test-token", nil)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test that sendMessage handles errors gracefully
 	// With a real Telegram API call that will fail (no valid token)

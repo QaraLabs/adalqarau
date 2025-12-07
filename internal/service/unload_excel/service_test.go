@@ -250,7 +250,10 @@ func (m *MockTelegramService) NotifyUnloadCreated(ctx context.Context, unload ex
 	return errors.New("not implemented")
 }
 
-func (m *MockTelegramService) NotifyUnloadCompleted(ctx context.Context, unload export.Unload) error {
+func (m *MockTelegramService) NotifyUnloadCompleted(
+	ctx context.Context,
+	unload export.Unload,
+) error {
 	if m.notifyUnloadCompleted != nil {
 		return m.notifyUnloadCompleted(ctx, unload)
 	}
@@ -299,7 +302,7 @@ func TestMockTelegramService_WithImplementation(t *testing.T) {
 			assert.Equal(t, "testuser", u.Author)
 			return nil
 		},
-		notifyUserUnloadComplete: func(_ context.Context, u export.Unload) error {
+		notifyUserUnloadComplete: func(_ context.Context, _ export.Unload) error {
 			return nil
 		},
 	}
@@ -327,7 +330,7 @@ func TestMockRepository_WithImplementation(t *testing.T) {
 		getUnloadList: func(_ context.Context) ([]export.Unload, error) {
 			return expectedUnloads, nil
 		},
-		createUnload: func(_ context.Context, u export.Unload) (int64, error) {
+		createUnload: func(_ context.Context, _ export.Unload) (int64, error) {
 			return 100, nil
 		},
 		cancelUnload: func(_ context.Context, id int64) error {
@@ -362,7 +365,7 @@ func TestMockS3_WithImplementation(t *testing.T) {
 	ctx := t.Context()
 
 	s3 := &MockS3{
-		uploadFile: func(_ context.Context, bucket, key string, data []byte, _ string) (string, error) {
+		uploadFile: func(_ context.Context, bucket, key string, _ []byte, _ string) (string, error) {
 			return bucket + "/" + key, nil
 		},
 		getFile: func(_ context.Context, bucket, key string) ([]byte, error) {
