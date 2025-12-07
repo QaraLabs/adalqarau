@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 
 	customersupplierpair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	"github.com/stretchr/testify/assert"
@@ -16,15 +17,19 @@ import (
 
 // MockRepository mocks the customer supplier pair repository.
 type MockRepository struct {
-	processContractsForPairs           func(ctx context.Context) error
+	processContractsForPairs           func(ctx context.Context, threshold float64, minCount int) error
 	getCustomerSupplierPairs           func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.CustomerSupplierPair, error)
 	getTotalCustomerSupplierPairsCount func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
 	updateCustomerSupplierPair         func(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
-func (m *MockRepository) ProcessContractsForPairs(ctx context.Context) error {
+func (m *MockRepository) ProcessContractsForPairs(
+	ctx context.Context,
+	threshold float64,
+	minCount int,
+) error {
 	if m.processContractsForPairs != nil {
-		return m.processContractsForPairs(ctx)
+		return m.processContractsForPairs(ctx, threshold, minCount)
 	}
 	return errors.New("not implemented")
 }
@@ -100,15 +105,31 @@ func (m *MockTelegramService) NotifyCloseIndicator(
 	return nil
 }
 
+// MockConfigRepository mocks the config repository.
+type MockConfigRepository struct {
+	getBusinessConfig func(ctx context.Context) (serviceconfig.BusinessConfig, error)
+}
+
+func (m *MockConfigRepository) GetBusinessConfig(
+	ctx context.Context,
+) (serviceconfig.BusinessConfig, error) {
+	if m.getBusinessConfig != nil {
+		return m.getBusinessConfig(ctx)
+	}
+	return serviceconfig.DefaultBusinessConfig(), nil
+}
+
 func TestNewCustomerSupplierPairService(t *testing.T) {
 	t.Parallel()
 	repo := &MockRepository{}
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
+	configRepo := &MockConfigRepository{}
 	telegramService := &MockTelegramService{}
 
 	service := customersupplierpair.NewCustomerSupplierPairService(
 		repo,
 		customerSupplierRepo,
+		configRepo,
 		telegramService,
 	)
 

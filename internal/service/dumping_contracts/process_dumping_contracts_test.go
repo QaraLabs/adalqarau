@@ -1,6 +1,7 @@
 package dumping_contracts_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -23,7 +24,12 @@ func TestService_ProcessDumpingContracts(t *testing.T) {
 			name: "successful process dumping contracts",
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.ProcessDumpingContractsMock.Expect(t.Context(), 10.0).Return(nil)
+				repo.ProcessDumpingContractsMock.Set(
+					func(_ context.Context, threshold float64) error {
+						assert.InDelta(t, 10.0, threshold, 0.0001)
+						return nil
+					},
+				)
 				return repo
 			},
 			wantErr: assert.NoError,
@@ -32,8 +38,12 @@ func TestService_ProcessDumpingContracts(t *testing.T) {
 			name: "repository error",
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
-				repo.ProcessDumpingContractsMock.Expect(t.Context(), 10.0).
-					Return(errors.New("database error"))
+				repo.ProcessDumpingContractsMock.Set(
+					func(_ context.Context, threshold float64) error {
+						assert.InDelta(t, 10.0, threshold, 0.0001)
+						return errors.New("database error")
+					},
+				)
 				return repo
 			},
 			wantErr: assert.Error,

@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/tools/retry"
 )
 
 func (s *Service) ProcessDumpingContracts(ctx context.Context) error {
@@ -13,7 +15,22 @@ func (s *Service) ProcessDumpingContracts(ctx context.Context) error {
 		cfg = serviceconfig.DefaultBusinessConfig()
 	}
 
-	if processErr := s.repo.ProcessDumpingContracts(ctx, cfg.DumpingPercentageThreshold); processErr != nil {
+	retrier := retry.New(retry.Config{
+		MaxRetries:    retry.DefaultMaxRetries,
+		BaseDelay:     retry.DefaultBaseDelayMs,
+		MaxDelay:      retry.DefaultMaxDelaySeconds,
+		BackoffFactor: retry.DefaultBackoffFactor,
+		OnRetry: func(n uint, err error) {
+			logger.Warn(ctx, "Retrying process dumping contracts",
+				"attempt", n,
+				"error", err.Error(),
+			)
+		},
+	})
+
+	if processErr := retrier.Do(ctx, func(ctx context.Context) error {
+		return s.repo.ProcessDumpingContracts(ctx, cfg.DumpingPercentageThreshold)
+	}); processErr != nil {
 		return fmt.Errorf("process dumping contracts: %w", processErr)
 	}
 

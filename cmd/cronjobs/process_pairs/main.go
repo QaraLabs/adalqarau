@@ -7,6 +7,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	pairrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
+	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
 	pairservice "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
@@ -16,7 +17,8 @@ func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool database.
 	defer cancel()
 
 	pairRepo := pairrepo.NewCustomerSupplierPairRepository(pool)
-	pairService := pairservice.NewCustomerSupplierPairService(pairRepo, nil, nil)
+	configRepo := serviceconfigrepo.NewRepository(pool)
+	pairService := pairservice.NewCustomerSupplierPairService(pairRepo, nil, configRepo, nil)
 
 	if !cfg.Cron.Jobs.ProcessPairs.Enabled {
 		logger.Error(ctx, "Cron job disabled: processing contracts for customer-supplier pairs")

@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-21-g632bb43
+    version: v1.3.0-26-gd91686c
 paths:
     /v1/auth/change-password:
         put:
