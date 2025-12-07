@@ -78,4 +78,19 @@ type IndicatorSummary struct {
 	ContractDiffCount            int32
 	CustomerSupplierPairCount    int32
 	ProblematicContractsCount    int32
+	FrequentCobiddersCount       int32
+}
+
+// FrequentCobiddersAppearance represents frequent co-bidders details
+type FrequentCobiddersAppearance struct {
+	ID                     int64
+	JointTenderCount       int32
+	ParticipantTotal       int32
+	ParticipantPercentage  float64
+	CounterpartyPercentage float64
+	MaxPercentage          float64
+	CounterpartyBIN        string
+	CounterpartyName       string
+	Year                   int32
+	CreatedAt              string
 }

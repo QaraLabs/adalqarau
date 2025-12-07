@@ -123,6 +123,8 @@ message IndicatorSummary {
   // Count in problematic contracts indicator.
   int32 problematic_contracts_count = 6 [
       (google.api.field_behavior) = REQUIRED];
+  // Count in frequent co-bidders indicator.
+  int32 frequent_cobidders_count = 7 [(google.api.field_behavior) = REQUIRED];
 }
 
 // CompanyRole defines the role of the company in an indicator.
@@ -153,6 +155,8 @@ message IndicatorDetails {
   optional CustomerSupplierPairDetails customer_supplier_pair = 3;
   // For problematic contracts.
   optional ProblematicContractDetails problematic_contract = 4;
+  // For frequent co-bidders.
+  optional FrequentCobiddersDetails frequent_cobidders = 5;
 }
 
 message DumpingContractDetails {
@@ -199,4 +203,17 @@ message ProblematicContractDetails {
   double pay_sum = 5 [(google.api.field_behavior) = REQUIRED];
   // Actual trade method.
   string fakt_trade_method = 6 [(google.api.field_behavior) = REQUIRED];
+}
+
+message FrequentCobiddersDetails {
+  // Number of tenders where both participants appeared together.
+  int32 joint_tender_count = 1 [(google.api.field_behavior) = REQUIRED];
+  // Total tenders where participant 1 (the searched company) appeared.
+  int32 participant_total = 2 [(google.api.field_behavior) = REQUIRED];
+  // Percentage of participant's tenders that include the counterparty.
+  double participant_percentage = 3 [(google.api.field_behavior) = REQUIRED];
+  // Percentage of counterparty's tenders that include the participant.
+  double counterparty_percentage = 4 [(google.api.field_behavior) = REQUIRED];
+  // Maximum percentage between the two.
+  double max_percentage = 5 [(google.api.field_behavior) = REQUIRED];
 }

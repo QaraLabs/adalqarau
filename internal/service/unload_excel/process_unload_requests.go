@@ -88,6 +88,8 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handleDumpingContracts(ctx, unload)
 	case export.IndicatorMinimalDumpingContracts:
 		reader, fileName, err = s.handleMinimalDumpingContracts(ctx, unload)
+	case export.IndicatorFrequentCobidders:
+		reader, fileName, err = s.handleFrequentCobidders(ctx, unload)
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -383,6 +385,36 @@ func (s *Service) handleMinimalDumpingContracts(
 	if err != nil {
 		return nil, "", fmt.Errorf(
 			"failed to generate Excel for minimal dumping contracts: %w",
+			err,
+		)
+	}
+
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
+	return reader, fileName, nil
+}
+
+func (s *Service) handleFrequentCobidders(
+	ctx context.Context,
+	unload export.Unload,
+) (*io.PipeReader, string, error) {
+	frequentCobiddersRequest := unload.Request
+	frequentCobiddersRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+
+	frequentCobidders, _, err := s.frequentCobidders.GetFrequentCobidders(
+		ctx,
+		frequentCobiddersRequest,
+	)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get frequent cobidders: %w", err)
+	}
+
+	reader, err := excel.GenerateFrequentCobiddersExcelStream(ctx, frequentCobidders)
+	if err != nil {
+		return nil, "", fmt.Errorf(
+			"failed to generate Excel for frequent cobidders: %w",
 			err,
 		)
 	}

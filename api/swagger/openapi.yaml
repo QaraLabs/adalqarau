@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-15-g9211e8c
+    version: v1.3.0-18-g95596bf
 paths:
     /v1/auth/change-password:
         put:
@@ -1296,6 +1296,35 @@ components:
                 faktTradeMethod:
                     type: string
                     description: Actual trade method.
+        company_indicators.v1.FrequentCobiddersDetails:
+            required:
+                - jointTenderCount
+                - participantTotal
+                - participantPercentage
+                - counterpartyPercentage
+                - maxPercentage
+            type: object
+            properties:
+                jointTenderCount:
+                    type: integer
+                    description: Number of tenders where both participants appeared together.
+                    format: int32
+                participantTotal:
+                    type: integer
+                    description: Total tenders where participant 1 (the searched company) appeared.
+                    format: int32
+                participantPercentage:
+                    type: number
+                    description: Percentage of participant's tenders that include the counterparty.
+                    format: double
+                counterpartyPercentage:
+                    type: number
+                    description: Percentage of counterparty's tenders that include the participant.
+                    format: double
+                maxPercentage:
+                    type: number
+                    description: Maximum percentage between the two.
+                    format: double
         company_indicators.v1.GetCompanyIndicatorsResponse:
             required:
                 - company
@@ -1402,6 +1431,10 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/company_indicators.v1.ProblematicContractDetails'
                     description: For problematic contracts.
+                frequentCobidders:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.FrequentCobiddersDetails'
+                    description: For frequent co-bidders.
             description: IndicatorDetails contains indicator-specific information.
         company_indicators.v1.IndicatorSummary:
             required:
@@ -1411,6 +1444,7 @@ components:
                 - contractDiffCount
                 - customerSupplierPairCount
                 - problematicContractsCount
+                - frequentCobiddersCount
             type: object
             properties:
                 totalCount:
@@ -1436,6 +1470,10 @@ components:
                 problematicContractsCount:
                     type: integer
                     description: Count in problematic contracts indicator.
+                    format: int32
+                frequentCobiddersCount:
+                    type: integer
+                    description: Count in frequent co-bidders indicator.
                     format: int32
             description: IndicatorSummary provides count statistics by indicator type.
         company_indicators.v1.ProblematicContractDetails:

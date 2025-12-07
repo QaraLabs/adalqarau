@@ -14,6 +14,7 @@ import (
 	customersupplierrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pairrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	dumpingrepo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
+	frequentcobiddersrepo "github.com/DACA-Project/daca-api/internal/repository/frequent_cobidders"
 	minimaldumpingrepo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
@@ -23,6 +24,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pairservice "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumpingservice "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
+	frequentcobiddersservice "github.com/DACA-Project/daca-api/internal/service/frequent_cobidders"
 	minimaldumpingservice "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	problematicservice "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/telegram"
@@ -72,6 +74,14 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		nil,
 	)
 
+	frequentCobiddersRepo := frequentcobiddersrepo.NewRepository(pool)
+	frequentCobiddersService := frequentcobiddersservice.NewService(
+		frequentCobiddersRepo,
+		customerSupplierRepo,
+		configRepo,
+		nil,
+	)
+
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
 		logger.Error(ctx, "Error creating minio client", logger.WithError(err))
@@ -105,6 +115,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		problematicContractService,
 		dumpingService,
 		minimalDumpingService,
+		frequentCobiddersService,
 		contractService,
 		s3,
 		cfg.Minio,

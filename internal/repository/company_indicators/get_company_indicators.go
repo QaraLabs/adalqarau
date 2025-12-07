@@ -59,6 +59,12 @@ func (r *Repository) GetCompanyIndicators(
 				return nil, fmt.Errorf("%s: %w", op, err)
 			}
 			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
+			apps, err := r.getFrequentCobiddersAppearances(ctx, bin, year, limit, offset)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			appearances = append(appearances, apps...)
 		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			pbshared.SortIndicator_SORT_INDICATOR_ALL:
 			// Handled in else block below
@@ -94,6 +100,12 @@ func (r *Repository) GetCompanyIndicators(
 			return nil, fmt.Errorf("%s: problematic contracts: %w", op, err)
 		}
 		appearances = append(appearances, apps5...)
+
+		apps6, err := r.getFrequentCobiddersAppearances(ctx, bin, year, 0, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s: frequent cobidders: %w", op, err)
+		}
+		appearances = append(appearances, apps6...)
 
 		// Apply pagination to combined results
 		if limit > 0 {
@@ -596,6 +608,126 @@ func (r *Repository) getProblematicContractAppearances(
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
 			CreatedAt:       createdAt,
+		}
+
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
+}
+
+func (r *Repository) getFrequentCobiddersAppearances(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.getFrequentCobiddersAppearances"
+
+	queryBuilder := squirrel.Select(
+		"fc.id",
+		"fc.participant_bin_1",
+		"fc.participant_bin_2",
+		"fc.joint_tender_count",
+		"fc.participant_1_total",
+		"fc.participant_2_total",
+		"fc.participant_1_percentage",
+		"fc.participant_2_percentage",
+		"fc.max_percentage",
+		"fc.year",
+		"COALESCE(fc.created_at::text, '')",
+	).From("frequent_cobidders fc").
+		Where(squirrel.Or{
+			squirrel.Eq{"fc.participant_bin_1": bin},
+			squirrel.Eq{"fc.participant_bin_2": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"fc.year": year})
+	}
+
+	if limit > 0 {
+		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		var (
+			id                     int64
+			participantBin1        string
+			participantBin2        string
+			jointTenderCount       int32
+			participant1Total      int32
+			participant2Total      int32
+			participant1Percentage float64
+			participant2Percentage float64
+			maxPercentage          float64
+			yearVal                int32
+			createdAt              string
+		)
+
+		err = rows.Scan(
+			&id,
+			&participantBin1,
+			&participantBin2,
+			&jointTenderCount,
+			&participant1Total,
+			&participant2Total,
+			&participant1Percentage,
+			&participant2Percentage,
+			&maxPercentage,
+			&yearVal,
+			&createdAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		// Determine counterparty and participant's stats based on which BIN matches
+		counterpartyBin := participantBin2
+		participantTotal := participant1Total
+		participantPercentage := participant1Percentage
+		counterpartyPercentage := participant2Percentage
+		if bin == participantBin2 {
+			counterpartyBin = participantBin1
+			participantTotal = participant2Total
+			participantPercentage = participant2Percentage
+			counterpartyPercentage = participant1Percentage
+		}
+
+		appearance := company_indicators.IndicatorAppearance{
+			ID:              id,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
+			Role:            pb.CompanyRole_COMPANY_ROLE_UNSPECIFIED, // No customer/supplier role for cobidders
+			CounterpartyBIN: counterpartyBin,
+			Year:            yearVal,
+			CreatedAt:       createdAt,
+			Details: company_indicators.FrequentCobiddersAppearance{
+				ID:                     id,
+				JointTenderCount:       jointTenderCount,
+				ParticipantTotal:       participantTotal,
+				ParticipantPercentage:  participantPercentage,
+				CounterpartyPercentage: counterpartyPercentage,
+				MaxPercentage:          maxPercentage,
+				CounterpartyBIN:        counterpartyBin,
+				Year:                   yearVal,
+				CreatedAt:              createdAt,
+			},
 		}
 
 		appearances = append(appearances, appearance)
