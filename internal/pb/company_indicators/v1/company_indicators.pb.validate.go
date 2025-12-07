@@ -959,6 +959,8 @@ func (m *IndicatorSummary) validate(all bool) error {
 
 	// no validation rules for ProblematicContractsCount
 
+	// no validation rules for FrequentCobiddersCount
+
 	if len(errors) > 0 {
 		return IndicatorSummaryMultiError(errors)
 	}
@@ -1286,6 +1288,39 @@ func (m *IndicatorDetails) validate(all bool) error {
 			if err := v.Validate(); err != nil {
 				return IndicatorDetailsValidationError{
 					field:  "ProblematicContract",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.FrequentCobidders != nil {
+
+		if all {
+			switch v := interface{}(m.GetFrequentCobidders()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, IndicatorDetailsValidationError{
+						field:  "FrequentCobidders",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, IndicatorDetailsValidationError{
+						field:  "FrequentCobidders",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetFrequentCobidders()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return IndicatorDetailsValidationError{
+					field:  "FrequentCobidders",
 					reason: "embedded message failed validation",
 					cause:  err,
 				}
@@ -1812,3 +1847,115 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ProblematicContractDetailsValidationError{}
+
+// Validate checks the field values on FrequentCobiddersDetails with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *FrequentCobiddersDetails) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on FrequentCobiddersDetails with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// FrequentCobiddersDetailsMultiError, or nil if none found.
+func (m *FrequentCobiddersDetails) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *FrequentCobiddersDetails) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for JointTenderCount
+
+	// no validation rules for ParticipantTotal
+
+	// no validation rules for ParticipantPercentage
+
+	// no validation rules for CounterpartyPercentage
+
+	// no validation rules for MaxPercentage
+
+	if len(errors) > 0 {
+		return FrequentCobiddersDetailsMultiError(errors)
+	}
+
+	return nil
+}
+
+// FrequentCobiddersDetailsMultiError is an error wrapping multiple validation
+// errors returned by FrequentCobiddersDetails.ValidateAll() if the designated
+// constraints aren't met.
+type FrequentCobiddersDetailsMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m FrequentCobiddersDetailsMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m FrequentCobiddersDetailsMultiError) AllErrors() []error { return m }
+
+// FrequentCobiddersDetailsValidationError is the validation error returned by
+// FrequentCobiddersDetails.Validate if the designated constraints aren't met.
+type FrequentCobiddersDetailsValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e FrequentCobiddersDetailsValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e FrequentCobiddersDetailsValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e FrequentCobiddersDetailsValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e FrequentCobiddersDetailsValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e FrequentCobiddersDetailsValidationError) ErrorName() string {
+	return "FrequentCobiddersDetailsValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e FrequentCobiddersDetailsValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sFrequentCobiddersDetails.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = FrequentCobiddersDetailsValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = FrequentCobiddersDetailsValidationError{}

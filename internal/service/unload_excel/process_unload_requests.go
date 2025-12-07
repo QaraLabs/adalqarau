@@ -3,11 +3,12 @@ package unload_excel
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"io"
 	"strconv"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/DACA-Project/daca-api/internal/tools/excel"
 
@@ -20,7 +21,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	for {
 		unload, err := s.repo.GetNextUnloadRequest(ctx)
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if errors.Is(err, pgx.ErrNoRows) {
 				logger.Info(ctx, "No more unload requests to process")
 				return nil
 			}
@@ -88,6 +89,8 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handleDumpingContracts(ctx, unload)
 	case export.IndicatorMinimalDumpingContracts:
 		reader, fileName, err = s.handleMinimalDumpingContracts(ctx, unload)
+	case export.IndicatorFrequentCobidders:
+		reader, fileName, err = s.handleFrequentCobidders(ctx, unload)
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -108,9 +111,10 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("failed to read Excel stream: %w", err)
 	}
 
+	bucket := s.s3.GetBucket()
 	key, err := s.s3.UploadFile(
 		ctx,
-		"dacadb",
+		bucket,
 		fileName,
 		buf.Bytes(),
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -119,7 +123,7 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("failed to upload file to S3: %w", err)
 	}
 
-	url, err := s.s3.GetPermanentFileURL("dacadb", key)
+	url, err := s.s3.GetPermanentFileURL(bucket, key)
 	if err != nil {
 		return fmt.Errorf("failed to get permanent file URL: %w", err)
 	}
@@ -383,6 +387,36 @@ func (s *Service) handleMinimalDumpingContracts(
 	if err != nil {
 		return nil, "", fmt.Errorf(
 			"failed to generate Excel for minimal dumping contracts: %w",
+			err,
+		)
+	}
+
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
+	return reader, fileName, nil
+}
+
+func (s *Service) handleFrequentCobidders(
+	ctx context.Context,
+	unload export.Unload,
+) (*io.PipeReader, string, error) {
+	frequentCobiddersRequest := unload.Request
+	frequentCobiddersRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+
+	frequentCobidders, _, err := s.frequentCobidders.GetFrequentCobidders(
+		ctx,
+		frequentCobiddersRequest,
+	)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get frequent cobidders: %w", err)
+	}
+
+	reader, err := excel.GenerateFrequentCobiddersExcelStream(ctx, frequentCobidders)
+	if err != nil {
+		return nil, "", fmt.Errorf(
+			"failed to generate Excel for frequent cobidders: %w",
 			err,
 		)
 	}
