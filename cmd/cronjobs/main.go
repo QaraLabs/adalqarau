@@ -19,6 +19,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_dumping_contracts"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_frequent_cobidders"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_minimal_dumping_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_pairs"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_problematic_contracts"
@@ -296,6 +297,13 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 				)
 			},
 			Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
+		},
+		{
+			Name: "process_frequent_cobidders",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				process_frequent_cobidders.RunProcessFrequentCobiddersCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.ProcessFrequentCobidders,
 		},
 		{
 			Name: "process_unload_requests",

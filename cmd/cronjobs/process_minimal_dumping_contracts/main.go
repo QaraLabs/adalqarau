@@ -3,12 +3,12 @@ package process_minimal_dumping_contracts
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
-
 	"github.com/DACA-Project/daca-api/config"
 	minimaldumpingrepo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
+	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
 	minimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 func RunProcessMinimalDumpingContractsCron(
@@ -20,10 +20,11 @@ func RunProcessMinimalDumpingContractsCron(
 	defer cancel()
 
 	minimalDumpingRepo := minimaldumpingrepo.NewRepository(pool)
+	configRepo := serviceconfigrepo.NewRepository(pool)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
 		minimalDumpingRepo,
 		nil,
-		cfg.Cron.MinimalDumpingPercentageThreshold,
+		configRepo,
 		nil,
 	)
 

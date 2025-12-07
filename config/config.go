@@ -32,6 +32,15 @@ type ConfigCronJobsProcessDumpingContracts struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsProcessFrequentCobidders struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsProcessMinimalDumpingContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -94,6 +103,7 @@ type ConfigCronJobsTelegramBot struct {
 type ConfigCronJobs struct {
 	ProcessContractDiff            ConfigCronJobsProcessContractDiff            `yaml:"process_contract_diff"`
 	ProcessDumpingContracts        ConfigCronJobsProcessDumpingContracts        `yaml:"process_dumping_contracts"`
+	ProcessFrequentCobidders       ConfigCronJobsProcessFrequentCobidders       `yaml:"process_frequent_cobidders"`
 	ProcessMinimalDumpingContracts ConfigCronJobsProcessMinimalDumpingContracts `yaml:"process_minimal_dumping_contracts"`
 	ProcessPairs                   ConfigCronJobsProcessPairs                   `yaml:"process_pairs"`
 	ProcessProblematicContracts    ConfigCronJobsProcessProblematicContracts    `yaml:"process_problematic_contracts"`
@@ -173,6 +183,7 @@ type JobConfig interface {
 
 func (c ConfigCronJobsProcessContractDiff) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsProcessDumpingContracts) IsEnabled() bool        { return c.Enabled }
+func (c ConfigCronJobsProcessFrequentCobidders) IsEnabled() bool       { return c.Enabled }
 func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool { return c.Enabled }
 func (c ConfigCronJobsProcessPairs) IsEnabled() bool                   { return c.Enabled }
 func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool    { return c.Enabled }

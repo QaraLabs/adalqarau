@@ -10,6 +10,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	"github.com/stretchr/testify/assert"
@@ -140,13 +141,33 @@ func (m *MockTelegramService) NotifyCloseIndicator(
 	return nil
 }
 
+// MockConfigRepository mocks the config repository.
+type MockConfigRepository struct {
+	getBusinessConfig func(ctx context.Context) (serviceconfig.BusinessConfig, error)
+}
+
+func (m *MockConfigRepository) GetBusinessConfig(
+	ctx context.Context,
+) (serviceconfig.BusinessConfig, error) {
+	if m.getBusinessConfig != nil {
+		return m.getBusinessConfig(ctx)
+	}
+	return serviceconfig.DefaultBusinessConfig(), nil
+}
+
 func TestNewContractDiffService(t *testing.T) {
 	t.Parallel()
 	repo := &MockRepository{}
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
+	configRepo := &MockConfigRepository{}
 	telegramService := &MockTelegramService{}
 
-	service := contract_diff.NewContractDiffService(repo, customerSupplierRepo, telegramService)
+	service := contract_diff.NewContractDiffService(
+		repo,
+		customerSupplierRepo,
+		configRepo,
+		telegramService,
+	)
 
 	assert.NotNil(t, service)
 }
@@ -203,6 +224,7 @@ func TestService_GetContractDiffs_Success(t *testing.T) {
 	service := contract_diff.NewContractDiffService(
 		repo,
 		customerSupplierRepo,
+		&MockConfigRepository{},
 		&MockTelegramService{},
 	)
 
@@ -233,6 +255,7 @@ func TestService_GetContractDiffs_RepositoryError(t *testing.T) {
 	service := contract_diff.NewContractDiffService(
 		repo,
 		&MockCustomerSupplierRepository{},
+		&MockConfigRepository{},
 		&MockTelegramService{},
 	)
 
@@ -284,6 +307,7 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 	service := contract_diff.NewContractDiffService(
 		repo,
 		customerSupplierRepo,
+		&MockConfigRepository{},
 		&MockTelegramService{},
 	)
 
@@ -314,6 +338,7 @@ func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
 	service := contract_diff.NewContractDiffService(
 		repo,
 		&MockCustomerSupplierRepository{},
+		&MockConfigRepository{},
 		&MockTelegramService{},
 	)
 
@@ -366,6 +391,7 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 	service := contract_diff.NewContractDiffService(
 		&MockRepository{},
 		customerSupplierRepo,
+		&MockConfigRepository{},
 		&MockTelegramService{},
 	)
 
@@ -408,6 +434,7 @@ func TestService_EnrichSingleContractDiff(t *testing.T) {
 	service := contract_diff.NewContractDiffService(
 		&MockRepository{},
 		customerSupplierRepo,
+		&MockConfigRepository{},
 		&MockTelegramService{},
 	)
 

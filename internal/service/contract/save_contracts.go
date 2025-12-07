@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/contract"
-
-	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
-	"google.golang.org/appengine/log"
 )
 
 func (s *Service) SaveContracts(
@@ -18,11 +18,26 @@ func (s *Service) SaveContracts(
 	cfg config.Config,
 	contracts []contract.Contract,
 ) error {
-	filteredContracts := s.filterContracts(contracts, cfg.Cron.ContractSumThreshold)
+	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		businessCfg = serviceconfig.DefaultBusinessConfig()
+	}
+
+	filteredContracts := s.filterContracts(contracts, businessCfg.ContractSumThreshold)
 	enrichedContracts := s.enrichRegionData(ctx, filteredContracts)
 	updatedContracts := s.updateBins(enrichedContracts)
 
-	return s.saveContractsBatches(ctx, updatedContracts, cfg.Cron.SaveContractsBatchSize)
+	if saveErr := s.saveContractsBatches(ctx, updatedContracts, businessCfg.SaveContractsBatchSize); saveErr != nil {
+		return saveErr
+	}
+
+	// Fetch and save tender participants for contracts with trdBuyId
+	if fetchErr := s.fetchAndSaveTenderParticipants(ctx, cfg, updatedContracts); fetchErr != nil {
+		// Log but don't fail - tender participants are supplementary data
+		logger.Warn(ctx, "Failed to fetch tender participants", logger.WithError(fetchErr))
+	}
+
+	return nil
 }
 
 func (s *Service) filterContracts(
@@ -174,7 +189,7 @@ func (s *Service) enrichRegionData(
 func (s *Service) buildRegionMap(ctx context.Context) map[string]int32 {
 	regions, err := s.repo.GetAllRegions(ctx)
 	if err != nil {
-		log.Infof(ctx, "failed to fetch regions: %v\n", err)
+		logger.Warn(ctx, "Failed to fetch regions", logger.WithError(err))
 		return nil
 	}
 

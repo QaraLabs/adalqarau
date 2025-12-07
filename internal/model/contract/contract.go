@@ -36,6 +36,8 @@ type Contract struct {
 	RefContractTypeID     int64            `json:"refContractTypeId"     db:"ref_contract_type_id"`
 	CustomerLegalAddress  string           `json:"customerLegalAddress"  db:"customer_legal_address"`
 	SupplierLegalAddress  string           `json:"supplierLegalAddress"  db:"supplier_legal_address"`
+	TrdBuyID              int64            `json:"trdBuyId"              db:"trd_buy_id"`
+	TrdBuyNumberAnno      string           `json:"trdBuyNumberAnno"      db:"trd_buy_number_anno"`
 	Supplier              company.Company  `json:"Supplier"              db:"-"`
 	Customer              company.Company  `json:"Customer"              db:"-"`
 	Acts                  []Act            `json:"Acts"                  db:"-"`
@@ -133,6 +135,8 @@ type contractJSON struct {
 	RefContractTypeID     int64            `json:"refContractTypeId"`
 	CustomerLegalAddress  string           `json:"customerLegalAddress"`
 	SupplierLegalAddress  string           `json:"supplierLegalAddress"`
+	TrdBuyID              int64            `json:"trdBuyId"`
+	TrdBuyNumberAnno      string           `json:"trdBuyNumberAnno"`
 	Supplier              company.Company  `json:"Supplier"`
 	Customer              company.Company  `json:"Customer"`
 	Acts                  []Act            `json:"Acts"`
@@ -163,6 +167,8 @@ func (c *Contract) assignFromJSON(aux contractJSON, contractSum, faktSum float64
 		RefContractTypeID:     aux.RefContractTypeID,
 		CustomerLegalAddress:  aux.CustomerLegalAddress,
 		SupplierLegalAddress:  aux.SupplierLegalAddress,
+		TrdBuyID:              aux.TrdBuyID,
+		TrdBuyNumberAnno:      aux.TrdBuyNumberAnno,
 		Supplier:              aux.Supplier,
 		Customer:              aux.Customer,
 		Acts:                  aux.Acts,

@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	contractmodel "github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -402,7 +403,12 @@ func TestService_SaveContracts(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := contract.NewContractService(repo)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			configRepo.GetBusinessConfigMock.Return(serviceconfig.BusinessConfig{
+				ContractSumThreshold:   tt.args.cfg.Cron.ContractSumThreshold,
+				SaveContractsBatchSize: tt.args.cfg.Cron.SaveContractsBatchSize,
+			}, nil)
+			service := contract.NewContractService(repo, configRepo)
 
 			err := service.SaveContracts(tt.args.ctx, tt.args.cfg, tt.args.contracts)
 

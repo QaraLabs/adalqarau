@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-8-g765cd89
+    version: v1.3.0-12-g683767e
 paths:
     /v1/auth/change-password:
         put:
@@ -231,6 +231,7 @@ paths:
                         - SORT_INDICATOR_PROBLEMATIC_CONTRACT
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_FREQUENT_COBIDDERS
                         - SORT_INDICATOR_ALL
                     type: string
                     format: enum
@@ -489,6 +490,61 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsResponse'
+    /v1/frequent_cobidders:
+        post:
+            tags:
+                - FrequentCobiddersService
+            description: |-
+                GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs
+                 based on filter criteria.
+            operationId: FrequentCobiddersService_GetFrequentCobidders
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/frequent_cobidders.v1.GetFrequentCobiddersRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/frequent_cobidders.v1.GetFrequentCobiddersResponse'
+    /v1/frequent_cobidders/update:
+        post:
+            tags:
+                - FrequentCobiddersService
+            description: |-
+                UpdateFrequentCobidder updates the status and reason for a specific
+                 frequent co-bidder pair.
+            operationId: FrequentCobiddersService_UpdateFrequentCobidder
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/frequent_cobidders.v1.UpdateFrequentCobidderRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/frequent_cobidders.v1.UpdateFrequentCobidderResponse'
+    /v1/frequent_cobidders/years:
+        get:
+            tags:
+                - FrequentCobiddersService
+            description: GetAvailableYears returns the list of years with available data.
+            operationId: FrequentCobiddersService_GetAvailableYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/frequent_cobidders.v1.GetAvailableYearsResponse'
     /v1/minimal_dumping_contract/fakt_trade_methods:
         get:
             tags:
@@ -1296,6 +1352,7 @@ components:
                         - SORT_INDICATOR_PROBLEMATIC_CONTRACT
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_FREQUENT_COBIDDERS
                         - SORT_INDICATOR_ALL
                     type: string
                     description: Type of indicator.
@@ -1763,6 +1820,166 @@ components:
         dumping_contracts.v1.UpdateDumpingContractResponse:
             type: object
             properties: {}
+        frequent_cobidders.v1.FrequentCobidder:
+            required:
+                - id
+                - participantBin1
+                - participantBin2
+                - jointTenderCount
+                - participant1Total
+                - participant2Total
+                - participant1Percentage
+                - participant2Percentage
+                - maxPercentage
+                - regionId
+                - year
+                - participant1
+                - participant2
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                participantBin1:
+                    type: string
+                    description: First participant (alphabetically sorted BIN).
+                participantBin2:
+                    type: string
+                    description: Second participant (alphabetically sorted BIN).
+                jointTenderCount:
+                    type: integer
+                    description: Number of tenders where both participants appeared together.
+                    format: int32
+                participant1Total:
+                    type: integer
+                    description: Total tenders where participant 1 appeared.
+                    format: int32
+                participant2Total:
+                    type: integer
+                    description: Total tenders where participant 2 appeared.
+                    format: int32
+                participant1Percentage:
+                    type: number
+                    description: Percentage of participant 1's tenders that include participant 2.
+                    format: double
+                participant2Percentage:
+                    type: number
+                    description: Percentage of participant 2's tenders that include participant 1.
+                    format: double
+                maxPercentage:
+                    type: number
+                    description: Maximum percentage between the two (used for filtering).
+                    format: double
+                regionId:
+                    type: integer
+                    description: Region ID.
+                    format: int32
+                year:
+                    type: integer
+                    description: Year of analysis.
+                    format: int32
+                participant1:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Enriched company data for participant 1.
+                participant2:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Enriched company data for participant 2.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for closing the indicator (if closed).
+            description: FrequentCobidder represents a pair of companies that frequently bid together.
+        frequent_cobidders.v1.GetAvailableYearsResponse:
+            required:
+                - years
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        frequent_cobidders.v1.GetFrequentCobiddersRequest:
+            type: object
+            properties:
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters.
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for participant BINs and names.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: Filter by region IDs.
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status.
+                    format: enum
+        frequent_cobidders.v1.GetFrequentCobiddersResponse:
+            required:
+                - cobidders
+                - page
+            type: object
+            properties:
+                cobidders:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/frequent_cobidders.v1.FrequentCobidder'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        frequent_cobidders.v1.UpdateFrequentCobidderRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        frequent_cobidders.v1.UpdateFrequentCobidderResponse:
+            type: object
+            properties: {}
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
             type: object
             properties:
@@ -2132,6 +2349,7 @@ components:
                         - SORT_INDICATOR_PROBLEMATIC_CONTRACT
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_FREQUENT_COBIDDERS
                         - SORT_INDICATOR_ALL
                     type: string
                     description: The analysis indicator this sort applies to.
@@ -2394,6 +2612,11 @@ tags:
     - name: ContractDiffService
     - name: CustomerSupplierPairService
     - name: DumpingContractsService
+    - name: FrequentCobiddersService
+      description: |-
+        FrequentCobiddersService provides endpoints for managing frequent co-bidders.
+         This indicator identifies pairs of companies that frequently appear together
+         in tenders, which may indicate potential collusion.
     - name: MinimalDumpingContractsService
     - name: ProblematicContractsService
     - name: TelegramService

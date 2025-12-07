@@ -173,7 +173,13 @@ func TestService_UpdateContractDiff(t *testing.T) {
 			mc := minimock.NewController(t)
 			repo, telegramService := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
-			service := contract_diff.NewContractDiffService(repo, custRepo, telegramService)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			service := contract_diff.NewContractDiffService(
+				repo,
+				custRepo,
+				configRepo,
+				telegramService,
+			)
 
 			err := service.UpdateContractDiff(tt.args.ctx, tt.args.updateRequest)
 

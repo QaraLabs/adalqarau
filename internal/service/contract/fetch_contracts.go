@@ -5,11 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
-
-	"github.com/DACA-Project/daca-api/internal/model/contract"
-
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/machinebox/graphql"
 )
 
@@ -32,6 +31,8 @@ const graphqlQuery = `
 			refContractTypeId
 			customerLegalAddress
 			supplierLegalAddress
+			trdBuyId
+			trdBuyNumberAnno
 			Supplier {
 				pid
 				bin
@@ -115,6 +116,24 @@ const graphqlQuery = `
 					plnPointYear
 					refAmendmAgreemJustifId
 				}
+			}
+		}
+	}
+`
+
+const trdAppQuery = `
+	query TrdApp($buyId: Int!, $limit: Int, $after: Int) {
+		TrdApp(filter: { buyId: $buyId }, limit: $limit, after: $after) {
+			id
+			supplierId
+			supplierBinIin
+			dateApply
+			Supplier {
+				pid
+				bin
+				iin
+				nameRu
+				fullNameRu
 			}
 		}
 	}
@@ -235,7 +254,7 @@ func (s *Service) fetchContractsLoop(
 			return fmt.Errorf("error saving contracts: %w", err)
 		}
 
-		after, shouldBreak, err = s.updateProgress(ctx, cfg, contracts, progress)
+		after, shouldBreak, err = s.updateProgress(ctx, contracts, progress)
 		if err != nil {
 			return err
 		}
@@ -255,8 +274,13 @@ func (s *Service) fetchBatch(
 	cfg config.Config,
 	after int64,
 ) ([]contract.Contract, bool, error) {
+	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		businessCfg = serviceconfig.DefaultBusinessConfig()
+	}
+
 	filter := Filter{
-		Limit: cfg.Cron.FetchContractsBatchSize,
+		Limit: businessCfg.FetchContractsBatchSize,
 		After: after,
 	}
 
@@ -277,10 +301,14 @@ func (s *Service) fetchBatch(
 
 func (s *Service) updateProgress(
 	ctx context.Context,
-	cfg config.Config,
 	contracts []contract.Contract,
 	progress *progressTracker,
 ) (int64, bool, error) {
+	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		businessCfg = serviceconfig.DefaultBusinessConfig()
+	}
+
 	count := len(contracts)
 	progress.totalSynced += count
 	progress.batchSynced += count
@@ -290,7 +318,7 @@ func (s *Service) updateProgress(
 		return 0, false, fmt.Errorf("failed to update last processed ID: %w", err)
 	}
 
-	shouldBreak := count < cfg.Cron.FetchContractsBatchSize
+	shouldBreak := count < businessCfg.FetchContractsBatchSize
 	return after, shouldBreak, nil
 }
 

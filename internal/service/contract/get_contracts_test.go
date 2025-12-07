@@ -138,7 +138,8 @@ func TestService_GetContracts(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := contract.NewContractService(repo)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			service := contract.NewContractService(repo, configRepo)
 
 			gotContracts, gotTotal, err := service.GetContracts(tt.args.ctx, tt.args.filter)
 
@@ -240,7 +241,8 @@ func TestService_GetContractPayments(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := contract.NewContractService(repo)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			service := contract.NewContractService(repo, configRepo)
 
 			gotPayments, gotTotal, err := service.GetContractPayments(tt.args.ctx)
 

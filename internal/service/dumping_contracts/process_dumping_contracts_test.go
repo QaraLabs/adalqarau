@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	"github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/dumping_contracts/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -47,10 +48,14 @@ func TestService_ProcessDumpingContracts(t *testing.T) {
 			repo := tt.prepare(mc)
 			custRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 			telegramService := mocks.NewTelegramServiceMock(mc)
+			configRepo := mocks.NewConfigRepositoryMock(mc)
+			configRepo.GetBusinessConfigMock.Return(serviceconfig.BusinessConfig{
+				DumpingPercentageThreshold: 10.0,
+			}, nil)
 			service := dumping_contracts.NewDumpingContractsService(
 				repo,
 				custRepo,
-				10.0,
+				configRepo,
 				telegramService,
 			)
 

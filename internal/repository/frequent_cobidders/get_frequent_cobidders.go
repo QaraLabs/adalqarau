@@ -1,0 +1,188 @@
+package frequent_cobidders
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
+)
+
+// GetFrequentCobidders retrieves a list of frequent co-bidder pairs based on filters.
+func (r *Repository) GetFrequentCobidders(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) ([]analysis.FrequentCobidder, error) {
+	const op = "Repository.GetFrequentCobidders"
+
+	queryBuilder := r.buildSelectQuery(filter)
+
+	query, args, err := queryBuilder.ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to build SQL: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to execute query: %w", op, err)
+	}
+	defer rows.Close()
+
+	return r.scanCobidders(rows, op)
+}
+
+func (r *Repository) buildSelectQuery(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
+	queryBuilder := r.sb.Select(
+		"id", "participant_bin_1", "participant_bin_2", "joint_tender_count",
+		"participant_1_total", "participant_2_total", "participant_1_percentage",
+		"participant_2_percentage", "max_percentage", "region_id", "year",
+		"status", "COALESCE(reason, '')", "hidden",
+	).From("frequent_cobidders")
+
+	queryBuilder = r.applyFilters(queryBuilder, filter)
+	queryBuilder = r.applyPagination(queryBuilder, filter)
+
+	return queryBuilder
+}
+
+func (r *Repository) applyFilters(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+) squirrel.SelectBuilder {
+	if !filter.Hidden {
+		qb = qb.Where(squirrel.Eq{"status": common.InReview})
+	}
+	if len(filter.Regions) > 0 {
+		qb = qb.Where(squirrel.Eq{"region_id": filter.Regions})
+	}
+	if filter.Year != 0 {
+		qb = qb.Where(squirrel.Eq{"year": filter.Year})
+	}
+	if !filter.SearchText.IsEmpty() {
+		qb = qb.Where(squirrel.Or{
+			squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Customer + "%"},
+			squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Customer + "%"},
+			squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
+		})
+	}
+	return qb
+}
+
+func (r *Repository) applyPagination(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+) squirrel.SelectBuilder {
+	if filter.IsFetchAll {
+		return qb
+	}
+	if len(filter.SortCriteria) > 0 {
+		for _, criterion := range filter.SortCriteria {
+			qb = qb.OrderBy(criterion)
+		}
+	} else {
+		qb = qb.OrderBy("max_percentage DESC", "id DESC")
+	}
+	return qb.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
+}
+
+func (r *Repository) scanCobidders(
+	rows pgx.Rows,
+	op string,
+) ([]analysis.FrequentCobidder, error) {
+	var cobidders []analysis.FrequentCobidder
+	for rows.Next() {
+		var c analysis.FrequentCobidder
+		var reason string
+		if scanErr := rows.Scan(
+			&c.ID, &c.ParticipantBIN1, &c.ParticipantBIN2, &c.JointTenderCount,
+			&c.Participant1Total, &c.Participant2Total, &c.Participant1Percentage,
+			&c.Participant2Percentage, &c.MaxPercentage, &c.RegionID, &c.Year,
+			&c.Status, &reason, &c.Hidden,
+		); scanErr != nil {
+			return nil, fmt.Errorf("%s: failed to scan row: %w", op, scanErr)
+		}
+		if reason != "" {
+			c.Reason = &reason
+		}
+		cobidders = append(cobidders, c)
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("%s: error iterating rows: %w", op, rowsErr)
+	}
+	return cobidders, nil
+}
+
+// GetTotalCount returns the total count of frequent co-bidders matching the filter.
+func (r *Repository) GetTotalCount(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) (int64, error) {
+	const op = "Repository.GetTotalCount"
+
+	queryBuilder := r.sb.Select("COUNT(*)").From("frequent_cobidders")
+
+	if !filter.Hidden {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": common.InReview})
+	}
+
+	if len(filter.Regions) > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
+	}
+
+	if filter.Year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
+	}
+
+	if !filter.SearchText.IsEmpty() {
+		queryBuilder = queryBuilder.Where(squirrel.Or{
+			squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Customer + "%"},
+			squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Customer + "%"},
+			squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
+		})
+	}
+
+	query, args, err := queryBuilder.ToSql()
+	if err != nil {
+		return 0, fmt.Errorf("%s: failed to build SQL: %w", op, err)
+	}
+
+	var count int64
+	if scanErr := r.pool.QueryRow(ctx, query, args...).Scan(&count); scanErr != nil {
+		return 0, fmt.Errorf("%s: failed to get count: %w", op, scanErr)
+	}
+
+	return count, nil
+}
+
+// GetAvailableYears returns the list of years with available frequent co-bidders data.
+func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	const op = "Repository.GetAvailableYears"
+
+	const query = "SELECT DISTINCT year FROM frequent_cobidders ORDER BY year DESC"
+
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to query years: %w", op, err)
+	}
+	defer rows.Close()
+
+	var years []int32
+	for rows.Next() {
+		var year int32
+		if scanErr := rows.Scan(&year); scanErr != nil {
+			return nil, fmt.Errorf("%s: failed to scan year: %w", op, scanErr)
+		}
+		years = append(years, year)
+	}
+
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("%s: error iterating years: %w", op, rowsErr)
+	}
+
+	return years, nil
+}

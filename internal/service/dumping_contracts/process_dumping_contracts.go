@@ -1,8 +1,21 @@
 package dumping_contracts
 
-import "context"
+import (
+	"context"
+	"fmt"
+
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+)
 
 func (s *Service) ProcessDumpingContracts(ctx context.Context) error {
-	err := s.repo.ProcessDumpingContracts(ctx, s.threshold)
-	return err
+	cfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		cfg = serviceconfig.DefaultBusinessConfig()
+	}
+
+	if processErr := s.repo.ProcessDumpingContracts(ctx, cfg.DumpingPercentageThreshold); processErr != nil {
+		return fmt.Errorf("process dumping contracts: %w", processErr)
+	}
+
+	return nil
 }

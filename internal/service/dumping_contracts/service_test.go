@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 
 	"github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	"github.com/stretchr/testify/assert"
@@ -116,17 +117,31 @@ func (m *MockTelegramService) NotifyCloseIndicator(
 	return nil
 }
 
+// MockConfigRepository mocks the config repository.
+type MockConfigRepository struct {
+	getBusinessConfig func(ctx context.Context) (serviceconfig.BusinessConfig, error)
+}
+
+func (m *MockConfigRepository) GetBusinessConfig(
+	ctx context.Context,
+) (serviceconfig.BusinessConfig, error) {
+	if m.getBusinessConfig != nil {
+		return m.getBusinessConfig(ctx)
+	}
+	return serviceconfig.DefaultBusinessConfig(), nil
+}
+
 func TestNewDumpingContractsService(t *testing.T) {
 	t.Parallel()
 	repo := &MockRepository{}
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
 	telegramService := &MockTelegramService{}
-	threshold := 0.5
+	configRepo := &MockConfigRepository{}
 
 	service := dumping_contracts.NewDumpingContractsService(
 		repo,
 		customerSupplierRepo,
-		threshold,
+		configRepo,
 		telegramService,
 	)
 

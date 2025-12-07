@@ -136,7 +136,12 @@ func (r *Repository) GetContractDiffByRootID(
 ) (*analysis.ContractDiff, error) {
 	const op = "Repository.GetContractDiffByRootID"
 
-	logger.Debugf(ctx, "%s: START - Querying contract_diffs for first_id=%d with status=in_review", op, rootContractID)
+	logger.Debugf(
+		ctx,
+		"%s: START - Querying contract_diffs for first_id=%d with status=in_review",
+		op,
+		rootContractID,
+	)
 
 	queryBuilder := squirrel.Select(
 		"cd.id",
@@ -154,7 +159,13 @@ func (r *Repository) GetContractDiffByRootID(
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		logger.Errorf(ctx, "%s: ERROR - Failed to build SQL query for rootContractID=%d, error: %v", op, rootContractID, err)
+		logger.Errorf(
+			ctx,
+			"%s: ERROR - Failed to build SQL query for rootContractID=%d, error: %v",
+			op,
+			rootContractID,
+			err,
+		)
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -175,12 +186,27 @@ func (r *Repository) GetContractDiffByRootID(
 		&contractDiff.ContractCount,
 	)
 	if err != nil {
-		logger.Errorf(ctx, "%s: ERROR - Failed to scan row for rootContractID=%d, error: %v", op, rootContractID, err)
+		logger.Errorf(
+			ctx,
+			"%s: ERROR - Failed to scan row for rootContractID=%d, error: %v",
+			op,
+			rootContractID,
+			err,
+		)
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Debugf(ctx, "%s: SUCCESS - Found contract diff: ID=%d, FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractCount=%d",
-		op, contractDiff.ID, contractDiff.FirstID, contractDiff.LastID, contractDiff.CustomerBIN, contractDiff.SupplierBIN, contractDiff.ContractCount)
+	logger.Debugf(
+		ctx,
+		"%s: SUCCESS - Found contract diff: ID=%d, FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractCount=%d",
+		op,
+		contractDiff.ID,
+		contractDiff.FirstID,
+		contractDiff.LastID,
+		contractDiff.CustomerBIN,
+		contractDiff.SupplierBIN,
+		contractDiff.ContractCount,
+	)
 
 	return &contractDiff, nil
 }
@@ -211,7 +237,13 @@ func (r *Repository) GetContractsByRootID(
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		logger.Errorf(ctx, "%s: ERROR - Failed to build SQL query for rootContractID=%d, error: %v", op, rootContractID, err)
+		logger.Errorf(
+			ctx,
+			"%s: ERROR - Failed to build SQL query for rootContractID=%d, error: %v",
+			op,
+			rootContractID,
+			err,
+		)
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -219,7 +251,13 @@ func (r *Repository) GetContractsByRootID(
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		logger.Errorf(ctx, "%s: ERROR - Query execution failed for rootContractID=%d, error: %v", op, rootContractID, err)
+		logger.Errorf(
+			ctx,
+			"%s: ERROR - Query execution failed for rootContractID=%d, error: %v",
+			op,
+			rootContractID,
+			err,
+		)
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
@@ -241,28 +279,60 @@ func (r *Repository) GetContractsByRootID(
 			&c.FinYear,
 		)
 		if err != nil {
-			logger.Errorf(ctx, "%s: ERROR - Failed to scan contract row for rootContractID=%d, error: %v", op, rootContractID, err)
+			logger.Errorf(
+				ctx,
+				"%s: ERROR - Failed to scan contract row for rootContractID=%d, error: %v",
+				op,
+				rootContractID,
+				err,
+			)
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 		contracts = append(contracts, c)
 	}
 
 	if err = rows.Err(); err != nil {
-		logger.Errorf(ctx, "%s: ERROR - Rows iteration error for rootContractID=%d, error: %v", op, rootContractID, err)
+		logger.Errorf(
+			ctx,
+			"%s: ERROR - Rows iteration error for rootContractID=%d, error: %v",
+			op,
+			rootContractID,
+			err,
+		)
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Debugf(ctx, "%s: SUCCESS - Found %d contracts for rootContractID=%d", op, len(contracts), rootContractID)
+	logger.Debugf(
+		ctx,
+		"%s: SUCCESS - Found %d contracts for rootContractID=%d",
+		op,
+		len(contracts),
+		rootContractID,
+	)
 
 	// Log first few contracts for debugging (limit to avoid log flooding)
 	maxLogContracts := 5
 	for i, c := range contracts {
 		if i >= maxLogContracts {
-			logger.Debugf(ctx, "%s: ... and %d more contracts (not logged)", op, len(contracts)-maxLogContracts)
+			logger.Debugf(
+				ctx,
+				"%s: ... and %d more contracts (not logged)",
+				op,
+				len(contracts)-maxLogContracts,
+			)
 			break
 		}
-		logger.Debugf(ctx, "%s: Contract[%d]: ID=%d, ParentID=%d, RootID=%d, ContractSum=%v, FaktSum=%v",
-			op, i, c.ID, c.ParentID, c.RootID, c.ContractSum, c.FaktSum)
+		logger.Debugf(
+			ctx,
+			"%s: Contract[%d]: ID=%d, ParentID=%d, RootID=%d, ContractSum=%v, FaktSum=%v",
+			op,
+			i,
+			c.ID,
+			c.ParentID,
+			c.RootID,
+			c.ContractSum,
+			c.FaktSum,
+		)
 	}
 
 	return contracts, nil

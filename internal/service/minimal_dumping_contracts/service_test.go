@@ -11,6 +11,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 
 	"github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts/mocks"
@@ -26,12 +27,15 @@ func TestNewMinimalDumpingContractsService(t *testing.T) {
 	repo := mocks.NewRepositoryMock(mc)
 	customerSupplierRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 	telegramService := mocks.NewTelegramServiceMock(mc)
-	threshold := 0.5
+	configRepo := mocks.NewConfigRepositoryMock(mc)
+	configRepo.GetBusinessConfigMock.Optional().Return(serviceconfig.BusinessConfig{
+		MinimalDumpingPercentageThreshold: 0.5,
+	}, nil)
 
 	service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
 		repo,
 		customerSupplierRepo,
-		threshold,
+		configRepo,
 		telegramService,
 	)
 
@@ -106,7 +110,7 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 			t.Parallel()
 
 			ctx := t.Context()
-			repo, customerSupplierRepo, telegramService := prepareGetMinimalDumpingContracts(
+			repo, customerSupplierRepo, telegramService, configRepo := prepareGetMinimalDumpingContracts(
 				t,
 				tt.name,
 			)
@@ -114,7 +118,7 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
 				repo,
 				customerSupplierRepo,
-				0.5,
+				configRepo,
 				telegramService,
 			)
 
@@ -129,21 +133,25 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 
 func prepare(
 	t *testing.T,
-) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock, *mocks.ConfigRepositoryMock) {
 	mc := minimock.NewController(t)
 
 	repo := mocks.NewRepositoryMock(mc)
 	customerSupplierRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
 	telegramService := mocks.NewTelegramServiceMock(mc)
+	configRepo := mocks.NewConfigRepositoryMock(mc)
+	configRepo.GetBusinessConfigMock.Optional().Return(serviceconfig.BusinessConfig{
+		MinimalDumpingPercentageThreshold: 0.5,
+	}, nil)
 
-	return repo, customerSupplierRepo, telegramService
+	return repo, customerSupplierRepo, telegramService, configRepo
 }
 
 func prepareGetMinimalDumpingContracts(
 	t *testing.T,
 	testCase string,
-) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
-	repo, customerSupplierRepo, telegramService := prepare(t)
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock, *mocks.ConfigRepositoryMock) {
+	repo, customerSupplierRepo, telegramService, configRepo := prepare(t)
 
 	switch testCase {
 	case "success":
@@ -218,7 +226,7 @@ func prepareGetMinimalDumpingContracts(
 		)
 	}
 
-	return repo, customerSupplierRepo, telegramService
+	return repo, customerSupplierRepo, telegramService, configRepo
 }
 
 func TestService_GetAvailableYears(t *testing.T) {
@@ -249,12 +257,15 @@ func TestService_GetAvailableYears(t *testing.T) {
 			t.Parallel()
 
 			ctx := t.Context()
-			repo, customerSupplierRepo, telegramService := prepareGetAvailableYears(t, tt.name)
+			repo, customerSupplierRepo, telegramService, configRepo := prepareGetAvailableYears(
+				t,
+				tt.name,
+			)
 
 			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
 				repo,
 				customerSupplierRepo,
-				0.5,
+				configRepo,
 				telegramService,
 			)
 
@@ -269,8 +280,8 @@ func TestService_GetAvailableYears(t *testing.T) {
 func prepareGetAvailableYears(
 	t *testing.T,
 	testCase string,
-) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
-	repo, customerSupplierRepo, telegramService := prepare(t)
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock, *mocks.ConfigRepositoryMock) {
+	repo, customerSupplierRepo, telegramService, configRepo := prepare(t)
 
 	switch testCase {
 	case "success":
@@ -288,7 +299,7 @@ func prepareGetAvailableYears(
 		)
 	}
 
-	return repo, customerSupplierRepo, telegramService
+	return repo, customerSupplierRepo, telegramService, configRepo
 }
 
 func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
@@ -319,7 +330,7 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 			t.Parallel()
 
 			ctx := t.Context()
-			repo, customerSupplierRepo, telegramService := prepareGetAvailableFaktTradeMethods(
+			repo, customerSupplierRepo, telegramService, configRepo := prepareGetAvailableFaktTradeMethods(
 				t,
 				tt.name,
 			)
@@ -327,7 +338,7 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
 				repo,
 				customerSupplierRepo,
-				0.5,
+				configRepo,
 				telegramService,
 			)
 
@@ -342,8 +353,8 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 func prepareGetAvailableFaktTradeMethods(
 	t *testing.T,
 	testCase string,
-) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
-	repo, customerSupplierRepo, telegramService := prepare(t)
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock, *mocks.ConfigRepositoryMock) {
+	repo, customerSupplierRepo, telegramService, configRepo := prepare(t)
 
 	switch testCase {
 	case "success":
@@ -361,7 +372,7 @@ func prepareGetAvailableFaktTradeMethods(
 		)
 	}
 
-	return repo, customerSupplierRepo, telegramService
+	return repo, customerSupplierRepo, telegramService, configRepo
 }
 
 func TestService_ProcessMinimalDumpingContracts(t *testing.T) {
@@ -381,7 +392,7 @@ func TestService_ProcessMinimalDumpingContracts(t *testing.T) {
 			name:      "repository error",
 			threshold: 0.75,
 			wantErr: func(t assert.TestingT, err error, _ ...interface{}) bool {
-				return assert.Error(t, err) && assert.Equal(t, "processing error", err.Error())
+				return assert.Error(t, err) && assert.Contains(t, err.Error(), "processing error")
 			},
 		},
 	}
@@ -391,7 +402,7 @@ func TestService_ProcessMinimalDumpingContracts(t *testing.T) {
 			t.Parallel()
 
 			ctx := t.Context()
-			repo, customerSupplierRepo, telegramService := prepareProcessMinimalDumpingContracts(
+			repo, customerSupplierRepo, telegramService, configRepo := prepareProcessMinimalDumpingContracts(
 				t,
 				tt.name,
 				tt.threshold,
@@ -400,7 +411,7 @@ func TestService_ProcessMinimalDumpingContracts(t *testing.T) {
 			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
 				repo,
 				customerSupplierRepo,
-				tt.threshold,
+				configRepo,
 				telegramService,
 			)
 
@@ -414,9 +425,17 @@ func TestService_ProcessMinimalDumpingContracts(t *testing.T) {
 func prepareProcessMinimalDumpingContracts(
 	t *testing.T,
 	testCase string,
-	_ float64,
-) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
-	repo, customerSupplierRepo, telegramService := prepare(t)
+	threshold float64,
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock, *mocks.ConfigRepositoryMock) {
+	mc := minimock.NewController(t)
+
+	repo := mocks.NewRepositoryMock(mc)
+	customerSupplierRepo := mocks.NewCustomerSupplierRepositoryMock(mc)
+	telegramService := mocks.NewTelegramServiceMock(mc)
+	configRepo := mocks.NewConfigRepositoryMock(mc)
+	configRepo.GetBusinessConfigMock.Optional().Return(serviceconfig.BusinessConfig{
+		MinimalDumpingPercentageThreshold: threshold,
+	}, nil)
 
 	switch testCase {
 	case "success":
@@ -433,7 +452,7 @@ func prepareProcessMinimalDumpingContracts(
 		)
 	}
 
-	return repo, customerSupplierRepo, telegramService
+	return repo, customerSupplierRepo, telegramService, configRepo
 }
 
 func TestService_UpdateMinimalDumpingContract(t *testing.T) {
@@ -477,7 +496,7 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 			t.Parallel()
 
 			ctx := t.Context()
-			repo, customerSupplierRepo, telegramService := prepareUpdateMinimalDumpingContract(
+			repo, customerSupplierRepo, telegramService, configRepo := prepareUpdateMinimalDumpingContract(
 				t,
 				tt.name,
 				tt.request,
@@ -486,7 +505,7 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 			service := minimal_dumping_contracts.NewMinimalDumpingContractsService(
 				repo,
 				customerSupplierRepo,
-				0.5,
+				configRepo,
 				telegramService,
 			)
 
@@ -501,8 +520,8 @@ func prepareUpdateMinimalDumpingContract(
 	t *testing.T,
 	testCase string,
 	_ common.UpdateRequest,
-) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock) {
-	repo, customerSupplierRepo, telegramService := prepare(t)
+) (*mocks.RepositoryMock, *mocks.CustomerSupplierRepositoryMock, *mocks.TelegramServiceMock, *mocks.ConfigRepositoryMock) {
+	repo, customerSupplierRepo, telegramService, configRepo := prepare(t)
 
 	switch testCase {
 	case "success with telegram notification":
@@ -535,5 +554,5 @@ func prepareUpdateMinimalDumpingContract(
 		)
 	}
 
-	return repo, customerSupplierRepo, telegramService
+	return repo, customerSupplierRepo, telegramService, configRepo
 }

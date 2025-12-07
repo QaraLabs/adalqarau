@@ -21,6 +21,7 @@ import (
 	contractdiffimpl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
 	pairimpl "github.com/DACA-Project/daca-api/internal/app/customer_supplier_pair"
 	dumpingimpl "github.com/DACA-Project/daca-api/internal/app/dumping_contracts"
+	frequentcobiddersimpl "github.com/DACA-Project/daca-api/internal/app/frequent_cobidders"
 	minimaldumpingimpl "github.com/DACA-Project/daca-api/internal/app/minimal_dumping_contracts"
 	problematicimpl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
@@ -32,8 +33,10 @@ import (
 	customersupplierrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	pairrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	dumpingrepo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
+	frequentcobiddersrepo "github.com/DACA-Project/daca-api/internal/repository/frequent_cobidders"
 	minimaldumpingrepo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
+	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
 	telegramrepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	unloadexcelrepo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
@@ -42,6 +45,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
+	frequentcobidders "github.com/DACA-Project/daca-api/internal/service/frequent_cobidders"
 	minimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/telegram"
@@ -83,6 +87,7 @@ type Services struct {
 	UnloadExcel       *unload_excel.Service
 	Dumping           *dumping.Service
 	MinimalDumping    *minimaldumping.Service
+	FrequentCobidders *frequentcobidders.Service
 	Telegram          *telegramimpl.Service
 	TelegramSvc       *telegram.Service
 	CompanyIndicators *companyindicators.Service
@@ -96,6 +101,7 @@ type Servers struct {
 	UnloadExcel       *unloadexcelimpl.Implementation
 	Dumping           *dumpingimpl.Implementation
 	MinimalDumping    *minimaldumpingimpl.Implementation
+	FrequentCobidders *frequentcobiddersimpl.Implementation
 	Telegram          *telegramimpl.Service
 	CompanyIndicators *companyindicatorsimpl.Implementation
 }
@@ -197,8 +203,10 @@ func setupRepositories(pool *database.Pool) struct {
 	UnloadExcel         *unloadexcelrepo.Repository
 	Dumping             *dumpingrepo.Repository
 	MinimalDumping      *minimaldumpingrepo.Repository
+	FrequentCobidders   *frequentcobiddersrepo.Repository
 	Telegram            telegramrepo.Repository
 	CompanyIndicators   *companyindicatorsrepo.Repository
+	ServiceConfig       *serviceconfigrepo.Repository
 } {
 	return struct {
 		Pair                *pairrepo.Repository
@@ -210,8 +218,10 @@ func setupRepositories(pool *database.Pool) struct {
 		UnloadExcel         *unloadexcelrepo.Repository
 		Dumping             *dumpingrepo.Repository
 		MinimalDumping      *minimaldumpingrepo.Repository
+		FrequentCobidders   *frequentcobiddersrepo.Repository
 		Telegram            telegramrepo.Repository
 		CompanyIndicators   *companyindicatorsrepo.Repository
+		ServiceConfig       *serviceconfigrepo.Repository
 	}{
 		Pair:                pairrepo.NewCustomerSupplierPairRepository(pool),
 		ProblematicContract: problematicrepo.NewProblematicContractRepository(pool),
@@ -222,8 +232,10 @@ func setupRepositories(pool *database.Pool) struct {
 		UnloadExcel:         unloadexcelrepo.NewUnloadExcelRepository(pool),
 		Dumping:             dumpingrepo.NewDumpingContractsRepository(pool),
 		MinimalDumping:      minimaldumpingrepo.NewRepository(pool),
+		FrequentCobidders:   frequentcobiddersrepo.NewRepository(pool),
 		Telegram:            telegramrepo.New(pool),
 		CompanyIndicators:   companyindicatorsrepo.NewCompanyIndicatorsRepository(pool),
+		ServiceConfig:       serviceconfigrepo.NewRepository(pool),
 	}
 }
 
@@ -237,8 +249,10 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	UnloadExcel         *unloadexcelrepo.Repository
 	Dumping             *dumpingrepo.Repository
 	MinimalDumping      *minimaldumpingrepo.Repository
+	FrequentCobidders   *frequentcobiddersrepo.Repository
 	Telegram            telegramrepo.Repository
 	CompanyIndicators   *companyindicatorsrepo.Repository
+	ServiceConfig       *serviceconfigrepo.Repository
 }, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
@@ -254,6 +268,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	contractDiffSvc := contract_diff.NewContractDiffService(
 		repos.ContractDiff,
 		repos.CustomerSupplier,
+		repos.ServiceConfig,
 		telegramSvc,
 	)
 	pairSvc := pair.NewCustomerSupplierPairService(repos.Pair, repos.CustomerSupplier, telegramSvc)
@@ -263,23 +278,30 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		telegramSvc,
 	)
 	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey)
-	contractSvc := contract.NewContractService(repos.Contract)
+	contractSvc := contract.NewContractService(repos.Contract, repos.ServiceConfig)
 	dumpingSvc := dumping.NewDumpingContractsService(
 		repos.Dumping,
 		repos.CustomerSupplier,
-		cfg.Cron.DumpingPercentageThreshold,
+		repos.ServiceConfig,
 		telegramSvc,
 	)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
 		repos.MinimalDumping,
 		repos.CustomerSupplier,
-		cfg.Cron.MinimalDumpingPercentageThreshold,
+		repos.ServiceConfig,
 		telegramSvc,
 	)
 
 	companyIndicatorsSvc := companyindicators.NewCompanyIndicatorsService(
 		repos.CompanyIndicators,
 		repos.CustomerSupplier,
+	)
+
+	frequentCobiddersSvc := frequentcobidders.NewService(
+		repos.FrequentCobidders,
+		repos.CustomerSupplier,
+		repos.ServiceConfig,
+		telegramSvc,
 	)
 
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
@@ -305,6 +327,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		UnloadExcel:       unloadExcelSvc,
 		Dumping:           dumpingSvc,
 		MinimalDumping:    minimalDumpingSvc,
+		FrequentCobidders: frequentCobiddersSvc,
 		Telegram:          telegramAppSvc,
 		TelegramSvc:       telegramSvc,
 		CompanyIndicators: companyIndicatorsSvc,
@@ -321,6 +344,9 @@ func setupServiceServers(services *Services) *Servers {
 		Dumping:      dumpingimpl.NewDumpingContractServiceServer(services.Dumping),
 		MinimalDumping: minimaldumpingimpl.NewMinimalDumpingContractServiceServer(
 			services.MinimalDumping,
+		),
+		FrequentCobidders: frequentcobiddersimpl.NewFrequentCobiddersServiceServer(
+			services.FrequentCobidders,
 		),
 		Telegram: services.Telegram,
 		CompanyIndicators: companyindicatorsimpl.NewCompanyIndicatorsServiceServer(

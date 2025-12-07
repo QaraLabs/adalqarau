@@ -4,8 +4,6 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
-
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
@@ -18,6 +16,7 @@ import (
 	dumpingrepo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
 	minimaldumpingrepo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
+	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
 	telegramrepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	unloadexcelrepo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
@@ -29,10 +28,12 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
+	configRepo := serviceconfigrepo.NewRepository(pool)
 
 	problematicContractRepo := problematicrepo.NewProblematicContractRepository(pool)
 	problematicContractService := problematicservice.NewProblematicContractService(
@@ -45,6 +46,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	contractDiffService := contract_diff.NewContractDiffService(
 		contractDiffRepo,
 		customerSupplierRepo,
+		configRepo,
 		nil,
 	)
 
@@ -52,13 +54,13 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	pairService := pairservice.NewCustomerSupplierPairService(pairRepo, customerSupplierRepo, nil)
 
 	contractRepo := contractrepo.NewContractRepository(pool)
-	contractService := contract.NewContractService(contractRepo)
+	contractService := contract.NewContractService(contractRepo, configRepo)
 
 	dumpingRepo := dumpingrepo.NewDumpingContractsRepository(pool)
 	dumpingService := dumpingservice.NewDumpingContractsService(
 		dumpingRepo,
 		customerSupplierRepo,
-		cfg.Cron.DumpingPercentageThreshold,
+		configRepo,
 		nil,
 	)
 
@@ -66,7 +68,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	minimalDumpingService := minimaldumpingservice.NewMinimalDumpingContractsService(
 		minimalDumpingRepo,
 		customerSupplierRepo,
-		cfg.Cron.MinimalDumpingPercentageThreshold,
+		configRepo,
 		nil,
 	)
 

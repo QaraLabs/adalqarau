@@ -128,6 +128,20 @@ type RepositoryMock struct {
 	beforeInsertContractsTxCounter uint64
 	InsertContractsTxMock          mRepositoryMockInsertContractsTx
 
+	funcInsertTenderParticipants          func(ctx context.Context, participants []contract.TenderParticipant) (err error)
+	funcInsertTenderParticipantsOrigin    string
+	inspectFuncInsertTenderParticipants   func(ctx context.Context, participants []contract.TenderParticipant)
+	afterInsertTenderParticipantsCounter  uint64
+	beforeInsertTenderParticipantsCounter uint64
+	InsertTenderParticipantsMock          mRepositoryMockInsertTenderParticipants
+
+	funcInsertTenderParticipantsTx          func(ctx context.Context, tx pgx.Tx, participants []contract.TenderParticipant) (err error)
+	funcInsertTenderParticipantsTxOrigin    string
+	inspectFuncInsertTenderParticipantsTx   func(ctx context.Context, tx pgx.Tx, participants []contract.TenderParticipant)
+	afterInsertTenderParticipantsTxCounter  uint64
+	beforeInsertTenderParticipantsTxCounter uint64
+	InsertTenderParticipantsTxMock          mRepositoryMockInsertTenderParticipantsTx
+
 	funcUpdateLastProcessedID          func(ctx context.Context, entityType string, lastID int64) (err error)
 	funcUpdateLastProcessedIDOrigin    string
 	inspectFuncUpdateLastProcessedID   func(ctx context.Context, entityType string, lastID int64)
@@ -195,6 +209,12 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.InsertContractsTxMock = mRepositoryMockInsertContractsTx{mock: m}
 	m.InsertContractsTxMock.callArgs = []*RepositoryMockInsertContractsTxParams{}
+
+	m.InsertTenderParticipantsMock = mRepositoryMockInsertTenderParticipants{mock: m}
+	m.InsertTenderParticipantsMock.callArgs = []*RepositoryMockInsertTenderParticipantsParams{}
+
+	m.InsertTenderParticipantsTxMock = mRepositoryMockInsertTenderParticipantsTx{mock: m}
+	m.InsertTenderParticipantsTxMock.callArgs = []*RepositoryMockInsertTenderParticipantsTxParams{}
 
 	m.UpdateLastProcessedIDMock = mRepositoryMockUpdateLastProcessedID{mock: m}
 	m.UpdateLastProcessedIDMock.callArgs = []*RepositoryMockUpdateLastProcessedIDParams{}
@@ -5592,6 +5612,721 @@ func (m *RepositoryMock) MinimockInsertContractsTxInspect() {
 	}
 }
 
+type mRepositoryMockInsertTenderParticipants struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockInsertTenderParticipantsExpectation
+	expectations       []*RepositoryMockInsertTenderParticipantsExpectation
+
+	callArgs []*RepositoryMockInsertTenderParticipantsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockInsertTenderParticipantsExpectation specifies expectation struct of the Repository.InsertTenderParticipants
+type RepositoryMockInsertTenderParticipantsExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockInsertTenderParticipantsParams
+	paramPtrs          *RepositoryMockInsertTenderParticipantsParamPtrs
+	expectationOrigins RepositoryMockInsertTenderParticipantsExpectationOrigins
+	results            *RepositoryMockInsertTenderParticipantsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockInsertTenderParticipantsParams contains parameters of the Repository.InsertTenderParticipants
+type RepositoryMockInsertTenderParticipantsParams struct {
+	ctx          context.Context
+	participants []contract.TenderParticipant
+}
+
+// RepositoryMockInsertTenderParticipantsParamPtrs contains pointers to parameters of the Repository.InsertTenderParticipants
+type RepositoryMockInsertTenderParticipantsParamPtrs struct {
+	ctx          *context.Context
+	participants *[]contract.TenderParticipant
+}
+
+// RepositoryMockInsertTenderParticipantsResults contains results of the Repository.InsertTenderParticipants
+type RepositoryMockInsertTenderParticipantsResults struct {
+	err error
+}
+
+// RepositoryMockInsertTenderParticipantsOrigins contains origins of expectations of the Repository.InsertTenderParticipants
+type RepositoryMockInsertTenderParticipantsExpectationOrigins struct {
+	origin             string
+	originCtx          string
+	originParticipants string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) Optional() *mRepositoryMockInsertTenderParticipants {
+	mmInsertTenderParticipants.optional = true
+	return mmInsertTenderParticipants
+}
+
+// Expect sets up expected params for Repository.InsertTenderParticipants
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) Expect(ctx context.Context, participants []contract.TenderParticipant) *mRepositoryMockInsertTenderParticipants {
+	if mmInsertTenderParticipants.mock.funcInsertTenderParticipants != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("RepositoryMock.InsertTenderParticipants mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation == nil {
+		mmInsertTenderParticipants.defaultExpectation = &RepositoryMockInsertTenderParticipantsExpectation{}
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation.paramPtrs != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("RepositoryMock.InsertTenderParticipants mock is already set by ExpectParams functions")
+	}
+
+	mmInsertTenderParticipants.defaultExpectation.params = &RepositoryMockInsertTenderParticipantsParams{ctx, participants}
+	mmInsertTenderParticipants.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmInsertTenderParticipants.expectations {
+		if minimock.Equal(e.params, mmInsertTenderParticipants.defaultExpectation.params) {
+			mmInsertTenderParticipants.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmInsertTenderParticipants.defaultExpectation.params)
+		}
+	}
+
+	return mmInsertTenderParticipants
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.InsertTenderParticipants
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) ExpectCtxParam1(ctx context.Context) *mRepositoryMockInsertTenderParticipants {
+	if mmInsertTenderParticipants.mock.funcInsertTenderParticipants != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("RepositoryMock.InsertTenderParticipants mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation == nil {
+		mmInsertTenderParticipants.defaultExpectation = &RepositoryMockInsertTenderParticipantsExpectation{}
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation.params != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("RepositoryMock.InsertTenderParticipants mock is already set by Expect")
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation.paramPtrs == nil {
+		mmInsertTenderParticipants.defaultExpectation.paramPtrs = &RepositoryMockInsertTenderParticipantsParamPtrs{}
+	}
+	mmInsertTenderParticipants.defaultExpectation.paramPtrs.ctx = &ctx
+	mmInsertTenderParticipants.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmInsertTenderParticipants
+}
+
+// ExpectParticipantsParam2 sets up expected param participants for Repository.InsertTenderParticipants
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) ExpectParticipantsParam2(participants []contract.TenderParticipant) *mRepositoryMockInsertTenderParticipants {
+	if mmInsertTenderParticipants.mock.funcInsertTenderParticipants != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("RepositoryMock.InsertTenderParticipants mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation == nil {
+		mmInsertTenderParticipants.defaultExpectation = &RepositoryMockInsertTenderParticipantsExpectation{}
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation.params != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("RepositoryMock.InsertTenderParticipants mock is already set by Expect")
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation.paramPtrs == nil {
+		mmInsertTenderParticipants.defaultExpectation.paramPtrs = &RepositoryMockInsertTenderParticipantsParamPtrs{}
+	}
+	mmInsertTenderParticipants.defaultExpectation.paramPtrs.participants = &participants
+	mmInsertTenderParticipants.defaultExpectation.expectationOrigins.originParticipants = minimock.CallerInfo(1)
+
+	return mmInsertTenderParticipants
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.InsertTenderParticipants
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) Inspect(f func(ctx context.Context, participants []contract.TenderParticipant)) *mRepositoryMockInsertTenderParticipants {
+	if mmInsertTenderParticipants.mock.inspectFuncInsertTenderParticipants != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("Inspect function is already set for RepositoryMock.InsertTenderParticipants")
+	}
+
+	mmInsertTenderParticipants.mock.inspectFuncInsertTenderParticipants = f
+
+	return mmInsertTenderParticipants
+}
+
+// Return sets up results that will be returned by Repository.InsertTenderParticipants
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) Return(err error) *RepositoryMock {
+	if mmInsertTenderParticipants.mock.funcInsertTenderParticipants != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("RepositoryMock.InsertTenderParticipants mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipants.defaultExpectation == nil {
+		mmInsertTenderParticipants.defaultExpectation = &RepositoryMockInsertTenderParticipantsExpectation{mock: mmInsertTenderParticipants.mock}
+	}
+	mmInsertTenderParticipants.defaultExpectation.results = &RepositoryMockInsertTenderParticipantsResults{err}
+	mmInsertTenderParticipants.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmInsertTenderParticipants.mock
+}
+
+// Set uses given function f to mock the Repository.InsertTenderParticipants method
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) Set(f func(ctx context.Context, participants []contract.TenderParticipant) (err error)) *RepositoryMock {
+	if mmInsertTenderParticipants.defaultExpectation != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("Default expectation is already set for the Repository.InsertTenderParticipants method")
+	}
+
+	if len(mmInsertTenderParticipants.expectations) > 0 {
+		mmInsertTenderParticipants.mock.t.Fatalf("Some expectations are already set for the Repository.InsertTenderParticipants method")
+	}
+
+	mmInsertTenderParticipants.mock.funcInsertTenderParticipants = f
+	mmInsertTenderParticipants.mock.funcInsertTenderParticipantsOrigin = minimock.CallerInfo(1)
+	return mmInsertTenderParticipants.mock
+}
+
+// When sets expectation for the Repository.InsertTenderParticipants which will trigger the result defined by the following
+// Then helper
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) When(ctx context.Context, participants []contract.TenderParticipant) *RepositoryMockInsertTenderParticipantsExpectation {
+	if mmInsertTenderParticipants.mock.funcInsertTenderParticipants != nil {
+		mmInsertTenderParticipants.mock.t.Fatalf("RepositoryMock.InsertTenderParticipants mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockInsertTenderParticipantsExpectation{
+		mock:               mmInsertTenderParticipants.mock,
+		params:             &RepositoryMockInsertTenderParticipantsParams{ctx, participants},
+		expectationOrigins: RepositoryMockInsertTenderParticipantsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmInsertTenderParticipants.expectations = append(mmInsertTenderParticipants.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.InsertTenderParticipants return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockInsertTenderParticipantsExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockInsertTenderParticipantsResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.InsertTenderParticipants should be invoked
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) Times(n uint64) *mRepositoryMockInsertTenderParticipants {
+	if n == 0 {
+		mmInsertTenderParticipants.mock.t.Fatalf("Times of RepositoryMock.InsertTenderParticipants mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmInsertTenderParticipants.expectedInvocations, n)
+	mmInsertTenderParticipants.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmInsertTenderParticipants
+}
+
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) invocationsDone() bool {
+	if len(mmInsertTenderParticipants.expectations) == 0 && mmInsertTenderParticipants.defaultExpectation == nil && mmInsertTenderParticipants.mock.funcInsertTenderParticipants == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmInsertTenderParticipants.mock.afterInsertTenderParticipantsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmInsertTenderParticipants.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// InsertTenderParticipants implements mm_contract.Repository
+func (mmInsertTenderParticipants *RepositoryMock) InsertTenderParticipants(ctx context.Context, participants []contract.TenderParticipant) (err error) {
+	mm_atomic.AddUint64(&mmInsertTenderParticipants.beforeInsertTenderParticipantsCounter, 1)
+	defer mm_atomic.AddUint64(&mmInsertTenderParticipants.afterInsertTenderParticipantsCounter, 1)
+
+	mmInsertTenderParticipants.t.Helper()
+
+	if mmInsertTenderParticipants.inspectFuncInsertTenderParticipants != nil {
+		mmInsertTenderParticipants.inspectFuncInsertTenderParticipants(ctx, participants)
+	}
+
+	mm_params := RepositoryMockInsertTenderParticipantsParams{ctx, participants}
+
+	// Record call args
+	mmInsertTenderParticipants.InsertTenderParticipantsMock.mutex.Lock()
+	mmInsertTenderParticipants.InsertTenderParticipantsMock.callArgs = append(mmInsertTenderParticipants.InsertTenderParticipantsMock.callArgs, &mm_params)
+	mmInsertTenderParticipants.InsertTenderParticipantsMock.mutex.Unlock()
+
+	for _, e := range mmInsertTenderParticipants.InsertTenderParticipantsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmInsertTenderParticipants.InsertTenderParticipantsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmInsertTenderParticipants.InsertTenderParticipantsMock.defaultExpectation.Counter, 1)
+		mm_want := mmInsertTenderParticipants.InsertTenderParticipantsMock.defaultExpectation.params
+		mm_want_ptrs := mmInsertTenderParticipants.InsertTenderParticipantsMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockInsertTenderParticipantsParams{ctx, participants}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmInsertTenderParticipants.t.Errorf("RepositoryMock.InsertTenderParticipants got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmInsertTenderParticipants.InsertTenderParticipantsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.participants != nil && !minimock.Equal(*mm_want_ptrs.participants, mm_got.participants) {
+				mmInsertTenderParticipants.t.Errorf("RepositoryMock.InsertTenderParticipants got unexpected parameter participants, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmInsertTenderParticipants.InsertTenderParticipantsMock.defaultExpectation.expectationOrigins.originParticipants, *mm_want_ptrs.participants, mm_got.participants, minimock.Diff(*mm_want_ptrs.participants, mm_got.participants))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmInsertTenderParticipants.t.Errorf("RepositoryMock.InsertTenderParticipants got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmInsertTenderParticipants.InsertTenderParticipantsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmInsertTenderParticipants.InsertTenderParticipantsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmInsertTenderParticipants.t.Fatal("No results are set for the RepositoryMock.InsertTenderParticipants")
+		}
+		return (*mm_results).err
+	}
+	if mmInsertTenderParticipants.funcInsertTenderParticipants != nil {
+		return mmInsertTenderParticipants.funcInsertTenderParticipants(ctx, participants)
+	}
+	mmInsertTenderParticipants.t.Fatalf("Unexpected call to RepositoryMock.InsertTenderParticipants. %v %v", ctx, participants)
+	return
+}
+
+// InsertTenderParticipantsAfterCounter returns a count of finished RepositoryMock.InsertTenderParticipants invocations
+func (mmInsertTenderParticipants *RepositoryMock) InsertTenderParticipantsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmInsertTenderParticipants.afterInsertTenderParticipantsCounter)
+}
+
+// InsertTenderParticipantsBeforeCounter returns a count of RepositoryMock.InsertTenderParticipants invocations
+func (mmInsertTenderParticipants *RepositoryMock) InsertTenderParticipantsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmInsertTenderParticipants.beforeInsertTenderParticipantsCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.InsertTenderParticipants.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmInsertTenderParticipants *mRepositoryMockInsertTenderParticipants) Calls() []*RepositoryMockInsertTenderParticipantsParams {
+	mmInsertTenderParticipants.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockInsertTenderParticipantsParams, len(mmInsertTenderParticipants.callArgs))
+	copy(argCopy, mmInsertTenderParticipants.callArgs)
+
+	mmInsertTenderParticipants.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockInsertTenderParticipantsDone returns true if the count of the InsertTenderParticipants invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockInsertTenderParticipantsDone() bool {
+	if m.InsertTenderParticipantsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.InsertTenderParticipantsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.InsertTenderParticipantsMock.invocationsDone()
+}
+
+// MinimockInsertTenderParticipantsInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockInsertTenderParticipantsInspect() {
+	for _, e := range m.InsertTenderParticipantsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.InsertTenderParticipants at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterInsertTenderParticipantsCounter := mm_atomic.LoadUint64(&m.afterInsertTenderParticipantsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.InsertTenderParticipantsMock.defaultExpectation != nil && afterInsertTenderParticipantsCounter < 1 {
+		if m.InsertTenderParticipantsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.InsertTenderParticipants at\n%s", m.InsertTenderParticipantsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.InsertTenderParticipants at\n%s with params: %#v", m.InsertTenderParticipantsMock.defaultExpectation.expectationOrigins.origin, *m.InsertTenderParticipantsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcInsertTenderParticipants != nil && afterInsertTenderParticipantsCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.InsertTenderParticipants at\n%s", m.funcInsertTenderParticipantsOrigin)
+	}
+
+	if !m.InsertTenderParticipantsMock.invocationsDone() && afterInsertTenderParticipantsCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.InsertTenderParticipants at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.InsertTenderParticipantsMock.expectedInvocations), m.InsertTenderParticipantsMock.expectedInvocationsOrigin, afterInsertTenderParticipantsCounter)
+	}
+}
+
+type mRepositoryMockInsertTenderParticipantsTx struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockInsertTenderParticipantsTxExpectation
+	expectations       []*RepositoryMockInsertTenderParticipantsTxExpectation
+
+	callArgs []*RepositoryMockInsertTenderParticipantsTxParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockInsertTenderParticipantsTxExpectation specifies expectation struct of the Repository.InsertTenderParticipantsTx
+type RepositoryMockInsertTenderParticipantsTxExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockInsertTenderParticipantsTxParams
+	paramPtrs          *RepositoryMockInsertTenderParticipantsTxParamPtrs
+	expectationOrigins RepositoryMockInsertTenderParticipantsTxExpectationOrigins
+	results            *RepositoryMockInsertTenderParticipantsTxResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockInsertTenderParticipantsTxParams contains parameters of the Repository.InsertTenderParticipantsTx
+type RepositoryMockInsertTenderParticipantsTxParams struct {
+	ctx          context.Context
+	tx           pgx.Tx
+	participants []contract.TenderParticipant
+}
+
+// RepositoryMockInsertTenderParticipantsTxParamPtrs contains pointers to parameters of the Repository.InsertTenderParticipantsTx
+type RepositoryMockInsertTenderParticipantsTxParamPtrs struct {
+	ctx          *context.Context
+	tx           *pgx.Tx
+	participants *[]contract.TenderParticipant
+}
+
+// RepositoryMockInsertTenderParticipantsTxResults contains results of the Repository.InsertTenderParticipantsTx
+type RepositoryMockInsertTenderParticipantsTxResults struct {
+	err error
+}
+
+// RepositoryMockInsertTenderParticipantsTxOrigins contains origins of expectations of the Repository.InsertTenderParticipantsTx
+type RepositoryMockInsertTenderParticipantsTxExpectationOrigins struct {
+	origin             string
+	originCtx          string
+	originTx           string
+	originParticipants string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) Optional() *mRepositoryMockInsertTenderParticipantsTx {
+	mmInsertTenderParticipantsTx.optional = true
+	return mmInsertTenderParticipantsTx
+}
+
+// Expect sets up expected params for Repository.InsertTenderParticipantsTx
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) Expect(ctx context.Context, tx pgx.Tx, participants []contract.TenderParticipant) *mRepositoryMockInsertTenderParticipantsTx {
+	if mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTx != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation == nil {
+		mmInsertTenderParticipantsTx.defaultExpectation = &RepositoryMockInsertTenderParticipantsTxExpectation{}
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by ExpectParams functions")
+	}
+
+	mmInsertTenderParticipantsTx.defaultExpectation.params = &RepositoryMockInsertTenderParticipantsTxParams{ctx, tx, participants}
+	mmInsertTenderParticipantsTx.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmInsertTenderParticipantsTx.expectations {
+		if minimock.Equal(e.params, mmInsertTenderParticipantsTx.defaultExpectation.params) {
+			mmInsertTenderParticipantsTx.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmInsertTenderParticipantsTx.defaultExpectation.params)
+		}
+	}
+
+	return mmInsertTenderParticipantsTx
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.InsertTenderParticipantsTx
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) ExpectCtxParam1(ctx context.Context) *mRepositoryMockInsertTenderParticipantsTx {
+	if mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTx != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation == nil {
+		mmInsertTenderParticipantsTx.defaultExpectation = &RepositoryMockInsertTenderParticipantsTxExpectation{}
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation.params != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Expect")
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs == nil {
+		mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs = &RepositoryMockInsertTenderParticipantsTxParamPtrs{}
+	}
+	mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs.ctx = &ctx
+	mmInsertTenderParticipantsTx.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmInsertTenderParticipantsTx
+}
+
+// ExpectTxParam2 sets up expected param tx for Repository.InsertTenderParticipantsTx
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) ExpectTxParam2(tx pgx.Tx) *mRepositoryMockInsertTenderParticipantsTx {
+	if mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTx != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation == nil {
+		mmInsertTenderParticipantsTx.defaultExpectation = &RepositoryMockInsertTenderParticipantsTxExpectation{}
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation.params != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Expect")
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs == nil {
+		mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs = &RepositoryMockInsertTenderParticipantsTxParamPtrs{}
+	}
+	mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs.tx = &tx
+	mmInsertTenderParticipantsTx.defaultExpectation.expectationOrigins.originTx = minimock.CallerInfo(1)
+
+	return mmInsertTenderParticipantsTx
+}
+
+// ExpectParticipantsParam3 sets up expected param participants for Repository.InsertTenderParticipantsTx
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) ExpectParticipantsParam3(participants []contract.TenderParticipant) *mRepositoryMockInsertTenderParticipantsTx {
+	if mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTx != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation == nil {
+		mmInsertTenderParticipantsTx.defaultExpectation = &RepositoryMockInsertTenderParticipantsTxExpectation{}
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation.params != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Expect")
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs == nil {
+		mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs = &RepositoryMockInsertTenderParticipantsTxParamPtrs{}
+	}
+	mmInsertTenderParticipantsTx.defaultExpectation.paramPtrs.participants = &participants
+	mmInsertTenderParticipantsTx.defaultExpectation.expectationOrigins.originParticipants = minimock.CallerInfo(1)
+
+	return mmInsertTenderParticipantsTx
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.InsertTenderParticipantsTx
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) Inspect(f func(ctx context.Context, tx pgx.Tx, participants []contract.TenderParticipant)) *mRepositoryMockInsertTenderParticipantsTx {
+	if mmInsertTenderParticipantsTx.mock.inspectFuncInsertTenderParticipantsTx != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("Inspect function is already set for RepositoryMock.InsertTenderParticipantsTx")
+	}
+
+	mmInsertTenderParticipantsTx.mock.inspectFuncInsertTenderParticipantsTx = f
+
+	return mmInsertTenderParticipantsTx
+}
+
+// Return sets up results that will be returned by Repository.InsertTenderParticipantsTx
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) Return(err error) *RepositoryMock {
+	if mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTx != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Set")
+	}
+
+	if mmInsertTenderParticipantsTx.defaultExpectation == nil {
+		mmInsertTenderParticipantsTx.defaultExpectation = &RepositoryMockInsertTenderParticipantsTxExpectation{mock: mmInsertTenderParticipantsTx.mock}
+	}
+	mmInsertTenderParticipantsTx.defaultExpectation.results = &RepositoryMockInsertTenderParticipantsTxResults{err}
+	mmInsertTenderParticipantsTx.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmInsertTenderParticipantsTx.mock
+}
+
+// Set uses given function f to mock the Repository.InsertTenderParticipantsTx method
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) Set(f func(ctx context.Context, tx pgx.Tx, participants []contract.TenderParticipant) (err error)) *RepositoryMock {
+	if mmInsertTenderParticipantsTx.defaultExpectation != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("Default expectation is already set for the Repository.InsertTenderParticipantsTx method")
+	}
+
+	if len(mmInsertTenderParticipantsTx.expectations) > 0 {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("Some expectations are already set for the Repository.InsertTenderParticipantsTx method")
+	}
+
+	mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTx = f
+	mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTxOrigin = minimock.CallerInfo(1)
+	return mmInsertTenderParticipantsTx.mock
+}
+
+// When sets expectation for the Repository.InsertTenderParticipantsTx which will trigger the result defined by the following
+// Then helper
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) When(ctx context.Context, tx pgx.Tx, participants []contract.TenderParticipant) *RepositoryMockInsertTenderParticipantsTxExpectation {
+	if mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTx != nil {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("RepositoryMock.InsertTenderParticipantsTx mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockInsertTenderParticipantsTxExpectation{
+		mock:               mmInsertTenderParticipantsTx.mock,
+		params:             &RepositoryMockInsertTenderParticipantsTxParams{ctx, tx, participants},
+		expectationOrigins: RepositoryMockInsertTenderParticipantsTxExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmInsertTenderParticipantsTx.expectations = append(mmInsertTenderParticipantsTx.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.InsertTenderParticipantsTx return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockInsertTenderParticipantsTxExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockInsertTenderParticipantsTxResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.InsertTenderParticipantsTx should be invoked
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) Times(n uint64) *mRepositoryMockInsertTenderParticipantsTx {
+	if n == 0 {
+		mmInsertTenderParticipantsTx.mock.t.Fatalf("Times of RepositoryMock.InsertTenderParticipantsTx mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmInsertTenderParticipantsTx.expectedInvocations, n)
+	mmInsertTenderParticipantsTx.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmInsertTenderParticipantsTx
+}
+
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) invocationsDone() bool {
+	if len(mmInsertTenderParticipantsTx.expectations) == 0 && mmInsertTenderParticipantsTx.defaultExpectation == nil && mmInsertTenderParticipantsTx.mock.funcInsertTenderParticipantsTx == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmInsertTenderParticipantsTx.mock.afterInsertTenderParticipantsTxCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmInsertTenderParticipantsTx.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// InsertTenderParticipantsTx implements mm_contract.Repository
+func (mmInsertTenderParticipantsTx *RepositoryMock) InsertTenderParticipantsTx(ctx context.Context, tx pgx.Tx, participants []contract.TenderParticipant) (err error) {
+	mm_atomic.AddUint64(&mmInsertTenderParticipantsTx.beforeInsertTenderParticipantsTxCounter, 1)
+	defer mm_atomic.AddUint64(&mmInsertTenderParticipantsTx.afterInsertTenderParticipantsTxCounter, 1)
+
+	mmInsertTenderParticipantsTx.t.Helper()
+
+	if mmInsertTenderParticipantsTx.inspectFuncInsertTenderParticipantsTx != nil {
+		mmInsertTenderParticipantsTx.inspectFuncInsertTenderParticipantsTx(ctx, tx, participants)
+	}
+
+	mm_params := RepositoryMockInsertTenderParticipantsTxParams{ctx, tx, participants}
+
+	// Record call args
+	mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.mutex.Lock()
+	mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.callArgs = append(mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.callArgs, &mm_params)
+	mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.mutex.Unlock()
+
+	for _, e := range mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation.Counter, 1)
+		mm_want := mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation.params
+		mm_want_ptrs := mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockInsertTenderParticipantsTxParams{ctx, tx, participants}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmInsertTenderParticipantsTx.t.Errorf("RepositoryMock.InsertTenderParticipantsTx got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.tx != nil && !minimock.Equal(*mm_want_ptrs.tx, mm_got.tx) {
+				mmInsertTenderParticipantsTx.t.Errorf("RepositoryMock.InsertTenderParticipantsTx got unexpected parameter tx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation.expectationOrigins.originTx, *mm_want_ptrs.tx, mm_got.tx, minimock.Diff(*mm_want_ptrs.tx, mm_got.tx))
+			}
+
+			if mm_want_ptrs.participants != nil && !minimock.Equal(*mm_want_ptrs.participants, mm_got.participants) {
+				mmInsertTenderParticipantsTx.t.Errorf("RepositoryMock.InsertTenderParticipantsTx got unexpected parameter participants, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation.expectationOrigins.originParticipants, *mm_want_ptrs.participants, mm_got.participants, minimock.Diff(*mm_want_ptrs.participants, mm_got.participants))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmInsertTenderParticipantsTx.t.Errorf("RepositoryMock.InsertTenderParticipantsTx got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmInsertTenderParticipantsTx.InsertTenderParticipantsTxMock.defaultExpectation.results
+		if mm_results == nil {
+			mmInsertTenderParticipantsTx.t.Fatal("No results are set for the RepositoryMock.InsertTenderParticipantsTx")
+		}
+		return (*mm_results).err
+	}
+	if mmInsertTenderParticipantsTx.funcInsertTenderParticipantsTx != nil {
+		return mmInsertTenderParticipantsTx.funcInsertTenderParticipantsTx(ctx, tx, participants)
+	}
+	mmInsertTenderParticipantsTx.t.Fatalf("Unexpected call to RepositoryMock.InsertTenderParticipantsTx. %v %v %v", ctx, tx, participants)
+	return
+}
+
+// InsertTenderParticipantsTxAfterCounter returns a count of finished RepositoryMock.InsertTenderParticipantsTx invocations
+func (mmInsertTenderParticipantsTx *RepositoryMock) InsertTenderParticipantsTxAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmInsertTenderParticipantsTx.afterInsertTenderParticipantsTxCounter)
+}
+
+// InsertTenderParticipantsTxBeforeCounter returns a count of RepositoryMock.InsertTenderParticipantsTx invocations
+func (mmInsertTenderParticipantsTx *RepositoryMock) InsertTenderParticipantsTxBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmInsertTenderParticipantsTx.beforeInsertTenderParticipantsTxCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.InsertTenderParticipantsTx.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmInsertTenderParticipantsTx *mRepositoryMockInsertTenderParticipantsTx) Calls() []*RepositoryMockInsertTenderParticipantsTxParams {
+	mmInsertTenderParticipantsTx.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockInsertTenderParticipantsTxParams, len(mmInsertTenderParticipantsTx.callArgs))
+	copy(argCopy, mmInsertTenderParticipantsTx.callArgs)
+
+	mmInsertTenderParticipantsTx.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockInsertTenderParticipantsTxDone returns true if the count of the InsertTenderParticipantsTx invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockInsertTenderParticipantsTxDone() bool {
+	if m.InsertTenderParticipantsTxMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.InsertTenderParticipantsTxMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.InsertTenderParticipantsTxMock.invocationsDone()
+}
+
+// MinimockInsertTenderParticipantsTxInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockInsertTenderParticipantsTxInspect() {
+	for _, e := range m.InsertTenderParticipantsTxMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.InsertTenderParticipantsTx at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterInsertTenderParticipantsTxCounter := mm_atomic.LoadUint64(&m.afterInsertTenderParticipantsTxCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.InsertTenderParticipantsTxMock.defaultExpectation != nil && afterInsertTenderParticipantsTxCounter < 1 {
+		if m.InsertTenderParticipantsTxMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.InsertTenderParticipantsTx at\n%s", m.InsertTenderParticipantsTxMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.InsertTenderParticipantsTx at\n%s with params: %#v", m.InsertTenderParticipantsTxMock.defaultExpectation.expectationOrigins.origin, *m.InsertTenderParticipantsTxMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcInsertTenderParticipantsTx != nil && afterInsertTenderParticipantsTxCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.InsertTenderParticipantsTx at\n%s", m.funcInsertTenderParticipantsTxOrigin)
+	}
+
+	if !m.InsertTenderParticipantsTxMock.invocationsDone() && afterInsertTenderParticipantsTxCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.InsertTenderParticipantsTx at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.InsertTenderParticipantsTxMock.expectedInvocations), m.InsertTenderParticipantsTxMock.expectedInvocationsOrigin, afterInsertTenderParticipantsTxCounter)
+	}
+}
+
 type mRepositoryMockUpdateLastProcessedID struct {
 	optional           bool
 	mock               *RepositoryMock
@@ -6341,6 +7076,10 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockInsertContractsTxInspect()
 
+			m.MinimockInsertTenderParticipantsInspect()
+
+			m.MinimockInsertTenderParticipantsTxInspect()
+
 			m.MinimockUpdateLastProcessedIDInspect()
 
 			m.MinimockWithTxInspect()
@@ -6382,6 +7121,8 @@ func (m *RepositoryMock) minimockDone() bool {
 		m.MinimockInsertContractPlanTxDone() &&
 		m.MinimockInsertContractsDone() &&
 		m.MinimockInsertContractsTxDone() &&
+		m.MinimockInsertTenderParticipantsDone() &&
+		m.MinimockInsertTenderParticipantsTxDone() &&
 		m.MinimockUpdateLastProcessedIDDone() &&
 		m.MinimockWithTxDone()
 }

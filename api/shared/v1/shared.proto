@@ -34,6 +34,8 @@ enum SortIndicator {
   SORT_INDICATOR_DUMPING_CONTRACT = 4;
   // Sort by minimal dumping contract indicators.
   SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT = 5;
+  // Sort by frequent co-bidders analysis.
+  SORT_INDICATOR_FREQUENT_COBIDDERS = 6;
   // Sort by all indicators combined.
   SORT_INDICATOR_ALL = 99;
 }
