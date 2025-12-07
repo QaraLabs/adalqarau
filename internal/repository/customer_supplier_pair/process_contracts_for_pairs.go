@@ -36,6 +36,16 @@ func (r *Repository) ProcessContractsForPairs(
 			FROM base_contracts
 			GROUP BY customer_bin
 		),
+		-- Get most frequent region per pair; ties broken by smallest region_id
+		region_counts AS (
+			SELECT customer_bin, supplier_bin, region_id, COUNT(*) AS cnt,
+				ROW_NUMBER() OVER (
+					PARTITION BY customer_bin, supplier_bin
+					ORDER BY COUNT(*) DESC, region_id ASC
+				) AS rn
+			FROM base_contracts
+			GROUP BY customer_bin, supplier_bin, region_id
+		),
 		pair_data AS (
 			SELECT
 				c.customer_bin,
@@ -43,12 +53,14 @@ func (r *Repository) ProcessContractsForPairs(
 				COUNT(*) AS count,
 				COUNT(*) * 1.0 / NULLIF(st.total, 0) AS supplier_percentage,
 				COUNT(*) * 1.0 / NULLIF(ct.total, 0) AS customer_percentage,
-				MODE() WITHIN GROUP (ORDER BY c.region_id) AS region_id,
+				rc.region_id,
 				MAX(c.fin_year) AS year
 			FROM base_contracts c
 			JOIN supplier_totals st ON c.supplier_bin = st.supplier_bin
 			JOIN customer_totals ct ON c.customer_bin = ct.customer_bin
-			GROUP BY c.customer_bin, c.supplier_bin, st.total, ct.total
+			JOIN region_counts rc ON rc.customer_bin = c.customer_bin
+				AND rc.supplier_bin = c.supplier_bin AND rc.rn = 1
+			GROUP BY c.customer_bin, c.supplier_bin, st.total, ct.total, rc.region_id
 		),
 		inserted AS (
 			INSERT INTO customer_supplier_pairs (
