@@ -109,3 +109,120 @@ func TestHealthTimestamps(t *testing.T) {
 	assert.True(t, timestamp.After(before) || timestamp.Equal(before))
 	assert.True(t, timestamp.Before(after) || timestamp.Equal(after))
 }
+
+func TestGetHealth(t *testing.T) {
+	t.Parallel()
+
+	hc, err := health.NewChecker(nil, nil, nil)
+	require.NoError(t, err)
+
+	h := hc.GetHealth()
+
+	require.NotNil(t, h)
+}
+
+func TestCheckHealth_ResultFields(t *testing.T) {
+	t.Parallel()
+
+	hc, err := health.NewChecker(nil, nil, nil)
+	require.NoError(t, err)
+
+	result := hc.CheckHealth(t.Context())
+
+	// Verify all expected fields are present
+	assert.Contains(t, result, "status")
+	assert.Contains(t, result, "timestamp")
+	assert.Contains(t, result, "failures")
+	assert.Contains(t, result, "system")
+	assert.Contains(t, result, "component")
+}
+
+func TestCheckReadiness_SameAsHealth(t *testing.T) {
+	t.Parallel()
+
+	hc, err := health.NewChecker(nil, nil, nil)
+	require.NoError(t, err)
+
+	readiness := hc.CheckReadiness(t.Context())
+
+	// Readiness should have the same fields as health
+	assert.Contains(t, readiness, "status")
+	assert.Contains(t, readiness, "timestamp")
+	assert.Contains(t, readiness, "failures")
+}
+
+func TestCheckLiveness_AlwaysUp(t *testing.T) {
+	t.Parallel()
+
+	hc, err := health.NewChecker(nil, nil, nil)
+	require.NoError(t, err)
+
+	liveness := hc.CheckLiveness(t.Context())
+
+	assert.Equal(t, "UP", liveness["status"])
+	assert.Equal(t, "Application is alive", liveness["message"])
+	assert.NotNil(t, liveness["timestamp"])
+}
+
+func TestConstants(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 5*time.Second, health.DatabaseTimeout)
+	assert.Equal(t, 10*time.Second, health.S3Timeout)
+	assert.Equal(t, 10*time.Second, health.VaultTimeout)
+}
+
+func TestComponentHealth_Fields(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	ch := health.ComponentHealth{
+		Status:    health.Status("UP"),
+		Message:   "test message",
+		Timestamp: now,
+		Duration:  "100ms",
+	}
+
+	assert.Equal(t, health.Status("UP"), ch.Status)
+	assert.Equal(t, "test message", ch.Message)
+	assert.Equal(t, now, ch.Timestamp)
+	assert.Equal(t, "100ms", ch.Duration)
+}
+
+func TestOverallHealth_Fields(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	oh := health.OverallHealth{
+		Status:    health.Status("OK"),
+		Timestamp: now,
+		Components: map[string]health.ComponentHealth{
+			"db": {Status: health.Status("UP")},
+		},
+		Summary: "All systems operational",
+	}
+
+	assert.Equal(t, health.Status("OK"), oh.Status)
+	assert.Equal(t, now, oh.Timestamp)
+	assert.Len(t, oh.Components, 1)
+	assert.Equal(t, "All systems operational", oh.Summary)
+}
+
+func TestNewChecker_AllNilDependencies(t *testing.T) {
+	t.Parallel()
+
+	hc, err := health.NewChecker(nil, nil, nil)
+
+	require.NoError(t, err)
+	require.NotNil(t, hc)
+}
+
+func TestChecker_ZeroValue(t *testing.T) {
+	t.Parallel()
+
+	// Test that zero-value Checker doesn't panic
+	hc := &health.Checker{}
+
+	h := hc.GetHealth()
+	assert.Nil(t, h)
+}
