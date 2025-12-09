@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { watchEffect } from "vue";
+import { useQuery } from "@tanstack/vue-query";
 import { VueQueryDevtools } from "@tanstack/vue-query-devtools";
 import { watch } from "vue";
 import { storeToRefs } from "pinia";
@@ -16,24 +17,14 @@ const router = useRouter();
 const userStore = useUserStore();
 const { authorized } = storeToRefs(userStore);
 
-onMounted(async () => {
-  try {
-    const data = await api.health();
-    if (data.status !== "OK") {
-      router.replace({ name: RouteName.Maintenance });
-      return;
-    }
-    if (route.name === RouteName.Maintenance) {
-      if (authorized.value) {
-        router.replace({ name: RouteName.Home });
-      } else {
-        router.replace({ name: RouteName.Login });
-      }
-    }
-  } catch {
-    if (route.name !== RouteName.Maintenance) {
-      router.replace({ name: RouteName.Maintenance });
-    }
+const { data: health } = useQuery({
+  queryKey: ["health"],
+  queryFn: () => api.health(),
+});
+
+watchEffect(() => {
+  if (health.value && health.value.status !== "OK") {
+    router.replace({ name: RouteName.Maintenance });
   }
 });
 

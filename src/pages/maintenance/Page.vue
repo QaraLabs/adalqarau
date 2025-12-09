@@ -1,6 +1,24 @@
 <script setup lang="ts">
-import { PageWrapper } from "@/entities/page";
+import { useRouter } from "vue-router";
+import { useQuery } from "@tanstack/vue-query";
+import { watchEffect } from "vue";
 import { Settings } from "lucide-vue-next";
+import { api } from "@/shared/api";
+import { PageWrapper } from "@/entities/page";
+import { RouteName } from "@/shared/router/pages";
+
+const router = useRouter();
+
+const { data: health } = useQuery({
+  queryKey: ["health"],
+  queryFn: () => api.health(),
+});
+
+watchEffect(() => {
+  if (health.value && health.value.status === "OK") {
+    router.replace({ name: RouteName.Home });
+  }
+});
 </script>
 
 <template>
