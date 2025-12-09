@@ -567,6 +567,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Health check endpoint to verify API availability and status. */
+        get: operations["HealthService_Health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1008,6 +1025,24 @@ export interface components {
             name: string;
             /** @description Full legal name of the supplier. */
             fullName: string;
+        };
+        /** @description HealthResponse represents the health check status response. */
+        "health.v1.HealthResponse": {
+            /** @description Component information about the service. */
+            component: {
+                /** @description Service name. */
+                name: string;
+                /** @description Service version. */
+                version: string;
+            };
+            /** @description Failures map for health check failures (empty if all checks passed). */
+            failures: Record<string, never>;
+            /** @description Overall health status (typically "OK" or "FAIL"). */
+            status: string;
+            /** @description System information (null if not available). */
+            system: string | null;
+            /** @description Timestamp of the health check in ISO 8601 format. */
+            timestamp: string;
         };
         /** @description ConnectRequest contains the temporary code for Telegram account linking. */
         "telegram.v1.ConnectRequest": {
@@ -1820,6 +1855,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["unload_excel.v1.CancelUnloadResponse"];
+                };
+            };
+        };
+    };
+    HealthService_Health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["health.v1.HealthResponse"];
                 };
             };
         };

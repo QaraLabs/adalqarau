@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted } from "vue";
 import { VueQueryDevtools } from "@tanstack/vue-query-devtools";
 import { watch } from "vue";
 import { storeToRefs } from "pinia";
@@ -7,12 +8,34 @@ import { DevTools } from "@/features/dev-tools";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 import { Toaster } from "@/shared/ui/toast";
+import { api } from "@/shared/api";
 
 const route = useRoute();
 const router = useRouter();
 
 const userStore = useUserStore();
 const { authorized } = storeToRefs(userStore);
+
+onMounted(async () => {
+  try {
+    const data = await api.health();
+    if (data.status !== "OK") {
+      router.replace({ name: RouteName.Maintenance });
+      return;
+    }
+    if (route.name === RouteName.Maintenance) {
+      if (authorized.value) {
+        router.replace({ name: RouteName.Home });
+      } else {
+        router.replace({ name: RouteName.Login });
+      }
+    }
+  } catch {
+    if (route.name !== RouteName.Maintenance) {
+      router.replace({ name: RouteName.Maintenance });
+    }
+  }
+});
 
 watch(authorized, async (now, was) => {
   if (was && !now && route.meta.auth === "required") {

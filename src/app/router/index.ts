@@ -10,6 +10,7 @@ import HomePage from "@/pages/home/Page.vue";
 import LoginPage from "@/pages/login/Page.vue";
 import UnloadsPage from "@/pages/unloads/Page.vue";
 import AccountPage from "@/pages/account/Page.vue";
+import MaintenancePage from "@/pages/maintenance/Page.vue";
 import DashboardLayout from "../layouts/DashboardLayout.vue";
 
 declare module "vue-router" {
@@ -29,6 +30,8 @@ const routes: RouteRecordRaw[] = [
       { path: "unloads", name: RouteName.Unloads, component: UnloadsPage },
       { path: "account", name: RouteName.Account, component: AccountPage },
     ],
+  },
+  { path: "/maintenance", meta: { auth: "none" }, name: RouteName.Maintenance, component: MaintenancePage,
   },
   {
     path: "/login",
@@ -72,7 +75,7 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const userStore = useUserStore();
-
+  
   const authorized = userStore.authorized;
 
   if (to.meta.auth === "required" && !authorized) {

@@ -141,6 +141,12 @@ class APIClient {
     );
   }
 
+  health() {
+    return this.request(
+      this.client.GET("/health"),
+    );
+  }
+
   getDumpingContracts(
     body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
   ) {
