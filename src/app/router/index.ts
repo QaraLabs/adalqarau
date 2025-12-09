@@ -31,7 +31,11 @@ const routes: RouteRecordRaw[] = [
       { path: "account", name: RouteName.Account, component: AccountPage },
     ],
   },
-  { path: "/maintenance", meta: { auth: "none" }, name: RouteName.Maintenance, component: MaintenancePage,
+  {
+    path: "/maintenance",
+    meta: { auth: "none" },
+    name: RouteName.Maintenance,
+    component: MaintenancePage,
   },
   {
     path: "/login",
@@ -75,7 +79,7 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const userStore = useUserStore();
-  
+
   const authorized = userStore.authorized;
 
   if (to.meta.auth === "required" && !authorized) {

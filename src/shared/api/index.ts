@@ -142,9 +142,7 @@ class APIClient {
   }
 
   health() {
-    return this.request(
-      this.client.GET("/health"),
-    );
+    return this.request(this.client.GET("/health"));
   }
 
   getDumpingContracts(
