@@ -10,8 +10,9 @@ import {
   BinLabel,
   Search,
   IndicatorActionMenu,
-} from "@/widgets/indicator-table";
+} from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
+import { ContractDiffLabel } from "@/entities/contract";
 import { Link } from "@/shared/ui/link";
 import {
   Table,
@@ -21,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
+import { formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   api,
@@ -30,20 +31,18 @@ import {
   type IndicatorStatus,
 } from "@/shared/api";
 
-const props = defineProps<{
-  indicator: Indicator;
-  unloadIndicator: UnloadIndicator;
-}>();
+const indicator: Indicator = "SORT_INDICATOR_CONTRACT_DIFF";
+const unloadIndicator: UnloadIndicator = "INDICATOR_CONTRACT_DIFF";
 
 const { page, search, searchVariant, year, method, queryParams, sort, clear } =
   useTable({
-    indicator: props.indicator,
+    indicator,
     defaultSortField: "ID",
   });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "dumping_contracts", queryParams],
-  queryFn: () => api.getDumpingContracts(queryParams.value),
+  queryKey: ["private", "contract_diffs", queryParams],
+  queryFn: () => api.getContractDiffs(queryParams.value),
   placeholderData: keepPreviousData,
 });
 
@@ -53,7 +52,7 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return api.updateDumpingContract(event);
+    return api.updateContractDiff(event);
   },
   onSuccess: () => {
     refetch();
@@ -88,59 +87,72 @@ const { mutate: updateStatus } = useMutation({
       <TableHeader>
         <TableRow>
           <TableHead>
-            <TableHeadSort v-model="sort" field="ID">
-              Основной договор
+            <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
+          </TableHead>
+          <TableHead>
+            <TableHeadSort v-model="sort" field="FIRST_ID">
+              Основ. договор
             </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="DUMPING_PERCENTAGE">
-              Процент Демпинга
+            <TableHeadSort v-model="sort" field="LAST_ID">
+              Доп. договор
             </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="TOTAL_PLANNED_SUM">
-              Общая плановая сумма
+            <TableHeadSort v-model="sort" field="CONTRACT_SUM_DIFF_PERCENT">
+              Сумма договора (%)
             </TableHeadSort>
           </TableHead>
           <TableHead>
-            <TableHeadSort v-model="sort" field="TOTAL_CONTRACT_SUM">
-              Общая сумма договора
+            <TableHeadSort v-model="sort" field="FAKT_SUM_DIFF_PERCENT">
+              Сумма увеличения (%)
             </TableHeadSort>
           </TableHead>
-          <TableHead class="w-52">Факт способ закупки</TableHead>
+          <TableHead>
+            <TableHeadSort v-model="sort" field="FAKT_TRADE_NAME">
+              Факт. способ закупки
+            </TableHeadSort>
+          </TableHead>
           <TableHead>БИН Заказчика</TableHead>
           <TableHead class="text-right">БИН Исполнителя</TableHead>
           <TableHead></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody :disabled="isFetching">
-        <template v-for="contract in data?.contracts" :key="contract.id">
+        <template v-for="diff in data?.contractDiffs" :key="diff.id">
           <TableRow>
+            <TableCell>{{ diff.id }}</TableCell>
             <TableCell>
-              <Link :to="createContractURL(contract.id)" hover>
-                {{ contract.id }}
+              <Link :to="createContractURL(diff.firstId)" hover>
+                {{ diff.firstId }}
               </Link>
             </TableCell>
             <TableCell>
-              {{ formatPercent(contract.dumpingPercentage) }}
+              <Link :to="createContractURL(diff.lastId)" hover>
+                {{ diff.lastId }}
+              </Link>
             </TableCell>
             <TableCell>
-              {{ formatCurrency(contract.totalPlannedSum) }}
+              {{ formatPercent(diff.contractSumDiffPercent) }}
             </TableCell>
             <TableCell>
-              {{ formatCurrency(contract.totalContractSum) }}
+              {{ formatPercent(diff.faktSumDiffPercent) }}
             </TableCell>
-            <TableCell>{{ contract.faktTradeMethod || "-" }}</TableCell>
+            <TableCell>{{ diff.faktTradeMethod || "-" }}</TableCell>
             <TableCell>
-              <BinLabel :item="contract.customer" />
+              <BinLabel :item="diff.customer" />
             </TableCell>
             <TableCell class="text-right">
-              <BinLabel :item="contract.supplier" />
+              <BinLabel :item="diff.supplier" />
             </TableCell>
             <TableCell>
-              <IndicatorActionMenu
-                @update="updateStatus({ id: contract.id, ...$event })"
-              />
+              <div class="flex items-center gap-2">
+                <ContractDiffLabel :id="diff.firstId" />
+                <IndicatorActionMenu
+                  @update="updateStatus({ id: diff.id, ...$event })"
+                />
+              </div>
             </TableCell>
           </TableRow>
         </template>

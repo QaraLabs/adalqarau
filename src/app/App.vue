@@ -50,9 +50,9 @@ watch(authorized, async (now, was) => {
 </script>
 
 <template>
-  <div class="flex h-[100svh] flex-col">
-    <RouterView />
-  </div>
+  <!-- <div class="flex h-[100svh] flex-col"> -->
+  <RouterView />
+  <!-- </div> -->
   <Toaster />
   <DevTools />
   <VueQueryDevtools />

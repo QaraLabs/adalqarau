@@ -1,5 +1,7 @@
 export enum RouteName {
   Home = "home",
+  Indicators = "indicators",
+  Indicator = "indicator",
   Unloads = "unloads",
   Login = "login",
   NotFound = "404",

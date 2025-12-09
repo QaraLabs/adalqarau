@@ -6,7 +6,7 @@ import {
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 import NotFoundPage from "@/pages/404/Page.vue";
-import HomePage from "@/pages/home/Page.vue";
+import IndicatorPage from "@/pages/indicator/Page.vue";
 import LoginPage from "@/pages/login/Page.vue";
 import UnloadsPage from "@/pages/unloads/Page.vue";
 import AccountPage from "@/pages/account/Page.vue";
@@ -26,7 +26,26 @@ const routes: RouteRecordRaw[] = [
     meta: { auth: "required" },
     component: DashboardLayout,
     children: [
-      { path: "", name: RouteName.Home, component: HomePage },
+      {
+        path: "",
+        name: RouteName.Home,
+        redirect: {
+          name: RouteName.Indicators,
+        },
+      },
+      {
+        path: "indicators",
+        name: RouteName.Indicators,
+        redirect: {
+          name: RouteName.Indicator,
+          params: { indicator: "SORT_INDICATOR_CONTRACT_DIFF" },
+        },
+      },
+      {
+        path: "indicators/:indicator",
+        name: RouteName.Indicator,
+        component: IndicatorPage,
+      },
       { path: "unloads", name: RouteName.Unloads, component: UnloadsPage },
       { path: "account", name: RouteName.Account, component: AccountPage },
     ],

@@ -8,7 +8,7 @@ import {
   BinLabel,
   Search,
   IndicatorActionMenu,
-} from "@/widgets/indicator-table";
+} from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
 import {
   Table,
@@ -26,13 +26,11 @@ import {
   type IndicatorStatus,
 } from "@/shared/api";
 
-const props = defineProps<{
-  indicator: Indicator;
-  unloadIndicator: UnloadIndicator;
-}>();
+const indicator: Indicator = "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR";
+const unloadIndicator: UnloadIndicator = "INDICATOR_CUSTOMER_SUPPLIER_PAIR";
 
 const { page, search, searchVariant, queryParams, sort, clear } = useTable({
-  indicator: props.indicator,
+  indicator,
   defaultSortField: "ID",
 });
 

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { useRoute, useRouter } from "vue-router";
-import { PageWrapper } from "@/entities/page";
+import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { UnloadPriorityBadge, UnloadStatusBadge } from "@/entities/unload";
 import { UNLOAD_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatDate } from "@/shared/lib/formatters";
@@ -65,97 +65,101 @@ watch(data, (value) => {
 </script>
 
 <template>
-  <PageWrapper>
-    <template #title>Выгрузки</template>
-    <TableWrapper :is-pending>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead class="w-[40px]"> ID </TableHead>
-            <TableHead> Индикатор </TableHead>
-            <TableHead> Запрос </TableHead>
-            <TableHead> Приоритет </TableHead>
-            <TableHead> Создано </TableHead>
-            <TableHead> Обновлено </TableHead>
-            <TableHead> Статус </TableHead>
-            <TableHead class="text-right"> </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody :disabled="isFetching">
-          <template v-for="unload in data?.unloads" :key="unload.unloadId">
-            <TableRow
-              :id="unload.unloadId"
-              :class="{
-                'bg-secondary': highlightedUnloadId === unload.unloadId,
-              }"
-            >
-              <TableCell>{{ unload.unloadId }}</TableCell>
-              <TableCell>
-                {{ UNLOAD_INDICATOR_LABEL[unload.indicator] }}
-              </TableCell>
-              <TableCell>
-                {{
-                  unload.request.isFetchAll
-                    ? "Все страницы"
-                    : `${unload.request.page} страница, лимит ${unload.request.limit}`
-                }}{{
-                  unload.request.searchText
-                    ? Object.entries(unload.request.searchText || {})
-                        .filter(([_, value]) => value.trim() !== "")
-                        .map(([key, value]) => `, поиск: ${key}:"${value}"`)
-                        .join("")
-                    : ""
-                }}
-              </TableCell>
-              <TableCell>
-                <UnloadPriorityBadge :priority="unload.priority" />
-              </TableCell>
-              <TableCell>
-                {{ formatDate(unload.createdAt, "shortDate") }}
-              </TableCell>
-              <TableCell>
-                {{ formatDate(unload.updatedAt, "shortDate") }}
-              </TableCell>
-              <TableCell>
-                <UnloadStatusBadge :status="unload.status" />
-              </TableCell>
-              <TableCell class="text-right">
-                <div class="min-h-9">
-                  <template
-                    v-if="
-                      unload.status === 'UNLOAD_STATUS_PENDING' ||
-                      unload.status === 'UNLOAD_STATUS_PROCESSING'
-                    "
-                  >
-                    <CancelButton
-                      :unload-id="unload.unloadId"
-                      @refetch="refetchUnloads"
-                    />
-                  </template>
-                  <template
-                    v-else-if="
-                      unload.status === 'UNLOAD_STATUS_FAILED' ||
-                      unload.status === 'UNLOAD_STATUS_CANCELLED'
-                    "
-                  >
-                    <!-- TODO: Add retry button -->
-                  </template>
-                  <template
-                    v-else-if="unload.status === 'UNLOAD_STATUS_COMPLETED'"
-                  >
-                    <DownloadButton :unload-id="unload.unloadId" />
-                  </template>
-                  <template
-                    v-else-if="unload.status === 'UNLOAD_STATUS_UNSPECIFIED'"
-                  >
-                    <!-- help -->
-                  </template>
-                </div>
-              </TableCell>
+  <Page>
+    <PageHeader>
+      <PageTitle>Выгрузки</PageTitle>
+    </PageHeader>
+    <PageContent>
+      <TableWrapper :is-pending>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead class="w-[40px]"> ID </TableHead>
+              <TableHead> Индикатор </TableHead>
+              <TableHead> Запрос </TableHead>
+              <TableHead> Приоритет </TableHead>
+              <TableHead> Создано </TableHead>
+              <TableHead> Обновлено </TableHead>
+              <TableHead> Статус </TableHead>
+              <TableHead class="text-right"> </TableHead>
             </TableRow>
-          </template>
-        </TableBody>
-      </Table>
-    </TableWrapper>
-  </PageWrapper>
+          </TableHeader>
+          <TableBody :disabled="isFetching">
+            <template v-for="unload in data?.unloads" :key="unload.unloadId">
+              <TableRow
+                :id="unload.unloadId"
+                :class="{
+                  'bg-secondary': highlightedUnloadId === unload.unloadId,
+                }"
+              >
+                <TableCell>{{ unload.unloadId }}</TableCell>
+                <TableCell>
+                  {{ UNLOAD_INDICATOR_LABEL[unload.indicator] }}
+                </TableCell>
+                <TableCell>
+                  {{
+                    unload.request.isFetchAll
+                      ? "Все страницы"
+                      : `${unload.request.page} страница, лимит ${unload.request.limit}`
+                  }}{{
+                    unload.request.searchText
+                      ? Object.entries(unload.request.searchText || {})
+                          .filter(([_, value]) => value.trim() !== "")
+                          .map(([key, value]) => `, поиск: ${key}:"${value}"`)
+                          .join("")
+                      : ""
+                  }}
+                </TableCell>
+                <TableCell>
+                  <UnloadPriorityBadge :priority="unload.priority" />
+                </TableCell>
+                <TableCell>
+                  {{ formatDate(unload.createdAt, "shortDate") }}
+                </TableCell>
+                <TableCell>
+                  {{ formatDate(unload.updatedAt, "shortDate") }}
+                </TableCell>
+                <TableCell>
+                  <UnloadStatusBadge :status="unload.status" />
+                </TableCell>
+                <TableCell class="text-right">
+                  <div class="min-h-9">
+                    <template
+                      v-if="
+                        unload.status === 'UNLOAD_STATUS_PENDING' ||
+                        unload.status === 'UNLOAD_STATUS_PROCESSING'
+                      "
+                    >
+                      <CancelButton
+                        :unload-id="unload.unloadId"
+                        @refetch="refetchUnloads"
+                      />
+                    </template>
+                    <template
+                      v-else-if="
+                        unload.status === 'UNLOAD_STATUS_FAILED' ||
+                        unload.status === 'UNLOAD_STATUS_CANCELLED'
+                      "
+                    >
+                      <!-- TODO: Add retry button -->
+                    </template>
+                    <template
+                      v-else-if="unload.status === 'UNLOAD_STATUS_COMPLETED'"
+                    >
+                      <DownloadButton :unload-id="unload.unloadId" />
+                    </template>
+                    <template
+                      v-else-if="unload.status === 'UNLOAD_STATUS_UNSPECIFIED'"
+                    >
+                      <!-- help -->
+                    </template>
+                  </div>
+                </TableCell>
+              </TableRow>
+            </template>
+          </TableBody>
+        </Table>
+      </TableWrapper>
+    </PageContent>
+  </Page>
 </template>
