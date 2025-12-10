@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.10.0](https://github.com/DACA-Project/daca-fe/compare/v3.9.5...v3.10.0) (2025-12-10)
+
+
+### Features
+
+* add sever health checks on mount ([#84](https://github.com/DACA-Project/daca-fe/issues/84)) ([43dc5b5](https://github.com/DACA-Project/daca-fe/commit/43dc5b58a082a4b4f04f1fffdfb943ed5bf53d8b))
+
+
+### Bug Fixes
+
+* change title ([b8ce567](https://github.com/DACA-Project/daca-fe/commit/b8ce567cc07023f11b942ee91736cd8bdf1355d1))
+
 ## [3.9.5](https://github.com/DACA-Project/daca-fe/compare/v3.9.4...v3.9.5) (2025-09-05)
 
 
