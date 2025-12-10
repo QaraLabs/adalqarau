@@ -79,9 +79,9 @@ make deploy-test
 │   Web Client    │────▶│   API Server    │────▶│   PostgreSQL    │
 └─────────────────┘     │   (gRPC/REST)   │     └─────────────────┘
                         └─────────────────┘              │
-┌─────────────────┐              │              ┌───────┴───────┐
-│  Telegram Bot   │──────────────┤              │               │
-└─────────────────┘              ▼              ▼               ▼
+┌─────────────────┐              │               ┌───────┴───────┐
+│  Telegram Bot   │──────────────┤               │               │
+└─────────────────┘              ▼               ▼               ▼
                         ┌─────────────────┐  ┌───────┐    ┌─────────┐
                         │ Background Jobs │  │ MinIO │    │  Vault  │
                         └─────────────────┘  └───────┘    └─────────┘
@@ -312,18 +312,21 @@ go tool cover -html=coverage.out
 ### Common Issues
 
 **Port conflict:**
+
 ```bash
 sudo lsof -i :7000
 make stop-all-envs
 ```
 
 **Database connection:**
+
 ```bash
 docker ps | grep postgres
 docker compose -f docker-compose.databases.yaml logs db
 ```
 
 **Container issues:**
+
 ```bash
 docker compose -f docker-compose.apps.yaml logs -f api
 docker ps --format "table {{.Names}}\t{{.Status}}"
@@ -334,10 +337,26 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 ### Git Workflow
 
 ```bash
+# 1. Create feature branch from main
+git checkout main
+git pull
 git checkout -b feature/description
-# Make changes
-make prepare-release
-gh pr create --title "feat: description"
+
+# 2. Make changes and push
+git commit -am "feat: description"
+git push origin feature/description
+
+# 3. Create PR: feature -> test
+gh pr create --base test --head feature/description
+
+# 4. After merge, auto-deploy to test environment
+# Test your changes on test environment
+
+# 5. Create PR: test -> main
+git checkout test
+gh pr create --base main --head test
+
+# 6. After merge to main, auto-deploy to production
 ```
 
 ### Code Standards
