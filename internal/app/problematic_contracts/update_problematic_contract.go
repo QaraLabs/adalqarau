@@ -16,7 +16,6 @@ func (i *Implementation) UpdateProblematicContract(
 	ctx context.Context,
 	req *pb.UpdateProblematicContractRequest,
 ) (*pb.UpdateProblematicContractResponse, error) {
-
 	const op = "UpdateProblematicContract"
 	roles, _ := ctx.Value(context_info.RolesContextKey).(auth.UserRoles)
 	if roles.IsViewer() {
@@ -29,7 +28,7 @@ func (i *Implementation) UpdateProblematicContract(
 		handlers.ContractUpdateRequest{
 			ID:     req.GetId(),
 			Status: int32(req.GetStatus()),
-			Reason: req.Reason,
+			Reason: req.Reason, //nolint:protogetter // optional field, nil is valid
 		},
 		export.IndicatorProblematicContracts,
 		i.svc.UpdateProblematicContract,

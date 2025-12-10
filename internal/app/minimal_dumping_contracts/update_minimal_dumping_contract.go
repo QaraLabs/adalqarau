@@ -29,7 +29,7 @@ func (i *Implementation) UpdateMinimalDumpingContract(
 		handlers.ContractUpdateRequest{
 			ID:     req.GetId(),
 			Status: int32(req.GetStatus()),
-			Reason: req.Reason,
+			Reason: req.Reason, //nolint:protogetter // optional field, nil is valid
 		},
 		export.IndicatorMinimalDumpingContracts,
 		i.svc.UpdateMinimalDumpingContract,

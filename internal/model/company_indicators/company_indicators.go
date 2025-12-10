@@ -5,7 +5,7 @@ import (
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
-// IndicatorAppearance represents a single appearance of a company in an indicator
+// IndicatorAppearance represents a single appearance of a company in an indicator.
 type IndicatorAppearance struct {
 	ID               int64
 	IndicatorType    pbshared.SortIndicator
@@ -17,7 +17,7 @@ type IndicatorAppearance struct {
 	CreatedAt        string
 }
 
-// DumpingContractAppearance represents dumping contract details
+// DumpingContractAppearance represents dumping contract details.
 type DumpingContractAppearance struct {
 	ID                int64
 	DumpingPercentage float64
@@ -30,7 +30,7 @@ type DumpingContractAppearance struct {
 	CreatedAt         string
 }
 
-// ContractDiffAppearance represents contract difference details
+// ContractDiffAppearance represents contract difference details.
 type ContractDiffAppearance struct {
 	ID                     int64
 	ContractSumDiffPercent float64
@@ -43,7 +43,7 @@ type ContractDiffAppearance struct {
 	CreatedAt              string
 }
 
-// CustomerSupplierPairAppearance represents customer-supplier pair details
+// CustomerSupplierPairAppearance represents customer-supplier pair details.
 type CustomerSupplierPairAppearance struct {
 	ID                 int64
 	Count              int32
@@ -55,7 +55,7 @@ type CustomerSupplierPairAppearance struct {
 	CreatedAt          string
 }
 
-// ProblematicContractAppearance represents problematic contract details
+// ProblematicContractAppearance represents problematic contract details.
 type ProblematicContractAppearance struct {
 	ID                int64
 	ContractNumberSys string
@@ -70,7 +70,7 @@ type ProblematicContractAppearance struct {
 	CreatedAt         string
 }
 
-// IndicatorSummary provides count statistics by indicator type
+// IndicatorSummary provides count statistics by indicator type.
 type IndicatorSummary struct {
 	TotalCount                   int32
 	DumpingContractsCount        int32

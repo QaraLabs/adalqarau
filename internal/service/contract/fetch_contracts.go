@@ -314,7 +314,7 @@ func (s *Service) updateProgress(
 	progress.batchSynced += count
 
 	after := contracts[count-1].ID
-	if err := s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
+	if err = s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
 		return 0, false, fmt.Errorf("failed to update last processed ID: %w", err)
 	}
 
