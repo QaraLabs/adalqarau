@@ -31,5 +31,12 @@ jobs:
         with:
           token: ${{ secrets.CI_TOKEN }}
           reaction-token: ${{ secrets.CI_TOKEN }}
-          commands: |
-            land
+          config: >
+            [
+              {
+                "command": "land",
+                "permission": "write",
+                "issue_type": "pull-request",
+                "repository": "DACA-Project/daca-fe"
+              }
+            ]
