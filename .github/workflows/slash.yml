@@ -22,6 +22,10 @@ on:
   issue_comment:
     types: [created]
 
+permissions:
+  pull-requests: write
+  contents: read
+
 jobs:
   check_comments:
     runs-on: ubuntu-latest
@@ -31,12 +35,5 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           reaction-token: ${{ secrets.GITHUB_TOKEN }}
-          config: >
-            [
-              {
-                "command": "land",
-                "permission": "write",
-                "issue_type": "pull-request",
-                "repository": "DACA-Project/daca-fe"
-              }
-            ]
+          commands: |
+            land
