@@ -57,14 +57,15 @@ jobs:
 
       - name: Land It!
         run: |
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --global user.name "github-actions[bot]"
+          git config --global user.email "102424932+jeezycf@users.noreply.github.com"
+          git config --global user.name "migishbot"
           cat <<EOF > ~/.ghstackrc
           [ghstack]
           github_url = github.com
           github_oauth = $GITHUB_TOKEN
-          github_username = github-actions[bot]
+          github_username = migishbot
           EOF
-          ghstack land "${{ steps.get-pr.outputs.pr_url }}"
+          ghstack land "$PR_URL"
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.CI_TOKEN }}
+          PR_URL: ${{ steps.get-pr.outputs.pr_url }}
