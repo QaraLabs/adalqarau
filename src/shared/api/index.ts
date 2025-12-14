@@ -142,7 +142,19 @@ class APIClient {
   }
 
   health() {
-    return this.request(this.client.GET("/health"));
+    return this.request<{
+      component: {
+        name: string;
+        version: string;
+      };
+      failures: Record<string, string>;
+      status: string;
+      system: string | null;
+      timestamp: string;
+    }>(
+      // @ts-expect-error TODO: fix this
+      this.client.request("get", "/health", { params: { query: {} } }),
+    );
   }
 
   getDumpingContracts(
