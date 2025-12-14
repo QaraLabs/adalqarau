@@ -11,13 +11,14 @@ import { getDevToolsKey, getDevSettings } from "../lib";
 
 const devSettings = useLocalStorage(getDevToolsKey, getDevSettings());
 
-const AVAILABLE_SEVERS = {
+const AVAILABLE_HOSTS = {
   production: "https://api.daca.kz/",
   stage: "https://dev-api.daca.kz/",
+  test: "https://api-test.daca.kz/",
 } as const;
 
 const API_LIST: Record<string, string> = {
-  ...AVAILABLE_SEVERS,
+  ...AVAILABLE_HOSTS,
 };
 
 if (CUSTOM_API_URL && !Object.values(API_LIST).includes(CUSTOM_API_URL)) {
