@@ -12,6 +12,7 @@
     "lint:oxlint": "oxlint . --fix -D correctness --ignore-path .gitignore",
     "lint:eslint": "eslint . --fix",
     "lint": "run-s lint:*",
+    "format-check": "prettier --check src/",
     "format": "prettier --write src/",
     "postinstall": "stale-dep -u",
     "openapi": "openapi-typescript https://swagger.daca.kz/openapi.yaml -o ./src/shared/api/schema.d.ts"
