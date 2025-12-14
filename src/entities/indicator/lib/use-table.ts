@@ -1,11 +1,11 @@
 import { computed, watch } from "vue";
 import { useRouteQuery } from "@vueuse/router";
-import type { Indicator, SortOrder, SortField } from "@/shared/api";
+import type { SortIndicator, SortOrder, SortField } from "@/shared/api";
 
 export const SORT_DELIMETER = "::";
 
 export const useTable = (options: {
-  indicator: Indicator;
+  indicator: SortIndicator;
   defaultSortField: SortField;
   defaultSortOrder?: SortOrder;
 }) => {

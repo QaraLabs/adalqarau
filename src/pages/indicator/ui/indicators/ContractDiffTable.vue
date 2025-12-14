@@ -26,12 +26,12 @@ import { formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   api,
-  type Indicator,
+  type SortIndicator,
   type UnloadIndicator,
   type IndicatorStatus,
 } from "@/shared/api";
 
-const indicator: Indicator = "SORT_INDICATOR_CONTRACT_DIFF";
+const indicator: SortIndicator = "SORT_INDICATOR_CONTRACT_DIFF";
 const unloadIndicator: UnloadIndicator = "INDICATOR_CONTRACT_DIFF";
 
 const { page, search, searchVariant, year, method, queryParams, sort, clear } =

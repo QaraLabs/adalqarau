@@ -19,6 +19,14 @@ export type IndicatorStatus =
   components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"]["status"];
 
 export type Indicator =
+  | "CONTRACT_DIFF"
+  | "CUSTOMER_SUPPLIER_PAIR"
+  | "PROBLEMATIC_CONTRACT"
+  | "DUMPING_CONTRACT"
+  | "MINIMAL_DUMPING_CONTRACT"
+  | "FREQUENT_COBIDDERS";
+
+export type SortIndicator =
   components["schemas"]["shared.v1.SortCriteria"]["indicator"];
 
 export type SortOrder =

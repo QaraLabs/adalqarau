@@ -4,6 +4,25 @@
  */
 
 export interface paths {
+    "/v1/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description ChangePassword updates user password.
+         *      Users can change their own password, or administrators can change any
+         *      user's password. Requires current password for own password changes. */
+        put: operations["AuthService_ChangePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/login": {
         parameters: {
             query?: never;
@@ -61,6 +80,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/users/{username}/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description UpdateUserRegions updates user's authorized regions.
+         *      Only administrators can modify user regions.
+         *      Validates region array (0-20, unique values, no duplicates). */
+        put: operations["AuthService_UpdateUserRegions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/users/{username}/roles": {
         parameters: {
             query?: never;
@@ -93,6 +131,48 @@ export interface paths {
          *      Returns user information and token expiration details.
          *      Used internally by services to authorize requests. */
         post: operations["AuthService_ValidateToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/company_indicators/{bin}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetCompanyIndicators retrieves all appearances of a company (by BIN)
+         *      across all corruption risk indicators.
+         *      Returns paginated results showing the company's involvement in:
+         *      - Dumping contracts
+         *      - Minimal dumping contracts
+         *      - Contract differences
+         *      - Customer-supplier pairs
+         *      - Problematic contracts */
+        get: operations["CompanyIndicatorsService_GetCompanyIndicators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/company_indicators/{bin}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetCompanyIndicatorsSummary provides a summary count of appearances
+         *      for a company across all indicators. */
+        get: operations["CompanyIndicatorsService_GetCompanyIndicatorsSummary"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -303,6 +383,59 @@ export interface paths {
         /** @description GetDumpingContracts retrieves a paginated list of dumping contracts based
          *      on filter criteria. */
         post: operations["DumpingContractsService_GetDumpingContracts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/frequent_cobidders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs
+         *      based on filter criteria. */
+        post: operations["FrequentCobiddersService_GetFrequentCobidders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/frequent_cobidders/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description UpdateFrequentCobidder updates the status and reason for a specific
+         *      frequent co-bidder pair. */
+        post: operations["FrequentCobiddersService_UpdateFrequentCobidder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/frequent_cobidders/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetAvailableYears returns the list of years with available data. */
+        get: operations["FrequentCobiddersService_GetAvailableYears"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -567,27 +700,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Health check endpoint to verify API availability and status. */
-        get: operations["HealthService_Health"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description ChangePasswordRequest contains information for changing a user password. */
+        "auth.v1.ChangePasswordRequest": {
+            /** @description Username whose password is being changed.
+             *      If empty, changes the authenticated user's own password. */
+            username?: string;
+            /** @description Current password (required for own password changes, optional for admin). */
+            currentPassword?: string;
+            /** @description New password (minimum 8 characters, will be securely hashed). */
+            newPassword: string;
+        };
+        /** @description ChangePasswordResponse contains the result of password change. */
+        "auth.v1.ChangePasswordResponse": {
+            /** @description Confirmation message of successful password change. */
+            message: string;
+        };
         /** @description LoginRequest contains credentials for user authentication. */
         "auth.v1.LoginRequest": {
             /** @description Username for authentication (case-sensitive). */
@@ -629,13 +760,13 @@ export interface components {
             username: string;
             /** @description User password (minimum 8 characters, will be securely hashed). */
             password: string;
-            /** @description Authorized regions for data access (must be valid region IDs). */
-            regions: number[];
+            /** @description Authorized regions for data access (must be valid regions). */
+            regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
             /** @description Full display name of the user. */
             name: string;
             /** @description User roles (defaults to USER role if not specified, admin required for
              *      other roles). */
-            roles?: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            roles?: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
         };
         /** @description RegisterResponse contains authentication tokens for the newly created user. */
         "auth.v1.RegisterResponse": {
@@ -653,16 +784,25 @@ export interface components {
             /** @description Username of the user whose roles are being updated. */
             username: string;
             /** @description New roles to assign to the user (replaces existing roles). */
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
         };
         /** @description SetUserRolesResponse contains the result of role assignment. */
         "auth.v1.SetUserRolesResponse": {
-            /** @description Whether the role assignment was successful. */
-            success: boolean;
-            /** @description Optional message with additional details or error information. */
-            message?: string;
             /** @description The updated roles now assigned to the user. */
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
+            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
+        };
+        /** @description UpdateUserRegionsRequest contains information for updating user regions. */
+        "auth.v1.UpdateUserRegionsRequest": {
+            /** @description Username of the user whose regions are being updated. */
+            username: string;
+            /** @description New regions to assign to the user (replaces existing regions).
+             *      Must contain valid Region enum values, no duplicates allowed. */
+            regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
+        };
+        /** @description UpdateUserRegionsResponse contains the result of region assignment. */
+        "auth.v1.UpdateUserRegionsResponse": {
+            /** @description The updated regions now assigned to the user. */
+            regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
         };
         /** @description User represents a system user with authentication and authorization details. */
         "auth.v1.User": {
@@ -671,9 +811,9 @@ export interface components {
             /** @description Full display name of the user. */
             name: string;
             /** @description User roles determining system permissions and access levels. */
-            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN")[];
-            /** @description Authorized regions for data access (region IDs). */
-            regions: number[];
+            roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
+            /** @description Authorized regions for data access. */
+            regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
             /** @description Whether user has connected their Telegram account for notifications. */
             telegramConnected?: boolean;
         };
@@ -692,6 +832,215 @@ export interface components {
             expiresAt: string;
             /** @description User details and current permissions (if token is valid). */
             user: components["schemas"]["auth.v1.User"];
+        };
+        /** @description CompanyInfo contains basic information about the company. */
+        "company_indicators.v1.CompanyInfo": {
+            /** @description Business Identification Number (BIN). */
+            bin: string;
+            /** @description Company name. */
+            name: string;
+            /** @description Full legal name. */
+            fullName: string;
+        };
+        "company_indicators.v1.ContractDiffDetails": {
+            /**
+             * Format: double
+             * @description Contract sum difference percentage.
+             */
+            contractSumDiffPercent: number;
+            /**
+             * Format: double
+             * @description Actual sum difference percentage.
+             */
+            faktSumDiffPercent: number;
+            /**
+             * Format: int32
+             * @description Number of contracts in the chain.
+             */
+            contractCount: number;
+            /** @description Actual trade method. */
+            faktTradeMethod: string;
+        };
+        /** @description Counterparty represents the other party in a transaction. */
+        "company_indicators.v1.Counterparty": {
+            /** @description Business Identification Number (BIN). */
+            bin: string;
+            /** @description Company name. */
+            name: string;
+        };
+        "company_indicators.v1.CustomerSupplierPairDetails": {
+            /**
+             * Format: int32
+             * @description Number of contracts between the pair.
+             */
+            count: number;
+            /**
+             * Format: double
+             * @description Percentage for the customer.
+             */
+            customerPercentage: number;
+            /**
+             * Format: double
+             * @description Percentage for the supplier.
+             */
+            supplierPercentage: number;
+        };
+        "company_indicators.v1.DumpingContractDetails": {
+            /**
+             * Format: double
+             * @description Dumping percentage.
+             */
+            dumpingPercentage: number;
+            /**
+             * Format: double
+             * @description Total planned sum.
+             */
+            totalPlannedSum: number;
+            /**
+             * Format: double
+             * @description Total contract sum.
+             */
+            totalContractSum: number;
+            /** @description Actual trade method. */
+            faktTradeMethod: string;
+        };
+        "company_indicators.v1.FrequentCobiddersDetails": {
+            /**
+             * Format: int32
+             * @description Number of tenders where both participants appeared together.
+             */
+            jointTenderCount: number;
+            /**
+             * Format: int32
+             * @description Total tenders where participant 1 (the searched company) appeared.
+             */
+            participantTotal: number;
+            /**
+             * Format: double
+             * @description Percentage of participant's tenders that include the counterparty.
+             */
+            participantPercentage: number;
+            /**
+             * Format: double
+             * @description Percentage of counterparty's tenders that include the participant.
+             */
+            counterpartyPercentage: number;
+            /**
+             * Format: double
+             * @description Maximum percentage between the two.
+             */
+            maxPercentage: number;
+        };
+        "company_indicators.v1.GetCompanyIndicatorsResponse": {
+            /** @description Company information. */
+            company: components["schemas"]["company_indicators.v1.CompanyInfo"];
+            /** @description All indicators where the company appears. */
+            appearances: components["schemas"]["company_indicators.v1.IndicatorAppearance"][];
+            /** @description Pagination metadata. */
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
+        "company_indicators.v1.GetCompanyIndicatorsSummaryResponse": {
+            /** @description Company information. */
+            company: components["schemas"]["company_indicators.v1.CompanyInfo"];
+            /** @description Summary of appearances by indicator type. */
+            summary: components["schemas"]["company_indicators.v1.IndicatorSummary"];
+        };
+        /** @description IndicatorAppearance represents a single appearance of the company
+         *      in an indicator. */
+        "company_indicators.v1.IndicatorAppearance": {
+            /** @description Unique identifier of the indicator record. */
+            id: string;
+            /**
+             * Format: enum
+             * @description Type of indicator.
+             * @enum {string}
+             */
+            indicatorType: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ALL";
+            /**
+             * Format: enum
+             * @description Role of the company in this indicator (customer or supplier).
+             * @enum {string}
+             */
+            role: "COMPANY_ROLE_UNSPECIFIED" | "COMPANY_ROLE_CUSTOMER" | "COMPANY_ROLE_SUPPLIER";
+            /** @description Counterparty information (the other party in the transaction). */
+            counterparty: components["schemas"]["company_indicators.v1.Counterparty"];
+            /**
+             * Format: int32
+             * @description Financial year of the indicator.
+             */
+            year: number;
+            /** @description Indicator-specific details (JSON format for flexibility). */
+            details: components["schemas"]["company_indicators.v1.IndicatorDetails"];
+            /** @description Creation date of the indicator record. */
+            createdAt: string;
+        };
+        /** @description IndicatorDetails contains indicator-specific information. */
+        "company_indicators.v1.IndicatorDetails": {
+            /** @description For dumping contracts and minimal dumping contracts. */
+            dumpingContract?: components["schemas"]["company_indicators.v1.DumpingContractDetails"];
+            /** @description For contract differences. */
+            contractDiff?: components["schemas"]["company_indicators.v1.ContractDiffDetails"];
+            /** @description For customer-supplier pairs. */
+            customerSupplierPair?: components["schemas"]["company_indicators.v1.CustomerSupplierPairDetails"];
+            /** @description For problematic contracts. */
+            problematicContract?: components["schemas"]["company_indicators.v1.ProblematicContractDetails"];
+            /** @description For frequent co-bidders. */
+            frequentCobidders?: components["schemas"]["company_indicators.v1.FrequentCobiddersDetails"];
+        };
+        /** @description IndicatorSummary provides count statistics by indicator type. */
+        "company_indicators.v1.IndicatorSummary": {
+            /**
+             * Format: int32
+             * @description Total count across all indicators.
+             */
+            totalCount: number;
+            /**
+             * Format: int32
+             * @description Count in dumping contracts indicator.
+             */
+            dumpingContractsCount: number;
+            /**
+             * Format: int32
+             * @description Count in minimal dumping contracts indicator.
+             */
+            minimalDumpingContractsCount: number;
+            /**
+             * Format: int32
+             * @description Count in contract differences indicator.
+             */
+            contractDiffCount: number;
+            /**
+             * Format: int32
+             * @description Count in customer-supplier pairs indicator.
+             */
+            customerSupplierPairCount: number;
+            /**
+             * Format: int32
+             * @description Count in problematic contracts indicator.
+             */
+            problematicContractsCount: number;
+            /**
+             * Format: int32
+             * @description Count in frequent co-bidders indicator.
+             */
+            frequentCobiddersCount: number;
+        };
+        "company_indicators.v1.ProblematicContractDetails": {
+            /** @description Contract number in the system. */
+            contractNumberSys: string;
+            /** @description Contract creation date. */
+            crdate: string;
+            /** @description Payment date. */
+            payDate: string;
+            /** @description Act types. */
+            actTypes: string[];
+            /**
+             * Format: double
+             * @description Payment sum.
+             */
+            paySum: number;
+            /** @description Actual trade method. */
+            faktTradeMethod: string;
         };
         "contract_diff.v1.ContractDiff": {
             id: string;
@@ -726,15 +1075,29 @@ export interface components {
             contracts: components["schemas"]["contract_diff.v1.ContractDiffsByRootContractIdResponse"][];
         };
         "contract_diff.v1.GetContractDiffsRequest": {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             */
             page?: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             */
             limit?: number;
+            /** @description Search filters for customers, suppliers, and IDs. */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
             year?: number;
+            /** @description Sorting criteria for result ordering. */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Filter by actual trade method. */
             faktTradeMethod?: string;
+            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
         };
         "contract_diff.v1.GetContractDiffsResponse": {
             contractDiffs: components["schemas"]["contract_diff.v1.ContractDiff"][];
@@ -764,14 +1127,27 @@ export interface components {
             supplier: components["schemas"]["shared.v1.Supplier"];
         };
         "customer_supplier_pair.v1.GetCustomerSupplierPairsRequest": {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             */
             page?: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             */
             limit?: number;
+            /** @description Search filters for customers, suppliers, and IDs. */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
             year?: number;
+            /** @description Sorting criteria for result ordering. */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
         };
         "customer_supplier_pair.v1.GetCustomerSupplierPairsResponse": {
             pairs: components["schemas"]["customer_supplier_pair.v1.CustomerSupplierPair"][];
@@ -803,15 +1179,29 @@ export interface components {
             faktTradeMethods?: string[];
         };
         "dumping_contracts.v1.GetDumpingContractsRequest": {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             */
             page?: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             */
             limit?: number;
+            /** @description Search filters for customers, suppliers, and IDs. */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
             year?: number;
+            /** @description Sorting criteria for result ordering. */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Filter by actual trade method. */
             faktTradeMethod?: string;
+            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
         };
         "dumping_contracts.v1.GetDumpingContractsResponse": {
             contracts: components["schemas"]["dumping_contracts.v1.DumpingContract"][];
@@ -830,19 +1220,131 @@ export interface components {
             reason?: string;
         };
         "dumping_contracts.v1.UpdateDumpingContractResponse": Record<string, never>;
+        /** @description FrequentCobidder represents a pair of companies that frequently bid together. */
+        "frequent_cobidders.v1.FrequentCobidder": {
+            id: string;
+            /** @description First participant (alphabetically sorted BIN). */
+            participantBin1: string;
+            /** @description Second participant (alphabetically sorted BIN). */
+            participantBin2: string;
+            /**
+             * Format: int32
+             * @description Number of tenders where both participants appeared together.
+             */
+            jointTenderCount: number;
+            /**
+             * Format: int32
+             * @description Total tenders where participant 1 appeared.
+             */
+            participant1Total: number;
+            /**
+             * Format: int32
+             * @description Total tenders where participant 2 appeared.
+             */
+            participant2Total: number;
+            /**
+             * Format: double
+             * @description Percentage of participant 1's tenders that include participant 2.
+             */
+            participant1Percentage: number;
+            /**
+             * Format: double
+             * @description Percentage of participant 2's tenders that include participant 1.
+             */
+            participant2Percentage: number;
+            /**
+             * Format: double
+             * @description Maximum percentage between the two (used for filtering).
+             */
+            maxPercentage: number;
+            /**
+             * Format: int32
+             * @description Region ID.
+             */
+            regionId: number;
+            /**
+             * Format: int32
+             * @description Year of analysis.
+             */
+            year: number;
+            /** @description Enriched company data for participant 1. */
+            participant1: components["schemas"]["shared.v1.Supplier"];
+            /** @description Enriched company data for participant 2. */
+            participant2: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: enum
+             * @description Indicator status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for closing the indicator (if closed). */
+            reason?: string;
+        };
+        "frequent_cobidders.v1.GetAvailableYearsResponse": {
+            years: number[];
+        };
+        "frequent_cobidders.v1.GetFrequentCobiddersRequest": {
+            /** @description Pagination parameters. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /** @description Search filters for participant BINs and names. */
+            searchText?: components["schemas"]["shared.v1.SortOptions"];
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
+            year?: number;
+            /** @description Filter by region IDs. */
+            regions?: number[];
+            /** @description Sorting criteria for result ordering. */
+            sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /**
+             * Format: enum
+             * @description Filter by indicator status.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+        };
+        "frequent_cobidders.v1.GetFrequentCobiddersResponse": {
+            cobidders: components["schemas"]["frequent_cobidders.v1.FrequentCobidder"][];
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
+        "frequent_cobidders.v1.UpdateFrequentCobidderRequest": {
+            id: string;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            reason?: string;
+        };
+        "frequent_cobidders.v1.UpdateFrequentCobidderResponse": Record<string, never>;
         "minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
         };
         "minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest": {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             */
             page?: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             */
             limit?: number;
+            /** @description Search filters for customers, suppliers, and IDs. */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
             year?: number;
+            /** @description Sorting criteria for result ordering. */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Filter by actual trade method. */
             faktTradeMethod?: string;
+            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
         };
         "minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse": {
             contracts: components["schemas"]["minimal_dumping_contracts.v1.MinimalDumpingContract"][];
@@ -880,15 +1382,29 @@ export interface components {
             faktTradeMethods?: string[];
         };
         "problematic_contracts.v1.GetProblematicContractsRequest": {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             */
             page?: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             */
             limit?: number;
+            /** @description Search filters for customers, suppliers, and IDs. */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
             year?: number;
+            /** @description Sorting criteria for result ordering. */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Filter by actual trade method. */
             faktTradeMethod?: string;
+            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
         };
         "problematic_contracts.v1.GetProblematicContractsResponse": {
             contracts: components["schemas"]["problematic_contracts.v1.ProblematicContract"][];
@@ -989,6 +1505,30 @@ export interface components {
              */
             currentLimit: number;
         };
+        /** @description PaginationRequest provides standardized pagination
+         *      parameters for list operations.
+         *      Enforces consistent pagination behavior across all services.
+         *
+         *      Migration Timeline:
+         *      - v1.1: Introduced alongside deprecated individual page/limit fields
+         *      - v1.2: Individual page/limit fields will show deprecation warnings
+         *      - v2.0: Individual page/limit fields will be removed (breaking change) */
+        "shared.v1.PaginationRequest": {
+            /**
+             * Format: int32
+             * @description Page number to retrieve (1-based).
+             *      Default: 1. Minimum: 1. Maximum: unlimited
+             *      (but results are bounded by database limits).
+             */
+            page?: number;
+            /**
+             * Format: int32
+             * @description Number of items per page.
+             *      Default: 20. Minimum: 1. Maximum: 1000
+             *      (enforced to protect database performance).
+             */
+            limit?: number;
+        };
         /** @description SortCriteria defines how to sort a specific field. */
         "shared.v1.SortCriteria": {
             /** @description The field name to sort by (e.g., "customer_name", "contract_sum"). */
@@ -998,7 +1538,7 @@ export interface components {
              * @description The analysis indicator this sort applies to.
              * @enum {string}
              */
-            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_ALL";
+            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ALL";
             /**
              * Format: enum
              * @description The sort direction (ascending or descending).
@@ -1025,24 +1565,6 @@ export interface components {
             name: string;
             /** @description Full legal name of the supplier. */
             fullName: string;
-        };
-        /** @description HealthResponse represents the health check status response. */
-        "health.v1.HealthResponse": {
-            /** @description Component information about the service. */
-            component: {
-                /** @description Service name. */
-                name: string;
-                /** @description Service version. */
-                version: string;
-            };
-            /** @description Failures map for health check failures (empty if all checks passed). */
-            failures: Record<string, never>;
-            /** @description Overall health status (typically "OK" or "FAIL"). */
-            status: string;
-            /** @description System information (null if not available). */
-            system: string | null;
-            /** @description Timestamp of the health check in ISO 8601 format. */
-            timestamp: string;
         };
         /** @description ConnectRequest contains the temporary code for Telegram account linking. */
         "telegram.v1.ConnectRequest": {
@@ -1081,7 +1603,7 @@ export interface components {
              * @description Type of analysis data to export (contracts, indicators, etc.).
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT" | "INDICATOR_FREQUENT_COBIDDERS";
         };
         /** @description CreateUnloadResponse contains the unique identifier for the export request. */
         "unload_excel.v1.CreateUnloadResponse": {
@@ -1162,7 +1684,7 @@ export interface components {
              * @description Type of analysis data being exported.
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT" | "INDICATOR_FREQUENT_COBIDDERS";
         };
     };
     responses: never;
@@ -1173,6 +1695,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AuthService_ChangePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth.v1.ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.ChangePasswordResponse"];
+                };
+            };
+        };
+    };
     AuthService_Login: {
         parameters: {
             query?: never;
@@ -1245,6 +1791,33 @@ export interface operations {
             };
         };
     };
+    AuthService_UpdateUserRegions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Username of the user whose regions are being updated. */
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth.v1.UpdateUserRegionsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.UpdateUserRegionsResponse"];
+                };
+            };
+        };
+    };
     AuthService_SetUserRoles: {
         parameters: {
             query?: never;
@@ -1292,6 +1865,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["auth.v1.ValidateTokenResponse"];
+                };
+            };
+        };
+    };
+    CompanyIndicatorsService_GetCompanyIndicators: {
+        parameters: {
+            query?: {
+                /** @description Filter by financial year (e.g., 2023, 2024). */
+                year?: number;
+                /** @description Page number to retrieve (1-based).
+                 *      Default: 1. Minimum: 1. Maximum: unlimited
+                 *      (but results are bounded by database limits). */
+                "pagination.page"?: number;
+                /** @description Number of items per page.
+                 *      Default: 20. Minimum: 1. Maximum: 1000
+                 *      (enforced to protect database performance). */
+                "pagination.limit"?: number;
+                /** @description Filter by specific indicator type. */
+                indicatorType?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ALL";
+            };
+            header?: never;
+            path: {
+                /** @description Business Identification Number (BIN) of the company. */
+                bin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["company_indicators.v1.GetCompanyIndicatorsResponse"];
+                };
+            };
+        };
+    };
+    CompanyIndicatorsService_GetCompanyIndicatorsSummary: {
+        parameters: {
+            query?: {
+                /** @description Filter by financial year (e.g., 2023, 2024). */
+                year?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Business Identification Number (BIN) of the company. */
+                bin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["company_indicators.v1.GetCompanyIndicatorsSummaryResponse"];
                 };
             };
         };
@@ -1538,6 +2173,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsResponse"];
+                };
+            };
+        };
+    };
+    FrequentCobiddersService_GetFrequentCobidders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["frequent_cobidders.v1.GetFrequentCobiddersRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["frequent_cobidders.v1.GetFrequentCobiddersResponse"];
+                };
+            };
+        };
+    };
+    FrequentCobiddersService_UpdateFrequentCobidder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["frequent_cobidders.v1.UpdateFrequentCobidderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["frequent_cobidders.v1.UpdateFrequentCobidderResponse"];
+                };
+            };
+        };
+    };
+    FrequentCobiddersService_GetAvailableYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["frequent_cobidders.v1.GetAvailableYearsResponse"];
                 };
             };
         };
@@ -1855,26 +2558,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["unload_excel.v1.CancelUnloadResponse"];
-                };
-            };
-        };
-    };
-    HealthService_Health: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["health.v1.HealthResponse"];
                 };
             };
         };

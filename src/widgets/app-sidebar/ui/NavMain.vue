@@ -30,45 +30,14 @@ import {
 } from "@/shared/ui/sidebar";
 import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/router/pages";
-import type { UnloadIndicator, Indicator } from "@/shared/api";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { objectEntries } from "@/shared/lib/utils";
 
-const excludeIndicators: Indicator[] = [
-  "SORT_INDICATOR_UNSPECIFIED",
-  "SORT_INDICATOR_ALL",
-];
-
-const indicators = objectEntries(INDICATOR_LABEL)
-  .filter(([key]) => !excludeIndicators.includes(key))
-  .map(([key, value]) => ({
-    title: value,
-    to: { name: RouteName.Indicator, params: { indicator: key } },
-    icon: SquareTerminal,
-  }));
-
-// const INDICATORS: Record<
-//   UiIndicator,
-//   {
-//     unloadIndicator: UnloadIndicator;
-//   }
-// > = {
-//   SORT_INDICATOR_CONTRACT_DIFF: {
-//     unloadIndicator: "INDICATOR_CONTRACT_DIFF",
-//   },
-//   SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR: {
-//     unloadIndicator: "INDICATOR_CUSTOMER_SUPPLIER_PAIR",
-//   },
-//   SORT_INDICATOR_PROBLEMATIC_CONTRACT: {
-//     unloadIndicator: "INDICATOR_PROBLEMATIC_CONTRACT",
-//   },
-//   SORT_INDICATOR_DUMPING_CONTRACT: {
-//     unloadIndicator: "INDICATOR_DUMPING_CONTRACT",
-//   },
-//   SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT: {
-//     unloadIndicator: "INDICATOR_MINIMAL_DUMPING_CONTRACT",
-//   },
-// };
+const indicators = objectEntries(INDICATOR_LABEL).map(([key, value]) => ({
+  title: value,
+  to: { name: RouteName.Indicator, params: { indicator: key } },
+  icon: SquareTerminal,
+}));
 
 const items = [
   {

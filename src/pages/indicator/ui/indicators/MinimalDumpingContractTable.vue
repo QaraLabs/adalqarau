@@ -25,12 +25,12 @@ import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   api,
-  type Indicator,
+  type SortIndicator,
   type UnloadIndicator,
   type IndicatorStatus,
 } from "@/shared/api";
 
-const indicator: Indicator = "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT";
+const indicator: SortIndicator = "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT";
 const unloadIndicator: UnloadIndicator = "INDICATOR_MINIMAL_DUMPING_CONTRACT";
 
 const { page, search, searchVariant, year, method, queryParams, sort, clear } =

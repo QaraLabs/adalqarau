@@ -21,12 +21,12 @@ import {
 import { formatPercent } from "@/shared/lib/formatters";
 import {
   api,
-  type Indicator,
+  type SortIndicator,
   type UnloadIndicator,
   type IndicatorStatus,
 } from "@/shared/api";
 
-const indicator: Indicator = "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR";
+const indicator: SortIndicator = "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR";
 const unloadIndicator: UnloadIndicator = "INDICATOR_CUSTOMER_SUPPLIER_PAIR";
 
 const { page, search, searchVariant, queryParams, sort, clear } = useTable({

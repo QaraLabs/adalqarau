@@ -38,7 +38,7 @@ const routes: RouteRecordRaw[] = [
         name: RouteName.Indicators,
         redirect: {
           name: RouteName.Indicator,
-          params: { indicator: "SORT_INDICATOR_CONTRACT_DIFF" },
+          params: { indicator: "CONTRACT_DIFF" },
         },
       },
       {
