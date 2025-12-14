@@ -224,6 +224,28 @@ class APIClient {
       this.client.POST("/v1/telegram/auth/connect", { body }),
     );
   }
+
+  getCompanyIndicators(
+    params: paths["/v1/company_indicators/{bin}"]["get"]["parameters"]["path"],
+    query?: paths["/v1/company_indicators/{bin}"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/company_indicators/{bin}", {
+        params: { path: params, query: query || {} },
+      }),
+    );
+  }
+
+  getCompanyIndicatorsSummary(
+    params: paths["/v1/company_indicators/{bin}/summary"]["get"]["parameters"]["path"],
+    query?: paths["/v1/company_indicators/{bin}/summary"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/company_indicators/{bin}/summary", {
+        params: { path: params, query: query || {} },
+      }),
+    );
+  }
 }
 
 export const api = new APIClient();

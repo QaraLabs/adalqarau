@@ -24,7 +24,8 @@ export type Indicator =
   | "PROBLEMATIC_CONTRACT"
   | "DUMPING_CONTRACT"
   | "MINIMAL_DUMPING_CONTRACT"
-  | "FREQUENT_COBIDDERS";
+  | "FREQUENT_COBIDDERS"
+  | "COMPANY_INDICATORS";
 
 export type SortIndicator =
   components["schemas"]["shared.v1.SortCriteria"]["indicator"];
