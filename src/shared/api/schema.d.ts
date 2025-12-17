@@ -108,6 +108,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/users/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description SearchUsers returns a filtered list of users.
+         *      Supports search by username/name and filtering by role.
+         *      Requires administrator privileges.
+         */
+        get: operations["AuthService_SearchUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/users/{username}": {
         parameters: {
             query?: never;
@@ -123,6 +144,26 @@ export interface paths {
          *      Requires administrator privileges. Cannot delete own account.
          */
         delete: operations["AuthService_DeleteUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users/{username}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description UpdateUserName updates the display name of a user.
+         *      Only administrators can modify user names.
+         */
+        put: operations["AuthService_UpdateUserName"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -939,6 +980,11 @@ export interface components {
             /** @description Created user details and assigned permissions. */
             user: components["schemas"]["auth.v1.User"];
         };
+        /** @description SearchUsersResponse contains the filtered list of users. */
+        "auth.v1.SearchUsersResponse": {
+            /** @description List of users matching the search criteria. */
+            users: components["schemas"]["auth.v1.User"][];
+        };
         /** @description SetUserRolesRequest contains information for updating user roles. */
         "auth.v1.SetUserRolesRequest": {
             /** @description Username of the user whose roles are being updated. */
@@ -950,6 +996,18 @@ export interface components {
         "auth.v1.SetUserRolesResponse": {
             /** @description The updated roles now assigned to the user. */
             roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
+        };
+        /** @description UpdateUserNameRequest contains information for updating a user's display name. */
+        "auth.v1.UpdateUserNameRequest": {
+            /** @description Username of the user whose name is being updated. */
+            username: string;
+            /** @description New display name for the user. */
+            name: string;
+        };
+        /** @description UpdateUserNameResponse contains the result of name update. */
+        "auth.v1.UpdateUserNameResponse": {
+            /** @description The updated display name. */
+            name: string;
         };
         /** @description UpdateUserRegionsRequest contains information for updating user regions. */
         "auth.v1.UpdateUserRegionsRequest": {
@@ -1979,6 +2037,31 @@ export interface operations {
             };
         };
     };
+    AuthService_SearchUsers: {
+        parameters: {
+            query?: {
+                /** @description Search text for filtering by username or name (case-insensitive). */
+                search?: string;
+                /** @description Filter by user role (optional, returns all if not specified). */
+                role?: "USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.SearchUsersResponse"];
+                };
+            };
+        };
+    };
     AuthService_DeleteUser: {
         parameters: {
             query?: never;
@@ -1998,6 +2081,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["auth.v1.DeleteUserResponse"];
+                };
+            };
+        };
+    };
+    AuthService_UpdateUserName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Username of the user whose name is being updated. */
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth.v1.UpdateUserNameRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.UpdateUserNameResponse"];
                 };
             };
         };

@@ -311,6 +311,25 @@ class APIClient {
       }),
     );
   }
+
+  updateUserName(username: string, name: string) {
+    return this.request(
+      this.client.PUT("/v1/auth/users/{username}/name", {
+        params: { path: { username } },
+        body: { username, name },
+      }),
+    );
+  }
+
+  searchUsers(
+    params: paths["/v1/auth/users/search"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/auth/users/search", {
+        params: { query: params },
+      }),
+    );
+  }
 }
 
 export const api = new APIClient();

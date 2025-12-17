@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { watchDebounced } from "@vueuse/core";
 import {
   RefreshCw,
   Trash2,
@@ -112,12 +113,16 @@ const generatePassword = () => {
   form.value.password = password;
 };
 
-const toggleRegion = (region: Region) => {
-  const index = selectedRegions.value.indexOf(region);
-  if (index === -1) {
-    selectedRegions.value.push(region);
+const toggleRegion = (region: Region, pressed: boolean) => {
+  if (pressed) {
+    if (!selectedRegions.value.includes(region)) {
+      selectedRegions.value.push(region);
+    }
   } else {
-    selectedRegions.value.splice(index, 1);
+    const index = selectedRegions.value.indexOf(region);
+    if (index !== -1) {
+      selectedRegions.value.splice(index, 1);
+    }
   }
 };
 
@@ -172,35 +177,43 @@ const canSubmit = computed(() => {
   );
 });
 
-// Users list
-const { data: usersData, isPending: isUsersPending } = useQuery({
-  queryKey: ["users"],
-  queryFn: () => api.getUsers(),
-});
-
 // Search and filter
 const searchQuery = ref("");
+const debouncedSearch = ref("");
 const roleFilter = ref<string>("all");
 
-const filteredUsers = computed(() => {
-  if (!usersData.value?.users) return [];
+// Debounce search input
+watchDebounced(
+  searchQuery,
+  (value) => {
+    debouncedSearch.value = value;
+  },
+  { debounce: 300 },
+);
 
-  return usersData.value.users.filter((user) => {
-    // Search filter (case-insensitive)
-    const query = searchQuery.value.toLowerCase().trim();
-    const matchesSearch =
-      !query ||
-      user.username.toLowerCase().includes(query) ||
-      user.name.toLowerCase().includes(query);
-
-    // Role filter
-    const matchesRole =
-      roleFilter.value === "all" ||
-      user.roles.includes(roleFilter.value as (typeof user.roles)[number]);
-
-    return matchesSearch && matchesRole;
-  });
+// Users list with backend search
+const { data: usersData, isPending: isUsersPending } = useQuery({
+  queryKey: computed(() => [
+    "users",
+    "search",
+    debouncedSearch.value,
+    roleFilter.value,
+  ]),
+  queryFn: () =>
+    api.searchUsers({
+      search: debouncedSearch.value || undefined,
+      role:
+        roleFilter.value === "all"
+          ? undefined
+          : (roleFilter.value as
+              | "USER_ROLE_UNSPECIFIED"
+              | "USER_ROLE_USER"
+              | "USER_ROLE_ADMIN"
+              | "USER_ROLE_VIEWER"),
+    }),
 });
+
+const filteredUsers = computed(() => usersData.value?.users || []);
 
 // Change password dialog
 const changePasswordDialog = ref(false);
@@ -278,6 +291,12 @@ const editUser = ref<{
   role: Role;
   regions: Region[];
 } | null>(null);
+const originalEditUser = ref<{
+  username: string;
+  name: string;
+  role: Role;
+  regions: Region[];
+} | null>(null);
 
 const openEditDialog = (user: {
   username: string;
@@ -285,7 +304,7 @@ const openEditDialog = (user: {
   roles: string[];
   regions: string[];
 }) => {
-  editUser.value = {
+  const userData = {
     username: user.username,
     name: user.name,
     role: (user.roles.find((r) => ROLES.some((role) => role.value === r)) ||
@@ -294,16 +313,22 @@ const openEditDialog = (user: {
       REGIONS.some((region) => region.value === r),
     ) as Region[],
   };
+  editUser.value = { ...userData, regions: [...userData.regions] };
+  originalEditUser.value = { ...userData, regions: [...userData.regions] };
   editDialog.value = true;
 };
 
-const toggleEditRegion = (region: Region) => {
+const toggleEditRegion = (region: Region, pressed: boolean) => {
   if (!editUser.value) return;
-  const index = editUser.value.regions.indexOf(region);
-  if (index === -1) {
-    editUser.value.regions.push(region);
+  if (pressed) {
+    if (!editUser.value.regions.includes(region)) {
+      editUser.value.regions.push(region);
+    }
   } else {
-    editUser.value.regions.splice(index, 1);
+    const index = editUser.value.regions.indexOf(region);
+    if (index !== -1) {
+      editUser.value.regions.splice(index, 1);
+    }
   }
 };
 
@@ -319,12 +344,27 @@ const clearEditRegions = () => {
 
 const { mutate: updateUser, isPending: isUpdatingUser } = useMutation({
   mutationFn: async () => {
-    if (!editUser.value) return;
-    await api.updateUserRoles(editUser.value.username, [editUser.value.role]);
-    await api.updateUserRegions(
-      editUser.value.username,
-      editUser.value.regions,
-    );
+    if (!editUser.value || !originalEditUser.value) return;
+    // Update name if changed
+    if (editUser.value.name !== originalEditUser.value.name) {
+      await api.updateUserName(editUser.value.username, editUser.value.name);
+    }
+    // Update roles if changed
+    if (editUser.value.role !== originalEditUser.value.role) {
+      await api.updateUserRoles(editUser.value.username, [editUser.value.role]);
+    }
+    // Update regions if changed
+    const regionsChanged =
+      editUser.value.regions.length !== originalEditUser.value.regions.length ||
+      editUser.value.regions.some(
+        (r) => !originalEditUser.value!.regions.includes(r),
+      );
+    if (regionsChanged) {
+      await api.updateUserRegions(
+        editUser.value.username,
+        editUser.value.regions,
+      );
+    }
   },
   onSuccess: () => {
     toast({
@@ -344,7 +384,11 @@ const { mutate: updateUser, isPending: isUpdatingUser } = useMutation({
 });
 
 const canSaveEdit = computed(() => {
-  return editUser.value && editUser.value.regions.length > 0;
+  return (
+    editUser.value &&
+    editUser.value.name.trim() &&
+    editUser.value.regions.length > 0
+  );
 });
 
 const getRoleLabel = (role: string) => {
@@ -464,7 +508,9 @@ const getRoleLabel = (role: string) => {
                       :pressed="selectedRegions.includes(region.value)"
                       :disabled="isPending"
                       size="sm"
-                      @update:pressed="toggleRegion(region.value)"
+                      @update:pressed="
+                        (pressed: boolean) => toggleRegion(region.value, pressed)
+                      "
                     >
                       {{ region.label }}
                     </Toggle>
@@ -691,10 +737,11 @@ const getRoleLabel = (role: string) => {
           <div v-if="editUser" class="grid gap-4 py-4">
             <div class="grid gap-2">
               <Label>Имя</Label>
-              <Input :model-value="editUser.name" disabled />
-              <p class="text-xs text-muted-foreground">
-                Имя пользователя нельзя изменить
-              </p>
+              <Input
+                v-model="editUser.name"
+                placeholder="Полное имя пользователя"
+                :disabled="isUpdatingUser"
+              />
             </div>
 
             <div class="grid gap-2">
@@ -746,7 +793,9 @@ const getRoleLabel = (role: string) => {
                   :pressed="editUser.regions.includes(region.value)"
                   :disabled="isUpdatingUser"
                   size="sm"
-                  @update:pressed="toggleEditRegion(region.value)"
+                  @update:pressed="
+                    (pressed: boolean) => toggleEditRegion(region.value, pressed)
+                  "
                 >
                   {{ region.label }}
                 </Toggle>
