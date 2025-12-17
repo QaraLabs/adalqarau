@@ -1,16 +1,20 @@
 <template>
-  <li
-    class="divide flex w-full flex-wrap items-center justify-between gap-2 divide-border rounded-lg bg-background py-2"
+  <div
+    class="flex w-full items-center justify-between gap-3 rounded-lg bg-secondary/50 p-3 transition-colors hover:bg-secondary/70"
   >
-    <div class="flex items-center gap-2">
-      <slot name="icon"></slot>
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-background shadow-sm ring-1 ring-border/50">
+        <slot name="icon" />
+      </div>
       <div class="flex flex-col">
-        <p><slot name="title"></slot></p>
+        <p class="font-medium">
+          <slot name="title" />
+        </p>
         <p class="text-xs text-muted-foreground">
-          <slot name="description"></slot>
+          <slot name="description" />
         </p>
       </div>
     </div>
-    <slot></slot>
-  </li>
+    <slot />
+  </div>
 </template>

@@ -2,7 +2,9 @@
 import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { useRoute, useRouter } from "vue-router";
+import { Download } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { UnloadPriorityBadge, UnloadStatusBadge } from "@/entities/unload";
 import { UNLOAD_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatDate } from "@/shared/lib/formatters";
@@ -70,8 +72,18 @@ watch(data, (value) => {
       <PageTitle>Выгрузки</PageTitle>
     </PageHeader>
     <PageContent>
-      <TableWrapper :is-pending>
-        <Table>
+      <TableWrapper :is-pending="isPending">
+        <!-- Empty state -->
+        <template v-if="!data?.unloads?.length">
+          <EmptyState
+            :icon="Download"
+            title="Нет выгрузок"
+            description="Вы еще не создавали выгрузки данных. Перейдите в раздел индикаторов и нажмите кнопку выгрузки для экспорта данных."
+          />
+        </template>
+
+        <!-- Data table -->
+        <Table v-else>
           <TableHeader>
             <TableRow>
               <TableHead class="w-[40px]"> ID </TableHead>
