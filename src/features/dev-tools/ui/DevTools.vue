@@ -29,7 +29,7 @@ const reload = () => {
 </script>
 
 <template>
-  <div v-if="!IS_PROD" class="fixed bottom-3 left-3 z-50 flex gap-1">
+  <div v-if="!IS_PROD" class="fixed top-3 right-3 z-50 flex gap-1">
     <Popover>
       <PopoverTrigger>
         <Button size="icon">

@@ -239,7 +239,7 @@ const getRoleLabel = (role: string) => {
       <PageTitle>Админ панель</PageTitle>
     </PageHeader>
     <PageContent>
-      <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <div class="grid gap-6 lg:grid-cols-2 lg:items-stretch">
         <Card class="flex flex-col">
           <CardHeader>
             <CardTitle>Регистрация пользователя</CardTitle>
