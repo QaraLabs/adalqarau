@@ -6,7 +6,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { useUserStore } from "@/shared/stores/user";
 import { getDevToolsKey, getDevSettings } from "../lib";
+
+const userStore = useUserStore();
+
+// Don't show DevTools when user is authorized (EnvironmentSwitcher is shown in header instead)
+const showDevTools = !IS_PROD && !userStore.authorized;
 
 const devSettings = useLocalStorage(getDevToolsKey, getDevSettings());
 
@@ -29,7 +35,7 @@ const reload = () => {
 </script>
 
 <template>
-  <div v-if="!IS_PROD" class="fixed right-3 top-3 z-50 flex gap-1">
+  <div v-if="showDevTools" class="fixed right-3 top-3 z-50 flex gap-1">
     <Popover>
       <PopoverTrigger>
         <Button size="icon" variant="outline">
