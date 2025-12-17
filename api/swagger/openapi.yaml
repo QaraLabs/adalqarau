@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-30-gdc6cfa9
+    version: v1.3.0-31-ge138cb5
 paths:
     /v1/auth/change-password:
         put:
@@ -110,6 +110,39 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.GetUsersResponse'
+    /v1/auth/users/search:
+        get:
+            tags:
+                - AuthService
+            description: |-
+                SearchUsers returns a filtered list of users.
+                 Supports search by username/name and filtering by role.
+                 Requires administrator privileges.
+            operationId: AuthService_SearchUsers
+            parameters:
+                - name: search
+                  in: query
+                  description: Search text for filtering by username or name (case-insensitive).
+                  schema:
+                    type: string
+                - name: role
+                  in: query
+                  description: Filter by user role (optional, returns all if not specified).
+                  schema:
+                    enum:
+                        - USER_ROLE_UNSPECIFIED
+                        - USER_ROLE_USER
+                        - USER_ROLE_ADMIN
+                        - USER_ROLE_VIEWER
+                    type: string
+                    format: enum
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.SearchUsersResponse'
     /v1/auth/users/{username}:
         delete:
             tags:
@@ -132,6 +165,34 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.DeleteUserResponse'
+    /v1/auth/users/{username}/name:
+        put:
+            tags:
+                - AuthService
+            description: |-
+                UpdateUserName updates the display name of a user.
+                 Only administrators can modify user names.
+            operationId: AuthService_UpdateUserName
+            parameters:
+                - name: username
+                  in: path
+                  description: Username of the user whose name is being updated.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.UpdateUserNameRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.UpdateUserNameResponse'
     /v1/auth/users/{username}/password:
         put:
             tags:
@@ -1108,6 +1169,17 @@ components:
                         - $ref: '#/components/schemas/auth.v1.User'
                     description: Created user details and assigned permissions.
             description: RegisterResponse contains authentication tokens for the newly created user.
+        auth.v1.SearchUsersResponse:
+            required:
+                - users
+            type: object
+            properties:
+                users:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/auth.v1.User'
+                    description: List of users matching the search criteria.
+            description: SearchUsersResponse contains the filtered list of users.
         auth.v1.SetUserRolesRequest:
             required:
                 - username
@@ -1146,6 +1218,28 @@ components:
                         format: enum
                     description: The updated roles now assigned to the user.
             description: SetUserRolesResponse contains the result of role assignment.
+        auth.v1.UpdateUserNameRequest:
+            required:
+                - username
+                - name
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Username of the user whose name is being updated.
+                name:
+                    type: string
+                    description: New display name for the user.
+            description: UpdateUserNameRequest contains information for updating a user's display name.
+        auth.v1.UpdateUserNameResponse:
+            required:
+                - name
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: The updated display name.
+            description: UpdateUserNameResponse contains the result of name update.
         auth.v1.UpdateUserRegionsRequest:
             required:
                 - username

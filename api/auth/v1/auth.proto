@@ -110,6 +110,24 @@ service AuthService {
       delete: "/v1/auth/users/{username}"
     };
   }
+
+  // UpdateUserName updates the display name of a user.
+  // Only administrators can modify user names.
+  rpc UpdateUserName (UpdateUserNameRequest) returns (UpdateUserNameResponse) {
+    option (google.api.http) = {
+      put: "/v1/auth/users/{username}/name"
+      body: "*"
+    };
+  }
+
+  // SearchUsers returns a filtered list of users.
+  // Supports search by username/name and filtering by role.
+  // Requires administrator privileges.
+  rpc SearchUsers (SearchUsersRequest) returns (SearchUsersResponse) {
+    option (google.api.http) = {
+      get: "/v1/auth/users/search"
+    };
+  }
 }
 
 // User represents a system user with authentication and authorization details.
@@ -299,4 +317,32 @@ message DeleteUserRequest {
 message DeleteUserResponse {
   // Confirmation message of successful user deletion.
   string message = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateUserNameRequest contains information for updating user display name.
+message UpdateUserNameRequest {
+  // Username of the user whose name is being updated.
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+  // New display name for the user.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateUserNameResponse contains the result of name update.
+message UpdateUserNameResponse {
+  // The updated display name.
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SearchUsersRequest contains filters for searching users.
+message SearchUsersRequest {
+  // Search text for filtering by username or name (case-insensitive).
+  string search = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by user role (optional, returns all if not specified).
+  shared.v1.UserRole role = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SearchUsersResponse contains the filtered list of users.
+message SearchUsersResponse {
+  // List of users matching the search criteria.
+  repeated User users = 1 [(google.api.field_behavior) = REQUIRED];
 }
