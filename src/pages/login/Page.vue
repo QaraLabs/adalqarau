@@ -1,34 +1,18 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useMutation } from "@tanstack/vue-query";
-import {
-  Settings,
-  ShieldCheck,
-  BarChart3,
-  Users,
-  FileSearch,
-} from "lucide-vue-next";
+import { ShieldCheck, BarChart3, Users, FileSearch } from "lucide-vue-next";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Link } from "@/shared/ui/link";
 import { NEWS_URL, SUPPORT_URL, TELEGRAM_BOT_URL } from "@/shared/config";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
 import { vFocus } from "@/shared/lib/v-focus";
 import { api } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
-import { useSettingsStore } from "@/shared/stores/settings";
 import { useToast } from "@/shared/ui/toast/use-toast";
 
 const userStore = useUserStore();
-const settingsStore = useSettingsStore();
 
 const { toast } = useToast();
 
@@ -73,48 +57,10 @@ const features = [
     description: "Система оценки рисков на основе множества факторов",
   },
 ];
-
-// Show environment switcher only on test environment (not on prod login page)
-const isTestEnvironment = settingsStore.environment === "test";
 </script>
 
 <template>
   <div class="flex h-screen w-full overflow-hidden">
-    <!-- Environment Switcher - Top Right (only on test environment) -->
-    <div v-if="isTestEnvironment" class="fixed top-4 right-4 z-50">
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon">
-            <Settings class="h-5 w-5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Окружение</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            :class="{ 'bg-accent': !isTestEnvironment }"
-            @click="isTestEnvironment && settingsStore.toggleEnvironment()"
-          >
-            <span
-              class="mr-2 h-2 w-2 rounded-full"
-              :class="!isTestEnvironment ? 'bg-green-500' : 'bg-transparent'"
-            />
-            Продакшн
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            :class="{ 'bg-accent': isTestEnvironment }"
-            @click="!isTestEnvironment && settingsStore.toggleEnvironment()"
-          >
-            <span
-              class="mr-2 h-2 w-2 rounded-full"
-              :class="isTestEnvironment ? 'bg-yellow-500' : 'bg-transparent'"
-            />
-            Тестовый
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-
     <!-- Left Side - Intro/Welcome (2/3) -->
     <div
       class="hidden w-2/3 flex-col justify-center bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5 p-12 lg:flex"
