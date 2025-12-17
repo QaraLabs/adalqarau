@@ -509,7 +509,8 @@ const getRoleLabel = (role: string) => {
                       :disabled="isPending"
                       size="sm"
                       @update:pressed="
-                        (pressed: boolean) => toggleRegion(region.value, pressed)
+                        (pressed: boolean) =>
+                          toggleRegion(region.value, pressed)
                       "
                     >
                       {{ region.label }}
@@ -794,7 +795,8 @@ const getRoleLabel = (role: string) => {
                   :disabled="isUpdatingUser"
                   size="sm"
                   @update:pressed="
-                    (pressed: boolean) => toggleEditRegion(region.value, pressed)
+                    (pressed: boolean) =>
+                      toggleEditRegion(region.value, pressed)
                   "
                 >
                   {{ region.label }}
