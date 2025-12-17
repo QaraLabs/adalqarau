@@ -13,7 +13,6 @@ const devSettings = useLocalStorage(getDevToolsKey, getDevSettings());
 
 const AVAILABLE_HOSTS = {
   production: "https://api.daca.kz/",
-  stage: "https://dev-api.daca.kz/",
   test: "https://api-test.daca.kz/",
 } as const;
 

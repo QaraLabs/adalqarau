@@ -8,15 +8,20 @@ export const useTable = (options: {
   indicator: SortIndicator;
   defaultSortField: SortField;
   defaultSortOrder?: SortOrder;
+  defaultSearchVariant?: string;
 }) => {
-  const { defaultSortField = "ID", defaultSortOrder = "ASC" } = options || {};
+  const {
+    defaultSortField = "ID",
+    defaultSortOrder = "ASC",
+    defaultSearchVariant = "id",
+  } = options || {};
 
   const page = useRouteQuery<number>("page", 1, { transform: Number });
 
   const sort = useRouteQuery<string>("sort", "");
 
   const search = useRouteQuery<string>("search", "");
-  const searchVariant = useRouteQuery<string>("searchType", "id");
+  const searchVariant = useRouteQuery<string>("searchType", defaultSearchVariant);
 
   const year = useRouteQuery<string>("year", "");
   const method = useRouteQuery<string>("method", "");
@@ -65,7 +70,7 @@ export const useTable = (options: {
     page.value = 1;
     sort.value = "";
     search.value = "";
-    searchVariant.value = "id";
+    searchVariant.value = defaultSearchVariant;
     year.value = "";
     method.value = "";
   };

@@ -33,11 +33,13 @@ import { RouteName } from "@/shared/router/pages";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { objectEntries } from "@/shared/lib/utils";
 
-const indicators = objectEntries(INDICATOR_LABEL).map(([key, value]) => ({
-  title: value,
-  to: { name: RouteName.Indicator, params: { indicator: key } },
-  icon: SquareTerminal,
-}));
+const indicators = objectEntries(INDICATOR_LABEL)
+  .filter(([key]) => key !== "COMPANY_INDICATORS")
+  .map(([key, value]) => ({
+    title: value,
+    to: { name: RouteName.Indicator, params: { indicator: key } },
+    icon: SquareTerminal,
+  }));
 
 const items = [
   {
@@ -46,6 +48,11 @@ const items = [
     icon: SquareTerminal,
     isActive: true,
     items: [...indicators],
+  },
+  {
+    title: INDICATOR_LABEL.COMPANY_INDICATORS,
+    icon: PieChart,
+    to: { name: RouteName.Indicator, params: { indicator: "COMPANY_INDICATORS" } },
   },
   {
     title: "Выгрузки",

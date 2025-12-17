@@ -11,8 +11,8 @@ export const INDICATOR_LABEL = {
   PROBLEMATIC_CONTRACT: "Ускоренное согласование оплаты",
   DUMPING_CONTRACT: "Сверх демпинговые договора",
   MINIMAL_DUMPING_CONTRACT: "Договора с минимальным демпингом",
-  FREQUENT_COBIDDERS: "Частые кобдидеры",
-  COMPANY_INDICATORS: "Анализ компаний",
+  FREQUENT_COBIDDERS: "Частые совместные участия в тендерах",
+  COMPANY_INDICATORS: "Поиск по компании",
 } satisfies Record<Indicator, string>;
 
 export const UNLOAD_INDICATOR_LABEL = {

@@ -31,8 +31,9 @@ const unloadIndicator: UnloadIndicator = "INDICATOR_FREQUENT_COBIDDERS";
 
 const { page, search, searchVariant, queryParams, sort, clear } = useTable({
   indicator,
-  defaultSortField: "MAX_PERCENTAGE",
+  defaultSortField: "JOINT_TENDER_COUNT",
   defaultSortOrder: "SORT_ORDER_DESC",
+  defaultSearchVariant: "supplier",
 });
 
 const { data, isFetching, isPending, refetch } = useQuery({
@@ -98,17 +99,12 @@ const { mutate: updateStatus } = useMutation({
             </TableHeadSort>
           </TableHead>
           <TableHead class="w-36">
-            <TableHeadSort v-model="sort" field="PARTICIPANT_2_PERCENTAGE">
-              Участник 2 (%)
-            </TableHeadSort>
-          </TableHead>
-          <TableHead class="w-36">
             <TableHeadSort
               v-model="sort"
-              field="MAX_PERCENTAGE"
+              field="PARTICIPANT_2_PERCENTAGE"
               class="justify-end"
             >
-              Макс. (%)
+              Участник 2 (%)
             </TableHeadSort>
           </TableHead>
           <TableHead></TableHead>
@@ -128,11 +124,8 @@ const { mutate: updateStatus } = useMutation({
             <TableCell>
               {{ formatPercent(cobidder.participant1Percentage) }}
             </TableCell>
-            <TableCell>
-              {{ formatPercent(cobidder.participant2Percentage) }}
-            </TableCell>
             <TableCell class="text-right">
-              {{ formatPercent(cobidder.maxPercentage) }}
+              {{ formatPercent(cobidder.participant2Percentage) }}
             </TableCell>
             <TableCell class="flex justify-end">
               <IndicatorActionMenu

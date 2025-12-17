@@ -37,6 +37,12 @@ const { mutate: submit, isPending } = useMutation({
 <template>
   <div class="flex h-screen w-full items-center justify-center">
     <div class="w-full max-w-sm p-6">
+      <div class="mb-8 text-center">
+        <h1 class="text-2xl font-bold">AdalQarau</h1>
+        <p class="text-sm text-muted-foreground">
+          Умная система по анализу тендерных закупок
+        </p>
+      </div>
       <form @submit.prevent="submit(form)">
         <div class="grid gap-5">
           <div class="grid gap-3">
