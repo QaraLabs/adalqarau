@@ -40,7 +40,9 @@ const userRoleLabel = computed(() => {
     <PageContent>
       <!-- Error state -->
       <template v-if="userStore.error">
-        <div class="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive">
+        <div
+          class="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive"
+        >
           {{ userStore.error }}
         </div>
       </template>
@@ -71,7 +73,9 @@ const userRoleLabel = computed(() => {
             <Card>
               <CardHeader>
                 <div class="flex items-center gap-3">
-                  <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                  <div
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+                  >
                     <User class="h-5 w-5 text-primary" />
                   </div>
                   <div>
@@ -98,7 +102,9 @@ const userRoleLabel = computed(() => {
             <Card>
               <CardHeader>
                 <div class="flex items-center gap-3">
-                  <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                  <div
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+                  >
                     <Shield class="h-5 w-5 text-primary" />
                   </div>
                   <div>
@@ -118,10 +124,16 @@ const userRoleLabel = computed(() => {
                   <p class="text-xs text-muted-foreground">Статус аккаунта</p>
                   <div class="mt-1 flex items-center gap-2">
                     <span class="relative flex h-2 w-2">
-                      <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
-                      <span class="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+                      <span
+                        class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75"
+                      />
+                      <span
+                        class="relative inline-flex h-2 w-2 rounded-full bg-green-500"
+                      />
                     </span>
-                    <span class="text-sm text-green-600 dark:text-green-400">Активен</span>
+                    <span class="text-sm text-green-600 dark:text-green-400"
+                      >Активен</span
+                    >
                   </div>
                 </div>
               </CardContent>
@@ -131,7 +143,9 @@ const userRoleLabel = computed(() => {
             <Card>
               <CardHeader>
                 <div class="flex items-center gap-3">
-                  <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                  <div
+                    class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+                  >
                     <Bell class="h-5 w-5 text-primary" />
                   </div>
                   <div>

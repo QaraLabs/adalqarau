@@ -286,10 +286,7 @@ const selectedCardLabel = computed(() => {
               </span>
             </p>
           </div>
-          <div
-            v-if="summaryData?.summary"
-            class="text-right"
-          >
+          <div v-if="summaryData?.summary" class="text-right">
             <div class="text-2xl font-bold">
               {{ summaryData.summary.totalCount }}
             </div>
@@ -406,8 +403,15 @@ const selectedCardLabel = computed(() => {
               <!-- Clickable ID -->
               <TableCell>
                 <RouterLink
-                  v-if="buildIndicatorRoute(appearance.indicatorType, appearance.id)"
-                  :to="buildIndicatorRoute(appearance.indicatorType, appearance.id)!"
+                  v-if="
+                    buildIndicatorRoute(appearance.indicatorType, appearance.id)
+                  "
+                  :to="
+                    buildIndicatorRoute(
+                      appearance.indicatorType,
+                      appearance.id,
+                    )!
+                  "
                   class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                 >
                   {{ appearance.id }}
@@ -465,7 +469,8 @@ const selectedCardLabel = computed(() => {
                       Разница суммы:
                       {{
                         formatPercent(
-                          appearance.details.contractDiff.contractSumDiffPercent,
+                          appearance.details.contractDiff
+                            .contractSumDiffPercent,
                         )
                       }}
                     </div>
@@ -515,7 +520,9 @@ const selectedCardLabel = computed(() => {
                   <template v-else-if="appearance.details.frequentCobidders">
                     <div>
                       Совместных тендеров:
-                      {{ appearance.details.frequentCobidders.jointTenderCount }}
+                      {{
+                        appearance.details.frequentCobidders.jointTenderCount
+                      }}
                     </div>
                     <div>
                       Процент:

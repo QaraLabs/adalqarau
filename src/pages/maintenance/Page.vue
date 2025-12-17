@@ -9,7 +9,11 @@ import { RouteName } from "@/shared/router/pages";
 
 const router = useRouter();
 
-const { data: health, refetch, isFetching } = useQuery({
+const {
+  data: health,
+  refetch,
+  isFetching,
+} = useQuery({
   queryKey: ["health"],
   queryFn: () => api.health(),
   refetchInterval: 10000,
@@ -29,10 +33,10 @@ watchEffect(() => {
     <!-- Decorative background elements -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
       <div
-        class="absolute left-1/3 top-1/3 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl"
+        class="absolute top-1/3 left-1/3 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl"
       />
       <div
-        class="absolute bottom-1/3 right-1/3 h-80 w-80 translate-x-1/2 translate-y-1/2 rounded-full bg-primary/3 blur-3xl"
+        class="absolute right-1/3 bottom-1/3 h-80 w-80 translate-x-1/2 translate-y-1/2 rounded-full bg-primary/3 blur-3xl"
       />
     </div>
 

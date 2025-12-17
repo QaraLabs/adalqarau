@@ -11,10 +11,10 @@ import { RouteName } from "@/shared/router/pages";
     <!-- Decorative background elements -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
       <div
-        class="absolute left-1/4 top-1/4 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl"
+        class="absolute top-1/4 left-1/4 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl"
       />
       <div
-        class="absolute bottom-1/4 right-1/4 h-96 w-96 translate-x-1/2 translate-y-1/2 rounded-full bg-primary/3 blur-3xl"
+        class="absolute right-1/4 bottom-1/4 h-96 w-96 translate-x-1/2 translate-y-1/2 rounded-full bg-primary/3 blur-3xl"
       />
     </div>
 
@@ -34,7 +34,7 @@ import { RouteName } from "@/shared/router/pages";
         </div>
         <!-- Floating badge -->
         <div
-          class="absolute -right-2 -top-2 flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10 text-lg font-bold text-destructive ring-4 ring-background"
+          class="absolute -top-2 -right-2 flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10 text-lg font-bold text-destructive ring-4 ring-background"
         >
           ?
         </div>
