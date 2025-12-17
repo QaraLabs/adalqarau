@@ -78,6 +78,12 @@ class APIClient {
     return this.request(this.client.POST("/v1/auth/validate", { body }));
   }
 
+  authRegister(
+    body: paths["/v1/auth/register"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/auth/register", { body }));
+  }
+
   getUnloadsByLogin(
     params: paths["/v1/unload/{login}"]["get"]["parameters"]["path"],
   ) {

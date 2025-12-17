@@ -75,7 +75,7 @@ const { mutate: submit, isPending } = useMutation({
               />
             </div>
           </div>
-          <Button variant="outline" :disabled="isPending"> Sign In </Button>
+          <Button variant="outline" :disabled="isPending"> Войти </Button>
         </div>
       </form>
     </div>
