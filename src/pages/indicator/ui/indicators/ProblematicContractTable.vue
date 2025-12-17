@@ -138,12 +138,6 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
     cell: ({ row }) => formatCurrency(row.original.paySum),
   },
   {
-    accessorKey: "actTypes",
-    size: 100,
-    header: () => "Типы актов",
-    cell: ({ row }) => row.original.actTypes.join(", "),
-  },
-  {
     accessorKey: "faktTradeMethod",
     size: 160,
     header: () =>
@@ -160,15 +154,15 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
   },
   {
     id: "customer",
+    size: 200,
     header: () => "БИН Заказчика",
     cell: ({ row }) => h(BinLabel, { item: row.original.customer }),
   },
   {
     id: "supplier",
-    header: () =>
-      h("span", { class: "flex w-full justify-end" }, "БИН Исполнителя"),
+    size: 200,
+    header: () => "БИН Исполнителя",
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
-    meta: { headerClass: "text-right", cellClass: "text-right" },
   },
   {
     id: "actions",
