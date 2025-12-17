@@ -352,14 +352,14 @@ const getRoleLabel = (role: string) => {
               Список всех пользователей с возможностью управления
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent class="flex flex-1 flex-col overflow-hidden">
             <div
               v-if="isUsersPending"
               class="py-4 text-center text-muted-foreground"
             >
               Загрузка...
             </div>
-            <div v-else class="max-h-[400px] overflow-auto">
+            <div v-else class="flex-1 overflow-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
