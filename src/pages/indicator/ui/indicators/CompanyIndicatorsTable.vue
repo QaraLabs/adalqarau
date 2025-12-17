@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useQuery, keepPreviousData } from "@tanstack/vue-query";
 import { useRouteQuery } from "@vueuse/router";
 import { useDebounce } from "@vueuse/core";
@@ -12,6 +12,7 @@ import {
   UserCheck,
   Building2,
   ExternalLink,
+  X,
 } from "lucide-vue-next";
 import {
   Table,
@@ -23,7 +24,8 @@ import {
 } from "@/shared/ui/table";
 import { Card, CardContent } from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { api } from "@/shared/api";
+import { Badge } from "@/shared/ui/badge";
+import { api, type SortIndicator } from "@/shared/api";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { RouteName } from "@/shared/router/pages";
 import {
@@ -71,12 +73,22 @@ const INDICATOR_ROUTE_MAP: Record<
   },
 };
 
+// Map summary card key to SortIndicator API value
+const CARD_KEY_TO_INDICATOR: Record<string, SortIndicator> = {
+  contract_diff: "SORT_INDICATOR_CONTRACT_DIFF",
+  problematic: "SORT_INDICATOR_PROBLEMATIC_CONTRACT",
+  customer_supplier: "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR",
+  dumping: "SORT_INDICATOR_DUMPING_CONTRACT",
+  minimal_dumping: "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT",
+  frequent_cobidders: "SORT_INDICATOR_FREQUENT_COBIDDERS",
+};
+
 function getIndicatorLabel(indicatorType: string): string {
   const key = indicatorType.replace(/^SORT_INDICATOR_/, "");
   return INDICATOR_LABEL[key as keyof typeof INDICATOR_LABEL] || indicatorType;
 }
 
-function getIndicatorRoute(indicatorType: string, id: number | string) {
+function buildIndicatorRoute(indicatorType: string, id: number | string) {
   const mapping = INDICATOR_ROUTE_MAP[indicatorType];
   if (!mapping) return null;
   return {
@@ -89,6 +101,28 @@ function getIndicatorRoute(indicatorType: string, id: number | string) {
 const bin = useRouteQuery<string>("bin", "");
 const page = useRouteQuery<number>("page", 1, { transform: Number });
 const year = useRouteQuery<string>("year", "");
+
+// Selected indicator filter (clickable cards)
+const selectedIndicatorKey = ref<string | null>(null);
+
+const selectedIndicatorType = computed<SortIndicator | undefined>(() => {
+  if (!selectedIndicatorKey.value) return undefined;
+  return CARD_KEY_TO_INDICATOR[selectedIndicatorKey.value];
+});
+
+function toggleIndicatorFilter(key: string) {
+  if (selectedIndicatorKey.value === key) {
+    selectedIndicatorKey.value = null;
+  } else {
+    selectedIndicatorKey.value = key;
+  }
+  page.value = 1;
+}
+
+function clearIndicatorFilter() {
+  selectedIndicatorKey.value = null;
+  page.value = 1;
+}
 
 const debouncedBin = useDebounce(
   computed(() => (bin.value || "").trim()),
@@ -103,6 +137,7 @@ watch(
   (newVal, oldVal) => {
     if ((newVal || "").trim() !== (oldVal || "").trim()) {
       page.value = 1;
+      selectedIndicatorKey.value = null;
     }
   },
 );
@@ -110,7 +145,9 @@ watch(
 watch(
   () => year.value,
   (newVal, oldVal) => {
-    if (newVal !== oldVal) page.value = 1;
+    if (newVal !== oldVal) {
+      page.value = 1;
+    }
   },
 );
 
@@ -124,6 +161,7 @@ const { data, isFetching, isPending } = useQuery({
     debouncedBin.value,
     page.value,
     year.value,
+    selectedIndicatorType.value,
   ]),
   enabled: queryEnabled,
   queryFn: () =>
@@ -132,6 +170,7 @@ const { data, isFetching, isPending } = useQuery({
       {
         "pagination.page": page.value,
         year: year.value ? parseInt(year.value) : undefined,
+        indicatorType: selectedIndicatorType.value,
       },
     ),
   placeholderData: keepPreviousData,
@@ -162,6 +201,7 @@ const summaryCards = computed(() => [
     icon: ArrowDownUp,
     color: "text-blue-500",
     bgColor: "bg-blue-500/10",
+    ringColor: "ring-blue-500",
   },
   {
     key: "problematic",
@@ -170,6 +210,7 @@ const summaryCards = computed(() => [
     icon: AlertTriangle,
     color: "text-amber-500",
     bgColor: "bg-amber-500/10",
+    ringColor: "ring-amber-500",
   },
   {
     key: "customer_supplier",
@@ -178,6 +219,7 @@ const summaryCards = computed(() => [
     icon: Users,
     color: "text-purple-500",
     bgColor: "bg-purple-500/10",
+    ringColor: "ring-purple-500",
   },
   {
     key: "dumping",
@@ -186,6 +228,7 @@ const summaryCards = computed(() => [
     icon: TrendingDown,
     color: "text-red-500",
     bgColor: "bg-red-500/10",
+    ringColor: "ring-red-500",
   },
   {
     key: "minimal_dumping",
@@ -194,6 +237,7 @@ const summaryCards = computed(() => [
     icon: FileWarning,
     color: "text-orange-500",
     bgColor: "bg-orange-500/10",
+    ringColor: "ring-orange-500",
   },
   {
     key: "frequent_cobidders",
@@ -202,8 +246,18 @@ const summaryCards = computed(() => [
     icon: UserCheck,
     color: "text-green-500",
     bgColor: "bg-green-500/10",
+    ringColor: "ring-green-500",
   },
 ]);
+
+// Get selected card label for badge
+const selectedCardLabel = computed(() => {
+  if (!selectedIndicatorKey.value) return null;
+  const card = summaryCards.value.find(
+    (c) => c.key === selectedIndicatorKey.value,
+  );
+  return card?.label || null;
+});
 </script>
 
 <template>
@@ -263,7 +317,11 @@ const summaryCards = computed(() => [
         <Card
           v-for="card in summaryCards"
           :key="card.key"
-          class="transition-colors hover:bg-secondary/50"
+          :class="[
+            'cursor-pointer transition-all hover:bg-secondary/50',
+            selectedIndicatorKey === card.key && 'ring-2 ' + card.ringColor,
+          ]"
+          @click="toggleIndicatorFilter(card.key)"
         >
           <CardContent class="p-4">
             <div
@@ -298,6 +356,15 @@ const summaryCards = computed(() => [
           >
             BIN должен быть 12 цифр
           </span>
+          <Badge
+            v-if="selectedCardLabel"
+            variant="secondary"
+            class="cursor-pointer gap-1"
+            @click="clearIndicatorFilter"
+          >
+            {{ selectedCardLabel }}
+            <X class="h-3 w-3" />
+          </Badge>
         </div>
       </template>
 
@@ -339,8 +406,8 @@ const summaryCards = computed(() => [
               <!-- Clickable ID -->
               <TableCell>
                 <RouterLink
-                  v-if="getIndicatorRoute(appearance.indicatorType, appearance.id)"
-                  :to="getIndicatorRoute(appearance.indicatorType, appearance.id)!"
+                  v-if="buildIndicatorRoute(appearance.indicatorType, appearance.id)"
+                  :to="buildIndicatorRoute(appearance.indicatorType, appearance.id)!"
                   class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                 >
                   {{ appearance.id }}

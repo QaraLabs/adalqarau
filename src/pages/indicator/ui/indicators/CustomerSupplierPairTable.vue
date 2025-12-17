@@ -114,6 +114,7 @@ const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
   },
   {
     id: "customer",
+    size: 200,
     header: () =>
       h(
         DataTableColumnHeader,
@@ -128,6 +129,7 @@ const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
   },
   {
     id: "supplier",
+    size: 200,
     header: () =>
       h(
         DataTableColumnHeader,
@@ -135,12 +137,10 @@ const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
           field: "SUPPLIER_BIN",
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
-          class: "justify-end",
         },
         () => "БИН Исполнителя",
       ),
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
-    meta: { headerClass: "text-right", cellClass: "text-right" },
   },
   {
     id: "actions",

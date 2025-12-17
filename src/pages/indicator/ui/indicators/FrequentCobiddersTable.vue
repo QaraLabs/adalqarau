@@ -71,6 +71,7 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
   },
   {
     id: "participant1",
+    size: 200,
     header: () =>
       h(
         DataTableColumnHeader,
@@ -85,6 +86,7 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
   },
   {
     id: "participant2",
+    size: 200,
     header: () =>
       h(
         DataTableColumnHeader,
@@ -137,12 +139,10 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
           field: "PARTICIPANT_2_PERCENTAGE",
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
-          class: "justify-end",
         },
         () => "Участник 2 (%)",
       ),
     cell: ({ row }) => formatPercent(row.original.participant2Percentage),
-    meta: { cellClass: "text-right" },
   },
   {
     id: "actions",
