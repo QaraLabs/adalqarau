@@ -1,23 +1,17 @@
 <script setup lang="ts">
+import { h, computed } from "vue";
 import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
+import type { ColumnDef } from "@tanstack/vue-table";
 import {
   useTable,
   TableWrapper,
   TablePagination,
-  TableHeadSort,
   BinLabel,
   Search,
   IndicatorActionMenu,
 } from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/ui/table";
+import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import { formatPercent } from "@/shared/lib/formatters";
 import {
   api,
@@ -54,6 +48,73 @@ const { mutate: updateStatus } = useMutation({
     refetch();
   },
 });
+
+type FrequentCobidder = NonNullable<
+  Awaited<ReturnType<typeof api.getFrequentCobidders>>
+>["cobidders"][number];
+
+const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
+  {
+    accessorKey: "id",
+    size: 80,
+    header: () =>
+      h(DataTableColumnHeader, { field: "ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "ID"),
+    cell: ({ row }) => row.original.id,
+  },
+  {
+    id: "participant1",
+    header: () =>
+      h(DataTableColumnHeader, { field: "PARTICIPANT_BIN_1", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "БИН Участника 1"),
+    cell: ({ row }) => h(BinLabel, { item: row.original.participant1 }),
+  },
+  {
+    id: "participant2",
+    header: () =>
+      h(DataTableColumnHeader, { field: "PARTICIPANT_BIN_2", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "БИН Участника 2"),
+    cell: ({ row }) => h(BinLabel, { item: row.original.participant2 }),
+  },
+  {
+    accessorKey: "jointTenderCount",
+    size: 120,
+    header: () =>
+      h(DataTableColumnHeader, { field: "JOINT_TENDER_COUNT", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Совместных"),
+    cell: ({ row }) => row.original.jointTenderCount,
+  },
+  {
+    accessorKey: "participant1Percentage",
+    size: 130,
+    header: () =>
+      h(DataTableColumnHeader, { field: "PARTICIPANT_1_PERCENTAGE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Участник 1 (%)"),
+    cell: ({ row }) => formatPercent(row.original.participant1Percentage),
+  },
+  {
+    accessorKey: "participant2Percentage",
+    size: 130,
+    header: () =>
+      h(
+        DataTableColumnHeader,
+        { field: "PARTICIPANT_2_PERCENTAGE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v), class: "justify-end" },
+        () => "Участник 2 (%)",
+      ),
+    cell: ({ row }) => formatPercent(row.original.participant2Percentage),
+    meta: { cellClass: "text-right" },
+  },
+  {
+    id: "actions",
+    size: 50,
+    header: () => null,
+    cell: ({ row }) =>
+      h("div", { class: "flex justify-end" }, [
+        h(IndicatorActionMenu, {
+          onUpdate: (event: { status: IndicatorStatus; reason?: string }) =>
+            updateStatus({ id: row.original.id, ...event }),
+        }),
+      ]),
+    meta: { cellClass: "w-[50px]" },
+  },
+]);
+
+const tableData = computed(() => data.value?.cobidders ?? []);
 </script>
 
 <template>
@@ -72,70 +133,7 @@ const { mutate: updateStatus } = useMutation({
         @reset="clear"
       />
     </template>
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead class="w-24">
-            <TableHeadSort v-model="sort" field="ID"> ID </TableHeadSort>
-          </TableHead>
-          <TableHead class="w-44">
-            <TableHeadSort v-model="sort" field="PARTICIPANT_BIN_1">
-              БИН Участника 1
-            </TableHeadSort>
-          </TableHead>
-          <TableHead class="w-44">
-            <TableHeadSort v-model="sort" field="PARTICIPANT_BIN_2">
-              БИН Участника 2
-            </TableHeadSort>
-          </TableHead>
-          <TableHead class="w-36">
-            <TableHeadSort v-model="sort" field="JOINT_TENDER_COUNT">
-              Совместных
-            </TableHeadSort>
-          </TableHead>
-          <TableHead class="w-36">
-            <TableHeadSort v-model="sort" field="PARTICIPANT_1_PERCENTAGE">
-              Участник 1 (%)
-            </TableHeadSort>
-          </TableHead>
-          <TableHead class="w-36">
-            <TableHeadSort
-              v-model="sort"
-              field="PARTICIPANT_2_PERCENTAGE"
-              class="justify-end"
-            >
-              Участник 2 (%)
-            </TableHeadSort>
-          </TableHead>
-          <TableHead></TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody :disabled="isFetching">
-        <template v-for="cobidder in data?.cobidders" :key="cobidder.id">
-          <TableRow>
-            <TableCell>{{ cobidder.id }}</TableCell>
-            <TableCell>
-              <BinLabel :item="cobidder.participant1" />
-            </TableCell>
-            <TableCell>
-              <BinLabel :item="cobidder.participant2" />
-            </TableCell>
-            <TableCell>{{ cobidder.jointTenderCount }}</TableCell>
-            <TableCell>
-              {{ formatPercent(cobidder.participant1Percentage) }}
-            </TableCell>
-            <TableCell class="text-right">
-              {{ formatPercent(cobidder.participant2Percentage) }}
-            </TableCell>
-            <TableCell class="flex justify-end">
-              <IndicatorActionMenu
-                @update="updateStatus({ id: cobidder.id, ...$event })"
-              />
-            </TableCell>
-          </TableRow>
-        </template>
-      </TableBody>
-    </Table>
+    <DataTable :columns :data="tableData" :disabled="isFetching" />
     <template #pagination>
       <TablePagination v-model="page" :total="data?.page.totalPages" />
     </template>

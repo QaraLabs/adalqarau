@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { h, computed } from "vue";
 import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
+import type { ColumnDef } from "@tanstack/vue-table";
 import {
   useTable,
   TableWrapper,
   TablePagination,
-  TableHeadSort,
   YearPicker,
   MethodPicker,
   BinLabel,
@@ -13,14 +14,7 @@ import {
 } from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
 import { Link } from "@/shared/ui/link";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/ui/table";
+import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import { formatDate, formatCurrency } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
@@ -57,6 +51,86 @@ const { mutate: updateStatus } = useMutation({
     refetch();
   },
 });
+
+type ProblematicContract = NonNullable<
+  Awaited<ReturnType<typeof api.getProblematicContracts>>
+>["contracts"][number];
+
+const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
+  {
+    accessorKey: "id",
+    size: 80,
+    header: () =>
+      h(DataTableColumnHeader, { field: "ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "ID"),
+    cell: ({ row }) => row.original.id,
+  },
+  {
+    accessorKey: "contractNumberSys",
+    size: 140,
+    header: () =>
+      h(DataTableColumnHeader, { field: "CONTRACT_NUMBER_SYS", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Номер контракта"),
+    cell: ({ row }) =>
+      h(Link, { to: createContractURL(row.original.id), hover: true }, () => row.original.contractNumberSys),
+  },
+  {
+    accessorKey: "crdate",
+    size: 110,
+    header: () =>
+      h(DataTableColumnHeader, { field: "CRDATE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Дата создания"),
+    cell: ({ row }) => formatDate(row.original.crdate, "shortDate"),
+  },
+  {
+    accessorKey: "payDate",
+    size: 110,
+    header: () =>
+      h(DataTableColumnHeader, { field: "PAY_DATE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Дата оплаты"),
+    cell: ({ row }) => formatDate(row.original.payDate, "shortDate"),
+  },
+  {
+    accessorKey: "paySum",
+    size: 130,
+    header: () =>
+      h(DataTableColumnHeader, { field: "PAY_SUM", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Сумма оплаты"),
+    cell: ({ row }) => formatCurrency(row.original.paySum),
+  },
+  {
+    accessorKey: "actTypes",
+    size: 100,
+    header: () => "Типы актов",
+    cell: ({ row }) => row.original.actTypes.join(", "),
+  },
+  {
+    accessorKey: "faktTradeMethod",
+    size: 160,
+    header: () =>
+      h(DataTableColumnHeader, { field: "FAKT_TRADE_NAME", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Факт. способ закупки"),
+    cell: ({ row }) => row.original.faktTradeMethod || "-",
+  },
+  {
+    id: "customer",
+    header: () => "БИН Заказчика",
+    cell: ({ row }) => h(BinLabel, { item: row.original.customer }),
+  },
+  {
+    id: "supplier",
+    header: () =>
+      h("span", { class: "flex w-full justify-end" }, "БИН Исполнителя"),
+    cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
+    meta: { headerClass: "text-right", cellClass: "text-right" },
+  },
+  {
+    id: "actions",
+    size: 50,
+    header: () => null,
+    cell: ({ row }) =>
+      h(IndicatorActionMenu, {
+        onUpdate: (event: { status: IndicatorStatus; reason?: string }) =>
+          updateStatus({ id: row.original.id, ...event }),
+      }),
+  },
+]);
+
+const tableData = computed(() => data.value?.contracts ?? []);
 </script>
 
 <template>
@@ -82,76 +156,7 @@ const { mutate: updateStatus } = useMutation({
         @reset="clear"
       />
     </template>
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="ID">ID</TableHeadSort>
-          </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="CONTRACT_NUMBER_SYS">
-              Номер контракта
-            </TableHeadSort>
-          </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="CRDATE">
-              Дата создания
-            </TableHeadSort>
-          </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="PAY_DATE">
-              Дата оплаты
-            </TableHeadSort>
-          </TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="PAY_SUM">
-              Сумма оплаты
-            </TableHeadSort>
-          </TableHead>
-          <TableHead class="w-12">Типы актов</TableHead>
-          <TableHead>
-            <TableHeadSort v-model="sort" field="FAKT_TRADE_NAME">
-              Факт. способ закупки
-            </TableHeadSort>
-          </TableHead>
-          <TableHead>БИН Заказчика</TableHead>
-          <TableHead class="text-right">БИН Исполнителя</TableHead>
-          <TableHead></TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody :disabled="isFetching">
-        <template v-for="contract in data?.contracts" :key="contract.id">
-          <TableRow>
-            <TableCell>{{ contract.id }}</TableCell>
-            <TableCell>
-              <Link :to="createContractURL(contract.id)" hover>
-                {{ contract.contractNumberSys }}
-              </Link>
-            </TableCell>
-            <TableCell>
-              {{ formatDate(contract.crdate, "shortDate") }}
-            </TableCell>
-            <TableCell>
-              {{ formatDate(contract.payDate, "shortDate") }}
-            </TableCell>
-            <TableCell>{{ formatCurrency(contract.paySum) }}</TableCell>
-            <TableCell>{{ contract.actTypes.join(", ") }}</TableCell>
-            <TableCell>{{ contract.faktTradeMethod || "-" }}</TableCell>
-            <TableCell>
-              <BinLabel :item="contract.customer" />
-            </TableCell>
-            <TableCell class="text-right">
-              <BinLabel :item="contract.supplier" />
-            </TableCell>
-            <TableCell>
-              <IndicatorActionMenu
-                @update="updateStatus({ id: contract.id, ...$event })"
-              />
-            </TableCell>
-          </TableRow>
-        </template>
-      </TableBody>
-    </Table>
+    <DataTable :columns :data="tableData" :disabled="isFetching" />
     <template #pagination>
       <TablePagination v-model="page" :total="data?.page.totalPages" />
     </template>
