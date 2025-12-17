@@ -11,6 +11,8 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
+import { Link } from "@/shared/ui/link";
+import { NEWS_URL, SUPPORT_URL, TELEGRAM_BOT_URL } from "@/shared/config";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,7 +54,7 @@ const { mutate: submit, isPending } = useMutation({
 const features = [
   {
     icon: ShieldCheck,
-    title: "Выявление коррупции",
+    title: "Выявление аномалий",
     description: "Автоматический анализ подозрительных закупок и контрактов",
   },
   {
@@ -144,15 +146,17 @@ const isTestEnvironment = settingsStore.environment === "test";
         </div>
 
         <p class="mt-12 text-sm text-muted-foreground">
-          Разработано для государственных органов Республики Казахстан
+          Данная система защищена авторскими правами
         </p>
       </div>
     </div>
 
     <!-- Right Side - Login Form (1/3) -->
     <div
-      class="flex w-full flex-col items-center justify-center p-8 lg:w-1/3 lg:border-l"
+      class="flex w-full flex-col items-center justify-between p-8 lg:w-1/3 lg:border-l"
     >
+      <div class="flex-1" />
+
       <div class="w-full max-w-sm">
         <!-- Mobile header -->
         <div class="mb-8 text-center lg:hidden">
@@ -211,6 +215,23 @@ const isTestEnvironment = settingsStore.environment === "test";
         <p class="mt-8 text-center text-xs text-muted-foreground">
           При возникновении проблем обратитесь к администратору системы
         </p>
+      </div>
+
+      <div class="flex-1" />
+
+      <!-- Footer -->
+      <div class="w-full max-w-sm border-t pt-6">
+        <ul class="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <li class="text-sm underline underline-offset-4">
+            <Link :to="NEWS_URL">Новости</Link>
+          </li>
+          <li class="text-sm underline underline-offset-4">
+            <Link :to="SUPPORT_URL">Поддержка</Link>
+          </li>
+          <li class="text-sm underline underline-offset-4">
+            <Link :to="TELEGRAM_BOT_URL">Telegram Бот</Link>
+          </li>
+        </ul>
       </div>
     </div>
   </div>

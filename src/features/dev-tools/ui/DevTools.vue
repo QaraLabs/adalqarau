@@ -5,7 +5,6 @@ import { IS_PROD, CUSTOM_API_URL } from "@/shared/config";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { getDevToolsKey, getDevSettings } from "../lib";
 
@@ -30,40 +29,35 @@ const reload = () => {
 </script>
 
 <template>
-  <div v-if="!IS_PROD" class="fixed bottom-3 left-3 flex gap-1">
+  <div v-if="!IS_PROD" class="fixed right-3 top-3 z-50 flex gap-1">
     <Popover>
       <PopoverTrigger>
-        <Button size="icon">
-          <Settings />
+        <Button size="icon" variant="outline">
+          <Settings class="h-4 w-4" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent>
-        <Tabs default-value="api">
-          <TabsList class="grid w-full grid-cols-2">
-            <TabsTrigger value="api"> API </TabsTrigger>
-            <TabsTrigger value="wip"> N/A </TabsTrigger>
-          </TabsList>
-          <TabsContent value="api">
-            <RadioGroup
-              v-model:model-value="devSettings.api"
-              @update:model-value="reload()"
+      <PopoverContent align="end">
+        <div class="space-y-2">
+          <p class="text-sm font-medium">API</p>
+          <RadioGroup
+            v-model:model-value="devSettings.api"
+            @update:model-value="reload()"
+          >
+            <div
+              v-for="(url, key) in API_LIST"
+              :key="url"
+              class="flex items-center space-x-3"
             >
-              <div
-                v-for="(url, key) in API_LIST"
-                :key="url"
-                class="flex items-center space-x-3"
-              >
-                <RadioGroupItem :id="key" :value="url" />
-                <Label :for="key">
-                  {{ key }}
-                  <p class="text-xs text-muted-foreground">
-                    {{ url }}
-                  </p>
-                </Label>
-              </div>
-            </RadioGroup>
-          </TabsContent>
-        </Tabs>
+              <RadioGroupItem :id="key" :value="url" />
+              <Label :for="key">
+                {{ key }}
+                <p class="text-xs text-muted-foreground">
+                  {{ url }}
+                </p>
+              </Label>
+            </div>
+          </RadioGroup>
+        </div>
       </PopoverContent>
     </Popover>
   </div>

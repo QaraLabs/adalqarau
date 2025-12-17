@@ -7,7 +7,7 @@ export type Environment = "prod" | "test";
 
 export const ENVIRONMENT_URLS: Record<Environment, string> = {
   prod: "https://api.daca.kz",
-  test: "https://test.api.daca.kz",
+  test: "https://api-test.daca.kz",
 };
 
 export const useSettingsStore = defineStore("settings", () => {
