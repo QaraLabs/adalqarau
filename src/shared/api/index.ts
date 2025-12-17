@@ -246,6 +246,20 @@ class APIClient {
       }),
     );
   }
+
+  getFrequentCobidders(
+    body: paths["/v1/frequent_cobidders"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/frequent_cobidders", { body }));
+  }
+
+  updateFrequentCobidder(
+    body: components["schemas"]["frequent_cobidders.v1.UpdateFrequentCobidderRequest"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/frequent_cobidders/update", { body }),
+    );
+  }
 }
 
 export const api = new APIClient();
