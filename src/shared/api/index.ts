@@ -287,6 +287,30 @@ class APIClient {
       }),
     );
   }
+
+  updateUserRoles(
+    username: string,
+    roles: paths["/v1/auth/users/{username}/roles"]["put"]["requestBody"]["content"]["application/json"]["roles"],
+  ) {
+    return this.request(
+      this.client.PUT("/v1/auth/users/{username}/roles", {
+        params: { path: { username } },
+        body: { username, roles },
+      }),
+    );
+  }
+
+  updateUserRegions(
+    username: string,
+    regions: paths["/v1/auth/users/{username}/regions"]["put"]["requestBody"]["content"]["application/json"]["regions"],
+  ) {
+    return this.request(
+      this.client.PUT("/v1/auth/users/{username}/regions", {
+        params: { path: { username } },
+        body: { username, regions },
+      }),
+    );
+  }
 }
 
 export const api = new APIClient();

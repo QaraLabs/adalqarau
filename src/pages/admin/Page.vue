@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { RefreshCw, Trash2, Key } from "lucide-vue-next";
+import {
+  RefreshCw,
+  Trash2,
+  Key,
+  Pencil,
+  Search as SearchIcon,
+} from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -22,6 +28,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 import {
   Table,
   TableBody,
@@ -71,12 +84,20 @@ const REGIONS = [
   { value: "REGION_ULYTAU", label: "Ұлытау" },
 ] as const;
 
+const ROLES = [
+  { value: "USER_ROLE_USER", label: "Пользователь" },
+  { value: "USER_ROLE_ADMIN", label: "Администратор" },
+  { value: "USER_ROLE_VIEWER", label: "Наблюдатель" },
+] as const;
+
 type Region = (typeof REGIONS)[number]["value"];
+type Role = (typeof ROLES)[number]["value"];
 
 const form = ref({
   name: "",
   username: "",
   password: "",
+  role: "USER_ROLE_USER" as Role,
 });
 
 const selectedRegions = ref<Region[]>([]);
@@ -108,6 +129,8 @@ const clearRegions = () => {
   selectedRegions.value = [];
 };
 
+const queryClient = useQueryClient();
+
 const { mutate: register, isPending } = useMutation({
   mutationFn: () =>
     api.authRegister({
@@ -115,15 +138,21 @@ const { mutate: register, isPending } = useMutation({
       username: form.value.username,
       password: form.value.password,
       regions: selectedRegions.value,
-      roles: ["USER_ROLE_USER"],
+      roles: [form.value.role],
     }),
   onSuccess: () => {
     toast({
       title: "Пользователь создан",
       description: `Пользователь ${form.value.username} успешно зарегистрирован`,
     });
-    form.value = { name: "", username: "", password: "" };
+    form.value = {
+      name: "",
+      username: "",
+      password: "",
+      role: "USER_ROLE_USER",
+    };
     selectedRegions.value = [];
+    queryClient.invalidateQueries({ queryKey: ["users"] });
   },
   onError: (error) => {
     toast({
@@ -144,11 +173,33 @@ const canSubmit = computed(() => {
 });
 
 // Users list
-const queryClient = useQueryClient();
-
 const { data: usersData, isPending: isUsersPending } = useQuery({
   queryKey: ["users"],
   queryFn: () => api.getUsers(),
+});
+
+// Search and filter
+const searchQuery = ref("");
+const roleFilter = ref<string>("all");
+
+const filteredUsers = computed(() => {
+  if (!usersData.value?.users) return [];
+
+  return usersData.value.users.filter((user) => {
+    // Search filter (case-insensitive)
+    const query = searchQuery.value.toLowerCase().trim();
+    const matchesSearch =
+      !query ||
+      user.username.toLowerCase().includes(query) ||
+      user.name.toLowerCase().includes(query);
+
+    // Role filter
+    const matchesRole =
+      roleFilter.value === "all" ||
+      user.roles.includes(roleFilter.value as (typeof user.roles)[number]);
+
+    return matchesSearch && matchesRole;
+  });
 });
 
 // Change password dialog
@@ -219,17 +270,86 @@ const { mutate: deleteUser, isPending: isDeletingUser } = useMutation({
   },
 });
 
-const getRoleLabel = (role: string) => {
-  switch (role) {
-    case "USER_ROLE_ADMIN":
-      return "Администратор";
-    case "USER_ROLE_USER":
-      return "Пользователь";
-    case "USER_ROLE_VIEWER":
-      return "Наблюдатель";
-    default:
-      return role;
+// Edit user dialog
+const editDialog = ref(false);
+const editUser = ref<{
+  username: string;
+  name: string;
+  role: Role;
+  regions: Region[];
+} | null>(null);
+
+const openEditDialog = (user: {
+  username: string;
+  name: string;
+  roles: string[];
+  regions: string[];
+}) => {
+  editUser.value = {
+    username: user.username,
+    name: user.name,
+    role: (user.roles.find((r) => ROLES.some((role) => role.value === r)) ||
+      "USER_ROLE_USER") as Role,
+    regions: user.regions.filter((r) =>
+      REGIONS.some((region) => region.value === r),
+    ) as Region[],
+  };
+  editDialog.value = true;
+};
+
+const toggleEditRegion = (region: Region) => {
+  if (!editUser.value) return;
+  const index = editUser.value.regions.indexOf(region);
+  if (index === -1) {
+    editUser.value.regions.push(region);
+  } else {
+    editUser.value.regions.splice(index, 1);
   }
+};
+
+const selectAllEditRegions = () => {
+  if (!editUser.value) return;
+  editUser.value.regions = REGIONS.map((r) => r.value);
+};
+
+const clearEditRegions = () => {
+  if (!editUser.value) return;
+  editUser.value.regions = [];
+};
+
+const { mutate: updateUser, isPending: isUpdatingUser } = useMutation({
+  mutationFn: async () => {
+    if (!editUser.value) return;
+    await api.updateUserRoles(editUser.value.username, [editUser.value.role]);
+    await api.updateUserRegions(
+      editUser.value.username,
+      editUser.value.regions,
+    );
+  },
+  onSuccess: () => {
+    toast({
+      title: "Пользователь обновлен",
+      description: `Данные пользователя ${editUser.value?.username} успешно обновлены`,
+    });
+    editDialog.value = false;
+    queryClient.invalidateQueries({ queryKey: ["users"] });
+  },
+  onError: (error) => {
+    toast({
+      title: "Ошибка обновления",
+      description: error.message,
+      variant: "destructive",
+    });
+  },
+});
+
+const canSaveEdit = computed(() => {
+  return editUser.value && editUser.value.regions.length > 0;
+});
+
+const getRoleLabel = (role: string) => {
+  const found = ROLES.find((r) => r.value === role);
+  return found?.label || role;
 };
 </script>
 
@@ -296,6 +416,24 @@ const getRoleLabel = (role: string) => {
                 </div>
 
                 <div class="grid gap-2">
+                  <Label for="role">Тип пользователя</Label>
+                  <Select v-model="form.role" :disabled="isPending">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Выберите тип" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        v-for="role in ROLES"
+                        :key="role.value"
+                        :value="role.value"
+                      >
+                        {{ role.label }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div class="grid gap-2">
                   <div class="flex items-center justify-between">
                     <Label>Регионы</Label>
                     <div class="flex gap-2">
@@ -326,7 +464,7 @@ const getRoleLabel = (role: string) => {
                       :pressed="selectedRegions.includes(region.value)"
                       :disabled="isPending"
                       size="sm"
-                      @click="toggleRegion(region.value)"
+                      @update:pressed="toggleRegion(region.value)"
                     >
                       {{ region.label }}
                     </Toggle>
@@ -353,6 +491,35 @@ const getRoleLabel = (role: string) => {
             </CardDescription>
           </CardHeader>
           <CardContent class="min-h-0 flex-1 overflow-hidden">
+            <!-- Search and filter -->
+            <div class="mb-4 flex flex-wrap items-center gap-2">
+              <div class="relative flex-1">
+                <SearchIcon
+                  class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  v-model="searchQuery"
+                  class="pl-9"
+                  placeholder="Поиск по логину или имени..."
+                />
+              </div>
+              <Select v-model="roleFilter">
+                <SelectTrigger class="w-[180px]">
+                  <SelectValue placeholder="Тип пользователя" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Все типы</SelectItem>
+                  <SelectItem
+                    v-for="role in ROLES"
+                    :key="role.value"
+                    :value="role.value"
+                  >
+                    {{ role.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
             <div
               v-if="isUsersPending"
               class="py-4 text-center text-muted-foreground"
@@ -365,15 +532,24 @@ const getRoleLabel = (role: string) => {
                   <TableRow>
                     <TableHead>Логин</TableHead>
                     <TableHead>Имя</TableHead>
-                    <TableHead>Роли</TableHead>
-                    <TableHead class="w-[100px]">Действия</TableHead>
+                    <TableHead>Тип</TableHead>
+                    <TableHead class="w-[120px]">Действия</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  <TableRow
-                    v-for="user in usersData?.users"
-                    :key="user.username"
-                  >
+                  <TableRow v-if="filteredUsers.length === 0">
+                    <TableCell
+                      colspan="4"
+                      class="py-8 text-center text-muted-foreground"
+                    >
+                      {{
+                        searchQuery || roleFilter !== "all"
+                          ? "Пользователи не найдены"
+                          : "Нет пользователей"
+                      }}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-for="user in filteredUsers" :key="user.username">
                     <TableCell class="font-medium">{{
                       user.username
                     }}</TableCell>
@@ -389,6 +565,14 @@ const getRoleLabel = (role: string) => {
                     </TableCell>
                     <TableCell>
                       <div class="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Редактировать"
+                          @click="openEditDialog(user)"
+                        >
+                          <Pencil class="h-4 w-4" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -490,6 +674,104 @@ const getRoleLabel = (role: string) => {
               @click="deleteUser()"
             >
               {{ isDeletingUser ? "Удаление..." : "Удалить" }}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <!-- Edit User Dialog -->
+      <Dialog v-model:open="editDialog">
+        <DialogContent class="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Редактировать пользователя</DialogTitle>
+            <DialogDescription>
+              Изменение данных пользователя {{ editUser?.username }}
+            </DialogDescription>
+          </DialogHeader>
+          <div v-if="editUser" class="grid gap-4 py-4">
+            <div class="grid gap-2">
+              <Label>Имя</Label>
+              <Input :model-value="editUser.name" disabled />
+              <p class="text-xs text-muted-foreground">
+                Имя пользователя нельзя изменить
+              </p>
+            </div>
+
+            <div class="grid gap-2">
+              <Label>Тип пользователя</Label>
+              <Select v-model="editUser.role" :disabled="isUpdatingUser">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="role in ROLES"
+                    :key="role.value"
+                    :value="role.value"
+                  >
+                    {{ role.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div class="grid gap-2">
+              <div class="flex items-center justify-between">
+                <Label>Регионы</Label>
+                <div class="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    :disabled="isUpdatingUser"
+                    @click="selectAllEditRegions"
+                  >
+                    Выбрать все
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    :disabled="isUpdatingUser"
+                    @click="clearEditRegions"
+                  >
+                    Очистить
+                  </Button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <Toggle
+                  v-for="region in REGIONS"
+                  :key="region.value"
+                  :pressed="editUser.regions.includes(region.value)"
+                  :disabled="isUpdatingUser"
+                  size="sm"
+                  @update:pressed="toggleEditRegion(region.value)"
+                >
+                  {{ region.label }}
+                </Toggle>
+              </div>
+              <p
+                v-if="editUser.regions.length === 0"
+                class="text-xs text-destructive"
+              >
+                Выберите хотя бы один регион
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              :disabled="isUpdatingUser"
+              @click="editDialog = false"
+            >
+              Отмена
+            </Button>
+            <Button
+              :disabled="isUpdatingUser || !canSaveEdit"
+              @click="updateUser()"
+            >
+              {{ isUpdatingUser ? "Сохранение..." : "Сохранить" }}
             </Button>
           </DialogFooter>
         </DialogContent>
