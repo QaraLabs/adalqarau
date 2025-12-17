@@ -4,6 +4,16 @@ import { useQuery, keepPreviousData } from "@tanstack/vue-query";
 import { useRouteQuery } from "@vueuse/router";
 import { useDebounce } from "@vueuse/core";
 import {
+  FileWarning,
+  TrendingDown,
+  ArrowDownUp,
+  Users,
+  AlertTriangle,
+  UserCheck,
+  Building2,
+  ExternalLink,
+} from "lucide-vue-next";
+import {
   Table,
   TableBody,
   TableCell,
@@ -11,8 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
-import { api, type Indicator, type UnloadIndicator } from "@/shared/api";
+import { Card, CardContent } from "@/shared/ui/card";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { api } from "@/shared/api";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
+import { RouteName } from "@/shared/router/pages";
 import {
   formatDate,
   formatCurrency,
@@ -30,9 +43,47 @@ const ROLE_LABEL: Record<string, string> = {
   COMPANY_ROLE_UNSPECIFIED: "-",
 };
 
+// Map indicator type to route param and search type
+const INDICATOR_ROUTE_MAP: Record<
+  string,
+  { route: string; searchType: string }
+> = {
+  SORT_INDICATOR_CONTRACT_DIFF: { route: "CONTRACT_DIFF", searchType: "id" },
+  SORT_INDICATOR_DUMPING_CONTRACT: {
+    route: "DUMPING_CONTRACT",
+    searchType: "id",
+  },
+  SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT: {
+    route: "MINIMAL_DUMPING_CONTRACT",
+    searchType: "id",
+  },
+  SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR: {
+    route: "CUSTOMER_SUPPLIER_PAIR",
+    searchType: "id",
+  },
+  SORT_INDICATOR_PROBLEMATIC_CONTRACT: {
+    route: "PROBLEMATIC_CONTRACT",
+    searchType: "id",
+  },
+  SORT_INDICATOR_FREQUENT_COBIDDERS: {
+    route: "FREQUENT_COBIDDERS",
+    searchType: "id",
+  },
+};
+
 function getIndicatorLabel(indicatorType: string): string {
   const key = indicatorType.replace(/^SORT_INDICATOR_/, "");
   return INDICATOR_LABEL[key as keyof typeof INDICATOR_LABEL] || indicatorType;
+}
+
+function getIndicatorRoute(indicatorType: string, id: number | string) {
+  const mapping = INDICATOR_ROUTE_MAP[indicatorType];
+  if (!mapping) return null;
+  return {
+    name: RouteName.Indicator,
+    params: { indicator: mapping.route },
+    query: { search: String(id), searchType: mapping.searchType },
+  };
 }
 
 const bin = useRouteQuery<string>("bin", "");
@@ -65,6 +116,7 @@ watch(
 
 const queryEnabled = computed(() => isBinValid.value);
 
+// Main data query
 const { data, isFetching, isPending } = useQuery({
   queryKey: computed(() => [
     "private",
@@ -84,198 +136,356 @@ const { data, isFetching, isPending } = useQuery({
     ),
   placeholderData: keepPreviousData,
 });
+
+// Summary query
+const { data: summaryData, isPending: isSummaryPending } = useQuery({
+  queryKey: computed(() => [
+    "private",
+    "company_indicators_summary",
+    debouncedBin.value,
+    year.value,
+  ]),
+  enabled: queryEnabled,
+  queryFn: () =>
+    api.getCompanyIndicatorsSummary(
+      { bin: debouncedBin.value },
+      { year: year.value ? parseInt(year.value) : undefined },
+    ),
+});
+
+// Summary cards config
+const summaryCards = computed(() => [
+  {
+    key: "contract_diff",
+    label: "Увеличение суммы",
+    count: summaryData.value?.summary.contractDiffCount || 0,
+    icon: ArrowDownUp,
+    color: "text-blue-500",
+    bgColor: "bg-blue-500/10",
+  },
+  {
+    key: "problematic",
+    label: "Ускор. согласование",
+    count: summaryData.value?.summary.problematicContractsCount || 0,
+    icon: AlertTriangle,
+    color: "text-amber-500",
+    bgColor: "bg-amber-500/10",
+  },
+  {
+    key: "customer_supplier",
+    label: "Интенс. партнерства",
+    count: summaryData.value?.summary.customerSupplierPairCount || 0,
+    icon: Users,
+    color: "text-purple-500",
+    bgColor: "bg-purple-500/10",
+  },
+  {
+    key: "dumping",
+    label: "Сверх демпинг",
+    count: summaryData.value?.summary.dumpingContractsCount || 0,
+    icon: TrendingDown,
+    color: "text-red-500",
+    bgColor: "bg-red-500/10",
+  },
+  {
+    key: "minimal_dumping",
+    label: "Мин. демпинг",
+    count: summaryData.value?.summary.minimalDumpingContractsCount || 0,
+    icon: FileWarning,
+    color: "text-orange-500",
+    bgColor: "bg-orange-500/10",
+  },
+  {
+    key: "frequent_cobidders",
+    label: "Совм. участие",
+    count: summaryData.value?.summary.frequentCobiddersCount || 0,
+    icon: UserCheck,
+    color: "text-green-500",
+    bgColor: "bg-green-500/10",
+  },
+]);
 </script>
 
 <template>
-  <TableWrapper :is-pending="queryEnabled ? isPending : false">
-    <template #search>
-      <div class="flex items-center gap-2">
-        <input
-          v-model="bin"
-          class="h-9 w-64 rounded-md border bg-background px-3 text-sm"
-          placeholder="Введите BIN (12 цифр)"
-          inputmode="numeric"
-          autocomplete="off"
-        />
-        <span
-          v-if="hasAnyBinInput && !/^\d{12}$/.test(bin.trim())"
-          class="text-xs text-destructive"
+  <div class="space-y-6">
+    <!-- Company Info Card -->
+    <Card v-if="queryEnabled && (summaryData?.company || isSummaryPending)">
+      <CardContent class="pt-6">
+        <div class="flex items-start gap-4">
+          <div
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10"
+          >
+            <Building2 class="h-6 w-6 text-primary" />
+          </div>
+          <div v-if="isSummaryPending" class="flex-1 space-y-2">
+            <Skeleton class="h-5 w-48" />
+            <Skeleton class="h-4 w-64" />
+          </div>
+          <div v-else-if="summaryData?.company" class="flex-1">
+            <h3 class="font-semibold">
+              {{ summaryData.company.name || summaryData.company.bin }}
+            </h3>
+            <p class="text-sm text-muted-foreground">
+              БИН: {{ summaryData.company.bin }}
+              <span v-if="summaryData.company.fullName" class="ml-2">
+                | {{ summaryData.company.fullName }}
+              </span>
+            </p>
+          </div>
+          <div
+            v-if="summaryData?.summary"
+            class="text-right"
+          >
+            <div class="text-2xl font-bold">
+              {{ summaryData.summary.totalCount }}
+            </div>
+            <div class="text-xs text-muted-foreground">всего записей</div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
+    <!-- Summary Cards -->
+    <div
+      v-if="queryEnabled && (summaryData || isSummaryPending)"
+      class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+    >
+      <template v-if="isSummaryPending">
+        <Card v-for="i in 6" :key="i" class="animate-pulse">
+          <CardContent class="p-4">
+            <Skeleton class="mb-2 h-8 w-8 rounded-lg" />
+            <Skeleton class="mb-1 h-6 w-10" />
+            <Skeleton class="h-3 w-20" />
+          </CardContent>
+        </Card>
+      </template>
+      <template v-else>
+        <Card
+          v-for="card in summaryCards"
+          :key="card.key"
+          class="transition-colors hover:bg-secondary/50"
         >
-          BIN должен быть 12 цифр
-        </span>
-      </div>
-    </template>
+          <CardContent class="p-4">
+            <div
+              :class="[
+                'mb-2 flex h-8 w-8 items-center justify-center rounded-lg',
+                card.bgColor,
+              ]"
+            >
+              <component :is="card.icon" :class="['h-4 w-4', card.color]" />
+            </div>
+            <div class="text-2xl font-bold">{{ card.count }}</div>
+            <div class="text-xs text-muted-foreground">{{ card.label }}</div>
+          </CardContent>
+        </Card>
+      </template>
+    </div>
 
-    <template #year>
-      <YearPicker v-model="year" />
-    </template>
+    <!-- Table -->
+    <TableWrapper :is-pending="queryEnabled ? isPending : false">
+      <template #search>
+        <div class="flex items-center gap-2">
+          <input
+            v-model="bin"
+            class="h-9 w-64 rounded-md border bg-background px-3 text-sm"
+            placeholder="Введите BIN (12 цифр)"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <span
+            v-if="hasAnyBinInput && !/^\d{12}$/.test(bin.trim())"
+            class="text-xs text-destructive"
+          >
+            BIN должен быть 12 цифр
+          </span>
+        </div>
+      </template>
 
-    <Table class="table-auto">
-      <TableHeader>
-        <TableRow>
-          <TableHead class="whitespace-nowrap">ID</TableHead>
-          <TableHead class="whitespace-nowrap">Тип индикатора</TableHead>
-          <TableHead class="whitespace-nowrap">Роль</TableHead>
-          <TableHead class="whitespace-nowrap">Контрагент</TableHead>
-          <TableHead class="whitespace-nowrap">Год</TableHead>
-          <TableHead class="whitespace-nowrap">Детали</TableHead>
-          <TableHead class="whitespace-nowrap">Дата создания</TableHead>
-        </TableRow>
-      </TableHeader>
+      <template #year>
+        <YearPicker v-model="year" />
+      </template>
 
-      <TableBody :disabled="isFetching">
-        <TableRow v-if="!hasAnyBinInput">
-          <TableCell colspan="100%" class="text-center text-muted-foreground">
-            Введите BIN (12 цифр), чтобы загрузить данные
-          </TableCell>
-        </TableRow>
+      <Table class="table-auto">
+        <TableHeader>
+          <TableRow>
+            <TableHead class="whitespace-nowrap">ID</TableHead>
+            <TableHead class="whitespace-nowrap">Тип индикатора</TableHead>
+            <TableHead class="whitespace-nowrap">Роль</TableHead>
+            <TableHead class="whitespace-nowrap">Контрагент</TableHead>
+            <TableHead class="whitespace-nowrap">Год</TableHead>
+            <TableHead class="whitespace-nowrap">Детали</TableHead>
+            <TableHead class="whitespace-nowrap">Дата создания</TableHead>
+          </TableRow>
+        </TableHeader>
 
-        <TableRow v-else-if="!queryEnabled">
-          <TableCell colspan="100%" class="text-center text-muted-foreground">
-            BIN должен быть ровно 12 цифр
-          </TableCell>
-        </TableRow>
-
-        <template v-else-if="data?.appearances?.length">
-          <TableRow v-for="appearance in data.appearances" :key="appearance.id">
-            <TableCell>{{ appearance.id }}</TableCell>
-
-            <TableCell>
-              {{ getIndicatorLabel(appearance.indicatorType) }}
-            </TableCell>
-
-            <TableCell>
-              {{ ROLE_LABEL[appearance.role] ?? appearance.role }}
-            </TableCell>
-
-            <TableCell>
-              <div v-if="appearance.counterparty.bin" class="space-y-1">
-                <div class="font-mono">{{ appearance.counterparty.bin }}</div>
-                <div
-                  v-if="appearance.counterparty.name"
-                  class="text-xs text-muted-foreground"
-                >
-                  {{ appearance.counterparty.name }}
-                </div>
-              </div>
-              <span v-else class="text-muted-foreground">-</span>
-            </TableCell>
-
-            <TableCell>{{ appearance.year || "-" }}</TableCell>
-
-            <TableCell>
-              <div class="space-y-1 text-sm">
-                <template v-if="appearance.details.dumpingContract">
-                  <div>
-                    Демпинг:
-                    {{
-                      formatPercent(
-                        appearance.details.dumpingContract.dumpingPercentage,
-                      )
-                    }}
-                  </div>
-                  <div>
-                    Сумма:
-                    {{
-                      formatCurrency(
-                        appearance.details.dumpingContract.totalContractSum,
-                      )
-                    }}
-                  </div>
-                </template>
-
-                <template v-else-if="appearance.details.contractDiff">
-                  <div>
-                    Разница суммы:
-                    {{
-                      formatPercent(
-                        appearance.details.contractDiff.contractSumDiffPercent,
-                      )
-                    }}
-                  </div>
-                  <div>
-                    Разница факт:
-                    {{
-                      formatPercent(
-                        appearance.details.contractDiff.faktSumDiffPercent,
-                      )
-                    }}
-                  </div>
-                </template>
-
-                <template v-else-if="appearance.details.customerSupplierPair">
-                  <div>
-                    Количество:
-                    {{ appearance.details.customerSupplierPair.count }}
-                  </div>
-                  <div>
-                    Заказчик:
-                    {{
-                      formatPercent(
-                        appearance.details.customerSupplierPair
-                          .customerPercentage,
-                      )
-                    }}
-                  </div>
-                </template>
-
-                <template v-else-if="appearance.details.problematicContract">
-                  <div>
-                    Контракт:
-                    {{
-                      appearance.details.problematicContract.contractNumberSys
-                    }}
-                  </div>
-                  <div>
-                    Сумма оплаты:
-                    {{
-                      formatCurrency(
-                        appearance.details.problematicContract.paySum,
-                      )
-                    }}
-                  </div>
-                </template>
-
-                <template v-else-if="appearance.details.frequentCobidders">
-                  <div>
-                    Совместных тендеров:
-                    {{ appearance.details.frequentCobidders.jointTenderCount }}
-                  </div>
-                  <div>
-                    Процент:
-                    {{
-                      formatPercent(
-                        appearance.details.frequentCobidders
-                          .participantPercentage,
-                      )
-                    }}
-                  </div>
-                </template>
-
-                <template v-else>-</template>
-              </div>
-            </TableCell>
-
-            <TableCell>
-              {{
-                appearance.createdAt && appearance.createdAt.trim()
-                  ? formatDate(appearance.createdAt, "shortDate")
-                  : "-"
-              }}
+        <TableBody :disabled="isFetching">
+          <TableRow v-if="!hasAnyBinInput">
+            <TableCell colspan="100%" class="text-center text-muted-foreground">
+              Введите BIN (12 цифр), чтобы загрузить данные
             </TableCell>
           </TableRow>
-        </template>
 
-        <TableRow v-else>
-          <TableCell colspan="100%" class="text-center text-muted-foreground">
-            Нет данных
-          </TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
+          <TableRow v-else-if="!queryEnabled">
+            <TableCell colspan="100%" class="text-center text-muted-foreground">
+              BIN должен быть ровно 12 цифр
+            </TableCell>
+          </TableRow>
 
-    <template #pagination>
-      <TablePagination v-model="page" :total="data?.page.totalPages" />
-    </template>
-  </TableWrapper>
+          <template v-else-if="data?.appearances?.length">
+            <TableRow
+              v-for="appearance in data.appearances"
+              :key="appearance.id"
+            >
+              <!-- Clickable ID -->
+              <TableCell>
+                <RouterLink
+                  v-if="getIndicatorRoute(appearance.indicatorType, appearance.id)"
+                  :to="getIndicatorRoute(appearance.indicatorType, appearance.id)!"
+                  class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                >
+                  {{ appearance.id }}
+                  <ExternalLink class="h-3 w-3" />
+                </RouterLink>
+                <span v-else>{{ appearance.id }}</span>
+              </TableCell>
+
+              <TableCell>
+                {{ getIndicatorLabel(appearance.indicatorType) }}
+              </TableCell>
+
+              <TableCell>
+                {{ ROLE_LABEL[appearance.role] ?? appearance.role }}
+              </TableCell>
+
+              <TableCell>
+                <div v-if="appearance.counterparty.bin" class="space-y-1">
+                  <div class="font-mono">{{ appearance.counterparty.bin }}</div>
+                  <div
+                    v-if="appearance.counterparty.name"
+                    class="text-xs text-muted-foreground"
+                  >
+                    {{ appearance.counterparty.name }}
+                  </div>
+                </div>
+                <span v-else class="text-muted-foreground">-</span>
+              </TableCell>
+
+              <TableCell>{{ appearance.year || "-" }}</TableCell>
+
+              <TableCell>
+                <div class="space-y-1 text-sm">
+                  <template v-if="appearance.details.dumpingContract">
+                    <div>
+                      Демпинг:
+                      {{
+                        formatPercent(
+                          appearance.details.dumpingContract.dumpingPercentage,
+                        )
+                      }}
+                    </div>
+                    <div>
+                      Сумма:
+                      {{
+                        formatCurrency(
+                          appearance.details.dumpingContract.totalContractSum,
+                        )
+                      }}
+                    </div>
+                  </template>
+
+                  <template v-else-if="appearance.details.contractDiff">
+                    <div>
+                      Разница суммы:
+                      {{
+                        formatPercent(
+                          appearance.details.contractDiff.contractSumDiffPercent,
+                        )
+                      }}
+                    </div>
+                    <div>
+                      Разница факт:
+                      {{
+                        formatPercent(
+                          appearance.details.contractDiff.faktSumDiffPercent,
+                        )
+                      }}
+                    </div>
+                  </template>
+
+                  <template v-else-if="appearance.details.customerSupplierPair">
+                    <div>
+                      Количество:
+                      {{ appearance.details.customerSupplierPair.count }}
+                    </div>
+                    <div>
+                      Заказчик:
+                      {{
+                        formatPercent(
+                          appearance.details.customerSupplierPair
+                            .customerPercentage,
+                        )
+                      }}
+                    </div>
+                  </template>
+
+                  <template v-else-if="appearance.details.problematicContract">
+                    <div>
+                      Контракт:
+                      {{
+                        appearance.details.problematicContract.contractNumberSys
+                      }}
+                    </div>
+                    <div>
+                      Сумма оплаты:
+                      {{
+                        formatCurrency(
+                          appearance.details.problematicContract.paySum,
+                        )
+                      }}
+                    </div>
+                  </template>
+
+                  <template v-else-if="appearance.details.frequentCobidders">
+                    <div>
+                      Совместных тендеров:
+                      {{ appearance.details.frequentCobidders.jointTenderCount }}
+                    </div>
+                    <div>
+                      Процент:
+                      {{
+                        formatPercent(
+                          appearance.details.frequentCobidders
+                            .participantPercentage,
+                        )
+                      }}
+                    </div>
+                  </template>
+
+                  <template v-else>-</template>
+                </div>
+              </TableCell>
+
+              <TableCell>
+                {{
+                  appearance.createdAt && appearance.createdAt.trim()
+                    ? formatDate(appearance.createdAt, "shortDate")
+                    : "-"
+                }}
+              </TableCell>
+            </TableRow>
+          </template>
+
+          <TableRow v-else>
+            <TableCell colspan="100%" class="text-center text-muted-foreground">
+              Нет данных
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+
+      <template #pagination>
+        <TablePagination v-model="page" :total="data?.page.totalPages" />
+      </template>
+    </TableWrapper>
+  </div>
 </template>
