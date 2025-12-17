@@ -62,44 +62,100 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
     accessorKey: "id",
     size: 80,
     header: () =>
-      h(DataTableColumnHeader, { field: "ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "ID"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "ID",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "ID",
+      ),
     cell: ({ row }) => row.original.id,
   },
   {
     accessorKey: "firstId",
     size: 120,
     header: () =>
-      h(DataTableColumnHeader, { field: "FIRST_ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Основ. договор"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "FIRST_ID",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Основ. договор",
+      ),
     cell: ({ row }) =>
-      h(Link, { to: createContractURL(row.original.firstId), hover: true }, () => row.original.firstId),
+      h(
+        Link,
+        { to: createContractURL(row.original.firstId), hover: true },
+        () => row.original.firstId,
+      ),
   },
   {
     accessorKey: "lastId",
     size: 120,
     header: () =>
-      h(DataTableColumnHeader, { field: "LAST_ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Доп. договор"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "LAST_ID",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Доп. договор",
+      ),
     cell: ({ row }) =>
-      h(Link, { to: createContractURL(row.original.lastId), hover: true }, () => row.original.lastId),
+      h(
+        Link,
+        { to: createContractURL(row.original.lastId), hover: true },
+        () => row.original.lastId,
+      ),
   },
   {
     accessorKey: "contractSumDiffPercent",
     size: 140,
     header: () =>
-      h(DataTableColumnHeader, { field: "CONTRACT_SUM_DIFF_PERCENT", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Сумма договора (%)"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "CONTRACT_SUM_DIFF_PERCENT",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Сумма договора (%)",
+      ),
     cell: ({ row }) => formatPercent(row.original.contractSumDiffPercent),
   },
   {
     accessorKey: "faktSumDiffPercent",
     size: 160,
     header: () =>
-      h(DataTableColumnHeader, { field: "FAKT_SUM_DIFF_PERCENT", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Сумма увеличения (%)"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "FAKT_SUM_DIFF_PERCENT",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Сумма увеличения (%)",
+      ),
     cell: ({ row }) => formatPercent(row.original.faktSumDiffPercent),
   },
   {
     accessorKey: "faktTradeMethod",
     size: 180,
     header: () =>
-      h(DataTableColumnHeader, { field: "FAKT_TRADE_NAME", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Факт. способ закупки"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "FAKT_TRADE_NAME",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Факт. способ закупки",
+      ),
     cell: ({ row }) => row.original.faktTradeMethod || "-",
   },
   {

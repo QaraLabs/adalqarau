@@ -55,7 +55,8 @@ const table = useVueTable({
           v-for="header in headerGroup.headers"
           :key="header.id"
           :style="{
-            width: header.getSize() !== 150 ? `${header.getSize()}px` : undefined,
+            width:
+              header.getSize() !== 150 ? `${header.getSize()}px` : undefined,
             minWidth: header.column.columnDef.minSize
               ? `${header.column.columnDef.minSize}px`
               : undefined,

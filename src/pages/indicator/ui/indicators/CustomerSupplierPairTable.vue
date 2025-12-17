@@ -56,40 +56,89 @@ const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
     accessorKey: "id",
     size: 80,
     header: () =>
-      h(DataTableColumnHeader, { field: "ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "ID"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "ID",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "ID",
+      ),
     cell: ({ row }) => row.original.id,
   },
   {
     accessorKey: "customerPercentage",
     size: 120,
     header: () =>
-      h(DataTableColumnHeader, { field: "CUSTOMER_PERCENTAGE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Заказчик (%)"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "CUSTOMER_PERCENTAGE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Заказчик (%)",
+      ),
     cell: ({ row }) => formatPercent(row.original.customerPercentage),
   },
   {
     accessorKey: "supplierPercentage",
     size: 130,
     header: () =>
-      h(DataTableColumnHeader, { field: "SUPPLIER_PERCENTAGE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Исполнитель (%)"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "SUPPLIER_PERCENTAGE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Исполнитель (%)",
+      ),
     cell: ({ row }) => formatPercent(row.original.supplierPercentage),
   },
   {
     accessorKey: "count",
     size: 100,
     header: () =>
-      h(DataTableColumnHeader, { field: "COUNT", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Количество"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "COUNT",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Количество",
+      ),
     cell: ({ row }) => row.original.count,
   },
   {
     id: "customer",
     header: () =>
-      h(DataTableColumnHeader, { field: "CUSTOMER_BIN", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "БИН Заказчика"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "CUSTOMER_BIN",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "БИН Заказчика",
+      ),
     cell: ({ row }) => h(BinLabel, { item: row.original.customer }),
   },
   {
     id: "supplier",
     header: () =>
-      h(DataTableColumnHeader, { field: "SUPPLIER_BIN", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v), class: "justify-end" }, () => "БИН Исполнителя"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "SUPPLIER_BIN",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+          class: "justify-end",
+        },
+        () => "БИН Исполнителя",
+      ),
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
     meta: { headerClass: "text-right", cellClass: "text-right" },
   },

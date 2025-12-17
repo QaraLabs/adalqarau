@@ -61,29 +61,65 @@ const columns = computed<ColumnDef<DumpingContract>[]>(() => [
     accessorKey: "id",
     size: 120,
     header: () =>
-      h(DataTableColumnHeader, { field: "ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Основной договор"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "ID",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Основной договор",
+      ),
     cell: ({ row }) =>
-      h(Link, { to: createContractURL(row.original.id), hover: true }, () => row.original.id),
+      h(
+        Link,
+        { to: createContractURL(row.original.id), hover: true },
+        () => row.original.id,
+      ),
   },
   {
     accessorKey: "dumpingPercentage",
     size: 140,
     header: () =>
-      h(DataTableColumnHeader, { field: "DUMPING_PERCENTAGE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Процент Демпинга"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "DUMPING_PERCENTAGE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Процент Демпинга",
+      ),
     cell: ({ row }) => formatPercent(row.original.dumpingPercentage),
   },
   {
     accessorKey: "totalPlannedSum",
     size: 180,
     header: () =>
-      h(DataTableColumnHeader, { field: "TOTAL_PLANNED_SUM", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Общая плановая сумма"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "TOTAL_PLANNED_SUM",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Общая плановая сумма",
+      ),
     cell: ({ row }) => formatCurrency(row.original.totalPlannedSum),
   },
   {
     accessorKey: "totalContractSum",
     size: 180,
     header: () =>
-      h(DataTableColumnHeader, { field: "TOTAL_CONTRACT_SUM", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Общая сумма договора"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "TOTAL_CONTRACT_SUM",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Общая сумма договора",
+      ),
     cell: ({ row }) => formatCurrency(row.original.totalContractSum),
   },
   {

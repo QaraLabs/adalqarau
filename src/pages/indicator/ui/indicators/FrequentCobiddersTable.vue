@@ -58,33 +58,73 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
     accessorKey: "id",
     size: 80,
     header: () =>
-      h(DataTableColumnHeader, { field: "ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "ID"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "ID",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "ID",
+      ),
     cell: ({ row }) => row.original.id,
   },
   {
     id: "participant1",
     header: () =>
-      h(DataTableColumnHeader, { field: "PARTICIPANT_BIN_1", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "БИН Участника 1"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "PARTICIPANT_BIN_1",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "БИН Участника 1",
+      ),
     cell: ({ row }) => h(BinLabel, { item: row.original.participant1 }),
   },
   {
     id: "participant2",
     header: () =>
-      h(DataTableColumnHeader, { field: "PARTICIPANT_BIN_2", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "БИН Участника 2"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "PARTICIPANT_BIN_2",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "БИН Участника 2",
+      ),
     cell: ({ row }) => h(BinLabel, { item: row.original.participant2 }),
   },
   {
     accessorKey: "jointTenderCount",
     size: 120,
     header: () =>
-      h(DataTableColumnHeader, { field: "JOINT_TENDER_COUNT", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Совместных"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "JOINT_TENDER_COUNT",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Совместных",
+      ),
     cell: ({ row }) => row.original.jointTenderCount,
   },
   {
     accessorKey: "participant1Percentage",
     size: 130,
     header: () =>
-      h(DataTableColumnHeader, { field: "PARTICIPANT_1_PERCENTAGE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Участник 1 (%)"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "PARTICIPANT_1_PERCENTAGE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Участник 1 (%)",
+      ),
     cell: ({ row }) => formatPercent(row.original.participant1Percentage),
   },
   {
@@ -93,7 +133,12 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
     header: () =>
       h(
         DataTableColumnHeader,
-        { field: "PARTICIPANT_2_PERCENTAGE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v), class: "justify-end" },
+        {
+          field: "PARTICIPANT_2_PERCENTAGE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+          class: "justify-end",
+        },
         () => "Участник 2 (%)",
       ),
     cell: ({ row }) => formatPercent(row.original.participant2Percentage),

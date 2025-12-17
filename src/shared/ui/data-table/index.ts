@@ -4,8 +4,8 @@ export { default as DataTable } from "./DataTable.vue";
 export { default as DataTableColumnHeader } from "./DataTableColumnHeader.vue";
 
 declare module "@tanstack/vue-table" {
-   
-  interface ColumnMeta<_TData extends RowData, _TValue> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
     headerClass?: string;
     cellClass?: string;
   }

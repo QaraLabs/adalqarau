@@ -61,36 +61,80 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
     accessorKey: "id",
     size: 80,
     header: () =>
-      h(DataTableColumnHeader, { field: "ID", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "ID"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "ID",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "ID",
+      ),
     cell: ({ row }) => row.original.id,
   },
   {
     accessorKey: "contractNumberSys",
     size: 140,
     header: () =>
-      h(DataTableColumnHeader, { field: "CONTRACT_NUMBER_SYS", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Номер контракта"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "CONTRACT_NUMBER_SYS",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Номер контракта",
+      ),
     cell: ({ row }) =>
-      h(Link, { to: createContractURL(row.original.id), hover: true }, () => row.original.contractNumberSys),
+      h(
+        Link,
+        { to: createContractURL(row.original.id), hover: true },
+        () => row.original.contractNumberSys,
+      ),
   },
   {
     accessorKey: "crdate",
     size: 110,
     header: () =>
-      h(DataTableColumnHeader, { field: "CRDATE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Дата создания"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "CRDATE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Дата создания",
+      ),
     cell: ({ row }) => formatDate(row.original.crdate, "shortDate"),
   },
   {
     accessorKey: "payDate",
     size: 110,
     header: () =>
-      h(DataTableColumnHeader, { field: "PAY_DATE", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Дата оплаты"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "PAY_DATE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Дата оплаты",
+      ),
     cell: ({ row }) => formatDate(row.original.payDate, "shortDate"),
   },
   {
     accessorKey: "paySum",
     size: 130,
     header: () =>
-      h(DataTableColumnHeader, { field: "PAY_SUM", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Сумма оплаты"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "PAY_SUM",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Сумма оплаты",
+      ),
     cell: ({ row }) => formatCurrency(row.original.paySum),
   },
   {
@@ -103,7 +147,15 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
     accessorKey: "faktTradeMethod",
     size: 160,
     header: () =>
-      h(DataTableColumnHeader, { field: "FAKT_TRADE_NAME", modelValue: sort.value, "onUpdate:modelValue": (v: string) => (sort.value = v) }, () => "Факт. способ закупки"),
+      h(
+        DataTableColumnHeader,
+        {
+          field: "FAKT_TRADE_NAME",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Факт. способ закупки",
+      ),
     cell: ({ row }) => row.original.faktTradeMethod || "-",
   },
   {

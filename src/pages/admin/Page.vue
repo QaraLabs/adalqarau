@@ -239,15 +239,15 @@ const getRoleLabel = (role: string) => {
       <PageTitle>Админ панель</PageTitle>
     </PageHeader>
     <PageContent>
-      <div class="grid gap-6 lg:grid-cols-2">
-        <Card>
+      <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <Card class="flex flex-col">
           <CardHeader>
             <CardTitle>Регистрация пользователя</CardTitle>
             <CardDescription>
               Создайте нового пользователя системы
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent class="flex-1">
             <form class="space-y-6" @submit.prevent="register()">
               <div class="grid gap-4">
                 <div class="grid gap-2">
@@ -345,66 +345,73 @@ const getRoleLabel = (role: string) => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card class="flex max-h-[600px] flex-col">
           <CardHeader>
             <CardTitle>Пользователи системы</CardTitle>
             <CardDescription>
               Список всех пользователей с возможностью управления
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent class="flex-1 overflow-hidden">
             <div
               v-if="isUsersPending"
               class="py-4 text-center text-muted-foreground"
             >
               Загрузка...
             </div>
-            <Table v-else>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Логин</TableHead>
-                  <TableHead>Имя</TableHead>
-                  <TableHead>Роли</TableHead>
-                  <TableHead class="w-[100px]">Действия</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-for="user in usersData?.users" :key="user.username">
-                  <TableCell class="font-medium">{{ user.username }}</TableCell>
-                  <TableCell>{{ user.name }}</TableCell>
-                  <TableCell>
-                    <span
-                      v-for="role in user.roles"
-                      :key="role"
-                      class="mr-1 inline-flex items-center rounded-full bg-secondary px-2 py-1 text-xs font-medium"
-                    >
-                      {{ getRoleLabel(role) }}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <div class="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Изменить пароль"
-                        @click="openChangePasswordDialog(user.username)"
+            <div v-else class="h-full overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Логин</TableHead>
+                    <TableHead>Имя</TableHead>
+                    <TableHead>Роли</TableHead>
+                    <TableHead class="w-[100px]">Действия</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow
+                    v-for="user in usersData?.users"
+                    :key="user.username"
+                  >
+                    <TableCell class="font-medium">{{
+                      user.username
+                    }}</TableCell>
+                    <TableCell>{{ user.name }}</TableCell>
+                    <TableCell>
+                      <span
+                        v-for="role in user.roles"
+                        :key="role"
+                        class="mr-1 inline-flex items-center rounded-full bg-secondary px-2 py-1 text-xs font-medium"
                       >
-                        <Key class="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Удалить пользователя"
-                        :disabled="user.username === userStore.user?.username"
-                        @click="openDeleteDialog(user.username)"
-                      >
-                        <Trash2 class="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+                        {{ getRoleLabel(role) }}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div class="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Изменить пароль"
+                          @click="openChangePasswordDialog(user.username)"
+                        >
+                          <Key class="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Удалить пользователя"
+                          :disabled="user.username === userStore.user?.username"
+                          @click="openDeleteDialog(user.username)"
+                        >
+                          <Trash2 class="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>
