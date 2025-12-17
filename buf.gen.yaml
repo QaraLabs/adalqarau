@@ -26,7 +26,7 @@ plugins:
     path: /run/current-system/sw/bin/protoc-gen-openapi
     strategy: all
     opt:
-      - version=v1.3.0-30-gdc6cfa9
+      - version=v1.3.0-31-ge138cb5
       - title=DACA API
       - description=Digital Anti-Corruption Analysis API
       - naming=json

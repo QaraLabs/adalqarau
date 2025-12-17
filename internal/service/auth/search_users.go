@@ -1,0 +1,43 @@
+package auth
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+)
+
+// SearchUsers returns a filtered list of users (admin only).
+// Supports filtering by search text (username/name) and role.
+func (s *Service) SearchUsers(
+	ctx context.Context,
+	search string,
+	role auth.UserRole,
+) ([]auth.User, error) {
+	const op = "Service.SearchUsers"
+
+	// Check if the current user has admin privileges
+	contextInfo, err := context_info.GetContextInfo(ctx)
+	if err != nil {
+		return nil, human_error.AccessDenied(
+			err,
+			"Доступ запрещен: требуется администраторские права",
+		)
+	}
+
+	if !contextInfo.Roles.IsAdmin() {
+		return nil, human_error.AccessDenied(
+			nil,
+			"Доступ запрещен: требуется администраторские права",
+		)
+	}
+
+	users, err := s.repo.SearchUsers(ctx, search, role)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return users, nil
+}
