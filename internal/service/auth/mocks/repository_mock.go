@@ -27,6 +27,20 @@ type RepositoryMock struct {
 	beforeCreateUserCounter uint64
 	CreateUserMock          mRepositoryMockCreateUser
 
+	funcDeleteUser          func(ctx context.Context, userID int32) (err error)
+	funcDeleteUserOrigin    string
+	inspectFuncDeleteUser   func(ctx context.Context, userID int32)
+	afterDeleteUserCounter  uint64
+	beforeDeleteUserCounter uint64
+	DeleteUserMock          mRepositoryMockDeleteUser
+
+	funcGetAllUsers          func(ctx context.Context) (ua1 []auth.User, err error)
+	funcGetAllUsersOrigin    string
+	inspectFuncGetAllUsers   func(ctx context.Context)
+	afterGetAllUsersCounter  uint64
+	beforeGetAllUsersCounter uint64
+	GetAllUsersMock          mRepositoryMockGetAllUsers
+
 	funcGetUser          func(ctx context.Context, username string, passwordHash string) (u1 auth.User, err error)
 	funcGetUserOrigin    string
 	inspectFuncGetUser   func(ctx context.Context, username string, passwordHash string)
@@ -80,6 +94,12 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.CreateUserMock = mRepositoryMockCreateUser{mock: m}
 	m.CreateUserMock.callArgs = []*RepositoryMockCreateUserParams{}
+
+	m.DeleteUserMock = mRepositoryMockDeleteUser{mock: m}
+	m.DeleteUserMock.callArgs = []*RepositoryMockDeleteUserParams{}
+
+	m.GetAllUsersMock = mRepositoryMockGetAllUsers{mock: m}
+	m.GetAllUsersMock.callArgs = []*RepositoryMockGetAllUsersParams{}
 
 	m.GetUserMock = mRepositoryMockGetUser{mock: m}
 	m.GetUserMock.callArgs = []*RepositoryMockGetUserParams{}
@@ -443,6 +463,660 @@ func (m *RepositoryMock) MinimockCreateUserInspect() {
 	if !m.CreateUserMock.invocationsDone() && afterCreateUserCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.CreateUser at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.CreateUserMock.expectedInvocations), m.CreateUserMock.expectedInvocationsOrigin, afterCreateUserCounter)
+	}
+}
+
+type mRepositoryMockDeleteUser struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockDeleteUserExpectation
+	expectations       []*RepositoryMockDeleteUserExpectation
+
+	callArgs []*RepositoryMockDeleteUserParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockDeleteUserExpectation specifies expectation struct of the Repository.DeleteUser
+type RepositoryMockDeleteUserExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockDeleteUserParams
+	paramPtrs          *RepositoryMockDeleteUserParamPtrs
+	expectationOrigins RepositoryMockDeleteUserExpectationOrigins
+	results            *RepositoryMockDeleteUserResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockDeleteUserParams contains parameters of the Repository.DeleteUser
+type RepositoryMockDeleteUserParams struct {
+	ctx    context.Context
+	userID int32
+}
+
+// RepositoryMockDeleteUserParamPtrs contains pointers to parameters of the Repository.DeleteUser
+type RepositoryMockDeleteUserParamPtrs struct {
+	ctx    *context.Context
+	userID *int32
+}
+
+// RepositoryMockDeleteUserResults contains results of the Repository.DeleteUser
+type RepositoryMockDeleteUserResults struct {
+	err error
+}
+
+// RepositoryMockDeleteUserOrigins contains origins of expectations of the Repository.DeleteUser
+type RepositoryMockDeleteUserExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originUserID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteUser *mRepositoryMockDeleteUser) Optional() *mRepositoryMockDeleteUser {
+	mmDeleteUser.optional = true
+	return mmDeleteUser
+}
+
+// Expect sets up expected params for Repository.DeleteUser
+func (mmDeleteUser *mRepositoryMockDeleteUser) Expect(ctx context.Context, userID int32) *mRepositoryMockDeleteUser {
+	if mmDeleteUser.mock.funcDeleteUser != nil {
+		mmDeleteUser.mock.t.Fatalf("RepositoryMock.DeleteUser mock is already set by Set")
+	}
+
+	if mmDeleteUser.defaultExpectation == nil {
+		mmDeleteUser.defaultExpectation = &RepositoryMockDeleteUserExpectation{}
+	}
+
+	if mmDeleteUser.defaultExpectation.paramPtrs != nil {
+		mmDeleteUser.mock.t.Fatalf("RepositoryMock.DeleteUser mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteUser.defaultExpectation.params = &RepositoryMockDeleteUserParams{ctx, userID}
+	mmDeleteUser.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteUser.expectations {
+		if minimock.Equal(e.params, mmDeleteUser.defaultExpectation.params) {
+			mmDeleteUser.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteUser.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteUser
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.DeleteUser
+func (mmDeleteUser *mRepositoryMockDeleteUser) ExpectCtxParam1(ctx context.Context) *mRepositoryMockDeleteUser {
+	if mmDeleteUser.mock.funcDeleteUser != nil {
+		mmDeleteUser.mock.t.Fatalf("RepositoryMock.DeleteUser mock is already set by Set")
+	}
+
+	if mmDeleteUser.defaultExpectation == nil {
+		mmDeleteUser.defaultExpectation = &RepositoryMockDeleteUserExpectation{}
+	}
+
+	if mmDeleteUser.defaultExpectation.params != nil {
+		mmDeleteUser.mock.t.Fatalf("RepositoryMock.DeleteUser mock is already set by Expect")
+	}
+
+	if mmDeleteUser.defaultExpectation.paramPtrs == nil {
+		mmDeleteUser.defaultExpectation.paramPtrs = &RepositoryMockDeleteUserParamPtrs{}
+	}
+	mmDeleteUser.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteUser.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteUser
+}
+
+// ExpectUserIDParam2 sets up expected param userID for Repository.DeleteUser
+func (mmDeleteUser *mRepositoryMockDeleteUser) ExpectUserIDParam2(userID int32) *mRepositoryMockDeleteUser {
+	if mmDeleteUser.mock.funcDeleteUser != nil {
+		mmDeleteUser.mock.t.Fatalf("RepositoryMock.DeleteUser mock is already set by Set")
+	}
+
+	if mmDeleteUser.defaultExpectation == nil {
+		mmDeleteUser.defaultExpectation = &RepositoryMockDeleteUserExpectation{}
+	}
+
+	if mmDeleteUser.defaultExpectation.params != nil {
+		mmDeleteUser.mock.t.Fatalf("RepositoryMock.DeleteUser mock is already set by Expect")
+	}
+
+	if mmDeleteUser.defaultExpectation.paramPtrs == nil {
+		mmDeleteUser.defaultExpectation.paramPtrs = &RepositoryMockDeleteUserParamPtrs{}
+	}
+	mmDeleteUser.defaultExpectation.paramPtrs.userID = &userID
+	mmDeleteUser.defaultExpectation.expectationOrigins.originUserID = minimock.CallerInfo(1)
+
+	return mmDeleteUser
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.DeleteUser
+func (mmDeleteUser *mRepositoryMockDeleteUser) Inspect(f func(ctx context.Context, userID int32)) *mRepositoryMockDeleteUser {
+	if mmDeleteUser.mock.inspectFuncDeleteUser != nil {
+		mmDeleteUser.mock.t.Fatalf("Inspect function is already set for RepositoryMock.DeleteUser")
+	}
+
+	mmDeleteUser.mock.inspectFuncDeleteUser = f
+
+	return mmDeleteUser
+}
+
+// Return sets up results that will be returned by Repository.DeleteUser
+func (mmDeleteUser *mRepositoryMockDeleteUser) Return(err error) *RepositoryMock {
+	if mmDeleteUser.mock.funcDeleteUser != nil {
+		mmDeleteUser.mock.t.Fatalf("RepositoryMock.DeleteUser mock is already set by Set")
+	}
+
+	if mmDeleteUser.defaultExpectation == nil {
+		mmDeleteUser.defaultExpectation = &RepositoryMockDeleteUserExpectation{mock: mmDeleteUser.mock}
+	}
+	mmDeleteUser.defaultExpectation.results = &RepositoryMockDeleteUserResults{err}
+	mmDeleteUser.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteUser.mock
+}
+
+// Set uses given function f to mock the Repository.DeleteUser method
+func (mmDeleteUser *mRepositoryMockDeleteUser) Set(f func(ctx context.Context, userID int32) (err error)) *RepositoryMock {
+	if mmDeleteUser.defaultExpectation != nil {
+		mmDeleteUser.mock.t.Fatalf("Default expectation is already set for the Repository.DeleteUser method")
+	}
+
+	if len(mmDeleteUser.expectations) > 0 {
+		mmDeleteUser.mock.t.Fatalf("Some expectations are already set for the Repository.DeleteUser method")
+	}
+
+	mmDeleteUser.mock.funcDeleteUser = f
+	mmDeleteUser.mock.funcDeleteUserOrigin = minimock.CallerInfo(1)
+	return mmDeleteUser.mock
+}
+
+// When sets expectation for the Repository.DeleteUser which will trigger the result defined by the following
+// Then helper
+func (mmDeleteUser *mRepositoryMockDeleteUser) When(ctx context.Context, userID int32) *RepositoryMockDeleteUserExpectation {
+	if mmDeleteUser.mock.funcDeleteUser != nil {
+		mmDeleteUser.mock.t.Fatalf("RepositoryMock.DeleteUser mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockDeleteUserExpectation{
+		mock:               mmDeleteUser.mock,
+		params:             &RepositoryMockDeleteUserParams{ctx, userID},
+		expectationOrigins: RepositoryMockDeleteUserExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteUser.expectations = append(mmDeleteUser.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.DeleteUser return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockDeleteUserExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockDeleteUserResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.DeleteUser should be invoked
+func (mmDeleteUser *mRepositoryMockDeleteUser) Times(n uint64) *mRepositoryMockDeleteUser {
+	if n == 0 {
+		mmDeleteUser.mock.t.Fatalf("Times of RepositoryMock.DeleteUser mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteUser.expectedInvocations, n)
+	mmDeleteUser.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteUser
+}
+
+func (mmDeleteUser *mRepositoryMockDeleteUser) invocationsDone() bool {
+	if len(mmDeleteUser.expectations) == 0 && mmDeleteUser.defaultExpectation == nil && mmDeleteUser.mock.funcDeleteUser == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteUser.mock.afterDeleteUserCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteUser.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteUser implements mm_auth.Repository
+func (mmDeleteUser *RepositoryMock) DeleteUser(ctx context.Context, userID int32) (err error) {
+	mm_atomic.AddUint64(&mmDeleteUser.beforeDeleteUserCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteUser.afterDeleteUserCounter, 1)
+
+	mmDeleteUser.t.Helper()
+
+	if mmDeleteUser.inspectFuncDeleteUser != nil {
+		mmDeleteUser.inspectFuncDeleteUser(ctx, userID)
+	}
+
+	mm_params := RepositoryMockDeleteUserParams{ctx, userID}
+
+	// Record call args
+	mmDeleteUser.DeleteUserMock.mutex.Lock()
+	mmDeleteUser.DeleteUserMock.callArgs = append(mmDeleteUser.DeleteUserMock.callArgs, &mm_params)
+	mmDeleteUser.DeleteUserMock.mutex.Unlock()
+
+	for _, e := range mmDeleteUser.DeleteUserMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeleteUser.DeleteUserMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteUser.DeleteUserMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteUser.DeleteUserMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteUser.DeleteUserMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockDeleteUserParams{ctx, userID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteUser.t.Errorf("RepositoryMock.DeleteUser got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteUser.DeleteUserMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.userID != nil && !minimock.Equal(*mm_want_ptrs.userID, mm_got.userID) {
+				mmDeleteUser.t.Errorf("RepositoryMock.DeleteUser got unexpected parameter userID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteUser.DeleteUserMock.defaultExpectation.expectationOrigins.originUserID, *mm_want_ptrs.userID, mm_got.userID, minimock.Diff(*mm_want_ptrs.userID, mm_got.userID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteUser.t.Errorf("RepositoryMock.DeleteUser got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteUser.DeleteUserMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteUser.DeleteUserMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteUser.t.Fatal("No results are set for the RepositoryMock.DeleteUser")
+		}
+		return (*mm_results).err
+	}
+	if mmDeleteUser.funcDeleteUser != nil {
+		return mmDeleteUser.funcDeleteUser(ctx, userID)
+	}
+	mmDeleteUser.t.Fatalf("Unexpected call to RepositoryMock.DeleteUser. %v %v", ctx, userID)
+	return
+}
+
+// DeleteUserAfterCounter returns a count of finished RepositoryMock.DeleteUser invocations
+func (mmDeleteUser *RepositoryMock) DeleteUserAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteUser.afterDeleteUserCounter)
+}
+
+// DeleteUserBeforeCounter returns a count of RepositoryMock.DeleteUser invocations
+func (mmDeleteUser *RepositoryMock) DeleteUserBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteUser.beforeDeleteUserCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.DeleteUser.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteUser *mRepositoryMockDeleteUser) Calls() []*RepositoryMockDeleteUserParams {
+	mmDeleteUser.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockDeleteUserParams, len(mmDeleteUser.callArgs))
+	copy(argCopy, mmDeleteUser.callArgs)
+
+	mmDeleteUser.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteUserDone returns true if the count of the DeleteUser invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockDeleteUserDone() bool {
+	if m.DeleteUserMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteUserMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteUserMock.invocationsDone()
+}
+
+// MinimockDeleteUserInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockDeleteUserInspect() {
+	for _, e := range m.DeleteUserMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteUser at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteUserCounter := mm_atomic.LoadUint64(&m.afterDeleteUserCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteUserMock.defaultExpectation != nil && afterDeleteUserCounter < 1 {
+		if m.DeleteUserMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteUser at\n%s", m.DeleteUserMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteUser at\n%s with params: %#v", m.DeleteUserMock.defaultExpectation.expectationOrigins.origin, *m.DeleteUserMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteUser != nil && afterDeleteUserCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.DeleteUser at\n%s", m.funcDeleteUserOrigin)
+	}
+
+	if !m.DeleteUserMock.invocationsDone() && afterDeleteUserCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.DeleteUser at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteUserMock.expectedInvocations), m.DeleteUserMock.expectedInvocationsOrigin, afterDeleteUserCounter)
+	}
+}
+
+type mRepositoryMockGetAllUsers struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetAllUsersExpectation
+	expectations       []*RepositoryMockGetAllUsersExpectation
+
+	callArgs []*RepositoryMockGetAllUsersParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetAllUsersExpectation specifies expectation struct of the Repository.GetAllUsers
+type RepositoryMockGetAllUsersExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetAllUsersParams
+	paramPtrs          *RepositoryMockGetAllUsersParamPtrs
+	expectationOrigins RepositoryMockGetAllUsersExpectationOrigins
+	results            *RepositoryMockGetAllUsersResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetAllUsersParams contains parameters of the Repository.GetAllUsers
+type RepositoryMockGetAllUsersParams struct {
+	ctx context.Context
+}
+
+// RepositoryMockGetAllUsersParamPtrs contains pointers to parameters of the Repository.GetAllUsers
+type RepositoryMockGetAllUsersParamPtrs struct {
+	ctx *context.Context
+}
+
+// RepositoryMockGetAllUsersResults contains results of the Repository.GetAllUsers
+type RepositoryMockGetAllUsersResults struct {
+	ua1 []auth.User
+	err error
+}
+
+// RepositoryMockGetAllUsersOrigins contains origins of expectations of the Repository.GetAllUsers
+type RepositoryMockGetAllUsersExpectationOrigins struct {
+	origin    string
+	originCtx string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) Optional() *mRepositoryMockGetAllUsers {
+	mmGetAllUsers.optional = true
+	return mmGetAllUsers
+}
+
+// Expect sets up expected params for Repository.GetAllUsers
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) Expect(ctx context.Context) *mRepositoryMockGetAllUsers {
+	if mmGetAllUsers.mock.funcGetAllUsers != nil {
+		mmGetAllUsers.mock.t.Fatalf("RepositoryMock.GetAllUsers mock is already set by Set")
+	}
+
+	if mmGetAllUsers.defaultExpectation == nil {
+		mmGetAllUsers.defaultExpectation = &RepositoryMockGetAllUsersExpectation{}
+	}
+
+	if mmGetAllUsers.defaultExpectation.paramPtrs != nil {
+		mmGetAllUsers.mock.t.Fatalf("RepositoryMock.GetAllUsers mock is already set by ExpectParams functions")
+	}
+
+	mmGetAllUsers.defaultExpectation.params = &RepositoryMockGetAllUsersParams{ctx}
+	mmGetAllUsers.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetAllUsers.expectations {
+		if minimock.Equal(e.params, mmGetAllUsers.defaultExpectation.params) {
+			mmGetAllUsers.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetAllUsers.defaultExpectation.params)
+		}
+	}
+
+	return mmGetAllUsers
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetAllUsers
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetAllUsers {
+	if mmGetAllUsers.mock.funcGetAllUsers != nil {
+		mmGetAllUsers.mock.t.Fatalf("RepositoryMock.GetAllUsers mock is already set by Set")
+	}
+
+	if mmGetAllUsers.defaultExpectation == nil {
+		mmGetAllUsers.defaultExpectation = &RepositoryMockGetAllUsersExpectation{}
+	}
+
+	if mmGetAllUsers.defaultExpectation.params != nil {
+		mmGetAllUsers.mock.t.Fatalf("RepositoryMock.GetAllUsers mock is already set by Expect")
+	}
+
+	if mmGetAllUsers.defaultExpectation.paramPtrs == nil {
+		mmGetAllUsers.defaultExpectation.paramPtrs = &RepositoryMockGetAllUsersParamPtrs{}
+	}
+	mmGetAllUsers.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetAllUsers.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetAllUsers
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetAllUsers
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) Inspect(f func(ctx context.Context)) *mRepositoryMockGetAllUsers {
+	if mmGetAllUsers.mock.inspectFuncGetAllUsers != nil {
+		mmGetAllUsers.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetAllUsers")
+	}
+
+	mmGetAllUsers.mock.inspectFuncGetAllUsers = f
+
+	return mmGetAllUsers
+}
+
+// Return sets up results that will be returned by Repository.GetAllUsers
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) Return(ua1 []auth.User, err error) *RepositoryMock {
+	if mmGetAllUsers.mock.funcGetAllUsers != nil {
+		mmGetAllUsers.mock.t.Fatalf("RepositoryMock.GetAllUsers mock is already set by Set")
+	}
+
+	if mmGetAllUsers.defaultExpectation == nil {
+		mmGetAllUsers.defaultExpectation = &RepositoryMockGetAllUsersExpectation{mock: mmGetAllUsers.mock}
+	}
+	mmGetAllUsers.defaultExpectation.results = &RepositoryMockGetAllUsersResults{ua1, err}
+	mmGetAllUsers.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetAllUsers.mock
+}
+
+// Set uses given function f to mock the Repository.GetAllUsers method
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) Set(f func(ctx context.Context) (ua1 []auth.User, err error)) *RepositoryMock {
+	if mmGetAllUsers.defaultExpectation != nil {
+		mmGetAllUsers.mock.t.Fatalf("Default expectation is already set for the Repository.GetAllUsers method")
+	}
+
+	if len(mmGetAllUsers.expectations) > 0 {
+		mmGetAllUsers.mock.t.Fatalf("Some expectations are already set for the Repository.GetAllUsers method")
+	}
+
+	mmGetAllUsers.mock.funcGetAllUsers = f
+	mmGetAllUsers.mock.funcGetAllUsersOrigin = minimock.CallerInfo(1)
+	return mmGetAllUsers.mock
+}
+
+// When sets expectation for the Repository.GetAllUsers which will trigger the result defined by the following
+// Then helper
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) When(ctx context.Context) *RepositoryMockGetAllUsersExpectation {
+	if mmGetAllUsers.mock.funcGetAllUsers != nil {
+		mmGetAllUsers.mock.t.Fatalf("RepositoryMock.GetAllUsers mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetAllUsersExpectation{
+		mock:               mmGetAllUsers.mock,
+		params:             &RepositoryMockGetAllUsersParams{ctx},
+		expectationOrigins: RepositoryMockGetAllUsersExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetAllUsers.expectations = append(mmGetAllUsers.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetAllUsers return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetAllUsersExpectation) Then(ua1 []auth.User, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetAllUsersResults{ua1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetAllUsers should be invoked
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) Times(n uint64) *mRepositoryMockGetAllUsers {
+	if n == 0 {
+		mmGetAllUsers.mock.t.Fatalf("Times of RepositoryMock.GetAllUsers mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetAllUsers.expectedInvocations, n)
+	mmGetAllUsers.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetAllUsers
+}
+
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) invocationsDone() bool {
+	if len(mmGetAllUsers.expectations) == 0 && mmGetAllUsers.defaultExpectation == nil && mmGetAllUsers.mock.funcGetAllUsers == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetAllUsers.mock.afterGetAllUsersCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetAllUsers.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetAllUsers implements mm_auth.Repository
+func (mmGetAllUsers *RepositoryMock) GetAllUsers(ctx context.Context) (ua1 []auth.User, err error) {
+	mm_atomic.AddUint64(&mmGetAllUsers.beforeGetAllUsersCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetAllUsers.afterGetAllUsersCounter, 1)
+
+	mmGetAllUsers.t.Helper()
+
+	if mmGetAllUsers.inspectFuncGetAllUsers != nil {
+		mmGetAllUsers.inspectFuncGetAllUsers(ctx)
+	}
+
+	mm_params := RepositoryMockGetAllUsersParams{ctx}
+
+	// Record call args
+	mmGetAllUsers.GetAllUsersMock.mutex.Lock()
+	mmGetAllUsers.GetAllUsersMock.callArgs = append(mmGetAllUsers.GetAllUsersMock.callArgs, &mm_params)
+	mmGetAllUsers.GetAllUsersMock.mutex.Unlock()
+
+	for _, e := range mmGetAllUsers.GetAllUsersMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ua1, e.results.err
+		}
+	}
+
+	if mmGetAllUsers.GetAllUsersMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetAllUsers.GetAllUsersMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetAllUsers.GetAllUsersMock.defaultExpectation.params
+		mm_want_ptrs := mmGetAllUsers.GetAllUsersMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetAllUsersParams{ctx}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetAllUsers.t.Errorf("RepositoryMock.GetAllUsers got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetAllUsers.GetAllUsersMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetAllUsers.t.Errorf("RepositoryMock.GetAllUsers got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetAllUsers.GetAllUsersMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetAllUsers.GetAllUsersMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetAllUsers.t.Fatal("No results are set for the RepositoryMock.GetAllUsers")
+		}
+		return (*mm_results).ua1, (*mm_results).err
+	}
+	if mmGetAllUsers.funcGetAllUsers != nil {
+		return mmGetAllUsers.funcGetAllUsers(ctx)
+	}
+	mmGetAllUsers.t.Fatalf("Unexpected call to RepositoryMock.GetAllUsers. %v", ctx)
+	return
+}
+
+// GetAllUsersAfterCounter returns a count of finished RepositoryMock.GetAllUsers invocations
+func (mmGetAllUsers *RepositoryMock) GetAllUsersAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetAllUsers.afterGetAllUsersCounter)
+}
+
+// GetAllUsersBeforeCounter returns a count of RepositoryMock.GetAllUsers invocations
+func (mmGetAllUsers *RepositoryMock) GetAllUsersBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetAllUsers.beforeGetAllUsersCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetAllUsers.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetAllUsers *mRepositoryMockGetAllUsers) Calls() []*RepositoryMockGetAllUsersParams {
+	mmGetAllUsers.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetAllUsersParams, len(mmGetAllUsers.callArgs))
+	copy(argCopy, mmGetAllUsers.callArgs)
+
+	mmGetAllUsers.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetAllUsersDone returns true if the count of the GetAllUsers invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetAllUsersDone() bool {
+	if m.GetAllUsersMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetAllUsersMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetAllUsersMock.invocationsDone()
+}
+
+// MinimockGetAllUsersInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetAllUsersInspect() {
+	for _, e := range m.GetAllUsersMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetAllUsers at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetAllUsersCounter := mm_atomic.LoadUint64(&m.afterGetAllUsersCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetAllUsersMock.defaultExpectation != nil && afterGetAllUsersCounter < 1 {
+		if m.GetAllUsersMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetAllUsers at\n%s", m.GetAllUsersMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetAllUsers at\n%s with params: %#v", m.GetAllUsersMock.defaultExpectation.expectationOrigins.origin, *m.GetAllUsersMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetAllUsers != nil && afterGetAllUsersCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetAllUsers at\n%s", m.funcGetAllUsersOrigin)
+	}
+
+	if !m.GetAllUsersMock.invocationsDone() && afterGetAllUsersCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetAllUsers at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetAllUsersMock.expectedInvocations), m.GetAllUsersMock.expectedInvocationsOrigin, afterGetAllUsersCounter)
 	}
 }
 
@@ -2631,6 +3305,10 @@ func (m *RepositoryMock) MinimockFinish() {
 		if !m.minimockDone() {
 			m.MinimockCreateUserInspect()
 
+			m.MinimockDeleteUserInspect()
+
+			m.MinimockGetAllUsersInspect()
+
 			m.MinimockGetUserInspect()
 
 			m.MinimockGetUserByUsernameInspect()
@@ -2666,6 +3344,8 @@ func (m *RepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockCreateUserDone() &&
+		m.MinimockDeleteUserDone() &&
+		m.MinimockGetAllUsersDone() &&
 		m.MinimockGetUserDone() &&
 		m.MinimockGetUserByUsernameDone() &&
 		m.MinimockSetUserRolesDone() &&

@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-27-g4a98764
+    version: v1.3.0-30-gdc6cfa9
 paths:
     /v1/auth/change-password:
         put:
@@ -95,6 +95,71 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.RegisterResponse'
+    /v1/auth/users:
+        get:
+            tags:
+                - AuthService
+            description: |-
+                GetUsers returns a list of all users in the system.
+                 Requires administrator privileges to access.
+            operationId: AuthService_GetUsers
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.GetUsersResponse'
+    /v1/auth/users/{username}:
+        delete:
+            tags:
+                - AuthService
+            description: |-
+                DeleteUser removes a user from the system.
+                 Requires administrator privileges. Cannot delete own account.
+            operationId: AuthService_DeleteUser
+            parameters:
+                - name: username
+                  in: path
+                  description: Username of the user to delete.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.DeleteUserResponse'
+    /v1/auth/users/{username}/password:
+        put:
+            tags:
+                - AuthService
+            description: |-
+                AdminChangePassword allows administrators to change any user's password.
+                 Does not require the user's current password.
+            operationId: AuthService_AdminChangePassword
+            parameters:
+                - name: username
+                  in: path
+                  description: Username of the user whose password is being changed.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.AdminChangePasswordRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.AdminChangePasswordResponse'
     /v1/auth/users/{username}/regions:
         put:
             tags:
@@ -826,6 +891,28 @@ paths:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
 components:
     schemas:
+        auth.v1.AdminChangePasswordRequest:
+            required:
+                - username
+                - newPassword
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Username of the user whose password is being changed.
+                newPassword:
+                    type: string
+                    description: New password (minimum 8 characters, will be securely hashed).
+            description: AdminChangePasswordRequest contains information for admin password change.
+        auth.v1.AdminChangePasswordResponse:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Confirmation message of successful password change.
+            description: AdminChangePasswordResponse contains the result of admin password change.
         auth.v1.ChangePasswordRequest:
             required:
                 - newPassword
@@ -852,6 +939,26 @@ components:
                     type: string
                     description: Confirmation message of successful password change.
             description: ChangePasswordResponse contains the result of password change.
+        auth.v1.DeleteUserResponse:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Confirmation message of successful user deletion.
+            description: DeleteUserResponse contains the result of user deletion.
+        auth.v1.GetUsersResponse:
+            required:
+                - users
+            type: object
+            properties:
+                users:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/auth.v1.User'
+                    description: List of all users in the system.
+            description: GetUsersResponse contains the list of all users.
         auth.v1.LoginRequest:
             required:
                 - username
