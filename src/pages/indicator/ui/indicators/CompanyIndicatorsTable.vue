@@ -30,6 +30,11 @@ const ROLE_LABEL: Record<string, string> = {
   COMPANY_ROLE_UNSPECIFIED: "-",
 };
 
+function getIndicatorLabel(indicatorType: string): string {
+  const key = indicatorType.replace(/^SORT_INDICATOR_/, "");
+  return INDICATOR_LABEL[key as keyof typeof INDICATOR_LABEL] || indicatorType;
+}
+
 const bin = useRouteQuery<string>("bin", "");
 const page = useRouteQuery<number>("page", 1, { transform: Number });
 const year = useRouteQuery<string>("year", "");
@@ -105,16 +110,16 @@ const { data, isFetching, isPending } = useQuery({
       <YearPicker v-model="year" />
     </template>
 
-    <Table>
+    <Table class="table-auto">
       <TableHeader>
         <TableRow>
-          <TableHead>ID</TableHead>
-          <TableHead>Тип индикатора</TableHead>
-          <TableHead>Роль</TableHead>
-          <TableHead>Контрагент</TableHead>
-          <TableHead>Год</TableHead>
-          <TableHead>Детали</TableHead>
-          <TableHead>Дата создания</TableHead>
+          <TableHead class="whitespace-nowrap">ID</TableHead>
+          <TableHead class="whitespace-nowrap">Тип индикатора</TableHead>
+          <TableHead class="whitespace-nowrap">Роль</TableHead>
+          <TableHead class="whitespace-nowrap">Контрагент</TableHead>
+          <TableHead class="whitespace-nowrap">Год</TableHead>
+          <TableHead class="whitespace-nowrap">Детали</TableHead>
+          <TableHead class="whitespace-nowrap">Дата создания</TableHead>
         </TableRow>
       </TableHeader>
 
@@ -136,11 +141,7 @@ const { data, isFetching, isPending } = useQuery({
             <TableCell>{{ appearance.id }}</TableCell>
 
             <TableCell>
-              {{
-                INDICATOR_LABEL[
-                  appearance.indicatorType as keyof typeof INDICATOR_LABEL
-                ] || appearance.indicatorType
-              }}
+              {{ getIndicatorLabel(appearance.indicatorType) }}
             </TableCell>
 
             <TableCell>
