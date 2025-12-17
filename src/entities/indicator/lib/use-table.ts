@@ -21,7 +21,10 @@ export const useTable = (options: {
   const sort = useRouteQuery<string>("sort", "");
 
   const search = useRouteQuery<string>("search", "");
-  const searchVariant = useRouteQuery<string>("searchType", defaultSearchVariant);
+  const searchVariant = useRouteQuery<string>(
+    "searchType",
+    defaultSearchVariant,
+  );
 
   const year = useRouteQuery<string>("year", "");
   const method = useRouteQuery<string>("method", "");

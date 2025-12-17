@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { useMutation } from "@tanstack/vue-query";
-import { RefreshCw } from "lucide-vue-next";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { RefreshCw, Trash2, Key } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -14,6 +14,22 @@ import {
   CardTitle,
 } from "@/shared/ui/card";
 import { Toggle } from "@/shared/ui/toggle";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
 import { useToast } from "@/shared/ui/toast/use-toast";
 import { useUserStore } from "@/shared/stores/user";
 import { useRouter } from "vue-router";
@@ -126,6 +142,95 @@ const canSubmit = computed(() => {
     selectedRegions.value.length > 0
   );
 });
+
+// Users list
+const queryClient = useQueryClient();
+
+const { data: usersData, isPending: isUsersPending } = useQuery({
+  queryKey: ["users"],
+  queryFn: () => api.getUsers(),
+});
+
+// Change password dialog
+const changePasswordDialog = ref(false);
+const changePasswordUsername = ref("");
+const newPassword = ref("");
+
+const openChangePasswordDialog = (username: string) => {
+  changePasswordUsername.value = username;
+  newPassword.value = "";
+  changePasswordDialog.value = true;
+};
+
+const generateNewPassword = () => {
+  const chars =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+  let password = "";
+  for (let i = 0; i < 16; i++) {
+    password += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  newPassword.value = password;
+};
+
+const { mutate: changePassword, isPending: isChangingPassword } = useMutation({
+  mutationFn: () =>
+    api.adminChangePassword(changePasswordUsername.value, newPassword.value),
+  onSuccess: () => {
+    toast({
+      title: "Пароль изменен",
+      description: `Пароль пользователя ${changePasswordUsername.value} успешно изменен`,
+    });
+    changePasswordDialog.value = false;
+  },
+  onError: (error) => {
+    toast({
+      title: "Ошибка изменения пароля",
+      description: error.message,
+      variant: "destructive",
+    });
+  },
+});
+
+// Delete user dialog
+const deleteDialog = ref(false);
+const deleteUsername = ref("");
+
+const openDeleteDialog = (username: string) => {
+  deleteUsername.value = username;
+  deleteDialog.value = true;
+};
+
+const { mutate: deleteUser, isPending: isDeletingUser } = useMutation({
+  mutationFn: () => api.deleteUser(deleteUsername.value),
+  onSuccess: () => {
+    toast({
+      title: "Пользователь удален",
+      description: `Пользователь ${deleteUsername.value} успешно удален`,
+    });
+    deleteDialog.value = false;
+    queryClient.invalidateQueries({ queryKey: ["users"] });
+  },
+  onError: (error) => {
+    toast({
+      title: "Ошибка удаления",
+      description: error.message,
+      variant: "destructive",
+    });
+  },
+});
+
+const getRoleLabel = (role: string) => {
+  switch (role) {
+    case "USER_ROLE_ADMIN":
+      return "Администратор";
+    case "USER_ROLE_USER":
+      return "Пользователь";
+    case "USER_ROLE_VIEWER":
+      return "Наблюдатель";
+    default:
+      return role;
+  }
+};
 </script>
 
 <template>
@@ -134,110 +239,254 @@ const canSubmit = computed(() => {
       <PageTitle>Админ панель</PageTitle>
     </PageHeader>
     <PageContent>
-      <Card class="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Регистрация пользователя</CardTitle>
-          <CardDescription>
-            Создайте нового пользователя системы
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form class="space-y-6" @submit.prevent="register()">
-            <div class="grid gap-4">
-              <div class="grid gap-2">
-                <Label for="name">Имя</Label>
-                <Input
-                  id="name"
-                  v-model="form.name"
-                  placeholder="Полное имя пользователя"
-                  :disabled="isPending"
-                  required
-                />
-              </div>
-
-              <div class="grid gap-2">
-                <Label for="username">Логин</Label>
-                <Input
-                  id="username"
-                  v-model="form.username"
-                  placeholder="Логин для входа"
-                  :disabled="isPending"
-                  required
-                />
-              </div>
-
-              <div class="grid gap-2">
-                <Label for="password">Пароль</Label>
-                <div class="flex gap-2">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Регистрация пользователя</CardTitle>
+            <CardDescription>
+              Создайте нового пользователя системы
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form class="space-y-6" @submit.prevent="register()">
+              <div class="grid gap-4">
+                <div class="grid gap-2">
+                  <Label for="name">Имя</Label>
                   <Input
-                    id="password"
-                    v-model="form.password"
-                    type="text"
-                    placeholder="Минимум 8 символов"
+                    id="name"
+                    v-model="form.name"
+                    placeholder="Полное имя пользователя"
                     :disabled="isPending"
                     required
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    :disabled="isPending"
-                    @click="generatePassword"
-                  >
-                    <RefreshCw class="h-4 w-4" />
-                  </Button>
                 </div>
-              </div>
 
-              <div class="grid gap-2">
-                <div class="flex items-center justify-between">
-                  <Label>Регионы</Label>
+                <div class="grid gap-2">
+                  <Label for="username">Логин</Label>
+                  <Input
+                    id="username"
+                    v-model="form.username"
+                    placeholder="Логин для входа"
+                    :disabled="isPending"
+                    required
+                  />
+                </div>
+
+                <div class="grid gap-2">
+                  <Label for="password">Пароль</Label>
                   <div class="flex gap-2">
+                    <Input
+                      id="password"
+                      v-model="form.password"
+                      type="text"
+                      placeholder="Минимум 8 символов"
+                      :disabled="isPending"
+                      required
+                    />
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="sm"
+                      variant="outline"
+                      size="icon"
                       :disabled="isPending"
-                      @click="selectAllRegions"
+                      @click="generatePassword"
                     >
-                      Выбрать все
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      :disabled="isPending"
-                      @click="clearRegions"
-                    >
-                      Очистить
+                      <RefreshCw class="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                  <Toggle
-                    v-for="region in REGIONS"
-                    :key="region.value"
-                    :pressed="selectedRegions.includes(region.value)"
-                    :disabled="isPending"
-                    size="sm"
-                    @click="toggleRegion(region.value)"
-                  >
-                    {{ region.label }}
-                  </Toggle>
+
+                <div class="grid gap-2">
+                  <div class="flex items-center justify-between">
+                    <Label>Регионы</Label>
+                    <div class="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        :disabled="isPending"
+                        @click="selectAllRegions"
+                      >
+                        Выбрать все
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        :disabled="isPending"
+                        @click="clearRegions"
+                      >
+                        Очистить
+                      </Button>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <Toggle
+                      v-for="region in REGIONS"
+                      :key="region.value"
+                      :pressed="selectedRegions.includes(region.value)"
+                      :disabled="isPending"
+                      size="sm"
+                      @click="toggleRegion(region.value)"
+                    >
+                      {{ region.label }}
+                    </Toggle>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <Button
-              type="submit"
-              :disabled="isPending || !canSubmit"
-              class="w-full"
+              <Button
+                type="submit"
+                :disabled="isPending || !canSubmit"
+                class="w-full"
+              >
+                {{ isPending ? "Создание..." : "Создать пользователя" }}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Пользователи системы</CardTitle>
+            <CardDescription>
+              Список всех пользователей с возможностью управления
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div
+              v-if="isUsersPending"
+              class="py-4 text-center text-muted-foreground"
             >
-              {{ isPending ? "Создание..." : "Создать пользователя" }}
+              Загрузка...
+            </div>
+            <Table v-else>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Логин</TableHead>
+                  <TableHead>Имя</TableHead>
+                  <TableHead>Роли</TableHead>
+                  <TableHead class="w-[100px]">Действия</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-for="user in usersData?.users" :key="user.username">
+                  <TableCell class="font-medium">{{ user.username }}</TableCell>
+                  <TableCell>{{ user.name }}</TableCell>
+                  <TableCell>
+                    <span
+                      v-for="role in user.roles"
+                      :key="role"
+                      class="mr-1 inline-flex items-center rounded-full bg-secondary px-2 py-1 text-xs font-medium"
+                    >
+                      {{ getRoleLabel(role) }}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div class="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Изменить пароль"
+                        @click="openChangePasswordDialog(user.username)"
+                      >
+                        <Key class="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Удалить пользователя"
+                        :disabled="user.username === userStore.user?.username"
+                        @click="openDeleteDialog(user.username)"
+                      >
+                        <Trash2 class="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+
+      <!-- Change Password Dialog -->
+      <Dialog v-model:open="changePasswordDialog">
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Изменить пароль</DialogTitle>
+            <DialogDescription>
+              Введите новый пароль для пользователя {{ changePasswordUsername }}
+            </DialogDescription>
+          </DialogHeader>
+          <div class="grid gap-4 py-4">
+            <div class="grid gap-2">
+              <Label for="new-password">Новый пароль</Label>
+              <div class="flex gap-2">
+                <Input
+                  id="new-password"
+                  v-model="newPassword"
+                  type="text"
+                  placeholder="Минимум 8 символов"
+                  :disabled="isChangingPassword"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  :disabled="isChangingPassword"
+                  @click="generateNewPassword"
+                >
+                  <RefreshCw class="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              :disabled="isChangingPassword"
+              @click="changePasswordDialog = false"
+            >
+              Отмена
             </Button>
-          </form>
-        </CardContent>
-      </Card>
+            <Button
+              :disabled="isChangingPassword || newPassword.length < 8"
+              @click="changePassword()"
+            >
+              {{ isChangingPassword ? "Сохранение..." : "Сохранить" }}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <!-- Delete User Dialog -->
+      <Dialog v-model:open="deleteDialog">
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Удалить пользователя</DialogTitle>
+            <DialogDescription>
+              Вы уверены, что хотите удалить пользователя {{ deleteUsername }}?
+              Это действие нельзя отменить.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              :disabled="isDeletingUser"
+              @click="deleteDialog = false"
+            >
+              Отмена
+            </Button>
+            <Button
+              variant="destructive"
+              :disabled="isDeletingUser"
+              @click="deleteUser()"
+            >
+              {{ isDeletingUser ? "Удаление..." : "Удалить" }}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PageContent>
   </Page>
 </template>

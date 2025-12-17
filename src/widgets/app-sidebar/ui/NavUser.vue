@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import {
-  BadgeCheck,
-  ChevronsUpDown,
-  LogOut,
-  Shield,
-} from "lucide-vue-next";
+import { BadgeCheck, ChevronsUpDown, LogOut, Shield } from "lucide-vue-next";
 
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import {

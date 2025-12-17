@@ -52,7 +52,10 @@ const items = [
   {
     title: INDICATOR_LABEL.COMPANY_INDICATORS,
     icon: PieChart,
-    to: { name: RouteName.Indicator, params: { indicator: "COMPANY_INDICATORS" } },
+    to: {
+      name: RouteName.Indicator,
+      params: { indicator: "COMPANY_INDICATORS" },
+    },
   },
   {
     title: "Выгрузки",

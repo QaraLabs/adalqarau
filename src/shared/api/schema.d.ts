@@ -12,9 +12,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description ChangePassword updates user password.
+        /**
+         * @description ChangePassword updates user password.
          *      Users can change their own password, or administrators can change any
-         *      user's password. Requires current password for own password changes. */
+         *      user's password. Requires current password for own password changes.
+         */
         put: operations["AuthService_ChangePassword"];
         post?: never;
         delete?: never;
@@ -32,9 +34,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Login authenticates a user with username and password.
+        /**
+         * @description Login authenticates a user with username and password.
          *      Returns JWT access and refresh tokens for subsequent API calls.
-         *      The access token expires in 1 hour, refresh token in 1 week. */
+         *      The access token expires in 1 hour, refresh token in 1 week.
+         */
         post: operations["AuthService_Login"];
         delete?: never;
         options?: never;
@@ -51,9 +55,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description RefreshToken generates new access and refresh tokens.
+        /**
+         * @description RefreshToken generates new access and refresh tokens.
          *      Extends the user session without requiring re-authentication.
-         *      The old refresh token is invalidated when new tokens are issued. */
+         *      The old refresh token is invalidated when new tokens are issued.
+         */
         post: operations["AuthService_RefreshToken"];
         delete?: never;
         options?: never;
@@ -70,10 +76,72 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Register creates a new user account with role-based access.
+        /**
+         * @description Register creates a new user account with role-based access.
          *      Requires admin privileges to assign roles other than USER.
-         *      Regional access is enforced based on user assignment. */
+         *      Regional access is enforced based on user assignment.
+         */
         post: operations["AuthService_Register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetUsers returns a list of all users in the system.
+         *      Requires administrator privileges to access.
+         */
+        get: operations["AuthService_GetUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description DeleteUser removes a user from the system.
+         *      Requires administrator privileges. Cannot delete own account.
+         */
+        delete: operations["AuthService_DeleteUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users/{username}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description AdminChangePassword allows administrators to change any user's password.
+         *      Does not require the user's current password.
+         */
+        put: operations["AuthService_AdminChangePassword"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -88,9 +156,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description UpdateUserRegions updates user's authorized regions.
+        /**
+         * @description UpdateUserRegions updates user's authorized regions.
          *      Only administrators can modify user regions.
-         *      Validates region array (0-20, unique values, no duplicates). */
+         *      Validates region array (0-20, unique values, no duplicates).
+         */
         put: operations["AuthService_UpdateUserRegions"];
         post?: never;
         delete?: never;
@@ -107,9 +177,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description SetUserRoles updates user permissions and access levels.
+        /**
+         * @description SetUserRoles updates user permissions and access levels.
          *      Only administrators can modify user roles.
-         *      Changes take effect immediately for new token requests. */
+         *      Changes take effect immediately for new token requests.
+         */
         put: operations["AuthService_SetUserRoles"];
         post?: never;
         delete?: never;
@@ -127,9 +199,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description ValidateToken verifies if an access token is valid and not expired.
+        /**
+         * @description ValidateToken verifies if an access token is valid and not expired.
          *      Returns user information and token expiration details.
-         *      Used internally by services to authorize requests. */
+         *      Used internally by services to authorize requests.
+         */
         post: operations["AuthService_ValidateToken"];
         delete?: never;
         options?: never;
@@ -144,14 +218,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetCompanyIndicators retrieves all appearances of a company (by BIN)
+        /**
+         * @description GetCompanyIndicators retrieves all appearances of a company (by BIN)
          *      across all corruption risk indicators.
          *      Returns paginated results showing the company's involvement in:
          *      - Dumping contracts
          *      - Minimal dumping contracts
          *      - Contract differences
          *      - Customer-supplier pairs
-         *      - Problematic contracts */
+         *      - Problematic contracts
+         */
         get: operations["CompanyIndicatorsService_GetCompanyIndicators"];
         put?: never;
         post?: never;
@@ -168,8 +244,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetCompanyIndicatorsSummary provides a summary count of appearances
-         *      for a company across all indicators. */
+        /**
+         * @description GetCompanyIndicatorsSummary provides a summary count of appearances
+         *      for a company across all indicators.
+         */
         get: operations["CompanyIndicatorsService_GetCompanyIndicatorsSummary"];
         put?: never;
         post?: never;
@@ -186,12 +264,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffFaktTradeMethods lists procurement methods used in
+        /**
+         * @description GetContractDiffFaktTradeMethods lists procurement methods used in
          *      modified contracts.
          *      Shows actual trade methods employed versus original contract
          *      specifications.
          *      Helps identify patterns in procurement method changes that may indicate
-         *      irregularities. */
+         *      irregularities.
+         */
         get: operations["ContractDiffService_GetContractDiffFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -208,11 +288,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffsByRootContractIds performs bulk analysis for specific
+        /**
+         * @description GetContractDiffsByRootContractIds performs bulk analysis for specific
          *      contracts.
          *      Analyzes complete contract chains from root to final amendments.
          *      Useful for investigating specific procurement cases or following up on
-         *      alerts. */
+         *      alerts.
+         */
         get: operations["ContractDiffService_GetContractDiffsByRootContractIds"];
         put?: never;
         post?: never;
@@ -231,8 +313,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateContractDiff updates the status and reason for a specific contract
-         *      difference. */
+        /**
+         * @description UpdateContractDiff updates the status and reason for a specific contract
+         *      difference.
+         */
         post: operations["ContractDiffService_UpdateContractDiff"];
         delete?: never;
         options?: never;
@@ -247,10 +331,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffYears provides available time periods for difference
+        /**
+         * @description GetContractDiffYears provides available time periods for difference
          *      analysis.
          *      Returns financial years with contract modification data.
-         *      Used for temporal filtering and trend analysis of contract changes. */
+         *      Used for temporal filtering and trend analysis of contract changes.
+         */
         get: operations["ContractDiffService_GetContractDiffYears"];
         put?: never;
         post?: never;
@@ -269,11 +355,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetContractDiffs analyzes contract modifications and amendments.
+        /**
+         * @description GetContractDiffs analyzes contract modifications and amendments.
          *      Identifies suspicious changes in contract amounts, terms, and execution
          *      methods.
          *      Returns paginated results with fraud risk scoring and detailed change
-         *      analysis. */
+         *      analysis.
+         */
         post: operations["ContractDiffService_GetContractDiffs"];
         delete?: never;
         options?: never;
@@ -290,8 +378,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateCustomerSupplierPair updates the status and reason for a specific
-         *      customer-supplier pair. */
+        /**
+         * @description UpdateCustomerSupplierPair updates the status and reason for a specific
+         *      customer-supplier pair.
+         */
         post: operations["CustomerSupplierPairService_UpdateCustomerSupplierPair"];
         delete?: never;
         options?: never;
@@ -308,8 +398,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
-         *      pairs based on filter criteria. */
+        /**
+         * @description GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
+         *      pairs based on filter criteria.
+         */
         post: operations["CustomerSupplierPairService_GetCustomerSupplierPairs"];
         delete?: never;
         options?: never;
@@ -324,8 +416,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
-         *      methods for dumping contracts. */
+        /**
+         * @description GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
+         *      methods for dumping contracts.
+         */
         get: operations["DumpingContractsService_GetDumpingContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -344,8 +438,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateDumpingContract updates the status and reason for a specific
-         *      dumping contract. */
+        /**
+         * @description UpdateDumpingContract updates the status and reason for a specific
+         *      dumping contract.
+         */
         post: operations["DumpingContractsService_UpdateDumpingContract"];
         delete?: never;
         options?: never;
@@ -360,8 +456,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetDumpingContractsYears retrieves the available years for dumping
-         *      contracts. */
+        /**
+         * @description GetDumpingContractsYears retrieves the available years for dumping
+         *      contracts.
+         */
         get: operations["DumpingContractsService_GetDumpingContractsYears"];
         put?: never;
         post?: never;
@@ -380,8 +478,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetDumpingContracts retrieves a paginated list of dumping contracts based
-         *      on filter criteria. */
+        /**
+         * @description GetDumpingContracts retrieves a paginated list of dumping contracts based
+         *      on filter criteria.
+         */
         post: operations["DumpingContractsService_GetDumpingContracts"];
         delete?: never;
         options?: never;
@@ -398,8 +498,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs
-         *      based on filter criteria. */
+        /**
+         * @description GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs
+         *      based on filter criteria.
+         */
         post: operations["FrequentCobiddersService_GetFrequentCobidders"];
         delete?: never;
         options?: never;
@@ -416,8 +518,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateFrequentCobidder updates the status and reason for a specific
-         *      frequent co-bidder pair. */
+        /**
+         * @description UpdateFrequentCobidder updates the status and reason for a specific
+         *      frequent co-bidder pair.
+         */
         post: operations["FrequentCobiddersService_UpdateFrequentCobidder"];
         delete?: never;
         options?: never;
@@ -449,8 +553,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
-         *      trade methods for minimal dumping contracts. */
+        /**
+         * @description GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
+         *      trade methods for minimal dumping contracts.
+         */
         get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -469,8 +575,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateMinimalDumpingContract updates the status and reason for a specific
-         *      minimal dumping contract. */
+        /**
+         * @description UpdateMinimalDumpingContract updates the status and reason for a specific
+         *      minimal dumping contract.
+         */
         post: operations["MinimalDumpingContractsService_UpdateMinimalDumpingContract"];
         delete?: never;
         options?: never;
@@ -485,8 +593,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMinimalDumpingContractsYears retrieves the available years for minimal
-         *      dumping contracts. */
+        /**
+         * @description GetMinimalDumpingContractsYears retrieves the available years for minimal
+         *      dumping contracts.
+         */
         get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsYears"];
         put?: never;
         post?: never;
@@ -505,8 +615,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
-         *      contracts (less than 5% dumping). */
+        /**
+         * @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
+         *      contracts (less than 5% dumping).
+         */
         post: operations["MinimalDumpingContractsService_GetMinimalDumpingContracts"];
         delete?: never;
         options?: never;
@@ -521,8 +633,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetProblematicContractsFaktTradeMethods retrieves the available fakt
-         *      trade methods for problematic contracts. */
+        /**
+         * @description GetProblematicContractsFaktTradeMethods retrieves the available fakt
+         *      trade methods for problematic contracts.
+         */
         get: operations["ProblematicContractsService_GetProblematicContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -541,8 +655,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateProblematicContract updates the status and reason for a specific
-         *      problematic contract. */
+        /**
+         * @description UpdateProblematicContract updates the status and reason for a specific
+         *      problematic contract.
+         */
         post: operations["ProblematicContractsService_UpdateProblematicContract"];
         delete?: never;
         options?: never;
@@ -557,8 +673,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetProblematicContractsYears retrieves the available years for
-         *      problematic contracts. */
+        /**
+         * @description GetProblematicContractsYears retrieves the available years for
+         *      problematic contracts.
+         */
         get: operations["ProblematicContractsService_GetProblematicContractsYears"];
         put?: never;
         post?: never;
@@ -577,8 +695,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetProblematicContracts retrieves a paginated list of problematic
-         *      contracts based on filter criteria. */
+        /**
+         * @description GetProblematicContracts retrieves a paginated list of problematic
+         *      contracts based on filter criteria.
+         */
         post: operations["ProblematicContractsService_GetProblematicContracts"];
         delete?: never;
         options?: never;
@@ -595,9 +715,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Connect securely links a Telegram account to a DACA user account.
+        /**
+         * @description Connect securely links a Telegram account to a DACA user account.
          *      Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
-         *      Once linked, users receive automatic notifications for export completions. */
+         *      Once linked, users receive automatic notifications for export completions.
+         */
         post: operations["TelegramService_Connect"];
         delete?: never;
         options?: never;
@@ -614,9 +736,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description CreateUnload initiates a new Excel export operation.
+        /**
+         * @description CreateUnload initiates a new Excel export operation.
          *      Supports priority queuing and various analysis indicator types.
-         *      Processing happens asynchronously with Telegram notifications. */
+         *      Processing happens asynchronously with Telegram notifications.
+         */
         post: operations["UnloadExcelService_CreateUnload"];
         delete?: never;
         options?: never;
@@ -631,9 +755,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetAllUnloadList retrieves all Excel export requests across users.
+        /**
+         * @description GetAllUnloadList retrieves all Excel export requests across users.
          *      Admin-only endpoint for monitoring system-wide export activity.
-         *      Includes queue status and processing performance metrics. */
+         *      Includes queue status and processing performance metrics.
+         */
         get: operations["UnloadExcelService_GetAllUnloadList"];
         put?: never;
         post?: never;
@@ -650,9 +776,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description DownloadUnload provides secure download URL for completed exports.
+        /**
+         * @description DownloadUnload provides secure download URL for completed exports.
          *      URLs are time-limited and require authentication.
-         *      Files are stored in S3-compatible MinIO storage. */
+         *      Files are stored in S3-compatible MinIO storage.
+         */
         get: operations["UnloadExcelService_DownloadUnload"];
         put?: never;
         post?: never;
@@ -669,9 +797,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetUnloadList retrieves Excel export requests for a specific user.
+        /**
+         * @description GetUnloadList retrieves Excel export requests for a specific user.
          *      Returns export history with status, priority, and completion details.
-         *      Useful for tracking personal export requests and download availability. */
+         *      Useful for tracking personal export requests and download availability.
+         */
         get: operations["UnloadExcelService_GetUnloadList"];
         put?: never;
         post?: never;
@@ -690,9 +820,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description CancelUnload stops processing of pending export requests.
+        /**
+         * @description CancelUnload stops processing of pending export requests.
          *      Only pending and in-progress exports can be cancelled.
-         *      Completed exports cannot be cancelled but can be deleted. */
+         *      Completed exports cannot be cancelled but can be deleted.
+         */
         post: operations["UnloadExcelService_CancelUnload"];
         delete?: never;
         options?: never;
@@ -704,10 +836,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description AdminChangePasswordRequest contains information for admin password change. */
+        "auth.v1.AdminChangePasswordRequest": {
+            /** @description Username of the user whose password is being changed. */
+            username: string;
+            /** @description New password (minimum 8 characters, will be securely hashed). */
+            newPassword: string;
+        };
+        /** @description AdminChangePasswordResponse contains the result of admin password change. */
+        "auth.v1.AdminChangePasswordResponse": {
+            /** @description Confirmation message of successful password change. */
+            message: string;
+        };
         /** @description ChangePasswordRequest contains information for changing a user password. */
         "auth.v1.ChangePasswordRequest": {
-            /** @description Username whose password is being changed.
-             *      If empty, changes the authenticated user's own password. */
+            /**
+             * @description Username whose password is being changed.
+             *      If empty, changes the authenticated user's own password.
+             */
             username?: string;
             /** @description Current password (required for own password changes, optional for admin). */
             currentPassword?: string;
@@ -718,6 +864,16 @@ export interface components {
         "auth.v1.ChangePasswordResponse": {
             /** @description Confirmation message of successful password change. */
             message: string;
+        };
+        /** @description DeleteUserResponse contains the result of user deletion. */
+        "auth.v1.DeleteUserResponse": {
+            /** @description Confirmation message of successful user deletion. */
+            message: string;
+        };
+        /** @description GetUsersResponse contains the list of all users. */
+        "auth.v1.GetUsersResponse": {
+            /** @description List of all users in the system. */
+            users: components["schemas"]["auth.v1.User"][];
         };
         /** @description LoginRequest contains credentials for user authentication. */
         "auth.v1.LoginRequest": {
@@ -737,8 +893,10 @@ export interface components {
             /** @description Authenticated user details and permissions. */
             user: components["schemas"]["auth.v1.User"];
         };
-        /** @description RefreshTokenRequest contains the refresh token for obtaining new access
-         *      tokens. */
+        /**
+         * @description RefreshTokenRequest contains the refresh token for obtaining new access
+         *      tokens.
+         */
         "auth.v1.RefreshTokenRequest": {
             /** @description Valid refresh token obtained from login or previous refresh. */
             refreshToken: string;
@@ -764,8 +922,10 @@ export interface components {
             regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
             /** @description Full display name of the user. */
             name: string;
-            /** @description User roles (defaults to USER role if not specified, admin required for
-             *      other roles). */
+            /**
+             * @description User roles (defaults to USER role if not specified, admin required for
+             *      other roles).
+             */
             roles?: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
         };
         /** @description RegisterResponse contains authentication tokens for the newly created user. */
@@ -795,8 +955,10 @@ export interface components {
         "auth.v1.UpdateUserRegionsRequest": {
             /** @description Username of the user whose regions are being updated. */
             username: string;
-            /** @description New regions to assign to the user (replaces existing regions).
-             *      Must contain valid Region enum values, no duplicates allowed. */
+            /**
+             * @description New regions to assign to the user (replaces existing regions).
+             *      Must contain valid Region enum values, no duplicates allowed.
+             */
             regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
         };
         /** @description UpdateUserRegionsResponse contains the result of region assignment. */
@@ -945,8 +1107,10 @@ export interface components {
             /** @description Summary of appearances by indicator type. */
             summary: components["schemas"]["company_indicators.v1.IndicatorSummary"];
         };
-        /** @description IndicatorAppearance represents a single appearance of the company
-         *      in an indicator. */
+        /**
+         * @description IndicatorAppearance represents a single appearance of the company
+         *      in an indicator.
+         */
         "company_indicators.v1.IndicatorAppearance": {
             /** @description Unique identifier of the indicator record. */
             id: string;
@@ -1505,14 +1669,16 @@ export interface components {
              */
             currentLimit: number;
         };
-        /** @description PaginationRequest provides standardized pagination
+        /**
+         * @description PaginationRequest provides standardized pagination
          *      parameters for list operations.
          *      Enforces consistent pagination behavior across all services.
          *
          *      Migration Timeline:
          *      - v1.1: Introduced alongside deprecated individual page/limit fields
          *      - v1.2: Individual page/limit fields will show deprecation warnings
-         *      - v2.0: Individual page/limit fields will be removed (breaking change) */
+         *      - v2.0: Individual page/limit fields will be removed (breaking change)
+         */
         "shared.v1.PaginationRequest": {
             /**
              * Format: int32
@@ -1568,8 +1734,10 @@ export interface components {
         };
         /** @description ConnectRequest contains the temporary code for Telegram account linking. */
         "telegram.v1.ConnectRequest": {
-            /** @description 6-digit verification code obtained from Telegram bot (expires in 5
-             *      minutes). */
+            /**
+             * @description 6-digit verification code obtained from Telegram bot (expires in 5
+             *      minutes).
+             */
             code: string;
         };
         /** @description ConnectResponse confirms the result of Telegram account linking. */
@@ -1791,6 +1959,76 @@ export interface operations {
             };
         };
     };
+    AuthService_GetUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.GetUsersResponse"];
+                };
+            };
+        };
+    };
+    AuthService_DeleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Username of the user to delete. */
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.DeleteUserResponse"];
+                };
+            };
+        };
+    };
+    AuthService_AdminChangePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Username of the user whose password is being changed. */
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth.v1.AdminChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.AdminChangePasswordResponse"];
+                };
+            };
+        };
+    };
     AuthService_UpdateUserRegions: {
         parameters: {
             query?: never;
@@ -1874,13 +2112,17 @@ export interface operations {
             query?: {
                 /** @description Filter by financial year (e.g., 2023, 2024). */
                 year?: number;
-                /** @description Page number to retrieve (1-based).
+                /**
+                 * @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits). */
+                 *      (but results are bounded by database limits).
+                 */
                 "pagination.page"?: number;
-                /** @description Number of items per page.
+                /**
+                 * @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance). */
+                 *      (enforced to protect database performance).
+                 */
                 "pagination.limit"?: number;
                 /** @description Filter by specific indicator type. */
                 indicatorType?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ALL";

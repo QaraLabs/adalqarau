@@ -266,6 +266,27 @@ class APIClient {
       this.client.POST("/v1/frequent_cobidders/update", { body }),
     );
   }
+
+  getUsers() {
+    return this.request(this.client.GET("/v1/auth/users"));
+  }
+
+  adminChangePassword(username: string, newPassword: string) {
+    return this.request(
+      this.client.PUT("/v1/auth/users/{username}/password", {
+        params: { path: { username } },
+        body: { username, newPassword },
+      }),
+    );
+  }
+
+  deleteUser(username: string) {
+    return this.request(
+      this.client.DELETE("/v1/auth/users/{username}", {
+        params: { path: { username } },
+      }),
+    );
+  }
 }
 
 export const api = new APIClient();
