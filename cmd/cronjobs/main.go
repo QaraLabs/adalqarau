@@ -532,6 +532,11 @@ func scheduleJobWithRegistry(
 		),
 	}
 
+	// Add run at startup option if configured
+	if metadata.RunAtStartup {
+		options = append(options, gocron.WithStartAt(gocron.WithStartImmediately()))
+	}
+
 	// Schedule the job
 	job, err := scheduler.NewJob(jobSchedule, task, options...)
 	if err != nil {

@@ -18,6 +18,7 @@ type ConfigCronJobsCollectEnstruPrices struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -27,6 +28,7 @@ type ConfigCronJobsProcessAnomalousPrices struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -36,6 +38,7 @@ type ConfigCronJobsProcessContractDiff struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -45,6 +48,7 @@ type ConfigCronJobsProcessDumpingContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -54,6 +58,7 @@ type ConfigCronJobsProcessFrequentCobidders struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -63,6 +68,7 @@ type ConfigCronJobsProcessMinimalDumpingContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -72,6 +78,7 @@ type ConfigCronJobsProcessPairs struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -81,6 +88,7 @@ type ConfigCronJobsProcessProblematicContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -106,6 +114,7 @@ type ConfigCronJobsSyncContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
