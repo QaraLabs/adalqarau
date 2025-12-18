@@ -24,13 +24,7 @@ const (
 	reportEndpoint    = "/ru/reports/price_module/report_purchase_prices/report_methods/egz_report"
 )
 
-// All regions in Kazakhstan
-var allRegions = []string{
-	"", "10", "11", "15", "19", "23", "27", "31", "33", "35",
-	"39", "43", "47", "55", "59", "61", "62", "63", "71", "75", "79",
-}
-
-// Client is an HTTP client for fetching price data from goszakup.gov.kz
+// Client is an HTTP client for fetching price data from goszakup.gov.kz.
 type Client struct {
 	httpClient      *http.Client
 	baseURL         string
@@ -40,7 +34,7 @@ type Client struct {
 	rateLimit       time.Duration
 }
 
-// PriceRecord represents a single row from the price report
+// PriceRecord represents a single row from the price report.
 type PriceRecord struct {
 	KtruCode         string   `json:"ktru_code"`
 	Name             string   `json:"name"`
@@ -58,7 +52,7 @@ type PriceRecord struct {
 	ForecastPrice    *float64 `json:"forecast_price"`
 }
 
-// PriceReport represents the full report response
+// PriceReport represents the full report response.
 type PriceReport struct {
 	Year    int           `json:"year"`
 	Enstru  string        `json:"enstru"`
@@ -191,7 +185,11 @@ func (c *Client) buildFormData(enstru, unitCode, unitName string, year int) url.
 	data := url.Values{}
 	data.Set("filter[fin_years]", strconv.Itoa(year))
 
-	// Add all regions
+	// Add all regions in Kazakhstan.
+	allRegions := []string{
+		"", "10", "11", "15", "19", "23", "27", "31", "33", "35",
+		"39", "43", "47", "55", "59", "61", "62", "63", "71", "75", "79",
+	}
 	for _, region := range allRegions {
 		data.Add("filter[customer_region][]", region)
 	}

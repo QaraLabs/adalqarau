@@ -143,8 +143,8 @@ func (s *Service) UpdateAnomalousPrice(
 }
 
 func (s *Service) GetAvailableYears(
-	ctx context.Context,
-	req *anomalous_prices.GetAvailableYearsRequest,
+	_ context.Context,
+	_ *anomalous_prices.GetAvailableYearsRequest,
 ) (*shared.Years, error) {
 	// TODO: implement query to get distinct years from anomalous_prices table
 	// For now return hardcoded years

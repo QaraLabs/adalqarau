@@ -3,6 +3,7 @@ package enstru_price_data
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/adapter/goszakup"
@@ -162,7 +163,7 @@ func (r *Repository) GetMedianPrice(
 	var medianPrice *float64
 	err = r.pool.QueryRow(ctx, query, args...).Scan(&medianPrice)
 	if err != nil {
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("query median price: %w", err)
