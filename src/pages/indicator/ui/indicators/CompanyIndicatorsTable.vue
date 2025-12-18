@@ -27,12 +27,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Badge } from "@/shared/ui/badge";
 import { api, type SortIndicator } from "@/shared/api";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
-import { RouteName } from "@/shared/router/pages";
-import {
-  formatDate,
-  formatCurrency,
-  formatPercent,
-} from "@/shared/lib/formatters";
+import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
 import {
   TablePagination,
   TableWrapper,
@@ -385,7 +380,6 @@ const selectedCardLabel = computed(() => {
             <TableHead class="whitespace-nowrap">Контрагент</TableHead>
             <TableHead class="whitespace-nowrap">Год</TableHead>
             <TableHead class="whitespace-nowrap">Детали</TableHead>
-            <TableHead class="whitespace-nowrap">Дата создания</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -658,14 +652,6 @@ const selectedCardLabel = computed(() => {
                     <span class="text-muted-foreground">-</span>
                   </template>
                 </div>
-              </TableCell>
-
-              <TableCell>
-                {{
-                  appearance.createdAt && appearance.createdAt.trim()
-                    ? formatDate(appearance.createdAt, "shortDate")
-                    : "-"
-                }}
               </TableCell>
             </TableRow>
           </template>
