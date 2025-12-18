@@ -90,7 +90,11 @@ func (r *Repository) SetUserRoles(ctx context.Context, userID int32, roles auth.
 		WHERE id = $1;
 	`
 
-	array := pgtype.Array[int32]{Elements: roleIDs, Valid: true}
+	array := pgtype.Array[int32]{
+		Elements: roleIDs,
+		Dims:     []pgtype.ArrayDimension{{Length: int32(len(roleIDs)), LowerBound: 1}},
+		Valid:    true,
+	}
 
 	if _, err := r.pool.Exec(ctx, query, userID, array); err != nil {
 		return fmt.Errorf("%s: failed to set roles for user %d: %w", op, userID, err)
