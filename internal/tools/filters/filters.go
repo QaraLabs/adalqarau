@@ -184,11 +184,25 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
 			},
 		}
-	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:
-		return []export.SortCriteria{} // No default sort criteria for undefined indicator
-	case pbshared.SortIndicator_SORT_INDICATOR_ALL:
-		return []export.SortCriteria{} // No default sort criteria for all indicators
-	default:
+	case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
+		return []export.SortCriteria{
+			{
+				SortField: "max_percentage",
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
+			},
+		}
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+		return []export.SortCriteria{
+			{
+				SortField: "ap.deviation_percent",
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			},
+		}
+	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return []export.SortCriteria{}
 	}
+	return []export.SortCriteria{}
 }

@@ -27,8 +27,8 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDay
 			SELECT
 				c.id,
 				c.contract_number_sys,
-				c.crdate::text,
-				cp.pay_date::text,
+				c.crdate,
+				cp.pay_date,
 				cp.pay_sum,
 				COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types,
 				c.customer_bin,
@@ -41,7 +41,7 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDay
 				SELECT cp.pay_date, cp.pay_sum
 				FROM contract_payments cp
 				WHERE cp.contract_id = c.id
-					AND cp.pay_date - c.crdate < ($6 || ' days')::INTERVAL
+					AND cp.pay_date - c.crdate < $6 * INTERVAL '1 day'
 				ORDER BY cp.pay_date ASC
 				LIMIT 1
 			) cp ON TRUE

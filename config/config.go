@@ -14,10 +14,31 @@ type ConfigApi struct {
 	Token   string `yaml:"token"`
 }
 
+type ConfigCronJobsCollectEnstruPrices struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsProcessAnomalousPrices struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsProcessContractDiff struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -27,6 +48,7 @@ type ConfigCronJobsProcessDumpingContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -36,6 +58,7 @@ type ConfigCronJobsProcessFrequentCobidders struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -45,6 +68,7 @@ type ConfigCronJobsProcessMinimalDumpingContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -54,6 +78,7 @@ type ConfigCronJobsProcessPairs struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -63,6 +88,7 @@ type ConfigCronJobsProcessProblematicContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -88,6 +114,7 @@ type ConfigCronJobsSyncContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
@@ -101,6 +128,8 @@ type ConfigCronJobsTelegramBot struct {
 }
 
 type ConfigCronJobs struct {
+	CollectEnstruPrices            ConfigCronJobsCollectEnstruPrices            `yaml:"collect_enstru_prices"`
+	ProcessAnomalousPrices         ConfigCronJobsProcessAnomalousPrices         `yaml:"process_anomalous_prices"`
 	ProcessContractDiff            ConfigCronJobsProcessContractDiff            `yaml:"process_contract_diff"`
 	ProcessDumpingContracts        ConfigCronJobsProcessDumpingContracts        `yaml:"process_dumping_contracts"`
 	ProcessFrequentCobidders       ConfigCronJobsProcessFrequentCobidders       `yaml:"process_frequent_cobidders"`
@@ -155,10 +184,17 @@ type ConfigTelegramErrorNotifications struct {
 	RateLimitWindow     string `yaml:"rate_limit_window"`
 }
 
+type ConfigTelegramTopics struct {
+	Errors      string `yaml:"errors"`
+	Unloads     string `yaml:"unloads"`
+	UserActions string `yaml:"user_actions"`
+}
+
 type ConfigTelegram struct {
 	ChatId             string                           `yaml:"chat_id"`
 	ErrorNotifications ConfigTelegramErrorNotifications `yaml:"error_notifications"`
 	Token              string                           `yaml:"token"`
+	Topics             ConfigTelegramTopics             `yaml:"topics"`
 }
 
 type ConfigVault struct {
@@ -181,6 +217,8 @@ type JobConfig interface {
 	IsEnabled() bool
 }
 
+func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool            { return c.Enabled }
+func (c ConfigCronJobsProcessAnomalousPrices) IsEnabled() bool         { return c.Enabled }
 func (c ConfigCronJobsProcessContractDiff) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsProcessDumpingContracts) IsEnabled() bool        { return c.Enabled }
 func (c ConfigCronJobsProcessFrequentCobidders) IsEnabled() bool       { return c.Enabled }

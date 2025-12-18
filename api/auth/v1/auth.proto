@@ -84,6 +84,50 @@ service AuthService {
       body: "*"
     };
   }
+
+  // GetUsers returns a list of all users in the system.
+  // Requires administrator privileges to access.
+  rpc GetUsers (GetUsersRequest) returns (GetUsersResponse) {
+    option (google.api.http) = {
+      get: "/v1/auth/users"
+    };
+  }
+
+  // AdminChangePassword allows administrators to change any user's password.
+  // Does not require the user's current password.
+  rpc AdminChangePassword (AdminChangePasswordRequest)
+  returns (AdminChangePasswordResponse) {
+    option (google.api.http) = {
+      put: "/v1/auth/users/{username}/password"
+      body: "*"
+    };
+  }
+
+  // DeleteUser removes a user from the system.
+  // Requires administrator privileges. Cannot delete own account.
+  rpc DeleteUser (DeleteUserRequest) returns (DeleteUserResponse) {
+    option (google.api.http) = {
+      delete: "/v1/auth/users/{username}"
+    };
+  }
+
+  // UpdateUserName updates the display name of a user.
+  // Only administrators can modify user names.
+  rpc UpdateUserName (UpdateUserNameRequest) returns (UpdateUserNameResponse) {
+    option (google.api.http) = {
+      put: "/v1/auth/users/{username}/name"
+      body: "*"
+    };
+  }
+
+  // SearchUsers returns a filtered list of users.
+  // Supports search by username/name and filtering by role.
+  // Requires administrator privileges.
+  rpc SearchUsers (SearchUsersRequest) returns (SearchUsersResponse) {
+    option (google.api.http) = {
+      get: "/v1/auth/users/search"
+    };
+  }
 }
 
 // User represents a system user with authentication and authorization details.
@@ -110,6 +154,8 @@ message LoginRequest {
   string username = 1 [(google.api.field_behavior) = REQUIRED];
   // User password (minimum 8 characters, will be hashed).
   string password = 2 [(google.api.field_behavior) = REQUIRED];
+  // Remember me - extends access token lifetime to 1 week instead of 1 hour.
+  bool remember_me = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // LoginResponse contains authentication tokens and user information.
@@ -237,4 +283,68 @@ message ChangePasswordRequest {
 message ChangePasswordResponse {
   // Confirmation message of successful password change.
   string message = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetUsersRequest is the request message for getting all users.
+message GetUsersRequest {
+}
+
+// GetUsersResponse contains the list of all users.
+message GetUsersResponse {
+  // List of all users in the system.
+  repeated User users = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// AdminChangePasswordRequest contains information for admin password change.
+message AdminChangePasswordRequest {
+  // Username of the user whose password is being changed.
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+  // New password (minimum 8 characters, will be securely hashed).
+  string new_password = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// AdminChangePasswordResponse contains the result of admin password change.
+message AdminChangePasswordResponse {
+  // Confirmation message of successful password change.
+  string message = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteUserRequest contains information for deleting a user.
+message DeleteUserRequest {
+  // Username of the user to delete.
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteUserResponse contains the result of user deletion.
+message DeleteUserResponse {
+  // Confirmation message of successful user deletion.
+  string message = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateUserNameRequest contains information for updating user display name.
+message UpdateUserNameRequest {
+  // Username of the user whose name is being updated.
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+  // New display name for the user.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateUserNameResponse contains the result of name update.
+message UpdateUserNameResponse {
+  // The updated display name.
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SearchUsersRequest contains filters for searching users.
+message SearchUsersRequest {
+  // Search text for filtering by username or name (case-insensitive).
+  string search = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by user role (optional, returns all if not specified).
+  shared.v1.UserRole role = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SearchUsersResponse contains the filtered list of users.
+message SearchUsersResponse {
+  // List of users matching the search criteria.
+  repeated User users = 1 [(google.api.field_behavior) = REQUIRED];
 }

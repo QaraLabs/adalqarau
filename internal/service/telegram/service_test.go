@@ -65,7 +65,7 @@ func TestService_GenerateConnectCode(t *testing.T) {
 			adapter := mocks.NewTelegramAdapterMock(mc)
 			repo := mocks.NewTelegramRepositoryMock(mc)
 			vaultClient := tt.prepare(mc)
-			service := telegram.New(adapter, repo, vaultClient)
+			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{})
 
 			code, err := service.GenerateConnectCode(tt.args.ctx, tt.args.telegramID)
 
@@ -202,7 +202,7 @@ func TestService_ConnectUser(t *testing.T) {
 			mc := minimock.NewController(t)
 			adapter := mocks.NewTelegramAdapterMock(mc)
 			vaultClient, repo := tt.prepare(mc)
-			service := telegram.New(adapter, repo, vaultClient)
+			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{})
 
 			err := service.ConnectUser(tt.args.ctx, tt.args.code, tt.args.username)
 
@@ -294,7 +294,7 @@ func TestService_SendNotificationToUser(t *testing.T) {
 			mc := minimock.NewController(t)
 			adapter, repo := tt.prepare(mc)
 			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient)
+			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{})
 
 			err := service.SendNotificationToUser(tt.args.ctx, tt.args.username, tt.args.message)
 
@@ -353,7 +353,7 @@ func TestService_SendNotificationToAdminChat(t *testing.T) {
 			adapter := tt.prepare(mc)
 			repo := mocks.NewTelegramRepositoryMock(mc)
 			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient)
+			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{Errors: 2})
 
 			err := service.SendNotificationToAdminChat(tt.args.ctx, tt.args.message)
 

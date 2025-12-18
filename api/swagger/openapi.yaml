@@ -5,8 +5,120 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-27-g4a98764
+    version: v1.3.0-61-g1a2034a
 paths:
+    /v1/anomalous_prices:
+        get:
+            tags:
+                - AnomalousPricesService
+            operationId: AnomalousPricesService_GetAnomalousPrices
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: limit
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: year
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: search
+                  in: query
+                  schema:
+                    type: string
+                - name: searchVariant
+                  in: query
+                  schema:
+                    type: string
+                - name: sort.sortField
+                  in: query
+                  description: The field name to sort by (e.g., "customer_name", "contract_sum").
+                  schema:
+                    type: string
+                - name: sort.indicator
+                  in: query
+                  description: The analysis indicator this sort applies to.
+                  schema:
+                    enum:
+                        - SORT_INDICATOR_UNSPECIFIED
+                        - SORT_INDICATOR_CONTRACT_DIFF
+                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+                        - SORT_INDICATOR_DUMPING_CONTRACT
+                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
+                        - SORT_INDICATOR_ALL
+                    type: string
+                    format: enum
+                - name: sort.sortOrder
+                  in: query
+                  description: The sort direction (ascending or descending).
+                  schema:
+                    enum:
+                        - SORT_ORDER_UNSPECIFIED
+                        - SORT_ORDER_ASC
+                        - SORT_ORDER_DESC
+                    type: string
+                    format: enum
+                - name: deviationType
+                  in: query
+                  schema:
+                    enum:
+                        - DEVIATION_TYPE_UNSPECIFIED
+                        - DEVIATION_TYPE_OVERPRICED
+                        - DEVIATION_TYPE_UNDERPRICED
+                    type: string
+                    format: enum
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/anomalous_prices.v1.GetAnomalousPricesResponse'
+    /v1/anomalous_prices/years:
+        get:
+            tags:
+                - AnomalousPricesService
+            operationId: AnomalousPricesService_GetAvailableYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/anomalous_prices.v1.GetAvailableYearsResponse'
+    /v1/anomalous_prices/{id}:
+        patch:
+            tags:
+                - AnomalousPricesService
+            operationId: AnomalousPricesService_UpdateAnomalousPrice
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/anomalous_prices.v1.UpdateAnomalousPriceRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/anomalous_prices.v1.UpdateAnomalousPriceResponse'
     /v1/auth/change-password:
         put:
             tags:
@@ -95,6 +207,132 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.RegisterResponse'
+    /v1/auth/users:
+        get:
+            tags:
+                - AuthService
+            description: |-
+                GetUsers returns a list of all users in the system.
+                 Requires administrator privileges to access.
+            operationId: AuthService_GetUsers
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.GetUsersResponse'
+    /v1/auth/users/search:
+        get:
+            tags:
+                - AuthService
+            description: |-
+                SearchUsers returns a filtered list of users.
+                 Supports search by username/name and filtering by role.
+                 Requires administrator privileges.
+            operationId: AuthService_SearchUsers
+            parameters:
+                - name: search
+                  in: query
+                  description: Search text for filtering by username or name (case-insensitive).
+                  schema:
+                    type: string
+                - name: role
+                  in: query
+                  description: Filter by user role (optional, returns all if not specified).
+                  schema:
+                    enum:
+                        - USER_ROLE_UNSPECIFIED
+                        - USER_ROLE_USER
+                        - USER_ROLE_ADMIN
+                        - USER_ROLE_VIEWER
+                    type: string
+                    format: enum
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.SearchUsersResponse'
+    /v1/auth/users/{username}:
+        delete:
+            tags:
+                - AuthService
+            description: |-
+                DeleteUser removes a user from the system.
+                 Requires administrator privileges. Cannot delete own account.
+            operationId: AuthService_DeleteUser
+            parameters:
+                - name: username
+                  in: path
+                  description: Username of the user to delete.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.DeleteUserResponse'
+    /v1/auth/users/{username}/name:
+        put:
+            tags:
+                - AuthService
+            description: |-
+                UpdateUserName updates the display name of a user.
+                 Only administrators can modify user names.
+            operationId: AuthService_UpdateUserName
+            parameters:
+                - name: username
+                  in: path
+                  description: Username of the user whose name is being updated.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.UpdateUserNameRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.UpdateUserNameResponse'
+    /v1/auth/users/{username}/password:
+        put:
+            tags:
+                - AuthService
+            description: |-
+                AdminChangePassword allows administrators to change any user's password.
+                 Does not require the user's current password.
+            operationId: AuthService_AdminChangePassword
+            parameters:
+                - name: username
+                  in: path
+                  description: Username of the user whose password is being changed.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/auth.v1.AdminChangePasswordRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/auth.v1.AdminChangePasswordResponse'
     /v1/auth/users/{username}/regions:
         put:
             tags:
@@ -232,6 +470,7 @@ paths:
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_ALL
                     type: string
                     format: enum
@@ -826,6 +1065,127 @@ paths:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
 components:
     schemas:
+        anomalous_prices.v1.AnomalousPrice:
+            required:
+                - id
+                - contractId
+                - refEnstruCode
+                - refEnstruName
+                - unit
+                - actualPrice
+                - medianPrice
+                - deviationPercentage
+                - customer
+                - supplier
+                - year
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                contractId:
+                    type: string
+                refEnstruCode:
+                    type: string
+                refEnstruName:
+                    type: string
+                unit:
+                    type: string
+                actualPrice:
+                    type: number
+                    format: double
+                medianPrice:
+                    type: number
+                    format: double
+                deviationPercentage:
+                    type: number
+                    format: double
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+                year:
+                    type: integer
+                    format: int32
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+        anomalous_prices.v1.GetAnomalousPricesResponse:
+            required:
+                - prices
+                - page
+            type: object
+            properties:
+                prices:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/anomalous_prices.v1.AnomalousPrice'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        anomalous_prices.v1.GetAvailableYearsResponse:
+            required:
+                - years
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        anomalous_prices.v1.UpdateAnomalousPriceRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        anomalous_prices.v1.UpdateAnomalousPriceResponse:
+            required:
+                - success
+            type: object
+            properties:
+                success:
+                    type: boolean
+        auth.v1.AdminChangePasswordRequest:
+            required:
+                - username
+                - newPassword
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Username of the user whose password is being changed.
+                newPassword:
+                    type: string
+                    description: New password (minimum 8 characters, will be securely hashed).
+            description: AdminChangePasswordRequest contains information for admin password change.
+        auth.v1.AdminChangePasswordResponse:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Confirmation message of successful password change.
+            description: AdminChangePasswordResponse contains the result of admin password change.
         auth.v1.ChangePasswordRequest:
             required:
                 - newPassword
@@ -852,6 +1212,26 @@ components:
                     type: string
                     description: Confirmation message of successful password change.
             description: ChangePasswordResponse contains the result of password change.
+        auth.v1.DeleteUserResponse:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Confirmation message of successful user deletion.
+            description: DeleteUserResponse contains the result of user deletion.
+        auth.v1.GetUsersResponse:
+            required:
+                - users
+            type: object
+            properties:
+                users:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/auth.v1.User'
+                    description: List of all users in the system.
+            description: GetUsersResponse contains the list of all users.
         auth.v1.LoginRequest:
             required:
                 - username
@@ -864,6 +1244,9 @@ components:
                 password:
                     type: string
                     description: User password (minimum 8 characters, will be hashed).
+                rememberMe:
+                    type: boolean
+                    description: Remember me - extends access token lifetime to 1 week instead of 1 hour.
             description: LoginRequest contains credentials for user authentication.
         auth.v1.LoginResponse:
             required:
@@ -1001,6 +1384,17 @@ components:
                         - $ref: '#/components/schemas/auth.v1.User'
                     description: Created user details and assigned permissions.
             description: RegisterResponse contains authentication tokens for the newly created user.
+        auth.v1.SearchUsersResponse:
+            required:
+                - users
+            type: object
+            properties:
+                users:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/auth.v1.User'
+                    description: List of users matching the search criteria.
+            description: SearchUsersResponse contains the filtered list of users.
         auth.v1.SetUserRolesRequest:
             required:
                 - username
@@ -1039,6 +1433,28 @@ components:
                         format: enum
                     description: The updated roles now assigned to the user.
             description: SetUserRolesResponse contains the result of role assignment.
+        auth.v1.UpdateUserNameRequest:
+            required:
+                - username
+                - name
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: Username of the user whose name is being updated.
+                name:
+                    type: string
+                    description: New display name for the user.
+            description: UpdateUserNameRequest contains information for updating user display name.
+        auth.v1.UpdateUserNameResponse:
+            required:
+                - name
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: The updated display name.
+            description: UpdateUserNameResponse contains the result of name update.
         auth.v1.UpdateUserRegionsRequest:
             required:
                 - username
@@ -1382,6 +1798,7 @@ components:
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_ALL
                     type: string
                     description: Type of indicator.
@@ -2388,6 +2805,7 @@ components:
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_ALL
                     type: string
                     description: The analysis indicator this sort applies to.
@@ -2643,6 +3061,7 @@ components:
                     format: enum
             description: UnloadInfo contains comprehensive details about an export request.
 tags:
+    - name: AnomalousPricesService
     - name: AuthService
     - name: CompanyIndicatorsService
       description: |-

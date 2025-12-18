@@ -37,7 +37,7 @@ func (i *Implementation) Login(
 	token, user, err := i.svc.Login(ctx, auth.User{
 		Username: req.GetUsername(),
 		Password: req.GetPassword(),
-	})
+	}, req.GetRememberMe())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,

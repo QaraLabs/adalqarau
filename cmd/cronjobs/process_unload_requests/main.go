@@ -33,6 +33,32 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
+// parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
+func parseTelegramTopicIDs(ctx context.Context, topics config.ConfigTelegramTopics) telegram.TopicIDs {
+	result := telegram.TopicIDs{}
+
+	if v, err := strconv.Atoi(topics.Errors); err == nil {
+		result.Errors = v
+	} else if topics.Errors != "" && topics.Errors != "0" {
+		logger.Warnf(ctx, "Error parsing telegram errors topic ID: %v", err)
+	}
+
+	if v, err := strconv.Atoi(topics.Unloads); err == nil {
+		result.Unloads = v
+	} else if topics.Unloads != "" && topics.Unloads != "0" {
+		logger.Warnf(ctx, "Error parsing telegram unloads topic ID: %v", err)
+	}
+
+	if v, err := strconv.Atoi(topics.UserActions); err == nil {
+		result.UserActions = v
+	} else if topics.UserActions != "" && topics.UserActions != "0" {
+		logger.Warnf(ctx, "Error parsing telegram user_actions topic ID: %v", err)
+	}
+
+	return result
+}
+
+//nolint:funlen // Setup function with necessary service initialization
 func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
@@ -110,7 +136,8 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		return
 	}
 
-	telegramSvc := telegram.New(telegramAdapter, telegramRepo, vaultClient)
+	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
+	telegramSvc := telegram.New(telegramAdapter, telegramRepo, vaultClient, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(pool)

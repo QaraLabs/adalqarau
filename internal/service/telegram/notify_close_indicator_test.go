@@ -117,7 +117,7 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 			adapter := tt.prepare(mc)
 			repo := mocks.NewTelegramRepositoryMock(mc)
 			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient)
+			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{UserActions: 8})
 
 			err := service.NotifyCloseIndicator(tt.args.ctx, tt.args.updateReq)
 

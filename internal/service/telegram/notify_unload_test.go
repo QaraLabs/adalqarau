@@ -90,7 +90,7 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 			adapter := tt.prepare(mc)
 			repo := mocks.NewTelegramRepositoryMock(mc)
 			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient)
+			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{Unloads: 5})
 
 			err := service.NotifyUnloadCreated(tt.args.ctx, tt.args.unload)
 
@@ -161,7 +161,7 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 			adapter := tt.prepare(mc)
 			repo := mocks.NewTelegramRepositoryMock(mc)
 			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient)
+			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{Unloads: 5})
 
 			err := service.NotifyUnloadCompleted(tt.args.ctx, tt.args.unload)
 

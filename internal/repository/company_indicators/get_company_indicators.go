@@ -13,7 +13,7 @@ import (
 
 // GetCompanyIndicators retrieves all appearances of a company across all indicators.
 //
-//nolint:gocognit,nestif // Complexity is acceptable for orchestrating multiple indicator queries
+//nolint:gocognit,nestif,funlen // Complexity is acceptable for orchestrating multiple indicator queries
 func (r *Repository) GetCompanyIndicators(
 	ctx context.Context,
 	bin string,
@@ -66,6 +66,8 @@ func (r *Repository) GetCompanyIndicators(
 				return nil, fmt.Errorf("%s: %w", op, err)
 			}
 			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+			// TODO: implement anomalous prices appearances when ready
 		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			pbshared.SortIndicator_SORT_INDICATOR_ALL:
 			// Handled in else block below
@@ -125,7 +127,7 @@ func (r *Repository) GetCompanyIndicators(
 	return appearances, nil
 }
 
-//nolint:dupl // Similar structure but different table schemas and columns
+//nolint:dupl,funlen // Similar structure but different table schemas and columns
 func (r *Repository) getDumpingContractAppearances(
 	ctx context.Context,
 	bin string,
@@ -136,9 +138,9 @@ func (r *Repository) getDumpingContractAppearances(
 
 	queryBuilder := squirrel.Select(
 		"dc.id",
-		"dc.dumping_percentage",
-		"dc.total_planned_sum",
-		"dc.total_contract_sum",
+		"COALESCE(dc.dumping_percentage, 0)",
+		"COALESCE(dc.total_planned_sum, 0)",
+		"COALESCE(dc.total_contract_sum, 0)",
 		"dc.fakt_trade_name",
 		"dc.customer_bin",
 		"dc.supplier_bin",
@@ -213,6 +215,16 @@ func (r *Repository) getDumpingContractAppearances(
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
 			CreatedAt:       createdAt,
+			Details: company_indicators.DumpingContractAppearance{
+				ID:                id,
+				DumpingPercentage: dumpingPercentage,
+				TotalPlannedSum:   totalPlannedSum,
+				TotalContractSum:  totalContractSum,
+				FaktTradeMethod:   faktTradeMethod,
+				CounterpartyBIN:   counterpartyBin,
+				Year:              yearVal,
+				CreatedAt:         createdAt,
+			},
 		}
 
 		appearances = append(appearances, appearance)
@@ -225,7 +237,7 @@ func (r *Repository) getDumpingContractAppearances(
 	return appearances, nil
 }
 
-//nolint:dupl // Similar structure but different table schemas and columns
+//nolint:dupl,funlen // Similar structure but different table schemas and columns
 func (r *Repository) getMinimalDumpingContractAppearances(
 	ctx context.Context,
 	bin string,
@@ -236,9 +248,9 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 
 	queryBuilder := squirrel.Select(
 		"mdc.id",
-		"mdc.dumping_percentage",
-		"mdc.total_planned_sum",
-		"mdc.total_contract_sum",
+		"COALESCE(mdc.dumping_percentage, 0)",
+		"COALESCE(mdc.total_planned_sum, 0)",
+		"COALESCE(mdc.total_contract_sum, 0)",
 		"mdc.fakt_trade_name",
 		"mdc.customer_bin",
 		"mdc.supplier_bin",
@@ -313,6 +325,16 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
 			CreatedAt:       createdAt,
+			Details: company_indicators.DumpingContractAppearance{
+				ID:                id,
+				DumpingPercentage: dumpingPercentage,
+				TotalPlannedSum:   totalPlannedSum,
+				TotalContractSum:  totalContractSum,
+				FaktTradeMethod:   faktTradeMethod,
+				CounterpartyBIN:   counterpartyBin,
+				Year:              yearVal,
+				CreatedAt:         createdAt,
+			},
 		}
 
 		appearances = append(appearances, appearance)
@@ -325,7 +347,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 	return appearances, nil
 }
 
-//nolint:dupl // Similar structure but different table schemas and columns
+//nolint:dupl,funlen // Similar structure but different table schemas and columns
 func (r *Repository) getContractDiffAppearances(
 	ctx context.Context,
 	bin string,
@@ -336,8 +358,8 @@ func (r *Repository) getContractDiffAppearances(
 
 	queryBuilder := squirrel.Select(
 		"cd.id",
-		"cd.contract_sum_diff_percent",
-		"cd.fakt_sum_diff_percent",
+		"COALESCE(cd.contract_sum_diff_percent, 0)",
+		"COALESCE(cd.fakt_sum_diff_percent, 0)",
 		"cd.contract_count",
 		"cd.fakt_trade_name",
 		"cd.customer_bin",
@@ -413,6 +435,16 @@ func (r *Repository) getContractDiffAppearances(
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
 			CreatedAt:       createdAt,
+			Details: company_indicators.ContractDiffAppearance{
+				ID:                     id,
+				ContractSumDiffPercent: contractSumDiffPercent,
+				FaktSumDiffPercent:     faktSumDiffPercent,
+				ContractCount:          contractCount,
+				FaktTradeMethod:        faktTradeMethod,
+				CounterpartyBIN:        counterpartyBin,
+				Year:                   yearVal,
+				CreatedAt:              createdAt,
+			},
 		}
 
 		appearances = append(appearances, appearance)
@@ -435,9 +467,9 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 
 	queryBuilder := squirrel.Select(
 		"csp.id",
-		"csp.count",
-		"csp.customer_percentage",
-		"csp.supplier_percentage",
+		"COALESCE(csp.count, 0)",
+		"COALESCE(csp.customer_percentage, 0)",
+		"COALESCE(csp.supplier_percentage, 0)",
 		"csp.customer_bin",
 		"csp.supplier_bin",
 		"csp.year",
@@ -508,6 +540,15 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
 			CreatedAt:       createdAt,
+			Details: company_indicators.CustomerSupplierPairAppearance{
+				ID:                 id,
+				Count:              count,
+				CustomerPercentage: customerPercentage,
+				SupplierPercentage: supplierPercentage,
+				CounterpartyBIN:    counterpartyBin,
+				Year:               yearVal,
+				CreatedAt:          createdAt,
+			},
 		}
 
 		appearances = append(appearances, appearance)
@@ -520,6 +561,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 	return appearances, nil
 }
 
+//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getProblematicContractAppearances(
 	ctx context.Context,
 	bin string,
@@ -533,7 +575,8 @@ func (r *Repository) getProblematicContractAppearances(
 		"pc.contract_number_sys",
 		"COALESCE(pc.crdate::text, '')",
 		"COALESCE(pc.pay_date::text, '')",
-		"pc.pay_sum",
+		"COALESCE(pc.pay_sum, 0)",
+		"COALESCE(pc.act_types, ARRAY[]::text[])",
 		"pc.fakt_trade_name",
 		"pc.customer_bin",
 		"pc.supplier_bin",
@@ -572,6 +615,7 @@ func (r *Repository) getProblematicContractAppearances(
 			crdate            string
 			payDate           string
 			paySum            float64
+			actTypes          []string
 			faktTradeMethod   string
 			customerBin       string
 			supplierBin       string
@@ -585,6 +629,7 @@ func (r *Repository) getProblematicContractAppearances(
 			&crdate,
 			&payDate,
 			&paySum,
+			&actTypes,
 			&faktTradeMethod,
 			&customerBin,
 			&supplierBin,
@@ -609,6 +654,18 @@ func (r *Repository) getProblematicContractAppearances(
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
 			CreatedAt:       createdAt,
+			Details: company_indicators.ProblematicContractAppearance{
+				ID:                id,
+				ContractNumberSys: contractNumberSys,
+				Crdate:            crdate,
+				PayDate:           payDate,
+				ActTypes:          actTypes,
+				PaySum:            paySum,
+				FaktTradeMethod:   faktTradeMethod,
+				CounterpartyBIN:   counterpartyBin,
+				Year:              yearVal,
+				CreatedAt:         createdAt,
+			},
 		}
 
 		appearances = append(appearances, appearance)
