@@ -78,41 +78,45 @@ WHERE region_id = 20;
 
 -- Remove added city keywords (restore to previous state)
 
-UPDATE regions SET values = array_remove(array_remove(values, 'Семей'), 'Маканчи')
-WHERE region_id = 4;
+UPDATE regions SET values = array_remove(values, 'Семей') WHERE region_id = 4;
+UPDATE regions SET values = array_remove(values, 'Маканчи') WHERE region_id = 4;
 
-UPDATE regions SET values = array_remove(array_remove(array_remove(array_remove(array_remove(array_remove(values, 'Конаев'), 'Капшагай'), 'Талгар'), 'Есик'), 'Отеген-Батыр'), 'Кеген')
-WHERE region_id = 7;
+UPDATE regions SET values = array_remove(values, 'Конаев') WHERE region_id = 7;
+UPDATE regions SET values = array_remove(values, 'Капшагай') WHERE region_id = 7;
+UPDATE regions SET values = array_remove(values, 'Талгар') WHERE region_id = 7;
+UPDATE regions SET values = array_remove(values, 'Есик') WHERE region_id = 7;
+UPDATE regions SET values = array_remove(values, 'Отеген-Батыр') WHERE region_id = 7;
+UPDATE regions SET values = array_remove(values, 'Кеген') WHERE region_id = 7;
 
-UPDATE regions SET values = array_remove(array_remove(values, 'Усть-Каменогорск'), 'Риддер')
-WHERE region_id = 9;
+UPDATE regions SET values = array_remove(values, 'Усть-Каменогорск') WHERE region_id = 9;
+UPDATE regions SET values = array_remove(values, 'Риддер') WHERE region_id = 9;
 
-UPDATE regions SET values = array_remove(array_remove(values, 'Тараз'), 'Жанатас')
-WHERE region_id = 10;
+UPDATE regions SET values = array_remove(values, 'Тараз') WHERE region_id = 10;
+UPDATE regions SET values = array_remove(values, 'Жанатас') WHERE region_id = 10;
 
-UPDATE regions SET values = array_remove(values, 'Жаркент')
-WHERE region_id = 11;
+UPDATE regions SET values = array_remove(values, 'Жаркент') WHERE region_id = 11;
 
-UPDATE regions SET values = array_remove(values, 'Уральск')
-WHERE region_id = 12;
+UPDATE regions SET values = array_remove(values, 'Уральск') WHERE region_id = 12;
 
-UPDATE regions SET values = array_remove(array_remove(array_remove(values, 'Темиртау'), 'Ботакара'), 'Балхаш')
-WHERE region_id = 13;
+UPDATE regions SET values = array_remove(values, 'Темиртау') WHERE region_id = 13;
+UPDATE regions SET values = array_remove(values, 'Ботакара') WHERE region_id = 13;
+UPDATE regions SET values = array_remove(values, 'Балхаш') WHERE region_id = 13;
 
-UPDATE regions SET values = array_remove(array_remove(values, 'Костанай'), 'Тобыл')
-WHERE region_id = 14;
+UPDATE regions SET values = array_remove(values, 'Костанай') WHERE region_id = 14;
+UPDATE regions SET values = array_remove(values, 'Тобыл') WHERE region_id = 14;
 
-UPDATE regions SET values = array_remove(values, 'Шетпе')
-WHERE region_id = 16;
+UPDATE regions SET values = array_remove(values, 'Шетпе') WHERE region_id = 16;
 
-UPDATE regions SET values = array_remove(array_remove(values, 'Аксу'), 'Экибастуз')
-WHERE region_id = 17;
+UPDATE regions SET values = array_remove(values, 'Аксу') WHERE region_id = 17;
+UPDATE regions SET values = array_remove(values, 'Экибастуз') WHERE region_id = 17;
 
-UPDATE regions SET values = array_remove(array_remove(values, 'Петропавловск'), 'Тайынша')
-WHERE region_id = 18;
+UPDATE regions SET values = array_remove(values, 'Петропавловск') WHERE region_id = 18;
+UPDATE regions SET values = array_remove(values, 'Тайынша') WHERE region_id = 18;
 
-UPDATE regions SET values = array_remove(array_remove(array_remove(array_remove(array_remove(values, 'Жетысай'), 'Шардара'), 'Ленгер'), 'Мырзакент'), 'Кентау')
-WHERE region_id = 19;
+UPDATE regions SET values = array_remove(values, 'Жетысай') WHERE region_id = 19;
+UPDATE regions SET values = array_remove(values, 'Шардара') WHERE region_id = 19;
+UPDATE regions SET values = array_remove(values, 'Ленгер') WHERE region_id = 19;
+UPDATE regions SET values = array_remove(values, 'Мырзакент') WHERE region_id = 19;
+UPDATE regions SET values = array_remove(values, 'Кентау') WHERE region_id = 19;
 
-UPDATE regions SET values = array_remove(values, 'Сатпаев')
-WHERE region_id = 20;
+UPDATE regions SET values = array_remove(values, 'Сатпаев') WHERE region_id = 20;
