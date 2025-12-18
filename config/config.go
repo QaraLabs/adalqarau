@@ -184,10 +184,17 @@ type ConfigTelegramErrorNotifications struct {
 	RateLimitWindow     string `yaml:"rate_limit_window"`
 }
 
+type ConfigTelegramTopics struct {
+	Errors      string `yaml:"errors"`
+	Unloads     string `yaml:"unloads"`
+	UserActions string `yaml:"user_actions"`
+}
+
 type ConfigTelegram struct {
 	ChatId             string                           `yaml:"chat_id"`
 	ErrorNotifications ConfigTelegramErrorNotifications `yaml:"error_notifications"`
 	Token              string                           `yaml:"token"`
+	Topics             ConfigTelegramTopics             `yaml:"topics"`
 }
 
 type ConfigVault struct {

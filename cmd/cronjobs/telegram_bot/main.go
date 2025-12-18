@@ -32,6 +32,32 @@ const (
 	ShutdownTimeout = 10 * time.Second
 )
 
+// parseTelegramTopicIDs parses topic IDs from config strings to telegramService.TopicIDs.
+func parseTelegramTopicIDs(ctx context.Context, topics config.ConfigTelegramTopics) telegramService.TopicIDs {
+	result := telegramService.TopicIDs{}
+
+	if v, err := strconv.Atoi(topics.Errors); err == nil {
+		result.Errors = v
+	} else if topics.Errors != "" && topics.Errors != "0" {
+		logger.Warnf(ctx, "Error parsing telegram errors topic ID: %v", err)
+	}
+
+	if v, err := strconv.Atoi(topics.Unloads); err == nil {
+		result.Unloads = v
+	} else if topics.Unloads != "" && topics.Unloads != "0" {
+		logger.Warnf(ctx, "Error parsing telegram unloads topic ID: %v", err)
+	}
+
+	if v, err := strconv.Atoi(topics.UserActions); err == nil {
+		result.UserActions = v
+	} else if topics.UserActions != "" && topics.UserActions != "0" {
+		logger.Warnf(ctx, "Error parsing telegram user_actions topic ID: %v", err)
+	}
+
+	return result
+}
+
+//nolint:funlen // main function with necessary initialization
 func main() {
 	ctx := context.Background()
 	cfg, err := config.LoadConfig()
@@ -80,7 +106,8 @@ func main() {
 		return
 	}
 
-	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, vaultClient)
+	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
+	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, vaultClient, topicIDs)
 
 	// Initialize bot service
 	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc)
