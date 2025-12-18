@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-35-g76e8c30
+    version: v1.3.0-37-g8d7414a
 paths:
     /v1/anomalous_prices:
         get:
@@ -94,7 +94,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/shared.v1.Years'
+                                $ref: '#/components/schemas/anomalous_prices.v1.GetAvailableYearsResponse'
     /v1/anomalous_prices/{id}:
         patch:
             tags:
@@ -1128,6 +1128,16 @@ components:
                         $ref: '#/components/schemas/anomalous_prices.v1.AnomalousPrice'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        anomalous_prices.v1.GetAvailableYearsResponse:
+            required:
+                - years
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
         anomalous_prices.v1.UpdateAnomalousPriceRequest:
             required:
                 - id
@@ -2840,18 +2850,6 @@ components:
                     type: string
                     description: Full legal name of the supplier.
             description: Supplier represents a contract supplier entity.
-        shared.v1.Years:
-            required:
-                - years
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                    description: List of available financial years for filtering.
-            description: Years contains a list of available financial years.
         telegram.v1.ConnectRequest:
             required:
                 - code

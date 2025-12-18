@@ -31,7 +31,7 @@ func NewService(repo *enstru_price_data.Repository, client *goszakup.Client) *Se
 	}
 }
 
-// CollectPrices collects price data for a batch of ENSTRU codes
+// CollectPrices collects price data for a batch of ENSTRU codes.
 func (s *Service) CollectPrices(ctx context.Context, offset int) error {
 	start := time.Now()
 
@@ -56,11 +56,11 @@ func (s *Service) CollectPrices(ctx context.Context, offset int) error {
 	errorCount := 0
 
 	for _, enstru := range enstruCodes {
-		if err := s.collectForEnstru(ctx, enstru, currentYear); err != nil {
+		if collectErr := s.collectForEnstru(ctx, enstru, currentYear); collectErr != nil {
 			logger.Error(ctx, "Failed to collect for ENSTRU",
 				"enstru", enstru.RefEnstruCode,
 				"unit", enstru.RefUnitsCode,
-				logger.WithError(err),
+				logger.WithError(collectErr),
 			)
 			errorCount++
 			// Continue with next ENSTRU instead of failing the whole batch
@@ -106,12 +106,12 @@ func (s *Service) collectForEnstru(ctx context.Context, enstru struct {
 			continue
 		}
 
-		if err := s.fetchAndSaveYear(ctx, enstru.RefEnstruCode, enstru.RefUnitsCode, year); err != nil {
+		if fetchErr := s.fetchAndSaveYear(ctx, enstru.RefEnstruCode, enstru.RefUnitsCode, year); fetchErr != nil {
 			logger.Error(ctx, "Failed to fetch year",
 				"enstru", enstru.RefEnstruCode,
 				"unit", enstru.RefUnitsCode,
 				"year", year,
-				logger.WithError(err),
+				logger.WithError(fetchErr),
 			)
 			// Continue with next year instead of failing
 			continue
@@ -150,8 +150,8 @@ func (s *Service) fetchAndSaveYear(
 		return nil
 	}
 
-	if err := s.repo.SavePriceReport(ctx, report); err != nil {
-		return fmt.Errorf("save price report: %w", err)
+	if saveErr := s.repo.SavePriceReport(ctx, report); saveErr != nil {
+		return fmt.Errorf("save price report: %w", saveErr)
 	}
 
 	logger.Info(ctx, "Saved price data",
@@ -164,8 +164,8 @@ func (s *Service) fetchAndSaveYear(
 	return nil
 }
 
-// getUnitName returns the unit name for a given unit code
-// This is a simplified mapping based on common MKEI codes
+// getUnitName returns the unit name for a given unit code.
+// This is a simplified mapping based on common MKEI codes.
 func (s *Service) getUnitName(unitCode string) string {
 	// Common MKEI codes mapping
 	unitNames := map[string]string{

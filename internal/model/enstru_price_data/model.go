@@ -7,7 +7,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/adapter/goszakup"
 )
 
-// EnstruPriceData represents price data for an ENSTRU code
+// EnstruPriceData represents price data for an ENSTRU code.
 type EnstruPriceData struct {
 	ID            int64
 	RefEnstruCode string
@@ -19,13 +19,13 @@ type EnstruPriceData struct {
 	UpdatedAt     time.Time
 }
 
-// EnstruWithUnit represents an ENSTRU code with its unit
+// EnstruWithUnit represents an ENSTRU code with its unit.
 type EnstruWithUnit struct {
 	RefEnstruCode string
 	RefUnitsCode  string
 }
 
-// CalculateMedian calculates the median from AvgPriceContract values
+// CalculateMedian calculates the median from AvgPriceContract values.
 func CalculateMedian(records []goszakup.PriceRecord) *float64 {
 	var prices []float64
 
@@ -48,10 +48,12 @@ func CalculateMedian(records []goszakup.PriceRecord) *float64 {
 		}
 	}
 
+	const divisorForEvenCount = 2.0
+
 	// Calculate median
 	n := len(prices)
 	if n%2 == 0 {
-		median := (prices[n/2-1] + prices[n/2]) / 2
+		median := (prices[n/2-1] + prices[n/2]) / divisorForEvenCount
 		return &median
 	}
 	median := prices[n/2]

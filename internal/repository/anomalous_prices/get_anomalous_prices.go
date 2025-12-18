@@ -35,6 +35,7 @@ type GetParams struct {
 	SortOrder     *string // "ASC" | "DESC"
 }
 
+//nolint:gocognit // Complex query building with multiple filters and conditions
 func (r *Repository) GetAnomalousPrices(
 	ctx context.Context,
 	params GetParams,
@@ -51,11 +52,16 @@ func (r *Repository) GetAnomalousPrices(
 		baseQuery = baseQuery.Where(sq.Eq{"year": *params.Year})
 	}
 
+	const (
+		deviationTypeOverpriced  = 1
+		deviationTypeUnderpriced = 2
+	)
+
 	if params.DeviationType != nil && *params.DeviationType != 0 {
 		switch *params.DeviationType {
-		case 1: // OVERPRICED: actual_price >= median_price
+		case deviationTypeOverpriced: // OVERPRICED: actual_price >= median_price
 			baseQuery = baseQuery.Where(sq.GtOrEq{"actual_price": sq.Expr("median_price")})
-		case 2: // UNDERPRICED: actual_price < median_price
+		case deviationTypeUnderpriced: // UNDERPRICED: actual_price < median_price
 			baseQuery = baseQuery.Where(sq.Lt{"actual_price": sq.Expr("median_price")})
 		}
 	}
@@ -111,13 +117,13 @@ func (r *Repository) GetAnomalousPrices(
 	var results []AnomalousPrice
 	for rows.Next() {
 		var item AnomalousPrice
-		if err := rows.Scan(
+		if scanErr := rows.Scan(
 			&item.ID, &item.ContractID, &item.ContractPlanID,
 			&item.RefEnstruCode, &item.RefUnitsCode,
 			&item.ActualPrice, &item.MedianPrice, &item.DeviationPercentage,
 			&item.CustomerBin, &item.SupplierBin, &item.RegionID, &item.Year, &item.Status, &item.Reason,
-		); err != nil {
-			return nil, 0, fmt.Errorf("scan: %w", err)
+		); scanErr != nil {
+			return nil, 0, fmt.Errorf("scan: %w", scanErr)
 		}
 		results = append(results, item)
 	}
