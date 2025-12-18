@@ -234,4 +234,5 @@ func (s *Service) calculateTotalCount(
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return summary.TotalCount
 	}
+	return summary.TotalCount
 }
