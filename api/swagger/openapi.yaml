@@ -5,8 +5,120 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-31-ge138cb5
+    version: v1.3.0-35-g76e8c30
 paths:
+    /v1/anomalous_prices:
+        get:
+            tags:
+                - AnomalousPricesService
+            operationId: AnomalousPricesService_GetAnomalousPrices
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: limit
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: year
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: search
+                  in: query
+                  schema:
+                    type: string
+                - name: searchVariant
+                  in: query
+                  schema:
+                    type: string
+                - name: sort.sortField
+                  in: query
+                  description: The field name to sort by (e.g., "customer_name", "contract_sum").
+                  schema:
+                    type: string
+                - name: sort.indicator
+                  in: query
+                  description: The analysis indicator this sort applies to.
+                  schema:
+                    enum:
+                        - SORT_INDICATOR_UNSPECIFIED
+                        - SORT_INDICATOR_CONTRACT_DIFF
+                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+                        - SORT_INDICATOR_DUMPING_CONTRACT
+                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
+                        - SORT_INDICATOR_ALL
+                    type: string
+                    format: enum
+                - name: sort.sortOrder
+                  in: query
+                  description: The sort direction (ascending or descending).
+                  schema:
+                    enum:
+                        - SORT_ORDER_UNSPECIFIED
+                        - SORT_ORDER_ASC
+                        - SORT_ORDER_DESC
+                    type: string
+                    format: enum
+                - name: deviationType
+                  in: query
+                  schema:
+                    enum:
+                        - DEVIATION_TYPE_UNSPECIFIED
+                        - DEVIATION_TYPE_OVERPRICED
+                        - DEVIATION_TYPE_UNDERPRICED
+                    type: string
+                    format: enum
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/anomalous_prices.v1.GetAnomalousPricesResponse'
+    /v1/anomalous_prices/years:
+        get:
+            tags:
+                - AnomalousPricesService
+            operationId: AnomalousPricesService_GetAvailableYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/shared.v1.Years'
+    /v1/anomalous_prices/{id}:
+        patch:
+            tags:
+                - AnomalousPricesService
+            operationId: AnomalousPricesService_UpdateAnomalousPrice
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/anomalous_prices.v1.UpdateAnomalousPriceRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/anomalous_prices.v1.UpdateAnomalousPriceResponse'
     /v1/auth/change-password:
         put:
             tags:
@@ -358,6 +470,7 @@ paths:
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_ALL
                     type: string
                     format: enum
@@ -952,6 +1065,95 @@ paths:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
 components:
     schemas:
+        anomalous_prices.v1.AnomalousPrice:
+            required:
+                - id
+                - contractId
+                - refEnstruCode
+                - refEnstruName
+                - unit
+                - actualPrice
+                - medianPrice
+                - deviationPercentage
+                - customer
+                - supplier
+                - year
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                contractId:
+                    type: string
+                refEnstruCode:
+                    type: string
+                refEnstruName:
+                    type: string
+                unit:
+                    type: string
+                actualPrice:
+                    type: number
+                    format: double
+                medianPrice:
+                    type: number
+                    format: double
+                deviationPercentage:
+                    type: number
+                    format: double
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+                year:
+                    type: integer
+                    format: int32
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+        anomalous_prices.v1.GetAnomalousPricesResponse:
+            required:
+                - prices
+                - page
+            type: object
+            properties:
+                prices:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/anomalous_prices.v1.AnomalousPrice'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        anomalous_prices.v1.UpdateAnomalousPriceRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+        anomalous_prices.v1.UpdateAnomalousPriceResponse:
+            required:
+                - success
+            type: object
+            properties:
+                success:
+                    type: boolean
         auth.v1.AdminChangePasswordRequest:
             required:
                 - username
@@ -1230,7 +1432,7 @@ components:
                 name:
                     type: string
                     description: New display name for the user.
-            description: UpdateUserNameRequest contains information for updating a user's display name.
+            description: UpdateUserNameRequest contains information for updating user display name.
         auth.v1.UpdateUserNameResponse:
             required:
                 - name
@@ -1583,6 +1785,7 @@ components:
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_ALL
                     type: string
                     description: Type of indicator.
@@ -2589,6 +2792,7 @@ components:
                         - SORT_INDICATOR_DUMPING_CONTRACT
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_ALL
                     type: string
                     description: The analysis indicator this sort applies to.
@@ -2636,6 +2840,18 @@ components:
                     type: string
                     description: Full legal name of the supplier.
             description: Supplier represents a contract supplier entity.
+        shared.v1.Years:
+            required:
+                - years
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: List of available financial years for filtering.
+            description: Years contains a list of available financial years.
         telegram.v1.ConnectRequest:
             required:
                 - code
@@ -2844,6 +3060,7 @@ components:
                     format: enum
             description: UnloadInfo contains comprehensive details about an export request.
 tags:
+    - name: AnomalousPricesService
     - name: AuthService
     - name: CompanyIndicatorsService
       description: |-

@@ -24,6 +24,9 @@ const (
 
 	// Frequent co-bidders config.
 	KeyFrequentCobiddersYearsLookback = "frequent_cobidders_years_lookback"
+
+	// Anomalous prices config.
+	KeyAnomalousPricePercentageThreshold = "anomalous_price_percentage_threshold"
 )
 
 // Default configuration values.
@@ -45,6 +48,9 @@ const (
 
 	// Frequent co-bidders defaults.
 	DefaultFrequentCobiddersYearsLookback = 2
+
+	// Anomalous prices defaults.
+	DefaultAnomalousPricePercentageThreshold = 15.0
 )
 
 // Value types.
@@ -141,6 +147,9 @@ type BusinessConfig struct {
 
 	// Frequent co-bidders.
 	FrequentCobiddersYearsLookback int
+
+	// Anomalous prices.
+	AnomalousPricePercentageThreshold float64
 }
 
 // DefaultBusinessConfig returns default values for business configuration.
@@ -157,6 +166,7 @@ func DefaultBusinessConfig() BusinessConfig {
 		CustomerSupplierPairsMinCount:     DefaultCustomerSupplierPairsMinCount,
 		ProblematicContractsPaymentDays:   DefaultProblematicContractsPaymentDays,
 		FrequentCobiddersYearsLookback:    DefaultFrequentCobiddersYearsLookback,
+		AnomalousPricePercentageThreshold: DefaultAnomalousPricePercentageThreshold,
 	}
 }
 
@@ -207,6 +217,10 @@ func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
 		FrequentCobiddersYearsLookback: m.GetInt(
 			KeyFrequentCobiddersYearsLookback,
 			defaults.FrequentCobiddersYearsLookback,
+		),
+		AnomalousPricePercentageThreshold: m.GetFloat(
+			KeyAnomalousPricePercentageThreshold,
+			defaults.AnomalousPricePercentageThreshold,
 		),
 	}
 }

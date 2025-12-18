@@ -17,6 +17,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/job_failure"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/collect_enstru_prices"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_anomalous_prices"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_dumping_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_frequent_cobidders"
@@ -304,6 +306,20 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 				process_frequent_cobidders.RunProcessFrequentCobiddersCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ProcessFrequentCobidders,
+		},
+		{
+			Name: "collect_enstru_prices",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				collect_enstru_prices.RunCollectEnstruPricesCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.CollectEnstruPrices,
+		},
+		{
+			Name: "process_anomalous_prices",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				process_anomalous_prices.RunProcessAnomalousPricesCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.ProcessAnomalousPrices,
 		},
 		{
 			Name: "process_unload_requests",
