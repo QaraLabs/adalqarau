@@ -10,7 +10,11 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
 
-func (s *Service) Login(ctx context.Context, loginReq auth.User, rememberMe bool) (auth.Token, auth.User, error) {
+func (s *Service) Login(
+	ctx context.Context,
+	loginReq auth.User,
+	rememberMe bool,
+) (auth.Token, auth.User, error) {
 	const op = "Service.Login"
 
 	// Получаем пользователя по username (без фильтрации по паролю)
