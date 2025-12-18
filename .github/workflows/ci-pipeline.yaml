@@ -31,15 +31,17 @@ jobs:
           go-version: "1.24"
           cache: true
 
-      - name: Cache tools
+      - name: Cache tools and proto dependencies
         uses: actions/cache@v4
         with:
-          path: ./bin
+          path: |
+            ./bin
+            ./vendor.protogen
           key: ${{ runner.os }}-tools-${{ hashFiles('Makefile') }}
 
       - name: Install tools
         run: |
-          if [ ! -f ./bin/golangci-lint ]; then
+          if [ ! -f ./bin/golangci-lint ] || [ ! -d ./vendor.protogen ]; then
             make setup
           fi
 
