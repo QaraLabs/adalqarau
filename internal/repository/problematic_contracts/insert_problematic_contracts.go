@@ -41,7 +41,7 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDay
 				SELECT cp.pay_date, cp.pay_sum
 				FROM contract_payments cp
 				WHERE cp.contract_id = c.id
-					AND cp.pay_date - c.crdate < ($6 || ' days')::INTERVAL
+					AND cp.pay_date - c.crdate < $6 * INTERVAL '1 day'
 				ORDER BY cp.pay_date ASC
 				LIMIT 1
 			) cp ON TRUE
