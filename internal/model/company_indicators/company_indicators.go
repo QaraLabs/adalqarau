@@ -79,6 +79,7 @@ type IndicatorSummary struct {
 	CustomerSupplierPairCount    int32
 	ProblematicContractsCount    int32
 	FrequentCobiddersCount       int32
+	AnomalousPricesCount         int32
 }
 
 // FrequentCobiddersAppearance represents frequent co-bidders details.

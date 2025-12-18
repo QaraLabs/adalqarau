@@ -144,7 +144,7 @@ func buildFrequentCobidderRow(cobidder analysis.FrequentCobidder) []interface{} 
 	if status >= 0 && status <= 4 {
 		statusText = common.IndicatorStatus(status).String()
 	} else {
-		statusText = "Не определен"
+		statusText = StatusUndefinedStr
 	}
 
 	return []interface{}{

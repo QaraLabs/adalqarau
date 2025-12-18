@@ -114,6 +114,7 @@ func (s *Service) EnrichContractDiffs(
 	return contractDiffs, nil
 }
 
+//nolint:funlen // Service function with detailed logging for debugging
 func (s *Service) GetContractDiffsByRootContractID(
 	ctx context.Context,
 	rootContractID int64,

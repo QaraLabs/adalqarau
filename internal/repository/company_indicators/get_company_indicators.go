@@ -13,7 +13,7 @@ import (
 
 // GetCompanyIndicators retrieves all appearances of a company across all indicators.
 //
-//nolint:gocognit,nestif // Complexity is acceptable for orchestrating multiple indicator queries
+//nolint:gocognit,nestif,funlen // Complexity is acceptable for orchestrating multiple indicator queries
 func (r *Repository) GetCompanyIndicators(
 	ctx context.Context,
 	bin string,
@@ -66,6 +66,8 @@ func (r *Repository) GetCompanyIndicators(
 				return nil, fmt.Errorf("%s: %w", op, err)
 			}
 			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+			// TODO: implement anomalous prices appearances when ready
 		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			pbshared.SortIndicator_SORT_INDICATOR_ALL:
 			// Handled in else block below
@@ -125,7 +127,7 @@ func (r *Repository) GetCompanyIndicators(
 	return appearances, nil
 }
 
-//nolint:dupl // Similar structure but different table schemas and columns
+//nolint:dupl,funlen // Similar structure but different table schemas and columns
 func (r *Repository) getDumpingContractAppearances(
 	ctx context.Context,
 	bin string,
@@ -235,7 +237,7 @@ func (r *Repository) getDumpingContractAppearances(
 	return appearances, nil
 }
 
-//nolint:dupl // Similar structure but different table schemas and columns
+//nolint:dupl,funlen // Similar structure but different table schemas and columns
 func (r *Repository) getMinimalDumpingContractAppearances(
 	ctx context.Context,
 	bin string,
@@ -345,7 +347,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 	return appearances, nil
 }
 
-//nolint:dupl // Similar structure but different table schemas and columns
+//nolint:dupl,funlen // Similar structure but different table schemas and columns
 func (r *Repository) getContractDiffAppearances(
 	ctx context.Context,
 	bin string,
@@ -559,6 +561,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 	return appearances, nil
 }
 
+//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getProblematicContractAppearances(
 	ctx context.Context,
 	bin string,

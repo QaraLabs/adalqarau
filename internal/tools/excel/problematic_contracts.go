@@ -124,7 +124,7 @@ func buildProblematicContractRow(contract analysis.ProblematicContract) []interf
 	if contract.Status >= 0 && int(contract.Status) <= 4 {
 		statusText = contract.Status.String()
 	} else {
-		statusText = "Не определен"
+		statusText = StatusUndefinedStr
 	}
 
 	return []interface{}{
