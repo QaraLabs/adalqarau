@@ -91,11 +91,18 @@ function getIndicatorLabel(indicatorType: string): string {
 function buildIndicatorRoute(indicatorType: string, id: number | string) {
   const mapping = INDICATOR_ROUTE_MAP[indicatorType];
   if (!mapping) return null;
-  return {
-    name: RouteName.Indicator,
-    params: { indicator: mapping.route },
-    query: { search: String(id), searchType: mapping.searchType },
-  };
+
+  // Ensure ID is properly converted to string and not empty
+  const searchId = String(id).trim();
+  if (!searchId) return null;
+
+  // Build URL string directly to ensure query params are included
+  const params = new URLSearchParams({
+    search: searchId,
+    searchType: mapping.searchType,
+  });
+
+  return `/indicators/${mapping.route}?${params.toString()}`;
 }
 
 const bin = useRouteQuery<string>("bin", "");
@@ -403,15 +410,8 @@ const selectedCardLabel = computed(() => {
               <!-- Clickable ID -->
               <TableCell>
                 <RouterLink
-                  v-if="
-                    buildIndicatorRoute(appearance.indicatorType, appearance.id)
-                  "
-                  :to="
-                    buildIndicatorRoute(
-                      appearance.indicatorType,
-                      appearance.id,
-                    )!
-                  "
+                  v-if="buildIndicatorRoute(appearance.indicatorType, appearance.id)"
+                  :to="buildIndicatorRoute(appearance.indicatorType, appearance.id)!"
                   class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                 >
                   {{ appearance.id }}
@@ -443,99 +443,131 @@ const selectedCardLabel = computed(() => {
 
               <TableCell>{{ appearance.year || "-" }}</TableCell>
 
-              <TableCell>
-                <div class="space-y-1 text-sm">
+              <TableCell class="min-w-[300px]">
+                <div class="space-y-2 text-sm">
+                  <!-- Dumping Contract Details -->
                   <template v-if="appearance.details.dumpingContract">
-                    <div>
-                      Демпинг:
-                      {{
-                        formatPercent(
-                          appearance.details.dumpingContract.dumpingPercentage,
-                        )
-                      }}
-                    </div>
-                    <div>
-                      Сумма:
-                      {{
-                        formatCurrency(
-                          appearance.details.dumpingContract.totalContractSum,
-                        )
-                      }}
+                    <div class="rounded-md bg-red-500/5 p-2.5 space-y-1.5">
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Демпинг:</span>
+                        <span class="font-semibold text-red-600">
+                          {{ formatPercent(appearance.details.dumpingContract.dumpingPercentage) }}
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">План. сумма:</span>
+                        <span class="font-medium">
+                          {{ formatCurrency(appearance.details.dumpingContract.totalPlannedSum) }}
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Контракт:</span>
+                        <span class="font-medium">
+                          {{ formatCurrency(appearance.details.dumpingContract.totalContractSum) }}
+                        </span>
+                      </div>
                     </div>
                   </template>
 
+                  <!-- Contract Diff Details -->
                   <template v-else-if="appearance.details.contractDiff">
-                    <div>
-                      Разница суммы:
-                      {{
-                        formatPercent(
-                          appearance.details.contractDiff
-                            .contractSumDiffPercent,
-                        )
-                      }}
-                    </div>
-                    <div>
-                      Разница факт:
-                      {{
-                        formatPercent(
-                          appearance.details.contractDiff.faktSumDiffPercent,
-                        )
-                      }}
+                    <div class="rounded-md bg-blue-500/5 p-2.5 space-y-1.5">
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Увеличение суммы:</span>
+                        <span class="font-semibold text-blue-600">
+                          {{ formatPercent(appearance.details.contractDiff.contractSumDiffPercent) }}
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Факт. увел.:</span>
+                        <span class="font-semibold text-blue-600">
+                          {{ formatPercent(appearance.details.contractDiff.faktSumDiffPercent) }}
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Кол-во договоров:</span>
+                        <span class="font-medium">
+                          {{ appearance.details.contractDiff.contractCount }}
+                        </span>
+                      </div>
                     </div>
                   </template>
 
+                  <!-- Customer Supplier Pair Details -->
                   <template v-else-if="appearance.details.customerSupplierPair">
-                    <div>
-                      Количество:
-                      {{ appearance.details.customerSupplierPair.count }}
-                    </div>
-                    <div>
-                      Заказчик:
-                      {{
-                        formatPercent(
-                          appearance.details.customerSupplierPair
-                            .customerPercentage,
-                        )
-                      }}
+                    <div class="rounded-md bg-purple-500/5 p-2.5 space-y-1.5">
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Контрактов:</span>
+                        <span class="font-semibold text-purple-600">
+                          {{ appearance.details.customerSupplierPair.count }}
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">% заказчика:</span>
+                        <span class="font-medium">
+                          {{ formatPercent(appearance.details.customerSupplierPair.customerPercentage) }}
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">% поставщика:</span>
+                        <span class="font-medium">
+                          {{ formatPercent(appearance.details.customerSupplierPair.supplierPercentage) }}
+                        </span>
+                      </div>
                     </div>
                   </template>
 
+                  <!-- Problematic Contract Details -->
                   <template v-else-if="appearance.details.problematicContract">
-                    <div>
-                      Контракт:
-                      {{
-                        appearance.details.problematicContract.contractNumberSys
-                      }}
-                    </div>
-                    <div>
-                      Сумма оплаты:
-                      {{
-                        formatCurrency(
-                          appearance.details.problematicContract.paySum,
-                        )
-                      }}
+                    <div class="rounded-md bg-amber-500/5 p-2.5 space-y-1.5">
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">№ контракта:</span>
+                        <span class="font-medium text-xs">
+                          {{ appearance.details.problematicContract.contractNumberSys }}
+                        </span>
+                      </div>
+                      <div v-if="appearance.details.problematicContract.crdate && appearance.details.problematicContract.payDate" class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Ускорение:</span>
+                        <span class="font-semibold text-amber-600">
+                          {{ Math.abs(Math.round((new Date(appearance.details.problematicContract.payDate).getTime() - new Date(appearance.details.problematicContract.crdate).getTime()) / (1000 * 60 * 60 * 24))) }} дней
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Сумма оплаты:</span>
+                        <span class="font-medium">
+                          {{ formatCurrency(appearance.details.problematicContract.paySum) }}
+                        </span>
+                      </div>
                     </div>
                   </template>
 
+                  <!-- Frequent Cobidders Details -->
                   <template v-else-if="appearance.details.frequentCobidders">
-                    <div>
-                      Совместных тендеров:
-                      {{
-                        appearance.details.frequentCobidders.jointTenderCount
-                      }}
-                    </div>
-                    <div>
-                      Процент:
-                      {{
-                        formatPercent(
-                          appearance.details.frequentCobidders
-                            .participantPercentage,
-                        )
-                      }}
+                    <div class="rounded-md bg-green-500/5 p-2.5 space-y-1.5">
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Совм. тендеров:</span>
+                        <span class="font-semibold text-green-600">
+                          {{ appearance.details.frequentCobidders.jointTenderCount }}
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Вы:</span>
+                        <span class="font-medium">
+                          {{ formatPercent(appearance.details.frequentCobidders.participantPercentage) }}
+                        </span>
+                      </div>
+                      <div class="flex justify-between items-center">
+                        <span class="text-muted-foreground">Партнер:</span>
+                        <span class="font-medium">
+                          {{ formatPercent(appearance.details.frequentCobidders.counterpartyPercentage) }}
+                        </span>
+                      </div>
                     </div>
                   </template>
 
-                  <template v-else>-</template>
+                  <template v-else>
+                    <span class="text-muted-foreground">-</span>
+                  </template>
                 </div>
               </TableCell>
 

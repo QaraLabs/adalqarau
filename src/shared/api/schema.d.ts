@@ -88,107 +88,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description GetUsers returns a list of all users in the system.
-         *      Requires administrator privileges to access.
-         */
-        get: operations["AuthService_GetUsers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/users/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description SearchUsers returns a filtered list of users.
-         *      Supports search by username/name and filtering by role.
-         *      Requires administrator privileges.
-         */
-        get: operations["AuthService_SearchUsers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/users/{username}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * @description DeleteUser removes a user from the system.
-         *      Requires administrator privileges. Cannot delete own account.
-         */
-        delete: operations["AuthService_DeleteUser"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/users/{username}/name": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * @description UpdateUserName updates the display name of a user.
-         *      Only administrators can modify user names.
-         */
-        put: operations["AuthService_UpdateUserName"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/auth/users/{username}/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * @description AdminChangePassword allows administrators to change any user's password.
-         *      Does not require the user's current password.
-         */
-        put: operations["AuthService_AdminChangePassword"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/auth/users/{username}/regions": {
         parameters: {
             query?: never;
@@ -877,18 +776,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description AdminChangePasswordRequest contains information for admin password change. */
-        "auth.v1.AdminChangePasswordRequest": {
-            /** @description Username of the user whose password is being changed. */
-            username: string;
-            /** @description New password (minimum 8 characters, will be securely hashed). */
-            newPassword: string;
-        };
-        /** @description AdminChangePasswordResponse contains the result of admin password change. */
-        "auth.v1.AdminChangePasswordResponse": {
-            /** @description Confirmation message of successful password change. */
-            message: string;
-        };
         /** @description ChangePasswordRequest contains information for changing a user password. */
         "auth.v1.ChangePasswordRequest": {
             /**
@@ -905,16 +792,6 @@ export interface components {
         "auth.v1.ChangePasswordResponse": {
             /** @description Confirmation message of successful password change. */
             message: string;
-        };
-        /** @description DeleteUserResponse contains the result of user deletion. */
-        "auth.v1.DeleteUserResponse": {
-            /** @description Confirmation message of successful user deletion. */
-            message: string;
-        };
-        /** @description GetUsersResponse contains the list of all users. */
-        "auth.v1.GetUsersResponse": {
-            /** @description List of all users in the system. */
-            users: components["schemas"]["auth.v1.User"][];
         };
         /** @description LoginRequest contains credentials for user authentication. */
         "auth.v1.LoginRequest": {
@@ -980,11 +857,6 @@ export interface components {
             /** @description Created user details and assigned permissions. */
             user: components["schemas"]["auth.v1.User"];
         };
-        /** @description SearchUsersResponse contains the filtered list of users. */
-        "auth.v1.SearchUsersResponse": {
-            /** @description List of users matching the search criteria. */
-            users: components["schemas"]["auth.v1.User"][];
-        };
         /** @description SetUserRolesRequest contains information for updating user roles. */
         "auth.v1.SetUserRolesRequest": {
             /** @description Username of the user whose roles are being updated. */
@@ -996,18 +868,6 @@ export interface components {
         "auth.v1.SetUserRolesResponse": {
             /** @description The updated roles now assigned to the user. */
             roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
-        };
-        /** @description UpdateUserNameRequest contains information for updating a user's display name. */
-        "auth.v1.UpdateUserNameRequest": {
-            /** @description Username of the user whose name is being updated. */
-            username: string;
-            /** @description New display name for the user. */
-            name: string;
-        };
-        /** @description UpdateUserNameResponse contains the result of name update. */
-        "auth.v1.UpdateUserNameResponse": {
-            /** @description The updated display name. */
-            name: string;
         };
         /** @description UpdateUserRegionsRequest contains information for updating user regions. */
         "auth.v1.UpdateUserRegionsRequest": {
@@ -2013,128 +1873,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["auth.v1.RegisterResponse"];
-                };
-            };
-        };
-    };
-    AuthService_GetUsers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["auth.v1.GetUsersResponse"];
-                };
-            };
-        };
-    };
-    AuthService_SearchUsers: {
-        parameters: {
-            query?: {
-                /** @description Search text for filtering by username or name (case-insensitive). */
-                search?: string;
-                /** @description Filter by user role (optional, returns all if not specified). */
-                role?: "USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["auth.v1.SearchUsersResponse"];
-                };
-            };
-        };
-    };
-    AuthService_DeleteUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Username of the user to delete. */
-                username: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["auth.v1.DeleteUserResponse"];
-                };
-            };
-        };
-    };
-    AuthService_UpdateUserName: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Username of the user whose name is being updated. */
-                username: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["auth.v1.UpdateUserNameRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["auth.v1.UpdateUserNameResponse"];
-                };
-            };
-        };
-    };
-    AuthService_AdminChangePassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Username of the user whose password is being changed. */
-                username: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["auth.v1.AdminChangePasswordRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["auth.v1.AdminChangePasswordResponse"];
                 };
             };
         };
