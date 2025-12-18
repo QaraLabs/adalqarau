@@ -7,7 +7,12 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
-var unloadTopic = 4 //nolint:gochecknoglobals // unloadTopic is the topic ID for unload notifications in Telegram.
+func (s *Service) getUnloadTopicID() *int {
+	if s.topics.Unloads > 0 {
+		return &s.topics.Unloads
+	}
+	return nil
+}
 
 func (s *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload) error {
 	const op = "Service.NotifyUnloadCreated"
@@ -22,7 +27,7 @@ func (s *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload)
 		statusName,
 	)
 
-	err := s.telegram.SendMessage(ctx, message, &unloadTopic)
+	err := s.telegram.SendMessage(ctx, message, s.getUnloadTopicID())
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -44,7 +49,7 @@ func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unloa
 		unload.URL,
 	)
 
-	err := s.telegram.SendMessage(ctx, message, &unloadTopic)
+	err := s.telegram.SendMessage(ctx, message, s.getUnloadTopicID())
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

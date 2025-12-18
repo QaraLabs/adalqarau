@@ -66,6 +66,31 @@ const (
 	DatabaseConnectTimeout = 10 * time.Second
 )
 
+// parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
+func parseTelegramTopicIDs(ctx context.Context, topics config.ConfigTelegramTopics) telegram.TopicIDs {
+	result := telegram.TopicIDs{}
+
+	if v, err := strconv.Atoi(topics.Errors); err == nil {
+		result.Errors = v
+	} else if topics.Errors != "" && topics.Errors != "0" {
+		logger.Warnf(ctx, "Error parsing telegram errors topic ID: %v", err)
+	}
+
+	if v, err := strconv.Atoi(topics.Unloads); err == nil {
+		result.Unloads = v
+	} else if topics.Unloads != "" && topics.Unloads != "0" {
+		logger.Warnf(ctx, "Error parsing telegram unloads topic ID: %v", err)
+	}
+
+	if v, err := strconv.Atoi(topics.UserActions); err == nil {
+		result.UserActions = v
+	} else if topics.UserActions != "" && topics.UserActions != "0" {
+		logger.Warnf(ctx, "Error parsing telegram user_actions topic ID: %v", err)
+	}
+
+	return result
+}
+
 type Dependencies struct {
 	Services        *Services
 	Servers         *Servers
@@ -272,7 +297,8 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		chatID = 0
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
-	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient)
+	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
+	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(

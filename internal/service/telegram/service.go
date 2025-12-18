@@ -37,23 +37,31 @@ type VaultClient interface {
 	Delete(ctx context.Context, key string) error
 }
 
-var errorsTopic = 3 //nolint:gochecknoglobals // errorsTopic is the topic ID for error notifications in Telegram.
+// TopicIDs contains the topic IDs for different notification types.
+type TopicIDs struct {
+	Errors      int
+	Unloads     int
+	UserActions int
+}
 
 type Service struct {
 	telegram     Adapter
 	codeStore    *ConnectCodeStore
 	telegramRepo Repository
+	topics       TopicIDs
 }
 
 func New(
 	telegram Adapter,
 	telegramRepo Repository,
 	vaultClient VaultClient,
+	topics TopicIDs,
 ) *Service {
 	return &Service{
 		telegram:     telegram,
 		codeStore:    NewConnectCodeStore(vaultClient),
 		telegramRepo: telegramRepo,
+		topics:       topics,
 	}
 }
 
@@ -123,7 +131,12 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 	const op = "Service.SendNotificationToAdminChat"
 
 	// Send the message with Markdown parsing
-	err := s.telegram.SendMessageWithFormat(ctx, message, &errorsTopic, "Markdown")
+	var topicID *int
+	if s.topics.Errors > 0 {
+		topicID = &s.topics.Errors
+	}
+
+	err := s.telegram.SendMessageWithFormat(ctx, message, topicID, "Markdown")
 	if err != nil {
 		return fmt.Errorf("%s: failed to send admin notification: %w", op, err)
 	}

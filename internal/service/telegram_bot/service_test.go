@@ -240,6 +240,35 @@ func TestHandleUpdate_UnknownCommand(t *testing.T) {
 	service.handleUpdate(ctx, update)
 }
 
+func TestHandleUpdate_NonCommandMessage(t *testing.T) {
+	t.Parallel()
+
+	service := New("test-token", nil)
+	ctx := t.Context()
+
+	// Test that regular messages without / prefix are ignored
+	testCases := []string{
+		"hello",
+		"Hello world",
+		"test message",
+		"привет",
+	}
+
+	for _, text := range testCases {
+		update := telegram.Update{
+			UpdateID: 1,
+			Message: telegram.Message{
+				Text: text,
+				Chat: telegram.Chat{ID: 12345},
+				From: telegram.User{ID: 67890},
+			},
+		}
+
+		// Should not panic and should not trigger any response
+		service.handleUpdate(ctx, update)
+	}
+}
+
 func TestHandleUpdate_CallbackQuery(t *testing.T) {
 	t.Parallel()
 
