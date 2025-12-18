@@ -154,6 +154,8 @@ message LoginRequest {
   string username = 1 [(google.api.field_behavior) = REQUIRED];
   // User password (minimum 8 characters, will be hashed).
   string password = 2 [(google.api.field_behavior) = REQUIRED];
+  // Remember me - extends access token lifetime to 1 week instead of 1 hour.
+  bool remember_me = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // LoginResponse contains authentication tokens and user information.

@@ -10,7 +10,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
 
-func (s *Service) Login(ctx context.Context, loginReq auth.User) (auth.Token, auth.User, error) {
+func (s *Service) Login(ctx context.Context, loginReq auth.User, rememberMe bool) (auth.Token, auth.User, error) {
 	const op = "Service.Login"
 
 	// Получаем пользователя по username (без фильтрации по паролю)
@@ -34,7 +34,13 @@ func (s *Service) Login(ctx context.Context, loginReq auth.User) (auth.Token, au
 		go s.upgradeUserPasswordToBcrypt(context.Background(), user.ID, loginReq.Password)
 	}
 
-	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
+	// Use longer token expiry if remember me is enabled.
+	tokenExpiry := jwtAliveTime
+	if rememberMe {
+		tokenExpiry = jwtAliveTimeRememberMe
+	}
+
+	accessToken, err := s.generateJWT(user, time.Second*time.Duration(tokenExpiry))
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
@@ -47,7 +53,7 @@ func (s *Service) Login(ctx context.Context, loginReq auth.User) (auth.Token, au
 	token := auth.Token{}
 	token.AccessToken = accessToken
 	token.RefreshToken = refreshToken
-	token.ExpiresIn = jwtAliveTime
+	token.ExpiresIn = int64(tokenExpiry)
 
 	// Do not return password hash to callers
 	user.Password = ""
