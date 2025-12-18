@@ -1218,7 +1218,7 @@ func (x *DeleteUserResponse) GetMessage() string {
 	return ""
 }
 
-// UpdateUserNameRequest contains information for updating a user's display name.
+// UpdateUserNameRequest contains information for updating user display name.
 type UpdateUserNameRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Username of the user whose name is being updated.

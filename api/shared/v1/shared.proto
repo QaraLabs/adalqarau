@@ -36,6 +36,8 @@ enum SortIndicator {
   SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT = 5;
   // Sort by frequent co-bidders analysis.
   SORT_INDICATOR_FREQUENT_COBIDDERS = 6;
+  // Sort by anomalous prices.
+  SORT_INDICATOR_ANOMALOUS_PRICES = 7;
   // Sort by all indicators combined.
   SORT_INDICATOR_ALL = 99;
 }
