@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/DACA-Project/daca-api/internal/middleware"
+	pbanomalous "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
 	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
@@ -59,6 +60,7 @@ func SetupGRPCServer(ctx context.Context, deps *Dependencies) *grpc.Server {
 }
 
 func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
+	pbanomalous.RegisterAnomalousPricesServiceServer(grpcServer, servers.AnomalousPrices)
 	pbcontract.RegisterContractDiffServiceServer(grpcServer, servers.ContractDiff)
 	pbpair.RegisterCustomerSupplierPairServiceServer(grpcServer, servers.Pair)
 	pbproblematiccontract.RegisterProblematicContractsServiceServer(
