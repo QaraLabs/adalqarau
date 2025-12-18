@@ -150,6 +150,11 @@ func (s *Service) handleUpdate(ctx context.Context, update telegram.Update) {
 		"userID", userID,
 		"text", text)
 
+	// Only process commands (messages starting with /)
+	if !strings.HasPrefix(text, "/") {
+		return
+	}
+
 	// Check for /start with parameters
 	if strings.HasPrefix(text, "/start") {
 		s.handleStartCommand(ctx, chatID, userID, text)

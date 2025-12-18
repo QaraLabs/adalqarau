@@ -16,6 +16,7 @@ import (
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
+	anomalouspricesimpl "github.com/DACA-Project/daca-api/internal/app/anomalous_prices"
 	authimpl "github.com/DACA-Project/daca-api/internal/app/auth"
 	companyindicatorsimpl "github.com/DACA-Project/daca-api/internal/app/company_indicators"
 	contractdiffimpl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
@@ -26,6 +27,7 @@ import (
 	problematicimpl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
 	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
 	unloadexcelimpl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
+	anomalouspricesrepo "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	authrepo "github.com/DACA-Project/daca-api/internal/repository/auth"
 	companyindicatorsrepo "github.com/DACA-Project/daca-api/internal/repository/company_indicators"
 	contractrepo "github.com/DACA-Project/daca-api/internal/repository/contract"
@@ -39,6 +41,7 @@ import (
 	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
 	telegramrepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	unloadexcelrepo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
+	anomalousprices "github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	companyindicators "github.com/DACA-Project/daca-api/internal/service/company_indicators"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
@@ -63,6 +66,31 @@ const (
 	DatabaseConnectTimeout = 10 * time.Second
 )
 
+// parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
+func parseTelegramTopicIDs(ctx context.Context, topics config.ConfigTelegramTopics) telegram.TopicIDs {
+	result := telegram.TopicIDs{}
+
+	if v, err := strconv.Atoi(topics.Errors); err == nil {
+		result.Errors = v
+	} else if topics.Errors != "" && topics.Errors != "0" {
+		logger.Warnf(ctx, "Error parsing telegram errors topic ID: %v", err)
+	}
+
+	if v, err := strconv.Atoi(topics.Unloads); err == nil {
+		result.Unloads = v
+	} else if topics.Unloads != "" && topics.Unloads != "0" {
+		logger.Warnf(ctx, "Error parsing telegram unloads topic ID: %v", err)
+	}
+
+	if v, err := strconv.Atoi(topics.UserActions); err == nil {
+		result.UserActions = v
+	} else if topics.UserActions != "" && topics.UserActions != "0" {
+		logger.Warnf(ctx, "Error parsing telegram user_actions topic ID: %v", err)
+	}
+
+	return result
+}
+
 type Dependencies struct {
 	Services        *Services
 	Servers         *Servers
@@ -79,6 +107,7 @@ type Dependencies struct {
 }
 
 type Services struct {
+	AnomalousPrices   *anomalousprices.Service
 	ContractDiff      *contract_diff.Service
 	Pair              *pair.Service
 	Problematic       *problematic.Service
@@ -94,6 +123,7 @@ type Services struct {
 }
 
 type Servers struct {
+	AnomalousPrices   *anomalouspricesimpl.Implementation
 	ContractDiff      *contractdiffimpl.Implementation
 	Pair              *pairimpl.Implementation
 	Problematic       *problematicimpl.Implementation
@@ -165,7 +195,7 @@ func SetupDependencies(
 
 	repos := setupRepositories(pool)
 	services := setupServices(ctx, cfg, repos, s3, vaultClient)
-	servers := setupServiceServers(services)
+	servers := setupServiceServers(services, pool)
 
 	// Setup health checker and handler
 	healthChecker, err := health.NewChecker(pool, s3, vaultClient)
@@ -194,6 +224,7 @@ func SetupDependencies(
 }
 
 func setupRepositories(pool *database.Pool) struct {
+	AnomalousPrices     *anomalouspricesrepo.Repository
 	Pair                *pairrepo.Repository
 	ProblematicContract *problematicrepo.Repository
 	ContractDiff        *contractdiffrepo.Repository
@@ -209,6 +240,7 @@ func setupRepositories(pool *database.Pool) struct {
 	ServiceConfig       *serviceconfigrepo.Repository
 } {
 	return struct {
+		AnomalousPrices     *anomalouspricesrepo.Repository
 		Pair                *pairrepo.Repository
 		ProblematicContract *problematicrepo.Repository
 		ContractDiff        *contractdiffrepo.Repository
@@ -223,6 +255,7 @@ func setupRepositories(pool *database.Pool) struct {
 		CompanyIndicators   *companyindicatorsrepo.Repository
 		ServiceConfig       *serviceconfigrepo.Repository
 	}{
+		AnomalousPrices:     anomalouspricesrepo.NewRepository(pool),
 		Pair:                pairrepo.NewCustomerSupplierPairRepository(pool),
 		ProblematicContract: problematicrepo.NewProblematicContractRepository(pool),
 		ContractDiff:        contractdiffrepo.NewContractDiffRepository(pool),
@@ -239,7 +272,9 @@ func setupRepositories(pool *database.Pool) struct {
 	}
 }
 
+//nolint:funlen // Setup function with necessary service initialization
 func setupServices(ctx context.Context, cfg config.Config, repos struct {
+	AnomalousPrices     *anomalouspricesrepo.Repository
 	Pair                *pairrepo.Repository
 	ProblematicContract *problematicrepo.Repository
 	ContractDiff        *contractdiffrepo.Repository
@@ -262,7 +297,8 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		chatID = 0
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
-	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient)
+	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
+	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(
@@ -310,6 +346,11 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		telegramSvc,
 	)
 
+	anomalousPricesSvc := anomalousprices.NewService(
+		repos.AnomalousPrices,
+		repos.ServiceConfig,
+	)
+
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,
 		contractDiffSvc,
@@ -326,6 +367,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	)
 
 	return &Services{
+		AnomalousPrices:   anomalousPricesSvc,
 		ContractDiff:      contractDiffSvc,
 		Pair:              pairSvc,
 		Problematic:       problematicSvc,
@@ -341,14 +383,15 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	}
 }
 
-func setupServiceServers(services *Services) *Servers {
+func setupServiceServers(services *Services, pool *database.Pool) *Servers {
 	return &Servers{
-		ContractDiff: contractdiffimpl.NewContractDiffServiceServer(services.ContractDiff),
-		Pair:         pairimpl.NewCustomerSupplierPairServiceServer(services.Pair),
-		Problematic:  problematicimpl.NewProblematicContractServiceServer(services.Problematic),
-		Auth:         authimpl.NewAuthServiceServer(services.Auth),
-		UnloadExcel:  unloadexcelimpl.NewUnloadExcelServiceServer(services.UnloadExcel),
-		Dumping:      dumpingimpl.NewDumpingContractServiceServer(services.Dumping),
+		AnomalousPrices: anomalouspricesimpl.NewAnomalousPricesServiceServer(pool),
+		ContractDiff:    contractdiffimpl.NewContractDiffServiceServer(services.ContractDiff),
+		Pair:            pairimpl.NewCustomerSupplierPairServiceServer(services.Pair),
+		Problematic:     problematicimpl.NewProblematicContractServiceServer(services.Problematic),
+		Auth:            authimpl.NewAuthServiceServer(services.Auth),
+		UnloadExcel:     unloadexcelimpl.NewUnloadExcelServiceServer(services.UnloadExcel),
+		Dumping:         dumpingimpl.NewDumpingContractServiceServer(services.Dumping),
 		MinimalDumping: minimaldumpingimpl.NewMinimalDumpingContractServiceServer(
 			services.MinimalDumping,
 		),

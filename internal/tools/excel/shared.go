@@ -14,8 +14,9 @@ import (
 )
 
 const (
-	ColumnPadding  = 2
-	MinColumnWidth = 9
+	ColumnPadding      = 2
+	MinColumnWidth     = 9
+	StatusUndefinedStr = "Не определен"
 )
 
 // cellRef generates an Excel cell reference (e.g., "A1", "B2") more efficiently than fmt.Sprintf.
@@ -224,7 +225,7 @@ func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
 	if status >= 0 && status <= 4 {
 		statusText = common.IndicatorStatus(status).String()
 	} else {
-		statusText = "Не определен"
+		statusText = StatusUndefinedStr
 	}
 
 	return []any{

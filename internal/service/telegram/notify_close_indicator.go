@@ -7,9 +7,14 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 )
 
-var userActionTopic = 2 //nolint:gochecknoglobals // userActionTopic is the topic ID for user action notifications in Telegram.
-
 const unknownStatus = "Неизвестный статус"
+
+func (s *Service) getUserActionTopicID() *int {
+	if s.topics.UserActions > 0 {
+		return &s.topics.UserActions
+	}
+	return nil
+}
 
 func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error {
 	const op = "Service.NotifyCloseIndicator"
@@ -30,7 +35,7 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.Upd
 		message += fmt.Sprintf("\nПричина: %s", *updateReq.Reason)
 	}
 
-	err := s.telegram.SendMessage(ctx, message, &userActionTopic)
+	err := s.telegram.SendMessage(ctx, message, s.getUserActionTopicID())
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

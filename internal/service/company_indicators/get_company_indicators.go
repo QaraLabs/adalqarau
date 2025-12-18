@@ -163,7 +163,37 @@ func (s *Service) buildIndicatorDetails(
 		return details
 	}
 
-	if d, ok := app.Details.(company_indicators.FrequentCobiddersAppearance); ok {
+	switch d := app.Details.(type) {
+	case company_indicators.DumpingContractAppearance:
+		details.DumpingContract = &pb.DumpingContractDetails{
+			DumpingPercentage: d.DumpingPercentage,
+			TotalPlannedSum:   d.TotalPlannedSum,
+			TotalContractSum:  d.TotalContractSum,
+			FaktTradeMethod:   d.FaktTradeMethod,
+		}
+	case company_indicators.ContractDiffAppearance:
+		details.ContractDiff = &pb.ContractDiffDetails{
+			ContractSumDiffPercent: d.ContractSumDiffPercent,
+			FaktSumDiffPercent:     d.FaktSumDiffPercent,
+			ContractCount:          d.ContractCount,
+			FaktTradeMethod:        d.FaktTradeMethod,
+		}
+	case company_indicators.CustomerSupplierPairAppearance:
+		details.CustomerSupplierPair = &pb.CustomerSupplierPairDetails{
+			Count:              d.Count,
+			CustomerPercentage: d.CustomerPercentage,
+			SupplierPercentage: d.SupplierPercentage,
+		}
+	case company_indicators.ProblematicContractAppearance:
+		details.ProblematicContract = &pb.ProblematicContractDetails{
+			ContractNumberSys: d.ContractNumberSys,
+			Crdate:            d.Crdate,
+			PayDate:           d.PayDate,
+			ActTypes:          d.ActTypes,
+			PaySum:            d.PaySum,
+			FaktTradeMethod:   d.FaktTradeMethod,
+		}
+	case company_indicators.FrequentCobiddersAppearance:
 		details.FrequentCobidders = &pb.FrequentCobiddersDetails{
 			JointTenderCount:       d.JointTenderCount,
 			ParticipantTotal:       d.ParticipantTotal,
@@ -198,10 +228,11 @@ func (s *Service) calculateTotalCount(
 		return summary.ProblematicContractsCount
 	case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
 		return summary.FrequentCobiddersCount
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+		return summary.AnomalousPricesCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return summary.TotalCount
-	default:
-		return summary.TotalCount
 	}
+	return summary.TotalCount
 }

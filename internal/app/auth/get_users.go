@@ -1,0 +1,34 @@
+package auth
+
+import (
+	"context"
+
+	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+)
+
+func (i *Implementation) GetUsers(
+	ctx context.Context,
+	_ *pb.GetUsersRequest,
+) (*pb.GetUsersResponse, error) {
+	const op = "GetUsers"
+
+	users, err := i.svc.GetUsers(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Ошибка получения списка пользователей",
+			human_error.Internal,
+		)
+	}
+
+	pbUsers := make([]*pb.User, len(users))
+	for i, user := range users {
+		pbUsers[i] = user.ToProto()
+	}
+
+	return &pb.GetUsersResponse{
+		Users: pbUsers,
+	}, nil
+}

@@ -29,7 +29,7 @@ func (i *Implementation) UpdateDumpingContract(
 		handlers.ContractUpdateRequest{
 			ID:     req.GetId(),
 			Status: int32(req.GetStatus()),
-			Reason: req.Reason,
+			Reason: req.Reason, //nolint:protogetter // Reason is *string, GetReason() returns string
 		},
 		export.IndicatorDumpingContracts,
 		i.svc.UpdateDumpingContract,

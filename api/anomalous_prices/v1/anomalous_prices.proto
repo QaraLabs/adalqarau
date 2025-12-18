@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package anomalous_prices.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "shared/v1/shared.proto";
+
+option go_package =
+    "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1";
+
+service AnomalousPricesService {
+  rpc GetAnomalousPrices(GetAnomalousPricesRequest)
+      returns (GetAnomalousPricesResponse) {
+    option (google.api.http) = {
+      get: "/v1/anomalous_prices"
+    };
+  }
+
+  rpc UpdateAnomalousPrice(UpdateAnomalousPriceRequest)
+      returns (UpdateAnomalousPriceResponse) {
+    option (google.api.http) = {
+      patch: "/v1/anomalous_prices/{id}"
+      body: "*"
+    };
+  }
+
+  rpc GetAvailableYears(GetAvailableYearsRequest)
+      returns (GetAvailableYearsResponse) {
+    option (google.api.http) = {
+      get: "/v1/anomalous_prices/years"
+    };
+  }
+}
+
+enum DeviationType {
+  DEVIATION_TYPE_UNSPECIFIED = 0; // All deviations
+  DEVIATION_TYPE_OVERPRICED = 1;  // Price >= median (Завышения)
+  DEVIATION_TYPE_UNDERPRICED = 2; // Price < median (Занижения)
+}
+
+message GetAnomalousPricesRequest {
+  optional int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
+  optional int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+  optional int32 year = 3 [(google.api.field_behavior) = OPTIONAL];
+  optional string search = 4 [(google.api.field_behavior) = OPTIONAL];
+  optional string search_variant = 5
+      [(google.api.field_behavior) = OPTIONAL];
+  optional shared.v1.SortCriteria sort = 6
+      [(google.api.field_behavior) = OPTIONAL];
+  optional DeviationType deviation_type = 7
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+message AnomalousPrice {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 contract_id = 2 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 3 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_name = 4 [(google.api.field_behavior) = REQUIRED];
+  string unit = 5 [(google.api.field_behavior) = REQUIRED];
+  double actual_price = 6 [(google.api.field_behavior) = REQUIRED];
+  double median_price = 7 [(google.api.field_behavior) = REQUIRED];
+  double deviation_percentage = 8
+      [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 9
+      [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 10
+      [(google.api.field_behavior) = REQUIRED];
+  int32 year = 11 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 12
+      [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetAnomalousPricesResponse {
+  repeated AnomalousPrice prices = 1
+      [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2
+      [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateAnomalousPriceRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 2
+      [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message UpdateAnomalousPriceResponse {
+  bool success = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetAvailableYearsRequest {
+}
+
+message GetAvailableYearsResponse {
+  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+}

@@ -25,6 +25,7 @@ type JobMetadata struct {
 	Schedule     *ValidatedSchedule
 	Timeout      time.Duration
 	Enabled      bool
+	RunAtStartup bool
 	RegisteredAt time.Time
 }
 
@@ -100,6 +101,7 @@ func (jr *JobRegistry) RegisterJob(
 		Schedule:     validatedSchedule,
 		Timeout:      timeout,
 		Enabled:      cfg.IsEnabled(),
+		RunAtStartup: jr.GetRunAtStartup(cfg),
 		RegisteredAt: time.Now(),
 	}
 
@@ -192,6 +194,10 @@ func (jr *JobRegistry) ValidateAllSchedules() error {
 // getJobSchedule extracts schedule from job config.
 func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 	switch c := jobConfig.(type) {
+	case config.ConfigCronJobsCollectEnstruPrices:
+		return c.Schedule
+	case config.ConfigCronJobsProcessAnomalousPrices:
+		return c.Schedule
 	case config.ConfigCronJobsProcessContractDiff:
 		return c.Schedule
 	case config.ConfigCronJobsProcessDumpingContracts:
@@ -218,6 +224,10 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 	var timeoutStr string
 
 	switch c := jobConfig.(type) {
+	case config.ConfigCronJobsCollectEnstruPrices:
+		timeoutStr = c.Timeout
+	case config.ConfigCronJobsProcessAnomalousPrices:
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessContractDiff:
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessDumpingContracts:
@@ -253,6 +263,36 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 	}
 
 	return timeout
+}
+
+// GetRunAtStartup extracts run_at_startup from job config.
+func (jr *JobRegistry) GetRunAtStartup(jobConfig config.JobConfig) bool {
+	switch c := jobConfig.(type) {
+	case config.ConfigCronJobsCollectEnstruPrices:
+		return c.RunAtStartup
+	case config.ConfigCronJobsProcessAnomalousPrices:
+		return c.RunAtStartup
+	case config.ConfigCronJobsProcessContractDiff:
+		return c.RunAtStartup
+	case config.ConfigCronJobsProcessDumpingContracts:
+		return c.RunAtStartup
+	case config.ConfigCronJobsProcessFrequentCobidders:
+		return c.RunAtStartup
+	case config.ConfigCronJobsProcessMinimalDumpingContracts:
+		return c.RunAtStartup
+	case config.ConfigCronJobsProcessPairs:
+		return c.RunAtStartup
+	case config.ConfigCronJobsProcessProblematicContracts:
+		return c.RunAtStartup
+	case config.ConfigCronJobsResyncContracts:
+		return c.RunAtStartup
+	case config.ConfigCronJobsSyncContracts:
+		return c.RunAtStartup
+	case config.ConfigCronJobsTelegramBot:
+		return c.RunAtStartup
+	default:
+		return false
+	}
 }
 
 // GetJobsCount returns the total number of registered jobs.

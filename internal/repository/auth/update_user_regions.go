@@ -26,7 +26,12 @@ func (r *Repository) UpdateUserRegions(
 		WHERE id = $1;
 	`
 
-	array := pgtype.Array[int32]{Elements: regions.ToInt32s(), Valid: true}
+	regionIDs := regions.ToInt32s()
+	array := pgtype.Array[int32]{
+		Elements: regionIDs,
+		Dims:     []pgtype.ArrayDimension{{Length: int32(len(regionIDs)), LowerBound: 1}},
+		Valid:    true,
+	}
 
 	if _, err := r.pool.Exec(ctx, query, userID, array); err != nil {
 		return fmt.Errorf("%s: failed to update regions for user %d: %w", op, userID, err)
