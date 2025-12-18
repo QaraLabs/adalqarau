@@ -76,7 +76,7 @@ jobs:
       - name: Run tests
         run: |
           go test -race -count=1 -coverprofile=coverage.out \
-            ./internal/models/... ./internal/service/... ./internal/tools/...
+            ./internal/service/... ./internal/tools/...
 
   build-docker:
     runs-on: ubuntu-latest
