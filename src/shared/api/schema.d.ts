@@ -1011,6 +1011,8 @@ export interface components {
             username: string;
             /** @description User password (minimum 8 characters, will be hashed). */
             password: string;
+            /** @description Remember me - extends access token lifetime to 1 week instead of 1 hour. */
+            rememberMe?: boolean;
         };
         /** @description LoginResponse contains authentication tokens and user information. */
         "auth.v1.LoginResponse": {

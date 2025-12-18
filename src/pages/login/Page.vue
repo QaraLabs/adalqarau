@@ -19,10 +19,11 @@ const { toast } = useToast();
 const form = ref({
   username: "",
   password: "",
+  rememberMe: false,
 });
 
 const { mutate: submit, isPending } = useMutation({
-  mutationFn: (form: { username: string; password: string }) =>
+  mutationFn: (form: { username: string; password: string; rememberMe: boolean }) =>
     api.authLogin(form),
   onSuccess: (data) => {
     userStore.login(data.accessToken, data.refreshToken, data.user);
@@ -150,6 +151,21 @@ const features = [
                   :disabled="isPending"
                   required
                 />
+              </div>
+              <div class="flex items-center gap-2">
+                <input
+                  id="remember-me"
+                  v-model="form.rememberMe"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-2 focus:ring-primary focus:ring-offset-0"
+                  :disabled="isPending"
+                />
+                <Label
+                  for="remember-me"
+                  class="text-sm font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                >
+                  Запомнить меня (1 неделя)
+                </Label>
               </div>
             </div>
             <Button :disabled="isPending" class="w-full">
