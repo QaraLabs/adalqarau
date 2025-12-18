@@ -192,6 +192,10 @@ func (jr *JobRegistry) ValidateAllSchedules() error {
 // getJobSchedule extracts schedule from job config.
 func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 	switch c := jobConfig.(type) {
+	case config.ConfigCronJobsCollectEnstruPrices:
+		return c.Schedule
+	case config.ConfigCronJobsProcessAnomalousPrices:
+		return c.Schedule
 	case config.ConfigCronJobsProcessContractDiff:
 		return c.Schedule
 	case config.ConfigCronJobsProcessDumpingContracts:
@@ -218,6 +222,10 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 	var timeoutStr string
 
 	switch c := jobConfig.(type) {
+	case config.ConfigCronJobsCollectEnstruPrices:
+		timeoutStr = c.Timeout
+	case config.ConfigCronJobsProcessAnomalousPrices:
+		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessContractDiff:
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessDumpingContracts:

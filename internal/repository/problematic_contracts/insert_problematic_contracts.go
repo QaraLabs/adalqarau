@@ -27,8 +27,8 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDay
 			SELECT
 				c.id,
 				c.contract_number_sys,
-				c.crdate::text,
-				cp.pay_date::text,
+				c.crdate,
+				cp.pay_date,
 				cp.pay_sum,
 				COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types,
 				c.customer_bin,
