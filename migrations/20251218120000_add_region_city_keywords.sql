@@ -1,5 +1,4 @@
 -- +goose Up
--- +goose StatementBegin
 
 -- Add city keywords to regions for better contract-to-region matching
 -- Verified via Wikipedia and official sources on 2024-12-18
@@ -75,10 +74,7 @@ WHERE region_id = 19;
 UPDATE regions SET values = array_cat(values, ARRAY['Сатпаев'])
 WHERE region_id = 20;
 
--- +goose StatementEnd
-
 -- +goose Down
--- +goose StatementBegin
 
 -- Remove added city keywords (restore to previous state)
 
@@ -120,5 +116,3 @@ WHERE region_id = 19;
 
 UPDATE regions SET values = array_remove(values, 'Сатпаев')
 WHERE region_id = 20;
-
--- +goose StatementEnd
