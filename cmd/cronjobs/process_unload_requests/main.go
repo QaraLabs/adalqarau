@@ -33,6 +33,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
+//nolint:funlen // Setup function with necessary service initialization
 func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	customerSupplierRepo := customersupplierrepo.NewCustomerSupplierRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)

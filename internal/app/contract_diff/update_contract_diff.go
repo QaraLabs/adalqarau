@@ -29,7 +29,7 @@ func (i *Implementation) UpdateContractDiff(
 		handlers.ContractUpdateRequest{
 			ID:     req.GetId(),
 			Status: int32(req.GetStatus()),
-			Reason: req.Reason,
+			Reason: req.GetReason(),
 		},
 		export.IndicatorContractDiff,
 		i.svc.UpdateContractDiff,
