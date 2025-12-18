@@ -12,6 +12,7 @@ export const INDICATOR_LABEL = {
   DUMPING_CONTRACT: "Сверх демпинговые договора",
   MINIMAL_DUMPING_CONTRACT: "Договора с минимальным демпингом",
   FREQUENT_COBIDDERS: "Частые совместные участия в тендерах",
+  ANOMALOUS_PRICES: "Аномальные цены",
   COMPANY_INDICATORS: "Поиск по компании",
 } satisfies Record<Indicator, string>;
 
@@ -24,6 +25,7 @@ export const UNLOAD_INDICATOR_LABEL = {
   INDICATOR_DUMPING_CONTRACT: INDICATOR_LABEL.DUMPING_CONTRACT,
   INDICATOR_MINIMAL_DUMPING_CONTRACT: INDICATOR_LABEL.MINIMAL_DUMPING_CONTRACT,
   INDICATOR_FREQUENT_COBIDDERS: INDICATOR_LABEL.FREQUENT_COBIDDERS,
+  INDICATOR_ANOMALOUS_PRICES: INDICATOR_LABEL.ANOMALOUS_PRICES,
 } satisfies Record<UnloadIndicator, string>;
 
 export const UNLOAD_PRIORITY_LABEL = {

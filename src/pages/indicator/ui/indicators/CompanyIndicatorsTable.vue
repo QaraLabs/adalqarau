@@ -410,8 +410,15 @@ const selectedCardLabel = computed(() => {
               <!-- Clickable ID -->
               <TableCell>
                 <RouterLink
-                  v-if="buildIndicatorRoute(appearance.indicatorType, appearance.id)"
-                  :to="buildIndicatorRoute(appearance.indicatorType, appearance.id)!"
+                  v-if="
+                    buildIndicatorRoute(appearance.indicatorType, appearance.id)
+                  "
+                  :to="
+                    buildIndicatorRoute(
+                      appearance.indicatorType,
+                      appearance.id,
+                    )!
+                  "
                   class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                 >
                   {{ appearance.id }}
@@ -447,23 +454,38 @@ const selectedCardLabel = computed(() => {
                 <div class="space-y-2 text-sm">
                   <!-- Dumping Contract Details -->
                   <template v-if="appearance.details.dumpingContract">
-                    <div class="rounded-md bg-red-500/5 p-2.5 space-y-1.5">
-                      <div class="flex justify-between items-center">
+                    <div class="space-y-1.5 rounded-md bg-red-500/5 p-2.5">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">Демпинг:</span>
                         <span class="font-semibold text-red-600">
-                          {{ formatPercent(appearance.details.dumpingContract.dumpingPercentage) }}
+                          {{
+                            formatPercent(
+                              appearance.details.dumpingContract
+                                .dumpingPercentage,
+                            )
+                          }}
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">План. сумма:</span>
                         <span class="font-medium">
-                          {{ formatCurrency(appearance.details.dumpingContract.totalPlannedSum) }}
+                          {{
+                            formatCurrency(
+                              appearance.details.dumpingContract
+                                .totalPlannedSum,
+                            )
+                          }}
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">Контракт:</span>
                         <span class="font-medium">
-                          {{ formatCurrency(appearance.details.dumpingContract.totalContractSum) }}
+                          {{
+                            formatCurrency(
+                              appearance.details.dumpingContract
+                                .totalContractSum,
+                            )
+                          }}
                         </span>
                       </div>
                     </div>
@@ -471,21 +493,35 @@ const selectedCardLabel = computed(() => {
 
                   <!-- Contract Diff Details -->
                   <template v-else-if="appearance.details.contractDiff">
-                    <div class="rounded-md bg-blue-500/5 p-2.5 space-y-1.5">
-                      <div class="flex justify-between items-center">
-                        <span class="text-muted-foreground">Увеличение суммы:</span>
+                    <div class="space-y-1.5 rounded-md bg-blue-500/5 p-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="text-muted-foreground"
+                          >Увеличение суммы:</span
+                        >
                         <span class="font-semibold text-blue-600">
-                          {{ formatPercent(appearance.details.contractDiff.contractSumDiffPercent) }}
+                          {{
+                            formatPercent(
+                              appearance.details.contractDiff
+                                .contractSumDiffPercent,
+                            )
+                          }}
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">Факт. увел.:</span>
                         <span class="font-semibold text-blue-600">
-                          {{ formatPercent(appearance.details.contractDiff.faktSumDiffPercent) }}
+                          {{
+                            formatPercent(
+                              appearance.details.contractDiff
+                                .faktSumDiffPercent,
+                            )
+                          }}
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
-                        <span class="text-muted-foreground">Кол-во договоров:</span>
+                      <div class="flex items-center justify-between">
+                        <span class="text-muted-foreground"
+                          >Кол-во договоров:</span
+                        >
                         <span class="font-medium">
                           {{ appearance.details.contractDiff.contractCount }}
                         </span>
@@ -495,23 +531,33 @@ const selectedCardLabel = computed(() => {
 
                   <!-- Customer Supplier Pair Details -->
                   <template v-else-if="appearance.details.customerSupplierPair">
-                    <div class="rounded-md bg-purple-500/5 p-2.5 space-y-1.5">
-                      <div class="flex justify-between items-center">
+                    <div class="space-y-1.5 rounded-md bg-purple-500/5 p-2.5">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">Контрактов:</span>
                         <span class="font-semibold text-purple-600">
                           {{ appearance.details.customerSupplierPair.count }}
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">% заказчика:</span>
                         <span class="font-medium">
-                          {{ formatPercent(appearance.details.customerSupplierPair.customerPercentage) }}
+                          {{
+                            formatPercent(
+                              appearance.details.customerSupplierPair
+                                .customerPercentage,
+                            )
+                          }}
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">% поставщика:</span>
                         <span class="font-medium">
-                          {{ formatPercent(appearance.details.customerSupplierPair.supplierPercentage) }}
+                          {{
+                            formatPercent(
+                              appearance.details.customerSupplierPair
+                                .supplierPercentage,
+                            )
+                          }}
                         </span>
                       </div>
                     </div>
@@ -519,23 +565,51 @@ const selectedCardLabel = computed(() => {
 
                   <!-- Problematic Contract Details -->
                   <template v-else-if="appearance.details.problematicContract">
-                    <div class="rounded-md bg-amber-500/5 p-2.5 space-y-1.5">
-                      <div class="flex justify-between items-center">
+                    <div class="space-y-1.5 rounded-md bg-amber-500/5 p-2.5">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">№ контракта:</span>
-                        <span class="font-medium text-xs">
-                          {{ appearance.details.problematicContract.contractNumberSys }}
+                        <span class="text-xs font-medium">
+                          {{
+                            appearance.details.problematicContract
+                              .contractNumberSys
+                          }}
                         </span>
                       </div>
-                      <div v-if="appearance.details.problematicContract.crdate && appearance.details.problematicContract.payDate" class="flex justify-between items-center">
+                      <div
+                        v-if="
+                          appearance.details.problematicContract.crdate &&
+                          appearance.details.problematicContract.payDate
+                        "
+                        class="flex items-center justify-between"
+                      >
                         <span class="text-muted-foreground">Ускорение:</span>
                         <span class="font-semibold text-amber-600">
-                          {{ Math.abs(Math.round((new Date(appearance.details.problematicContract.payDate).getTime() - new Date(appearance.details.problematicContract.crdate).getTime()) / (1000 * 60 * 60 * 24))) }} дней
+                          {{
+                            Math.abs(
+                              Math.round(
+                                (new Date(
+                                  appearance.details.problematicContract
+                                    .payDate,
+                                ).getTime() -
+                                  new Date(
+                                    appearance.details.problematicContract
+                                      .crdate,
+                                  ).getTime()) /
+                                  (1000 * 60 * 60 * 24),
+                              ),
+                            )
+                          }}
+                          дней
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">Сумма оплаты:</span>
                         <span class="font-medium">
-                          {{ formatCurrency(appearance.details.problematicContract.paySum) }}
+                          {{
+                            formatCurrency(
+                              appearance.details.problematicContract.paySum,
+                            )
+                          }}
                         </span>
                       </div>
                     </div>
@@ -543,23 +617,38 @@ const selectedCardLabel = computed(() => {
 
                   <!-- Frequent Cobidders Details -->
                   <template v-else-if="appearance.details.frequentCobidders">
-                    <div class="rounded-md bg-green-500/5 p-2.5 space-y-1.5">
-                      <div class="flex justify-between items-center">
-                        <span class="text-muted-foreground">Совм. тендеров:</span>
+                    <div class="space-y-1.5 rounded-md bg-green-500/5 p-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="text-muted-foreground"
+                          >Совм. тендеров:</span
+                        >
                         <span class="font-semibold text-green-600">
-                          {{ appearance.details.frequentCobidders.jointTenderCount }}
+                          {{
+                            appearance.details.frequentCobidders
+                              .jointTenderCount
+                          }}
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">Вы:</span>
                         <span class="font-medium">
-                          {{ formatPercent(appearance.details.frequentCobidders.participantPercentage) }}
+                          {{
+                            formatPercent(
+                              appearance.details.frequentCobidders
+                                .participantPercentage,
+                            )
+                          }}
                         </span>
                       </div>
-                      <div class="flex justify-between items-center">
+                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">Партнер:</span>
                         <span class="font-medium">
-                          {{ formatPercent(appearance.details.frequentCobidders.counterpartyPercentage) }}
+                          {{
+                            formatPercent(
+                              appearance.details.frequentCobidders
+                                .counterpartyPercentage,
+                            )
+                          }}
                         </span>
                       </div>
                     </div>

@@ -10,6 +10,7 @@ import ProblematicContractTable from "./ui/indicators/ProblematicContractTable.v
 import DumpingContractTable from "./ui/indicators/DumpingContractTable.vue";
 import MinimalDumpingContractTable from "./ui/indicators/MinimalDumpingContractTable.vue";
 import FrequentCobiddersTable from "./ui/indicators/FrequentCobiddersTable.vue";
+import AnomalousPricesTable from "./ui/indicators/AnomalousPricesTable.vue";
 import CompanyIndicatorsTable from "./ui/indicators/CompanyIndicatorsTable.vue";
 
 export type UiIndicator = Exclude<Indicator, never>;
@@ -32,6 +33,9 @@ const INDICATORS = {
   },
   FREQUENT_COBIDDERS: {
     component: FrequentCobiddersTable,
+  },
+  ANOMALOUS_PRICES: {
+    component: AnomalousPricesTable,
   },
   COMPANY_INDICATORS: {
     component: CompanyIndicatorsTable,

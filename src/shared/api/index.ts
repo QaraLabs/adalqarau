@@ -330,6 +330,29 @@ class APIClient {
       }),
     );
   }
+
+  getAnomalousPrices(
+    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/anomalous_prices", {
+        params: { query: body },
+      }),
+    );
+  }
+
+  updateAnomalousPrice(body: { id: string; status: number; reason?: string }) {
+    return this.request(
+      this.client.PATCH("/v1/anomalous_prices/{id}", {
+        params: { path: { id: body.id } },
+        body: { status: body.status, reason: body.reason },
+      }),
+    );
+  }
+
+  getAnomalousPriceYears() {
+    return this.request(this.client.GET("/v1/anomalous_prices/years"));
+  }
 }
 
 export const api = new APIClient();
