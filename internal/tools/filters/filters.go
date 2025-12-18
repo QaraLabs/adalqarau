@@ -204,4 +204,5 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return []export.SortCriteria{}
 	}
+	return []export.SortCriteria{}
 }
