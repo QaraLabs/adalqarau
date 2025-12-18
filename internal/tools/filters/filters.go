@@ -187,7 +187,7 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 	case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
 		return []export.SortCriteria{
 			{
-				SortField: "fc.max_percentage",
+				SortField: "max_percentage",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
 			},
