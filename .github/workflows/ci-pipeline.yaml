@@ -74,9 +74,7 @@ jobs:
           cache: true
 
       - name: Run tests
-        run: |
-          go test -race -count=1 -coverprofile=coverage.out \
-            ./internal/service/... ./internal/tools/...
+        run: go test -race -count=1 ./...
 
   build-docker:
     runs-on: ubuntu-latest
