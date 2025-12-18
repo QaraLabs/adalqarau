@@ -51,10 +51,12 @@ jobs:
           GOLINT_PID=$!
 
           echo "🔍 Running SQL migration linting..."
+          # Exclude 20251218120000_add_region_city_keywords.sql due to squawk parser bug with array functions
+          MIGRATION_FILES=$(ls -1 ./migrations/*.sql | grep -v "20251218120000_add_region_city_keywords.sql")
           if [ -f .squawk.toml ]; then
-            ./bin/squawk --config=.squawk.toml ./migrations/*.sql
+            ./bin/squawk --config=.squawk.toml $MIGRATION_FILES
           else
-            ./bin/squawk --exclude=ban-drop-table ./migrations/*.sql
+            ./bin/squawk --exclude=ban-drop-table $MIGRATION_FILES
           fi &
           SQUAWK_PID=$!
 
