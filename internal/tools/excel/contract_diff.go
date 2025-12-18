@@ -186,7 +186,7 @@ func buildContractDiffRow(diff analysis.ContractDiff) []interface{} {
 	if diff.Status >= 0 && int(diff.Status) <= 4 {
 		statusText = diff.Status.String()
 	} else {
-		statusText = "Не определен"
+		statusText = StatusUndefinedStr
 	}
 
 	return []interface{}{

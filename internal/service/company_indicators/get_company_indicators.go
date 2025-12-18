@@ -228,10 +228,10 @@ func (s *Service) calculateTotalCount(
 		return summary.ProblematicContractsCount
 	case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
 		return summary.FrequentCobiddersCount
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+		return summary.AnomalousPricesCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
-		return summary.TotalCount
-	default:
 		return summary.TotalCount
 	}
 }
