@@ -63,7 +63,7 @@ if (!isAdmin.value) {
 }
 
 const REGIONS = [
-  { value: "REGION_UNSPECIFIED", label: "Республика" },
+  { value: "REGION_UNSPECIFIED", label: "Не определённый регион" },
   { value: "REGION_ASTANA", label: "г. Астана" },
   { value: "REGION_ALMATY", label: "г. Алматы" },
   { value: "REGION_SHYMKENT", label: "г. Шымкент" },
