@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-37-g8d7414a
+    version: v1.3.0-43-g4e294e5
 paths:
     /v1/anomalous_prices:
         get:
@@ -1244,6 +1244,9 @@ components:
                 password:
                     type: string
                     description: User password (minimum 8 characters, will be hashed).
+                rememberMe:
+                    type: boolean
+                    description: Remember me - extends access token lifetime to 1 week instead of 1 hour.
             description: LoginRequest contains credentials for user authentication.
         auth.v1.LoginResponse:
             required:
