@@ -78,7 +78,8 @@ export const useTable = (options: {
     method.value = "";
   };
 
-  clear();
+  // Don't auto-clear on mount - preserve URL query params from navigation
+  // clear();
 
   return {
     page,
