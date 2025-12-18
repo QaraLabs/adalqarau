@@ -2,6 +2,7 @@ package goszakup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -22,6 +23,7 @@ const (
 	defaultRetryDelay = 2 * time.Second
 	defaultRateLimit  = 2 * time.Second
 	reportEndpoint    = "/ru/reports/price_module/report_purchase_prices/report_methods/egz_report"
+	expectedCellCount = 14 // Expected number of cells in price report table row
 )
 
 // Client is an HTTP client for fetching price data from goszakup.gov.kz.
@@ -60,7 +62,7 @@ type PriceReport struct {
 	Records []PriceRecord `json:"records"`
 }
 
-// NewClient creates a new goszakup HTTP client
+// NewClient creates a new goszakup HTTP client.
 func NewClient() *Client {
 	return &Client{
 		httpClient: &http.Client{
@@ -73,7 +75,7 @@ func NewClient() *Client {
 	}
 }
 
-// FetchPriceReport fetches price report for a given ENSTRU code, unit, and year
+// FetchPriceReport fetches price report for a given ENSTRU code, unit, and year.
 func (c *Client) FetchPriceReport(
 	ctx context.Context,
 	enstru, unitCode, unitName string,
@@ -81,7 +83,7 @@ func (c *Client) FetchPriceReport(
 ) (*PriceReport, error) {
 	var lastErr error
 
-	for attempt := 0; attempt < c.maxRetries; attempt++ {
+	for attempt := range c.maxRetries {
 		if attempt > 0 {
 			logger.Warn(ctx, "Retrying fetch price report",
 				"attempt", attempt+1,
@@ -135,7 +137,7 @@ func (c *Client) fetchPriceReportOnce(
 	reqURL := c.baseURL + reportEndpoint
 	req, err := http.NewRequestWithContext(
 		ctx,
-		"POST",
+		http.MethodPost,
 		reqURL,
 		strings.NewReader(formData.Encode()),
 	)
@@ -210,6 +212,7 @@ func (c *Client) buildFormData(enstru, unitCode, unitName string, year int) url.
 	return data
 }
 
+//nolint:gocognit // Complex HTML parsing logic, difficult to simplify further
 func parseHTMLReport(htmlContent string) ([]PriceRecord, error) {
 	doc, err := html.Parse(strings.NewReader(htmlContent))
 	if err != nil {
@@ -237,7 +240,7 @@ func parseHTMLReport(htmlContent string) ([]PriceRecord, error) {
 	findTable(doc)
 
 	if table == nil {
-		return nil, fmt.Errorf("table with id='RepData' not found")
+		return nil, errors.New("table with id='RepData' not found")
 	}
 
 	// Find all rows in the table
@@ -269,7 +272,7 @@ func parseHTMLReport(htmlContent string) ([]PriceRecord, error) {
 
 		// Parse data row
 		cells := getCells(row)
-		if len(cells) < 14 {
+		if len(cells) < expectedCellCount {
 			continue
 		}
 

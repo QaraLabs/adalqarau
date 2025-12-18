@@ -22,7 +22,7 @@ func NewRepository(pool database.DBPool) *Repository {
 	return &Repository{pool: pool}
 }
 
-// GetDistinctEnstruCodes returns distinct ENSTRU codes with their units from contract_plans
+// GetDistinctEnstruCodes returns distinct ENSTRU codes with their units from contract_plans.
 func (r *Repository) GetDistinctEnstruCodes(
 	ctx context.Context,
 	limit, offset int,
@@ -49,20 +49,20 @@ func (r *Repository) GetDistinctEnstruCodes(
 	var results []enstru_price_data.EnstruWithUnit
 	for rows.Next() {
 		var item enstru_price_data.EnstruWithUnit
-		if err := rows.Scan(&item.RefEnstruCode, &item.RefUnitsCode); err != nil {
-			return nil, fmt.Errorf("scan row: %w", err)
+		if scanErr := rows.Scan(&item.RefEnstruCode, &item.RefUnitsCode); scanErr != nil {
+			return nil, fmt.Errorf("scan row: %w", scanErr)
 		}
 		results = append(results, item)
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows error: %w", err)
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("rows error: %w", rowsErr)
 	}
 
 	return results, nil
 }
 
-// GetExistingYears returns years that already have data for a given ENSTRU code and unit
+// GetExistingYears returns years that already have data for a given ENSTRU code and unit.
 func (r *Repository) GetExistingYears(ctx context.Context, enstru, unit string) ([]int, error) {
 	query, args, err := sq.Select("year").
 		From("enstru_price_data").
@@ -87,20 +87,20 @@ func (r *Repository) GetExistingYears(ctx context.Context, enstru, unit string) 
 	var years []int
 	for rows.Next() {
 		var year int
-		if err := rows.Scan(&year); err != nil {
-			return nil, fmt.Errorf("scan year: %w", err)
+		if scanErr := rows.Scan(&year); scanErr != nil {
+			return nil, fmt.Errorf("scan year: %w", scanErr)
 		}
 		years = append(years, year)
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows error: %w", err)
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("rows error: %w", rowsErr)
 	}
 
 	return years, nil
 }
 
-// UpsertPriceData inserts or updates price data
+// UpsertPriceData inserts or updates price data.
 func (r *Repository) UpsertPriceData(
 	ctx context.Context,
 	data *enstru_price_data.EnstruPriceData,
@@ -140,7 +140,8 @@ func (r *Repository) UpsertPriceData(
 	return nil
 }
 
-// GetMedianPrice returns the median price for a given ENSTRU code, unit, and year
+// GetMedianPrice returns the median price for a given ENSTRU code, unit, and year.
+// Returns nil pointer without error if no data exists.
 func (r *Repository) GetMedianPrice(
 	ctx context.Context,
 	enstru, unit string,
@@ -164,7 +165,7 @@ func (r *Repository) GetMedianPrice(
 	err = r.pool.QueryRow(ctx, query, args...).Scan(&medianPrice)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
+			return nil, nil //nolint:nilnil // Valid to return nil pointer without error when no data exists
 		}
 		return nil, fmt.Errorf("query median price: %w", err)
 	}
@@ -172,7 +173,7 @@ func (r *Repository) GetMedianPrice(
 	return medianPrice, nil
 }
 
-// SavePriceReport saves a price report to the database
+// SavePriceReport saves a price report to the database.
 func (r *Repository) SavePriceReport(ctx context.Context, report *goszakup.PriceReport) error {
 	// Calculate median
 	median := enstru_price_data.CalculateMedian(report.Records)
