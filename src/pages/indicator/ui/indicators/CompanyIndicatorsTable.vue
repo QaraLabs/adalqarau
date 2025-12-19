@@ -378,7 +378,7 @@ const selectedCardLabel = computed(() => {
             <TableHead class="whitespace-nowrap">ID</TableHead>
             <TableHead class="whitespace-nowrap">Тип индикатора</TableHead>
             <TableHead class="whitespace-nowrap">Роль</TableHead>
-            <TableHead class="whitespace-nowrap">Контрагент</TableHead>
+            <TableHead class="whitespace-nowrap">Партнер</TableHead>
             <TableHead class="whitespace-nowrap">Год</TableHead>
             <TableHead class="whitespace-nowrap">Детали</TableHead>
           </TableRow>
