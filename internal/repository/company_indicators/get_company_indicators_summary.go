@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
 	"github.com/Masterminds/squirrel"
 )
@@ -82,10 +83,16 @@ func (r *Repository) getIndicatorCount(
 
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From(tableName).
+		Where(squirrel.Eq{"status": common.InReview}).
 		Where(squirrel.Or{
 			squirrel.Eq{"customer_bin": bin},
 			squirrel.Eq{"supplier_bin": bin},
 		})
+
+	// Add hidden=false filter for tables that have this column
+	if tableName == "customer_supplier_pairs" {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
+	}
 
 	if year != 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
@@ -116,6 +123,8 @@ func (r *Repository) getFrequentCobiddersCount(
 
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("frequent_cobidders").
+		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"hidden": false}).
 		Where(squirrel.Or{
 			squirrel.Eq{"participant_bin_1": bin},
 			squirrel.Eq{"participant_bin_2": bin},

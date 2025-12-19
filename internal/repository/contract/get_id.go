@@ -2,8 +2,9 @@ package contract
 
 import (
 	"context"
-	"database/sql"
 	"errors"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
@@ -11,7 +12,7 @@ func (r *Repository) GetLastProcessedID(ctx context.Context, entityType string) 
 	query := `SELECT last_processed_id FROM cron_info WHERE entity_type = $1`
 	err := r.pool.QueryRow(ctx, query, entityType).Scan(&lastID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, nil
 		}
 		return 0, err

@@ -135,6 +135,8 @@ enum CompanyRole {
   COMPANY_ROLE_CUSTOMER = 1;
   // Company acts as a supplier (seller).
   COMPANY_ROLE_SUPPLIER = 2;
+  // Company acts as a tender participant (for frequent cobidders).
+  COMPANY_ROLE_TENDER_PARTICIPANT = 3;
 }
 
 // Counterparty represents the other party in a transaction.

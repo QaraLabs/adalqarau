@@ -136,6 +136,15 @@ daca-api/
 | `/{bin}` | GET | All indicator appearances for a company |
 | `/{bin}/summary` | GET | Summary counts by indicator type |
 
+**Company Roles:**
+- `CUSTOMER` - Company acts as buyer
+- `SUPPLIER` - Company acts as seller
+- `TENDER_PARTICIPANT` - Company participates in tender (for frequent cobidders analysis)
+
+**Filtering Options:**
+- Filter by indicator status and hidden state
+- Summary counts respect applied filters
+
 ### Excel Export (`/v1/unload_excel`)
 
 | Endpoint | Method | Description |
@@ -143,6 +152,14 @@ daca-api/
 | `/create` | POST | Create export request |
 | `/list` | POST | List user exports |
 | `/download` | GET | Download export file |
+
+### Background Jobs
+
+| Job | Description |
+|-----|-------------|
+| `collect_enstru_prices` | Collects ENSTRU price data with resumable offset persistence |
+| `telegram_bot` | Processes Telegram notifications for exports |
+| `data_sync` | Synchronizes procurement data from external sources |
 
 ## Development
 
@@ -368,4 +385,4 @@ gh pr create --base main --head test
 
 ---
 
-_Last Updated: December 10, 2025_ | _Version: v1.3.0_ | _Go 1.24.4_ | _gRPC + HTTP Gateway_
+_Last Updated: December 19, 2025_ | _Version: v1.4.0_ | _Go 1.24.4_ | _gRPC + HTTP Gateway_
