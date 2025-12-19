@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-61-g1a2034a
+    version: v1.3.0-70-g81e350c
 paths:
     /v1/anomalous_prices:
         get:
@@ -1808,6 +1808,7 @@ components:
                         - COMPANY_ROLE_UNSPECIFIED
                         - COMPANY_ROLE_CUSTOMER
                         - COMPANY_ROLE_SUPPLIER
+                        - COMPANY_ROLE_TENDER_PARTICIPANT
                     type: string
                     description: Role of the company in this indicator (customer or supplier).
                     format: enum

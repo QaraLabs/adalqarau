@@ -812,7 +812,7 @@ func (r *Repository) buildFrequentCobidderAppearance(
 	return company_indicators.IndicatorAppearance{
 		ID:              row.rowID,
 		IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
-		Role:            pb.CompanyRole_COMPANY_ROLE_UNSPECIFIED,
+		Role:            pb.CompanyRole_COMPANY_ROLE_TENDER_PARTICIPANT,
 		CounterpartyBIN: counterpartyBin,
 		Year:            row.yearVal,
 		CreatedAt:       row.createdAt,
