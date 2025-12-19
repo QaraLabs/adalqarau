@@ -31,12 +31,31 @@ func RunCollectEnstruPricesCron(
 	client := goszakup.NewClient()
 	svc := enstru_price_collector.NewService(repo, client)
 
-	// Process batch with offset from config (for incremental collection)
-	offset := 0
-	if err := svc.CollectPrices(taskCtx, offset); err != nil {
+	// Get last processed offset from cron_info
+	offset, err := repo.GetLastProcessedOffset(taskCtx)
+	if err != nil {
+		logger.Error(ctx, "Error getting last processed offset", logger.WithError(err))
+		return
+	}
+
+	logger.Info(ctx, "Starting from offset", "offset", offset)
+
+	// Process batch with offset from cron_info (for incremental collection)
+	processed, err := svc.CollectPrices(taskCtx, int(offset))
+	if err != nil {
 		logger.Error(ctx, "Error collecting ENSTRU prices", logger.WithError(err))
 		return
 	}
 
-	logger.Info(ctx, "Cron job completed: collecting ENSTRU prices")
+	// Update offset in cron_info for next run
+	if processed > 0 {
+		newOffset := offset + int64(processed)
+		if updateErr := repo.UpdateLastProcessedOffset(taskCtx, newOffset); updateErr != nil {
+			logger.Error(ctx, "Error updating last processed offset", logger.WithError(updateErr))
+			return
+		}
+		logger.Info(ctx, "Updated offset", "old_offset", offset, "new_offset", newOffset)
+	}
+
+	logger.Info(ctx, "Cron job completed: collecting ENSTRU prices", "processed", processed)
 }
