@@ -12,6 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// percentageMultiplier is used to convert fractions (0-1) to percentages (0-100).
+const percentageMultiplier = 100
+
 // GetCompanyIndicators retrieves all appearances of a company across all indicators.
 //
 //nolint:gocognit,nestif,funlen // Complexity is acceptable for orchestrating multiple indicator queries
@@ -549,8 +552,8 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 			Details: company_indicators.CustomerSupplierPairAppearance{
 				ID:                 id,
 				Count:              count,
-				CustomerPercentage: customerPercentage,
-				SupplierPercentage: supplierPercentage,
+				CustomerPercentage: customerPercentage * percentageMultiplier,
+				SupplierPercentage: supplierPercentage * percentageMultiplier,
 				CounterpartyBIN:    counterpartyBin,
 				Year:               yearVal,
 				CreatedAt:          createdAt,
