@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-70-g81e350c
+    version: v1.4.0
 paths:
     /v1/anomalous_prices:
         get:
