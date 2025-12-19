@@ -32,18 +32,19 @@ func NewService(repo *enstru_price_data.Repository, client *goszakup.Client) *Se
 }
 
 // CollectPrices collects price data for a batch of ENSTRU codes.
-func (s *Service) CollectPrices(ctx context.Context, offset int) error {
+// Returns the number of ENSTRU codes processed in this batch.
+func (s *Service) CollectPrices(ctx context.Context, offset int) (int, error) {
 	start := time.Now()
 
 	// Get batch of ENSTRU codes
 	enstruCodes, err := s.repo.GetDistinctEnstruCodes(ctx, s.batchSize, offset)
 	if err != nil {
-		return fmt.Errorf("get distinct enstru codes: %w", err)
+		return 0, fmt.Errorf("get distinct enstru codes: %w", err)
 	}
 
 	if len(enstruCodes) == 0 {
 		logger.Info(ctx, "No more ENSTRU codes to process")
-		return nil
+		return 0, nil
 	}
 
 	logger.Info(ctx, "Processing ENSTRU batch",
@@ -76,7 +77,7 @@ func (s *Service) CollectPrices(ctx context.Context, offset int) error {
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 
-	return nil
+	return len(enstruCodes), nil
 }
 
 func (s *Service) collectForEnstru(ctx context.Context, enstru struct {

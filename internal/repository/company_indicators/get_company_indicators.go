@@ -4,12 +4,16 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
 	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 )
+
+// percentageMultiplier is used to convert fractions (0-1) to percentages (0-100).
+const percentageMultiplier = 100
 
 // GetCompanyIndicators retrieves all appearances of a company across all indicators.
 //
@@ -148,6 +152,7 @@ func (r *Repository) getDumpingContractAppearances(
 		"COALESCE(c.crdate::text, '')",
 	).From("dumping_contracts dc").
 		LeftJoin("contracts c ON dc.id = c.id").
+		Where(squirrel.Eq{"dc.status": common.InReview}).
 		Where(squirrel.Or{
 			squirrel.Eq{"dc.customer_bin": bin},
 			squirrel.Eq{"dc.supplier_bin": bin},
@@ -258,6 +263,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 		"COALESCE(c.crdate::text, '')",
 	).From("minimal_dumping_contracts mdc").
 		LeftJoin("contracts c ON mdc.id = c.id").
+		Where(squirrel.Eq{"mdc.status": common.InReview}).
 		Where(squirrel.Or{
 			squirrel.Eq{"mdc.customer_bin": bin},
 			squirrel.Eq{"mdc.supplier_bin": bin},
@@ -368,6 +374,7 @@ func (r *Repository) getContractDiffAppearances(
 		"COALESCE(c.crdate::text, '')",
 	).From("contract_diffs cd").
 		LeftJoin("contracts c ON cd.id = c.id").
+		Where(squirrel.Eq{"cd.status": common.InReview}).
 		Where(squirrel.Or{
 			squirrel.Eq{"cd.customer_bin": bin},
 			squirrel.Eq{"cd.supplier_bin": bin},
@@ -457,6 +464,7 @@ func (r *Repository) getContractDiffAppearances(
 	return appearances, nil
 }
 
+//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getCustomerSupplierPairAppearances(
 	ctx context.Context,
 	bin string,
@@ -475,6 +483,8 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 		"csp.year",
 		"''", // customer_supplier_pairs table doesn't have created_at column
 	).From("customer_supplier_pairs csp").
+		Where(squirrel.Eq{"csp.status": common.InReview}).
+		Where(squirrel.Eq{"csp.hidden": false}).
 		Where(squirrel.Or{
 			squirrel.Eq{"csp.customer_bin": bin},
 			squirrel.Eq{"csp.supplier_bin": bin},
@@ -543,8 +553,8 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 			Details: company_indicators.CustomerSupplierPairAppearance{
 				ID:                 id,
 				Count:              count,
-				CustomerPercentage: customerPercentage,
-				SupplierPercentage: supplierPercentage,
+				CustomerPercentage: customerPercentage * percentageMultiplier,
+				SupplierPercentage: supplierPercentage * percentageMultiplier,
 				CounterpartyBIN:    counterpartyBin,
 				Year:               yearVal,
 				CreatedAt:          createdAt,
@@ -583,6 +593,7 @@ func (r *Repository) getProblematicContractAppearances(
 		"pc.year",
 		"''", // problematic_contracts table doesn't have created_at column
 	).From("problematic_contracts pc").
+		Where(squirrel.Eq{"pc.status": common.InReview}).
 		Where(squirrel.Or{
 			squirrel.Eq{"pc.customer_bin": bin},
 			squirrel.Eq{"pc.supplier_bin": bin},
@@ -731,6 +742,8 @@ func (r *Repository) buildFrequentCobiddersQuery(
 		"fc.year",
 		"COALESCE(fc.created_at::text, '')",
 	).From("frequent_cobidders fc").
+		Where(squirrel.Eq{"fc.status": common.InReview}).
+		Where(squirrel.Eq{"fc.hidden": false}).
 		Where(squirrel.Or{
 			squirrel.Eq{"fc.participant_bin_1": bin},
 			squirrel.Eq{"fc.participant_bin_2": bin},
@@ -799,7 +812,7 @@ func (r *Repository) buildFrequentCobidderAppearance(
 	return company_indicators.IndicatorAppearance{
 		ID:              row.rowID,
 		IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
-		Role:            pb.CompanyRole_COMPANY_ROLE_UNSPECIFIED,
+		Role:            pb.CompanyRole_COMPANY_ROLE_TENDER_PARTICIPANT,
 		CounterpartyBIN: counterpartyBin,
 		Year:            row.yearVal,
 		CreatedAt:       row.createdAt,
