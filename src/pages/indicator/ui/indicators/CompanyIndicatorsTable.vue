@@ -37,6 +37,7 @@ import {
 const ROLE_LABEL: Record<string, string> = {
   COMPANY_ROLE_CUSTOMER: "Заказчик",
   COMPANY_ROLE_SUPPLIER: "Исполнитель",
+  COMPANY_ROLE_TENDER_PARTICIPANT: "Участник тендера",
   COMPANY_ROLE_UNSPECIFIED: "-",
 };
 
@@ -624,7 +625,7 @@ const selectedCardLabel = computed(() => {
                         </span>
                       </div>
                       <div class="flex items-center justify-between">
-                        <span class="text-muted-foreground">Вы:</span>
+                        <span class="text-muted-foreground">Компания:</span>
                         <span class="font-medium">
                           {{
                             formatPercent(
