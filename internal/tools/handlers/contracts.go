@@ -78,6 +78,8 @@ type GetContractsRequest struct {
 	SearchText      *pbshared.SortOptions
 	Year            int32
 	FaktTradeMethod string
+	// Status filter (0=all, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED)
+	Status int32
 }
 
 // ProcessGetContracts обрабатывает получение контрактов с общей логикой.
@@ -131,6 +133,7 @@ func ProcessGetContracts[T any, C any](
 		&req.Year,
 		indicator,
 		&req.FaktTradeMethod,
+		req.Status,
 		operation,
 	)
 	if err != nil {

@@ -19,12 +19,22 @@ func (i *Implementation) GetAllTasks(
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить информацию о пользователе", human_error.Unauthorized)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о пользователе",
+			human_error.Unauthorized,
+		)
 	}
 
 	// Check admin role
 	if !ctxInfo.Roles.IsAdmin() {
-		return nil, human_error.GetHumanErrorOrWrap(op, errors.New("доступ запрещён"), "Метод доступен только для администраторов", human_error.AccessDenied)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			errors.New("доступ запрещён"),
+			"Метод доступен только для администраторов",
+			human_error.AccessDenied,
+		)
 	}
 
 	// Build regions filter
@@ -43,7 +53,12 @@ func (i *Implementation) GetAllTasks(
 
 	result, err := i.svc.GetAllTasks(ctx, regions, assignedTo, req.GetLimit())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить задачи команды", human_error.Internal)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить задачи команды",
+			human_error.Internal,
+		)
 	}
 
 	tasks := make([]*pb.TeamTask, 0, len(result.Tasks))

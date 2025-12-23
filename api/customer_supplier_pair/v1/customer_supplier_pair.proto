@@ -48,6 +48,8 @@ message GetCustomerSupplierPairsRequest {
   // Pagination parameters (page and limit). Preferred over deprecated fields.
   shared.v1.PaginationRequest pagination = 6 [
     (google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status. If not set, shows only IN_REVIEW items.
+  shared.v1.IndicatorStatus status = 7 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetCustomerSupplierPairsResponse {

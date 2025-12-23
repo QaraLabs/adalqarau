@@ -54,6 +54,12 @@ func (i *Implementation) GetAnomalousPrices(
 		deviationType = &dt
 	}
 
+	var status *int
+	if reqStatus := req.GetStatus(); reqStatus != 0 {
+		s := int(reqStatus)
+		status = &s
+	}
+
 	params := anomalouspricesrepo.GetParams{
 		Page:          page,
 		Limit:         limit,
@@ -63,6 +69,7 @@ func (i *Implementation) GetAnomalousPrices(
 		DeviationType: deviationType,
 		SortField:     sortField,
 		SortOrder:     sortOrder,
+		Status:        status,
 	}
 
 	prices, totalCount, err := i.svc.GetAnomalousPrices(ctx, params)

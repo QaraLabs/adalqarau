@@ -18,12 +18,22 @@ func (i *Implementation) GetTeamActivity(
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить информацию о пользователе", human_error.Unauthorized)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о пользователе",
+			human_error.Unauthorized,
+		)
 	}
 
 	// Check admin role
 	if !ctxInfo.Roles.IsAdmin() {
-		return nil, human_error.GetHumanErrorOrWrap(op, errors.New("доступ запрещён"), "Метод доступен только для администраторов", human_error.AccessDenied)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			errors.New("доступ запрещён"),
+			"Метод доступен только для администраторов",
+			human_error.AccessDenied,
+		)
 	}
 
 	var username *string
@@ -34,7 +44,12 @@ func (i *Implementation) GetTeamActivity(
 
 	items, err := i.svc.GetTeamActivity(ctx, username, req.GetLimit())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить активность команды", human_error.Internal)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить активность команды",
+			human_error.Internal,
+		)
 	}
 
 	result := make([]*pb.TeamActivityItem, 0, len(items))

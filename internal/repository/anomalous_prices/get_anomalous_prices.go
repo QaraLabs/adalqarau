@@ -33,6 +33,7 @@ type GetParams struct {
 	DeviationType *int    // 0=ALL, 1=OVERPRICED, 2=UNDERPRICED
 	SortField     *string
 	SortOrder     *string // "ASC" | "DESC"
+	Status        *int    // 0=ALL, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED
 }
 
 //nolint:gocognit // Complex query building with multiple filters and conditions
@@ -48,6 +49,14 @@ func (r *Repository) GetAnomalousPrices(
 	).From("anomalous_prices")
 
 	// Apply filters
+	// Status filtering: filter by specific status, or default to IN_REVIEW (1)
+	const statusInReview = 1
+	if params.Status != nil && *params.Status > 0 {
+		baseQuery = baseQuery.Where(sq.Eq{"status": *params.Status})
+	} else {
+		baseQuery = baseQuery.Where(sq.Eq{"status": statusInReview})
+	}
+
 	if params.Year != nil {
 		baseQuery = baseQuery.Where(sq.Eq{"year": *params.Year})
 	}

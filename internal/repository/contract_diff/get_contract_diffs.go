@@ -40,7 +40,13 @@ func (r *Repository) GetContractDiffs(
 		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id")
 
-	if !filter.Hidden {
+	// Apply status filtering:
+	// - If Status > 0, filter by specific status
+	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
+	// - If Hidden == true, show all (for exports)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": filter.Status})
+	} else if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": common.InReview})
 	}
 
@@ -402,7 +408,10 @@ func (r *Repository) GetTotalContractDiffsCount(
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("contract_diffs AS cd")
 
-	if !filter.Hidden {
+	// Apply status filtering (same logic as GetContractDiffs)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": filter.Status})
+	} else if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": common.InReview})
 	}
 

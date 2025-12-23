@@ -161,6 +161,8 @@ func (m *GetProblematicContractsRequest) validate(all bool) error {
 		}
 	}
 
+	// no validation rules for Status
+
 	if len(errors) > 0 {
 		return GetProblematicContractsRequestMultiError(errors)
 	}

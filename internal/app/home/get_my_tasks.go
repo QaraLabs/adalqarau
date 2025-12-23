@@ -17,12 +17,22 @@ func (i *Implementation) GetMyTasks(
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить информацию о пользователе", human_error.Unauthorized)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о пользователе",
+			human_error.Unauthorized,
+		)
 	}
 
 	result, err := i.svc.GetMyTasks(ctx, ctxInfo.Username, ctxInfo.Regions, req.GetLimit())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить задачи", human_error.Internal)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить задачи",
+			human_error.Internal,
+		)
 	}
 
 	tasks := make([]*pb.MyTask, 0, len(result.Tasks))

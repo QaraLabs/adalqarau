@@ -35,7 +35,13 @@ func (r *Repository) GetProblematicContracts(
 		From("problematic_contracts pc").
 		LeftJoin("contracts c ON pc.id = c.id")
 
-	if !filter.Hidden {
+	// Apply status filtering:
+	// - If Status > 0, filter by specific status
+	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
+	// - If Hidden == true, show all (for exports)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": filter.Status})
+	} else if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": common.InReview})
 	}
 
@@ -194,7 +200,10 @@ func (r *Repository) GetTotalProblematicContractsCount(
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("problematic_contracts pc")
 
-	if !filter.Hidden {
+	// Apply status filtering (same logic as GetProblematicContracts)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": filter.Status})
+	} else if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": common.InReview})
 	}
 
