@@ -34,7 +34,10 @@ import (
 )
 
 // parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
-func parseTelegramTopicIDs(ctx context.Context, topics config.ConfigTelegramTopics) telegram.TopicIDs {
+func parseTelegramTopicIDs(
+	ctx context.Context,
+	topics config.ConfigTelegramTopics,
+) telegram.TopicIDs {
 	result := telegram.TopicIDs{}
 
 	if v, err := strconv.Atoi(topics.Errors); err == nil {
