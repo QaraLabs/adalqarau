@@ -177,13 +177,14 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
   },
   {
     id: "customer",
+    size: 140,
     header: () => "БИН Заказчика",
     cell: ({ row }) => h(BinLabel, { item: row.original.customer }),
   },
   {
     id: "supplier",
-    header: () =>
-      h("span", { class: "flex w-full justify-end" }, "БИН Исполнителя"),
+    size: 140,
+    header: () => "БИН Исполнителя",
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
     meta: { headerClass: "text-right", cellClass: "text-right" },
   },
