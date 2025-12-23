@@ -15,6 +15,7 @@ defineProps<{
       <slot name="search" />
       <slot name="year" />
       <slot name="method" />
+      <slot name="status" />
       <slot name="deviation-type" />
     </div>
     <slot name="unload" />

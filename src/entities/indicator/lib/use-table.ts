@@ -1,6 +1,11 @@
 import { computed, watch } from "vue";
 import { useRouteQuery } from "@vueuse/router";
-import type { SortIndicator, SortOrder, SortField } from "@/shared/api";
+import type {
+  IndicatorStatus,
+  SortIndicator,
+  SortOrder,
+  SortField,
+} from "@/shared/api";
 
 export const SORT_DELIMETER = "::";
 
@@ -28,6 +33,10 @@ export const useTable = (options: {
 
   const year = useRouteQuery<string>("year", "");
   const method = useRouteQuery<string>("method", "");
+  const status = useRouteQuery<IndicatorStatus>(
+    "status",
+    "INDICATOR_STATUS_IN_REVIEW",
+  );
 
   watch(search, () => {
     page.value = 1;
@@ -45,6 +54,10 @@ export const useTable = (options: {
     page.value = 1;
   });
 
+  watch(status, () => {
+    page.value = 1;
+  });
+
   const queryParams = computed(() => {
     return {
       page: page.value,
@@ -54,6 +67,7 @@ export const useTable = (options: {
           : undefined,
       year: parseInt(year.value) || undefined,
       faktTradeMethod: method.value || undefined,
+      status: status.value || undefined,
       ...(sort.value && {
         sortCriteria: [
           {
@@ -76,6 +90,7 @@ export const useTable = (options: {
     searchVariant.value = defaultSearchVariant;
     year.value = "";
     method.value = "";
+    status.value = "INDICATOR_STATUS_IN_REVIEW";
   };
 
   // Don't auto-clear on mount - preserve URL query params from navigation
@@ -88,6 +103,7 @@ export const useTable = (options: {
     search,
     searchVariant,
     method,
+    status,
     queryParams,
     clear,
   };

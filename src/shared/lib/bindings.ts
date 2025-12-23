@@ -1,5 +1,6 @@
 import type {
   Indicator,
+  IndicatorStatus,
   UnloadIndicator,
   UnloadPriority,
   UnloadStatus,
@@ -42,3 +43,11 @@ export const UNLOAD_STATUS_LABEL = {
   UNLOAD_STATUS_FAILED: "Ошибка",
   UNLOAD_STATUS_CANCELLED: "Отменено",
 } satisfies Record<UnloadStatus, string>;
+
+export const INDICATOR_STATUS_LABEL = {
+  INDICATOR_STATUS_UNSPECIFIED: "Все статусы",
+  INDICATOR_STATUS_IN_REVIEW: "Ожидает рассмотрения",
+  INDICATOR_STATUS_IN_PROGRESS: "В работе",
+  INDICATOR_STATUS_DONE: "Завершено",
+  INDICATOR_STATUS_CANCELLED: "Отменено",
+} satisfies Record<IndicatorStatus, string>;

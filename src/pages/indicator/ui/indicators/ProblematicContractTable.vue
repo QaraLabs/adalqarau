@@ -8,6 +8,7 @@ import {
   TablePagination,
   YearPicker,
   MethodPicker,
+  StatusPicker,
   BinLabel,
   Search,
   IndicatorActionMenu,
@@ -27,11 +28,20 @@ import {
 const indicator: SortIndicator = "SORT_INDICATOR_PROBLEMATIC_CONTRACT";
 const unloadIndicator: UnloadIndicator = "INDICATOR_PROBLEMATIC_CONTRACT";
 
-const { page, search, searchVariant, year, method, queryParams, sort, clear } =
-  useTable({
-    indicator,
-    defaultSortField: "ID",
-  });
+const {
+  page,
+  search,
+  searchVariant,
+  year,
+  method,
+  status,
+  queryParams,
+  sort,
+  clear,
+} = useTable({
+  indicator,
+  defaultSortField: "ID",
+});
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "problematic_contracts", queryParams],
@@ -189,6 +199,9 @@ const tableData = computed(() => data.value?.contracts ?? []);
     </template>
     <template #method>
       <MethodPicker v-model="method" />
+    </template>
+    <template #status>
+      <StatusPicker v-model="status" />
     </template>
     <template #unload>
       <CreateUnloadButton

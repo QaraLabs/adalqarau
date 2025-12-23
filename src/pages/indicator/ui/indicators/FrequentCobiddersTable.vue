@@ -6,6 +6,7 @@ import {
   useTable,
   TableWrapper,
   TablePagination,
+  StatusPicker,
   BinLabel,
   Search,
   IndicatorActionMenu,
@@ -23,12 +24,13 @@ import {
 const indicator: SortIndicator = "SORT_INDICATOR_FREQUENT_COBIDDERS";
 const unloadIndicator: UnloadIndicator = "INDICATOR_FREQUENT_COBIDDERS";
 
-const { page, search, searchVariant, queryParams, sort, clear } = useTable({
-  indicator,
-  defaultSortField: "JOINT_TENDER_COUNT",
-  defaultSortOrder: "SORT_ORDER_DESC",
-  defaultSearchVariant: "supplier",
-});
+const { page, search, searchVariant, status, queryParams, sort, clear } =
+  useTable({
+    indicator,
+    defaultSortField: "JOINT_TENDER_COUNT",
+    defaultSortOrder: "SORT_ORDER_DESC",
+    defaultSearchVariant: "supplier",
+  });
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "frequent_cobidders", queryParams],
@@ -166,6 +168,9 @@ const tableData = computed(() => data.value?.cobidders ?? []);
   <TableWrapper :is-pending>
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
+    </template>
+    <template #status>
+      <StatusPicker v-model="status" />
     </template>
     <template #unload>
       <CreateUnloadButton

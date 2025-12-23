@@ -6,6 +6,7 @@ import {
   useTable,
   TableWrapper,
   TablePagination,
+  StatusPicker,
   BinLabel,
   Search,
   IndicatorActionMenu,
@@ -23,10 +24,11 @@ import {
 const indicator: SortIndicator = "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR";
 const unloadIndicator: UnloadIndicator = "INDICATOR_CUSTOMER_SUPPLIER_PAIR";
 
-const { page, search, searchVariant, queryParams, sort, clear } = useTable({
-  indicator,
-  defaultSortField: "ID",
-});
+const { page, search, searchVariant, status, queryParams, sort, clear } =
+  useTable({
+    indicator,
+    defaultSortField: "ID",
+  });
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "customer_supplier_pairs", queryParams],
@@ -163,6 +165,9 @@ const tableData = computed(() => data.value?.pairs ?? []);
   <TableWrapper :is-pending>
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
+    </template>
+    <template #status>
+      <StatusPicker v-model="status" />
     </template>
     <template #unload>
       <CreateUnloadButton

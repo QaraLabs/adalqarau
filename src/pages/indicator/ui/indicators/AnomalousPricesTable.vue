@@ -9,6 +9,7 @@ import {
   TablePagination,
   YearPicker,
   DeviationTypePicker,
+  StatusPicker,
   BinLabel,
   Search,
   IndicatorActionMenu,
@@ -21,10 +22,11 @@ import { api, type SortIndicator, type IndicatorStatus } from "@/shared/api";
 
 const indicator: SortIndicator = "SORT_INDICATOR_ANOMALOUS_PRICES";
 
-const { page, search, searchVariant, year, queryParams, sort } = useTable({
-  indicator,
-  defaultSortField: "DEVIATION_PERCENTAGE",
-});
+const { page, search, searchVariant, year, status, queryParams, sort } =
+  useTable({
+    indicator,
+    defaultSortField: "DEVIATION_PERCENTAGE",
+  });
 
 const deviationType = useRouteQuery<number>("deviationType", 0, {
   transform: Number,
@@ -202,6 +204,9 @@ const tableData = computed(() => data.value?.prices ?? []);
     </template>
     <template #year>
       <YearPicker v-model="year" />
+    </template>
+    <template #status>
+      <StatusPicker v-model="status" />
     </template>
     <template #deviation-type>
       <DeviationTypePicker v-model="deviationType" />

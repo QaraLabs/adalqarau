@@ -1565,6 +1565,12 @@ export interface components {
             faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "contract_diff.v1.GetContractDiffsResponse": {
             contractDiffs: components["schemas"]["contract_diff.v1.ContractDiff"][];
@@ -1615,6 +1621,12 @@ export interface components {
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "customer_supplier_pair.v1.GetCustomerSupplierPairsResponse": {
             pairs: components["schemas"]["customer_supplier_pair.v1.CustomerSupplierPair"][];
@@ -1669,6 +1681,12 @@ export interface components {
             faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "dumping_contracts.v1.GetDumpingContractsResponse": {
             contracts: components["schemas"]["dumping_contracts.v1.DumpingContract"][];
@@ -1970,6 +1988,12 @@ export interface components {
             faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse": {
             contracts: components["schemas"]["minimal_dumping_contracts.v1.MinimalDumpingContract"][];
@@ -2030,6 +2054,12 @@ export interface components {
             faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "problematic_contracts.v1.GetProblematicContractsResponse": {
             contracts: components["schemas"]["problematic_contracts.v1.ProblematicContract"][];
@@ -2359,6 +2389,8 @@ export interface operations {
                 /** @description The sort direction (ascending or descending). */
                 "sort.sortOrder"?: "SORT_ORDER_UNSPECIFIED" | "SORT_ORDER_ASC" | "SORT_ORDER_DESC";
                 deviationType?: "DEVIATION_TYPE_UNSPECIFIED" | "DEVIATION_TYPE_OVERPRICED" | "DEVIATION_TYPE_UNDERPRICED";
+                /** @description Filter by indicator status. If not set, shows only IN_REVIEW items. */
+                status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             };
             header?: never;
             path?: never;
