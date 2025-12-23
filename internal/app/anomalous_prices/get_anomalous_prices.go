@@ -8,10 +8,7 @@ import (
 	anomalouspricesrepo "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 )
 
-func (i *Implementation) GetAnomalousPrices(
-	ctx context.Context,
-	req *pb.GetAnomalousPricesRequest,
-) (*pb.GetAnomalousPricesResponse, error) {
+func buildGetParams(req *pb.GetAnomalousPricesRequest) (anomalouspricesrepo.GetParams, int, int) {
 	page := int(req.GetPage())
 	if page == 0 {
 		page = 1
@@ -60,7 +57,7 @@ func (i *Implementation) GetAnomalousPrices(
 		status = &s
 	}
 
-	params := anomalouspricesrepo.GetParams{
+	return anomalouspricesrepo.GetParams{
 		Page:          page,
 		Limit:         limit,
 		Year:          year,
@@ -70,7 +67,14 @@ func (i *Implementation) GetAnomalousPrices(
 		SortField:     sortField,
 		SortOrder:     sortOrder,
 		Status:        status,
-	}
+	}, page, limit
+}
+
+func (i *Implementation) GetAnomalousPrices(
+	ctx context.Context,
+	req *pb.GetAnomalousPricesRequest,
+) (*pb.GetAnomalousPricesResponse, error) {
+	params, page, limit := buildGetParams(req)
 
 	prices, totalCount, err := i.svc.GetAnomalousPrices(ctx, params)
 	if err != nil {
