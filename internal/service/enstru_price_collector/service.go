@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	defaultBatchSize = 100
+	defaultBatchSize = 800
 	minYear          = 2016
 	defaultUnitName  = "Штука" // Fallback unit name
 	defaultUnitCode  = "796"   // Fallback unit code (Штука)
