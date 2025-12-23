@@ -8,6 +8,7 @@ import {
   Key,
   Pencil,
   Search as SearchIcon,
+  Database,
 } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { Input } from "@/shared/ui/input";
@@ -215,6 +216,23 @@ const { data: usersData, isPending: isUsersPending } = useQuery({
 });
 
 const filteredUsers = computed(() => usersData.value?.users || []);
+
+// Table stats
+const {
+  data: tableStatsData,
+  isPending: isTableStatsPending,
+  refetch: refetchTableStats,
+  isFetching: isTableStatsFetching,
+} = useQuery({
+  queryKey: ["admin", "tableStats"],
+  queryFn: () => api.getTableStats(),
+});
+
+const formatRowCount = (count: string) => {
+  const num = parseInt(count, 10);
+  if (isNaN(num)) return count;
+  return num.toLocaleString("ru-RU");
+};
 
 // Change password dialog
 const changePasswordDialog = ref(false);
@@ -647,6 +665,69 @@ const getRoleLabel = (role: string) => {
           </CardContent>
         </Card>
       </div>
+
+      <!-- Database Stats -->
+      <Card class="mt-6">
+        <CardHeader>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div
+                class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+              >
+                <Database class="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <CardTitle>Статистика базы данных</CardTitle>
+                <CardDescription>
+                  Количество записей в таблицах
+                </CardDescription>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              :disabled="isTableStatsFetching"
+              @click="refetchTableStats()"
+            >
+              <RefreshCw
+                class="h-4 w-4"
+                :class="{ 'animate-spin': isTableStatsFetching }"
+              />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div
+            v-if="isTableStatsPending"
+            class="py-4 text-center text-muted-foreground"
+          >
+            Загрузка...
+          </div>
+          <div v-else class="max-h-96 overflow-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Таблица</TableHead>
+                  <TableHead class="text-right">Записей</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow
+                  v-for="table in tableStatsData?.tables"
+                  :key="table.name"
+                >
+                  <TableCell class="font-mono text-sm">{{
+                    table.name
+                  }}</TableCell>
+                  <TableCell class="text-right font-medium">{{
+                    formatRowCount(table.rowCount)
+                  }}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
 
       <!-- Change Password Dialog -->
       <Dialog v-model:open="changePasswordDialog">

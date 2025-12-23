@@ -11,6 +11,7 @@ import { vFocus } from "@/shared/lib/v-focus";
 import { api } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
 import { useToast } from "@/shared/ui/toast/use-toast";
+import { AqLogo } from "@/shared/ui/logo";
 
 const userStore = useUserStore();
 
@@ -67,7 +68,10 @@ const features = [
       class="hidden w-2/3 flex-col justify-center bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5 p-12 lg:flex"
     >
       <div class="mx-auto max-w-xl">
-        <h1 class="mb-4 text-6xl font-bold tracking-tight">AdalQarau</h1>
+        <div class="mb-4 flex items-center gap-4">
+          <AqLogo :size="64" />
+          <h1 class="text-6xl font-bold tracking-tight">AdalQarau</h1>
+        </div>
         <p class="mb-12 text-2xl text-muted-foreground">
           Умная система по анализу тендерных закупок
         </p>
@@ -106,7 +110,8 @@ const features = [
 
       <div class="w-full max-w-sm">
         <!-- Mobile header -->
-        <div class="mb-8 text-center lg:hidden">
+        <div class="mb-8 flex flex-col items-center lg:hidden">
+          <AqLogo :size="48" class="mb-2" />
           <h1 class="text-4xl font-bold">AdalQarau</h1>
           <p class="mt-2 text-muted-foreground">
             Умная система по анализу тендерных закупок

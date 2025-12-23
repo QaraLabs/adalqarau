@@ -353,6 +353,15 @@ class APIClient {
   getAnomalousPriceYears() {
     return this.request(this.client.GET("/v1/anomalous_prices/years"));
   }
+
+  getTableStats() {
+    return this.request<{
+      tables: Array<{ name: string; rowCount: string }>;
+    }>(
+      // @ts-expect-error endpoint not in schema yet
+      this.client.GET("/v1/admin/tables/stats"),
+    );
+  }
 }
 
 export const api = new APIClient();
