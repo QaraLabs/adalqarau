@@ -5,8 +5,24 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.4.0
+    version: v1.3.0-74-g03a14eb
 paths:
+    /v1/admin/tables/stats:
+        get:
+            tags:
+                - AdminService
+            description: |-
+                GetTableStats returns row counts for all database tables.
+                 Useful for monitoring data growth and system health.
+                 Requires ADMIN role to access.
+            operationId: AdminService_GetTableStats
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admin.v1.GetTableStatsResponse'
     /v1/anomalous_prices:
         get:
             tags:
@@ -1065,6 +1081,30 @@ paths:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
 components:
     schemas:
+        admin.v1.GetTableStatsResponse:
+            required:
+                - tables
+            type: object
+            properties:
+                tables:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/admin.v1.TableStats'
+                    description: List of table statistics ordered by table name.
+            description: GetTableStatsResponse contains statistics for all database tables.
+        admin.v1.TableStats:
+            required:
+                - name
+                - rowCount
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: Name of the database table.
+                rowCount:
+                    type: string
+                    description: Number of rows in the table.
+            description: TableStats represents statistics for a single database table.
         anomalous_prices.v1.AnomalousPrice:
             required:
                 - id
@@ -3062,6 +3102,7 @@ components:
                     format: enum
             description: UnloadInfo contains comprehensive details about an export request.
 tags:
+    - name: AdminService
     - name: AnomalousPricesService
     - name: AuthService
     - name: CompanyIndicatorsService
