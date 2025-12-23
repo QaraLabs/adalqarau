@@ -46,6 +46,7 @@ func SetupHTTPMux(ctx context.Context, _ *auth.Service, servers *Servers) *runti
 	return mux
 }
 
+//nolint:funlen // Registration function with necessary service initialization
 func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *Servers) {
 	if err := pbadmin.RegisterAdminServiceHandlerServer(ctx, mux, servers.Admin); err != nil {
 		logger.Error(
