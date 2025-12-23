@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { watchDebounced } from "@vueuse/core";
+import { watchDebounced, useElementSize } from "@vueuse/core";
 import {
   RefreshCw,
   Trash2,
@@ -21,7 +21,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
-import { Toggle } from "@/shared/ui/toggle";
 import {
   Dialog,
   DialogContent,
@@ -62,6 +61,13 @@ const isAdmin = computed(() =>
 if (!isAdmin.value) {
   router.replace({ name: RouteName.Home });
 }
+
+// Sync users card height with registration card
+const registrationCardRef = ref<HTMLElement | null>(null);
+const { height: registrationCardHeight } = useElementSize(registrationCardRef);
+const usersCardMaxHeight = computed(() =>
+  registrationCardHeight.value > 0 ? `${registrationCardHeight.value}px` : undefined
+);
 
 const REGIONS = [
   { value: "REGION_UNSPECIFIED", label: "Не определённый регион" },
@@ -422,7 +428,8 @@ const getRoleLabel = (role: string) => {
       <PageTitle>Админ панель</PageTitle>
     </PageHeader>
     <PageContent>
-      <div class="grid gap-6 lg:grid-cols-2 lg:items-stretch">
+      <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <div ref="registrationCardRef">
         <Card class="flex flex-col">
           <CardHeader>
             <CardTitle>Регистрация пользователя</CardTitle>
@@ -521,19 +528,26 @@ const getRoleLabel = (role: string) => {
                     </div>
                   </div>
                   <div class="flex flex-wrap gap-2">
-                    <Toggle
+                    <Button
                       v-for="region in REGIONS"
                       :key="region.value"
-                      :pressed="selectedRegions.includes(region.value)"
-                      :disabled="isPending"
+                      type="button"
+                      :variant="
+                        selectedRegions.includes(region.value)
+                          ? 'default'
+                          : 'outline'
+                      "
                       size="sm"
-                      @update:pressed="
-                        (pressed: boolean) =>
-                          toggleRegion(region.value, pressed)
+                      :disabled="isPending"
+                      @click="
+                        toggleRegion(
+                          region.value,
+                          !selectedRegions.includes(region.value),
+                        )
                       "
                     >
                       {{ region.label }}
-                    </Toggle>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -548,15 +562,19 @@ const getRoleLabel = (role: string) => {
             </form>
           </CardContent>
         </Card>
+        </div>
 
-        <Card class="flex min-h-0 flex-col overflow-hidden">
+        <Card
+          class="flex min-h-0 flex-col overflow-hidden"
+          :style="{ maxHeight: usersCardMaxHeight }"
+        >
           <CardHeader class="flex-shrink-0">
             <CardTitle>Пользователи системы</CardTitle>
             <CardDescription>
               Список всех пользователей с возможностью управления
             </CardDescription>
           </CardHeader>
-          <CardContent class="min-h-0 flex-1 overflow-hidden">
+          <CardContent class="flex min-h-0 flex-1 flex-col overflow-hidden">
             <!-- Search and filter -->
             <div class="mb-4 flex flex-wrap items-center gap-2">
               <div class="relative flex-1">
@@ -592,7 +610,7 @@ const getRoleLabel = (role: string) => {
             >
               Загрузка...
             </div>
-            <div v-else class="h-full overflow-auto">
+            <div v-else class="min-h-0 flex-1 overflow-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -870,19 +888,26 @@ const getRoleLabel = (role: string) => {
                 </div>
               </div>
               <div class="flex flex-wrap gap-2">
-                <Toggle
+                <Button
                   v-for="region in REGIONS"
                   :key="region.value"
-                  :pressed="editUser.regions.includes(region.value)"
-                  :disabled="isUpdatingUser"
+                  type="button"
+                  :variant="
+                    editUser.regions.includes(region.value)
+                      ? 'default'
+                      : 'outline'
+                  "
                   size="sm"
-                  @update:pressed="
-                    (pressed: boolean) =>
-                      toggleEditRegion(region.value, pressed)
+                  :disabled="isUpdatingUser"
+                  @click="
+                    toggleEditRegion(
+                      region.value,
+                      !editUser.regions.includes(region.value),
+                    )
                   "
                 >
                   {{ region.label }}
-                </Toggle>
+                </Button>
               </div>
               <p
                 v-if="editUser.regions.length === 0"

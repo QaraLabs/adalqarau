@@ -1,10 +1,13 @@
 <script setup lang="ts">
-withDefaults(
+import type { HTMLAttributes } from "vue";
+
+const props = withDefaults(
   defineProps<{
     size?: number;
+    class?: HTMLAttributes["class"];
   }>(),
   {
-    size: 32,
+    size: 48,
   },
 );
 </script>
@@ -13,8 +16,9 @@ withDefaults(
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 253.49688 252.77744"
-    :width="size"
-    :height="size"
+    :width="props.size"
+    :height="props.size"
+    :class="props.class"
   >
     <g transform="translate(88.677631,168.17603)">
       <path

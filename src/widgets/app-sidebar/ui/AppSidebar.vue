@@ -29,9 +29,9 @@ const props = withDefaults(defineProps<SidebarProps>(), {
         <SidebarMenuItem>
           <SidebarMenuButton size="lg" as-child>
             <Link :to="{ name: RouteName.Home }">
-              <AqLogo :size="32" />
-              <div class="grid flex-1 text-left text-sm leading-tight">
-                <span class="truncate font-medium">AdalQarau</span>
+              <AqLogo class="!size-10 shrink-0" />
+              <div class="grid flex-1 text-left leading-tight">
+                <span class="truncate text-lg font-semibold">AdalQarau</span>
               </div>
             </Link>
           </SidebarMenuButton>
