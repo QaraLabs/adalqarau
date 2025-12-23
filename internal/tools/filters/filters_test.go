@@ -219,6 +219,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 		year            int32
 		indicator       pbshared.SortIndicator
 		faktTradeMethod string
+		status          int32
 		want            export.GetIndicatorFilter
 		wantErr         assert.ErrorAssertionFunc
 	}{
@@ -382,6 +383,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				tt.year,
 				tt.indicator,
 				tt.faktTradeMethod,
+				tt.status,
 			)
 
 			tt.wantErr(t, err)

@@ -33,7 +33,13 @@ func (r *Repository) GetDumpingContracts(
 	).From("dumping_contracts dc").
 		LeftJoin("contracts c ON dc.id = c.id")
 
-	if !filter.Hidden {
+	// Apply status filtering:
+	// - If Status > 0, filter by specific status
+	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
+	// - If Hidden == true, show all (for exports)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": filter.Status})
+	} else if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": common.InReview})
 	}
 
@@ -189,7 +195,10 @@ func (r *Repository) GetTotalDumpingContractsCount(
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("dumping_contracts AS dc")
 
-	if !filter.Hidden {
+	// Apply status filtering (same logic as GetDumpingContracts)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": filter.Status})
+	} else if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": common.InReview})
 	}
 

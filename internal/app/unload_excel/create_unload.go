@@ -80,6 +80,7 @@ func (i *Implementation) CreateUnload(
 		req.GetRequest().GetYear(),
 		shared.SortIndicator(req.GetIndicator()),
 		"",
+		0, // Status: 0 = all statuses for exports
 	)
 	if err != nil {
 		logger.Error(ctx, "Failed to repack request into filter", logger.WithError(err))

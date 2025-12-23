@@ -76,6 +76,20 @@ func (r *Repository) buildWhereClause(filter export.GetIndicatorFilter) (string,
 	var args []any
 	argCounter := 1
 
+	// Apply status filtering:
+	// - If Status > 0, filter by specific status
+	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
+	// - If Hidden == true, show all (for exports)
+	if filter.Status > 0 {
+		whereClauses = append(whereClauses, fmt.Sprintf("mdc.status = $%d", argCounter))
+		args = append(args, filter.Status)
+		argCounter++
+	} else if !filter.Hidden {
+		whereClauses = append(whereClauses, fmt.Sprintf("mdc.status = $%d", argCounter))
+		args = append(args, 1) // 1 = InReview
+		argCounter++
+	}
+
 	if filter.Year != 0 {
 		whereClauses = append(whereClauses, fmt.Sprintf("mdc.year = $%d", argCounter))
 		args = append(args, filter.Year)
@@ -226,6 +240,17 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	var whereClauses []string
 	var args []any
 	argCounter := 1
+
+	// Apply status filtering (same logic as GetMinimalDumpingContracts)
+	if filter.Status > 0 {
+		whereClauses = append(whereClauses, fmt.Sprintf("status = $%d", argCounter))
+		args = append(args, filter.Status)
+		argCounter++
+	} else if !filter.Hidden {
+		whereClauses = append(whereClauses, fmt.Sprintf("status = $%d", argCounter))
+		args = append(args, 1) // 1 = InReview
+		argCounter++
+	}
 
 	if filter.Year != 0 {
 		whereClauses = append(whereClauses, fmt.Sprintf("year = $%d", argCounter))

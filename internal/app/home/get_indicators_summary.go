@@ -17,14 +17,24 @@ func (i *Implementation) GetIndicatorsSummary(
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить информацию о пользователе", human_error.Unauthorized)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о пользователе",
+			human_error.Unauthorized,
+		)
 	}
 
 	year := req.GetYear()
 
 	result, err := i.svc.GetIndicatorsSummary(ctx, ctxInfo.Regions, year)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить статистику индикаторов", human_error.Internal)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить статистику индикаторов",
+			human_error.Internal,
+		)
 	}
 
 	indicators := make([]*pb.IndicatorSummary, 0, len(result.Indicators))

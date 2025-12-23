@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.4.2
+    version: v1.4.2-3-g02f0bc8
 paths:
     /v1/admin/tables/stats:
         get:
@@ -90,6 +90,18 @@ paths:
                         - DEVIATION_TYPE_UNSPECIFIED
                         - DEVIATION_TYPE_OVERPRICED
                         - DEVIATION_TYPE_UNDERPRICED
+                    type: string
+                    format: enum
+                - name: status
+                  in: query
+                  description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                  schema:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
                     type: string
                     format: enum
             responses:
@@ -2240,6 +2252,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         contract_diff.v1.GetContractDiffsResponse:
             required:
                 - contractDiffs
@@ -2333,6 +2355,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         customer_supplier_pair.v1.GetCustomerSupplierPairsResponse:
             required:
                 - pairs
@@ -2433,6 +2465,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         dumping_contracts.v1.GetDumpingContractsResponse:
             required:
                 - contracts
@@ -2904,6 +2946,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse:
             required:
                 - contracts
@@ -3013,6 +3065,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         problematic_contracts.v1.GetProblematicContractsResponse:
             required:
                 - contracts

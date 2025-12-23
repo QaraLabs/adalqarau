@@ -64,14 +64,14 @@ type MyTask struct {
 
 // ActivityItem represents an activity event.
 type ActivityItem struct {
-	ID          int64
-	Timestamp   time.Time
-	Action      string
-	Indicator   int32
-	EntityID    int64
-	Comment     *string
-	Username    string
-	RegionID    int32
+	ID        int64
+	Timestamp time.Time
+	Action    string
+	Indicator int32
+	EntityID  int64
+	Comment   *string
+	Username  string
+	RegionID  int32
 }
 
 // DecisionItem represents a resolved or rejected record.
@@ -209,10 +209,18 @@ func (r *Repository) getStatusCountsForTable(
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	query := psql.Select(
-		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(StatusPending)+" THEN 1 ELSE 0 END), 0) as pending",
-		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(StatusInProgress)+" THEN 1 ELSE 0 END), 0) as in_progress",
-		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(StatusResolved)+" THEN 1 ELSE 0 END), 0) as resolved",
-		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(StatusRejected)+" THEN 1 ELSE 0 END), 0) as rejected",
+		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
+			StatusPending,
+		)+" THEN 1 ELSE 0 END), 0) as pending",
+		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
+			StatusInProgress,
+		)+" THEN 1 ELSE 0 END), 0) as in_progress",
+		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
+			StatusResolved,
+		)+" THEN 1 ELSE 0 END), 0) as resolved",
+		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
+			StatusRejected,
+		)+" THEN 1 ELSE 0 END), 0) as rejected",
 	).From(tableName)
 
 	if len(regions) > 0 {
@@ -714,7 +722,11 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 // formatMainValue formats the main value based on indicator type.
 func formatMainValue(val float64, indicator string) string {
 	switch indicator {
-	case "CONTRACT_DIFF", "DUMPING_CONTRACT", "MINIMAL_DUMPING_CONTRACT", "ANOMALOUS_PRICES", "FREQUENT_COBIDDERS":
+	case "CONTRACT_DIFF",
+		"DUMPING_CONTRACT",
+		"MINIMAL_DUMPING_CONTRACT",
+		"ANOMALOUS_PRICES",
+		"FREQUENT_COBIDDERS":
 		return formatPercent(val)
 	case "PROBLEMATIC_CONTRACT":
 		return formatMoney(val)

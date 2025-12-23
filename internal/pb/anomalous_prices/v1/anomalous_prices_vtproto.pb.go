@@ -8,6 +8,9 @@ import (
 	context "context"
 	binary "encoding/binary"
 	fmt "fmt"
+	io "io"
+	math "math"
+
 	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	grpc "google.golang.org/grpc"
@@ -15,8 +18,6 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	io "io"
-	math "math"
 )
 
 const (
@@ -219,6 +220,11 @@ func (m *GetAnomalousPricesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, er
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if m.Status != nil {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(*m.Status))
+		i--
+		dAtA[i] = 0x40
 	}
 	if m.DeviationType != nil {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(*m.DeviationType))
@@ -698,6 +704,9 @@ func (m *GetAnomalousPricesRequest) SizeVT() (n int) {
 	if m.DeviationType != nil {
 		n += 1 + protohelpers.SizeOfVarint(uint64(*m.DeviationType))
 	}
+	if m.Status != nil {
+		n += 1 + protohelpers.SizeOfVarint(uint64(*m.Status))
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -1070,6 +1079,26 @@ func (m *GetAnomalousPricesRequest) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			m.DeviationType = &v
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Status", wireType)
+			}
+			var v v1.IndicatorStatus
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= v1.IndicatorStatus(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Status = &v
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

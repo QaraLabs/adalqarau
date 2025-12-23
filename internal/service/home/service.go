@@ -18,12 +18,38 @@ const (
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
-	GetIndicatorsSummary(ctx context.Context, regions region.Regions, year int32) ([]homerepo.IndicatorSummary, error)
-	GetMyTasks(ctx context.Context, username string, regions region.Regions, limit int32) ([]homerepo.MyTask, int64, error)
-	GetMyActivity(ctx context.Context, username string, limit int32) ([]homerepo.ActivityItem, error)
-	GetRecentDecisions(ctx context.Context, regions region.Regions, limit int32) ([]homerepo.DecisionItem, error)
-	GetAllTasks(ctx context.Context, regions region.Regions, assignedTo *string, limit int32) ([]homerepo.MyTask, int64, error)
-	GetTeamActivity(ctx context.Context, username *string, limit int32) ([]homerepo.ActivityItem, error)
+	GetIndicatorsSummary(
+		ctx context.Context,
+		regions region.Regions,
+		year int32,
+	) ([]homerepo.IndicatorSummary, error)
+	GetMyTasks(
+		ctx context.Context,
+		username string,
+		regions region.Regions,
+		limit int32,
+	) ([]homerepo.MyTask, int64, error)
+	GetMyActivity(
+		ctx context.Context,
+		username string,
+		limit int32,
+	) ([]homerepo.ActivityItem, error)
+	GetRecentDecisions(
+		ctx context.Context,
+		regions region.Regions,
+		limit int32,
+	) ([]homerepo.DecisionItem, error)
+	GetAllTasks(
+		ctx context.Context,
+		regions region.Regions,
+		assignedTo *string,
+		limit int32,
+	) ([]homerepo.MyTask, int64, error)
+	GetTeamActivity(
+		ctx context.Context,
+		username *string,
+		limit int32,
+	) ([]homerepo.ActivityItem, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 }
 
@@ -404,13 +430,13 @@ func actionToLabel(action string) string {
 // formatEntityLabel formats entity label for display.
 func formatEntityLabel(indicator string, entityID int64) string {
 	labels := map[string]string{
-		"CONTRACT_DIFF":           "Увеличение суммы",
-		"DUMPING_CONTRACT":        "Демпинговый",
+		"CONTRACT_DIFF":            "Увеличение суммы",
+		"DUMPING_CONTRACT":         "Демпинговый",
 		"MINIMAL_DUMPING_CONTRACT": "Мин. демпинговый",
-		"PROBLEMATIC_CONTRACT":    "Проблемный",
-		"CUSTOMER_SUPPLIER_PAIR":  "Партнерство",
-		"FREQUENT_COBIDDERS":      "Совм. участники",
-		"ANOMALOUS_PRICES":        "Аном. цены",
+		"PROBLEMATIC_CONTRACT":     "Проблемный",
+		"CUSTOMER_SUPPLIER_PAIR":   "Партнерство",
+		"FREQUENT_COBIDDERS":       "Совм. участники",
+		"ANOMALOUS_PRICES":         "Аном. цены",
 	}
 	if label, ok := labels[indicator]; ok {
 		return label + " #" + formatInt64(entityID)

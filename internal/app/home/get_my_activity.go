@@ -17,12 +17,22 @@ func (i *Implementation) GetMyActivity(
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить информацию о пользователе", human_error.Unauthorized)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о пользователе",
+			human_error.Unauthorized,
+		)
 	}
 
 	items, err := i.svc.GetMyActivity(ctx, ctxInfo.Username, req.GetLimit())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить активность", human_error.Internal)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить активность",
+			human_error.Internal,
+		)
 	}
 
 	result := make([]*pb.ActivityItem, 0, len(items))

@@ -145,6 +145,7 @@ func TestBuildIndicatorFilter_Success(t *testing.T) {
 		&year,
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 		&faktTradeMethod,
+		0,
 		"test-operation",
 	)
 
@@ -173,6 +174,7 @@ func TestBuildIndicatorFilter_WithNilYear(t *testing.T) {
 		nil,
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 		nil,
+		0,
 		"test-operation",
 	)
 

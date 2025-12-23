@@ -30,6 +30,7 @@ func (i *Implementation) GetProblematicContracts(
 			SearchText:      req.GetSearchText(),
 			Year:            req.GetYear(),
 			FaktTradeMethod: req.GetFaktTradeMethod(),
+			Status:          int32(req.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 		i.svc.GetProblematicContracts,

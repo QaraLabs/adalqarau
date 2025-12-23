@@ -71,6 +71,7 @@ func BuildIndicatorFilter(
 	year *int32,
 	indicator pbshared.SortIndicator,
 	faktTradeMethod *string,
+	status int32,
 	operation string,
 ) (export.GetIndicatorFilter, error) {
 	yearValue := int32(0)
@@ -91,6 +92,7 @@ func BuildIndicatorFilter(
 		yearValue,
 		indicator,
 		faktTradeMethodValue,
+		status,
 	)
 	if err != nil {
 		return export.GetIndicatorFilter{}, human_error.GetHumanErrorOrWrap(

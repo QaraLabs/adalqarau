@@ -50,6 +50,9 @@ message GetAnomalousPricesRequest {
       [(google.api.field_behavior) = OPTIONAL];
   optional DeviationType deviation_type = 7
       [(google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status. If not set, shows only IN_REVIEW items.
+  optional shared.v1.IndicatorStatus status = 8
+      [(google.api.field_behavior) = OPTIONAL];
 }
 
 message AnomalousPrice {

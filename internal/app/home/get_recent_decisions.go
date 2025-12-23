@@ -17,12 +17,22 @@ func (i *Implementation) GetRecentDecisions(
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить информацию о пользователе", human_error.Unauthorized)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить информацию о пользователе",
+			human_error.Unauthorized,
+		)
 	}
 
 	items, err := i.svc.GetRecentDecisions(ctx, ctxInfo.Regions, req.GetLimit())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить последние решения", human_error.Internal)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить последние решения",
+			human_error.Internal,
+		)
 	}
 
 	result := make([]*pb.DecisionItem, 0, len(items))
