@@ -24,8 +24,11 @@ const form = ref({
 });
 
 const { mutate: submit, isPending } = useMutation({
-  mutationFn: (form: { username: string; password: string; rememberMe: boolean }) =>
-    api.authLogin(form),
+  mutationFn: (form: {
+    username: string;
+    password: string;
+    rememberMe: boolean;
+  }) => api.authLogin(form),
   onSuccess: (data) => {
     userStore.login(data.accessToken, data.refreshToken, data.user);
   },
@@ -167,7 +170,7 @@ const features = [
                 />
                 <Label
                   for="remember-me"
-                  class="text-sm font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  class="text-sm leading-none font-normal peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                 >
                   Запомнить меня (1 неделя)
                 </Label>

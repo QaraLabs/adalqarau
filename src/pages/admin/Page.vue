@@ -66,7 +66,9 @@ if (!isAdmin.value) {
 const registrationCardRef = ref<HTMLElement | null>(null);
 const { height: registrationCardHeight } = useElementSize(registrationCardRef);
 const usersCardMaxHeight = computed(() =>
-  registrationCardHeight.value > 0 ? `${registrationCardHeight.value}px` : undefined
+  registrationCardHeight.value > 0
+    ? `${registrationCardHeight.value}px`
+    : undefined,
 );
 
 const REGIONS = [
@@ -430,138 +432,138 @@ const getRoleLabel = (role: string) => {
     <PageContent>
       <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div ref="registrationCardRef">
-        <Card class="flex flex-col">
-          <CardHeader>
-            <CardTitle>Регистрация пользователя</CardTitle>
-            <CardDescription>
-              Создайте нового пользователя системы
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="flex-1">
-            <form class="space-y-6" @submit.prevent="register()">
-              <div class="grid gap-4">
-                <div class="grid gap-2">
-                  <Label for="name">Имя</Label>
-                  <Input
-                    id="name"
-                    v-model="form.name"
-                    placeholder="Полное имя пользователя"
-                    :disabled="isPending"
-                    required
-                  />
-                </div>
-
-                <div class="grid gap-2">
-                  <Label for="username">Логин</Label>
-                  <Input
-                    id="username"
-                    v-model="form.username"
-                    placeholder="Логин для входа"
-                    :disabled="isPending"
-                    required
-                  />
-                </div>
-
-                <div class="grid gap-2">
-                  <Label for="password">Пароль</Label>
-                  <div class="flex gap-2">
+          <Card class="flex flex-col">
+            <CardHeader>
+              <CardTitle>Регистрация пользователя</CardTitle>
+              <CardDescription>
+                Создайте нового пользователя системы
+              </CardDescription>
+            </CardHeader>
+            <CardContent class="flex-1">
+              <form class="space-y-6" @submit.prevent="register()">
+                <div class="grid gap-4">
+                  <div class="grid gap-2">
+                    <Label for="name">Имя</Label>
                     <Input
-                      id="password"
-                      v-model="form.password"
-                      type="text"
-                      placeholder="Минимум 8 символов"
+                      id="name"
+                      v-model="form.name"
+                      placeholder="Полное имя пользователя"
                       :disabled="isPending"
                       required
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      :disabled="isPending"
-                      @click="generatePassword"
-                    >
-                      <RefreshCw class="h-4 w-4" />
-                    </Button>
                   </div>
-                </div>
 
-                <div class="grid gap-2">
-                  <Label for="role">Тип пользователя</Label>
-                  <Select v-model="form.role" :disabled="isPending">
-                    <SelectTrigger>
-                      <SelectValue placeholder="Выберите тип" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem
-                        v-for="role in ROLES"
-                        :key="role.value"
-                        :value="role.value"
-                      >
-                        {{ role.label }}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                  <div class="grid gap-2">
+                    <Label for="username">Логин</Label>
+                    <Input
+                      id="username"
+                      v-model="form.username"
+                      placeholder="Логин для входа"
+                      :disabled="isPending"
+                      required
+                    />
+                  </div>
 
-                <div class="grid gap-2">
-                  <div class="flex items-center justify-between">
-                    <Label>Регионы</Label>
+                  <div class="grid gap-2">
+                    <Label for="password">Пароль</Label>
                     <div class="flex gap-2">
+                      <Input
+                        id="password"
+                        v-model="form.password"
+                        type="text"
+                        placeholder="Минимум 8 символов"
+                        :disabled="isPending"
+                        required
+                      />
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="sm"
+                        variant="outline"
+                        size="icon"
                         :disabled="isPending"
-                        @click="selectAllRegions"
+                        @click="generatePassword"
                       >
-                        Выбрать все
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        :disabled="isPending"
-                        @click="clearRegions"
-                      >
-                        Очистить
+                        <RefreshCw class="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
-                  <div class="flex flex-wrap gap-2">
-                    <Button
-                      v-for="region in REGIONS"
-                      :key="region.value"
-                      type="button"
-                      :variant="
-                        selectedRegions.includes(region.value)
-                          ? 'default'
-                          : 'outline'
-                      "
-                      size="sm"
-                      :disabled="isPending"
-                      @click="
-                        toggleRegion(
-                          region.value,
-                          !selectedRegions.includes(region.value),
-                        )
-                      "
-                    >
-                      {{ region.label }}
-                    </Button>
+
+                  <div class="grid gap-2">
+                    <Label for="role">Тип пользователя</Label>
+                    <Select v-model="form.role" :disabled="isPending">
+                      <SelectTrigger>
+                        <SelectValue placeholder="Выберите тип" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem
+                          v-for="role in ROLES"
+                          :key="role.value"
+                          :value="role.value"
+                        >
+                          {{ role.label }}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div class="grid gap-2">
+                    <div class="flex items-center justify-between">
+                      <Label>Регионы</Label>
+                      <div class="flex gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          :disabled="isPending"
+                          @click="selectAllRegions"
+                        >
+                          Выбрать все
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          :disabled="isPending"
+                          @click="clearRegions"
+                        >
+                          Очистить
+                        </Button>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <Button
+                        v-for="region in REGIONS"
+                        :key="region.value"
+                        type="button"
+                        :variant="
+                          selectedRegions.includes(region.value)
+                            ? 'default'
+                            : 'outline'
+                        "
+                        size="sm"
+                        :disabled="isPending"
+                        @click="
+                          toggleRegion(
+                            region.value,
+                            !selectedRegions.includes(region.value),
+                          )
+                        "
+                      >
+                        {{ region.label }}
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <Button
-                type="submit"
-                :disabled="isPending || !canSubmit"
-                class="w-full"
-              >
-                {{ isPending ? "Создание..." : "Создать пользователя" }}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                <Button
+                  type="submit"
+                  :disabled="isPending || !canSubmit"
+                  class="w-full"
+                >
+                  {{ isPending ? "Создание..." : "Создать пользователя" }}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </div>
 
         <Card

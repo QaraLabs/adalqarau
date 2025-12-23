@@ -70,7 +70,10 @@ const indicators = objectEntries(INDICATOR_LABEL)
 
       <!-- Company Search -->
       <SidebarMenuItem>
-        <SidebarMenuButton as-child :tooltip="INDICATOR_LABEL.COMPANY_INDICATORS">
+        <SidebarMenuButton
+          as-child
+          :tooltip="INDICATOR_LABEL.COMPANY_INDICATORS"
+        >
           <Link
             :to="{
               name: RouteName.Indicator,
