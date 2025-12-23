@@ -4,7 +4,7 @@
   >
     <div class="flex items-center gap-3">
       <div
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-background shadow-sm ring-1 ring-border/50"
+        class="flex h-10 w-10 shrink-0 items-center justify-center"
       >
         <slot name="icon" />
       </div>
