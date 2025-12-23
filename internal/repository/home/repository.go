@@ -19,6 +19,12 @@ const (
 	StatusRejected   = 4
 )
 
+// Money formatting thresholds.
+const (
+	million  = 1000000
+	thousand = 1000
+)
+
 // Repository handles database operations for the home/dashboard functionality.
 type Repository struct {
 	pool database.DBPool
@@ -128,7 +134,7 @@ func getIndicatorTables() []indicatorTable {
 			Route:         "/indicators/problematic-contracts",
 			JobName:       "problematic_contracts",
 			DescColumn:    "supplier_bin",
-			MainValColumn: "average_days_diff",
+			MainValColumn: "pay_sum",
 		},
 		{
 			TableName:     "customer_supplier_pairs",
@@ -137,7 +143,7 @@ func getIndicatorTables() []indicatorTable {
 			Route:         "/indicators/customer-supplier-pair",
 			JobName:       "customer_supplier_pair",
 			DescColumn:    "supplier_bin",
-			MainValColumn: "pair_count",
+			MainValColumn: "count",
 		},
 		{
 			TableName:     "frequent_cobidders",
@@ -711,7 +717,7 @@ func formatMainValue(val float64, indicator string) string {
 	case "CONTRACT_DIFF", "DUMPING_CONTRACT", "MINIMAL_DUMPING_CONTRACT", "ANOMALOUS_PRICES", "FREQUENT_COBIDDERS":
 		return formatPercent(val)
 	case "PROBLEMATIC_CONTRACT":
-		return formatDays(int(val))
+		return formatMoney(val)
 	case "CUSTOMER_SUPPLIER_PAIR":
 		return formatCount(int(val))
 	default:
@@ -731,8 +737,14 @@ func formatFloatValue(val float64) string {
 	return strconv.FormatFloat(val, 'f', 1, 64)
 }
 
-func formatDays(days int) string {
-	return strconv.Itoa(days) + " дн."
+func formatMoney(val float64) string {
+	if val >= million {
+		return formatFloatValue(val/million) + "M ₸"
+	}
+	if val >= thousand {
+		return formatFloatValue(val/thousand) + "K ₸"
+	}
+	return formatFloatValue(val) + " ₸"
 }
 
 func formatCount(count int) string {
