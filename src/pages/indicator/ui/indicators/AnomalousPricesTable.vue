@@ -13,26 +13,18 @@ import {
   Search,
   IndicatorActionMenu,
 } from "@/entities/indicator";
-import { CreateUnloadButton } from "@/features/create-unload";
 import { Link } from "@/shared/ui/link";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
-import {
-  api,
-  type SortIndicator,
-  type UnloadIndicator,
-  type IndicatorStatus,
-} from "@/shared/api";
+import { api, type SortIndicator, type IndicatorStatus } from "@/shared/api";
 
 const indicator: SortIndicator = "SORT_INDICATOR_ANOMALOUS_PRICES";
-const unloadIndicator: UnloadIndicator = "INDICATOR_ANOMALOUS_PRICES";
 
-const { page, search, searchVariant, year, queryParams, sort, clear } =
-  useTable({
-    indicator,
-    defaultSortField: "DEVIATION_PERCENTAGE",
-  });
+const { page, search, searchVariant, year, queryParams, sort } = useTable({
+  indicator,
+  defaultSortField: "DEVIATION_PERCENTAGE",
+});
 
 const deviationType = useRouteQuery<number>("deviationType", 0, {
   transform: Number,
@@ -213,18 +205,6 @@ const tableData = computed(() => data.value?.prices ?? []);
     </template>
     <template #deviation-type>
       <DeviationTypePicker v-model="deviationType" />
-    </template>
-    <template #unload>
-      <CreateUnloadButton
-        :indicator="unloadIndicator"
-        :disabled="isFetching"
-        :page
-        :sort
-        :search
-        :search-variant
-        :year
-        @reset="clear"
-      />
     </template>
     <DataTable :columns :data="tableData" :disabled="isFetching" />
     <template #pagination>

@@ -4,6 +4,27 @@
  */
 
 export interface paths {
+    "/v1/admin/tables/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetTableStats returns row counts for all database tables.
+         *      Useful for monitoring data growth and system health.
+         *      Requires ADMIN role to access.
+         */
+        get: operations["AdminService_GetTableStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/anomalous_prices": {
         parameters: {
             query?: never;
@@ -635,6 +656,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/home/all-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetAllTasks returns all in-progress tasks across all users.
+         *      Admin-only endpoint for team oversight.
+         */
+        get: operations["HomeService_GetAllTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/indicators-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetIndicatorsSummary returns statistics for all indicators.
+         *      Provides counts by status (pending, in_progress, resolved, rejected)
+         *      for each indicator type. Respects user's region access.
+         */
+        get: operations["HomeService_GetIndicatorsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/my-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetMyActivity returns the activity history for the authenticated user.
+         *      Includes status changes, exports, and other actions performed by user.
+         */
+        get: operations["HomeService_GetMyActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/my-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetMyTasks returns tasks currently in progress by the user.
+         *      Lists indicator records with IN_PROGRESS status assigned to user.
+         */
+        get: operations["HomeService_GetMyTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/recent-decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetRecentDecisions returns most recent resolved and rejected records.
+         *      Shows team decisions across all indicators within user region access.
+         */
+        get: operations["HomeService_GetRecentDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/team-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetTeamActivity returns activity history for all team members.
+         *      Admin-only endpoint with filtering by region and user.
+         */
+        get: operations["HomeService_GetTeamActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/minimal_dumping_contract/fakt_trade_methods": {
         parameters: {
             query?: never;
@@ -925,6 +1067,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description GetTableStatsResponse contains statistics for all database tables. */
+        "admin.v1.GetTableStatsResponse": {
+            /** @description List of table statistics ordered by table name. */
+            tables: components["schemas"]["admin.v1.TableStats"][];
+        };
+        /** @description TableStats represents statistics for a single database table. */
+        "admin.v1.TableStats": {
+            /** @description Name of the database table. */
+            name: string;
+            /** @description Number of rows in the table. */
+            rowCount: string;
+        };
         "anomalous_prices.v1.AnomalousPrice": {
             id: string;
             contractId: string;
@@ -1274,7 +1428,7 @@ export interface components {
              * @description Role of the company in this indicator (customer or supplier).
              * @enum {string}
              */
-            role: "COMPANY_ROLE_UNSPECIFIED" | "COMPANY_ROLE_CUSTOMER" | "COMPANY_ROLE_SUPPLIER";
+            role: "COMPANY_ROLE_UNSPECIFIED" | "COMPANY_ROLE_CUSTOMER" | "COMPANY_ROLE_SUPPLIER" | "COMPANY_ROLE_TENDER_PARTICIPANT";
             /** @description Counterparty information (the other party in the transaction). */
             counterparty: components["schemas"]["company_indicators.v1.Counterparty"];
             /**
@@ -1631,6 +1785,164 @@ export interface components {
             reason?: string;
         };
         "frequent_cobidders.v1.UpdateFrequentCobidderResponse": Record<string, never>;
+        "home.v1.ActivityItem": {
+            /** @description Unique activity record ID. */
+            id?: string;
+            /**
+             * Format: date-time
+             * @description When the action occurred.
+             */
+            timestamp?: string;
+            /** @description Action type: "resolved", "rejected", "took_in_progress", "exported". */
+            action?: string;
+            /** @description Human-readable action label: "Решил", "Отклонил", "Взял в работу". */
+            actionLabel?: string;
+            /** @description Indicator type (empty for non-indicator actions like exports). */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Formatted entity label: "Contract Diff #12345". */
+            entityLabel?: string;
+            /** @description Comment provided with the action (for resolved/rejected). */
+            comment?: string;
+        };
+        "home.v1.DecisionItem": {
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Human-readable indicator label. */
+            indicatorLabel?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Status: "RESOLVED" or "REJECTED". */
+            status?: string;
+            /** @description Login of user who made the decision. */
+            resolvedBy?: string;
+            /**
+             * Format: date-time
+             * @description When the decision was made.
+             */
+            resolvedAt?: string;
+            /** @description Comment explaining the decision. */
+            comment?: string;
+            /** @description Region name (shown for admins viewing all regions). */
+            regionName?: string;
+        };
+        "home.v1.GetAllTasksResponse": {
+            /** @description List of all in-progress tasks across team. */
+            tasks?: components["schemas"]["home.v1.TeamTask"][];
+            /** @description Total count of tasks (may exceed returned limit). */
+            total?: string;
+        };
+        "home.v1.GetIndicatorsSummaryResponse": {
+            /** @description Summary statistics for each indicator type. */
+            indicators?: components["schemas"]["home.v1.IndicatorSummary"][];
+            /** @description Available financial years for filtering. */
+            availableYears?: number[];
+        };
+        "home.v1.GetMyActivityResponse": {
+            /** @description List of user's activity items. */
+            items?: components["schemas"]["home.v1.ActivityItem"][];
+        };
+        "home.v1.GetMyTasksResponse": {
+            /** @description List of tasks currently in progress by user. */
+            tasks?: components["schemas"]["home.v1.MyTask"][];
+            /** @description Total count of user's tasks (may exceed returned limit). */
+            total?: string;
+        };
+        "home.v1.GetRecentDecisionsResponse": {
+            /** @description List of recent resolved/rejected decisions. */
+            items?: components["schemas"]["home.v1.DecisionItem"][];
+        };
+        "home.v1.GetTeamActivityResponse": {
+            /** @description List of team activity items. */
+            items?: components["schemas"]["home.v1.TeamActivityItem"][];
+        };
+        "home.v1.IndicatorSummary": {
+            /** @description Indicator type identifier (e.g., "CONTRACT_DIFF"). */
+            indicator?: string;
+            /** @description Human-readable label in Russian. */
+            label?: string;
+            /** @description Count of records with PENDING status (awaiting review). */
+            pending?: string;
+            /** @description Count of records with IN_PROGRESS status (being worked on). */
+            inProgress?: string;
+            /** @description Count of records with RESOLVED status (confirmed). */
+            resolved?: string;
+            /** @description Count of records with REJECTED status (false positive). */
+            rejected?: string;
+            /**
+             * Format: date-time
+             * @description Timestamp of last data update from job_telemetry.
+             */
+            lastUpdated?: string;
+            /** @description Route path for navigation to indicator page. */
+            route?: string;
+        };
+        "home.v1.MyTask": {
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Short description (e.g., company name, product name). */
+            description?: string;
+            /** @description Key metric value (e.g., "+45.2%", "-78.3%"). */
+            mainValue?: string;
+            /**
+             * Format: date-time
+             * @description When the user took this task in progress.
+             */
+            assignedAt?: string;
+            /** @description Region name for this record. */
+            regionName?: string;
+        };
+        "home.v1.TeamActivityItem": {
+            /** @description Unique activity record ID. */
+            id?: string;
+            /**
+             * Format: date-time
+             * @description When the action occurred.
+             */
+            timestamp?: string;
+            /** @description Login of user who performed the action. */
+            username?: string;
+            /** @description Display name of the user. */
+            userDisplayName?: string;
+            /** @description Action type. */
+            action?: string;
+            /** @description Human-readable action label. */
+            actionLabel?: string;
+            /** @description Indicator type. */
+            indicator?: string;
+            /** @description Record ID. */
+            entityId?: string;
+            /** @description Formatted entity label. */
+            entityLabel?: string;
+            /** @description Comment (for resolved/rejected). */
+            comment?: string;
+            /** @description Region name. */
+            regionName?: string;
+        };
+        "home.v1.TeamTask": {
+            /** @description Login of user assigned to this task. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Short description. */
+            description?: string;
+            /** @description Key metric value. */
+            mainValue?: string;
+            /** @description Region name for this record. */
+            regionName?: string;
+            /**
+             * Format: date-time
+             * @description When the user took this task.
+             */
+            assignedAt?: string;
+        };
         "minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
         };
@@ -2012,6 +2324,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AdminService_GetTableStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.GetTableStatsResponse"];
+                };
+            };
+        };
+    };
     AnomalousPricesService_GetAnomalousPrices: {
         parameters: {
             query?: {
@@ -2763,6 +3095,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["frequent_cobidders.v1.GetAvailableYearsResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetAllTasks: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of tasks to return. Default: 50, Max: 200. */
+                limit?: number;
+                /** @description Filter by region IDs. Empty means all accessible regions. */
+                regionIds?: number[];
+                /** @description Filter by assigned user login. */
+                assignedTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetAllTasksResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetIndicatorsSummary: {
+        parameters: {
+            query?: {
+                /** @description Filter by financial year. Defaults to current year if not specified. */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetIndicatorsSummaryResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetMyActivity: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of activity items to return. Default: 20, Max: 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetMyActivityResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetMyTasks: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of tasks to return. Default: 10, Max: 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetMyTasksResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetRecentDecisions: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of decisions to return. Default: 10, Max: 50. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetRecentDecisionsResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetTeamActivity: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of activity items to return. Default: 50, Max: 200. */
+                limit?: number;
+                /** @description Filter by region IDs. Empty means all accessible regions. */
+                regionIds?: number[];
+                /** @description Filter by username. */
+                username?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetTeamActivityResponse"];
                 };
             };
         };

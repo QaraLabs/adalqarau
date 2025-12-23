@@ -6,6 +6,7 @@ import {
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 import NotFoundPage from "@/pages/404/Page.vue";
+import HomePage from "@/pages/home/Page.vue";
 import IndicatorPage from "@/pages/indicator/Page.vue";
 import LoginPage from "@/pages/login/Page.vue";
 import UnloadsPage from "@/pages/unloads/Page.vue";
@@ -30,9 +31,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: "",
         name: RouteName.Home,
-        redirect: {
-          name: RouteName.Indicators,
-        },
+        component: HomePage,
       },
       {
         path: "indicators",

@@ -2,7 +2,7 @@ import createClient from "openapi-fetch";
 import { useUserStore } from "@/shared/stores/user";
 import { API } from "../config";
 import type { paths, components } from "./schema";
-import type { APIError } from "./models";
+import type { APIError, IndicatorStatus } from "./models";
 
 export class HTTPException extends Error {
   status: number;
@@ -341,11 +341,15 @@ class APIClient {
     );
   }
 
-  updateAnomalousPrice(body: { id: string; status: number; reason?: string }) {
+  updateAnomalousPrice(body: {
+    id: string;
+    status: IndicatorStatus;
+    reason?: string;
+  }) {
     return this.request(
       this.client.PATCH("/v1/anomalous_prices/{id}", {
         params: { path: { id: body.id } },
-        body: { status: body.status, reason: body.reason },
+        body: { id: body.id, status: body.status, reason: body.reason },
       }),
     );
   }
@@ -355,11 +359,67 @@ class APIClient {
   }
 
   getTableStats() {
-    return this.request<{
-      tables: Array<{ name: string; rowCount: string }>;
-    }>(
-      // @ts-expect-error endpoint not in schema yet
-      this.client.GET("/v1/admin/tables/stats"),
+    return this.request(this.client.GET("/v1/admin/tables/stats"));
+  }
+
+  // Home Service
+  getIndicatorsSummary(
+    params?: paths["/v1/home/indicators-summary"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/indicators-summary", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getMyTasks(
+    params?: paths["/v1/home/my-tasks"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/my-tasks", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getMyActivity(
+    params?: paths["/v1/home/my-activity"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/my-activity", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getRecentDecisions(
+    params?: paths["/v1/home/recent-decisions"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/recent-decisions", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getAllTasks(
+    params?: paths["/v1/home/all-tasks"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/all-tasks", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getTeamActivity(
+    params?: paths["/v1/home/team-activity"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/team-activity", {
+        params: { query: params || {} },
+      }),
     );
   }
 }
