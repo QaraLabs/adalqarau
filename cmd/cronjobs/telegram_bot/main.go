@@ -33,7 +33,10 @@ const (
 )
 
 // parseTelegramTopicIDs parses topic IDs from config strings to telegramService.TopicIDs.
-func parseTelegramTopicIDs(ctx context.Context, topics config.ConfigTelegramTopics) telegramService.TopicIDs {
+func parseTelegramTopicIDs(
+	ctx context.Context,
+	topics config.ConfigTelegramTopics,
+) telegramService.TopicIDs {
 	result := telegramService.TopicIDs{}
 
 	if v, err := strconv.Atoi(topics.Errors); err == nil {
