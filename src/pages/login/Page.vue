@@ -68,8 +68,8 @@ const features = [
       class="hidden w-2/3 flex-col justify-center bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5 p-12 lg:flex"
     >
       <div class="mx-auto max-w-xl">
-        <div class="mb-4 flex items-center gap-4">
-          <AqLogo :size="64" />
+        <div class="mb-4 flex items-center gap-6">
+          <AqLogo :size="96" />
           <h1 class="text-6xl font-bold tracking-tight">AdalQarau</h1>
         </div>
         <p class="mb-12 text-2xl text-muted-foreground">
