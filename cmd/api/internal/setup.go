@@ -26,6 +26,7 @@ import (
 	frequentcobiddersimpl "github.com/DACA-Project/daca-api/internal/app/frequent_cobidders"
 	minimaldumpingimpl "github.com/DACA-Project/daca-api/internal/app/minimal_dumping_contracts"
 	problematicimpl "github.com/DACA-Project/daca-api/internal/app/problematic_contracts"
+	homeimpl "github.com/DACA-Project/daca-api/internal/app/home"
 	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
 	unloadexcelimpl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
 	adminrepo "github.com/DACA-Project/daca-api/internal/repository/admin"
@@ -38,6 +39,7 @@ import (
 	pairrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier_pair"
 	dumpingrepo "github.com/DACA-Project/daca-api/internal/repository/dumping_contracts"
 	frequentcobiddersrepo "github.com/DACA-Project/daca-api/internal/repository/frequent_cobidders"
+	homerepo "github.com/DACA-Project/daca-api/internal/repository/home"
 	minimaldumpingrepo "github.com/DACA-Project/daca-api/internal/repository/minimal_dumping_contracts"
 	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/problematic_contracts"
 	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
@@ -52,6 +54,7 @@ import (
 	pair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
 	dumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
 	frequentcobidders "github.com/DACA-Project/daca-api/internal/service/frequent_cobidders"
+	homesvc "github.com/DACA-Project/daca-api/internal/service/home"
 	minimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/telegram"
@@ -124,6 +127,7 @@ type Services struct {
 	Dumping           *dumping.Service
 	MinimalDumping    *minimaldumping.Service
 	FrequentCobidders *frequentcobidders.Service
+	Home              *homesvc.Service
 	Telegram          *telegramimpl.Service
 	TelegramSvc       *telegram.Service
 	CompanyIndicators *companyindicators.Service
@@ -140,6 +144,7 @@ type Servers struct {
 	Dumping           *dumpingimpl.Implementation
 	MinimalDumping    *minimaldumpingimpl.Implementation
 	FrequentCobidders *frequentcobiddersimpl.Implementation
+	Home              *homeimpl.Implementation
 	Telegram          *telegramimpl.Service
 	CompanyIndicators *companyindicatorsimpl.Implementation
 }
@@ -244,6 +249,7 @@ func setupRepositories(pool *database.Pool) struct {
 	Dumping             *dumpingrepo.Repository
 	MinimalDumping      *minimaldumpingrepo.Repository
 	FrequentCobidders   *frequentcobiddersrepo.Repository
+	Home                *homerepo.Repository
 	Telegram            telegramrepo.Repository
 	CompanyIndicators   *companyindicatorsrepo.Repository
 	ServiceConfig       *serviceconfigrepo.Repository
@@ -261,6 +267,7 @@ func setupRepositories(pool *database.Pool) struct {
 		Dumping             *dumpingrepo.Repository
 		MinimalDumping      *minimaldumpingrepo.Repository
 		FrequentCobidders   *frequentcobiddersrepo.Repository
+		Home                *homerepo.Repository
 		Telegram            telegramrepo.Repository
 		CompanyIndicators   *companyindicatorsrepo.Repository
 		ServiceConfig       *serviceconfigrepo.Repository
@@ -277,6 +284,7 @@ func setupRepositories(pool *database.Pool) struct {
 		Dumping:             dumpingrepo.NewDumpingContractsRepository(pool),
 		MinimalDumping:      minimaldumpingrepo.NewRepository(pool),
 		FrequentCobidders:   frequentcobiddersrepo.NewRepository(pool),
+		Home:                homerepo.NewRepository(pool),
 		Telegram:            telegramrepo.New(pool),
 		CompanyIndicators:   companyindicatorsrepo.NewCompanyIndicatorsRepository(pool),
 		ServiceConfig:       serviceconfigrepo.NewRepository(pool),
@@ -297,6 +305,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	Dumping             *dumpingrepo.Repository
 	MinimalDumping      *minimaldumpingrepo.Repository
 	FrequentCobidders   *frequentcobiddersrepo.Repository
+	Home                *homerepo.Repository
 	Telegram            telegramrepo.Repository
 	CompanyIndicators   *companyindicatorsrepo.Repository
 	ServiceConfig       *serviceconfigrepo.Repository
@@ -365,6 +374,8 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 
 	adminSvc := adminsvc.NewService(repos.Admin)
 
+	homeService := homesvc.NewService(repos.Home)
+
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,
 		contractDiffSvc,
@@ -392,6 +403,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		Dumping:           dumpingSvc,
 		MinimalDumping:    minimalDumpingSvc,
 		FrequentCobidders: frequentCobiddersSvc,
+		Home:              homeService,
 		Telegram:          telegramAppSvc,
 		TelegramSvc:       telegramSvc,
 		CompanyIndicators: companyIndicatorsSvc,
@@ -414,6 +426,7 @@ func setupServiceServers(services *Services, pool *database.Pool) *Servers {
 		FrequentCobidders: frequentcobiddersimpl.NewFrequentCobiddersServiceServer(
 			services.FrequentCobidders,
 		),
+		Home:     homeimpl.NewHomeServiceServer(services.Home),
 		Telegram: services.Telegram,
 		CompanyIndicators: companyindicatorsimpl.NewCompanyIndicatorsServiceServer(
 			services.CompanyIndicators,

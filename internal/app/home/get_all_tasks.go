@@ -1,0 +1,67 @@
+package home
+
+import (
+	"context"
+	"errors"
+
+	"github.com/DACA-Project/daca-api/internal/model/region"
+	pb "github.com/DACA-Project/daca-api/internal/pb/home/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+func (i *Implementation) GetAllTasks(
+	ctx context.Context,
+	req *pb.GetAllTasksRequest,
+) (*pb.GetAllTasksResponse, error) {
+	const op = "GetAllTasks"
+
+	ctxInfo, err := context_info.GetContextInfo(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить информацию о пользователе", human_error.Unauthorized)
+	}
+
+	// Check admin role
+	if !ctxInfo.Roles.IsAdmin() {
+		return nil, human_error.GetHumanErrorOrWrap(op, errors.New("доступ запрещён"), "Метод доступен только для администраторов", human_error.AccessDenied)
+	}
+
+	// Build regions filter
+	var regions region.Regions
+	if len(req.GetRegionIds()) > 0 {
+		regions = region.FromInt32s(req.GetRegionIds())
+	} else {
+		regions = ctxInfo.Regions
+	}
+
+	var assignedTo *string
+	if req.GetAssignedTo() != "" {
+		v := req.GetAssignedTo()
+		assignedTo = &v
+	}
+
+	result, err := i.svc.GetAllTasks(ctx, regions, assignedTo, req.GetLimit())
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить задачи команды", human_error.Internal)
+	}
+
+	tasks := make([]*pb.TeamTask, 0, len(result.Tasks))
+	for _, task := range result.Tasks {
+		tasks = append(tasks, &pb.TeamTask{
+			AssignedTo:     task.AssignedTo,
+			AssignedToName: task.AssignedToName,
+			Indicator:      task.Indicator,
+			EntityId:       task.EntityID,
+			Description:    task.Description,
+			MainValue:      task.MainValue,
+			RegionName:     task.RegionName,
+			AssignedAt:     timestamppb.New(task.AssignedAt),
+		})
+	}
+
+	return &pb.GetAllTasksResponse{
+		Tasks: tasks,
+		Total: result.Total,
+	}, nil
+}

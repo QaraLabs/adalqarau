@@ -1,0 +1,423 @@
+package home
+
+import (
+	"context"
+	"strconv"
+	"time"
+
+	"github.com/DACA-Project/daca-api/internal/model/region"
+	homerepo "github.com/DACA-Project/daca-api/internal/repository/home"
+)
+
+// Limit constants for API responses.
+const (
+	MaxTasksLimit     = 100
+	MaxDecisionsLimit = 50
+	MaxActivityLimit  = 200
+)
+
+//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
+type Repository interface {
+	GetIndicatorsSummary(ctx context.Context, regions region.Regions, year int32) ([]homerepo.IndicatorSummary, error)
+	GetMyTasks(ctx context.Context, username string, regions region.Regions, limit int32) ([]homerepo.MyTask, int64, error)
+	GetMyActivity(ctx context.Context, username string, limit int32) ([]homerepo.ActivityItem, error)
+	GetRecentDecisions(ctx context.Context, regions region.Regions, limit int32) ([]homerepo.DecisionItem, error)
+	GetAllTasks(ctx context.Context, regions region.Regions, assignedTo *string, limit int32) ([]homerepo.MyTask, int64, error)
+	GetTeamActivity(ctx context.Context, username *string, limit int32) ([]homerepo.ActivityItem, error)
+	GetAvailableYears(ctx context.Context) ([]int32, error)
+}
+
+// Service provides business logic for home/dashboard functionality.
+type Service struct {
+	repo Repository
+}
+
+// NewService creates a new home service instance.
+func NewService(repo Repository) *Service {
+	return &Service{repo: repo}
+}
+
+// IndicatorSummary represents summary data for an indicator.
+type IndicatorSummary struct {
+	Indicator   string
+	Label       string
+	Route       string
+	Pending     int64
+	InProgress  int64
+	Resolved    int64
+	Rejected    int64
+	LastUpdated *time.Time
+}
+
+// MyTask represents a task in progress.
+type MyTask struct {
+	Indicator   string
+	EntityID    int64
+	Description string
+	MainValue   string
+	AssignedAt  time.Time
+	RegionName  string
+}
+
+// ActivityItem represents an activity event.
+type ActivityItem struct {
+	ID          int64
+	Timestamp   time.Time
+	Action      string
+	ActionLabel string
+	Indicator   string
+	EntityID    int64
+	EntityLabel string
+	Comment     *string
+	Username    string
+	RegionName  string
+}
+
+// DecisionItem represents a resolved or rejected record.
+type DecisionItem struct {
+	Indicator      string
+	IndicatorLabel string
+	EntityID       int64
+	Status         string
+	ResolvedBy     string
+	ResolvedAt     time.Time
+	Comment        *string
+	RegionName     string
+}
+
+// TeamTask represents a task assigned to a team member.
+type TeamTask struct {
+	AssignedTo     string
+	AssignedToName string
+	Indicator      string
+	EntityID       int64
+	Description    string
+	MainValue      string
+	RegionName     string
+	AssignedAt     time.Time
+}
+
+// GetIndicatorsSummaryResult contains the result of GetIndicatorsSummary.
+type GetIndicatorsSummaryResult struct {
+	Indicators     []IndicatorSummary
+	AvailableYears []int32
+}
+
+// GetIndicatorsSummary returns status counts for all indicators.
+func (s *Service) GetIndicatorsSummary(
+	ctx context.Context,
+	regions region.Regions,
+	year int32,
+) (*GetIndicatorsSummaryResult, error) {
+	summaries, err := s.repo.GetIndicatorsSummary(ctx, regions, year)
+	if err != nil {
+		return nil, err
+	}
+
+	years, err := s.repo.GetAvailableYears(ctx)
+	if err != nil {
+		// Don't fail if years can't be retrieved
+		years = []int32{}
+	}
+
+	result := &GetIndicatorsSummaryResult{
+		Indicators:     make([]IndicatorSummary, 0, len(summaries)),
+		AvailableYears: years,
+	}
+
+	for _, summary := range summaries {
+		result.Indicators = append(result.Indicators, IndicatorSummary{
+			Indicator:   summary.Indicator,
+			Label:       summary.Label,
+			Route:       summary.Route,
+			Pending:     summary.Counts.Pending,
+			InProgress:  summary.Counts.InProgress,
+			Resolved:    summary.Counts.Resolved,
+			Rejected:    summary.Counts.Rejected,
+			LastUpdated: summary.LastUpdated,
+		})
+	}
+
+	return result, nil
+}
+
+// GetMyTasksResult contains the result of GetMyTasks.
+type GetMyTasksResult struct {
+	Tasks []MyTask
+	Total int64
+}
+
+// GetMyTasks returns tasks in progress assigned to the current user.
+func (s *Service) GetMyTasks(
+	ctx context.Context,
+	username string,
+	regions region.Regions,
+	limit int32,
+) (*GetMyTasksResult, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	if limit > MaxTasksLimit {
+		limit = MaxTasksLimit
+	}
+
+	tasks, total, err := s.repo.GetMyTasks(ctx, username, regions, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	result := &GetMyTasksResult{
+		Tasks: make([]MyTask, 0, len(tasks)),
+		Total: total,
+	}
+
+	for _, task := range tasks {
+		result.Tasks = append(result.Tasks, MyTask{
+			Indicator:   task.Indicator,
+			EntityID:    task.EntityID,
+			Description: task.Description,
+			MainValue:   task.MainValue,
+			AssignedAt:  task.AssignedAt,
+			RegionName:  regionIDToName(task.RegionID),
+		})
+	}
+
+	return result, nil
+}
+
+// GetMyActivity returns activity history for the current user.
+func (s *Service) GetMyActivity(
+	ctx context.Context,
+	username string,
+	limit int32,
+) ([]ActivityItem, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	if limit > MaxTasksLimit {
+		limit = MaxTasksLimit
+	}
+
+	items, err := s.repo.GetMyActivity(ctx, username, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]ActivityItem, 0, len(items))
+	for _, item := range items {
+		result = append(result, ActivityItem{
+			ID:          item.ID,
+			Timestamp:   item.Timestamp,
+			Action:      item.Action,
+			ActionLabel: actionToLabel(item.Action),
+			Indicator:   indicatorIDToName(item.Indicator),
+			EntityID:    item.EntityID,
+			EntityLabel: formatEntityLabel(indicatorIDToName(item.Indicator), item.EntityID),
+			Comment:     item.Comment,
+			Username:    item.Username,
+			RegionName:  regionIDToName(item.RegionID),
+		})
+	}
+
+	return result, nil
+}
+
+// GetRecentDecisions returns recent resolved/rejected records.
+func (s *Service) GetRecentDecisions(
+	ctx context.Context,
+	regions region.Regions,
+	limit int32,
+) ([]DecisionItem, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	if limit > MaxDecisionsLimit {
+		limit = MaxDecisionsLimit
+	}
+
+	items, err := s.repo.GetRecentDecisions(ctx, regions, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]DecisionItem, 0, len(items))
+	for _, item := range items {
+		result = append(result, DecisionItem{
+			Indicator:      item.Indicator,
+			IndicatorLabel: item.IndicatorLabel,
+			EntityID:       item.EntityID,
+			Status:         item.Status,
+			ResolvedBy:     item.ResolvedBy,
+			ResolvedAt:     item.ResolvedAt,
+			Comment:        item.Comment,
+			RegionName:     regionIDToName(item.RegionID),
+		})
+	}
+
+	return result, nil
+}
+
+// GetAllTasksResult contains the result of GetAllTasks.
+type GetAllTasksResult struct {
+	Tasks []TeamTask
+	Total int64
+}
+
+// GetAllTasks returns all in-progress tasks across all users (admin only).
+func (s *Service) GetAllTasks(
+	ctx context.Context,
+	regions region.Regions,
+	assignedTo *string,
+	limit int32,
+) (*GetAllTasksResult, error) {
+	if limit <= 0 {
+		limit = MaxDecisionsLimit
+	}
+	if limit > MaxActivityLimit {
+		limit = MaxActivityLimit
+	}
+
+	tasks, total, err := s.repo.GetAllTasks(ctx, regions, assignedTo, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	result := &GetAllTasksResult{
+		Tasks: make([]TeamTask, 0, len(tasks)),
+		Total: total,
+	}
+
+	for _, task := range tasks {
+		result.Tasks = append(result.Tasks, TeamTask{
+			Indicator:   task.Indicator,
+			EntityID:    task.EntityID,
+			Description: task.Description,
+			MainValue:   task.MainValue,
+			RegionName:  regionIDToName(task.RegionID),
+			AssignedAt:  task.AssignedAt,
+		})
+	}
+
+	return result, nil
+}
+
+// GetTeamActivity returns activity history for all team members (admin only).
+func (s *Service) GetTeamActivity(
+	ctx context.Context,
+	username *string,
+	limit int32,
+) ([]ActivityItem, error) {
+	if limit <= 0 {
+		limit = MaxDecisionsLimit
+	}
+	if limit > MaxActivityLimit {
+		limit = MaxActivityLimit
+	}
+
+	items, err := s.repo.GetTeamActivity(ctx, username, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]ActivityItem, 0, len(items))
+	for _, item := range items {
+		result = append(result, ActivityItem{
+			ID:          item.ID,
+			Timestamp:   item.Timestamp,
+			Action:      item.Action,
+			ActionLabel: actionToLabel(item.Action),
+			Indicator:   indicatorIDToName(item.Indicator),
+			EntityID:    item.EntityID,
+			EntityLabel: formatEntityLabel(indicatorIDToName(item.Indicator), item.EntityID),
+			Comment:     item.Comment,
+			Username:    item.Username,
+			RegionName:  regionIDToName(item.RegionID),
+		})
+	}
+
+	return result, nil
+}
+
+// regionIDToName converts region ID to Russian name.
+func regionIDToName(regionID int32) string {
+	names := map[int32]string{
+		1:  "г. Астана",
+		2:  "г. Алматы",
+		3:  "г. Шымкент",
+		4:  "Область Абай",
+		5:  "Акмолинская обл.",
+		6:  "Актюбинская обл.",
+		7:  "Алматинская обл.",
+		8:  "Атырауская обл.",
+		9:  "ВКО",
+		10: "Жамбылская обл.",
+		11: "Жетісу",
+		12: "ЗКО",
+		13: "Карагандинская обл.",
+		14: "Костанайская обл.",
+		15: "Кызылординская обл.",
+		16: "Мангистауская обл.",
+		17: "Павлодарская обл.",
+		18: "СКО",
+		19: "Туркестанская обл.",
+		20: "Ұлытау",
+	}
+	if name, ok := names[regionID]; ok {
+		return name
+	}
+	return ""
+}
+
+// indicatorIDToName converts indicator ID to indicator name.
+func indicatorIDToName(indicatorID int32) string {
+	names := map[int32]string{
+		1: "CONTRACT_DIFF",
+		2: "CUSTOMER_SUPPLIER_PAIR",
+		3: "PROBLEMATIC_CONTRACT",
+		4: "ALL_INDICATORS",
+		5: "DUMPING_CONTRACT",
+		6: "MINIMAL_DUMPING_CONTRACT",
+		7: "FREQUENT_COBIDDERS",
+		8: "ANOMALOUS_PRICES",
+	}
+	if name, ok := names[indicatorID]; ok {
+		return name
+	}
+	return ""
+}
+
+// actionToLabel converts action code to Russian label.
+func actionToLabel(action string) string {
+	labels := map[string]string{
+		"created":          "Создал",
+		"took_in_progress": "Взял в работу",
+		"resolved":         "Решил",
+		"rejected":         "Отклонил",
+		"exported":         "Выгрузил",
+	}
+	if label, ok := labels[action]; ok {
+		return label
+	}
+	return action
+}
+
+// formatEntityLabel formats entity label for display.
+func formatEntityLabel(indicator string, entityID int64) string {
+	labels := map[string]string{
+		"CONTRACT_DIFF":           "Увеличение суммы",
+		"DUMPING_CONTRACT":        "Демпинговый",
+		"MINIMAL_DUMPING_CONTRACT": "Мин. демпинговый",
+		"PROBLEMATIC_CONTRACT":    "Проблемный",
+		"CUSTOMER_SUPPLIER_PAIR":  "Партнерство",
+		"FREQUENT_COBIDDERS":      "Совм. участники",
+		"ANOMALOUS_PRICES":        "Аном. цены",
+	}
+	if label, ok := labels[indicator]; ok {
+		return label + " #" + formatInt64(entityID)
+	}
+	return "#" + formatInt64(entityID)
+}
+
+func formatInt64(n int64) string {
+	return strconv.FormatInt(n, 10)
+}

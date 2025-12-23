@@ -20,6 +20,7 @@ import (
 	pbpair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
 	pbdumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
 	pbfrequentcobidders "github.com/DACA-Project/daca-api/internal/pb/frequent_cobidders/v1"
+	pbhome "github.com/DACA-Project/daca-api/internal/pb/home/v1"
 	pbminimaldumping "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
 	pbproblematiccontract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
 	pbtelegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
@@ -147,6 +148,15 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		logger.Error(
 			ctx,
 			"Failed to register CompanyIndicators gRPC Gateway handler",
+			logger.WithError(err),
+		)
+		os.Exit(1)
+	}
+
+	if err := pbhome.RegisterHomeServiceHandlerServer(ctx, mux, servers.Home); err != nil {
+		logger.Error(
+			ctx,
+			"Failed to register Home gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)
