@@ -21,6 +21,13 @@ import {
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
 import { formatRelativeTime } from "@/shared/lib/formatters";
+import { useUserStore } from "@/shared/stores/user";
+
+const userStore = useUserStore();
+
+const isAdmin = computed(() =>
+  userStore.user?.roles?.includes("USER_ROLE_ADMIN"),
+);
 
 const { data, isPending } = useQuery({
   queryKey: ["home", "recent-decisions"],
@@ -28,6 +35,23 @@ const { data, isPending } = useQuery({
 });
 
 const items = computed(() => data.value?.items || []);
+
+// Get region name from first item for non-admin description
+const userRegionName = computed(() => {
+  if (isAdmin.value) return null;
+  const firstItem = items.value[0];
+  return firstItem?.regionName || null;
+});
+
+const description = computed(() => {
+  if (isAdmin.value) {
+    return "Последние решения по всем регионам";
+  }
+  if (userRegionName.value) {
+    return `Решено или отклонено в ${userRegionName.value}`;
+  }
+  return "Решено или отклонено командой";
+});
 
 function getIndicatorRoute(indicator: string, entityId: number | string) {
   return {
@@ -49,7 +73,7 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
         </div>
         <div>
           <CardTitle class="text-base">Последние решения</CardTitle>
-          <CardDescription>Решено и отклонено командой</CardDescription>
+          <CardDescription>{{ description }}</CardDescription>
         </div>
       </div>
     </CardHeader>
@@ -112,6 +136,10 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
                 class="flex items-center gap-2 text-xs text-muted-foreground"
               >
                 <span>{{ item.resolvedBy }}</span>
+                <template v-if="isAdmin && item.regionName">
+                  <span class="text-muted-foreground/50">|</span>
+                  <span>{{ item.regionName }}</span>
+                </template>
                 <span class="text-muted-foreground/50">|</span>
                 <span>{{ formatRelativeTime(item.resolvedAt || "") }}</span>
               </div>
