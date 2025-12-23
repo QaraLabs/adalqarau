@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package admin.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/admin/v1";
+
+// AdminService provides administrative functionality for system monitoring
+// and database statistics. Requires administrator privileges.
+
+service AdminService {
+  // GetTableStats returns row counts for all database tables.
+  // Useful for monitoring data growth and system health.
+  // Requires ADMIN role to access.
+  rpc GetTableStats (GetTableStatsRequest) returns (GetTableStatsResponse) {
+    option (google.api.http) = {
+      get: "/v1/admin/tables/stats"
+    };
+  }
+}
+
+// GetTableStatsRequest is the request message for getting table statistics.
+message GetTableStatsRequest {
+}
+
+// TableStats represents statistics for a single database table.
+message TableStats {
+  // Name of the database table.
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  // Number of rows in the table.
+  int64 row_count = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetTableStatsResponse contains statistics for all database tables.
+message GetTableStatsResponse {
+  // List of table statistics ordered by table name.
+  repeated TableStats tables = 1 [(google.api.field_behavior) = REQUIRED];
+}
