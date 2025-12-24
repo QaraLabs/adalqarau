@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { RouterLink } from "vue-router";
 import { useQuery } from "@tanstack/vue-query";
 import { Activity, CheckCircle2, XCircle, PlayCircle } from "lucide-vue-next";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
+import { RouteName } from "@/shared/router/pages";
 import { formatRelativeTime } from "@/shared/lib/formatters";
 
 const { data, isPending } = useQuery({
@@ -41,6 +43,14 @@ function getActionColor(action: string) {
     actionColors[action as keyof typeof actionColors] ||
     "text-muted-foreground bg-muted"
   );
+}
+
+function getIndicatorRoute(indicator: string, entityId: string) {
+  return {
+    name: RouteName.Indicator,
+    params: { indicator },
+    query: { search: entityId, status: "INDICATOR_STATUS_UNSPECIFIED" },
+  };
 }
 </script>
 
@@ -94,10 +104,21 @@ function getActionColor(action: string) {
           />
 
           <div class="space-y-4">
-            <div
+            <component
+              :is="item.indicator ? RouterLink : 'div'"
               v-for="item in items"
               :key="item.id"
+              :to="
+                item.indicator
+                  ? getIndicatorRoute(item.indicator, item.entityId || '')
+                  : undefined
+              "
               class="relative flex gap-3 pl-1"
+              :class="
+                item.indicator
+                  ? '-mx-2 cursor-pointer rounded-lg px-2 py-1 transition-colors hover:bg-muted/50'
+                  : ''
+              "
             >
               <!-- Icon -->
               <div
@@ -128,7 +149,7 @@ function getActionColor(action: string) {
                   {{ formatRelativeTime(item.timestamp || "") }}
                 </p>
               </div>
-            </div>
+            </component>
           </div>
         </div>
       </template>

@@ -1,21 +1,53 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useMutation } from "@tanstack/vue-query";
-import { ShieldCheck, BarChart3, Users, FileSearch } from "lucide-vue-next";
+import {
+  ShieldCheck,
+  BarChart3,
+  Users,
+  FileSearch,
+  Sun,
+  Moon,
+  Monitor,
+} from "lucide-vue-next";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Link } from "@/shared/ui/link";
-import { NEWS_URL, SUPPORT_URL, TELEGRAM_BOT_URL } from "@/shared/config";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import {
+  NEWS_URL,
+  SUPPORT_URL,
+  TELEGRAM_BOT_URL,
+  IS_PROD,
+} from "@/shared/config";
 import { vFocus } from "@/shared/lib/v-focus";
 import { api } from "@/shared/api";
 import { useUserStore } from "@/shared/stores/user";
+import { useSettingsStore, type ThemeMode } from "@/shared/stores/settings";
 import { useToast } from "@/shared/ui/toast/use-toast";
 import { AqLogo } from "@/shared/ui/logo";
 
 const userStore = useUserStore();
+const settingsStore = useSettingsStore();
 
 const { toast } = useToast();
+
+const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
+  { value: "auto", label: "Системная", icon: Monitor },
+  { value: "light", label: "Светлая", icon: Sun },
+  { value: "dark", label: "Тёмная", icon: Moon },
+];
+
+const currentThemeIcon = () => {
+  const mode = settingsStore.themeMode;
+  return themeOptions.find((o) => o.value === mode)?.icon ?? Monitor;
+};
 
 const form = ref({
   username: "",
@@ -107,8 +139,28 @@ const features = [
 
     <!-- Right Side - Login Form (1/3) -->
     <div
-      class="flex w-full flex-col items-center justify-between p-8 lg:w-1/3 lg:border-l"
+      class="relative flex w-full flex-col items-center justify-between p-8 lg:w-1/3 lg:border-l"
     >
+      <!-- Theme Switcher (only on production, dev uses DevTools) -->
+      <DropdownMenu v-if="IS_PROD">
+        <DropdownMenuTrigger as-child>
+          <Button variant="ghost" size="icon" class="absolute top-4 right-4">
+            <component :is="currentThemeIcon()" class="h-5 w-5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            v-for="option in themeOptions"
+            :key="option.value"
+            class="gap-2"
+            @click="settingsStore.setTheme(option.value)"
+          >
+            <component :is="option.icon" class="h-4 w-4" />
+            {{ option.label }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
       <div class="flex-1" />
 
       <div class="w-full max-w-sm">

@@ -57,7 +57,7 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: { search: String(entityId) },
+    query: { search: String(entityId), status: "INDICATOR_STATUS_UNSPECIFIED" },
   };
 }
 </script>
