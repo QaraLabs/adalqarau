@@ -7,13 +7,12 @@
 package anomalous_pricesv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-
 	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	reflect "reflect"
+	sync "sync"
 )
 
 const (
