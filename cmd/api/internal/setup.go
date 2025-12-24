@@ -203,7 +203,7 @@ func SetupDependencies(
 
 	repos := setupRepositories(pool)
 	services := setupServices(ctx, cfg, repos, s3, vaultClient)
-	servers := setupServiceServers(services, pool)
+	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
 	healthChecker, err := health.NewChecker(pool, s3, vaultClient)
@@ -395,7 +395,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	}
 }
 
-func setupServiceServers(services *Services, pool *database.Pool) *Servers {
+func setupServiceServers(services *Services) *Servers {
 	return &Servers{
 		Admin:        adminimpl.NewAdminServiceServer(services.Admin),
 		ContractDiff: contractdiffimpl.NewContractDiffServiceServer(services.ContractDiff),

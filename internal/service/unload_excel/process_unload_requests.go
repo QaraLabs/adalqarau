@@ -91,7 +91,7 @@ func (s *Service) generateExcelFile(
 	case export.IndicatorFrequentCobidders:
 		reader, fileName, err = s.handleFrequentCobidders(ctx, unload)
 	case export.IndicatorAnomalousPrices:
-		return nil, "", fmt.Errorf("anomalous prices indicator is no longer supported")
+		return nil, "", errors.New("anomalous prices indicator is no longer supported")
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
