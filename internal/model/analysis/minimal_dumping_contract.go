@@ -2,6 +2,7 @@ package analysis
 
 import (
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 type MinimalDumpingContract struct {
@@ -9,6 +10,10 @@ type MinimalDumpingContract struct {
 }
 
 func (d *MinimalDumpingContract) ToProto() *pb.MinimalDumpingContract {
+	var reason *string
+	if d.Reason != "" {
+		reason = &d.Reason
+	}
 	return &pb.MinimalDumpingContract{
 		Id:                d.ID,
 		DumpingPercentage: d.DumpingPercentage,
@@ -17,6 +22,10 @@ func (d *MinimalDumpingContract) ToProto() *pb.MinimalDumpingContract {
 		FaktTradeMethod:   d.FaktTradeName,
 		Customer:          d.Customer.ToProtoCustomer(),
 		Supplier:          d.Supplier.ToProtoSupplier(),
+		Status:            pbshared.IndicatorStatus(d.Status),
+		Reason:            reason,
+		AssignedTo:        d.AssignedTo,
+		AssignedToName:    d.AssignedToName,
 	}
 }
 

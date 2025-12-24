@@ -103,6 +103,11 @@ message FrequentCobidder {
     (google.api.field_behavior) = REQUIRED];
   // Reason for closing the indicator (if closed).
   optional string reason = 15 [(google.api.field_behavior) = OPTIONAL];
+  // Login of user who took this indicator in progress.
+  optional string assigned_to = 16 [(google.api.field_behavior) = OPTIONAL];
+  // Display name of assigned user.
+  optional string assigned_to_name = 17
+      [(google.api.field_behavior) = OPTIONAL];
 }
 
 message UpdateFrequentCobidderRequest {

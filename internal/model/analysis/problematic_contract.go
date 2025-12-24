@@ -4,6 +4,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 type ProblematicContract struct {
@@ -22,6 +23,8 @@ type ProblematicContract struct {
 	FaktTradeName     string                 `json:"fakt_trade_name"              db:"fakt_trade_name"`
 	Status            common.IndicatorStatus `json:"status"`
 	Reason            *string                `json:"reason,omitempty"`
+	AssignedTo        *string                `json:"assigned_to,omitempty"`
+	AssignedToName    *string                `json:"assigned_to_name,omitempty"`
 	LastContractDate  *string                `json:"last_contract_date,omitempty"`
 }
 
@@ -37,6 +40,10 @@ func (p *ProblematicContract) ToProto() *pb.ProblematicContract {
 		Customer:          p.Customer.ToProtoCustomer(),
 		RegionId:          p.RegionID,
 		FaktTradeMethod:   p.FaktTradeName,
+		Status:            pbshared.IndicatorStatus(p.Status),
+		Reason:            p.Reason,
+		AssignedTo:        p.AssignedTo,
+		AssignedToName:    p.AssignedToName,
 	}
 }
 

@@ -20,6 +20,8 @@ type DumpingContractBase struct {
 	Year              int       `json:"year"                         db:"year"`
 	Status            int       `json:"status"                       db:"status"`
 	Reason            string    `json:"reason,omitempty"             db:"reason"`
+	AssignedTo        *string   `json:"assigned_to,omitempty"        db:"assigned_to"`
+	AssignedToName    *string   `json:"assigned_to_name,omitempty"`
 	CreatedAt         time.Time `json:"created_at,omitempty"         db:"created_at"`
 	LastContractDate  *string   `json:"last_contract_date,omitempty" db:"last_contract_date"`
 

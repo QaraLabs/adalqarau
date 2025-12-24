@@ -4,6 +4,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/samber/lo"
 )
 
@@ -28,6 +29,8 @@ type ContractDiff struct {
 	FaktTradeName          string                 `json:"fakt_trade_name"`
 	Status                 common.IndicatorStatus `json:"status"`
 	Reason                 *string                `json:"reason,omitempty"`
+	AssignedTo             *string                `json:"assigned_to,omitempty"`
+	AssignedToName         *string                `json:"assigned_to_name,omitempty"`
 	LastContractDate       *string                `json:"last_contract_date,omitempty"`
 }
 
@@ -44,6 +47,10 @@ func (d *ContractDiff) ToProto() *pb.ContractDiff {
 		Supplier:               d.Supplier.ToProtoSupplier(),
 		RegionId:               d.RegionID,
 		FaktTradeMethod:        d.FaktTradeName,
+		Status:                 pbshared.IndicatorStatus(d.Status),
+		Reason:                 d.Reason,
+		AssignedTo:             d.AssignedTo,
+		AssignedToName:         d.AssignedToName,
 	}
 }
 
