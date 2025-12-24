@@ -8,7 +8,9 @@ defineProps<{
 
 <template>
   <!-- Filters toolbar -->
-  <div class="flex flex-wrap items-center gap-3 rounded-lg border bg-card/50 p-3">
+  <div
+    class="flex flex-wrap items-center gap-3 rounded-lg border bg-card/50 p-3"
+  >
     <slot name="search" />
     <div class="flex flex-col">
       <slot name="year" />

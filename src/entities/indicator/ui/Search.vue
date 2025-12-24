@@ -29,7 +29,7 @@ const selectedVariant = computed(() => {
             'inline-flex h-9 items-center justify-start border border-input bg-transparent px-4 text-sm font-medium shadow-xs transition-colors',
             'hover:bg-accent hover:text-accent-foreground',
             'data-[state=on]:bg-accent data-[state=on]:text-accent-foreground',
-            'focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none',
+            'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
             index === 0 && 'rounded-t-md',
             index === Object.keys(SEARCH_VARIANTS).length - 1 && 'rounded-b-md',
             index !== 0 && 'border-t-0',
