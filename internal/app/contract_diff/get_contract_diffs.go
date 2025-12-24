@@ -30,6 +30,7 @@ func (i *Implementation) GetContractDiffs(
 			SearchText:      req.GetSearchText(),
 			Year:            req.GetYear(),
 			FaktTradeMethod: req.GetFaktTradeMethod(),
+			Status:          int32(req.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 		i.svc.GetContractDiffs,

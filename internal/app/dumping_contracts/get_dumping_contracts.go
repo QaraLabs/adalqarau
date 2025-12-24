@@ -30,6 +30,7 @@ func (i *Implementation) GetDumpingContracts(
 			SearchText:      req.GetSearchText(),
 			Year:            req.GetYear(),
 			FaktTradeMethod: req.GetFaktTradeMethod(),
+			Status:          int32(req.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 		i.svc.GetDumpingContracts,

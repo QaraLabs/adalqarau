@@ -57,6 +57,8 @@ func (r *Repository) buildQuery(filter export.GetIndicatorFilter) (string, []any
 			mdc.year,
 			mdc.status,
 			mdc.reason,
+			mdc.assigned_to,
+			u.name AS assigned_to_name,
 			mdc.created_at,
 			c.crdate::text AS last_contract_date,
 			COALESCE(customer.name_ru, '') AS customer_name,
@@ -65,6 +67,7 @@ func (r *Repository) buildQuery(filter export.GetIndicatorFilter) (string, []any
 		LEFT JOIN contracts c ON c.id = mdc.id
 		LEFT JOIN company customer ON customer.bin = mdc.customer_bin
 		LEFT JOIN company supplier ON supplier.bin = mdc.supplier_bin
+		LEFT JOIN users u ON mdc.assigned_to = u.username
 		%s
 		%s
 		%s %s
@@ -75,6 +78,15 @@ func (r *Repository) buildWhereClause(filter export.GetIndicatorFilter) (string,
 	var whereClauses []string
 	var args []any
 	argCounter := 1
+
+	// Apply status filtering:
+	// - If Status > 0, filter by specific status
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
+	if filter.Status > 0 {
+		whereClauses = append(whereClauses, fmt.Sprintf("mdc.status = $%d", argCounter))
+		args = append(args, filter.Status)
+		argCounter++
+	}
 
 	if filter.Year != 0 {
 		whereClauses = append(whereClauses, fmt.Sprintf("mdc.year = $%d", argCounter))
@@ -183,6 +195,8 @@ func (r *Repository) scanContracts(
 			&contract.Year,
 			&contract.Status,
 			&reason,
+			&contract.AssignedTo,
+			&contract.AssignedToName,
 			&contract.CreatedAt,
 			&contract.LastContractDate,
 			&customerName,
@@ -226,6 +240,13 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	var whereClauses []string
 	var args []any
 	argCounter := 1
+
+	// Apply status filtering (same logic as GetMinimalDumpingContracts)
+	if filter.Status > 0 {
+		whereClauses = append(whereClauses, fmt.Sprintf("status = $%d", argCounter))
+		args = append(args, filter.Status)
+		argCounter++
+	}
 
 	if filter.Year != 0 {
 		whereClauses = append(whereClauses, fmt.Sprintf("year = $%d", argCounter))

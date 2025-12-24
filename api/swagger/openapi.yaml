@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.3.0-74-g03a14eb
+    version: v1.4.2-8-gb4e0dca
 paths:
     /v1/admin/tables/stats:
         get:
@@ -90,6 +90,18 @@ paths:
                         - DEVIATION_TYPE_UNSPECIFIED
                         - DEVIATION_TYPE_OVERPRICED
                         - DEVIATION_TYPE_UNDERPRICED
+                    type: string
+                    format: enum
+                - name: status
+                  in: query
+                  description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                  schema:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
                     type: string
                     format: enum
             responses:
@@ -800,6 +812,165 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/frequent_cobidders.v1.GetAvailableYearsResponse'
+    /v1/home/all-tasks:
+        get:
+            tags:
+                - HomeService
+            description: |-
+                GetAllTasks returns all in-progress tasks across all users.
+                 Admin-only endpoint for team oversight.
+            operationId: HomeService_GetAllTasks
+            parameters:
+                - name: limit
+                  in: query
+                  description: 'Maximum number of tasks to return. Default: 50, Max: 200.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: regionIds
+                  in: query
+                  description: Filter by region IDs. Empty means all accessible regions.
+                  schema:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                - name: assignedTo
+                  in: query
+                  description: Filter by assigned user login.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/home.v1.GetAllTasksResponse'
+    /v1/home/indicators-summary:
+        get:
+            tags:
+                - HomeService
+            description: |-
+                GetIndicatorsSummary returns statistics for all indicators.
+                 Provides counts by status (pending, in_progress, resolved, rejected)
+                 for each indicator type. Respects user's region access.
+            operationId: HomeService_GetIndicatorsSummary
+            parameters:
+                - name: year
+                  in: query
+                  description: Filter by financial year. Defaults to current year if not specified.
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/home.v1.GetIndicatorsSummaryResponse'
+    /v1/home/my-activity:
+        get:
+            tags:
+                - HomeService
+            description: |-
+                GetMyActivity returns the activity history for the authenticated user.
+                 Includes status changes, exports, and other actions performed by user.
+            operationId: HomeService_GetMyActivity
+            parameters:
+                - name: limit
+                  in: query
+                  description: 'Maximum number of activity items to return. Default: 20, Max: 100.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/home.v1.GetMyActivityResponse'
+    /v1/home/my-tasks:
+        get:
+            tags:
+                - HomeService
+            description: |-
+                GetMyTasks returns tasks currently in progress by the user.
+                 Lists indicator records with IN_PROGRESS status assigned to user.
+            operationId: HomeService_GetMyTasks
+            parameters:
+                - name: limit
+                  in: query
+                  description: 'Maximum number of tasks to return. Default: 10, Max: 100.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/home.v1.GetMyTasksResponse'
+    /v1/home/recent-decisions:
+        get:
+            tags:
+                - HomeService
+            description: |-
+                GetRecentDecisions returns most recent resolved and rejected records.
+                 Shows team decisions across all indicators within user region access.
+            operationId: HomeService_GetRecentDecisions
+            parameters:
+                - name: limit
+                  in: query
+                  description: 'Maximum number of decisions to return. Default: 10, Max: 50.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/home.v1.GetRecentDecisionsResponse'
+    /v1/home/team-activity:
+        get:
+            tags:
+                - HomeService
+            description: |-
+                GetTeamActivity returns activity history for all team members.
+                 Admin-only endpoint with filtering by region and user.
+            operationId: HomeService_GetTeamActivity
+            parameters:
+                - name: limit
+                  in: query
+                  description: 'Maximum number of activity items to return. Default: 50, Max: 200.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: regionIds
+                  in: query
+                  description: Filter by region IDs. Empty means all accessible regions.
+                  schema:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                - name: username
+                  in: query
+                  description: Filter by username.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/home.v1.GetTeamActivityResponse'
     /v1/minimal_dumping_contract/fakt_trade_methods:
         get:
             tags:
@@ -1156,6 +1327,15 @@ components:
                         - INDICATOR_STATUS_CANCELLED
                     type: string
                     format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         anomalous_prices.v1.GetAnomalousPricesResponse:
             required:
                 - prices
@@ -1979,6 +2159,7 @@ components:
                 - contractCount
                 - regionId
                 - faktTradeMethod
+                - status
             type: object
             properties:
                 id:
@@ -2009,6 +2190,25 @@ components:
                     format: int32
                 faktTradeMethod:
                     type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         contract_diff.v1.ContractDiffsByRootContractIdResponse:
             required:
                 - rootContractId
@@ -2081,6 +2281,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         contract_diff.v1.GetContractDiffsResponse:
             required:
                 - contractDiffs
@@ -2125,6 +2335,7 @@ components:
                 - supplierPercentage
                 - customer
                 - supplier
+                - status
             type: object
             properties:
                 id:
@@ -2146,6 +2357,25 @@ components:
                     $ref: '#/components/schemas/shared.v1.Customer'
                 supplier:
                     $ref: '#/components/schemas/shared.v1.Supplier'
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         customer_supplier_pair.v1.GetCustomerSupplierPairsRequest:
             type: object
             properties:
@@ -2174,6 +2404,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         customer_supplier_pair.v1.GetCustomerSupplierPairsResponse:
             required:
                 - pairs
@@ -2217,6 +2457,7 @@ components:
                 - faktTradeMethod
                 - customer
                 - supplier
+                - status
             type: object
             properties:
                 id:
@@ -2236,6 +2477,25 @@ components:
                     $ref: '#/components/schemas/shared.v1.Customer'
                 supplier:
                     $ref: '#/components/schemas/shared.v1.Supplier'
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse:
             type: object
             properties:
@@ -2274,6 +2534,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         dumping_contracts.v1.GetDumpingContractsResponse:
             required:
                 - contracts
@@ -2395,6 +2665,12 @@ components:
                 reason:
                     type: string
                     description: Reason for closing the indicator (if closed).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
             description: FrequentCobidder represents a pair of companies that frequently bid together.
         frequent_cobidders.v1.GetAvailableYearsResponse:
             required:
@@ -2476,6 +2752,237 @@ components:
         frequent_cobidders.v1.UpdateFrequentCobidderResponse:
             type: object
             properties: {}
+        home.v1.ActivityItem:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Unique activity record ID.
+                timestamp:
+                    type: string
+                    description: When the action occurred.
+                    format: date-time
+                action:
+                    type: string
+                    description: 'Action type: "resolved", "rejected", "took_in_progress", "exported".'
+                actionLabel:
+                    type: string
+                    description: 'Human-readable action label: "Решил", "Отклонил", "Взял в работу".'
+                indicator:
+                    type: string
+                    description: Indicator type (empty for non-indicator actions like exports).
+                entityId:
+                    type: string
+                    description: Record ID within the indicator.
+                entityLabel:
+                    type: string
+                    description: 'Formatted entity label: "Contract Diff #12345".'
+                comment:
+                    type: string
+                    description: Comment provided with the action (for resolved/rejected).
+        home.v1.DecisionItem:
+            type: object
+            properties:
+                indicator:
+                    type: string
+                    description: Indicator type identifier.
+                indicatorLabel:
+                    type: string
+                    description: Human-readable indicator label.
+                entityId:
+                    type: string
+                    description: Record ID within the indicator.
+                status:
+                    type: string
+                    description: 'Status: "RESOLVED" or "REJECTED".'
+                resolvedBy:
+                    type: string
+                    description: Login of user who made the decision.
+                resolvedAt:
+                    type: string
+                    description: When the decision was made.
+                    format: date-time
+                comment:
+                    type: string
+                    description: Comment explaining the decision.
+                regionName:
+                    type: string
+                    description: Region name (shown for admins viewing all regions).
+        home.v1.GetAllTasksResponse:
+            type: object
+            properties:
+                tasks:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.TeamTask'
+                    description: List of all in-progress tasks across team.
+                total:
+                    type: string
+                    description: Total count of tasks (may exceed returned limit).
+        home.v1.GetIndicatorsSummaryResponse:
+            type: object
+            properties:
+                indicators:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.IndicatorSummary'
+                    description: Summary statistics for each indicator type.
+                availableYears:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: Available financial years for filtering.
+        home.v1.GetMyActivityResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.ActivityItem'
+                    description: List of user's activity items.
+        home.v1.GetMyTasksResponse:
+            type: object
+            properties:
+                tasks:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.MyTask'
+                    description: List of tasks currently in progress by user.
+                total:
+                    type: string
+                    description: Total count of user's tasks (may exceed returned limit).
+        home.v1.GetRecentDecisionsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.DecisionItem'
+                    description: List of recent resolved/rejected decisions.
+        home.v1.GetTeamActivityResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.TeamActivityItem'
+                    description: List of team activity items.
+        home.v1.IndicatorSummary:
+            type: object
+            properties:
+                indicator:
+                    type: string
+                    description: Indicator type identifier (e.g., "CONTRACT_DIFF").
+                label:
+                    type: string
+                    description: Human-readable label in Russian.
+                pending:
+                    type: string
+                    description: Count of records with PENDING status (awaiting review).
+                inProgress:
+                    type: string
+                    description: Count of records with IN_PROGRESS status (being worked on).
+                resolved:
+                    type: string
+                    description: Count of records with RESOLVED status (confirmed).
+                rejected:
+                    type: string
+                    description: Count of records with REJECTED status (false positive).
+                lastUpdated:
+                    type: string
+                    description: Timestamp of last data update from job_telemetry.
+                    format: date-time
+                route:
+                    type: string
+                    description: Route path for navigation to indicator page.
+        home.v1.MyTask:
+            type: object
+            properties:
+                indicator:
+                    type: string
+                    description: Indicator type identifier.
+                entityId:
+                    type: string
+                    description: Record ID within the indicator.
+                description:
+                    type: string
+                    description: Short description (e.g., company name, product name).
+                mainValue:
+                    type: string
+                    description: Key metric value (e.g., "+45.2%", "-78.3%").
+                assignedAt:
+                    type: string
+                    description: When the user took this task in progress.
+                    format: date-time
+                regionName:
+                    type: string
+                    description: Region name for this record.
+        home.v1.TeamActivityItem:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Unique activity record ID.
+                timestamp:
+                    type: string
+                    description: When the action occurred.
+                    format: date-time
+                username:
+                    type: string
+                    description: Login of user who performed the action.
+                userDisplayName:
+                    type: string
+                    description: Display name of the user.
+                action:
+                    type: string
+                    description: Action type.
+                actionLabel:
+                    type: string
+                    description: Human-readable action label.
+                indicator:
+                    type: string
+                    description: Indicator type.
+                entityId:
+                    type: string
+                    description: Record ID.
+                entityLabel:
+                    type: string
+                    description: Formatted entity label.
+                comment:
+                    type: string
+                    description: Comment (for resolved/rejected).
+                regionName:
+                    type: string
+                    description: Region name.
+        home.v1.TeamTask:
+            type: object
+            properties:
+                assignedTo:
+                    type: string
+                    description: Login of user assigned to this task.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
+                indicator:
+                    type: string
+                    description: Indicator type identifier.
+                entityId:
+                    type: string
+                    description: Record ID within the indicator.
+                description:
+                    type: string
+                    description: Short description.
+                mainValue:
+                    type: string
+                    description: Key metric value.
+                regionName:
+                    type: string
+                    description: Region name for this record.
+                assignedAt:
+                    type: string
+                    description: When the user took this task.
+                    format: date-time
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
             type: object
             properties:
@@ -2514,6 +3021,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse:
             required:
                 - contracts
@@ -2543,6 +3060,7 @@ components:
                 - faktTradeMethod
                 - customer
                 - supplier
+                - status
             type: object
             properties:
                 id:
@@ -2563,6 +3081,25 @@ components:
                     $ref: '#/components/schemas/shared.v1.Customer'
                 supplier:
                     $ref: '#/components/schemas/shared.v1.Supplier'
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest:
             required:
                 - id
@@ -2623,6 +3160,16 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
                     description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
         problematic_contracts.v1.GetProblematicContractsResponse:
             required:
                 - contracts
@@ -2655,6 +3202,7 @@ components:
                 - supplier
                 - regionId
                 - faktTradeMethod
+                - status
             type: object
             properties:
                 id:
@@ -2681,6 +3229,25 @@ components:
                     format: int32
                 faktTradeMethod:
                     type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         problematic_contracts.v1.UpdateProblematicContractRequest:
             required:
                 - id
@@ -2965,6 +3532,7 @@ components:
                         - INDICATOR_DUMPING_CONTRACT
                         - INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - INDICATOR_FREQUENT_COBIDDERS
+                        - INDICATOR_ANOMALOUS_PRICES
                     type: string
                     description: Type of analysis data to export (contracts, indicators, etc.).
                     format: enum
@@ -3097,6 +3665,7 @@ components:
                         - INDICATOR_DUMPING_CONTRACT
                         - INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - INDICATOR_FREQUENT_COBIDDERS
+                        - INDICATOR_ANOMALOUS_PRICES
                     type: string
                     description: Type of analysis data being exported.
                     format: enum
@@ -3118,6 +3687,11 @@ tags:
         FrequentCobiddersService provides endpoints for managing frequent co-bidders.
          This indicator identifies pairs of companies that frequently appear together
          in tenders, which may indicate potential collusion.
+    - name: HomeService
+      description: |-
+        HomeService provides the main dashboard/workbench functionality.
+         Returns aggregated statistics, user tasks, activity history,
+         and recent decisions for the analyst workbench interface.
     - name: MinimalDumpingContractsService
     - name: ProblematicContractsService
     - name: TelegramService

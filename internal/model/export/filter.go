@@ -19,6 +19,9 @@ type GetIndicatorFilter struct {
 	Year            int32          `json:"year"`
 	FaktTradeMethod string         `json:"faktTradeMethod"`
 	Hidden          bool           `json:"hidden"`
+	// Status filters by indicator status (0=all, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED).
+	// When set to a non-zero value, overrides the Hidden flag behavior.
+	Status int32 `json:"status"`
 }
 
 func (f *GetIndicatorFilter) ToProto() *pb.Request {

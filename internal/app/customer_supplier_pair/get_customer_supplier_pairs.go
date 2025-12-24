@@ -30,6 +30,7 @@ func (i *Implementation) GetCustomerSupplierPairs(
 			SearchText:      req.GetSearchText(),
 			Year:            req.GetYear(),
 			FaktTradeMethod: "",
+			Status:          int32(req.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 		i.svc.GetCustomerSupplierPairs,

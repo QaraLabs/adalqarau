@@ -1,7 +1,9 @@
+//nolint:dupl // Similar structure to MinimalDumpingContract but different proto types
 package analysis
 
 import (
 	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 type DumpingContract struct {
@@ -9,6 +11,10 @@ type DumpingContract struct {
 }
 
 func (d *DumpingContract) ToProto() *pb.DumpingContract {
+	var reason *string
+	if d.Reason != "" {
+		reason = &d.Reason
+	}
 	return &pb.DumpingContract{
 		Id:                d.ID,
 		DumpingPercentage: d.DumpingPercentage,
@@ -17,6 +23,10 @@ func (d *DumpingContract) ToProto() *pb.DumpingContract {
 		FaktTradeMethod:   d.FaktTradeName,
 		Customer:          d.Customer.ToProtoCustomer(),
 		Supplier:          d.Supplier.ToProtoSupplier(),
+		Status:            pbshared.IndicatorStatus(d.Status),
+		Reason:            reason,
+		AssignedTo:        d.AssignedTo,
+		AssignedToName:    d.AssignedToName,
 	}
 }
 
