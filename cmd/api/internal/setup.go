@@ -17,7 +17,6 @@ import (
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
 	adminimpl "github.com/DACA-Project/daca-api/internal/app/admin"
-	anomalouspricesimpl "github.com/DACA-Project/daca-api/internal/app/anomalous_prices"
 	authimpl "github.com/DACA-Project/daca-api/internal/app/auth"
 	companyindicatorsimpl "github.com/DACA-Project/daca-api/internal/app/company_indicators"
 	contractdiffimpl "github.com/DACA-Project/daca-api/internal/app/contract_diff"
@@ -30,7 +29,6 @@ import (
 	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
 	unloadexcelimpl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
 	adminrepo "github.com/DACA-Project/daca-api/internal/repository/admin"
-	anomalouspricesrepo "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	authrepo "github.com/DACA-Project/daca-api/internal/repository/auth"
 	companyindicatorsrepo "github.com/DACA-Project/daca-api/internal/repository/company_indicators"
 	contractrepo "github.com/DACA-Project/daca-api/internal/repository/contract"
@@ -46,7 +44,6 @@ import (
 	telegramrepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	unloadexcelrepo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
 	adminsvc "github.com/DACA-Project/daca-api/internal/service/admin"
-	anomalousprices "github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	companyindicators "github.com/DACA-Project/daca-api/internal/service/company_indicators"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
@@ -117,7 +114,6 @@ type Dependencies struct {
 
 type Services struct {
 	Admin             *adminsvc.Service
-	AnomalousPrices   *anomalousprices.Service
 	ContractDiff      *contract_diff.Service
 	Pair              *pair.Service
 	Problematic       *problematic.Service
@@ -135,7 +131,6 @@ type Services struct {
 
 type Servers struct {
 	Admin             *adminimpl.Implementation
-	AnomalousPrices   *anomalouspricesimpl.Implementation
 	ContractDiff      *contractdiffimpl.Implementation
 	Pair              *pairimpl.Implementation
 	Problematic       *problematicimpl.Implementation
@@ -238,7 +233,6 @@ func SetupDependencies(
 
 func setupRepositories(pool *database.Pool) struct {
 	Admin               *adminrepo.Repository
-	AnomalousPrices     *anomalouspricesrepo.Repository
 	Pair                *pairrepo.Repository
 	ProblematicContract *problematicrepo.Repository
 	ContractDiff        *contractdiffrepo.Repository
@@ -256,7 +250,6 @@ func setupRepositories(pool *database.Pool) struct {
 } {
 	return struct {
 		Admin               *adminrepo.Repository
-		AnomalousPrices     *anomalouspricesrepo.Repository
 		Pair                *pairrepo.Repository
 		ProblematicContract *problematicrepo.Repository
 		ContractDiff        *contractdiffrepo.Repository
@@ -273,7 +266,6 @@ func setupRepositories(pool *database.Pool) struct {
 		ServiceConfig       *serviceconfigrepo.Repository
 	}{
 		Admin:               adminrepo.NewRepository(pool),
-		AnomalousPrices:     anomalouspricesrepo.NewRepository(pool),
 		Pair:                pairrepo.NewCustomerSupplierPairRepository(pool),
 		ProblematicContract: problematicrepo.NewProblematicContractRepository(pool),
 		ContractDiff:        contractdiffrepo.NewContractDiffRepository(pool),
@@ -294,7 +286,6 @@ func setupRepositories(pool *database.Pool) struct {
 //nolint:funlen // Setup function with necessary service initialization
 func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	Admin               *adminrepo.Repository
-	AnomalousPrices     *anomalouspricesrepo.Repository
 	Pair                *pairrepo.Repository
 	ProblematicContract *problematicrepo.Repository
 	ContractDiff        *contractdiffrepo.Repository
@@ -367,11 +358,6 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		telegramSvc,
 	)
 
-	anomalousPricesSvc := anomalousprices.NewService(
-		repos.AnomalousPrices,
-		repos.ServiceConfig,
-	)
-
 	adminSvc := adminsvc.NewService(repos.Admin)
 
 	homeService := homesvc.NewService(repos.Home)
@@ -384,7 +370,6 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		dumpingSvc,
 		minimalDumpingSvc,
 		frequentCobiddersSvc,
-		anomalousPricesSvc,
 		contractSvc,
 		s3,
 		cfg.Minio,
@@ -394,7 +379,6 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 
 	return &Services{
 		Admin:             adminSvc,
-		AnomalousPrices:   anomalousPricesSvc,
 		ContractDiff:      contractDiffSvc,
 		Pair:              pairSvc,
 		Problematic:       problematicSvc,
@@ -413,14 +397,13 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 
 func setupServiceServers(services *Services, pool *database.Pool) *Servers {
 	return &Servers{
-		Admin:           adminimpl.NewAdminServiceServer(services.Admin),
-		AnomalousPrices: anomalouspricesimpl.NewAnomalousPricesServiceServer(pool),
-		ContractDiff:    contractdiffimpl.NewContractDiffServiceServer(services.ContractDiff),
-		Pair:            pairimpl.NewCustomerSupplierPairServiceServer(services.Pair),
-		Problematic:     problematicimpl.NewProblematicContractServiceServer(services.Problematic),
-		Auth:            authimpl.NewAuthServiceServer(services.Auth),
-		UnloadExcel:     unloadexcelimpl.NewUnloadExcelServiceServer(services.UnloadExcel),
-		Dumping:         dumpingimpl.NewDumpingContractServiceServer(services.Dumping),
+		Admin:        adminimpl.NewAdminServiceServer(services.Admin),
+		ContractDiff: contractdiffimpl.NewContractDiffServiceServer(services.ContractDiff),
+		Pair:         pairimpl.NewCustomerSupplierPairServiceServer(services.Pair),
+		Problematic:  problematicimpl.NewProblematicContractServiceServer(services.Problematic),
+		Auth:         authimpl.NewAuthServiceServer(services.Auth),
+		UnloadExcel:  unloadexcelimpl.NewUnloadExcelServiceServer(services.UnloadExcel),
+		Dumping:      dumpingimpl.NewDumpingContractServiceServer(services.Dumping),
 		MinimalDumping: minimaldumpingimpl.NewMinimalDumpingContractServiceServer(
 			services.MinimalDumping,
 		),

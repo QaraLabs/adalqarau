@@ -209,7 +209,6 @@ func TestNewUnloadExcelService(t *testing.T) {
 		nil, // dumpingContracts
 		nil, // minimalDumpingContracts
 		nil, // frequentCobidders
-		nil, // anomalousPrices
 		nil, // contract
 		s3,
 		minio,
@@ -233,7 +232,6 @@ func TestNewUnloadExcelService_NilDependencies(t *testing.T) {
 		nil, // dumpingContracts
 		nil, // minimalDumpingContracts
 		nil, // frequentCobidders
-		nil, // anomalousPrices
 		nil, // contract
 		nil, // s3
 		config.Minio{},

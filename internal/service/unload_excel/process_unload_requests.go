@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
-	anomalous_prices "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/tools/excel"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
@@ -92,7 +91,7 @@ func (s *Service) generateExcelFile(
 	case export.IndicatorFrequentCobidders:
 		reader, fileName, err = s.handleFrequentCobidders(ctx, unload)
 	case export.IndicatorAnomalousPrices:
-		reader, fileName, err = s.handleAnomalousPrices(ctx, unload)
+		return nil, "", fmt.Errorf("anomalous prices indicator is no longer supported")
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -430,77 +429,3 @@ func (s *Service) handleFrequentCobidders(
 	return reader, fileName, nil
 }
 
-func (s *Service) handleAnomalousPrices(
-	ctx context.Context,
-	unload export.Unload,
-) (*io.PipeReader, string, error) {
-	params := s.buildAnomalousPricesParams(unload.Request)
-
-	anomalousPrices, _, err := s.anomalousPrices.GetAnomalousPrices(ctx, params)
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to get anomalous prices: %w", err)
-	}
-
-	reader, err := excel.GenerateAnomalousPricesExcelStream(ctx, anomalousPrices)
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for anomalous prices: %w", err)
-	}
-
-	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
-	}
-	return reader, fileName, nil
-}
-
-func (s *Service) buildAnomalousPricesParams(
-	request export.GetIndicatorFilter,
-) anomalous_prices.GetParams {
-	const maxLimit = 1000000
-	params := anomalous_prices.GetParams{
-		Page:  int(request.Page),
-		Limit: int(request.Limit),
-	}
-
-	// If fetch all, set large limit
-	if request.IsFetchAll {
-		params.Page = 1
-		params.Limit = maxLimit
-	}
-
-	// Set year if specified
-	if request.Year > 0 {
-		year := int(request.Year)
-		params.Year = &year
-	}
-
-	// Set search text if present
-	if !request.SearchText.IsEmpty() {
-		switch {
-		case request.SearchText.Customer != "":
-			params.Search = &request.SearchText.Customer
-			variant := "CUSTOMER"
-			params.SearchVariant = &variant
-		case request.SearchText.Supplier != "":
-			params.Search = &request.SearchText.Supplier
-			variant := "SUPPLIER"
-			params.SearchVariant = &variant
-		case request.SearchText.ID != "":
-			params.Search = &request.SearchText.ID
-			variant := "ID"
-			params.SearchVariant = &variant
-		}
-	}
-
-	// Set status if specified, otherwise default to 0 (all) for exports
-	if request.Status > 0 {
-		status := int(request.Status)
-		params.Status = &status
-	} else {
-		// For exports, show all statuses by default
-		allStatuses := 0
-		params.Status = &allStatuses
-	}
-
-	return params
-}

@@ -155,7 +155,6 @@ func TestService_CreateUnload(t *testing.T) {
 				nil, // dumpingContracts
 				nil, // minimalDumpingContracts
 				nil, // frequentCobidders
-				nil, // anomalousPrices
 				nil, // contract
 				s3Mock,
 				config.Minio{},
