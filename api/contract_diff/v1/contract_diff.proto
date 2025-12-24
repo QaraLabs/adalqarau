@@ -124,6 +124,17 @@ message ContractDiff {
   int32 contract_count = 10 [(google.api.field_behavior) = REQUIRED];
   int32 region_id = 11 [(google.api.field_behavior) = REQUIRED];
   string fakt_trade_method = 12 [(google.api.field_behavior) = REQUIRED];
+  // Indicator processing status.
+  shared.v1.IndicatorStatus status = 13
+      [(google.api.field_behavior) = REQUIRED];
+  // Reason for status change (required for DONE/CANCELLED).
+  optional string reason = 14
+      [(google.api.field_behavior) = OPTIONAL];
+  // Login of user who took this indicator in progress.
+  optional string assigned_to = 15 [(google.api.field_behavior) = OPTIONAL];
+  // Display name of assigned user.
+  optional string assigned_to_name = 16
+      [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetContractDiffsByRootContractIdsRequest {

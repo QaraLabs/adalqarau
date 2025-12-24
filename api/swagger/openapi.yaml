@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.4.2-5-g89e563d
+    version: v1.4.2-6-g22e22bc
 paths:
     /v1/admin/tables/stats:
         get:
@@ -1327,6 +1327,15 @@ components:
                         - INDICATOR_STATUS_CANCELLED
                     type: string
                     format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         anomalous_prices.v1.GetAnomalousPricesResponse:
             required:
                 - prices
@@ -2150,6 +2159,7 @@ components:
                 - contractCount
                 - regionId
                 - faktTradeMethod
+                - status
             type: object
             properties:
                 id:
@@ -2180,6 +2190,25 @@ components:
                     format: int32
                 faktTradeMethod:
                     type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         contract_diff.v1.ContractDiffsByRootContractIdResponse:
             required:
                 - rootContractId
@@ -2306,6 +2335,7 @@ components:
                 - supplierPercentage
                 - customer
                 - supplier
+                - status
             type: object
             properties:
                 id:
@@ -2327,6 +2357,25 @@ components:
                     $ref: '#/components/schemas/shared.v1.Customer'
                 supplier:
                     $ref: '#/components/schemas/shared.v1.Supplier'
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         customer_supplier_pair.v1.GetCustomerSupplierPairsRequest:
             type: object
             properties:
@@ -2408,6 +2457,7 @@ components:
                 - faktTradeMethod
                 - customer
                 - supplier
+                - status
             type: object
             properties:
                 id:
@@ -2427,6 +2477,25 @@ components:
                     $ref: '#/components/schemas/shared.v1.Customer'
                 supplier:
                     $ref: '#/components/schemas/shared.v1.Supplier'
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse:
             type: object
             properties:
@@ -2596,6 +2665,12 @@ components:
                 reason:
                     type: string
                     description: Reason for closing the indicator (if closed).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
             description: FrequentCobidder represents a pair of companies that frequently bid together.
         frequent_cobidders.v1.GetAvailableYearsResponse:
             required:
@@ -2985,6 +3060,7 @@ components:
                 - faktTradeMethod
                 - customer
                 - supplier
+                - status
             type: object
             properties:
                 id:
@@ -3005,6 +3081,25 @@ components:
                     $ref: '#/components/schemas/shared.v1.Customer'
                 supplier:
                     $ref: '#/components/schemas/shared.v1.Supplier'
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest:
             required:
                 - id
@@ -3107,6 +3202,7 @@ components:
                 - supplier
                 - regionId
                 - faktTradeMethod
+                - status
             type: object
             properties:
                 id:
@@ -3133,6 +3229,25 @@ components:
                     format: int32
                 faktTradeMethod:
                     type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
         problematic_contracts.v1.UpdateProblematicContractRequest:
             required:
                 - id
