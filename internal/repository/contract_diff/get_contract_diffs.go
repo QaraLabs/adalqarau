@@ -35,13 +35,19 @@ func (r *Repository) GetContractDiffs(
 		"c_last.fakt_sum AS last_fakt_sum",
 		"cd.status",
 		"cd.reason",
+		"cd.assigned_to",
+		"u.name AS assigned_to_name",
 		"c_last.crdate::text AS last_contract_date",
 	).From("contract_diffs AS cd").
 		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
-		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id")
+		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
+		LeftJoin("users AS u ON cd.assigned_to = u.username")
 
-	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": common.InReview})
+	// Apply status filtering:
+	// - If Status > 0, filter by specific status
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": filter.Status})
 	}
 
 	if len(filter.Regions) > 0 {
@@ -115,6 +121,8 @@ func (r *Repository) fetchContractDiffs(
 			&contractDiff.LastFaktSum,
 			&contractDiff.Status,
 			&contractDiff.Reason,
+			&contractDiff.AssignedTo,
+			&contractDiff.AssignedToName,
 			&contractDiff.LastContractDate,
 		)
 		if err != nil {
@@ -402,8 +410,9 @@ func (r *Repository) GetTotalContractDiffsCount(
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("contract_diffs AS cd")
 
-	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": common.InReview})
+	// Apply status filtering (same logic as GetContractDiffs)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": filter.Status})
 	}
 
 	if len(filter.Regions) > 0 {

@@ -159,6 +159,8 @@ func (m *GetCustomerSupplierPairsRequest) validate(all bool) error {
 		}
 	}
 
+	// no validation rules for Status
+
 	if len(errors) > 0 {
 		return GetCustomerSupplierPairsRequestMultiError(errors)
 	}
@@ -630,6 +632,20 @@ func (m *CustomerSupplierPair) validate(all bool) error {
 				cause:  err,
 			}
 		}
+	}
+
+	// no validation rules for Status
+
+	if m.Reason != nil {
+		// no validation rules for Reason
+	}
+
+	if m.AssignedTo != nil {
+		// no validation rules for AssignedTo
+	}
+
+	if m.AssignedToName != nil {
+		// no validation rules for AssignedToName
 	}
 
 	if len(errors) > 0 {

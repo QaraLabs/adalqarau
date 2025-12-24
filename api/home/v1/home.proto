@@ -1,0 +1,264 @@
+syntax = "proto3";
+
+package home.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/home/v1";
+
+// HomeService provides the main dashboard/workbench functionality.
+// Returns aggregated statistics, user tasks, activity history,
+// and recent decisions for the analyst workbench interface.
+service HomeService {
+  // GetIndicatorsSummary returns statistics for all indicators.
+  // Provides counts by status (pending, in_progress, resolved, rejected)
+  // for each indicator type. Respects user's region access.
+  rpc GetIndicatorsSummary(GetIndicatorsSummaryRequest)
+      returns (GetIndicatorsSummaryResponse) {
+    option (google.api.http) = {
+      get: "/v1/home/indicators-summary"
+    };
+  }
+
+  // GetMyTasks returns tasks currently in progress by the user.
+  // Lists indicator records with IN_PROGRESS status assigned to user.
+  rpc GetMyTasks(GetMyTasksRequest) returns (GetMyTasksResponse) {
+    option (google.api.http) = {
+      get: "/v1/home/my-tasks"
+    };
+  }
+
+  // GetMyActivity returns the activity history for the authenticated user.
+  // Includes status changes, exports, and other actions performed by user.
+  rpc GetMyActivity(GetMyActivityRequest) returns (GetMyActivityResponse) {
+    option (google.api.http) = {
+      get: "/v1/home/my-activity"
+    };
+  }
+
+  // GetRecentDecisions returns most recent resolved and rejected records.
+  // Shows team decisions across all indicators within user region access.
+  rpc GetRecentDecisions(GetRecentDecisionsRequest)
+      returns (GetRecentDecisionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/home/recent-decisions"
+    };
+  }
+
+  // GetAllTasks returns all in-progress tasks across all users.
+  // Admin-only endpoint for team oversight.
+  rpc GetAllTasks(GetAllTasksRequest) returns (GetAllTasksResponse) {
+    option (google.api.http) = {
+      get: "/v1/home/all-tasks"
+    };
+  }
+
+  // GetTeamActivity returns activity history for all team members.
+  // Admin-only endpoint with filtering by region and user.
+  rpc GetTeamActivity(GetTeamActivityRequest)
+      returns (GetTeamActivityResponse) {
+    option (google.api.http) = {
+      get: "/v1/home/team-activity"
+    };
+  }
+}
+
+// === Requests ===
+
+message GetIndicatorsSummaryRequest {
+  // Filter by financial year. Defaults to current year if not specified.
+  optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetMyTasksRequest {
+  // Maximum number of tasks to return. Default: 10, Max: 100.
+  int32 limit = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetMyActivityRequest {
+  // Maximum number of activity items to return. Default: 20, Max: 100.
+  int32 limit = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetRecentDecisionsRequest {
+  // Maximum number of decisions to return. Default: 10, Max: 50.
+  int32 limit = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// === Admin Requests ===
+
+message GetAllTasksRequest {
+  // Maximum number of tasks to return. Default: 50, Max: 200.
+  int32 limit = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by region IDs. Empty means all accessible regions.
+  repeated int32 region_ids = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by assigned user login.
+  optional string assigned_to = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetTeamActivityRequest {
+  // Maximum number of activity items to return. Default: 50, Max: 200.
+  int32 limit = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by region IDs. Empty means all accessible regions.
+  repeated int32 region_ids = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by username.
+  optional string username = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// === Responses ===
+
+message GetIndicatorsSummaryResponse {
+  // Summary statistics for each indicator type.
+  repeated IndicatorSummary indicators = 1;
+  // Available financial years for filtering.
+  repeated int32 available_years = 2;
+}
+
+message IndicatorSummary {
+  // Indicator type identifier (e.g., "CONTRACT_DIFF").
+  string indicator = 1;
+  // Human-readable label in Russian.
+  string label = 2;
+  // Count of records with PENDING status (awaiting review).
+  int64 pending = 3;
+  // Count of records with IN_PROGRESS status (being worked on).
+  int64 in_progress = 4;
+  // Count of records with RESOLVED status (confirmed).
+  int64 resolved = 5;
+  // Count of records with REJECTED status (false positive).
+  int64 rejected = 6;
+  // Timestamp of last data update from job_telemetry.
+  google.protobuf.Timestamp last_updated = 7;
+  // Route path for navigation to indicator page.
+  string route = 8;
+}
+
+message GetMyTasksResponse {
+  // List of tasks currently in progress by user.
+  repeated MyTask tasks = 1;
+  // Total count of user's tasks (may exceed returned limit).
+  int64 total = 2;
+}
+
+message MyTask {
+  // Indicator type identifier.
+  string indicator = 1;
+  // Record ID within the indicator.
+  int64 entity_id = 2;
+  // Short description (e.g., company name, product name).
+  string description = 3;
+  // Key metric value (e.g., "+45.2%", "-78.3%").
+  string main_value = 4;
+  // When the user took this task in progress.
+  google.protobuf.Timestamp assigned_at = 5;
+  // Region name for this record.
+  string region_name = 6;
+}
+
+message GetMyActivityResponse {
+  // List of user's activity items.
+  repeated ActivityItem items = 1;
+}
+
+message ActivityItem {
+  // Unique activity record ID.
+  int64 id = 1;
+  // When the action occurred.
+  google.protobuf.Timestamp timestamp = 2;
+  // Action type: "resolved", "rejected", "took_in_progress", "exported".
+  string action = 3;
+  // Human-readable action label: "Решил", "Отклонил", "Взял в работу".
+  string action_label = 4;
+  // Indicator type (empty for non-indicator actions like exports).
+  string indicator = 5;
+  // Record ID within the indicator.
+  int64 entity_id = 6;
+  // Formatted entity label: "Contract Diff #12345".
+  string entity_label = 7;
+  // Comment provided with the action (for resolved/rejected).
+  optional string comment = 8;
+}
+
+message GetRecentDecisionsResponse {
+  // List of recent resolved/rejected decisions.
+  repeated DecisionItem items = 1;
+}
+
+message DecisionItem {
+  // Indicator type identifier.
+  string indicator = 1;
+  // Human-readable indicator label.
+  string indicator_label = 2;
+  // Record ID within the indicator.
+  int64 entity_id = 3;
+  // Status: "RESOLVED" or "REJECTED".
+  string status = 4;
+  // Login of user who made the decision.
+  string resolved_by = 5;
+  // When the decision was made.
+  google.protobuf.Timestamp resolved_at = 6;
+  // Comment explaining the decision.
+  optional string comment = 7;
+  // Region name (shown for admins viewing all regions).
+  optional string region_name = 8;
+}
+
+// === Admin Responses ===
+
+message GetAllTasksResponse {
+  // List of all in-progress tasks across team.
+  repeated TeamTask tasks = 1;
+  // Total count of tasks (may exceed returned limit).
+  int64 total = 2;
+}
+
+message TeamTask {
+  // Login of user assigned to this task.
+  string assigned_to = 1;
+  // Display name of assigned user.
+  string assigned_to_name = 2;
+  // Indicator type identifier.
+  string indicator = 3;
+  // Record ID within the indicator.
+  int64 entity_id = 4;
+  // Short description.
+  string description = 5;
+  // Key metric value.
+  string main_value = 6;
+  // Region name for this record.
+  string region_name = 7;
+  // When the user took this task.
+  google.protobuf.Timestamp assigned_at = 8;
+}
+
+message GetTeamActivityResponse {
+  // List of team activity items.
+  repeated TeamActivityItem items = 1;
+}
+
+message TeamActivityItem {
+  // Unique activity record ID.
+  int64 id = 1;
+  // When the action occurred.
+  google.protobuf.Timestamp timestamp = 2;
+  // Login of user who performed the action.
+  string username = 3;
+  // Display name of the user.
+  string user_display_name = 4;
+  // Action type.
+  string action = 5;
+  // Human-readable action label.
+  string action_label = 6;
+  // Indicator type.
+  string indicator = 7;
+  // Record ID.
+  int64 entity_id = 8;
+  // Formatted entity label.
+  string entity_label = 9;
+  // Comment (for resolved/rejected).
+  optional string comment = 10;
+  // Region name.
+  string region_name = 11;
+}

@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/Masterminds/squirrel"
@@ -30,13 +29,19 @@ func (r *Repository) GetProblematicContracts(
 		"pc.fakt_trade_name",
 		"pc.status",
 		"pc.reason",
+		"pc.assigned_to",
+		"u.name AS assigned_to_name",
 		"c.crdate::text AS last_contract_date",
 	).
 		From("problematic_contracts pc").
-		LeftJoin("contracts c ON pc.id = c.id")
+		LeftJoin("contracts c ON pc.id = c.id").
+		LeftJoin("users u ON pc.assigned_to = u.username")
 
-	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": common.InReview})
+	// Apply status filtering:
+	// - If Status > 0, filter by specific status
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": filter.Status})
 	}
 
 	if len(filter.Regions) > 0 {
@@ -109,6 +114,8 @@ func (r *Repository) fetchProblematicContracts(
 			&contract.FaktTradeName,
 			&contract.Status,
 			&contract.Reason,
+			&contract.AssignedTo,
+			&contract.AssignedToName,
 			&contract.LastContractDate,
 		)
 		if err != nil {
@@ -194,8 +201,9 @@ func (r *Repository) GetTotalProblematicContractsCount(
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("problematic_contracts pc")
 
-	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": common.InReview})
+	// Apply status filtering (same logic as GetProblematicContracts)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"pc.status": filter.Status})
 	}
 
 	if len(filter.Regions) > 0 {

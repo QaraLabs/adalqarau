@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/Masterminds/squirrel"
@@ -18,35 +17,46 @@ func (r *Repository) GetCustomerSupplierPairs(
 	const op = "Repository.GetCustomerSupplierPairs"
 
 	queryBuilder := r.sb.Select(
-		"id",
-		"customer_bin",
-		"supplier_bin",
-		"count",
-		"customer_percentage",
-		"supplier_percentage",
-		"hidden",
+		"csp.id",
+		"csp.customer_bin",
+		"csp.supplier_bin",
+		"csp.count",
+		"csp.customer_percentage",
+		"csp.supplier_percentage",
+		"csp.status",
+		"csp.reason",
+		"csp.assigned_to",
+		"u.name AS assigned_to_name",
+		"csp.hidden",
 	).
-		From("customer_supplier_pairs").
-		Where(squirrel.Eq{"status": common.InReview})
+		From("customer_supplier_pairs AS csp").
+		LeftJoin("users AS u ON csp.assigned_to = u.username")
 
+	// Apply status filtering:
+	// - If Status > 0, filter by specific status
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.status": filter.Status})
+	}
+	// When not exporting (filter.Hidden = false), exclude hidden records
 	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.hidden": false})
 	}
 
 	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.region_id": filter.Regions})
 	}
 
 	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.year": filter.Year})
 	}
 
 	if !filter.IsFetchAll {
 		if !filter.SearchText.IsEmpty() {
 			queryBuilder = queryBuilder.Where(squirrel.And{
-				squirrel.ILike{"customer_bin": filter.SearchText.Customer + "%"},
-				squirrel.ILike{"supplier_bin": filter.SearchText.Supplier + "%"},
-				squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
+				squirrel.ILike{"csp.customer_bin": filter.SearchText.Customer + "%"},
+				squirrel.ILike{"csp.supplier_bin": filter.SearchText.Supplier + "%"},
+				squirrel.ILike{"CAST(csp.id AS TEXT)": filter.SearchText.ID + "%"},
 			})
 		}
 		for _, criterion := range filter.SortCriteria {
@@ -77,6 +87,10 @@ func (r *Repository) GetCustomerSupplierPairs(
 			&pair.Count,
 			&pair.CustomerPercentage,
 			&pair.SupplierPercentage,
+			&pair.Status,
+			&pair.Reason,
+			&pair.AssignedTo,
+			&pair.AssignedToName,
 			&pair.Hidden,
 		); err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
@@ -96,9 +110,13 @@ func (r *Repository) GetTotalCustomerSupplierPairsCount(
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	queryBuilder := r.sb.Select("COUNT(*)").
-		From("customer_supplier_pairs").
-		Where(squirrel.Eq{"status": common.InReview})
+		From("customer_supplier_pairs")
 
+	// Apply status filtering (same logic as GetCustomerSupplierPairs)
+	if filter.Status > 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": filter.Status})
+	}
+	// When not exporting (filter.Hidden = false), exclude hidden records
 	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
 	}

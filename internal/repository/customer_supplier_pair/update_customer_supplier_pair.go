@@ -14,12 +14,14 @@ func (r *Repository) UpdateCustomerSupplierPair(
 	query := `
 		WITH updated AS (
 			UPDATE customer_supplier_pairs
-			SET status = $1
+			SET status = $1::integer,
+				assigned_to = CASE WHEN $1::integer = $8::integer THEN $5 ELSE assigned_to END,
+				reason = COALESCE($7, reason)
 			WHERE id = $2
 			RETURNING id
 		)
 		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
-		SELECT $3, id, $4, $5, $6, $7 FROM updated;
+		SELECT $3, id, $4::integer, $5, $6, $7 FROM updated;
 	`
 
 	_, err := r.pool.Exec(ctx, query,
@@ -30,6 +32,7 @@ func (r *Repository) UpdateCustomerSupplierPair(
 		updateRequest.Login,
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
+		common.InProgress,
 	)
 	if err != nil {
 		return fmt.Errorf(

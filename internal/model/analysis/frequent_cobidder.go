@@ -11,22 +11,24 @@ import (
 
 // FrequentCobidder represents a pair of companies that frequently appear together in tenders.
 type FrequentCobidder struct {
-	ID                     int64                  `json:"id"                       db:"id"`
-	ParticipantBIN1        string                 `json:"participant_bin_1"        db:"participant_bin_1"`
-	ParticipantBIN2        string                 `json:"participant_bin_2"        db:"participant_bin_2"`
-	JointTenderCount       int                    `json:"joint_tender_count"       db:"joint_tender_count"`
-	Participant1Total      int                    `json:"participant_1_total"      db:"participant_1_total"`
-	Participant2Total      int                    `json:"participant_2_total"      db:"participant_2_total"`
-	Participant1Percentage float64                `json:"participant_1_percentage" db:"participant_1_percentage"`
-	Participant2Percentage float64                `json:"participant_2_percentage" db:"participant_2_percentage"`
-	MaxPercentage          float64                `json:"max_percentage"           db:"max_percentage"`
-	RegionID               int32                  `json:"region_id"                db:"region_id"`
-	Year                   int32                  `json:"year"                     db:"year"`
-	Status                 common.IndicatorStatus `json:"status"                   db:"status"`
-	Reason                 *string                `json:"reason,omitempty"         db:"reason"`
-	Hidden                 bool                   `json:"hidden"                   db:"hidden"`
-	CreatedAt              time.Time              `json:"created_at"               db:"created_at"`
-	UpdatedAt              time.Time              `json:"updated_at"               db:"updated_at"`
+	ID                     int64                  `json:"id"                         db:"id"`
+	ParticipantBIN1        string                 `json:"participant_bin_1"          db:"participant_bin_1"`
+	ParticipantBIN2        string                 `json:"participant_bin_2"          db:"participant_bin_2"`
+	JointTenderCount       int                    `json:"joint_tender_count"         db:"joint_tender_count"`
+	Participant1Total      int                    `json:"participant_1_total"        db:"participant_1_total"`
+	Participant2Total      int                    `json:"participant_2_total"        db:"participant_2_total"`
+	Participant1Percentage float64                `json:"participant_1_percentage"   db:"participant_1_percentage"`
+	Participant2Percentage float64                `json:"participant_2_percentage"   db:"participant_2_percentage"`
+	MaxPercentage          float64                `json:"max_percentage"             db:"max_percentage"`
+	RegionID               int32                  `json:"region_id"                  db:"region_id"`
+	Year                   int32                  `json:"year"                       db:"year"`
+	Status                 common.IndicatorStatus `json:"status"                     db:"status"`
+	Reason                 *string                `json:"reason,omitempty"           db:"reason"`
+	AssignedTo             *string                `json:"assigned_to,omitempty"      db:"assigned_to"`
+	AssignedToName         *string                `json:"assigned_to_name,omitempty"`
+	Hidden                 bool                   `json:"hidden"                     db:"hidden"`
+	CreatedAt              time.Time              `json:"created_at"                 db:"created_at"`
+	UpdatedAt              time.Time              `json:"updated_at"                 db:"updated_at"`
 
 	// Enriched company data (not stored in DB).
 	Participant1 company.Company `json:"participant_1"`
@@ -38,11 +40,6 @@ type FrequentCobidders []FrequentCobidder
 
 // ToProto converts FrequentCobidder to protobuf message.
 func (f *FrequentCobidder) ToProto() *pb.FrequentCobidder {
-	var reason *string
-	if f.Reason != nil {
-		reason = f.Reason
-	}
-
 	return &pb.FrequentCobidder{
 		Id:                      f.ID,
 		ParticipantBin_1:        f.ParticipantBIN1,
@@ -58,7 +55,9 @@ func (f *FrequentCobidder) ToProto() *pb.FrequentCobidder {
 		Participant_1:           f.Participant1.ToProtoSupplier(),
 		Participant_2:           f.Participant2.ToProtoSupplier(),
 		Status:                  pbshared.IndicatorStatus(f.Status),
-		Reason:                  reason,
+		Reason:                  f.Reason,
+		AssignedTo:              f.AssignedTo,
+		AssignedToName:          f.AssignedToName,
 	}
 }
 

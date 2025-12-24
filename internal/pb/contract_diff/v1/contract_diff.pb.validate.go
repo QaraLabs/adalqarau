@@ -161,6 +161,8 @@ func (m *GetContractDiffsRequest) validate(all bool) error {
 		}
 	}
 
+	// no validation rules for Status
+
 	if len(errors) > 0 {
 		return GetContractDiffsRequestMultiError(errors)
 	}
@@ -636,6 +638,20 @@ func (m *ContractDiff) validate(all bool) error {
 	// no validation rules for RegionId
 
 	// no validation rules for FaktTradeMethod
+
+	// no validation rules for Status
+
+	if m.Reason != nil {
+		// no validation rules for Reason
+	}
+
+	if m.AssignedTo != nil {
+		// no validation rules for AssignedTo
+	}
+
+	if m.AssignedToName != nil {
+		// no validation rules for AssignedToName
+	}
 
 	if len(errors) > 0 {
 		return ContractDiffMultiError(errors)

@@ -10,9 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/DACA-Project/daca-api/internal/tools/excel"
-
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/tools/excel"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
@@ -91,6 +90,8 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handleMinimalDumpingContracts(ctx, unload)
 	case export.IndicatorFrequentCobidders:
 		reader, fileName, err = s.handleFrequentCobidders(ctx, unload)
+	case export.IndicatorAnomalousPrices:
+		return nil, "", errors.New("anomalous prices indicator is no longer supported")
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -427,3 +428,4 @@ func (s *Service) handleFrequentCobidders(
 	}
 	return reader, fileName, nil
 }
+

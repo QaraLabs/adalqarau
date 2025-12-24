@@ -34,6 +34,7 @@ func RepackGetIndicatorFilter(
 	year int32,
 	indicator pbshared.SortIndicator,
 	faktTradeMethod string,
+	status int32,
 ) (export.GetIndicatorFilter, error) {
 	// Validate and sanitize page parameter
 	if page < DefaultPage {
@@ -113,6 +114,7 @@ func RepackGetIndicatorFilter(
 		Regions:         regions,
 		Year:            year,
 		FaktTradeMethod: faktTradeMethod,
+		Status:          status,
 	}, nil
 }
 

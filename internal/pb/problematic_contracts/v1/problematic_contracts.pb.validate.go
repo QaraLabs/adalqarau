@@ -161,6 +161,8 @@ func (m *GetProblematicContractsRequest) validate(all bool) error {
 		}
 	}
 
+	// no validation rules for Status
+
 	if len(errors) > 0 {
 		return GetProblematicContractsRequestMultiError(errors)
 	}
@@ -633,6 +635,20 @@ func (m *ProblematicContract) validate(all bool) error {
 	// no validation rules for RegionId
 
 	// no validation rules for FaktTradeMethod
+
+	// no validation rules for Status
+
+	if m.Reason != nil {
+		// no validation rules for Reason
+	}
+
+	if m.AssignedTo != nil {
+		// no validation rules for AssignedTo
+	}
+
+	if m.AssignedToName != nil {
+		// no validation rules for AssignedToName
+	}
 
 	if len(errors) > 0 {
 		return ProblematicContractMultiError(errors)
