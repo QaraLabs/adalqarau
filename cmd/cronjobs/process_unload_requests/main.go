@@ -9,7 +9,6 @@ import (
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
 	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
-	anomalouspricesrepo "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	contractrepo "github.com/DACA-Project/daca-api/internal/repository/contract"
 	contractdiffrepo "github.com/DACA-Project/daca-api/internal/repository/contract_diff"
 	customersupplierrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
@@ -21,7 +20,6 @@ import (
 	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
 	telegramrepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	unloadexcelrepo "github.com/DACA-Project/daca-api/internal/repository/unload_excel"
-	anomalouspricesservice "github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	"github.com/DACA-Project/daca-api/internal/service/contract_diff"
 	pairservice "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
@@ -119,12 +117,6 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		nil,
 	)
 
-	anomalousPricesRepo := anomalouspricesrepo.NewRepository(pool)
-	anomalousPricesService := anomalouspricesservice.NewService(
-		anomalousPricesRepo,
-		configRepo,
-	)
-
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
 		logger.Error(ctx, "Error creating minio client", logger.WithError(err))
@@ -160,7 +152,6 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		dumpingService,
 		minimalDumpingService,
 		frequentCobiddersService,
-		anomalousPricesService,
 		contractService,
 		s3,
 		cfg.Minio,

@@ -13,7 +13,6 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/middleware"
 	pbadmin "github.com/DACA-Project/daca-api/internal/pb/admin/v1"
-	pbanomalous "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
 	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
@@ -53,15 +52,6 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		logger.Error(
 			ctx,
 			"Failed to register Admin gRPC Gateway handler",
-			logger.WithError(err),
-		)
-		os.Exit(1)
-	}
-
-	if err := pbanomalous.RegisterAnomalousPricesServiceHandlerServer(ctx, mux, servers.AnomalousPrices); err != nil {
-		logger.Error(
-			ctx,
-			"Failed to register AnomalousPrices gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)

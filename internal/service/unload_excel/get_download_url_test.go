@@ -197,7 +197,6 @@ func TestService_GetDownloadURL(t *testing.T) {
 				nil,            // dumpingContracts
 				nil,            // minimalDumpingContracts
 				nil,            // frequentCobidders
-				nil,            // anomalousPrices
 				nil,            // contract
 				nil,            // s3
 				config.Minio{}, // minio config
