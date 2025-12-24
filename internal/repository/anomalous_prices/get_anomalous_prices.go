@@ -22,6 +22,8 @@ type AnomalousPrice struct {
 	Year                int
 	Status              int
 	Reason              *string
+	AssignedTo          *string
+	AssignedToName      *string
 }
 
 type GetParams struct {
@@ -42,23 +44,25 @@ func (r *Repository) GetAnomalousPrices(
 	params GetParams,
 ) ([]AnomalousPrice, int, error) {
 	baseQuery := sq.Select(
-		"id", "contract_id", "contract_plan_id",
-		"ref_enstru_code", "ref_units_code",
-		"actual_price", "median_price", "deviation_percentage",
-		"customer_bin", "supplier_bin", "region_id", "year", "status", "reason",
-	).From("anomalous_prices")
+		"ap.id", "ap.contract_id", "ap.contract_plan_id",
+		"ap.ref_enstru_code", "ap.ref_units_code",
+		"ap.actual_price", "ap.median_price", "ap.deviation_percentage",
+		"ap.customer_bin", "ap.supplier_bin", "ap.region_id", "ap.year",
+		"ap.status", "ap.reason", "ap.assigned_to", "u.name AS assigned_to_name",
+	).From("anomalous_prices ap").
+		LeftJoin("users u ON ap.assigned_to = u.username")
 
 	// Apply filters
 	// Status filtering: filter by specific status, or default to IN_REVIEW (1)
 	const statusInReview = 1
 	if params.Status != nil && *params.Status > 0 {
-		baseQuery = baseQuery.Where(sq.Eq{"status": *params.Status})
+		baseQuery = baseQuery.Where(sq.Eq{"ap.status": *params.Status})
 	} else {
-		baseQuery = baseQuery.Where(sq.Eq{"status": statusInReview})
+		baseQuery = baseQuery.Where(sq.Eq{"ap.status": statusInReview})
 	}
 
 	if params.Year != nil {
-		baseQuery = baseQuery.Where(sq.Eq{"year": *params.Year})
+		baseQuery = baseQuery.Where(sq.Eq{"ap.year": *params.Year})
 	}
 
 	const (
@@ -69,9 +73,9 @@ func (r *Repository) GetAnomalousPrices(
 	if params.DeviationType != nil && *params.DeviationType != 0 {
 		switch *params.DeviationType {
 		case deviationTypeOverpriced: // OVERPRICED: actual_price >= median_price
-			baseQuery = baseQuery.Where(sq.GtOrEq{"actual_price": sq.Expr("median_price")})
+			baseQuery = baseQuery.Where(sq.GtOrEq{"ap.actual_price": sq.Expr("ap.median_price")})
 		case deviationTypeUnderpriced: // UNDERPRICED: actual_price < median_price
-			baseQuery = baseQuery.Where(sq.Lt{"actual_price": sq.Expr("median_price")})
+			baseQuery = baseQuery.Where(sq.Lt{"ap.actual_price": sq.Expr("ap.median_price")})
 		}
 	}
 
@@ -80,11 +84,11 @@ func (r *Repository) GetAnomalousPrices(
 		if params.SearchVariant != nil {
 			switch *params.SearchVariant {
 			case "CUSTOMER":
-				baseQuery = baseQuery.Where(sq.ILike{"customer_bin": searchValue})
+				baseQuery = baseQuery.Where(sq.ILike{"ap.customer_bin": searchValue})
 			case "SUPPLIER":
-				baseQuery = baseQuery.Where(sq.ILike{"supplier_bin": searchValue})
+				baseQuery = baseQuery.Where(sq.ILike{"ap.supplier_bin": searchValue})
 			case "ID":
-				baseQuery = baseQuery.Where(sq.ILike{"CAST(contract_id AS TEXT)": searchValue})
+				baseQuery = baseQuery.Where(sq.ILike{"CAST(ap.contract_id AS TEXT)": searchValue})
 			}
 		}
 	}
@@ -103,9 +107,9 @@ func (r *Repository) GetAnomalousPrices(
 		if params.SortOrder != nil && *params.SortOrder == "DESC" {
 			order = "DESC"
 		}
-		baseQuery = baseQuery.OrderBy(*params.SortField + " " + order)
+		baseQuery = baseQuery.OrderBy("ap." + *params.SortField + " " + order)
 	} else {
-		baseQuery = baseQuery.OrderBy("deviation_percentage DESC")
+		baseQuery = baseQuery.OrderBy("ap.deviation_percentage DESC")
 	}
 
 	// Apply pagination
@@ -130,7 +134,8 @@ func (r *Repository) GetAnomalousPrices(
 			&item.ID, &item.ContractID, &item.ContractPlanID,
 			&item.RefEnstruCode, &item.RefUnitsCode,
 			&item.ActualPrice, &item.MedianPrice, &item.DeviationPercentage,
-			&item.CustomerBin, &item.SupplierBin, &item.RegionID, &item.Year, &item.Status, &item.Reason,
+			&item.CustomerBin, &item.SupplierBin, &item.RegionID, &item.Year,
+			&item.Status, &item.Reason, &item.AssignedTo, &item.AssignedToName,
 		); scanErr != nil {
 			return nil, 0, fmt.Errorf("scan: %w", scanErr)
 		}
@@ -140,14 +145,30 @@ func (r *Repository) GetAnomalousPrices(
 	return results, totalCount, nil
 }
 
-func (r *Repository) UpdateStatus(ctx context.Context, id int64, status int, reason *string) error {
-	query, args, err := sq.Update("anomalous_prices").
-		Set("status", status).
-		Set("reason", reason).
-		Where(sq.Eq{"id": id}).
-		PlaceholderFormat(sq.Dollar).
-		ToSql()
+func (r *Repository) UpdateStatus(
+	ctx context.Context,
+	id int64,
+	status int,
+	reason *string,
+	username string,
+) error {
+	const statusInProgress = 2
 
+	builder := sq.Update("anomalous_prices").
+		Set("status", status).
+		Where(sq.Eq{"id": id})
+
+	// Only update reason if provided
+	if reason != nil {
+		builder = builder.Set("reason", reason)
+	}
+
+	// Set assigned_to when taking in progress
+	if status == statusInProgress {
+		builder = builder.Set("assigned_to", username)
+	}
+
+	query, args, err := builder.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
 		return fmt.Errorf("build query: %w", err)
 	}

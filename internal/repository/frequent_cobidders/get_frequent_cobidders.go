@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
@@ -36,11 +35,13 @@ func (r *Repository) GetFrequentCobidders(
 
 func (r *Repository) buildSelectQuery(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
 	queryBuilder := r.sb.Select(
-		"id", "participant_bin_1", "participant_bin_2", "joint_tender_count",
-		"participant_1_total", "participant_2_total", "participant_1_percentage",
-		"participant_2_percentage", "max_percentage", "region_id", "year",
-		"status", "COALESCE(reason, '')", "hidden",
-	).From("frequent_cobidders")
+		"fc.id", "fc.participant_bin_1", "fc.participant_bin_2", "fc.joint_tender_count",
+		"fc.participant_1_total", "fc.participant_2_total", "fc.participant_1_percentage",
+		"fc.participant_2_percentage", "fc.max_percentage", "fc.region_id", "fc.year",
+		"fc.status", "COALESCE(fc.reason, '')", "fc.assigned_to", "u.name AS assigned_to_name",
+		"fc.hidden",
+	).From("frequent_cobidders fc").
+		LeftJoin("users u ON fc.assigned_to = u.username")
 
 	queryBuilder = r.applyFilters(queryBuilder, filter)
 	queryBuilder = r.applyPagination(queryBuilder, filter)
@@ -56,24 +57,24 @@ func (r *Repository) applyFilters(
 	// - If Status > 0, filter by specific status
 	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
 	if filter.Status > 0 {
-		qb = qb.Where(squirrel.Eq{"status": filter.Status})
+		qb = qb.Where(squirrel.Eq{"fc.status": filter.Status})
 	}
 	// When not exporting (filter.Hidden = false), exclude hidden records
 	if !filter.Hidden {
-		qb = qb.Where(squirrel.Eq{"hidden": false})
+		qb = qb.Where(squirrel.Eq{"fc.hidden": false})
 	}
 	if len(filter.Regions) > 0 {
-		qb = qb.Where(squirrel.Eq{"region_id": filter.Regions})
+		qb = qb.Where(squirrel.Eq{"fc.region_id": filter.Regions})
 	}
 	if filter.Year != 0 {
-		qb = qb.Where(squirrel.Eq{"year": filter.Year})
+		qb = qb.Where(squirrel.Eq{"fc.year": filter.Year})
 	}
 	if !filter.SearchText.IsEmpty() {
 		qb = qb.Where(squirrel.Or{
-			squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Customer + "%"},
-			squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Customer + "%"},
-			squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
-			squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"fc.participant_bin_1": "%" + filter.SearchText.Customer + "%"},
+			squirrel.ILike{"fc.participant_bin_2": "%" + filter.SearchText.Customer + "%"},
+			squirrel.ILike{"fc.participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
+			squirrel.ILike{"fc.participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
 		})
 	}
 	return qb
@@ -108,7 +109,7 @@ func (r *Repository) scanCobidders(
 			&c.ID, &c.ParticipantBIN1, &c.ParticipantBIN2, &c.JointTenderCount,
 			&c.Participant1Total, &c.Participant2Total, &c.Participant1Percentage,
 			&c.Participant2Percentage, &c.MaxPercentage, &c.RegionID, &c.Year,
-			&c.Status, &reason, &c.Hidden,
+			&c.Status, &reason, &c.AssignedTo, &c.AssignedToName, &c.Hidden,
 		); scanErr != nil {
 			return nil, fmt.Errorf("%s: failed to scan row: %w", op, scanErr)
 		}

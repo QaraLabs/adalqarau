@@ -14,7 +14,9 @@ func (r *Repository) UpdateDumpingContract(
 	query := `
 		WITH updated AS (
 			UPDATE dumping_contracts
-			SET status = $1
+			SET status = $1,
+				assigned_to = CASE WHEN $1 = $8 THEN $5 ELSE assigned_to END,
+				reason = COALESCE($7, reason)
 			WHERE id = $2
 			RETURNING id
 		)
@@ -30,6 +32,7 @@ func (r *Repository) UpdateDumpingContract(
 		updateRequest.Login,
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
+		common.InProgress,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to update dumping_contracts and insert indicator_event: %w", err)
