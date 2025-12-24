@@ -54,12 +54,12 @@ func (r *Repository) applyFilters(
 ) squirrel.SelectBuilder {
 	// Apply status filtering:
 	// - If Status > 0, filter by specific status
-	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
-	// - If Hidden == true, show all (for exports)
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
 	if filter.Status > 0 {
 		qb = qb.Where(squirrel.Eq{"status": filter.Status})
-	} else if !filter.Hidden {
-		qb = qb.Where(squirrel.Eq{"status": common.InReview})
+	}
+	// When not exporting (filter.Hidden = false), exclude hidden records
+	if !filter.Hidden {
 		qb = qb.Where(squirrel.Eq{"hidden": false})
 	}
 	if len(filter.Regions) > 0 {
@@ -135,8 +135,9 @@ func (r *Repository) GetTotalCount(
 	// Apply status filtering (same logic as GetFrequentCobidders)
 	if filter.Status > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": filter.Status})
-	} else if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": common.InReview})
+	}
+	// When not exporting (filter.Hidden = false), exclude hidden records
+	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
 	}
 
