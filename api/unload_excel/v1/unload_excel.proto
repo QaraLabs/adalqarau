@@ -214,4 +214,6 @@ enum Indicator {
   INDICATOR_MINIMAL_DUMPING_CONTRACT = 6;
   // Export frequent co-bidders analysis.
   INDICATOR_FREQUENT_COBIDDERS = 7;
+  // Export anomalous prices analysis.
+  INDICATOR_ANOMALOUS_PRICES = 8;
 }
