@@ -1,3 +1,4 @@
+//nolint:dupl // Similar structure to DumpingContract but different proto types
 package analysis
 
 import (
