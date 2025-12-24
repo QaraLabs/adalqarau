@@ -135,6 +135,7 @@ function getIndicatorRoute(indicator: string, entityId: string) {
               <div class="min-w-0 flex-1 pb-1">
                 <p class="text-sm">
                   <span class="font-medium">{{ item.actionLabel }}</span>
+                  {{ " " }}
                   <span class="text-muted-foreground">
                     {{ item.entityLabel }}
                   </span>

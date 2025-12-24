@@ -7,6 +7,7 @@ import {
   TableWrapper,
   TablePagination,
   StatusPicker,
+  StatusBadge,
   BinLabel,
   Search,
   IndicatorActionMenu,
@@ -145,6 +146,17 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
         () => "Участник 2 (%)",
       ),
     cell: ({ row }) => formatPercent(row.original.participant2Percentage),
+  },
+  {
+    id: "status",
+    size: 140,
+    header: () => "Статус",
+    cell: ({ row }) =>
+      h(StatusBadge, {
+        status: row.original.status,
+        reason: row.original.reason,
+        assignedToName: row.original.assignedToName,
+      }),
   },
   {
     id: "actions",

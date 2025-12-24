@@ -1100,6 +1100,12 @@ export interface components {
              * @enum {string}
              */
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "anomalous_prices.v1.GetAnomalousPricesResponse": {
             prices: components["schemas"]["anomalous_prices.v1.AnomalousPrice"][];
@@ -1526,6 +1532,18 @@ export interface components {
             /** Format: int32 */
             regionId: number;
             faktTradeMethod: string;
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "contract_diff.v1.ContractDiffsByRootContractIdResponse": {
             rootContractId: string;
@@ -1598,6 +1616,18 @@ export interface components {
             supplierPercentage: number;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "customer_supplier_pair.v1.GetCustomerSupplierPairsRequest": {
             /**
@@ -1653,6 +1683,18 @@ export interface components {
             faktTradeMethod: string;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
@@ -1764,6 +1806,10 @@ export interface components {
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             /** @description Reason for closing the indicator (if closed). */
             reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "frequent_cobidders.v1.GetAvailableYearsResponse": {
             years: number[];
@@ -2016,6 +2062,18 @@ export interface components {
             faktTradeMethod: string;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest": {
             id: string;
@@ -2081,6 +2139,18 @@ export interface components {
             /** Format: int32 */
             regionId: number;
             faktTradeMethod: string;
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "problematic_contracts.v1.UpdateProblematicContractRequest": {
             id: string;

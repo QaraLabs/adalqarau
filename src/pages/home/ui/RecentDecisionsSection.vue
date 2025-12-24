@@ -127,8 +127,10 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
             <!-- Content -->
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="text-sm font-medium"> #{{ item.entityId }} </span>
-                <Badge variant="outline" class="text-xs">
+                <span class="shrink-0 text-sm font-medium">
+                  #{{ item.entityId }}
+                </span>
+                <Badge variant="outline" class="truncate text-xs">
                   {{ item.indicatorLabel }}
                 </Badge>
               </div>

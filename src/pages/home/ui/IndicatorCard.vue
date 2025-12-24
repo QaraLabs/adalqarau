@@ -58,40 +58,48 @@ const lastUpdatedText = computed(() => {
       </CardHeader>
       <CardContent class="space-y-3">
         <!-- Status grid -->
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2 text-xs">
           <div
-            class="flex items-center gap-2 rounded-md bg-amber-500/10 px-2 py-1.5"
+            class="flex items-center justify-between gap-2 rounded-md bg-amber-500/10 px-2 py-1.5"
           >
-            <Clock class="h-3.5 w-3.5 text-amber-500" />
-            <span class="text-xs text-muted-foreground">Ожидает</span>
-            <span class="ml-auto text-sm font-medium">
+            <div class="flex items-center gap-1.5">
+              <Clock class="h-3.5 w-3.5 text-amber-500" />
+              <span class="text-muted-foreground">Ожидает</span>
+            </div>
+            <span class="font-medium tabular-nums">
               {{ indicator.pending || 0 }}
             </span>
           </div>
           <div
-            class="flex items-center gap-2 rounded-md bg-blue-500/10 px-2 py-1.5"
+            class="flex items-center justify-between gap-2 rounded-md bg-blue-500/10 px-2 py-1.5"
           >
-            <PlayCircle class="h-3.5 w-3.5 text-blue-500" />
-            <span class="text-xs text-muted-foreground">В работе</span>
-            <span class="ml-auto text-sm font-medium">
+            <div class="flex items-center gap-1.5">
+              <PlayCircle class="h-3.5 w-3.5 text-blue-500" />
+              <span class="text-muted-foreground">В работе</span>
+            </div>
+            <span class="font-medium tabular-nums">
               {{ indicator.inProgress || 0 }}
             </span>
           </div>
           <div
-            class="flex items-center gap-2 rounded-md bg-green-500/10 px-2 py-1.5"
+            class="flex items-center justify-between gap-2 rounded-md bg-green-500/10 px-2 py-1.5"
           >
-            <CheckCircle2 class="h-3.5 w-3.5 text-green-500" />
-            <span class="text-xs text-muted-foreground">Решено</span>
-            <span class="ml-auto text-sm font-medium">
+            <div class="flex items-center gap-1.5">
+              <CheckCircle2 class="h-3.5 w-3.5 text-green-500" />
+              <span class="text-muted-foreground">Решено</span>
+            </div>
+            <span class="font-medium tabular-nums">
               {{ indicator.resolved || 0 }}
             </span>
           </div>
           <div
-            class="flex items-center gap-2 rounded-md bg-red-500/10 px-2 py-1.5"
+            class="flex items-center justify-between gap-2 rounded-md bg-red-500/10 px-2 py-1.5"
           >
-            <XCircle class="h-3.5 w-3.5 text-red-500" />
-            <span class="text-xs text-muted-foreground">Отклонено</span>
-            <span class="ml-auto text-sm font-medium">
+            <div class="flex items-center gap-1.5">
+              <XCircle class="h-3.5 w-3.5 text-red-500" />
+              <span class="text-muted-foreground">Отклонено</span>
+            </div>
+            <span class="font-medium tabular-nums">
               {{ indicator.rejected || 0 }}
             </span>
           </div>

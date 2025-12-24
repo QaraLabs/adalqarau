@@ -9,6 +9,7 @@ import {
   YearPicker,
   MethodPicker,
   StatusPicker,
+  StatusBadge,
   BinLabel,
   Search,
   IndicatorActionMenu,
@@ -173,6 +174,17 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
     size: 200,
     header: () => "БИН Исполнителя",
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
+  },
+  {
+    id: "status",
+    size: 140,
+    header: () => "Статус",
+    cell: ({ row }) =>
+      h(StatusBadge, {
+        status: row.original.status,
+        reason: row.original.reason,
+        assignedToName: row.original.assignedToName,
+      }),
   },
   {
     id: "actions",

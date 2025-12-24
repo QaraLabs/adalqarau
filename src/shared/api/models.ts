@@ -25,7 +25,6 @@ export type Indicator =
   | "DUMPING_CONTRACT"
   | "MINIMAL_DUMPING_CONTRACT"
   | "FREQUENT_COBIDDERS"
-  | "ANOMALOUS_PRICES"
   | "COMPANY_INDICATORS";
 
 export type SortIndicator =
@@ -75,9 +74,4 @@ export type SortField =
   | "PARTICIPANT_2_PERCENTAGE"
   | "MAX_PERCENTAGE"
   | "PARTICIPANT_BIN_1"
-  | "PARTICIPANT_BIN_2"
-  // anomalous_prices
-  | "REF_ENSTRU_CODE"
-  | "ACTUAL_PRICE"
-  | "MEDIAN_PRICE"
-  | "DEVIATION_PERCENTAGE";
+  | "PARTICIPANT_BIN_2";

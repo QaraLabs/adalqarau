@@ -2,7 +2,7 @@ import createClient from "openapi-fetch";
 import { useUserStore } from "@/shared/stores/user";
 import { API } from "../config";
 import type { paths, components } from "./schema";
-import type { APIError, IndicatorStatus } from "./models";
+import type { APIError } from "./models";
 
 export class HTTPException extends Error {
   status: number;
@@ -329,33 +329,6 @@ class APIClient {
         params: { query: params },
       }),
     );
-  }
-
-  getAnomalousPrices(
-    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/anomalous_prices", {
-        params: { query: body },
-      }),
-    );
-  }
-
-  updateAnomalousPrice(body: {
-    id: string;
-    status: IndicatorStatus;
-    reason?: string;
-  }) {
-    return this.request(
-      this.client.PATCH("/v1/anomalous_prices/{id}", {
-        params: { path: { id: body.id } },
-        body: { id: body.id, status: body.status, reason: body.reason },
-      }),
-    );
-  }
-
-  getAnomalousPriceYears() {
-    return this.request(this.client.GET("/v1/anomalous_prices/years"));
   }
 
   getTableStats() {
