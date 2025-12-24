@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/Masterminds/squirrel"
@@ -29,18 +28,18 @@ func (r *Repository) GetDumpingContracts(
 		"dc.year",
 		"dc.status",
 		"COALESCE(dc.reason,'')",
+		"dc.assigned_to",
+		"u.name AS assigned_to_name",
 		"c.crdate::text AS last_contract_date",
 	).From("dumping_contracts dc").
-		LeftJoin("contracts c ON dc.id = c.id")
+		LeftJoin("contracts c ON dc.id = c.id").
+		LeftJoin("users u ON dc.assigned_to = u.username")
 
 	// Apply status filtering:
 	// - If Status > 0, filter by specific status
-	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
-	// - If Hidden == true, show all (for exports)
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
 	if filter.Status > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": filter.Status})
-	} else if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {
@@ -116,6 +115,8 @@ func (r *Repository) fetchDumpingContracts(
 			&contract.Year,
 			&contract.Status,
 			&contract.Reason,
+			&contract.AssignedTo,
+			&contract.AssignedToName,
 			&contract.LastContractDate,
 		)
 		if err != nil {
@@ -198,8 +199,6 @@ func (r *Repository) GetTotalDumpingContractsCount(
 	// Apply status filtering (same logic as GetDumpingContracts)
 	if filter.Status > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": filter.Status})
-	} else if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {

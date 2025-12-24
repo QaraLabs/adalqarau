@@ -17,7 +17,10 @@ func (r *Repository) UpdateFrequentCobidder(
 	query := `
 		WITH updated AS (
 			UPDATE frequent_cobidders
-			SET status = $1, reason = $2, updated_at = CURRENT_TIMESTAMP
+			SET status = $1,
+				reason = COALESCE($2, reason),
+				assigned_to = CASE WHEN $1 = $9 THEN $6 ELSE assigned_to END,
+				updated_at = CURRENT_TIMESTAMP
 			WHERE id = $3
 			RETURNING id
 		)
@@ -34,6 +37,7 @@ func (r *Repository) UpdateFrequentCobidder(
 		updateRequest.Login,
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
+		common.InProgress,
 	)
 	if err != nil {
 		return fmt.Errorf("%s: failed to update frequent_cobidder: %w", op, err)

@@ -29,10 +29,13 @@ func (r *Repository) GetProblematicContracts(
 		"pc.fakt_trade_name",
 		"pc.status",
 		"pc.reason",
+		"pc.assigned_to",
+		"u.name AS assigned_to_name",
 		"c.crdate::text AS last_contract_date",
 	).
 		From("problematic_contracts pc").
-		LeftJoin("contracts c ON pc.id = c.id")
+		LeftJoin("contracts c ON pc.id = c.id").
+		LeftJoin("users u ON pc.assigned_to = u.username")
 
 	// Apply status filtering:
 	// - If Status > 0, filter by specific status
@@ -111,6 +114,8 @@ func (r *Repository) fetchProblematicContracts(
 			&contract.FaktTradeName,
 			&contract.Status,
 			&contract.Reason,
+			&contract.AssignedTo,
+			&contract.AssignedToName,
 			&contract.LastContractDate,
 		)
 		if err != nil {

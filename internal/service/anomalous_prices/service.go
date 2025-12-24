@@ -61,6 +61,12 @@ func (s *Service) GetAnomalousPrices(
 	return s.repo.GetAnomalousPrices(ctx, params)
 }
 
-func (s *Service) UpdateStatus(ctx context.Context, id int64, status int, reason *string) error {
-	return s.repo.UpdateStatus(ctx, id, status, reason)
+func (s *Service) UpdateStatus(
+	ctx context.Context,
+	id int64,
+	status int,
+	reason *string,
+	username string,
+) error {
+	return s.repo.UpdateStatus(ctx, id, status, reason, username)
 }

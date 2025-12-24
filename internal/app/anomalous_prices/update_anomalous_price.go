@@ -4,6 +4,7 @@ import (
 	"context"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 )
 
 func (i *Implementation) UpdateAnomalousPrice(
@@ -15,7 +16,12 @@ func (i *Implementation) UpdateAnomalousPrice(
 		reason = &reqReason
 	}
 
-	err := i.svc.UpdateStatus(ctx, req.GetId(), int(req.GetStatus()), reason)
+	ctxInfo, err := context_info.GetContextInfo(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	err = i.svc.UpdateStatus(ctx, req.GetId(), int(req.GetStatus()), reason, ctxInfo.Username)
 	if err != nil {
 		return nil, err
 	}

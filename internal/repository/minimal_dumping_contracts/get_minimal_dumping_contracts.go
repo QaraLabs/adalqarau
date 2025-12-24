@@ -57,6 +57,8 @@ func (r *Repository) buildQuery(filter export.GetIndicatorFilter) (string, []any
 			mdc.year,
 			mdc.status,
 			mdc.reason,
+			mdc.assigned_to,
+			u.name AS assigned_to_name,
 			mdc.created_at,
 			c.crdate::text AS last_contract_date,
 			COALESCE(customer.name_ru, '') AS customer_name,
@@ -65,6 +67,7 @@ func (r *Repository) buildQuery(filter export.GetIndicatorFilter) (string, []any
 		LEFT JOIN contracts c ON c.id = mdc.id
 		LEFT JOIN company customer ON customer.bin = mdc.customer_bin
 		LEFT JOIN company supplier ON supplier.bin = mdc.supplier_bin
+		LEFT JOIN users u ON mdc.assigned_to = u.username
 		%s
 		%s
 		%s %s
@@ -192,6 +195,8 @@ func (r *Repository) scanContracts(
 			&contract.Year,
 			&contract.Status,
 			&reason,
+			&contract.AssignedTo,
+			&contract.AssignedToName,
 			&contract.CreatedAt,
 			&contract.LastContractDate,
 			&customerName,
