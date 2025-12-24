@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.11.0](https://github.com/DACA-Project/daca-fe/compare/v3.10.0...v3.11.0) (2025-12-24)
+
+
+### Features
+
+* add frequent cobidders indicator page ([#98](https://github.com/DACA-Project/daca-fe/issues/98)) ([cfefc33](https://github.com/DACA-Project/daca-fe/commit/cfefc33b03026929d3c80039b9fa43f2cfc5a5d4))
+* add new indicator Company_Indicators ([b341eb1](https://github.com/DACA-Project/daca-fe/commit/b341eb1e57211145f748df70fcef24bc8455f07a))
+* add test daca-host ([50a4146](https://github.com/DACA-Project/daca-fe/commit/50a4146eba04ad82584f996edf361c125a2118e6))
+
 ## [3.10.0](https://github.com/DACA-Project/daca-fe/compare/v3.9.5...v3.10.0) (2025-12-10)
 
 ### Features
