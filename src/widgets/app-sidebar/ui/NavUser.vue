@@ -1,14 +1,8 @@
 <script setup lang="ts">
-import {
-  BadgeCheck,
-  Bell,
-  ChevronsUpDown,
-  CreditCard,
-  LogOut,
-  Sparkles,
-} from "lucide-vue-next";
+import { computed } from "vue";
+import { BadgeCheck, ChevronsUpDown, LogOut, Shield } from "lucide-vue-next";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
+import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +25,10 @@ import { RouteName } from "@/shared/router/pages";
 const { isMobile } = useSidebar();
 
 const userStore = useUserStore();
+
+const isAdmin = computed(() =>
+  userStore.user?.roles.includes("USER_ROLE_ADMIN"),
+);
 </script>
 
 <template>
@@ -62,7 +60,7 @@ const userStore = useUserStore();
         </DropdownMenuTrigger>
         <DropdownMenuContent
           class="w-[--reka-dropdown-menu-trigger-width] min-w-56 rounded-lg"
-          :side="isMobile ? 'bottom' : 'right'"
+          :side="isMobile ? 'bottom' : 'top'"
           align="end"
           :side-offset="4"
         >
@@ -93,11 +91,17 @@ const userStore = useUserStore();
                 Аккаунт
               </Link>
             </DropdownMenuItem>
+            <DropdownMenuItem v-if="isAdmin" as-child>
+              <Link :to="{ name: RouteName.Admin }">
+                <Shield />
+                Админ панель
+              </Link>
+            </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem @click="userStore.logout()">
             <LogOut />
-            Log out
+            Выход
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import * as z from "zod";
 import { useForm } from "vee-validate";
 import { toTypedSchema } from "@vee-validate/zod";
@@ -53,9 +53,22 @@ const chosenStatus =
   ref<
     Extract<
       IndicatorStatus,
-      "INDICATOR_STATUS_CANCELLED" | "INDICATOR_STATUS_DONE"
+      | "INDICATOR_STATUS_CANCELLED"
+      | "INDICATOR_STATUS_DONE"
+      | "INDICATOR_STATUS_IN_PROGRESS"
     >
   >();
+
+const needsReason = computed(() => {
+  return (
+    chosenStatus.value === "INDICATOR_STATUS_DONE" ||
+    chosenStatus.value === "INDICATOR_STATUS_CANCELLED"
+  );
+});
+
+const onTakeInProgress = () => {
+  emit("update", { status: "INDICATOR_STATUS_IN_PROGRESS", reason: "" });
+};
 
 const onSubmit = form.handleSubmit((values) => {
   if (chosenStatus.value) {
@@ -83,15 +96,9 @@ const onSubmit = form.handleSubmit((values) => {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end">
-        <!-- 
-        <DialogTrigger as-child>
-          <DropdownMenuItem
-            @click="chosenStatus = 'INDICATOR_STATUS_IN_REVIEW'"
-          >
-            В работу
-          </DropdownMenuItem>
-        </DialogTrigger> 
-        -->
+        <DropdownMenuItem @click="onTakeInProgress">
+          В работу
+        </DropdownMenuItem>
         <DialogTrigger as-child>
           <DropdownMenuItem @click="chosenStatus = 'INDICATOR_STATUS_DONE'">
             Решено

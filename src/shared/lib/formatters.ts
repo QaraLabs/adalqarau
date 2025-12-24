@@ -47,3 +47,5 @@ export function formatCurrency(amount: number) {
     maximumFractionDigits: 2,
   }).format(amount);
 }
+
+export { getRelativeTime as formatRelativeTime } from "./dates";

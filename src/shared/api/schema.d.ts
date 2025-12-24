@@ -4,6 +4,75 @@
  */
 
 export interface paths {
+    "/v1/admin/tables/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetTableStats returns row counts for all database tables.
+         *      Useful for monitoring data growth and system health.
+         *      Requires ADMIN role to access.
+         */
+        get: operations["AdminService_GetTableStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/anomalous_prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnomalousPricesService_GetAnomalousPrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/anomalous_prices/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnomalousPricesService_GetAvailableYears"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/anomalous_prices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["AnomalousPricesService_UpdateAnomalousPrice"];
+        trace?: never;
+    };
     "/v1/auth/change-password": {
         parameters: {
             query?: never;
@@ -12,9 +81,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description ChangePassword updates user password.
+        /**
+         * @description ChangePassword updates user password.
          *      Users can change their own password, or administrators can change any
-         *      user's password. Requires current password for own password changes. */
+         *      user's password. Requires current password for own password changes.
+         */
         put: operations["AuthService_ChangePassword"];
         post?: never;
         delete?: never;
@@ -32,9 +103,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Login authenticates a user with username and password.
+        /**
+         * @description Login authenticates a user with username and password.
          *      Returns JWT access and refresh tokens for subsequent API calls.
-         *      The access token expires in 1 hour, refresh token in 1 week. */
+         *      The access token expires in 1 hour, refresh token in 1 week.
+         */
         post: operations["AuthService_Login"];
         delete?: never;
         options?: never;
@@ -51,9 +124,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description RefreshToken generates new access and refresh tokens.
+        /**
+         * @description RefreshToken generates new access and refresh tokens.
          *      Extends the user session without requiring re-authentication.
-         *      The old refresh token is invalidated when new tokens are issued. */
+         *      The old refresh token is invalidated when new tokens are issued.
+         */
         post: operations["AuthService_RefreshToken"];
         delete?: never;
         options?: never;
@@ -70,10 +145,113 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Register creates a new user account with role-based access.
+        /**
+         * @description Register creates a new user account with role-based access.
          *      Requires admin privileges to assign roles other than USER.
-         *      Regional access is enforced based on user assignment. */
+         *      Regional access is enforced based on user assignment.
+         */
         post: operations["AuthService_Register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetUsers returns a list of all users in the system.
+         *      Requires administrator privileges to access.
+         */
+        get: operations["AuthService_GetUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description SearchUsers returns a filtered list of users.
+         *      Supports search by username/name and filtering by role.
+         *      Requires administrator privileges.
+         */
+        get: operations["AuthService_SearchUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description DeleteUser removes a user from the system.
+         *      Requires administrator privileges. Cannot delete own account.
+         */
+        delete: operations["AuthService_DeleteUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users/{username}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description UpdateUserName updates the display name of a user.
+         *      Only administrators can modify user names.
+         */
+        put: operations["AuthService_UpdateUserName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/users/{username}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description AdminChangePassword allows administrators to change any user's password.
+         *      Does not require the user's current password.
+         */
+        put: operations["AuthService_AdminChangePassword"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -88,9 +266,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description UpdateUserRegions updates user's authorized regions.
+        /**
+         * @description UpdateUserRegions updates user's authorized regions.
          *      Only administrators can modify user regions.
-         *      Validates region array (0-20, unique values, no duplicates). */
+         *      Validates region array (0-20, unique values, no duplicates).
+         */
         put: operations["AuthService_UpdateUserRegions"];
         post?: never;
         delete?: never;
@@ -107,9 +287,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description SetUserRoles updates user permissions and access levels.
+        /**
+         * @description SetUserRoles updates user permissions and access levels.
          *      Only administrators can modify user roles.
-         *      Changes take effect immediately for new token requests. */
+         *      Changes take effect immediately for new token requests.
+         */
         put: operations["AuthService_SetUserRoles"];
         post?: never;
         delete?: never;
@@ -127,9 +309,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description ValidateToken verifies if an access token is valid and not expired.
+        /**
+         * @description ValidateToken verifies if an access token is valid and not expired.
          *      Returns user information and token expiration details.
-         *      Used internally by services to authorize requests. */
+         *      Used internally by services to authorize requests.
+         */
         post: operations["AuthService_ValidateToken"];
         delete?: never;
         options?: never;
@@ -144,14 +328,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetCompanyIndicators retrieves all appearances of a company (by BIN)
+        /**
+         * @description GetCompanyIndicators retrieves all appearances of a company (by BIN)
          *      across all corruption risk indicators.
          *      Returns paginated results showing the company's involvement in:
          *      - Dumping contracts
          *      - Minimal dumping contracts
          *      - Contract differences
          *      - Customer-supplier pairs
-         *      - Problematic contracts */
+         *      - Problematic contracts
+         */
         get: operations["CompanyIndicatorsService_GetCompanyIndicators"];
         put?: never;
         post?: never;
@@ -168,8 +354,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetCompanyIndicatorsSummary provides a summary count of appearances
-         *      for a company across all indicators. */
+        /**
+         * @description GetCompanyIndicatorsSummary provides a summary count of appearances
+         *      for a company across all indicators.
+         */
         get: operations["CompanyIndicatorsService_GetCompanyIndicatorsSummary"];
         put?: never;
         post?: never;
@@ -186,12 +374,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffFaktTradeMethods lists procurement methods used in
+        /**
+         * @description GetContractDiffFaktTradeMethods lists procurement methods used in
          *      modified contracts.
          *      Shows actual trade methods employed versus original contract
          *      specifications.
          *      Helps identify patterns in procurement method changes that may indicate
-         *      irregularities. */
+         *      irregularities.
+         */
         get: operations["ContractDiffService_GetContractDiffFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -208,11 +398,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffsByRootContractIds performs bulk analysis for specific
+        /**
+         * @description GetContractDiffsByRootContractIds performs bulk analysis for specific
          *      contracts.
          *      Analyzes complete contract chains from root to final amendments.
          *      Useful for investigating specific procurement cases or following up on
-         *      alerts. */
+         *      alerts.
+         */
         get: operations["ContractDiffService_GetContractDiffsByRootContractIds"];
         put?: never;
         post?: never;
@@ -231,8 +423,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateContractDiff updates the status and reason for a specific contract
-         *      difference. */
+        /**
+         * @description UpdateContractDiff updates the status and reason for a specific contract
+         *      difference.
+         */
         post: operations["ContractDiffService_UpdateContractDiff"];
         delete?: never;
         options?: never;
@@ -247,10 +441,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffYears provides available time periods for difference
+        /**
+         * @description GetContractDiffYears provides available time periods for difference
          *      analysis.
          *      Returns financial years with contract modification data.
-         *      Used for temporal filtering and trend analysis of contract changes. */
+         *      Used for temporal filtering and trend analysis of contract changes.
+         */
         get: operations["ContractDiffService_GetContractDiffYears"];
         put?: never;
         post?: never;
@@ -269,11 +465,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetContractDiffs analyzes contract modifications and amendments.
+        /**
+         * @description GetContractDiffs analyzes contract modifications and amendments.
          *      Identifies suspicious changes in contract amounts, terms, and execution
          *      methods.
          *      Returns paginated results with fraud risk scoring and detailed change
-         *      analysis. */
+         *      analysis.
+         */
         post: operations["ContractDiffService_GetContractDiffs"];
         delete?: never;
         options?: never;
@@ -290,8 +488,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateCustomerSupplierPair updates the status and reason for a specific
-         *      customer-supplier pair. */
+        /**
+         * @description UpdateCustomerSupplierPair updates the status and reason for a specific
+         *      customer-supplier pair.
+         */
         post: operations["CustomerSupplierPairService_UpdateCustomerSupplierPair"];
         delete?: never;
         options?: never;
@@ -308,8 +508,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
-         *      pairs based on filter criteria. */
+        /**
+         * @description GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
+         *      pairs based on filter criteria.
+         */
         post: operations["CustomerSupplierPairService_GetCustomerSupplierPairs"];
         delete?: never;
         options?: never;
@@ -324,8 +526,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
-         *      methods for dumping contracts. */
+        /**
+         * @description GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
+         *      methods for dumping contracts.
+         */
         get: operations["DumpingContractsService_GetDumpingContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -344,8 +548,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateDumpingContract updates the status and reason for a specific
-         *      dumping contract. */
+        /**
+         * @description UpdateDumpingContract updates the status and reason for a specific
+         *      dumping contract.
+         */
         post: operations["DumpingContractsService_UpdateDumpingContract"];
         delete?: never;
         options?: never;
@@ -360,8 +566,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetDumpingContractsYears retrieves the available years for dumping
-         *      contracts. */
+        /**
+         * @description GetDumpingContractsYears retrieves the available years for dumping
+         *      contracts.
+         */
         get: operations["DumpingContractsService_GetDumpingContractsYears"];
         put?: never;
         post?: never;
@@ -380,8 +588,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetDumpingContracts retrieves a paginated list of dumping contracts based
-         *      on filter criteria. */
+        /**
+         * @description GetDumpingContracts retrieves a paginated list of dumping contracts based
+         *      on filter criteria.
+         */
         post: operations["DumpingContractsService_GetDumpingContracts"];
         delete?: never;
         options?: never;
@@ -398,8 +608,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs
-         *      based on filter criteria. */
+        /**
+         * @description GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs
+         *      based on filter criteria.
+         */
         post: operations["FrequentCobiddersService_GetFrequentCobidders"];
         delete?: never;
         options?: never;
@@ -416,8 +628,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateFrequentCobidder updates the status and reason for a specific
-         *      frequent co-bidder pair. */
+        /**
+         * @description UpdateFrequentCobidder updates the status and reason for a specific
+         *      frequent co-bidder pair.
+         */
         post: operations["FrequentCobiddersService_UpdateFrequentCobidder"];
         delete?: never;
         options?: never;
@@ -442,6 +656,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/home/all-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetAllTasks returns all in-progress tasks across all users.
+         *      Admin-only endpoint for team oversight.
+         */
+        get: operations["HomeService_GetAllTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/indicators-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetIndicatorsSummary returns statistics for all indicators.
+         *      Provides counts by status (pending, in_progress, resolved, rejected)
+         *      for each indicator type. Respects user's region access.
+         */
+        get: operations["HomeService_GetIndicatorsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/my-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetMyActivity returns the activity history for the authenticated user.
+         *      Includes status changes, exports, and other actions performed by user.
+         */
+        get: operations["HomeService_GetMyActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/my-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetMyTasks returns tasks currently in progress by the user.
+         *      Lists indicator records with IN_PROGRESS status assigned to user.
+         */
+        get: operations["HomeService_GetMyTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/recent-decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetRecentDecisions returns most recent resolved and rejected records.
+         *      Shows team decisions across all indicators within user region access.
+         */
+        get: operations["HomeService_GetRecentDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/home/team-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetTeamActivity returns activity history for all team members.
+         *      Admin-only endpoint with filtering by region and user.
+         */
+        get: operations["HomeService_GetTeamActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/minimal_dumping_contract/fakt_trade_methods": {
         parameters: {
             query?: never;
@@ -449,8 +784,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
-         *      trade methods for minimal dumping contracts. */
+        /**
+         * @description GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
+         *      trade methods for minimal dumping contracts.
+         */
         get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -469,8 +806,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateMinimalDumpingContract updates the status and reason for a specific
-         *      minimal dumping contract. */
+        /**
+         * @description UpdateMinimalDumpingContract updates the status and reason for a specific
+         *      minimal dumping contract.
+         */
         post: operations["MinimalDumpingContractsService_UpdateMinimalDumpingContract"];
         delete?: never;
         options?: never;
@@ -485,8 +824,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMinimalDumpingContractsYears retrieves the available years for minimal
-         *      dumping contracts. */
+        /**
+         * @description GetMinimalDumpingContractsYears retrieves the available years for minimal
+         *      dumping contracts.
+         */
         get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsYears"];
         put?: never;
         post?: never;
@@ -505,8 +846,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
-         *      contracts (less than 5% dumping). */
+        /**
+         * @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
+         *      contracts (less than 5% dumping).
+         */
         post: operations["MinimalDumpingContractsService_GetMinimalDumpingContracts"];
         delete?: never;
         options?: never;
@@ -521,8 +864,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetProblematicContractsFaktTradeMethods retrieves the available fakt
-         *      trade methods for problematic contracts. */
+        /**
+         * @description GetProblematicContractsFaktTradeMethods retrieves the available fakt
+         *      trade methods for problematic contracts.
+         */
         get: operations["ProblematicContractsService_GetProblematicContractsFaktTradeMethods"];
         put?: never;
         post?: never;
@@ -541,8 +886,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateProblematicContract updates the status and reason for a specific
-         *      problematic contract. */
+        /**
+         * @description UpdateProblematicContract updates the status and reason for a specific
+         *      problematic contract.
+         */
         post: operations["ProblematicContractsService_UpdateProblematicContract"];
         delete?: never;
         options?: never;
@@ -557,8 +904,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetProblematicContractsYears retrieves the available years for
-         *      problematic contracts. */
+        /**
+         * @description GetProblematicContractsYears retrieves the available years for
+         *      problematic contracts.
+         */
         get: operations["ProblematicContractsService_GetProblematicContractsYears"];
         put?: never;
         post?: never;
@@ -577,8 +926,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetProblematicContracts retrieves a paginated list of problematic
-         *      contracts based on filter criteria. */
+        /**
+         * @description GetProblematicContracts retrieves a paginated list of problematic
+         *      contracts based on filter criteria.
+         */
         post: operations["ProblematicContractsService_GetProblematicContracts"];
         delete?: never;
         options?: never;
@@ -595,9 +946,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Connect securely links a Telegram account to a DACA user account.
+        /**
+         * @description Connect securely links a Telegram account to a DACA user account.
          *      Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
-         *      Once linked, users receive automatic notifications for export completions. */
+         *      Once linked, users receive automatic notifications for export completions.
+         */
         post: operations["TelegramService_Connect"];
         delete?: never;
         options?: never;
@@ -614,9 +967,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description CreateUnload initiates a new Excel export operation.
+        /**
+         * @description CreateUnload initiates a new Excel export operation.
          *      Supports priority queuing and various analysis indicator types.
-         *      Processing happens asynchronously with Telegram notifications. */
+         *      Processing happens asynchronously with Telegram notifications.
+         */
         post: operations["UnloadExcelService_CreateUnload"];
         delete?: never;
         options?: never;
@@ -631,9 +986,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetAllUnloadList retrieves all Excel export requests across users.
+        /**
+         * @description GetAllUnloadList retrieves all Excel export requests across users.
          *      Admin-only endpoint for monitoring system-wide export activity.
-         *      Includes queue status and processing performance metrics. */
+         *      Includes queue status and processing performance metrics.
+         */
         get: operations["UnloadExcelService_GetAllUnloadList"];
         put?: never;
         post?: never;
@@ -650,9 +1007,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description DownloadUnload provides secure download URL for completed exports.
+        /**
+         * @description DownloadUnload provides secure download URL for completed exports.
          *      URLs are time-limited and require authentication.
-         *      Files are stored in S3-compatible MinIO storage. */
+         *      Files are stored in S3-compatible MinIO storage.
+         */
         get: operations["UnloadExcelService_DownloadUnload"];
         put?: never;
         post?: never;
@@ -669,9 +1028,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetUnloadList retrieves Excel export requests for a specific user.
+        /**
+         * @description GetUnloadList retrieves Excel export requests for a specific user.
          *      Returns export history with status, priority, and completion details.
-         *      Useful for tracking personal export requests and download availability. */
+         *      Useful for tracking personal export requests and download availability.
+         */
         get: operations["UnloadExcelService_GetUnloadList"];
         put?: never;
         post?: never;
@@ -690,9 +1051,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description CancelUnload stops processing of pending export requests.
+        /**
+         * @description CancelUnload stops processing of pending export requests.
          *      Only pending and in-progress exports can be cancelled.
-         *      Completed exports cannot be cancelled but can be deleted. */
+         *      Completed exports cannot be cancelled but can be deleted.
+         */
         post: operations["UnloadExcelService_CancelUnload"];
         delete?: never;
         options?: never;
@@ -704,10 +1067,83 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description GetTableStatsResponse contains statistics for all database tables. */
+        "admin.v1.GetTableStatsResponse": {
+            /** @description List of table statistics ordered by table name. */
+            tables: components["schemas"]["admin.v1.TableStats"][];
+        };
+        /** @description TableStats represents statistics for a single database table. */
+        "admin.v1.TableStats": {
+            /** @description Name of the database table. */
+            name: string;
+            /** @description Number of rows in the table. */
+            rowCount: string;
+        };
+        "anomalous_prices.v1.AnomalousPrice": {
+            id: string;
+            contractId: string;
+            refEnstruCode: string;
+            refEnstruName: string;
+            unit: string;
+            /** Format: double */
+            actualPrice: number;
+            /** Format: double */
+            medianPrice: number;
+            /** Format: double */
+            deviationPercentage: number;
+            customer: components["schemas"]["shared.v1.Customer"];
+            supplier: components["schemas"]["shared.v1.Supplier"];
+            /** Format: int32 */
+            year: number;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
+        };
+        "anomalous_prices.v1.GetAnomalousPricesResponse": {
+            prices: components["schemas"]["anomalous_prices.v1.AnomalousPrice"][];
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
+        "anomalous_prices.v1.GetAvailableYearsResponse": {
+            years: number[];
+        };
+        "anomalous_prices.v1.UpdateAnomalousPriceRequest": {
+            id: string;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            reason?: string;
+        };
+        "anomalous_prices.v1.UpdateAnomalousPriceResponse": {
+            success: boolean;
+        };
+        /** @description AdminChangePasswordRequest contains information for admin password change. */
+        "auth.v1.AdminChangePasswordRequest": {
+            /** @description Username of the user whose password is being changed. */
+            username: string;
+            /** @description New password (minimum 8 characters, will be securely hashed). */
+            newPassword: string;
+        };
+        /** @description AdminChangePasswordResponse contains the result of admin password change. */
+        "auth.v1.AdminChangePasswordResponse": {
+            /** @description Confirmation message of successful password change. */
+            message: string;
+        };
         /** @description ChangePasswordRequest contains information for changing a user password. */
         "auth.v1.ChangePasswordRequest": {
-            /** @description Username whose password is being changed.
-             *      If empty, changes the authenticated user's own password. */
+            /**
+             * @description Username whose password is being changed.
+             *      If empty, changes the authenticated user's own password.
+             */
             username?: string;
             /** @description Current password (required for own password changes, optional for admin). */
             currentPassword?: string;
@@ -719,12 +1155,24 @@ export interface components {
             /** @description Confirmation message of successful password change. */
             message: string;
         };
+        /** @description DeleteUserResponse contains the result of user deletion. */
+        "auth.v1.DeleteUserResponse": {
+            /** @description Confirmation message of successful user deletion. */
+            message: string;
+        };
+        /** @description GetUsersResponse contains the list of all users. */
+        "auth.v1.GetUsersResponse": {
+            /** @description List of all users in the system. */
+            users: components["schemas"]["auth.v1.User"][];
+        };
         /** @description LoginRequest contains credentials for user authentication. */
         "auth.v1.LoginRequest": {
             /** @description Username for authentication (case-sensitive). */
             username: string;
             /** @description User password (minimum 8 characters, will be hashed). */
             password: string;
+            /** @description Remember me - extends access token lifetime to 1 week instead of 1 hour. */
+            rememberMe?: boolean;
         };
         /** @description LoginResponse contains authentication tokens and user information. */
         "auth.v1.LoginResponse": {
@@ -737,8 +1185,10 @@ export interface components {
             /** @description Authenticated user details and permissions. */
             user: components["schemas"]["auth.v1.User"];
         };
-        /** @description RefreshTokenRequest contains the refresh token for obtaining new access
-         *      tokens. */
+        /**
+         * @description RefreshTokenRequest contains the refresh token for obtaining new access
+         *      tokens.
+         */
         "auth.v1.RefreshTokenRequest": {
             /** @description Valid refresh token obtained from login or previous refresh. */
             refreshToken: string;
@@ -764,8 +1214,10 @@ export interface components {
             regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
             /** @description Full display name of the user. */
             name: string;
-            /** @description User roles (defaults to USER role if not specified, admin required for
-             *      other roles). */
+            /**
+             * @description User roles (defaults to USER role if not specified, admin required for
+             *      other roles).
+             */
             roles?: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
         };
         /** @description RegisterResponse contains authentication tokens for the newly created user. */
@@ -779,6 +1231,11 @@ export interface components {
             /** @description Created user details and assigned permissions. */
             user: components["schemas"]["auth.v1.User"];
         };
+        /** @description SearchUsersResponse contains the filtered list of users. */
+        "auth.v1.SearchUsersResponse": {
+            /** @description List of users matching the search criteria. */
+            users: components["schemas"]["auth.v1.User"][];
+        };
         /** @description SetUserRolesRequest contains information for updating user roles. */
         "auth.v1.SetUserRolesRequest": {
             /** @description Username of the user whose roles are being updated. */
@@ -791,12 +1248,26 @@ export interface components {
             /** @description The updated roles now assigned to the user. */
             roles: ("USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER")[];
         };
+        /** @description UpdateUserNameRequest contains information for updating user display name. */
+        "auth.v1.UpdateUserNameRequest": {
+            /** @description Username of the user whose name is being updated. */
+            username: string;
+            /** @description New display name for the user. */
+            name: string;
+        };
+        /** @description UpdateUserNameResponse contains the result of name update. */
+        "auth.v1.UpdateUserNameResponse": {
+            /** @description The updated display name. */
+            name: string;
+        };
         /** @description UpdateUserRegionsRequest contains information for updating user regions. */
         "auth.v1.UpdateUserRegionsRequest": {
             /** @description Username of the user whose regions are being updated. */
             username: string;
-            /** @description New regions to assign to the user (replaces existing regions).
-             *      Must contain valid Region enum values, no duplicates allowed. */
+            /**
+             * @description New regions to assign to the user (replaces existing regions).
+             *      Must contain valid Region enum values, no duplicates allowed.
+             */
             regions: ("REGION_UNSPECIFIED" | "REGION_ASTANA" | "REGION_ALMATY" | "REGION_SHYMKENT" | "REGION_ABAI" | "REGION_AKMOLA" | "REGION_AKTOBE" | "REGION_ALMATY_REGION" | "REGION_ATYRAU" | "REGION_EAST_KAZAKHSTAN" | "REGION_ZHAMBYL" | "REGION_JETISU" | "REGION_WEST_KAZAKHSTAN" | "REGION_KARAGANDA" | "REGION_KOSTANAY" | "REGION_KYZYLORDA" | "REGION_MANGYSTAU" | "REGION_PAVLODAR" | "REGION_NORTH_KAZAKHSTAN" | "REGION_TURKESTAN" | "REGION_ULYTAU")[];
         };
         /** @description UpdateUserRegionsResponse contains the result of region assignment. */
@@ -945,8 +1416,10 @@ export interface components {
             /** @description Summary of appearances by indicator type. */
             summary: components["schemas"]["company_indicators.v1.IndicatorSummary"];
         };
-        /** @description IndicatorAppearance represents a single appearance of the company
-         *      in an indicator. */
+        /**
+         * @description IndicatorAppearance represents a single appearance of the company
+         *      in an indicator.
+         */
         "company_indicators.v1.IndicatorAppearance": {
             /** @description Unique identifier of the indicator record. */
             id: string;
@@ -955,13 +1428,13 @@ export interface components {
              * @description Type of indicator.
              * @enum {string}
              */
-            indicatorType: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ALL";
+            indicatorType: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
             /**
              * Format: enum
              * @description Role of the company in this indicator (customer or supplier).
              * @enum {string}
              */
-            role: "COMPANY_ROLE_UNSPECIFIED" | "COMPANY_ROLE_CUSTOMER" | "COMPANY_ROLE_SUPPLIER";
+            role: "COMPANY_ROLE_UNSPECIFIED" | "COMPANY_ROLE_CUSTOMER" | "COMPANY_ROLE_SUPPLIER" | "COMPANY_ROLE_TENDER_PARTICIPANT";
             /** @description Counterparty information (the other party in the transaction). */
             counterparty: components["schemas"]["company_indicators.v1.Counterparty"];
             /**
@@ -1059,6 +1532,18 @@ export interface components {
             /** Format: int32 */
             regionId: number;
             faktTradeMethod: string;
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "contract_diff.v1.ContractDiffsByRootContractIdResponse": {
             rootContractId: string;
@@ -1098,6 +1583,12 @@ export interface components {
             faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "contract_diff.v1.GetContractDiffsResponse": {
             contractDiffs: components["schemas"]["contract_diff.v1.ContractDiff"][];
@@ -1125,6 +1616,18 @@ export interface components {
             supplierPercentage: number;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "customer_supplier_pair.v1.GetCustomerSupplierPairsRequest": {
             /**
@@ -1148,6 +1651,12 @@ export interface components {
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "customer_supplier_pair.v1.GetCustomerSupplierPairsResponse": {
             pairs: components["schemas"]["customer_supplier_pair.v1.CustomerSupplierPair"][];
@@ -1174,6 +1683,18 @@ export interface components {
             faktTradeMethod: string;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
@@ -1202,6 +1723,12 @@ export interface components {
             faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "dumping_contracts.v1.GetDumpingContractsResponse": {
             contracts: components["schemas"]["dumping_contracts.v1.DumpingContract"][];
@@ -1279,6 +1806,10 @@ export interface components {
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             /** @description Reason for closing the indicator (if closed). */
             reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "frequent_cobidders.v1.GetAvailableYearsResponse": {
             years: number[];
@@ -1318,6 +1849,164 @@ export interface components {
             reason?: string;
         };
         "frequent_cobidders.v1.UpdateFrequentCobidderResponse": Record<string, never>;
+        "home.v1.ActivityItem": {
+            /** @description Unique activity record ID. */
+            id?: string;
+            /**
+             * Format: date-time
+             * @description When the action occurred.
+             */
+            timestamp?: string;
+            /** @description Action type: "resolved", "rejected", "took_in_progress", "exported". */
+            action?: string;
+            /** @description Human-readable action label: "Решил", "Отклонил", "Взял в работу". */
+            actionLabel?: string;
+            /** @description Indicator type (empty for non-indicator actions like exports). */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Formatted entity label: "Contract Diff #12345". */
+            entityLabel?: string;
+            /** @description Comment provided with the action (for resolved/rejected). */
+            comment?: string;
+        };
+        "home.v1.DecisionItem": {
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Human-readable indicator label. */
+            indicatorLabel?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Status: "RESOLVED" or "REJECTED". */
+            status?: string;
+            /** @description Login of user who made the decision. */
+            resolvedBy?: string;
+            /**
+             * Format: date-time
+             * @description When the decision was made.
+             */
+            resolvedAt?: string;
+            /** @description Comment explaining the decision. */
+            comment?: string;
+            /** @description Region name (shown for admins viewing all regions). */
+            regionName?: string;
+        };
+        "home.v1.GetAllTasksResponse": {
+            /** @description List of all in-progress tasks across team. */
+            tasks?: components["schemas"]["home.v1.TeamTask"][];
+            /** @description Total count of tasks (may exceed returned limit). */
+            total?: string;
+        };
+        "home.v1.GetIndicatorsSummaryResponse": {
+            /** @description Summary statistics for each indicator type. */
+            indicators?: components["schemas"]["home.v1.IndicatorSummary"][];
+            /** @description Available financial years for filtering. */
+            availableYears?: number[];
+        };
+        "home.v1.GetMyActivityResponse": {
+            /** @description List of user's activity items. */
+            items?: components["schemas"]["home.v1.ActivityItem"][];
+        };
+        "home.v1.GetMyTasksResponse": {
+            /** @description List of tasks currently in progress by user. */
+            tasks?: components["schemas"]["home.v1.MyTask"][];
+            /** @description Total count of user's tasks (may exceed returned limit). */
+            total?: string;
+        };
+        "home.v1.GetRecentDecisionsResponse": {
+            /** @description List of recent resolved/rejected decisions. */
+            items?: components["schemas"]["home.v1.DecisionItem"][];
+        };
+        "home.v1.GetTeamActivityResponse": {
+            /** @description List of team activity items. */
+            items?: components["schemas"]["home.v1.TeamActivityItem"][];
+        };
+        "home.v1.IndicatorSummary": {
+            /** @description Indicator type identifier (e.g., "CONTRACT_DIFF"). */
+            indicator?: string;
+            /** @description Human-readable label in Russian. */
+            label?: string;
+            /** @description Count of records with PENDING status (awaiting review). */
+            pending?: string;
+            /** @description Count of records with IN_PROGRESS status (being worked on). */
+            inProgress?: string;
+            /** @description Count of records with RESOLVED status (confirmed). */
+            resolved?: string;
+            /** @description Count of records with REJECTED status (false positive). */
+            rejected?: string;
+            /**
+             * Format: date-time
+             * @description Timestamp of last data update from job_telemetry.
+             */
+            lastUpdated?: string;
+            /** @description Route path for navigation to indicator page. */
+            route?: string;
+        };
+        "home.v1.MyTask": {
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Short description (e.g., company name, product name). */
+            description?: string;
+            /** @description Key metric value (e.g., "+45.2%", "-78.3%"). */
+            mainValue?: string;
+            /**
+             * Format: date-time
+             * @description When the user took this task in progress.
+             */
+            assignedAt?: string;
+            /** @description Region name for this record. */
+            regionName?: string;
+        };
+        "home.v1.TeamActivityItem": {
+            /** @description Unique activity record ID. */
+            id?: string;
+            /**
+             * Format: date-time
+             * @description When the action occurred.
+             */
+            timestamp?: string;
+            /** @description Login of user who performed the action. */
+            username?: string;
+            /** @description Display name of the user. */
+            userDisplayName?: string;
+            /** @description Action type. */
+            action?: string;
+            /** @description Human-readable action label. */
+            actionLabel?: string;
+            /** @description Indicator type. */
+            indicator?: string;
+            /** @description Record ID. */
+            entityId?: string;
+            /** @description Formatted entity label. */
+            entityLabel?: string;
+            /** @description Comment (for resolved/rejected). */
+            comment?: string;
+            /** @description Region name. */
+            regionName?: string;
+        };
+        "home.v1.TeamTask": {
+            /** @description Login of user assigned to this task. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Short description. */
+            description?: string;
+            /** @description Key metric value. */
+            mainValue?: string;
+            /** @description Region name for this record. */
+            regionName?: string;
+            /**
+             * Format: date-time
+             * @description When the user took this task.
+             */
+            assignedAt?: string;
+        };
         "minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
         };
@@ -1345,6 +2034,12 @@ export interface components {
             faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse": {
             contracts: components["schemas"]["minimal_dumping_contracts.v1.MinimalDumpingContract"][];
@@ -1367,6 +2062,18 @@ export interface components {
             faktTradeMethod: string;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest": {
             id: string;
@@ -1405,6 +2112,12 @@ export interface components {
             faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
         "problematic_contracts.v1.GetProblematicContractsResponse": {
             contracts: components["schemas"]["problematic_contracts.v1.ProblematicContract"][];
@@ -1426,6 +2139,18 @@ export interface components {
             /** Format: int32 */
             regionId: number;
             faktTradeMethod: string;
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
         };
         "problematic_contracts.v1.UpdateProblematicContractRequest": {
             id: string;
@@ -1505,14 +2230,16 @@ export interface components {
              */
             currentLimit: number;
         };
-        /** @description PaginationRequest provides standardized pagination
+        /**
+         * @description PaginationRequest provides standardized pagination
          *      parameters for list operations.
          *      Enforces consistent pagination behavior across all services.
          *
          *      Migration Timeline:
          *      - v1.1: Introduced alongside deprecated individual page/limit fields
          *      - v1.2: Individual page/limit fields will show deprecation warnings
-         *      - v2.0: Individual page/limit fields will be removed (breaking change) */
+         *      - v2.0: Individual page/limit fields will be removed (breaking change)
+         */
         "shared.v1.PaginationRequest": {
             /**
              * Format: int32
@@ -1538,7 +2265,7 @@ export interface components {
              * @description The analysis indicator this sort applies to.
              * @enum {string}
              */
-            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ALL";
+            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
             /**
              * Format: enum
              * @description The sort direction (ascending or descending).
@@ -1568,8 +2295,10 @@ export interface components {
         };
         /** @description ConnectRequest contains the temporary code for Telegram account linking. */
         "telegram.v1.ConnectRequest": {
-            /** @description 6-digit verification code obtained from Telegram bot (expires in 5
-             *      minutes). */
+            /**
+             * @description 6-digit verification code obtained from Telegram bot (expires in 5
+             *      minutes).
+             */
             code: string;
         };
         /** @description ConnectResponse confirms the result of Telegram account linking. */
@@ -1603,7 +2332,7 @@ export interface components {
              * @description Type of analysis data to export (contracts, indicators, etc.).
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT" | "INDICATOR_FREQUENT_COBIDDERS";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT" | "INDICATOR_FREQUENT_COBIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
         };
         /** @description CreateUnloadResponse contains the unique identifier for the export request. */
         "unload_excel.v1.CreateUnloadResponse": {
@@ -1684,7 +2413,7 @@ export interface components {
              * @description Type of analysis data being exported.
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT" | "INDICATOR_FREQUENT_COBIDDERS";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT" | "INDICATOR_FREQUENT_COBIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
         };
     };
     responses: never;
@@ -1695,6 +2424,107 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AdminService_GetTableStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.GetTableStatsResponse"];
+                };
+            };
+        };
+    };
+    AnomalousPricesService_GetAnomalousPrices: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                year?: number;
+                search?: string;
+                searchVariant?: string;
+                /** @description The field name to sort by (e.g., "customer_name", "contract_sum"). */
+                "sort.sortField"?: string;
+                /** @description The analysis indicator this sort applies to. */
+                "sort.indicator"?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
+                /** @description The sort direction (ascending or descending). */
+                "sort.sortOrder"?: "SORT_ORDER_UNSPECIFIED" | "SORT_ORDER_ASC" | "SORT_ORDER_DESC";
+                deviationType?: "DEVIATION_TYPE_UNSPECIFIED" | "DEVIATION_TYPE_OVERPRICED" | "DEVIATION_TYPE_UNDERPRICED";
+                /** @description Filter by indicator status. If not set, shows only IN_REVIEW items. */
+                status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["anomalous_prices.v1.GetAnomalousPricesResponse"];
+                };
+            };
+        };
+    };
+    AnomalousPricesService_GetAvailableYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["anomalous_prices.v1.GetAvailableYearsResponse"];
+                };
+            };
+        };
+    };
+    AnomalousPricesService_UpdateAnomalousPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["anomalous_prices.v1.UpdateAnomalousPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["anomalous_prices.v1.UpdateAnomalousPriceResponse"];
+                };
+            };
+        };
+    };
     AuthService_ChangePassword: {
         parameters: {
             query?: never;
@@ -1791,6 +2621,128 @@ export interface operations {
             };
         };
     };
+    AuthService_GetUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.GetUsersResponse"];
+                };
+            };
+        };
+    };
+    AuthService_SearchUsers: {
+        parameters: {
+            query?: {
+                /** @description Search text for filtering by username or name (case-insensitive). */
+                search?: string;
+                /** @description Filter by user role (optional, returns all if not specified). */
+                role?: "USER_ROLE_UNSPECIFIED" | "USER_ROLE_USER" | "USER_ROLE_ADMIN" | "USER_ROLE_VIEWER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.SearchUsersResponse"];
+                };
+            };
+        };
+    };
+    AuthService_DeleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Username of the user to delete. */
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.DeleteUserResponse"];
+                };
+            };
+        };
+    };
+    AuthService_UpdateUserName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Username of the user whose name is being updated. */
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth.v1.UpdateUserNameRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.UpdateUserNameResponse"];
+                };
+            };
+        };
+    };
+    AuthService_AdminChangePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Username of the user whose password is being changed. */
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["auth.v1.AdminChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["auth.v1.AdminChangePasswordResponse"];
+                };
+            };
+        };
+    };
     AuthService_UpdateUserRegions: {
         parameters: {
             query?: never;
@@ -1874,16 +2826,20 @@ export interface operations {
             query?: {
                 /** @description Filter by financial year (e.g., 2023, 2024). */
                 year?: number;
-                /** @description Page number to retrieve (1-based).
+                /**
+                 * @description Page number to retrieve (1-based).
                  *      Default: 1. Minimum: 1. Maximum: unlimited
-                 *      (but results are bounded by database limits). */
+                 *      (but results are bounded by database limits).
+                 */
                 "pagination.page"?: number;
-                /** @description Number of items per page.
+                /**
+                 * @description Number of items per page.
                  *      Default: 20. Minimum: 1. Maximum: 1000
-                 *      (enforced to protect database performance). */
+                 *      (enforced to protect database performance).
+                 */
                 "pagination.limit"?: number;
                 /** @description Filter by specific indicator type. */
-                indicatorType?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ALL";
+                indicatorType?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
             };
             header?: never;
             path: {
@@ -2241,6 +3197,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["frequent_cobidders.v1.GetAvailableYearsResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetAllTasks: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of tasks to return. Default: 50, Max: 200. */
+                limit?: number;
+                /** @description Filter by region IDs. Empty means all accessible regions. */
+                regionIds?: number[];
+                /** @description Filter by assigned user login. */
+                assignedTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetAllTasksResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetIndicatorsSummary: {
+        parameters: {
+            query?: {
+                /** @description Filter by financial year. Defaults to current year if not specified. */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetIndicatorsSummaryResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetMyActivity: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of activity items to return. Default: 20, Max: 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetMyActivityResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetMyTasks: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of tasks to return. Default: 10, Max: 100. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetMyTasksResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetRecentDecisions: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of decisions to return. Default: 10, Max: 50. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetRecentDecisionsResponse"];
+                };
+            };
+        };
+    };
+    HomeService_GetTeamActivity: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of activity items to return. Default: 50, Max: 200. */
+                limit?: number;
+                /** @description Filter by region IDs. Empty means all accessible regions. */
+                regionIds?: number[];
+                /** @description Filter by username. */
+                username?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["home.v1.GetTeamActivityResponse"];
                 };
             };
         };

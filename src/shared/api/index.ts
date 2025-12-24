@@ -78,6 +78,12 @@ class APIClient {
     return this.request(this.client.POST("/v1/auth/validate", { body }));
   }
 
+  authRegister(
+    body: paths["/v1/auth/register"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/auth/register", { body }));
+  }
+
   getUnloadsByLogin(
     params: paths["/v1/unload/{login}"]["get"]["parameters"]["path"],
   ) {
@@ -243,6 +249,149 @@ class APIClient {
     return this.request(
       this.client.GET("/v1/company_indicators/{bin}/summary", {
         params: { path: params, query: query || {} },
+      }),
+    );
+  }
+
+  getFrequentCobidders(
+    body: paths["/v1/frequent_cobidders"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/frequent_cobidders", { body }));
+  }
+
+  updateFrequentCobidder(
+    body: components["schemas"]["frequent_cobidders.v1.UpdateFrequentCobidderRequest"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/frequent_cobidders/update", { body }),
+    );
+  }
+
+  getUsers() {
+    return this.request(this.client.GET("/v1/auth/users"));
+  }
+
+  adminChangePassword(username: string, newPassword: string) {
+    return this.request(
+      this.client.PUT("/v1/auth/users/{username}/password", {
+        params: { path: { username } },
+        body: { username, newPassword },
+      }),
+    );
+  }
+
+  deleteUser(username: string) {
+    return this.request(
+      this.client.DELETE("/v1/auth/users/{username}", {
+        params: { path: { username } },
+      }),
+    );
+  }
+
+  updateUserRoles(
+    username: string,
+    roles: paths["/v1/auth/users/{username}/roles"]["put"]["requestBody"]["content"]["application/json"]["roles"],
+  ) {
+    return this.request(
+      this.client.PUT("/v1/auth/users/{username}/roles", {
+        params: { path: { username } },
+        body: { username, roles },
+      }),
+    );
+  }
+
+  updateUserRegions(
+    username: string,
+    regions: paths["/v1/auth/users/{username}/regions"]["put"]["requestBody"]["content"]["application/json"]["regions"],
+  ) {
+    return this.request(
+      this.client.PUT("/v1/auth/users/{username}/regions", {
+        params: { path: { username } },
+        body: { username, regions },
+      }),
+    );
+  }
+
+  updateUserName(username: string, name: string) {
+    return this.request(
+      this.client.PUT("/v1/auth/users/{username}/name", {
+        params: { path: { username } },
+        body: { username, name },
+      }),
+    );
+  }
+
+  searchUsers(
+    params: paths["/v1/auth/users/search"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/auth/users/search", {
+        params: { query: params },
+      }),
+    );
+  }
+
+  getTableStats() {
+    return this.request(this.client.GET("/v1/admin/tables/stats"));
+  }
+
+  // Home Service
+  getIndicatorsSummary(
+    params?: paths["/v1/home/indicators-summary"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/indicators-summary", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getMyTasks(
+    params?: paths["/v1/home/my-tasks"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/my-tasks", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getMyActivity(
+    params?: paths["/v1/home/my-activity"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/my-activity", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getRecentDecisions(
+    params?: paths["/v1/home/recent-decisions"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/recent-decisions", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getAllTasks(
+    params?: paths["/v1/home/all-tasks"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/all-tasks", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getTeamActivity(
+    params?: paths["/v1/home/team-activity"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/team-activity", {
+        params: { query: params || {} },
       }),
     );
   }

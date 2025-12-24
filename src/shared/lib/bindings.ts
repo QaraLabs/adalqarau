@@ -1,5 +1,6 @@
 import type {
   Indicator,
+  IndicatorStatus,
   UnloadIndicator,
   UnloadPriority,
   UnloadStatus,
@@ -11,8 +12,8 @@ export const INDICATOR_LABEL = {
   PROBLEMATIC_CONTRACT: "Ускоренное согласование оплаты",
   DUMPING_CONTRACT: "Сверх демпинговые договора",
   MINIMAL_DUMPING_CONTRACT: "Договора с минимальным демпингом",
-  FREQUENT_COBIDDERS: "Частые кобдидеры",
-  COMPANY_INDICATORS: "Анализ компаний",
+  FREQUENT_COBIDDERS: "Частые совместные участия в тендерах",
+  COMPANY_INDICATORS: "Поиск по компании",
 } satisfies Record<Indicator, string>;
 
 export const UNLOAD_INDICATOR_LABEL = {
@@ -24,6 +25,7 @@ export const UNLOAD_INDICATOR_LABEL = {
   INDICATOR_DUMPING_CONTRACT: INDICATOR_LABEL.DUMPING_CONTRACT,
   INDICATOR_MINIMAL_DUMPING_CONTRACT: INDICATOR_LABEL.MINIMAL_DUMPING_CONTRACT,
   INDICATOR_FREQUENT_COBIDDERS: INDICATOR_LABEL.FREQUENT_COBIDDERS,
+  INDICATOR_ANOMALOUS_PRICES: "Аномальные цены (не поддерживается)",
 } satisfies Record<UnloadIndicator, string>;
 
 export const UNLOAD_PRIORITY_LABEL = {
@@ -41,3 +43,11 @@ export const UNLOAD_STATUS_LABEL = {
   UNLOAD_STATUS_FAILED: "Ошибка",
   UNLOAD_STATUS_CANCELLED: "Отменено",
 } satisfies Record<UnloadStatus, string>;
+
+export const INDICATOR_STATUS_LABEL = {
+  INDICATOR_STATUS_UNSPECIFIED: "Все статусы",
+  INDICATOR_STATUS_IN_REVIEW: "Ожидает рассмотрения",
+  INDICATOR_STATUS_IN_PROGRESS: "В работе",
+  INDICATOR_STATUS_DONE: "Завершено",
+  INDICATOR_STATUS_CANCELLED: "Отменено",
+} satisfies Record<IndicatorStatus, string>;

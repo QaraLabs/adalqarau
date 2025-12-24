@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { Settings } from "lucide-vue-next";
+import { Settings, Sun, Moon, Monitor } from "lucide-vue-next";
 import { useLocalStorage } from "@vueuse/core";
 import { IS_PROD, CUSTOM_API_URL } from "@/shared/config";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { useSettingsStore, type ThemeMode } from "@/shared/stores/settings";
 import { getDevToolsKey, getDevSettings } from "../lib";
+
+const settingsStore = useSettingsStore();
+
+const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
+  { value: "auto", label: "Системная", icon: Monitor },
+  { value: "light", label: "Светлая", icon: Sun },
+  { value: "dark", label: "Тёмная", icon: Moon },
+];
 
 const devSettings = useLocalStorage(getDevToolsKey, getDevSettings());
 
 const AVAILABLE_HOSTS = {
   production: "https://api.daca.kz/",
-  stage: "https://dev-api.daca.kz/",
   test: "https://api-test.daca.kz/",
 } as const;
 
@@ -31,20 +38,42 @@ const reload = () => {
 </script>
 
 <template>
-  <div v-if="!IS_PROD" class="fixed bottom-3 left-3 flex gap-1">
+  <div v-if="!IS_PROD" class="fixed top-3 right-3 z-50 flex gap-1">
     <Popover>
       <PopoverTrigger>
         <Button size="icon">
           <Settings />
         </Button>
       </PopoverTrigger>
-      <PopoverContent>
-        <Tabs default-value="api">
-          <TabsList class="grid w-full grid-cols-2">
-            <TabsTrigger value="api"> API </TabsTrigger>
-            <TabsTrigger value="wip"> N/A </TabsTrigger>
-          </TabsList>
-          <TabsContent value="api">
+      <PopoverContent class="w-56">
+        <div class="space-y-4">
+          <div class="space-y-2">
+            <p class="text-sm font-medium">Тема</p>
+            <RadioGroup
+              :model-value="settingsStore.themeMode"
+              @update:model-value="settingsStore.setTheme($event as ThemeMode)"
+            >
+              <div
+                v-for="option in themeOptions"
+                :key="option.value"
+                class="flex items-center space-x-3"
+              >
+                <RadioGroupItem
+                  :id="`theme-${option.value}`"
+                  :value="option.value"
+                />
+                <Label
+                  :for="`theme-${option.value}`"
+                  class="flex items-center gap-2"
+                >
+                  <component :is="option.icon" class="h-4 w-4" />
+                  {{ option.label }}
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
+          <div class="space-y-2">
+            <p class="text-sm font-medium">API</p>
             <RadioGroup
               v-model:model-value="devSettings.api"
               @update:model-value="reload()"
@@ -63,8 +92,8 @@ const reload = () => {
                 </Label>
               </div>
             </RadioGroup>
-          </TabsContent>
-        </Tabs>
+          </div>
+        </div>
       </PopoverContent>
     </Popover>
   </div>

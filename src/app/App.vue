@@ -10,12 +10,13 @@ import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 import { Toaster } from "@/shared/ui/toast";
 import { api } from "@/shared/api";
+import LoginPageSkeleton from "@/pages/login/PageSkeleton.vue";
 
 const route = useRoute();
 const router = useRouter();
 
 const userStore = useUserStore();
-const { authorized } = storeToRefs(userStore);
+const { authorized, isValidating } = storeToRefs(userStore);
 
 const { data: health } = useQuery({
   queryKey: ["health"],
@@ -50,9 +51,8 @@ watch(authorized, async (now, was) => {
 </script>
 
 <template>
-  <!-- <div class="flex h-[100svh] flex-col"> -->
-  <RouterView />
-  <!-- </div> -->
+  <LoginPageSkeleton v-if="isValidating" />
+  <RouterView v-else />
   <Toaster />
   <DevTools />
   <VueQueryDevtools />

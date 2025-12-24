@@ -3,9 +3,12 @@ import { computed, watchEffect } from "vue";
 import { defineStore } from "pinia";
 import { useStorage, StorageSerializers } from "@vueuse/core";
 import type { RemovableRef } from "@vueuse/core";
-import { getStorageKey } from "@/shared/lib/utils";
+import { getStorageKey, getJwtTtl } from "@/shared/lib/utils";
 import { api, type User } from "@/shared/api";
 import { usePosthog } from "@/shared/lib/posthog";
+
+// Minimum TTL in seconds before we need to revalidate (5 minutes)
+const MIN_TTL_FOR_SKIP_VALIDATE = 5 * 60;
 
 export const useUserStore = defineStore("user", () => {
   const user: RemovableRef<User | undefined> = useStorage(
@@ -33,10 +36,17 @@ export const useUserStore = defineStore("user", () => {
   const {
     data: profile,
     isPending,
+    isFetching,
     error,
   } = useQuery({
     queryKey: ["private", "user"],
     queryFn: async () => {
+      // Skip validate if token has enough TTL remaining
+      const ttl = getJwtTtl(accessToken.value);
+      if (ttl > MIN_TTL_FOR_SKIP_VALIDATE && user.value) {
+        return user.value;
+      }
+
       const data = await api.authValidate({
         accessToken: accessToken.value,
       });
@@ -44,6 +54,8 @@ export const useUserStore = defineStore("user", () => {
     },
     enabled: authorized,
   });
+
+  const isValidating = computed(() => authorized.value && isFetching.value);
 
   watchEffect(() => {
     if (profile.value) {
@@ -78,6 +90,7 @@ export const useUserStore = defineStore("user", () => {
     accessToken,
     refreshToken,
     authorized,
+    isValidating,
     isPending,
     error,
     login,

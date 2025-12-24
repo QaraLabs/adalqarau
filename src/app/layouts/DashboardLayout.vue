@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  SidebarProvider,
-  SidebarInset,
-  SidebarTrigger,
-} from "@/shared/ui/sidebar";
+import { SidebarProvider, SidebarInset } from "@/shared/ui/sidebar";
 import { AppSidebar } from "@/widgets/app-sidebar";
 import { AppHeader } from "@/widgets/app-header";
 import { AppFooter } from "@/widgets/app-footer";
@@ -17,8 +13,12 @@ import { AppFooter } from "@/widgets/app-footer";
         <AppHeader />
       </div>
 
-      <div class="flex flex-1 flex-col gap-4 p-4 pt-0">
-        <RouterView />
+      <div class="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-0">
+        <RouterView v-slot="{ Component }">
+          <Transition name="page" mode="out-in">
+            <component :is="Component" />
+          </Transition>
+        </RouterView>
         <AppFooter class="mt-auto" />
       </div>
     </SidebarInset>

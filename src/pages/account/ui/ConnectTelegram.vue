@@ -58,7 +58,10 @@ const { mutate: verifyOtp, isPending: verifying } = useMutation({
 
 <template>
   <ConnectLayout>
-    <template #title> Telegram </template>
+    <template #title>Telegram</template>
+    <template #description>
+      {{ telegramConnected ? "Подключен" : "Не подключен" }}
+    </template>
     <template #icon>
       <svg
         xmlns="http://www.w3.org/2000/svg"

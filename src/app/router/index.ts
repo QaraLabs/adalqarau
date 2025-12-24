@@ -6,10 +6,12 @@ import {
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 import NotFoundPage from "@/pages/404/Page.vue";
+import HomePage from "@/pages/home/Page.vue";
 import IndicatorPage from "@/pages/indicator/Page.vue";
 import LoginPage from "@/pages/login/Page.vue";
 import UnloadsPage from "@/pages/unloads/Page.vue";
 import AccountPage from "@/pages/account/Page.vue";
+import AdminPage from "@/pages/admin/Page.vue";
 import MaintenancePage from "@/pages/maintenance/Page.vue";
 import DashboardLayout from "../layouts/DashboardLayout.vue";
 
@@ -29,9 +31,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: "",
         name: RouteName.Home,
-        redirect: {
-          name: RouteName.Indicators,
-        },
+        component: HomePage,
       },
       {
         path: "indicators",
@@ -48,6 +48,7 @@ const routes: RouteRecordRaw[] = [
       },
       { path: "unloads", name: RouteName.Unloads, component: UnloadsPage },
       { path: "account", name: RouteName.Account, component: AccountPage },
+      { path: "admin", name: RouteName.Admin, component: AdminPage },
     ],
   },
   {

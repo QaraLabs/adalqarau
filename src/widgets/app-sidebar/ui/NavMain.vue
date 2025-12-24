@@ -1,17 +1,5 @@
 <script setup lang="ts">
-import {
-  BookOpen,
-  Bot,
-  Command,
-  Frame,
-  LifeBuoy,
-  Map,
-  PieChart,
-  Send,
-  Settings2,
-  SquareTerminal,
-} from "lucide-vue-next";
-import { ChevronRight } from "lucide-vue-next";
+import { Frame, PieChart, SquareTerminal, ChevronRight } from "lucide-vue-next";
 import {
   Collapsible,
   CollapsibleContent,
@@ -27,75 +15,88 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  SidebarSeparator,
 } from "@/shared/ui/sidebar";
 import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/router/pages";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { objectEntries } from "@/shared/lib/utils";
 
-const indicators = objectEntries(INDICATOR_LABEL).map(([key, value]) => ({
-  title: value,
-  to: { name: RouteName.Indicator, params: { indicator: key } },
-  icon: SquareTerminal,
-}));
-
-const items = [
-  {
-    title: "Индикаторы",
-    to: { name: RouteName.Home },
-    icon: SquareTerminal,
-    isActive: true,
-    items: [...indicators],
-  },
-  {
-    title: "Выгрузки",
-    icon: Frame,
-    to: { name: RouteName.Unloads },
-  },
-];
+const indicators = objectEntries(INDICATOR_LABEL)
+  .filter(([key]) => key !== "COMPANY_INDICATORS")
+  .map(([key, value]) => ({
+    title: value,
+    to: { name: RouteName.Indicator, params: { indicator: key } },
+  }));
 </script>
 
 <template>
   <SidebarGroup>
-    <SidebarGroupLabel>Platform</SidebarGroupLabel>
+    <SidebarGroupLabel>Меню</SidebarGroupLabel>
     <SidebarMenu>
-      <Collapsible
-        v-for="item in items"
-        :key="item.title"
-        as-child
-        :default-open="item.isActive"
-      >
+      <!-- Indicators with collapsible sub-menu -->
+      <Collapsible as-child default-open>
         <SidebarMenuItem>
-          <SidebarMenuButton as-child :tooltip="item.title">
-            <Link :to="item.to ?? { name: item.to }">
-              <component :is="item.icon" />
-              <span>{{ item.title }}</span>
+          <SidebarMenuButton as-child tooltip="Индикаторы">
+            <Link :to="{ name: RouteName.Home }">
+              <SquareTerminal />
+              <span>Индикаторы</span>
             </Link>
           </SidebarMenuButton>
-          <template v-if="item.items?.length">
-            <CollapsibleTrigger as-child>
-              <SidebarMenuAction class="data-[state=open]:rotate-90">
-                <ChevronRight />
-                <span class="sr-only">Toggle</span>
-              </SidebarMenuAction>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <SidebarMenuSub>
-                <SidebarMenuSubItem
-                  v-for="subItem in item.items"
-                  :key="subItem.title"
-                >
-                  <SidebarMenuSubButton as-child>
-                    <Link :to="subItem.to">
-                      <span>{{ subItem.title }}</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              </SidebarMenuSub>
-            </CollapsibleContent>
-          </template>
+          <CollapsibleTrigger as-child>
+            <SidebarMenuAction class="data-[state=open]:rotate-90">
+              <ChevronRight />
+              <span class="sr-only">Toggle</span>
+            </SidebarMenuAction>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <SidebarMenuSub>
+              <SidebarMenuSubItem
+                v-for="indicator in indicators"
+                :key="indicator.title"
+              >
+                <SidebarMenuSubButton as-child>
+                  <Link :to="indicator.to">
+                    <span>{{ indicator.title }}</span>
+                  </Link>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            </SidebarMenuSub>
+          </CollapsibleContent>
         </SidebarMenuItem>
       </Collapsible>
+
+      <SidebarSeparator />
+
+      <!-- Company Search -->
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          as-child
+          :tooltip="INDICATOR_LABEL.COMPANY_INDICATORS"
+        >
+          <Link
+            :to="{
+              name: RouteName.Indicator,
+              params: { indicator: 'COMPANY_INDICATORS' },
+            }"
+          >
+            <PieChart />
+            <span>{{ INDICATOR_LABEL.COMPANY_INDICATORS }}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+
+      <SidebarSeparator />
+
+      <!-- Unloads -->
+      <SidebarMenuItem>
+        <SidebarMenuButton as-child tooltip="Выгрузки">
+          <Link :to="{ name: RouteName.Unloads }">
+            <Frame />
+            <span>Выгрузки</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
     </SidebarMenu>
   </SidebarGroup>
 </template>

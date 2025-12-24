@@ -9,9 +9,10 @@ import CustomerSupplierPairTable from "./ui/indicators/CustomerSupplierPairTable
 import ProblematicContractTable from "./ui/indicators/ProblematicContractTable.vue";
 import DumpingContractTable from "./ui/indicators/DumpingContractTable.vue";
 import MinimalDumpingContractTable from "./ui/indicators/MinimalDumpingContractTable.vue";
+import FrequentCobiddersTable from "./ui/indicators/FrequentCobiddersTable.vue";
 import CompanyIndicatorsTable from "./ui/indicators/CompanyIndicatorsTable.vue";
 
-export type UiIndicator = Exclude<Indicator, "FREQUENT_COBIDDERS">;
+export type UiIndicator = Exclude<Indicator, never>;
 
 const INDICATORS = {
   CONTRACT_DIFF: {
@@ -28,6 +29,9 @@ const INDICATORS = {
   },
   MINIMAL_DUMPING_CONTRACT: {
     component: MinimalDumpingContractTable,
+  },
+  FREQUENT_COBIDDERS: {
+    component: FrequentCobiddersTable,
   },
   COMPANY_INDICATORS: {
     component: CompanyIndicatorsTable,
