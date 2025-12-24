@@ -57,7 +57,7 @@ const selectedLabel = () => {
           variant="outline"
           role="combobox"
           :aria-expanded="open"
-          class="w-[180px] justify-between"
+          class="w-[220px] justify-between"
         >
           {{ selectedLabel() }}
           <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />

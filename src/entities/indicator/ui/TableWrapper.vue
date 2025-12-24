@@ -8,16 +8,15 @@ defineProps<{
 
 <template>
   <!-- Filters toolbar -->
-  <div
-    class="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border bg-card/50 p-3"
-  >
-    <div class="flex flex-wrap items-center gap-3 md:flex-nowrap">
-      <slot name="search" />
+  <div class="flex flex-wrap items-center gap-3 rounded-lg border bg-card/50 p-3">
+    <slot name="search" />
+    <div class="flex flex-col">
       <slot name="year" />
       <slot name="method" />
-      <slot name="status" />
       <slot name="deviation-type" />
     </div>
+    <slot name="status" />
+    <div class="flex-1" />
     <slot name="unload" />
   </div>
 

@@ -41,7 +41,7 @@ const method = defineModel<string>({ default: "" });
           variant="outline"
           role="combobox"
           :aria-expanded="open"
-          class="w-[220px] justify-between"
+          class="w-[180px] justify-between"
         >
           <p class="truncate">
             {{
