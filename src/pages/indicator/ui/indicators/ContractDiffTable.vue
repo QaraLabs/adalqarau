@@ -171,11 +171,13 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
   },
   {
     id: "customer",
+    size: 140,
     header: () => "БИН Заказчика",
     cell: ({ row }) => h(BinLabel, { item: row.original.customer }),
   },
   {
     id: "supplier",
+    size: 140,
     header: () =>
       h("span", { class: "flex w-full justify-end" }, "БИН Исполнителя"),
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
@@ -183,7 +185,7 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
   },
   {
     id: "status",
-    size: 140,
+    size: 180,
     header: () => "Статус",
     cell: ({ row }) =>
       h(StatusBadge, {

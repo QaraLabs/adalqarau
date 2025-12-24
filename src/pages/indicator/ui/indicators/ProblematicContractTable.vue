@@ -177,7 +177,7 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
   },
   {
     id: "status",
-    size: 140,
+    size: 180,
     header: () => "Статус",
     cell: ({ row }) =>
       h(StatusBadge, {

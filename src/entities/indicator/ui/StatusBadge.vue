@@ -30,6 +30,19 @@ const variant = computed(() => {
   }
 });
 
+const assignedLabel = computed(() => {
+  switch (props.status) {
+    case "INDICATOR_STATUS_IN_PROGRESS":
+      return "Взял в работу";
+    case "INDICATOR_STATUS_DONE":
+      return "Решил";
+    case "INDICATOR_STATUS_CANCELLED":
+      return "Отклонил";
+    default:
+      return "";
+  }
+});
+
 const hasDetails = computed(() => {
   return (
     props.status !== "INDICATOR_STATUS_IN_REVIEW" &&
@@ -49,7 +62,7 @@ const hasDetails = computed(() => {
     <HoverCardContent class="w-64" side="top">
       <div class="flex flex-col gap-2 text-sm">
         <div v-if="assignedToName" class="flex flex-col">
-          <span class="text-xs text-muted-foreground">Назначено</span>
+          <span class="text-xs text-muted-foreground">{{ assignedLabel }}</span>
           <span class="font-medium">{{ assignedToName }}</span>
         </div>
         <div v-if="reason" class="flex flex-col">

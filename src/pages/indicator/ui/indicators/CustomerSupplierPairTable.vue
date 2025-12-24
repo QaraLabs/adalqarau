@@ -147,7 +147,7 @@ const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
   },
   {
     id: "status",
-    size: 140,
+    size: 180,
     header: () => "Статус",
     cell: ({ row }) =>
       h(StatusBadge, {
