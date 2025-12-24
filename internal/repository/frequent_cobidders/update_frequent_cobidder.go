@@ -17,15 +17,15 @@ func (r *Repository) UpdateFrequentCobidder(
 	query := `
 		WITH updated AS (
 			UPDATE frequent_cobidders
-			SET status = $1,
+			SET status = $1::integer,
 				reason = COALESCE($2, reason),
-				assigned_to = CASE WHEN $1 = $9 THEN $6 ELSE assigned_to END,
+				assigned_to = CASE WHEN $1::integer = $9::integer THEN $6 ELSE assigned_to END,
 				updated_at = CURRENT_TIMESTAMP
 			WHERE id = $3
 			RETURNING id
 		)
 		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
-		SELECT $4, id, $5, $6, $7, $8 FROM updated;
+		SELECT $4, id, $5::integer, $6, $7, $8 FROM updated;
 	`
 
 	_, err := r.pool.Exec(ctx, query,
