@@ -13,9 +13,9 @@ func (r *Repository) UpdateMinimalDumpingContract(
 ) error {
 	query := `
 		UPDATE minimal_dumping_contracts
-		SET status = $1,
+		SET status = $1::integer,
 			reason = COALESCE($2, reason),
-			assigned_to = CASE WHEN $1 = $4 THEN $5 ELSE assigned_to END
+			assigned_to = CASE WHEN $1::integer = $4::integer THEN $5 ELSE assigned_to END
 		WHERE id = $3
 	`
 
