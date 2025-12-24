@@ -45,12 +45,9 @@ func (r *Repository) GetContractDiffs(
 
 	// Apply status filtering:
 	// - If Status > 0, filter by specific status
-	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
-	// - If Hidden == true, show all (for exports)
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
 	if filter.Status > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": filter.Status})
-	} else if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {
@@ -416,8 +413,6 @@ func (r *Repository) GetTotalContractDiffsCount(
 	// Apply status filtering (same logic as GetContractDiffs)
 	if filter.Status > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": filter.Status})
-	} else if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": common.InReview})
 	}
 
 	if len(filter.Regions) > 0 {

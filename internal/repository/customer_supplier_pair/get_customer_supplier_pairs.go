@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 
 	"github.com/Masterminds/squirrel"
@@ -35,12 +34,12 @@ func (r *Repository) GetCustomerSupplierPairs(
 
 	// Apply status filtering:
 	// - If Status > 0, filter by specific status
-	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
-	// - If Hidden == true, show all (for exports)
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
 	if filter.Status > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.status": filter.Status})
-	} else if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.status": common.InReview})
+	}
+	// When not exporting (filter.Hidden = false), exclude hidden records
+	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.hidden": false})
 	}
 
@@ -116,8 +115,9 @@ func (r *Repository) GetTotalCustomerSupplierPairsCount(
 	// Apply status filtering (same logic as GetCustomerSupplierPairs)
 	if filter.Status > 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": filter.Status})
-	} else if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": common.InReview})
+	}
+	// When not exporting (filter.Hidden = false), exclude hidden records
+	if !filter.Hidden {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
 	}
 

@@ -78,15 +78,10 @@ func (r *Repository) buildWhereClause(filter export.GetIndicatorFilter) (string,
 
 	// Apply status filtering:
 	// - If Status > 0, filter by specific status
-	// - If Status == 0 and Hidden == false, default to IN_REVIEW (backward compatible)
-	// - If Hidden == true, show all (for exports)
+	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
 	if filter.Status > 0 {
 		whereClauses = append(whereClauses, fmt.Sprintf("mdc.status = $%d", argCounter))
 		args = append(args, filter.Status)
-		argCounter++
-	} else if !filter.Hidden {
-		whereClauses = append(whereClauses, fmt.Sprintf("mdc.status = $%d", argCounter))
-		args = append(args, 1) // 1 = InReview
 		argCounter++
 	}
 
@@ -245,10 +240,6 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	if filter.Status > 0 {
 		whereClauses = append(whereClauses, fmt.Sprintf("status = $%d", argCounter))
 		args = append(args, filter.Status)
-		argCounter++
-	} else if !filter.Hidden {
-		whereClauses = append(whereClauses, fmt.Sprintf("status = $%d", argCounter))
-		args = append(args, 1) // 1 = InReview
 		argCounter++
 	}
 
