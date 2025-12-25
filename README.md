@@ -6,11 +6,20 @@ Contract analysis and fraud detection system for Kazakhstan government procureme
 
 DACA API provides comprehensive tools for identifying suspicious contract modifications, supplier relationships, and anti-dumping violations in government procurement.
 
+### Live Environments
+
+| Environment | API | Swagger | S3 Storage |
+|-------------|-----|---------|------------|
+| **Production** | [api.daca.kz](https://api.daca.kz) | [swagger.daca.kz](https://swagger.daca.kz) | [s3.daca.kz](https://s3.daca.kz) |
+| **Test** | [api-test.daca.kz](https://api-test.daca.kz) | [swagger-test.daca.kz](https://swagger-test.daca.kz) | [s3-test.daca.kz](https://s3-test.daca.kz) |
+
 ### Key Features
 
 - **Contract Analysis** - Diff analysis for contract modifications and amendments
 - **Fraud Detection** - Anti-dumping and problematic contract identification
 - **Supplier Analytics** - Customer-supplier relationship pattern detection
+- **Frequent Cobidders** - Co-bidding pattern detection in tenders
+- **Company Indicators** - Aggregated fraud indicators per company
 - **Data Export** - Excel export with Telegram notifications
 - **Authentication** - JWT-based auth with role-based access control
 
@@ -24,6 +33,7 @@ DACA API provides comprehensive tools for identifying suspicious contract modifi
 | Storage | MinIO (S3-compatible) |
 | Secrets | HashiCorp Vault |
 | Notifications | Telegram Bot API |
+| Scheduler | gocron/v2 |
 
 ## Quick Start
 
@@ -128,6 +138,7 @@ daca-api/
 | Dumping Contracts | `/v1/dumping_contracts` | Anti-dumping violations |
 | Minimal Dumping | `/v1/minimal_dumping_contracts` | Fast dumping analysis |
 | Problematic | `/v1/problematic_contracts` | Contract issue detection |
+| Frequent Cobidders | `/v1/frequent_cobidders` | Co-bidding pattern detection |
 
 ### Company Indicators (`/v1/company_indicators`)
 
@@ -155,11 +166,20 @@ daca-api/
 
 ### Background Jobs
 
-| Job | Description |
-|-----|-------------|
-| `collect_enstru_prices` | Collects ENSTRU price data with resumable offset persistence |
-| `telegram_bot` | Processes Telegram notifications for exports |
-| `data_sync` | Synchronizes procurement data from external sources |
+| Job | Schedule | Description |
+|-----|----------|-------------|
+| `sync_contracts` | Every 10 min | Sync procurement data from GosZakup |
+| `resync_contracts` | On startup | Full contract resync |
+| `process_contract_diff` | Every 10 min | Analyze contract modifications |
+| `process_pairs` | Every 10 min | Analyze supplier relationships |
+| `process_problematic_contracts` | Every 10 min | Detect contract issues |
+| `process_dumping_contracts` | Every 10 min | Detect anti-dumping violations |
+| `process_minimal_dumping_contracts` | Every 10 min | Fast dumping detection |
+| `process_frequent_cobidders` | Every 10 min | Detect co-bidding patterns |
+| `collect_enstru_prices` | Every 10 min | Collect price reference data |
+| `process_anomalous_prices` | Every 10 min | Detect anomalous pricing |
+| `process_unload_requests` | Every 1 min | Process Excel exports |
+| `telegram_bot` | Continuous | Handle Telegram notifications |
 
 ## Development
 
@@ -353,27 +373,29 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 
 ### Git Workflow
 
-```bash
-# 1. Create feature branch from main
-git checkout main
-git pull
-git checkout -b feature/description
+Default branch is `test` (test environment). Work directly on `test` or create feature branches from it.
 
-# 2. Make changes and push
+```bash
+# Option 1: Work directly on test
+git checkout test && git pull
+# Make changes
+git commit -am "feat: description"
+git push origin test
+# Auto-deploys to test environment (api-test.daca.kz)
+
+# Option 2: Use feature branches
+git checkout test && git pull
+git checkout -b feature/description
+# Make changes
 git commit -am "feat: description"
 git push origin feature/description
+# Create PR: feature -> test
+gh pr create --base test
 
-# 3. Create PR: feature -> test
-gh pr create --base test --head feature/description
-
-# 4. After merge, auto-deploy to test environment
-# Test your changes on test environment
-
-# 5. Create PR: test -> main
-git checkout test
+# Production deployment
+# Create PR: test -> main
 gh pr create --base main --head test
-
-# 6. After merge to main, auto-deploy to production
+# After merge to main, auto-deploy to production (api.daca.kz)
 ```
 
 ### Code Standards
@@ -385,4 +407,4 @@ gh pr create --base main --head test
 
 ---
 
-_Last Updated: December 19, 2025_ | _Version: v1.4.0_ | _Go 1.24.4_ | _gRPC + HTTP Gateway_
+_Last Updated: December 25, 2025_ | _Go 1.24.4_ | _gRPC + HTTP Gateway_
