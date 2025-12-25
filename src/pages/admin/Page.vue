@@ -12,7 +12,9 @@ import {
   Activity,
   ChevronLeft,
   ChevronRight,
+  Settings,
 } from "lucide-vue-next";
+import type { UserAction } from "@/shared/api";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -498,6 +500,86 @@ const getStatusVariant = (status: string) => {
       return "bg-secondary";
   }
 };
+
+// Status change modal
+const statusChangeDialog = ref(false);
+const selectedAction = ref<UserAction | null>(null);
+const newStatus = ref<string>("INDICATOR_STATUS_IN_PROGRESS");
+const statusReason = ref("");
+
+const STATUS_OPTIONS = [
+  { value: "INDICATOR_STATUS_IN_PROGRESS", label: "В работе" },
+  { value: "INDICATOR_STATUS_DONE", label: "Завершено" },
+  { value: "INDICATOR_STATUS_CANCELLED", label: "Отменено" },
+] as const;
+
+const openStatusChangeDialog = (action: UserAction) => {
+  selectedAction.value = action;
+  newStatus.value = "INDICATOR_STATUS_IN_PROGRESS";
+  statusReason.value = action.reason || "";
+  statusChangeDialog.value = true;
+};
+
+const getUpdateFunction = (indicator: string) => {
+  switch (indicator) {
+    case "SORT_INDICATOR_CONTRACT_DIFF":
+      return api.updateContractDiff.bind(api);
+    case "SORT_INDICATOR_DUMPING_CONTRACT":
+      return api.updateDumpingContract.bind(api);
+    case "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT":
+      return api.updateMinimalDumpingContract.bind(api);
+    case "SORT_INDICATOR_PROBLEMATIC_CONTRACT":
+      return api.updateProblematicContract.bind(api);
+    case "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR":
+      return api.updateCustomerSupplierPair.bind(api);
+    case "SORT_INDICATOR_FREQUENT_COBIDDERS":
+      return api.updateFrequentCobidder.bind(api);
+    default:
+      return null;
+  }
+};
+
+const { mutate: updateStatus, isPending: isUpdatingStatus } = useMutation({
+  mutationFn: async () => {
+    if (!selectedAction.value) return;
+
+    const updateFn = getUpdateFunction(selectedAction.value.indicator);
+    if (!updateFn) {
+      throw new Error("Неподдерживаемый тип индикатора");
+    }
+
+    await updateFn({
+      id: selectedAction.value.indicatorId,
+      status: newStatus.value as
+        | "INDICATOR_STATUS_UNSPECIFIED"
+        | "INDICATOR_STATUS_IN_REVIEW"
+        | "INDICATOR_STATUS_IN_PROGRESS"
+        | "INDICATOR_STATUS_DONE"
+        | "INDICATOR_STATUS_CANCELLED",
+      reason: statusReason.value || undefined,
+    });
+  },
+  onSuccess: () => {
+    toast({
+      title: "Статус обновлен",
+      description: "Статус индикатора успешно изменен",
+    });
+    statusChangeDialog.value = false;
+    refetchUserActions();
+  },
+  onError: (error) => {
+    toast({
+      title: "Ошибка обновления",
+      description: error.message,
+      variant: "destructive",
+    });
+  },
+});
+
+const canSubmitStatusChange = computed(() => {
+  if (!selectedAction.value) return false;
+  return true;
+});
 </script>
 
 <template>
@@ -762,69 +844,6 @@ const getStatusVariant = (status: string) => {
         </Card>
       </div>
 
-      <!-- Database Stats -->
-      <Card class="mt-6">
-        <CardHeader>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div
-                class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
-              >
-                <Database class="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <CardTitle>Статистика базы данных</CardTitle>
-                <CardDescription>
-                  Количество записей в таблицах
-                </CardDescription>
-              </div>
-            </div>
-            <Button
-              variant="outline"
-              size="icon"
-              :disabled="isTableStatsFetching"
-              @click="refetchTableStats()"
-            >
-              <RefreshCw
-                class="h-4 w-4"
-                :class="{ 'animate-spin': isTableStatsFetching }"
-              />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div
-            v-if="isTableStatsPending"
-            class="py-4 text-center text-muted-foreground"
-          >
-            Загрузка...
-          </div>
-          <div v-else class="max-h-96 overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Таблица</TableHead>
-                  <TableHead class="text-right">Записей</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow
-                  v-for="table in tableStatsData?.tables"
-                  :key="table.name"
-                >
-                  <TableCell class="font-mono text-sm">{{
-                    table.name
-                  }}</TableCell>
-                  <TableCell class="text-right font-medium">{{
-                    formatRowCount(table.rowCount)
-                  }}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-
       <!-- Recent User Actions -->
       <Card class="mt-6">
         <CardHeader>
@@ -886,12 +905,13 @@ const getStatusVariant = (status: string) => {
                     <TableHead>Статус</TableHead>
                     <TableHead>Причина</TableHead>
                     <TableHead>Дата</TableHead>
+                    <TableHead class="w-[80px]">Действия</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   <TableRow v-if="userActions.length === 0">
                     <TableCell
-                      colspan="5"
+                      colspan="6"
                       class="py-8 text-center text-muted-foreground"
                     >
                       {{
@@ -932,6 +952,16 @@ const getStatusVariant = (status: string) => {
                     <TableCell class="text-sm text-muted-foreground">
                       {{ formatActionDate(action.createdAt) }}
                     </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Изменить статус"
+                        @click="openStatusChangeDialog(action)"
+                      >
+                        <Settings class="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -968,6 +998,69 @@ const getStatusVariant = (status: string) => {
                 </Button>
               </div>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <!-- Database Stats -->
+      <Card class="mt-6">
+        <CardHeader>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div
+                class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+              >
+                <Database class="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <CardTitle>Статистика базы данных</CardTitle>
+                <CardDescription>
+                  Количество записей в таблицах
+                </CardDescription>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              :disabled="isTableStatsFetching"
+              @click="refetchTableStats()"
+            >
+              <RefreshCw
+                class="h-4 w-4"
+                :class="{ 'animate-spin': isTableStatsFetching }"
+              />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div
+            v-if="isTableStatsPending"
+            class="py-4 text-center text-muted-foreground"
+          >
+            Загрузка...
+          </div>
+          <div v-else class="max-h-96 overflow-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Таблица</TableHead>
+                  <TableHead class="text-right">Записей</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow
+                  v-for="table in tableStatsData?.tables"
+                  :key="table.name"
+                >
+                  <TableCell class="font-mono text-sm">{{
+                    table.name
+                  }}</TableCell>
+                  <TableCell class="text-right font-medium">{{
+                    formatRowCount(table.rowCount)
+                  }}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
           </div>
         </CardContent>
       </Card>
@@ -1155,6 +1248,73 @@ const getStatusVariant = (status: string) => {
               @click="updateUser()"
             >
               {{ isUpdatingUser ? "Сохранение..." : "Сохранить" }}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <!-- Status Change Dialog -->
+      <Dialog v-model:open="statusChangeDialog">
+        <DialogContent class="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Изменить статус</DialogTitle>
+            <DialogDescription>
+              {{ getIndicatorLabel(selectedAction?.indicator || "") }} #{{
+                selectedAction?.indicatorId
+              }}
+            </DialogDescription>
+          </DialogHeader>
+          <div class="grid gap-4 py-4">
+            <div class="grid gap-2">
+              <Label>Новый статус</Label>
+              <Select v-model="newStatus" :disabled="isUpdatingStatus">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="status in STATUS_OPTIONS"
+                    :key="status.value"
+                    :value="status.value"
+                  >
+                    {{ status.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <!-- Reason field -->
+            <div class="grid gap-2">
+              <Label>Причина</Label>
+              <Input
+                v-model="statusReason"
+                placeholder="Введите причину изменения статуса"
+                :disabled="isUpdatingStatus"
+              />
+              <p
+                v-if="
+                  newStatus === 'INDICATOR_STATUS_DONE' ||
+                  newStatus === 'INDICATOR_STATUS_CANCELLED'
+                "
+                class="text-xs text-muted-foreground"
+              >
+                Причина от автора: {{ selectedAction?.reason || "—" }}
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              :disabled="isUpdatingStatus"
+              @click="statusChangeDialog = false"
+            >
+              Отмена
+            </Button>
+            <Button
+              :disabled="isUpdatingStatus || !canSubmitStatusChange"
+              @click="updateStatus()"
+            >
+              {{ isUpdatingStatus ? "Сохранение..." : "Сохранить" }}
             </Button>
           </DialogFooter>
         </DialogContent>
