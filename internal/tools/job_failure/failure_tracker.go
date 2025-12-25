@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
+	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
@@ -175,8 +176,8 @@ func (ft *FailureTracker) deadLetterJob(ctx context.Context, jobName string) {
 			jobName,
 			summary.FailureCount,
 			ft.maxFailureCount,
-			summary.FirstFailure.Format("2006-01-02 15:04:05"),
-			summary.LastFailure.Format("2006-01-02 15:04:05"),
+			formatters.FormatTimeInKazakhstanTZ(summary.FirstFailure),
+			formatters.FormatTimeInKazakhstanTZ(summary.LastFailure),
 			ft.formatErrors(summary.Errors),
 		)
 
