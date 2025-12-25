@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.4.2-8-gb4e0dca
+    version: v1.5.0-4-g7a9a88e
 paths:
     /v1/admin/tables/stats:
         get:
@@ -23,130 +23,46 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admin.v1.GetTableStatsResponse'
-    /v1/anomalous_prices:
+    /v1/admin/user-actions:
         get:
             tags:
-                - AnomalousPricesService
-            operationId: AnomalousPricesService_GetAnomalousPrices
+                - AdminService
+            description: |-
+                GetRecentUserActions returns recent user actions across all indicators.
+                 Supports pagination and optional filtering by username.
+                 Requires ADMIN role to access.
+            operationId: AdminService_GetRecentUserActions
             parameters:
-                - name: page
+                - name: pagination.page
                   in: query
+                  description: |-
+                    Page number to retrieve (1-based).
+                     Default: 1. Minimum: 1. Maximum: unlimited
+                     (but results are bounded by database limits).
                   schema:
                     type: integer
                     format: int32
-                - name: limit
+                - name: pagination.limit
                   in: query
+                  description: |-
+                    Number of items per page.
+                     Default: 20. Minimum: 1. Maximum: 1000
+                     (enforced to protect database performance).
                   schema:
                     type: integer
                     format: int32
-                - name: year
+                - name: login
                   in: query
-                  schema:
-                    type: integer
-                    format: int32
-                - name: search
-                  in: query
+                  description: Optional filter by login (case-insensitive partial match).
                   schema:
                     type: string
-                - name: searchVariant
-                  in: query
-                  schema:
-                    type: string
-                - name: sort.sortField
-                  in: query
-                  description: The field name to sort by (e.g., "customer_name", "contract_sum").
-                  schema:
-                    type: string
-                - name: sort.indicator
-                  in: query
-                  description: The analysis indicator this sort applies to.
-                  schema:
-                    enum:
-                        - SORT_INDICATOR_UNSPECIFIED
-                        - SORT_INDICATOR_CONTRACT_DIFF
-                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-                        - SORT_INDICATOR_DUMPING_CONTRACT
-                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-                        - SORT_INDICATOR_FREQUENT_COBIDDERS
-                        - SORT_INDICATOR_ANOMALOUS_PRICES
-                        - SORT_INDICATOR_ALL
-                    type: string
-                    format: enum
-                - name: sort.sortOrder
-                  in: query
-                  description: The sort direction (ascending or descending).
-                  schema:
-                    enum:
-                        - SORT_ORDER_UNSPECIFIED
-                        - SORT_ORDER_ASC
-                        - SORT_ORDER_DESC
-                    type: string
-                    format: enum
-                - name: deviationType
-                  in: query
-                  schema:
-                    enum:
-                        - DEVIATION_TYPE_UNSPECIFIED
-                        - DEVIATION_TYPE_OVERPRICED
-                        - DEVIATION_TYPE_UNDERPRICED
-                    type: string
-                    format: enum
-                - name: status
-                  in: query
-                  description: Filter by indicator status. If not set, shows only IN_REVIEW items.
-                  schema:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    format: enum
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/anomalous_prices.v1.GetAnomalousPricesResponse'
-    /v1/anomalous_prices/years:
-        get:
-            tags:
-                - AnomalousPricesService
-            operationId: AnomalousPricesService_GetAvailableYears
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/anomalous_prices.v1.GetAvailableYearsResponse'
-    /v1/anomalous_prices/{id}:
-        patch:
-            tags:
-                - AnomalousPricesService
-            operationId: AnomalousPricesService_UpdateAnomalousPrice
-            parameters:
-                - name: id
-                  in: path
-                  required: true
-                  schema:
-                    type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/anomalous_prices.v1.UpdateAnomalousPriceRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/anomalous_prices.v1.UpdateAnomalousPriceResponse'
+                                $ref: '#/components/schemas/admin.v1.GetRecentUserActionsResponse'
     /v1/auth/change-password:
         put:
             tags:
@@ -1252,6 +1168,22 @@ paths:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
 components:
     schemas:
+        admin.v1.GetRecentUserActionsResponse:
+            required:
+                - actions
+                - page
+            type: object
+            properties:
+                actions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/admin.v1.UserAction'
+                    description: List of user actions.
+                page:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    description: Pagination metadata.
+            description: GetRecentUserActionsResponse contains the list of recent user actions.
         admin.v1.GetTableStatsResponse:
             required:
                 - tables
@@ -1276,48 +1208,43 @@ components:
                     type: string
                     description: Number of rows in the table.
             description: TableStats represents statistics for a single database table.
-        anomalous_prices.v1.AnomalousPrice:
+        admin.v1.UserAction:
             required:
                 - id
-                - contractId
-                - refEnstruCode
-                - refEnstruName
-                - unit
-                - actualPrice
-                - medianPrice
-                - deviationPercentage
-                - customer
-                - supplier
-                - year
+                - login
+                - fullName
+                - indicator
+                - indicatorId
                 - status
+                - createdAt
             type: object
             properties:
                 id:
                     type: string
-                contractId:
+                    description: Unique action identifier.
+                login:
                     type: string
-                refEnstruCode:
+                    description: Username of the user who performed the action.
+                fullName:
                     type: string
-                refEnstruName:
+                    description: Full name of the user who performed the action.
+                indicator:
+                    enum:
+                        - SORT_INDICATOR_UNSPECIFIED
+                        - SORT_INDICATOR_CONTRACT_DIFF
+                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
+                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
+                        - SORT_INDICATOR_DUMPING_CONTRACT
+                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
+                        - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_ANOMALOUS_PRICES
+                        - SORT_INDICATOR_ALL
                     type: string
-                unit:
+                    description: Type of indicator the action was performed on.
+                    format: enum
+                indicatorId:
                     type: string
-                actualPrice:
-                    type: number
-                    format: double
-                medianPrice:
-                    type: number
-                    format: double
-                deviationPercentage:
-                    type: number
-                    format: double
-                customer:
-                    $ref: '#/components/schemas/shared.v1.Customer'
-                supplier:
-                    $ref: '#/components/schemas/shared.v1.Supplier'
-                year:
-                    type: integer
-                    format: int32
+                    description: ID of the indicator record.
                 status:
                     enum:
                         - INDICATOR_STATUS_UNSPECIFIED
@@ -1326,64 +1253,15 @@ components:
                         - INDICATOR_STATUS_DONE
                         - INDICATOR_STATUS_CANCELLED
                     type: string
+                    description: New status after the action.
                     format: enum
                 reason:
                     type: string
-                    description: Reason for status change (required for DONE/CANCELLED).
-                assignedTo:
+                    description: Optional reason/comment for the action.
+                createdAt:
                     type: string
-                    description: Login of user who took this indicator in progress.
-                assignedToName:
-                    type: string
-                    description: Display name of assigned user.
-        anomalous_prices.v1.GetAnomalousPricesResponse:
-            required:
-                - prices
-                - page
-            type: object
-            properties:
-                prices:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/anomalous_prices.v1.AnomalousPrice'
-                page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
-        anomalous_prices.v1.GetAvailableYearsResponse:
-            required:
-                - years
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-        anomalous_prices.v1.UpdateAnomalousPriceRequest:
-            required:
-                - id
-                - status
-            type: object
-            properties:
-                id:
-                    type: string
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    format: enum
-                reason:
-                    type: string
-        anomalous_prices.v1.UpdateAnomalousPriceResponse:
-            required:
-                - success
-            type: object
-            properties:
-                success:
-                    type: boolean
+                    description: Timestamp when the action was performed.
+            description: UserAction represents a single user action on an indicator.
         auth.v1.AdminChangePasswordRequest:
             required:
                 - username
@@ -3672,7 +3550,6 @@ components:
             description: UnloadInfo contains comprehensive details about an export request.
 tags:
     - name: AdminService
-    - name: AnomalousPricesService
     - name: AuthService
     - name: CompanyIndicatorsService
       description: |-
