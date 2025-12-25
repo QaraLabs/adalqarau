@@ -123,20 +123,8 @@ func TestGetUpdateRequest(t *testing.T) {
 
 	createdAt := time.Date(2023, 6, 15, 10, 30, 0, 0, time.UTC)
 
-	testCases := []struct {
-		name             string
-		indicator        export.Indicator
-		indicatorID      int64
-		status           int
-		login            string
-		createdAt        time.Time
-		reason           string
-		assignedTo       string
-		expectReason     bool
-		expectAssignedTo bool
-	}{
-		{
-			name:             "With reason and assignedTo",
+	testCases := map[string]testCase{
+		"With reason and assignedTo": {
 			indicator:        export.IndicatorContractDiff,
 			indicatorID:      12345,
 			status:           2,
@@ -147,8 +135,7 @@ func TestGetUpdateRequest(t *testing.T) {
 			expectReason:     true,
 			expectAssignedTo: true,
 		},
-		{
-			name:             "Without reason (empty string)",
+		"Without reason (empty string)": {
 			indicator:        export.IndicatorCustomerSupplierPairs,
 			indicatorID:      67890,
 			status:           1,
@@ -161,8 +148,8 @@ func TestGetUpdateRequest(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			result := common.GetUpdateRequest(
 				tc.indicator,
@@ -182,7 +169,6 @@ func TestGetUpdateRequest(t *testing.T) {
 }
 
 type testCase struct {
-	name             string
 	indicator        export.Indicator
 	indicatorID      int64
 	status           int
