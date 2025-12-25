@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
+	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -18,7 +18,42 @@ func (r *Repository) GetMinimalDumpingContracts(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.MinimalDumpingContract, error) {
-	query, args := r.buildQuery(filter)
+	const op = "Repository.GetMinimalDumpingContracts"
+
+	queryBuilder := r.sb.Select(
+		"mdc.id",
+		"mdc.dumping_percentage",
+		"mdc.total_planned_sum",
+		"mdc.total_contract_sum",
+		"mdc.fakt_trade_name",
+		"mdc.customer_bin",
+		"mdc.supplier_bin",
+		"mdc.region_id",
+		"mdc.year",
+		"mdc.status",
+		"mdc.reason",
+		"mdc.assigned_to",
+		"u.name AS assigned_to_name",
+		"mdc.created_at",
+		"c.crdate::text AS last_contract_date",
+		"COALESCE(customer.name_ru, '') AS customer_name",
+		"COALESCE(supplier.name_ru, '') AS supplier_name",
+	).From("minimal_dumping_contracts mdc").
+		LeftJoin("contracts c ON c.id = mdc.id").
+		LeftJoin("company customer ON customer.bin = mdc.customer_bin").
+		LeftJoin("company supplier ON supplier.bin = mdc.supplier_bin").
+		LeftJoin("users u ON mdc.assigned_to = u.username")
+
+	queryBuilder = r.applyFilters(queryBuilder, filter)
+
+	if !filter.IsFetchAll {
+		queryBuilder = r.applyPagination(queryBuilder, filter)
+	}
+
+	query, args, err := queryBuilder.ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to build SQL: %w", op, err)
+	}
 
 	logger.Debug(ctx, "Executing GetMinimalDumpingContracts query",
 		logger.WithString("query", query))
@@ -30,144 +65,84 @@ func (r *Repository) GetMinimalDumpingContracts(
 			return nil, errors.New("request was canceled")
 		}
 		logger.Error(ctx, "Failed to execute query", logger.WithError(err))
-		return nil, fmt.Errorf("failed to execute query: %w", err)
+		return nil, fmt.Errorf("%s: failed to execute query: %w", op, err)
 	}
 	defer rows.Close()
 
 	return r.scanContracts(rows)
 }
 
-func (r *Repository) buildQuery(filter export.GetIndicatorFilter) (string, []any) {
-	whereClause, args := r.buildWhereClause(filter)
-	orderClause := r.buildOrderClause(filter)
-	limitClause, offsetClause, paginationArgs := r.buildPaginationClauses(filter, len(args))
-
-	args = append(args, paginationArgs...)
-
-	return fmt.Sprintf(`
-		SELECT
-			mdc.id,
-			mdc.dumping_percentage,
-			mdc.total_planned_sum,
-			mdc.total_contract_sum,
-			mdc.fakt_trade_name,
-			mdc.customer_bin,
-			mdc.supplier_bin,
-			mdc.region_id,
-			mdc.year,
-			mdc.status,
-			mdc.reason,
-			mdc.assigned_to,
-			u.name AS assigned_to_name,
-			mdc.created_at,
-			c.crdate::text AS last_contract_date,
-			COALESCE(customer.name_ru, '') AS customer_name,
-			COALESCE(supplier.name_ru, '') AS supplier_name
-		FROM minimal_dumping_contracts mdc
-		LEFT JOIN contracts c ON c.id = mdc.id
-		LEFT JOIN company customer ON customer.bin = mdc.customer_bin
-		LEFT JOIN company supplier ON supplier.bin = mdc.supplier_bin
-		LEFT JOIN users u ON mdc.assigned_to = u.username
-		%s
-		%s
-		%s %s
-	`, whereClause, orderClause, limitClause, offsetClause), args
-}
-
-func (r *Repository) buildWhereClause(filter export.GetIndicatorFilter) (string, []any) {
-	var whereClauses []string
-	var args []any
-	argCounter := 1
-
+func (r *Repository) applyFilters(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+) squirrel.SelectBuilder {
 	// Apply status filtering:
 	// - If Status > 0, filter by specific status
 	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
 	if filter.Status > 0 {
-		whereClauses = append(whereClauses, fmt.Sprintf("mdc.status = $%d", argCounter))
-		args = append(args, filter.Status)
-		argCounter++
+		qb = qb.Where(squirrel.Eq{"mdc.status": filter.Status})
 	}
 
 	if filter.Year != 0 {
-		whereClauses = append(whereClauses, fmt.Sprintf("mdc.year = $%d", argCounter))
-		args = append(args, filter.Year)
-		argCounter++
+		qb = qb.Where(squirrel.Eq{"mdc.year": filter.Year})
 	}
 
 	if filter.FaktTradeMethod != "" {
-		whereClauses = append(
-			whereClauses,
-			fmt.Sprintf("LOWER(mdc.fakt_trade_name) = LOWER($%d)", argCounter),
-		)
-		args = append(args, filter.FaktTradeMethod)
-		argCounter++
+		qb = qb.Where("LOWER(mdc.fakt_trade_name) = LOWER(?)", filter.FaktTradeMethod)
 	}
 
 	if len(filter.Regions) > 0 {
-		placeholders := make([]string, len(filter.Regions))
-		for i, regionID := range filter.Regions {
-			placeholders[i] = fmt.Sprintf("$%d", argCounter)
-			args = append(args, regionID)
-			argCounter++
-		}
-		whereClauses = append(
-			whereClauses,
-			fmt.Sprintf("mdc.region_id IN (%s)", strings.Join(placeholders, ",")),
-		)
+		qb = qb.Where(squirrel.Eq{"mdc.region_id": filter.Regions})
 	}
 
 	if !filter.SearchText.IsEmpty() {
-		whereClauses = append(whereClauses, fmt.Sprintf("mdc.customer_bin ILIKE $%d", argCounter))
-		args = append(args, filter.SearchText.Customer+"%")
-		argCounter++
-
-		whereClauses = append(whereClauses, fmt.Sprintf("mdc.supplier_bin ILIKE $%d", argCounter))
-		args = append(args, filter.SearchText.Supplier+"%")
-		argCounter++
-
-		whereClauses = append(
-			whereClauses,
-			fmt.Sprintf("CAST(mdc.id AS TEXT) ILIKE $%d", argCounter),
-		)
-		args = append(args, filter.SearchText.ID+"%")
+		var searchConditions squirrel.And
+		if filter.SearchText.Customer != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"mdc.customer_bin": filter.SearchText.Customer + "%"},
+			)
+		}
+		if filter.SearchText.Supplier != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"mdc.supplier_bin": filter.SearchText.Supplier + "%"},
+			)
+		}
+		if filter.SearchText.ID != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"CAST(mdc.id AS TEXT)": filter.SearchText.ID + "%"},
+			)
+		}
+		if len(searchConditions) > 0 {
+			qb = qb.Where(searchConditions)
+		}
 	}
 
-	whereClause := ""
-	if len(whereClauses) > 0 {
-		whereClause = "WHERE " + strings.Join(whereClauses, " AND ")
-	}
-
-	return whereClause, args
+	return qb
 }
 
-func (r *Repository) buildOrderClause(filter export.GetIndicatorFilter) string {
-	if len(filter.SortCriteria) > 0 {
-		return "ORDER BY " + strings.Join(filter.SortCriteria, ", ")
-	}
-	return "ORDER BY mdc.id ASC"
-}
-
-func (r *Repository) buildPaginationClauses(
+func (r *Repository) applyPagination(
+	qb squirrel.SelectBuilder,
 	filter export.GetIndicatorFilter,
-	argsCount int,
-) (string, string, []any) {
-	var paginationArgs []any
-	limitClause := ""
-	offsetClause := ""
-	argCounter := argsCount + 1
+) squirrel.SelectBuilder {
+	if len(filter.SortCriteria) > 0 {
+		for _, criterion := range filter.SortCriteria {
+			qb = qb.OrderBy(criterion)
+		}
+	} else {
+		qb = qb.OrderBy("mdc.id ASC")
+	}
 
 	if filter.Limit > 0 {
-		limitClause = fmt.Sprintf("LIMIT $%d", argCounter)
-		paginationArgs = append(paginationArgs, filter.Limit)
-		argCounter++
+		qb = qb.Limit(uint64(filter.Limit))
 	}
-
 	if filter.Offset > 0 {
-		offsetClause = fmt.Sprintf("OFFSET $%d", argCounter)
-		paginationArgs = append(paginationArgs, filter.Offset)
+		qb = qb.Offset(uint64(filter.Offset))
 	}
 
-	return limitClause, offsetClause, paginationArgs
+	return qb
 }
 
 func (r *Repository) scanContracts(
@@ -237,67 +212,62 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	var whereClauses []string
-	var args []any
-	argCounter := 1
+	const op = "Repository.GetTotalMinimalDumpingContractsCount"
+
+	queryBuilder := r.sb.Select("COUNT(*)").From("minimal_dumping_contracts mdc")
 
 	// Apply status filtering (same logic as GetMinimalDumpingContracts)
 	if filter.Status > 0 {
-		whereClauses = append(whereClauses, fmt.Sprintf("status = $%d", argCounter))
-		args = append(args, filter.Status)
-		argCounter++
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"mdc.status": filter.Status})
 	}
 
 	if filter.Year != 0 {
-		whereClauses = append(whereClauses, fmt.Sprintf("year = $%d", argCounter))
-		args = append(args, filter.Year)
-		argCounter++
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"mdc.year": filter.Year})
 	}
 
 	if filter.FaktTradeMethod != "" {
-		whereClauses = append(
-			whereClauses,
-			fmt.Sprintf("LOWER(fakt_trade_name) = LOWER($%d)", argCounter),
+		queryBuilder = queryBuilder.Where(
+			"LOWER(mdc.fakt_trade_name) = LOWER(?)",
+			filter.FaktTradeMethod,
 		)
-		args = append(args, filter.FaktTradeMethod)
-		argCounter++
 	}
 
 	if len(filter.Regions) > 0 {
-		placeholders := make([]string, len(filter.Regions))
-		for i, regionID := range filter.Regions {
-			placeholders[i] = fmt.Sprintf("$%d", argCounter)
-			args = append(args, regionID)
-			argCounter++
-		}
-		whereClauses = append(
-			whereClauses,
-			fmt.Sprintf("region_id IN (%s)", strings.Join(placeholders, ",")),
-		)
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"mdc.region_id": filter.Regions})
 	}
 
 	if !filter.SearchText.IsEmpty() {
-		whereClauses = append(whereClauses, fmt.Sprintf("customer_bin ILIKE $%d", argCounter))
-		args = append(args, filter.SearchText.Customer+"%")
-		argCounter++
-
-		whereClauses = append(whereClauses, fmt.Sprintf("supplier_bin ILIKE $%d", argCounter))
-		args = append(args, filter.SearchText.Supplier+"%")
-		argCounter++
-
-		whereClauses = append(whereClauses, fmt.Sprintf("CAST(id AS TEXT) ILIKE $%d", argCounter))
-		args = append(args, filter.SearchText.ID+"%")
+		var searchConditions squirrel.And
+		if filter.SearchText.Customer != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"mdc.customer_bin": filter.SearchText.Customer + "%"},
+			)
+		}
+		if filter.SearchText.Supplier != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"mdc.supplier_bin": filter.SearchText.Supplier + "%"},
+			)
+		}
+		if filter.SearchText.ID != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"CAST(mdc.id AS TEXT)": filter.SearchText.ID + "%"},
+			)
+		}
+		if len(searchConditions) > 0 {
+			queryBuilder = queryBuilder.Where(searchConditions)
+		}
 	}
 
-	whereClause := ""
-	if len(whereClauses) > 0 {
-		whereClause = "WHERE " + strings.Join(whereClauses, " AND ")
+	query, args, err := queryBuilder.ToSql()
+	if err != nil {
+		return 0, fmt.Errorf("%s: failed to build SQL: %w", op, err)
 	}
-
-	query := fmt.Sprintf("SELECT COUNT(*) FROM minimal_dumping_contracts %s", whereClause)
 
 	var count int64
-	err := r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
 			logger.Warn(ctx, "Count query context was canceled")
@@ -307,7 +277,7 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 			return 0, nil
 		}
 		logger.Error(ctx, "Failed to get total count", logger.WithError(err))
-		return 0, fmt.Errorf("failed to get total count: %w", err)
+		return 0, fmt.Errorf("%s: failed to get total count: %w", op, err)
 	}
 
 	return count, nil

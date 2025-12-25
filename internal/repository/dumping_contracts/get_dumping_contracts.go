@@ -55,11 +55,28 @@ func (r *Repository) GetDumpingContracts(
 	}
 
 	if !filter.SearchText.IsEmpty() {
-		queryBuilder = queryBuilder.Where(squirrel.And{
-			squirrel.ILike{"dc.customer_bin": filter.SearchText.Customer + "%"},
-			squirrel.ILike{"dc.supplier_bin": filter.SearchText.Supplier + "%"},
-			squirrel.ILike{"CAST(dc.id AS TEXT)": filter.SearchText.ID + "%"},
-		})
+		var searchConditions squirrel.And
+		if filter.SearchText.Customer != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"dc.customer_bin": filter.SearchText.Customer + "%"},
+			)
+		}
+		if filter.SearchText.Supplier != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"dc.supplier_bin": filter.SearchText.Supplier + "%"},
+			)
+		}
+		if filter.SearchText.ID != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"CAST(dc.id AS TEXT)": filter.SearchText.ID + "%"},
+			)
+		}
+		if len(searchConditions) > 0 {
+			queryBuilder = queryBuilder.Where(searchConditions)
+		}
 	}
 
 	if !filter.IsFetchAll {
@@ -214,11 +231,28 @@ func (r *Repository) GetTotalDumpingContractsCount(
 	}
 
 	if !filter.SearchText.IsEmpty() {
-		queryBuilder = queryBuilder.Where(squirrel.And{
-			squirrel.ILike{"dc.customer_bin": filter.SearchText.Customer + "%"},
-			squirrel.ILike{"dc.supplier_bin": filter.SearchText.Supplier + "%"},
-			squirrel.ILike{"CAST(dc.id AS TEXT)": filter.SearchText.ID + "%"},
-		})
+		var searchConditions squirrel.And
+		if filter.SearchText.Customer != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"dc.customer_bin": filter.SearchText.Customer + "%"},
+			)
+		}
+		if filter.SearchText.Supplier != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"dc.supplier_bin": filter.SearchText.Supplier + "%"},
+			)
+		}
+		if filter.SearchText.ID != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"CAST(dc.id AS TEXT)": filter.SearchText.ID + "%"},
+			)
+		}
+		if len(searchConditions) > 0 {
+			queryBuilder = queryBuilder.Where(searchConditions)
+		}
 	}
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()

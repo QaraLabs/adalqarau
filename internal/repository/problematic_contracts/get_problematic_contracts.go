@@ -58,11 +58,28 @@ func (r *Repository) GetProblematicContracts(
 
 	if !filter.IsFetchAll {
 		if !filter.SearchText.IsEmpty() {
-			queryBuilder = queryBuilder.Where(squirrel.And{
-				squirrel.ILike{"pc.customer_bin": filter.SearchText.Customer + "%"},
-				squirrel.ILike{"pc.supplier_bin": filter.SearchText.Supplier + "%"},
-				squirrel.ILike{"CAST(pc.id AS TEXT)": filter.SearchText.ID + "%"},
-			})
+			var searchConditions squirrel.And
+			if filter.SearchText.Customer != "" {
+				searchConditions = append(
+					searchConditions,
+					squirrel.ILike{"pc.customer_bin": filter.SearchText.Customer + "%"},
+				)
+			}
+			if filter.SearchText.Supplier != "" {
+				searchConditions = append(
+					searchConditions,
+					squirrel.ILike{"pc.supplier_bin": filter.SearchText.Supplier + "%"},
+				)
+			}
+			if filter.SearchText.ID != "" {
+				searchConditions = append(
+					searchConditions,
+					squirrel.ILike{"CAST(pc.id AS TEXT)": filter.SearchText.ID + "%"},
+				)
+			}
+			if len(searchConditions) > 0 {
+				queryBuilder = queryBuilder.Where(searchConditions)
+			}
 		}
 
 		for _, criterion := range filter.SortCriteria {
@@ -219,11 +236,28 @@ func (r *Repository) GetTotalProblematicContractsCount(
 	}
 
 	if !filter.SearchText.IsEmpty() {
-		queryBuilder = queryBuilder.Where(squirrel.And{
-			squirrel.ILike{"pc.customer_bin": filter.SearchText.Customer + "%"},
-			squirrel.ILike{"pc.supplier_bin": filter.SearchText.Supplier + "%"},
-			squirrel.ILike{"CAST(pc.id AS TEXT)": filter.SearchText.ID + "%"},
-		})
+		var searchConditions squirrel.And
+		if filter.SearchText.Customer != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"pc.customer_bin": filter.SearchText.Customer + "%"},
+			)
+		}
+		if filter.SearchText.Supplier != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"pc.supplier_bin": filter.SearchText.Supplier + "%"},
+			)
+		}
+		if filter.SearchText.ID != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"CAST(pc.id AS TEXT)": filter.SearchText.ID + "%"},
+			)
+		}
+		if len(searchConditions) > 0 {
+			queryBuilder = queryBuilder.Where(searchConditions)
+		}
 	}
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
