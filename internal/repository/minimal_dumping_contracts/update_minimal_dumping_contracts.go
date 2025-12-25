@@ -15,7 +15,7 @@ func (r *Repository) UpdateMinimalDumpingContract(
 		UPDATE minimal_dumping_contracts
 		SET status = $1::integer,
 			reason = COALESCE($2, reason),
-			assigned_to = CASE WHEN $1::integer = $4::integer THEN $5 ELSE assigned_to END
+			assigned_to = CASE WHEN $1::integer = $4::integer THEN COALESCE($6, $5) ELSE assigned_to END
 		WHERE id = $3
 	`
 
@@ -27,6 +27,7 @@ func (r *Repository) UpdateMinimalDumpingContract(
 		updateRequest.IndicatorID,
 		common.InProgress,
 		updateRequest.Login,
+		updateRequest.AssignedTo,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to update minimal dumping contract: %w", err)

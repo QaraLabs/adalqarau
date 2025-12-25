@@ -15,9 +15,10 @@ import (
 
 // ContractUpdateRequest представляет общий запрос обновления контракта.
 type ContractUpdateRequest struct {
-	ID     int64
-	Status int32
-	Reason *string
+	ID         int64
+	Status     int32
+	Reason     *string
+	AssignedTo *string
 }
 
 // ProcessContractUpdate обрабатывает обновление контракта с общей логикой.
@@ -46,6 +47,10 @@ func ProcessContractUpdate[T any](
 	if req.Reason != nil {
 		reasonValue = *req.Reason
 	}
+	assignedToValue := ""
+	if req.AssignedTo != nil {
+		assignedToValue = *req.AssignedTo
+	}
 	updateRequest := common.GetUpdateRequest(
 		indicator,
 		req.ID,
@@ -53,6 +58,7 @@ func ProcessContractUpdate[T any](
 		ctxInfo.Username,
 		time.Now(),
 		reasonValue,
+		assignedToValue,
 	)
 
 	if err = updateFunc(ctx, updateRequest); err != nil {

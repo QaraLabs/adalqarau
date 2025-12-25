@@ -24,13 +24,15 @@ func (i *Implementation) UpdateCustomerSupplierPair(
 	}
 
 	reason := req.GetReason()
+	assignedTo := req.GetAssignedTo()
 	result, err := handlers.ProcessContractUpdate(
 		ctx,
 		op,
 		handlers.ContractUpdateRequest{
-			ID:     req.GetId(),
-			Status: int32(req.GetStatus()),
-			Reason: &reason,
+			ID:         req.GetId(),
+			Status:     int32(req.GetStatus()),
+			Reason:     &reason,
+			AssignedTo: &assignedTo,
 		},
 		export.IndicatorCustomerSupplierPairs,
 		i.svc.UpdateCustomerSupplierPair,

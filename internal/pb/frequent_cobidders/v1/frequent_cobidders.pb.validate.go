@@ -628,6 +628,10 @@ func (m *UpdateFrequentCobidderRequest) validate(all bool) error {
 		// no validation rules for Reason
 	}
 
+	if m.AssignedTo != nil {
+		// no validation rules for AssignedTo
+	}
+
 	if len(errors) > 0 {
 		return UpdateFrequentCobidderRequestMultiError(errors)
 	}

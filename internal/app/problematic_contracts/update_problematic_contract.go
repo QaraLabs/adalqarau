@@ -26,9 +26,10 @@ func (i *Implementation) UpdateProblematicContract(
 		ctx,
 		op,
 		handlers.ContractUpdateRequest{
-			ID:     req.GetId(),
-			Status: int32(req.GetStatus()),
-			Reason: req.Reason, //nolint:protogetter // optional field, nil is valid
+			ID:         req.GetId(),
+			Status:     int32(req.GetStatus()),
+			Reason:     req.Reason,     //nolint:protogetter // optional field, nil is valid
+			AssignedTo: req.AssignedTo, //nolint:protogetter // optional field, nil is valid
 		},
 		export.IndicatorProblematicContracts,
 		i.svc.UpdateProblematicContract,
