@@ -17,6 +17,8 @@ import (
 	"unicode/utf8"
 
 	"google.golang.org/protobuf/types/known/anypb"
+
+	sharedv1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
 // ensure the imports are used
@@ -33,6 +35,8 @@ var (
 	_ = (*mail.Address)(nil)
 	_ = anypb.Any{}
 	_ = sort.Sort
+
+	_ = sharedv1.SortIndicator(0)
 )
 
 // Validate checks the field values on GetTableStatsRequest with the rules
@@ -375,3 +379,418 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = GetTableStatsResponseValidationError{}
+
+// Validate checks the field values on GetRecentUserActionsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetRecentUserActionsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetRecentUserActionsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetRecentUserActionsRequestMultiError, or nil if none found.
+func (m *GetRecentUserActionsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetRecentUserActionsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetPagination()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetRecentUserActionsRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetRecentUserActionsRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPagination()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetRecentUserActionsRequestValidationError{
+				field:  "Pagination",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Login
+
+	if len(errors) > 0 {
+		return GetRecentUserActionsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetRecentUserActionsRequestMultiError is an error wrapping multiple
+// validation errors returned by GetRecentUserActionsRequest.ValidateAll() if
+// the designated constraints aren't met.
+type GetRecentUserActionsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetRecentUserActionsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetRecentUserActionsRequestMultiError) AllErrors() []error { return m }
+
+// GetRecentUserActionsRequestValidationError is the validation error returned
+// by GetRecentUserActionsRequest.Validate if the designated constraints
+// aren't met.
+type GetRecentUserActionsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetRecentUserActionsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetRecentUserActionsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetRecentUserActionsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetRecentUserActionsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetRecentUserActionsRequestValidationError) ErrorName() string {
+	return "GetRecentUserActionsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetRecentUserActionsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetRecentUserActionsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetRecentUserActionsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetRecentUserActionsRequestValidationError{}
+
+// Validate checks the field values on UserAction with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *UserAction) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on UserAction with the rules defined in
+// the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in UserActionMultiError, or
+// nil if none found.
+func (m *UserAction) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *UserAction) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for Login
+
+	// no validation rules for FullName
+
+	// no validation rules for Indicator
+
+	// no validation rules for IndicatorId
+
+	// no validation rules for Status
+
+	// no validation rules for Reason
+
+	// no validation rules for CreatedAt
+
+	if len(errors) > 0 {
+		return UserActionMultiError(errors)
+	}
+
+	return nil
+}
+
+// UserActionMultiError is an error wrapping multiple validation errors
+// returned by UserAction.ValidateAll() if the designated constraints aren't met.
+type UserActionMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m UserActionMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m UserActionMultiError) AllErrors() []error { return m }
+
+// UserActionValidationError is the validation error returned by
+// UserAction.Validate if the designated constraints aren't met.
+type UserActionValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e UserActionValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e UserActionValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e UserActionValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e UserActionValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e UserActionValidationError) ErrorName() string { return "UserActionValidationError" }
+
+// Error satisfies the builtin error interface
+func (e UserActionValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sUserAction.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = UserActionValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = UserActionValidationError{}
+
+// Validate checks the field values on GetRecentUserActionsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetRecentUserActionsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetRecentUserActionsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetRecentUserActionsResponseMultiError, or nil if none found.
+func (m *GetRecentUserActionsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetRecentUserActionsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetActions() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetRecentUserActionsResponseValidationError{
+						field:  fmt.Sprintf("Actions[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetRecentUserActionsResponseValidationError{
+						field:  fmt.Sprintf("Actions[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetRecentUserActionsResponseValidationError{
+					field:  fmt.Sprintf("Actions[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetPage()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetRecentUserActionsResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetRecentUserActionsResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetRecentUserActionsResponseValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetRecentUserActionsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetRecentUserActionsResponseMultiError is an error wrapping multiple
+// validation errors returned by GetRecentUserActionsResponse.ValidateAll() if
+// the designated constraints aren't met.
+type GetRecentUserActionsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetRecentUserActionsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetRecentUserActionsResponseMultiError) AllErrors() []error { return m }
+
+// GetRecentUserActionsResponseValidationError is the validation error returned
+// by GetRecentUserActionsResponse.Validate if the designated constraints
+// aren't met.
+type GetRecentUserActionsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetRecentUserActionsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetRecentUserActionsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetRecentUserActionsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetRecentUserActionsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetRecentUserActionsResponseValidationError) ErrorName() string {
+	return "GetRecentUserActionsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetRecentUserActionsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetRecentUserActionsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetRecentUserActionsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetRecentUserActionsResponseValidationError{}
