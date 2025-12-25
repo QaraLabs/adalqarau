@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 )
 
 const unknownStatus = "Неизвестный статус"
@@ -28,7 +29,7 @@ func (s *Service) NotifyCloseIndicator(ctx context.Context, updateReq common.Upd
 		indicatorName,
 		updateReq.IndicatorID,
 		statusName,
-		updateReq.CreatedAt.Format("2006-01-02 15:04:05"),
+		formatters.FormatTimeInKazakhstanTZ(updateReq.CreatedAt),
 	)
 
 	if updateReq.Reason != nil && *updateReq.Reason != "" {

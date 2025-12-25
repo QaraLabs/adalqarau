@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/tools/error_notification"
@@ -25,7 +26,6 @@ import (
 const (
 	httpErrorThreshold       = 400
 	responseBodyCaptureDelay = 100 * time.Millisecond
-	astanaTimezoneOffset     = 6 * time.Hour
 	unknownUserText          = "Неизвестно"
 )
 
@@ -288,12 +288,7 @@ func is5xxEquivalentGRPCCode(code codes.Code) bool {
 
 // getAstanaTime returns current time in Astana timezone.
 func getAstanaTime() string {
-	astanaLocation, err := time.LoadLocation("Asia/Almaty")
-	if err != nil {
-		// Fallback to UTC+6 if timezone loading fails
-		return time.Now().UTC().Add(astanaTimezoneOffset).Format("2006-01-02 15:04:05")
-	}
-	return time.Now().In(astanaLocation).Format("2006-01-02 15:04:05")
+	return formatters.FormatTimeInKazakhstanTZ(time.Now())
 }
 
 // extractUsername extracts username from context or token headers if available.
