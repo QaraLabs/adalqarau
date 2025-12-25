@@ -124,34 +124,40 @@ func TestGetUpdateRequest(t *testing.T) {
 	createdAt := time.Date(2023, 6, 15, 10, 30, 0, 0, time.UTC)
 
 	testCases := []struct {
-		name         string
-		indicator    export.Indicator
-		indicatorID  int64
-		status       int
-		login        string
-		createdAt    time.Time
-		reason       string
-		expectReason bool
+		name             string
+		indicator        export.Indicator
+		indicatorID      int64
+		status           int
+		login            string
+		createdAt        time.Time
+		reason           string
+		assignedTo       string
+		expectReason     bool
+		expectAssignedTo bool
 	}{
 		{
-			name:         "With reason",
-			indicator:    export.IndicatorContractDiff,
-			indicatorID:  12345,
-			status:       2,
-			login:        "testuser",
-			createdAt:    createdAt,
-			reason:       "Test reason",
-			expectReason: true,
+			name:             "With reason and assignedTo",
+			indicator:        export.IndicatorContractDiff,
+			indicatorID:      12345,
+			status:           2,
+			login:            "testuser",
+			createdAt:        createdAt,
+			reason:           "Test reason",
+			assignedTo:       "assignee",
+			expectReason:     true,
+			expectAssignedTo: true,
 		},
 		{
-			name:         "Without reason (empty string)",
-			indicator:    export.IndicatorCustomerSupplierPairs,
-			indicatorID:  67890,
-			status:       1,
-			login:        "anotheruser",
-			createdAt:    createdAt,
-			reason:       "",
-			expectReason: false,
+			name:             "Without reason (empty string)",
+			indicator:        export.IndicatorCustomerSupplierPairs,
+			indicatorID:      67890,
+			status:           1,
+			login:            "anotheruser",
+			createdAt:        createdAt,
+			reason:           "",
+			assignedTo:       "",
+			expectReason:     false,
+			expectAssignedTo: false,
 		},
 	}
 
@@ -165,25 +171,30 @@ func TestGetUpdateRequest(t *testing.T) {
 				tc.login,
 				tc.createdAt,
 				tc.reason,
+				tc.assignedTo,
 			)
 
 			assertBasicFields(t, result, tc)
 			assertReasonField(t, result, tc)
+			assertAssignedToField(t, result, tc)
 		})
 	}
 }
 
-func assertBasicFields(t *testing.T, result common.UpdateRequest, tc struct {
-	name         string
-	indicator    export.Indicator
-	indicatorID  int64
-	status       int
-	login        string
-	createdAt    time.Time
-	reason       string
-	expectReason bool
-},
-) {
+type testCase struct {
+	name             string
+	indicator        export.Indicator
+	indicatorID      int64
+	status           int
+	login            string
+	createdAt        time.Time
+	reason           string
+	assignedTo       string
+	expectReason     bool
+	expectAssignedTo bool
+}
+
+func assertBasicFields(t *testing.T, result common.UpdateRequest, tc testCase) {
 	assert.Equal(t, tc.indicator, result.Indicator)
 	assert.Equal(t, tc.indicatorID, result.IndicatorID)
 	assert.Equal(t, common.IndicatorStatus(tc.status), result.Status)
@@ -191,22 +202,21 @@ func assertBasicFields(t *testing.T, result common.UpdateRequest, tc struct {
 	assert.True(t, result.CreatedAt.Equal(tc.createdAt))
 }
 
-func assertReasonField(t *testing.T, result common.UpdateRequest, tc struct {
-	name         string
-	indicator    export.Indicator
-	indicatorID  int64
-	status       int
-	login        string
-	createdAt    time.Time
-	reason       string
-	expectReason bool
-},
-) {
+func assertReasonField(t *testing.T, result common.UpdateRequest, tc testCase) {
 	if tc.expectReason {
 		require.NotNil(t, result.Reason)
 		assert.Equal(t, tc.reason, *result.Reason)
 	} else {
 		assert.Nil(t, result.Reason)
+	}
+}
+
+func assertAssignedToField(t *testing.T, result common.UpdateRequest, tc testCase) {
+	if tc.expectAssignedTo {
+		require.NotNil(t, result.AssignedTo)
+		assert.Equal(t, tc.assignedTo, *result.AssignedTo)
+	} else {
+		assert.Nil(t, result.AssignedTo)
 	}
 }
 

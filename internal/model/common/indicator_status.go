@@ -27,6 +27,7 @@ type UpdateRequest struct {
 	Login       string           `json:"login"`
 	CreatedAt   time.Time        `json:"created_at"`
 	Reason      *string          `json:"reason"`
+	AssignedTo  *string          `json:"assigned_to"`
 }
 
 func GetUpdateRequest(
@@ -36,12 +37,19 @@ func GetUpdateRequest(
 	login string,
 	createdAt time.Time,
 	reason string,
+	assignedTo string,
 ) UpdateRequest {
 	var reasonStr *string
 	if reason == "" {
 		reasonStr = nil
 	} else {
 		reasonStr = &reason
+	}
+	var assignedToStr *string
+	if assignedTo == "" {
+		assignedToStr = nil
+	} else {
+		assignedToStr = &assignedTo
 	}
 	return UpdateRequest{
 		Indicator:   indicator,
@@ -50,5 +58,6 @@ func GetUpdateRequest(
 		Login:       login,
 		CreatedAt:   createdAt,
 		Reason:      reasonStr,
+		AssignedTo:  assignedToStr,
 	}
 }

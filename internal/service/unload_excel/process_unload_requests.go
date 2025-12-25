@@ -428,4 +428,3 @@ func (s *Service) handleFrequentCobidders(
 	}
 	return reader, fileName, nil
 }
-

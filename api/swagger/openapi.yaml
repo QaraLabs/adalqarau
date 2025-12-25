@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.5.0-4-g7a9a88e
+    version: v1.5.0-5-g475de1b
 paths:
     /v1/admin/tables/stats:
         get:
@@ -2200,6 +2200,9 @@ components:
                     format: enum
                 reason:
                     type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
         contract_diff.v1.UpdateContractDiffResponse:
             type: object
             properties: {}
@@ -2323,6 +2326,9 @@ components:
                     format: enum
                 reason:
                     type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
         customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse:
             type: object
             properties: {}
@@ -2461,6 +2467,9 @@ components:
                     format: enum
                 reason:
                     type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
         dumping_contracts.v1.UpdateDumpingContractResponse:
             type: object
             properties: {}
@@ -2627,6 +2636,9 @@ components:
                     format: enum
                 reason:
                     type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
         frequent_cobidders.v1.UpdateFrequentCobidderResponse:
             type: object
             properties: {}
@@ -2997,6 +3009,9 @@ components:
                     format: enum
                 reason:
                     type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
         minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse:
             type: object
             properties: {}
@@ -3145,6 +3160,9 @@ components:
                     format: enum
                 reason:
                     type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
         problematic_contracts.v1.UpdateProblematicContractResponse:
             type: object
             properties: {}

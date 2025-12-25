@@ -15,7 +15,7 @@ func (r *Repository) UpdateProblematicContract(
 		WITH updated AS (
 			UPDATE problematic_contracts
 			SET status = $1::integer,
-				assigned_to = CASE WHEN $1::integer = $8::integer THEN $5 ELSE assigned_to END,
+				assigned_to = CASE WHEN $1::integer = $8::integer THEN COALESCE($9, $5) ELSE assigned_to END,
 				reason = COALESCE($7, reason)
 			WHERE id = $2
 			RETURNING id
@@ -33,6 +33,7 @@ func (r *Repository) UpdateProblematicContract(
 		updateRequest.CreatedAt,
 		updateRequest.Reason,
 		common.InProgress,
+		updateRequest.AssignedTo,
 	)
 	if err != nil {
 		return fmt.Errorf(

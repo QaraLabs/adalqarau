@@ -115,6 +115,8 @@ message UpdateFrequentCobidderRequest {
   shared.v1.IndicatorStatus status = 2 [
     (google.api.field_behavior) = REQUIRED];
   optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Login of user to assign this indicator to (for IN_PROGRESS status).
+  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message UpdateFrequentCobidderResponse {

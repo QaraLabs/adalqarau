@@ -27,9 +27,10 @@ func (i *Implementation) UpdateContractDiff(
 		ctx,
 		op,
 		handlers.ContractUpdateRequest{
-			ID:     req.GetId(),
-			Status: int32(req.GetStatus()),
-			Reason: req.Reason, //nolint:protogetter // Reason is *string, GetReason() returns string
+			ID:         req.GetId(),
+			Status:     int32(req.GetStatus()),
+			Reason:     req.Reason,     //nolint:protogetter // Reason is *string, GetReason() returns string
+			AssignedTo: req.AssignedTo, //nolint:protogetter // AssignedTo is *string
 		},
 		export.IndicatorContractDiff,
 		i.svc.UpdateContractDiff,
