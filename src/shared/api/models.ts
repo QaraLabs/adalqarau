@@ -75,3 +75,5 @@ export type SortField =
   | "MAX_PERCENTAGE"
   | "PARTICIPANT_BIN_1"
   | "PARTICIPANT_BIN_2";
+
+export type UserAction = components["schemas"]["admin.v1.UserAction"];

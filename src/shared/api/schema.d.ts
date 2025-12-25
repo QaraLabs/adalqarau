@@ -25,52 +25,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/anomalous_prices": {
+    "/v1/admin/user-actions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["AnomalousPricesService_GetAnomalousPrices"];
+        /**
+         * @description GetRecentUserActions returns recent user actions across all indicators.
+         *      Supports pagination and optional filtering by username.
+         *      Requires ADMIN role to access.
+         */
+        get: operations["AdminService_GetRecentUserActions"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/v1/anomalous_prices/years": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AnomalousPricesService_GetAvailableYears"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/anomalous_prices/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["AnomalousPricesService_UpdateAnomalousPrice"];
         trace?: never;
     };
     "/v1/auth/change-password": {
@@ -1067,6 +1040,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description GetRecentUserActionsResponse contains the list of recent user actions. */
+        "admin.v1.GetRecentUserActionsResponse": {
+            /** @description List of user actions. */
+            actions: components["schemas"]["admin.v1.UserAction"][];
+            /** @description Pagination metadata. */
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
         /** @description GetTableStatsResponse contains statistics for all database tables. */
         "admin.v1.GetTableStatsResponse": {
             /** @description List of table statistics ordered by table name. */
@@ -1079,52 +1059,32 @@ export interface components {
             /** @description Number of rows in the table. */
             rowCount: string;
         };
-        "anomalous_prices.v1.AnomalousPrice": {
+        /** @description UserAction represents a single user action on an indicator. */
+        "admin.v1.UserAction": {
+            /** @description Unique action identifier. */
             id: string;
-            contractId: string;
-            refEnstruCode: string;
-            refEnstruName: string;
-            unit: string;
-            /** Format: double */
-            actualPrice: number;
-            /** Format: double */
-            medianPrice: number;
-            /** Format: double */
-            deviationPercentage: number;
-            customer: components["schemas"]["shared.v1.Customer"];
-            supplier: components["schemas"]["shared.v1.Supplier"];
-            /** Format: int32 */
-            year: number;
+            /** @description Username of the user who performed the action. */
+            login: string;
+            /** @description Full name of the user who performed the action. */
+            fullName: string;
             /**
              * Format: enum
+             * @description Type of indicator the action was performed on.
+             * @enum {string}
+             */
+            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
+            /** @description ID of the indicator record. */
+            indicatorId: string;
+            /**
+             * Format: enum
+             * @description New status after the action.
              * @enum {string}
              */
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
+            /** @description Optional reason/comment for the action. */
             reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
-        };
-        "anomalous_prices.v1.GetAnomalousPricesResponse": {
-            prices: components["schemas"]["anomalous_prices.v1.AnomalousPrice"][];
-            page: components["schemas"]["shared.v1.PageDescriptor"];
-        };
-        "anomalous_prices.v1.GetAvailableYearsResponse": {
-            years: number[];
-        };
-        "anomalous_prices.v1.UpdateAnomalousPriceRequest": {
-            id: string;
-            /**
-             * Format: enum
-             * @enum {string}
-             */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-        };
-        "anomalous_prices.v1.UpdateAnomalousPriceResponse": {
-            success: boolean;
+            /** @description Timestamp when the action was performed. */
+            createdAt: string;
         };
         /** @description AdminChangePasswordRequest contains information for admin password change. */
         "auth.v1.AdminChangePasswordRequest": {
@@ -2444,23 +2404,23 @@ export interface operations {
             };
         };
     };
-    AnomalousPricesService_GetAnomalousPrices: {
+    AdminService_GetRecentUserActions: {
         parameters: {
             query?: {
-                page?: number;
-                limit?: number;
-                year?: number;
-                search?: string;
-                searchVariant?: string;
-                /** @description The field name to sort by (e.g., "customer_name", "contract_sum"). */
-                "sort.sortField"?: string;
-                /** @description The analysis indicator this sort applies to. */
-                "sort.indicator"?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
-                /** @description The sort direction (ascending or descending). */
-                "sort.sortOrder"?: "SORT_ORDER_UNSPECIFIED" | "SORT_ORDER_ASC" | "SORT_ORDER_DESC";
-                deviationType?: "DEVIATION_TYPE_UNSPECIFIED" | "DEVIATION_TYPE_OVERPRICED" | "DEVIATION_TYPE_UNDERPRICED";
-                /** @description Filter by indicator status. If not set, shows only IN_REVIEW items. */
-                status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+                /**
+                 * @description Page number to retrieve (1-based).
+                 *      Default: 1. Minimum: 1. Maximum: unlimited
+                 *      (but results are bounded by database limits).
+                 */
+                "pagination.page"?: number;
+                /**
+                 * @description Number of items per page.
+                 *      Default: 20. Minimum: 1. Maximum: 1000
+                 *      (enforced to protect database performance).
+                 */
+                "pagination.limit"?: number;
+                /** @description Optional filter by login (case-insensitive partial match). */
+                login?: string;
             };
             header?: never;
             path?: never;
@@ -2474,53 +2434,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["anomalous_prices.v1.GetAnomalousPricesResponse"];
-                };
-            };
-        };
-    };
-    AnomalousPricesService_GetAvailableYears: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["anomalous_prices.v1.GetAvailableYearsResponse"];
-                };
-            };
-        };
-    };
-    AnomalousPricesService_UpdateAnomalousPrice: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["anomalous_prices.v1.UpdateAnomalousPriceRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["anomalous_prices.v1.UpdateAnomalousPriceResponse"];
+                    "application/json": components["schemas"]["admin.v1.GetRecentUserActionsResponse"];
                 };
             };
         };

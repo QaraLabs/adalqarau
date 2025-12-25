@@ -9,6 +9,9 @@ import {
   Pencil,
   Search as SearchIcon,
   Database,
+  Activity,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { Input } from "@/shared/ui/input";
@@ -49,6 +52,11 @@ import { useUserStore } from "@/shared/stores/user";
 import { useRouter } from "vue-router";
 import { RouteName } from "@/shared/router/pages";
 import { api } from "@/shared/api";
+import {
+  SORT_INDICATOR_LABEL,
+  INDICATOR_STATUS_LABEL,
+} from "@/shared/lib/bindings";
+import { dayjs } from "@/shared/lib/dayjs";
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -422,6 +430,74 @@ const getRoleLabel = (role: string) => {
   const found = ROLES.find((r) => r.value === role);
   return found?.label || role;
 };
+
+// User Actions
+const actionsSearch = ref("");
+const debouncedActionsSearch = ref("");
+const actionsPage = ref(1);
+const actionsLimit = 10;
+
+watchDebounced(
+  actionsSearch,
+  (value) => {
+    debouncedActionsSearch.value = value;
+    actionsPage.value = 1;
+  },
+  { debounce: 300 },
+);
+
+const {
+  data: userActionsData,
+  isPending: isUserActionsPending,
+  refetch: refetchUserActions,
+  isFetching: isUserActionsFetching,
+} = useQuery({
+  queryKey: computed(() => [
+    "admin",
+    "userActions",
+    actionsPage.value,
+    debouncedActionsSearch.value,
+  ]),
+  queryFn: () =>
+    api.getRecentUserActions({
+      "pagination.page": actionsPage.value,
+      "pagination.limit": actionsLimit,
+      login: debouncedActionsSearch.value || undefined,
+    }),
+});
+
+const userActions = computed(() => userActionsData.value?.actions || []);
+const actionsPagination = computed(() => userActionsData.value?.page);
+
+const formatActionDate = (date: string) => {
+  return dayjs(date).format("DD.MM.YYYY HH:mm");
+};
+
+type UserActionIndicator = keyof typeof SORT_INDICATOR_LABEL;
+type UserActionStatus = keyof typeof INDICATOR_STATUS_LABEL;
+
+const getIndicatorLabel = (indicator: string) => {
+  return SORT_INDICATOR_LABEL[indicator as UserActionIndicator] || indicator;
+};
+
+const getStatusLabel = (status: string) => {
+  return INDICATOR_STATUS_LABEL[status as UserActionStatus] || status;
+};
+
+const getStatusVariant = (status: string) => {
+  switch (status) {
+    case "INDICATOR_STATUS_DONE":
+      return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
+    case "INDICATOR_STATUS_IN_PROGRESS":
+      return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200";
+    case "INDICATOR_STATUS_IN_REVIEW":
+      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
+    case "INDICATOR_STATUS_CANCELLED":
+      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
+    default:
+      return "bg-secondary";
+  }
+};
 </script>
 
 <template>
@@ -745,6 +821,153 @@ const getRoleLabel = (role: string) => {
                 </TableRow>
               </TableBody>
             </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <!-- Recent User Actions -->
+      <Card class="mt-6">
+        <CardHeader>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div
+                class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+              >
+                <Activity class="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <CardTitle>Последние действия пользователей</CardTitle>
+                <CardDescription>
+                  История изменений статусов индикаторов
+                </CardDescription>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              :disabled="isUserActionsFetching"
+              @click="refetchUserActions()"
+            >
+              <RefreshCw
+                class="h-4 w-4"
+                :class="{ 'animate-spin': isUserActionsFetching }"
+              />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <!-- Search -->
+          <div class="mb-4">
+            <div class="relative max-w-sm">
+              <SearchIcon
+                class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                v-model="actionsSearch"
+                class="pl-9"
+                placeholder="Поиск по логину или имени..."
+              />
+            </div>
+          </div>
+
+          <div
+            v-if="isUserActionsPending"
+            class="py-4 text-center text-muted-foreground"
+          >
+            Загрузка...
+          </div>
+          <div v-else>
+            <div class="max-h-[500px] overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Пользователь</TableHead>
+                    <TableHead>Индикатор</TableHead>
+                    <TableHead>Статус</TableHead>
+                    <TableHead>Причина</TableHead>
+                    <TableHead>Дата</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-if="userActions.length === 0">
+                    <TableCell
+                      colspan="5"
+                      class="py-8 text-center text-muted-foreground"
+                    >
+                      {{
+                        actionsSearch ? "Действия не найдены" : "Нет действий"
+                      }}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-for="action in userActions" :key="action.id">
+                    <TableCell>
+                      <div>
+                        <div class="font-medium">{{ action.login }}</div>
+                        <div class="text-xs text-muted-foreground">
+                          {{ action.fullName }}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span class="text-sm">
+                        {{ getIndicatorLabel(action.indicator) }}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium"
+                        :class="getStatusVariant(action.status)"
+                      >
+                        {{ getStatusLabel(action.status) }}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        class="max-w-[200px] truncate text-sm"
+                        :title="action.reason"
+                      >
+                        {{ action.reason || "—" }}
+                      </span>
+                    </TableCell>
+                    <TableCell class="text-sm text-muted-foreground">
+                      {{ formatActionDate(action.createdAt) }}
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+
+            <!-- Pagination -->
+            <div
+              v-if="actionsPagination && actionsPagination.totalPages > 1"
+              class="mt-4 flex items-center justify-between"
+            >
+              <div class="text-sm text-muted-foreground">
+                Страница {{ actionsPagination.currentPage }} из
+                {{ actionsPagination.totalPages }}
+                (всего {{ actionsPagination.totalCount }})
+              </div>
+              <div class="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  :disabled="actionsPage <= 1"
+                  @click="actionsPage--"
+                >
+                  <ChevronLeft class="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  :disabled="
+                    actionsPage >= (actionsPagination?.totalPages || 1)
+                  "
+                  @click="actionsPage++"
+                >
+                  <ChevronRight class="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
