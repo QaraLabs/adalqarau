@@ -1562,6 +1562,8 @@ export interface components {
              */
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
         };
         "contract_diff.v1.UpdateContractDiffResponse": Record<string, never>;
         "customer_supplier_pair.v1.CustomerSupplierPair": {
@@ -1630,6 +1632,8 @@ export interface components {
              */
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
         };
         "customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse": Record<string, never>;
         "dumping_contracts.v1.DumpingContract": {
@@ -1705,6 +1709,8 @@ export interface components {
              */
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
         };
         "dumping_contracts.v1.UpdateDumpingContractResponse": Record<string, never>;
         /** @description FrequentCobidder represents a pair of companies that frequently bid together. */
@@ -1807,6 +1813,8 @@ export interface components {
              */
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
         };
         "frequent_cobidders.v1.UpdateFrequentCobidderResponse": Record<string, never>;
         "home.v1.ActivityItem": {
@@ -2043,6 +2051,8 @@ export interface components {
              */
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
         };
         "minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse": Record<string, never>;
         "problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse": {
@@ -2120,6 +2130,8 @@ export interface components {
              */
             status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
             reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
         };
         "problematic_contracts.v1.UpdateProblematicContractResponse": Record<string, never>;
         /** @description Contract represents a procurement contract in the system. */

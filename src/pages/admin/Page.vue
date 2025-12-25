@@ -13,6 +13,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Settings,
+  Check,
+  ChevronsUpDown,
 } from "lucide-vue-next";
 import type { UserAction } from "@/shared/api";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
@@ -41,6 +43,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/shared/ui/command";
 import {
   Table,
   TableBody,
@@ -506,6 +517,9 @@ const statusChangeDialog = ref(false);
 const selectedAction = ref<UserAction | null>(null);
 const newStatus = ref<string>("INDICATOR_STATUS_IN_PROGRESS");
 const statusReason = ref("");
+const selectedAssignee = ref<string>("");
+const assigneePopoverOpen = ref(false);
+const assigneeSearch = ref("");
 
 const STATUS_OPTIONS = [
   { value: "INDICATOR_STATUS_IN_PROGRESS", label: "В работе" },
@@ -513,10 +527,37 @@ const STATUS_OPTIONS = [
   { value: "INDICATOR_STATUS_CANCELLED", label: "Отменено" },
 ] as const;
 
+// Fetch all users for assignee selection
+const { data: allUsersData } = useQuery({
+  queryKey: ["users", "all"],
+  queryFn: () => api.getUsers(),
+});
+
+const availableUsers = computed(() => {
+  const users = allUsersData.value?.users || [];
+  const search = assigneeSearch.value.toLowerCase();
+  if (!search) return users;
+  return users.filter(
+    (u) =>
+      u.username.toLowerCase().includes(search) ||
+      u.name.toLowerCase().includes(search),
+  );
+});
+
+const getSelectedAssigneeName = computed(() => {
+  if (!selectedAssignee.value) return "";
+  const user = allUsersData.value?.users?.find(
+    (u) => u.username === selectedAssignee.value,
+  );
+  return user ? `${user.name} (${user.username})` : selectedAssignee.value;
+});
+
 const openStatusChangeDialog = (action: UserAction) => {
   selectedAction.value = action;
   newStatus.value = "INDICATOR_STATUS_IN_PROGRESS";
   statusReason.value = action.reason || "";
+  selectedAssignee.value = "";
+  assigneeSearch.value = "";
   statusChangeDialog.value = true;
 };
 
@@ -557,6 +598,10 @@ const { mutate: updateStatus, isPending: isUpdatingStatus } = useMutation({
         | "INDICATOR_STATUS_DONE"
         | "INDICATOR_STATUS_CANCELLED",
       reason: statusReason.value || undefined,
+      assignedTo:
+        newStatus.value === "INDICATOR_STATUS_IN_PROGRESS" && selectedAssignee.value
+          ? selectedAssignee.value
+          : undefined,
     });
   },
   onSuccess: () => {
@@ -1281,6 +1326,74 @@ const canSubmitStatusChange = computed(() => {
                   </SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <!-- Assignee field (only for "В работе" status) -->
+            <div
+              v-if="newStatus === 'INDICATOR_STATUS_IN_PROGRESS'"
+              class="grid gap-2"
+            >
+              <Label>Исполнитель</Label>
+              <Popover v-model:open="assigneePopoverOpen">
+                <PopoverTrigger as-child>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    :aria-expanded="assigneePopoverOpen"
+                    class="w-full justify-between"
+                    :disabled="isUpdatingStatus"
+                  >
+                    {{
+                      selectedAssignee
+                        ? getSelectedAssigneeName
+                        : "Выберите исполнителя..."
+                    }}
+                    <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent class="w-[350px] p-0">
+                  <Command>
+                    <CommandInput
+                      v-model="assigneeSearch"
+                      placeholder="Поиск пользователя..."
+                    />
+                    <CommandList>
+                      <CommandEmpty>Пользователи не найдены</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          v-for="user in availableUsers"
+                          :key="user.username"
+                          :value="user.username"
+                          @select="
+                            () => {
+                              selectedAssignee = user.username;
+                              assigneePopoverOpen = false;
+                            }
+                          "
+                        >
+                          <Check
+                            class="mr-2 h-4 w-4"
+                            :class="{
+                              'opacity-100':
+                                selectedAssignee === user.username,
+                              'opacity-0': selectedAssignee !== user.username,
+                            }"
+                          />
+                          <div>
+                            <div class="font-medium">{{ user.name }}</div>
+                            <div class="text-xs text-muted-foreground">
+                              {{ user.username }}
+                            </div>
+                          </div>
+                        </CommandItem>
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+              <p class="text-xs text-muted-foreground">
+                Если не выбран, будет назначен текущий пользователь
+              </p>
             </div>
 
             <!-- Reason field -->
