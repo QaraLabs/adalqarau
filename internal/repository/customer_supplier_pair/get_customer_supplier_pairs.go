@@ -32,56 +32,8 @@ func (r *Repository) GetCustomerSupplierPairs(
 		From("customer_supplier_pairs AS csp").
 		LeftJoin("users AS u ON csp.assigned_to = u.username")
 
-	// Apply status filtering:
-	// - If Status > 0, filter by specific status
-	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
-	if filter.Status > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.status": filter.Status})
-	}
-	// When not exporting (filter.Hidden = false), exclude hidden records
-	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.hidden": false})
-	}
-
-	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.region_id": filter.Regions})
-	}
-
-	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.year": filter.Year})
-	}
-
-	if !filter.IsFetchAll {
-		if !filter.SearchText.IsEmpty() {
-			var searchConditions squirrel.And
-			if filter.SearchText.Customer != "" {
-				searchConditions = append(
-					searchConditions,
-					squirrel.ILike{"csp.customer_bin": filter.SearchText.Customer + "%"},
-				)
-			}
-			if filter.SearchText.Supplier != "" {
-				searchConditions = append(
-					searchConditions,
-					squirrel.ILike{"csp.supplier_bin": filter.SearchText.Supplier + "%"},
-				)
-			}
-			if filter.SearchText.ID != "" {
-				searchConditions = append(
-					searchConditions,
-					squirrel.ILike{"CAST(csp.id AS TEXT)": filter.SearchText.ID + "%"},
-				)
-			}
-			if len(searchConditions) > 0 {
-				queryBuilder = queryBuilder.Where(searchConditions)
-			}
-		}
-		for _, criterion := range filter.SortCriteria {
-			queryBuilder = queryBuilder.OrderBy(criterion)
-		}
-
-		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
-	}
+	queryBuilder = r.applyFilters(queryBuilder, filter, "csp.")
+	queryBuilder = r.applyPagination(queryBuilder, filter)
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
@@ -122,53 +74,80 @@ func (r *Repository) GetCustomerSupplierPairs(
 	return pairs, nil
 }
 
+func (r *Repository) applyFilters(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+	prefix string,
+) squirrel.SelectBuilder {
+	if filter.Status > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
+	}
+	if !filter.Hidden {
+		qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
+	}
+	if len(filter.Regions) > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
+	}
+	if filter.Year != 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+	}
+	return qb
+}
+
+func (r *Repository) applyPagination(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+) squirrel.SelectBuilder {
+	if filter.IsFetchAll {
+		return qb
+	}
+
+	searchConditions := r.buildSearchConditions(filter.SearchText, "csp.")
+	if len(searchConditions) > 0 {
+		qb = qb.Where(searchConditions)
+	}
+
+	for _, criterion := range filter.SortCriteria {
+		qb = qb.OrderBy(criterion)
+	}
+
+	return qb.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
+}
+
+func (r *Repository) buildSearchConditions(
+	searchText export.SortOption,
+	prefix string,
+) squirrel.And {
+	if searchText.IsEmpty() {
+		return nil
+	}
+
+	var conditions squirrel.And
+	if searchText.Customer != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "customer_bin": searchText.Customer + "%"})
+	}
+	if searchText.Supplier != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "supplier_bin": searchText.Supplier + "%"})
+	}
+	if searchText.ID != "" {
+		conditions = append(conditions,
+			squirrel.ILike{"CAST(" + prefix + "id AS TEXT)": searchText.ID + "%"})
+	}
+	return conditions
+}
+
 func (r *Repository) GetTotalCustomerSupplierPairsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := r.sb.Select("COUNT(*)").
-		From("customer_supplier_pairs")
+	queryBuilder := r.sb.Select("COUNT(*)").From("customer_supplier_pairs")
+	queryBuilder = r.applyFilters(queryBuilder, filter, "")
 
-	// Apply status filtering (same logic as GetCustomerSupplierPairs)
-	if filter.Status > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": filter.Status})
-	}
-	// When not exporting (filter.Hidden = false), exclude hidden records
-	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
-	}
-
-	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
-	}
-
-	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
-	}
-
-	if !filter.SearchText.IsEmpty() {
-		var searchConditions squirrel.And
-		if filter.SearchText.Customer != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"customer_bin": filter.SearchText.Customer + "%"},
-			)
-		}
-		if filter.SearchText.Supplier != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"supplier_bin": filter.SearchText.Supplier + "%"},
-			)
-		}
-		if filter.SearchText.ID != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
-			)
-		}
-		if len(searchConditions) > 0 {
-			queryBuilder = queryBuilder.Where(searchConditions)
-		}
+	searchConditions := r.buildSearchConditions(filter.SearchText, "")
+	if len(searchConditions) > 0 {
+		queryBuilder = queryBuilder.Where(searchConditions)
 	}
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
