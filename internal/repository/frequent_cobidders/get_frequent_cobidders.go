@@ -43,7 +43,7 @@ func (r *Repository) buildSelectQuery(filter export.GetIndicatorFilter) squirrel
 	).From("frequent_cobidders fc").
 		LeftJoin("users u ON fc.assigned_to = u.username")
 
-	queryBuilder = r.applyFilters(queryBuilder, filter)
+	queryBuilder = r.applyFilters(queryBuilder, filter, true)
 	queryBuilder = r.applyPagination(queryBuilder, filter)
 
 	return queryBuilder
@@ -52,56 +52,60 @@ func (r *Repository) buildSelectQuery(filter export.GetIndicatorFilter) squirrel
 func (r *Repository) applyFilters(
 	qb squirrel.SelectBuilder,
 	filter export.GetIndicatorFilter,
+	withAlias bool,
 ) squirrel.SelectBuilder {
-	// Apply status filtering:
-	// - If Status > 0, filter by specific status
-	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
-	if filter.Status > 0 {
-		qb = qb.Where(squirrel.Eq{"fc.status": filter.Status})
+	prefix := ""
+	if withAlias {
+		prefix = "fc."
 	}
-	// When not exporting (filter.Hidden = false), exclude hidden records
+
+	if filter.Status > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
+	}
 	if !filter.Hidden {
-		qb = qb.Where(squirrel.Eq{"fc.hidden": false})
+		qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
 	}
 	if len(filter.Regions) > 0 {
-		qb = qb.Where(squirrel.Eq{"fc.region_id": filter.Regions})
+		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
 	}
 	if filter.Year != 0 {
-		qb = qb.Where(squirrel.Eq{"fc.year": filter.Year})
+		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
 	}
-	if !filter.SearchText.IsEmpty() {
-		var searchConditions squirrel.Or
-		if filter.SearchText.Customer != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"fc.participant_bin_1": "%" + filter.SearchText.Customer + "%"},
-			)
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"fc.participant_bin_2": "%" + filter.SearchText.Customer + "%"},
-			)
-		}
-		if filter.SearchText.Supplier != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"fc.participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
-			)
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"fc.participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
-			)
-		}
-		if filter.SearchText.ID != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"CAST(fc.id AS TEXT)": filter.SearchText.ID + "%"},
-			)
-		}
-		if len(searchConditions) > 0 {
-			qb = qb.Where(searchConditions)
-		}
+
+	searchConditions := r.buildSearchConditions(filter.SearchText, prefix)
+	if len(searchConditions) > 0 {
+		qb = qb.Where(searchConditions)
 	}
+
 	return qb
+}
+
+func (r *Repository) buildSearchConditions(
+	searchText export.SortOption,
+	prefix string,
+) squirrel.Or {
+	if searchText.IsEmpty() {
+		return nil
+	}
+
+	var conditions squirrel.Or
+	if searchText.Customer != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "participant_bin_1": "%" + searchText.Customer + "%"},
+			squirrel.ILike{prefix + "participant_bin_2": "%" + searchText.Customer + "%"},
+		)
+	}
+	if searchText.Supplier != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "participant_bin_1": "%" + searchText.Supplier + "%"},
+			squirrel.ILike{prefix + "participant_bin_2": "%" + searchText.Supplier + "%"},
+		)
+	}
+	if searchText.ID != "" {
+		idColumn := "CAST(" + prefix + "id AS TEXT)"
+		conditions = append(conditions, squirrel.ILike{idColumn: searchText.ID + "%"})
+	}
+	return conditions
 }
 
 func (r *Repository) applyPagination(
@@ -156,56 +160,7 @@ func (r *Repository) GetTotalCount(
 	const op = "Repository.GetTotalCount"
 
 	queryBuilder := r.sb.Select("COUNT(*)").From("frequent_cobidders")
-
-	// Apply status filtering (same logic as GetFrequentCobidders)
-	if filter.Status > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"status": filter.Status})
-	}
-	// When not exporting (filter.Hidden = false), exclude hidden records
-	if !filter.Hidden {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
-	}
-
-	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"region_id": filter.Regions})
-	}
-
-	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": filter.Year})
-	}
-
-	if !filter.SearchText.IsEmpty() {
-		var searchConditions squirrel.Or
-		if filter.SearchText.Customer != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Customer + "%"},
-			)
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Customer + "%"},
-			)
-		}
-		if filter.SearchText.Supplier != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
-			)
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
-			)
-		}
-		if filter.SearchText.ID != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
-			)
-		}
-		if len(searchConditions) > 0 {
-			queryBuilder = queryBuilder.Where(searchConditions)
-		}
-	}
+	queryBuilder = r.applyFilters(queryBuilder, filter, false)
 
 	query, args, err := queryBuilder.ToSql()
 	if err != nil {

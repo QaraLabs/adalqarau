@@ -43,56 +43,8 @@ func (r *Repository) GetContractDiffs(
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
 		LeftJoin("users AS u ON cd.assigned_to = u.username")
 
-	// Apply status filtering:
-	// - If Status > 0, filter by specific status
-	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
-	if filter.Status > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": filter.Status})
-	}
-
-	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.region_id": filter.Regions})
-	}
-
-	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.year": filter.Year})
-	}
-
-	if filter.FaktTradeMethod != "" {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.fakt_trade_name": filter.FaktTradeMethod})
-	}
-
-	if !filter.IsFetchAll {
-		if !filter.SearchText.IsEmpty() {
-			var searchConditions squirrel.And
-			if filter.SearchText.Customer != "" {
-				searchConditions = append(
-					searchConditions,
-					squirrel.ILike{"cd.customer_bin": filter.SearchText.Customer + "%"},
-				)
-			}
-			if filter.SearchText.Supplier != "" {
-				searchConditions = append(
-					searchConditions,
-					squirrel.ILike{"cd.supplier_bin": filter.SearchText.Supplier + "%"},
-				)
-			}
-			if filter.SearchText.ID != "" {
-				searchConditions = append(
-					searchConditions,
-					squirrel.ILike{"CAST(cd.id AS TEXT)": filter.SearchText.ID + "%"},
-				)
-			}
-			if len(searchConditions) > 0 {
-				queryBuilder = queryBuilder.Where(searchConditions)
-			}
-		}
-		for _, criterion := range filter.SortCriteria {
-			queryBuilder = queryBuilder.OrderBy(criterion)
-		}
-
-		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
-	}
+	queryBuilder = r.applyFilters(queryBuilder, filter, "cd.")
+	queryBuilder = r.applyPagination(queryBuilder, filter)
 
 	contractDiffs, err := r.fetchContractDiffs(ctx, queryBuilder)
 	if err != nil {
@@ -100,6 +52,70 @@ func (r *Repository) GetContractDiffs(
 	}
 
 	return contractDiffs, nil
+}
+
+func (r *Repository) applyFilters(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+	prefix string,
+) squirrel.SelectBuilder {
+	if filter.Status > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
+	}
+	if len(filter.Regions) > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
+	}
+	if filter.Year != 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+	}
+	if filter.FaktTradeMethod != "" {
+		qb = qb.Where(squirrel.Eq{prefix + "fakt_trade_name": filter.FaktTradeMethod})
+	}
+	return qb
+}
+
+func (r *Repository) applyPagination(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+) squirrel.SelectBuilder {
+	if filter.IsFetchAll {
+		return qb
+	}
+
+	searchConditions := r.buildSearchConditions(filter.SearchText, "cd.")
+	if len(searchConditions) > 0 {
+		qb = qb.Where(searchConditions)
+	}
+
+	for _, criterion := range filter.SortCriteria {
+		qb = qb.OrderBy(criterion)
+	}
+
+	return qb.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
+}
+
+func (r *Repository) buildSearchConditions(
+	searchText export.SortOption,
+	prefix string,
+) squirrel.And {
+	if searchText.IsEmpty() {
+		return nil
+	}
+
+	var conditions squirrel.And
+	if searchText.Customer != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "customer_bin": searchText.Customer + "%"})
+	}
+	if searchText.Supplier != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "supplier_bin": searchText.Supplier + "%"})
+	}
+	if searchText.ID != "" {
+		conditions = append(conditions,
+			squirrel.ILike{"CAST(" + prefix + "id AS TEXT)": searchText.ID + "%"})
+	}
+	return conditions
 }
 
 func (r *Repository) fetchContractDiffs(
@@ -424,49 +440,12 @@ func (r *Repository) GetTotalContractDiffsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := squirrel.Select("COUNT(*)").
-		From("contract_diffs AS cd")
+	queryBuilder := squirrel.Select("COUNT(*)").From("contract_diffs AS cd")
+	queryBuilder = r.applyFilters(queryBuilder, filter, "cd.")
 
-	// Apply status filtering (same logic as GetContractDiffs)
-	if filter.Status > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.status": filter.Status})
-	}
-
-	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.region_id": filter.Regions})
-	}
-
-	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.year": filter.Year})
-	}
-
-	if filter.FaktTradeMethod != "" {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"cd.fakt_trade_name": filter.FaktTradeMethod})
-	}
-
-	if !filter.SearchText.IsEmpty() {
-		var searchConditions squirrel.And
-		if filter.SearchText.Customer != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"cd.customer_bin": filter.SearchText.Customer + "%"},
-			)
-		}
-		if filter.SearchText.Supplier != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"cd.supplier_bin": filter.SearchText.Supplier + "%"},
-			)
-		}
-		if filter.SearchText.ID != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"CAST(cd.id AS TEXT)": filter.SearchText.ID + "%"},
-			)
-		}
-		if len(searchConditions) > 0 {
-			queryBuilder = queryBuilder.Where(searchConditions)
-		}
+	searchConditions := r.buildSearchConditions(filter.SearchText, "cd.")
+	if len(searchConditions) > 0 {
+		queryBuilder = queryBuilder.Where(searchConditions)
 	}
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()

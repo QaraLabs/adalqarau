@@ -35,61 +35,8 @@ func (r *Repository) GetDumpingContracts(
 		LeftJoin("contracts c ON dc.id = c.id").
 		LeftJoin("users u ON dc.assigned_to = u.username")
 
-	// Apply status filtering:
-	// - If Status > 0, filter by specific status
-	// - If Status == 0 (UNSPECIFIED), show all statuses (no filter)
-	if filter.Status > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": filter.Status})
-	}
-
-	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.region_id": filter.Regions})
-	}
-
-	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.year": filter.Year})
-	}
-
-	if filter.FaktTradeMethod != "" {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.fakt_trade_name": filter.FaktTradeMethod})
-	}
-
-	if !filter.SearchText.IsEmpty() {
-		var searchConditions squirrel.And
-		if filter.SearchText.Customer != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"dc.customer_bin": filter.SearchText.Customer + "%"},
-			)
-		}
-		if filter.SearchText.Supplier != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"dc.supplier_bin": filter.SearchText.Supplier + "%"},
-			)
-		}
-		if filter.SearchText.ID != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"CAST(dc.id AS TEXT)": filter.SearchText.ID + "%"},
-			)
-		}
-		if len(searchConditions) > 0 {
-			queryBuilder = queryBuilder.Where(searchConditions)
-		}
-	}
-
-	if !filter.IsFetchAll {
-		if len(filter.SortCriteria) > 0 {
-			for _, criterion := range filter.SortCriteria {
-				queryBuilder = queryBuilder.OrderBy(criterion)
-			}
-		} else {
-			queryBuilder = queryBuilder.OrderBy("dc.id DESC")
-		}
-
-		queryBuilder = queryBuilder.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
-	}
+	queryBuilder = r.applyFilters(queryBuilder, filter, "dc.")
+	queryBuilder = r.applySearchAndPagination(queryBuilder, filter)
 
 	contracts, err := r.fetchDumpingContracts(ctx, queryBuilder)
 	if err != nil {
@@ -97,6 +44,74 @@ func (r *Repository) GetDumpingContracts(
 	}
 
 	return contracts, nil
+}
+
+func (r *Repository) applyFilters(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+	prefix string,
+) squirrel.SelectBuilder {
+	if filter.Status > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
+	}
+	if len(filter.Regions) > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
+	}
+	if filter.Year != 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+	}
+	if filter.FaktTradeMethod != "" {
+		qb = qb.Where(squirrel.Eq{prefix + "fakt_trade_name": filter.FaktTradeMethod})
+	}
+	return qb
+}
+
+func (r *Repository) applySearchAndPagination(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+) squirrel.SelectBuilder {
+	searchConditions := r.buildSearchConditions(filter.SearchText, "dc.")
+	if len(searchConditions) > 0 {
+		qb = qb.Where(searchConditions)
+	}
+
+	if filter.IsFetchAll {
+		return qb
+	}
+
+	if len(filter.SortCriteria) > 0 {
+		for _, criterion := range filter.SortCriteria {
+			qb = qb.OrderBy(criterion)
+		}
+	} else {
+		qb = qb.OrderBy("dc.id DESC")
+	}
+
+	return qb.Limit(uint64(filter.Limit)).Offset(uint64(filter.Offset))
+}
+
+func (r *Repository) buildSearchConditions(
+	searchText export.SortOption,
+	prefix string,
+) squirrel.And {
+	if searchText.IsEmpty() {
+		return nil
+	}
+
+	var conditions squirrel.And
+	if searchText.Customer != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "customer_bin": searchText.Customer + "%"})
+	}
+	if searchText.Supplier != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "supplier_bin": searchText.Supplier + "%"})
+	}
+	if searchText.ID != "" {
+		conditions = append(conditions,
+			squirrel.ILike{"CAST(" + prefix + "id AS TEXT)": searchText.ID + "%"})
+	}
+	return conditions
 }
 
 func (r *Repository) fetchDumpingContracts(
@@ -210,49 +225,12 @@ func (r *Repository) GetTotalDumpingContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := squirrel.Select("COUNT(*)").
-		From("dumping_contracts AS dc")
+	queryBuilder := squirrel.Select("COUNT(*)").From("dumping_contracts AS dc")
+	queryBuilder = r.applyFilters(queryBuilder, filter, "dc.")
 
-	// Apply status filtering (same logic as GetDumpingContracts)
-	if filter.Status > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.status": filter.Status})
-	}
-
-	if len(filter.Regions) > 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.region_id": filter.Regions})
-	}
-
-	if filter.Year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.year": filter.Year})
-	}
-
-	if filter.FaktTradeMethod != "" {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"dc.fakt_trade_name": filter.FaktTradeMethod})
-	}
-
-	if !filter.SearchText.IsEmpty() {
-		var searchConditions squirrel.And
-		if filter.SearchText.Customer != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"dc.customer_bin": filter.SearchText.Customer + "%"},
-			)
-		}
-		if filter.SearchText.Supplier != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"dc.supplier_bin": filter.SearchText.Supplier + "%"},
-			)
-		}
-		if filter.SearchText.ID != "" {
-			searchConditions = append(
-				searchConditions,
-				squirrel.ILike{"CAST(dc.id AS TEXT)": filter.SearchText.ID + "%"},
-			)
-		}
-		if len(searchConditions) > 0 {
-			queryBuilder = queryBuilder.Where(searchConditions)
-		}
+	searchConditions := r.buildSearchConditions(filter.SearchText, "dc.")
+	if len(searchConditions) > 0 {
+		queryBuilder = queryBuilder.Where(searchConditions)
 	}
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
