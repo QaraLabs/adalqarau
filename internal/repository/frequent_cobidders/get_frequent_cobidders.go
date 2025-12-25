@@ -70,12 +70,36 @@ func (r *Repository) applyFilters(
 		qb = qb.Where(squirrel.Eq{"fc.year": filter.Year})
 	}
 	if !filter.SearchText.IsEmpty() {
-		qb = qb.Where(squirrel.Or{
-			squirrel.ILike{"fc.participant_bin_1": "%" + filter.SearchText.Customer + "%"},
-			squirrel.ILike{"fc.participant_bin_2": "%" + filter.SearchText.Customer + "%"},
-			squirrel.ILike{"fc.participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
-			squirrel.ILike{"fc.participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
-		})
+		var searchConditions squirrel.Or
+		if filter.SearchText.Customer != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"fc.participant_bin_1": "%" + filter.SearchText.Customer + "%"},
+			)
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"fc.participant_bin_2": "%" + filter.SearchText.Customer + "%"},
+			)
+		}
+		if filter.SearchText.Supplier != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"fc.participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
+			)
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"fc.participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
+			)
+		}
+		if filter.SearchText.ID != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"CAST(fc.id AS TEXT)": filter.SearchText.ID + "%"},
+			)
+		}
+		if len(searchConditions) > 0 {
+			qb = qb.Where(searchConditions)
+		}
 	}
 	return qb
 }
@@ -151,12 +175,36 @@ func (r *Repository) GetTotalCount(
 	}
 
 	if !filter.SearchText.IsEmpty() {
-		queryBuilder = queryBuilder.Where(squirrel.Or{
-			squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Customer + "%"},
-			squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Customer + "%"},
-			squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
-			squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
-		})
+		var searchConditions squirrel.Or
+		if filter.SearchText.Customer != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Customer + "%"},
+			)
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Customer + "%"},
+			)
+		}
+		if filter.SearchText.Supplier != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"participant_bin_1": "%" + filter.SearchText.Supplier + "%"},
+			)
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"participant_bin_2": "%" + filter.SearchText.Supplier + "%"},
+			)
+		}
+		if filter.SearchText.ID != "" {
+			searchConditions = append(
+				searchConditions,
+				squirrel.ILike{"CAST(id AS TEXT)": filter.SearchText.ID + "%"},
+			)
+		}
+		if len(searchConditions) > 0 {
+			queryBuilder = queryBuilder.Where(searchConditions)
+		}
 	}
 
 	query, args, err := queryBuilder.ToSql()
