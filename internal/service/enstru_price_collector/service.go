@@ -190,3 +190,46 @@ func (s *Service) getUnitName(unitCode string) string {
 	// Fallback to default
 	return defaultUnitName
 }
+
+// CollectForSingleEnstru collects price data for a single ENSTRU and unit pair.
+// It determines which years are missing and fetches data for those years.
+func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCode string) error {
+	currentYear := time.Now().Year()
+
+	// Get existing years
+	existingYears, err := s.repo.GetExistingYears(ctx, enstruCode, unitCode)
+	if err != nil {
+		return fmt.Errorf("get existing years: %w", err)
+	}
+
+	// Create a map of existing years for fast lookup
+	existingYearsMap := make(map[int]bool)
+	for _, year := range existingYears {
+		existingYearsMap[year] = true
+	}
+
+	// Collect data for missing years
+	for year := minYear; year <= currentYear; year++ {
+		if existingYearsMap[year] {
+			logger.Debug(ctx, "Skipping existing year",
+				"enstru", enstruCode,
+				"unit", unitCode,
+				"year", year,
+			)
+			continue
+		}
+
+		if fetchErr := s.fetchAndSaveYear(ctx, enstruCode, unitCode, year); fetchErr != nil {
+			logger.Error(ctx, "Failed to fetch year",
+				"enstru", enstruCode,
+				"unit", unitCode,
+				"year", year,
+				logger.WithError(fetchErr),
+			)
+			// Continue with next year instead of failing
+			continue
+		}
+	}
+
+	return nil
+}
