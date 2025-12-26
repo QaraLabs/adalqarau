@@ -14,6 +14,13 @@ import (
 
 const defaultBatchSize = 100
 
+type syncProcessor struct {
+	ctx             context.Context
+	registryRepo    *ref_enstru_registry.Repository
+	enstruPriceRepo *enstru_price_data.Repository
+	svc             *enstru_price_collector.Service
+}
+
 func RunCollectEnstruPricesCron(
 	ctx context.Context,
 	cfg *config.Config,
@@ -58,83 +65,113 @@ func RunCollectEnstruPricesCron(
 
 	logger.Info(ctx, "Processing contract plans batch", "batch_size", len(plans))
 
-	processedCount := 0
-	newEnstruCount := 0
-	maxPlanID := lastProcessedPlanID
-
-	for _, plan := range plans {
-		// Track the maximum plan ID seen
-		if plan.ID > maxPlanID {
-			maxPlanID = plan.ID
-		}
-
-		// Check if ENSTRU code already exists in registry
-		exists, existsErr := registryRepo.Exists(taskCtx, plan.RefEnstruCode)
-		if existsErr != nil {
-			logger.Error(ctx, "Error checking ENSTRU existence",
-				"enstru", plan.RefEnstruCode,
-				logger.WithError(existsErr),
-			)
-			continue
-		}
-
-		if exists {
-			logger.Debug(ctx, "ENSTRU already in registry, skipping",
-				"enstru", plan.RefEnstruCode,
-			)
-			processedCount++
-			continue
-		}
-
-		// Insert new ENSTRU code into registry
-		_, insertErr := registryRepo.Insert(taskCtx, plan.RefEnstruCode)
-		if insertErr != nil {
-			logger.Error(ctx, "Error inserting ENSTRU into registry",
-				"enstru", plan.RefEnstruCode,
-				logger.WithError(insertErr),
-			)
-			// Continue with next plan even if insert fails (might be duplicate from another process)
-			processedCount++
-			continue
-		}
-
-		logger.Info(ctx, "Inserted new ENSTRU into registry",
-			"enstru", plan.RefEnstruCode,
-		)
-		newEnstruCount++
-
-		// Immediately trigger price collection for this new ENSTRU
-		if collectErr := svc.CollectForSingleEnstru(taskCtx, plan.RefEnstruCode, plan.RefUnitsCode); collectErr != nil {
-			logger.Error(ctx, "Error collecting prices for new ENSTRU",
-				"enstru", plan.RefEnstruCode,
-				"unit", plan.RefUnitsCode,
-				logger.WithError(collectErr),
-			)
-			// Continue with next plan even if collection fails
-		} else {
-			logger.Info(ctx, "Successfully collected prices for new ENSTRU",
-				"enstru", plan.RefEnstruCode,
-				"unit", plan.RefUnitsCode,
-			)
-		}
-
-		processedCount++
+	// Process batch
+	proc := &syncProcessor{
+		ctx:             taskCtx,
+		registryRepo:    registryRepo,
+		enstruPriceRepo: enstruPriceRepo,
+		svc:             svc,
 	}
 
-	// Update last processed plan ID in cron_info
-	if maxPlanID > lastProcessedPlanID {
-		if updateErr := enstruPriceRepo.UpdateLastProcessedPlanID(taskCtx, maxPlanID); updateErr != nil {
-			logger.Error(ctx, "Error updating last processed plan ID", logger.WithError(updateErr))
-			return
-		}
-		logger.Info(ctx, "Updated last processed plan ID",
-			"old_id", lastProcessedPlanID,
-			"new_id", maxPlanID,
-		)
-	}
+	processedCount, newEnstruCount, maxPlanID := proc.processBatch(ctx, plans, lastProcessedPlanID)
+
+	// Update progress
+	updateSyncProgress(taskCtx, ctx, enstruPriceRepo, maxPlanID, lastProcessedPlanID)
 
 	logger.Info(ctx, "Cron job completed: syncing ENSTRU registry from contract_plans",
 		"processed", processedCount,
 		"new_enstru_codes", newEnstruCount,
 	)
+}
+
+func (p *syncProcessor) processBatch(
+	ctx context.Context,
+	plans []struct {
+		ID            int64
+		RefEnstruCode string
+		RefUnitsCode  string
+	},
+	lastProcessedPlanID int64,
+) (int, int, int64) {
+	processedCount := 0
+	newEnstruCount := 0
+	maxPlanID := lastProcessedPlanID
+
+	for _, plan := range plans {
+		if plan.ID > maxPlanID {
+			maxPlanID = plan.ID
+		}
+
+		isNew := p.processPlan(ctx, plan)
+		if isNew {
+			newEnstruCount++
+		}
+		processedCount++
+	}
+
+	return processedCount, newEnstruCount, maxPlanID
+}
+
+func (p *syncProcessor) processPlan(ctx context.Context, plan struct {
+	ID            int64
+	RefEnstruCode string
+	RefUnitsCode  string
+}) bool {
+	// Check if ENSTRU code already exists in registry
+	exists, err := p.registryRepo.Exists(p.ctx, plan.RefEnstruCode)
+	if err != nil {
+		logger.Error(ctx, "Error checking ENSTRU existence",
+			"enstru", plan.RefEnstruCode,
+			logger.WithError(err),
+		)
+		return false
+	}
+
+	if exists {
+		logger.Debug(ctx, "ENSTRU already in registry, skipping", "enstru", plan.RefEnstruCode)
+		return false
+	}
+
+	// Insert new ENSTRU code into registry
+	_, insertErr := p.registryRepo.Insert(p.ctx, plan.RefEnstruCode)
+	if insertErr != nil {
+		logger.Error(ctx, "Error inserting ENSTRU into registry",
+			"enstru", plan.RefEnstruCode,
+			logger.WithError(insertErr),
+		)
+		return false
+	}
+
+	logger.Info(ctx, "Inserted new ENSTRU into registry", "enstru", plan.RefEnstruCode)
+
+	// Collect prices for this new ENSTRU
+	p.collectPricesForEnstru(ctx, plan.RefEnstruCode, plan.RefUnitsCode)
+
+	return true
+}
+
+func (p *syncProcessor) collectPricesForEnstru(ctx context.Context, enstruCode, unitCode string) {
+	if err := p.svc.CollectForSingleEnstru(p.ctx, enstruCode, unitCode); err != nil {
+		logger.Error(ctx, "Error collecting prices for new ENSTRU",
+			"enstru", enstruCode,
+			"unit", unitCode,
+			logger.WithError(err),
+		)
+		return
+	}
+
+	logger.Info(ctx, "Successfully collected prices for new ENSTRU",
+		"enstru", enstruCode,
+		"unit", unitCode,
+	)
+}
+
+func updateSyncProgress(taskCtx, ctx context.Context, repo *enstru_price_data.Repository, maxID, lastID int64) {
+	if maxID > lastID {
+		if err := repo.UpdateLastProcessedPlanID(taskCtx, maxID); err != nil {
+			logger.Error(ctx, "Error updating last processed plan ID", logger.WithError(err))
+			return
+		}
+		logger.Info(ctx, "Updated last processed plan ID", "old_id", lastID, "new_id", maxID)
+	}
 }
