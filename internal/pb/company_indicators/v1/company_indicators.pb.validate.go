@@ -678,6 +678,8 @@ func (m *CompanyInfo) validate(all bool) error {
 
 	// no validation rules for FullName
 
+	// no validation rules for Pid
+
 	if len(errors) > 0 {
 		return CompanyInfoMultiError(errors)
 	}
