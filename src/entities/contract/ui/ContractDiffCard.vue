@@ -26,7 +26,9 @@ defineProps<{
       <div>
         <div class="text-muted-foreground">Сумма договора</div>
         <div class="flex items-center gap-2">
-          {{ formatCurrency(contract.contractSum) }}
+          <span class="font-mono tabular-nums">
+            {{ formatCurrency(contract.contractSum) }}
+          </span>
           <ContractDiffCardDelta
             v-if="previousContract"
             :current="contract.contractSum"
@@ -37,7 +39,9 @@ defineProps<{
       <div>
         <div class="text-muted-foreground">Фактическая сумма</div>
         <div class="flex items-center gap-2">
-          {{ formatCurrency(contract.faktSum) }}
+          <span class="font-mono tabular-nums">
+            {{ formatCurrency(contract.faktSum) }}
+          </span>
           <ContractDiffCardDelta
             v-if="previousContract"
             :current="contract.faktSum"

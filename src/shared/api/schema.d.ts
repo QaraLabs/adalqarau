@@ -1272,6 +1272,8 @@ export interface components {
             name: string;
             /** @description Full legal name. */
             fullName: string;
+            /** @description Unique participant identifier (for goszakup.gov.kz links). */
+            pid: string;
         };
         "company_indicators.v1.ContractDiffDetails": {
             /**

@@ -83,7 +83,12 @@ const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
         },
         () => "Заказчик (%)",
       ),
-    cell: ({ row }) => formatPercent(row.original.customerPercentage),
+    cell: ({ row }) =>
+      h(
+        "span",
+        { class: "font-mono tabular-nums" },
+        formatPercent(row.original.customerPercentage),
+      ),
   },
   {
     accessorKey: "supplierPercentage",
@@ -98,7 +103,12 @@ const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
         },
         () => "Исполнитель (%)",
       ),
-    cell: ({ row }) => formatPercent(row.original.supplierPercentage),
+    cell: ({ row }) =>
+      h(
+        "span",
+        { class: "font-mono tabular-nums" },
+        formatPercent(row.original.supplierPercentage),
+      ),
   },
   {
     accessorKey: "count",
@@ -113,7 +123,8 @@ const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
         },
         () => "Количество",
       ),
-    cell: ({ row }) => row.original.count,
+    cell: ({ row }) =>
+      h("span", { class: "tabular-nums" }, row.original.count),
   },
   {
     id: "customer",

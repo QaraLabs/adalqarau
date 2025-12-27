@@ -115,7 +115,8 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
         },
         () => "Совместных",
       ),
-    cell: ({ row }) => row.original.jointTenderCount,
+    cell: ({ row }) =>
+      h("span", { class: "tabular-nums" }, row.original.jointTenderCount),
   },
   {
     accessorKey: "participant1Percentage",
@@ -130,7 +131,12 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
         },
         () => "Участник 1 (%)",
       ),
-    cell: ({ row }) => formatPercent(row.original.participant1Percentage),
+    cell: ({ row }) =>
+      h(
+        "span",
+        { class: "font-mono tabular-nums" },
+        formatPercent(row.original.participant1Percentage),
+      ),
   },
   {
     accessorKey: "participant2Percentage",
@@ -145,7 +151,12 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
         },
         () => "Участник 2 (%)",
       ),
-    cell: ({ row }) => formatPercent(row.original.participant2Percentage),
+    cell: ({ row }) =>
+      h(
+        "span",
+        { class: "font-mono tabular-nums" },
+        formatPercent(row.original.participant2Percentage),
+      ),
   },
   {
     id: "status",

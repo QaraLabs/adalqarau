@@ -27,7 +27,9 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Badge } from "@/shared/ui/badge";
 import { api, type SortIndicator } from "@/shared/api";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
-import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
+import { formatCurrency, formatCurrencyAligned, formatPercent } from "@/shared/lib/formatters";
+import { createSupplierURL, createSearchByBinURL } from "@/shared/lib/goszakup";
+import { Button } from "@/shared/ui/button";
 import {
   TablePagination,
   TableWrapper,
@@ -261,6 +263,19 @@ const selectedCardLabel = computed(() => {
   );
   return card?.label || null;
 });
+
+// Get goszakup URL - prefer supplier URL with pid, fallback to search by BIN
+const goszakupUrl = computed(() => {
+  const company = summaryData.value?.company;
+  if (!company) return null;
+  if (company.pid) {
+    return createSupplierURL(company.pid);
+  }
+  if (company.bin) {
+    return createSearchByBinURL(company.bin);
+  }
+  return null;
+});
 </script>
 
 <template>
@@ -283,17 +298,30 @@ const selectedCardLabel = computed(() => {
               {{ summaryData.company.name || summaryData.company.bin }}
             </h3>
             <p class="text-sm text-muted-foreground">
-              БИН: {{ summaryData.company.bin }}
+              БИН: <span class="font-mono">{{ summaryData.company.bin }}</span>
               <span v-if="summaryData.company.fullName" class="ml-2">
                 | {{ summaryData.company.fullName }}
               </span>
             </p>
           </div>
-          <div v-if="summaryData?.summary" class="text-right">
-            <div class="text-2xl font-bold">
-              {{ summaryData.summary.totalCount }}
+          <div class="flex items-center gap-4">
+            <Button
+              v-if="goszakupUrl"
+              as="a"
+              :href="goszakupUrl"
+              target="_blank"
+              variant="outline"
+              size="sm"
+            >
+              <ExternalLink class="mr-2 h-4 w-4" />
+              Госзакуп
+            </Button>
+            <div v-if="summaryData?.summary" class="text-right">
+              <div class="text-2xl font-bold">
+                {{ summaryData.summary.totalCount }}
+              </div>
+              <div class="text-xs text-muted-foreground">всего записей</div>
             </div>
-            <div class="text-xs text-muted-foreground">всего записей</div>
           </div>
         </div>
       </CardContent>
@@ -432,7 +460,12 @@ const selectedCardLabel = computed(() => {
 
               <TableCell>
                 <div v-if="appearance.counterparty.bin" class="space-y-1">
-                  <div class="font-mono">{{ appearance.counterparty.bin }}</div>
+                  <RouterLink
+                    :to="`/indicators/COMPANY_INDICATORS?bin=${appearance.counterparty.bin}`"
+                    class="font-mono text-primary hover:underline"
+                  >
+                    {{ appearance.counterparty.bin }}
+                  </RouterLink>
                   <div
                     v-if="appearance.counterparty.name"
                     class="text-xs text-muted-foreground"
@@ -463,22 +496,26 @@ const selectedCardLabel = computed(() => {
                       </div>
                       <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">План. сумма:</span>
-                        <span class="font-medium">
+                        <span class="font-medium font-mono tabular-nums">
                           {{
-                            formatCurrency(
+                            formatCurrencyAligned(
                               appearance.details.dumpingContract
                                 .totalPlannedSum,
+                              appearance.details.dumpingContract
+                                .totalContractSum,
                             )
                           }}
                         </span>
                       </div>
                       <div class="flex items-center justify-between">
                         <span class="text-muted-foreground">Контракт:</span>
-                        <span class="font-medium">
+                        <span class="font-medium font-mono tabular-nums">
                           {{
-                            formatCurrency(
+                            formatCurrencyAligned(
                               appearance.details.dumpingContract
                                 .totalContractSum,
+                              appearance.details.dumpingContract
+                                .totalPlannedSum,
                             )
                           }}
                         </span>

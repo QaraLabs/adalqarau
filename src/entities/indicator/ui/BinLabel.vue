@@ -5,31 +5,31 @@ import {
   HoverCardTrigger,
 } from "@/shared/ui/hover-card";
 import { Link } from "@/shared/ui/link";
-import { createSupplierURL } from "@/shared/lib/goszakup";
 import type { Company } from "@/shared/api";
 
 defineProps<{
   item?: Company;
 }>();
+
+function getCompanyIndicatorsUrl(bin: string) {
+  return `/indicators/COMPANY_INDICATORS?bin=${bin}`;
+}
 </script>
 
 <template>
-  <template v-if="item?.pid && parseInt(item.pid)">
+  <template v-if="item?.bin">
     <HoverCard :open-delay="300">
       <HoverCardTrigger>
-        <Link :to="createSupplierURL(item.pid)" hover>
-          {{ item.bin }}
+        <Link :to="getCompanyIndicatorsUrl(item.bin)" hover>
+          <span class="font-mono">{{ item.bin }}</span>
         </Link>
       </HoverCardTrigger>
-      <HoverCardContent>
+      <HoverCardContent v-if="item.fullName">
         <p class="text-sm">
           {{ item.fullName }}
         </p>
       </HoverCardContent>
     </HoverCard>
-  </template>
-  <template v-else-if="item?.bin">
-    {{ item.bin }}
   </template>
   <template v-else> - </template>
 </template>
