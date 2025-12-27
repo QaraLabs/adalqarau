@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.5.0-5-g475de1b
+    version: v1.5.1
 paths:
     /v1/admin/tables/stats:
         get:
@@ -1720,6 +1720,7 @@ components:
                 - bin
                 - name
                 - fullName
+                - pid
             type: object
             properties:
                 bin:
@@ -1731,6 +1732,9 @@ components:
                 fullName:
                     type: string
                     description: Full legal name.
+                pid:
+                    type: string
+                    description: Unique participant identifier (for goszakup.gov.kz links).
             description: CompanyInfo contains basic information about the company.
         company_indicators.v1.ContractDiffDetails:
             required:

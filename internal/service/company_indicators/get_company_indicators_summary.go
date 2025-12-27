@@ -38,6 +38,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			Bin:      companyInfo.BIN,
 			Name:     companyInfo.NameRu,
 			FullName: companyInfo.FullNameRu,
+			Pid:      companyInfo.PID,
 		},
 		Summary: &pb.IndicatorSummary{
 			TotalCount:                   summary.TotalCount,
