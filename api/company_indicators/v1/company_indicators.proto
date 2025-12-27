@@ -84,6 +84,8 @@ message CompanyInfo {
   string name = 2 [(google.api.field_behavior) = REQUIRED];
   // Full legal name.
   string full_name = 3 [(google.api.field_behavior) = REQUIRED];
+  // Unique participant identifier (for goszakup.gov.kz links).
+  int64 pid = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 // IndicatorAppearance represents a single appearance of the company
