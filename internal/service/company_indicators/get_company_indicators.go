@@ -96,6 +96,7 @@ func (s *Service) GetCompanyIndicators(
 			Bin:      companyInfo.BIN,
 			Name:     companyInfo.NameRu,
 			FullName: companyInfo.FullNameRu,
+			Pid:      companyInfo.PID,
 		},
 		Appearances: pbAppearances,
 		Page:        pageDescriptor,
