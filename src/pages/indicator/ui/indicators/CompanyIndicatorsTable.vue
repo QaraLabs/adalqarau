@@ -295,27 +295,24 @@ const goszakupUrl = computed(() => {
           </div>
           <div v-else-if="summaryData?.company" class="flex-1">
             <h3 class="font-semibold">
-              {{ summaryData.company.name || summaryData.company.bin }}
+              <a
+                v-if="goszakupUrl"
+                :href="goszakupUrl"
+                target="_blank"
+                class="inline-flex items-center gap-1 hover:text-primary hover:underline"
+              >
+                {{ summaryData.company.fullName || summaryData.company.name || summaryData.company.bin }}
+                <ExternalLink class="h-4 w-4" />
+              </a>
+              <span v-else>
+                {{ summaryData.company.fullName || summaryData.company.name || summaryData.company.bin }}
+              </span>
             </h3>
             <p class="text-sm text-muted-foreground">
               БИН: <span class="font-mono">{{ summaryData.company.bin }}</span>
-              <span v-if="summaryData.company.fullName" class="ml-2">
-                | {{ summaryData.company.fullName }}
-              </span>
             </p>
           </div>
           <div class="flex items-center gap-4">
-            <Button
-              v-if="goszakupUrl"
-              as="a"
-              :href="goszakupUrl"
-              target="_blank"
-              variant="outline"
-              size="sm"
-            >
-              <ExternalLink class="mr-2 h-4 w-4" />
-              Госзакуп
-            </Button>
             <div v-if="summaryData?.summary" class="text-right">
               <div class="text-2xl font-bold">
                 {{ summaryData.summary.totalCount }}

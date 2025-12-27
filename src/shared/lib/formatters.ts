@@ -42,10 +42,11 @@ export function formatPercent(value: number) {
 }
 
 export function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("kk-KZ", {
+  const formatted = new Intl.NumberFormat("kk-KZ", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(amount);
+  return `${formatted} ₸`;
 }
 
 /**
@@ -63,10 +64,11 @@ export function formatCurrencyAligned(value: number, compareWith: number) {
 
   const decimals = Math.max(getDecimalPlaces(value), getDecimalPlaces(compareWith));
 
-  return new Intl.NumberFormat("kk-KZ", {
+  const formatted = new Intl.NumberFormat("kk-KZ", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);
+  return `${formatted} ₸`;
 }
 
 export { getRelativeTime as formatRelativeTime } from "./dates";
