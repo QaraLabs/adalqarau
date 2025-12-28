@@ -15,8 +15,12 @@ func (r *Repository) UpdateCustomerSupplierPair(
 		WITH updated AS (
 			UPDATE customer_supplier_pairs
 			SET status = $1::integer,
-				assigned_to = CASE WHEN $1::integer = $8::integer THEN COALESCE($9, $5) ELSE assigned_to END,
-				reason = COALESCE($7, reason)
+				assigned_to = CASE
+					WHEN $1::integer = $8::integer THEN COALESCE($9, $5)
+					WHEN $1::integer = $10::integer THEN NULL
+					ELSE assigned_to
+				END,
+				reason = CASE WHEN $1::integer = $10::integer THEN NULL ELSE COALESCE($7, reason) END
 			WHERE id = $2
 			RETURNING id
 		)
@@ -34,6 +38,7 @@ func (r *Repository) UpdateCustomerSupplierPair(
 		updateRequest.Reason,
 		common.InProgress,
 		updateRequest.AssignedTo,
+		common.InReview,
 	)
 	if err != nil {
 		return fmt.Errorf(
