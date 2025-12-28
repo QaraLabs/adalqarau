@@ -56,6 +56,7 @@ const chosenStatus =
       | "INDICATOR_STATUS_CANCELLED"
       | "INDICATOR_STATUS_DONE"
       | "INDICATOR_STATUS_IN_PROGRESS"
+      | "INDICATOR_STATUS_IN_REVIEW"
     >
   >();
 
@@ -68,6 +69,10 @@ const needsReason = computed(() => {
 
 const onTakeInProgress = () => {
   emit("update", { status: "INDICATOR_STATUS_IN_PROGRESS", reason: "" });
+};
+
+const onReturnToReview = () => {
+  emit("update", { status: "INDICATOR_STATUS_IN_REVIEW", reason: "" });
 };
 
 const onSubmit = form.handleSubmit((values) => {
@@ -96,6 +101,9 @@ const onSubmit = form.handleSubmit((values) => {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end">
+        <DropdownMenuItem @click="onReturnToReview">
+          Вернуть на рассмотрение
+        </DropdownMenuItem>
         <DropdownMenuItem @click="onTakeInProgress">
           В работу
         </DropdownMenuItem>
