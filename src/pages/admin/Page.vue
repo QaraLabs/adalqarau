@@ -165,6 +165,13 @@ const clearRegions = () => {
   selectedRegions.value = [];
 };
 
+const regionButtonClass = (isSelected: boolean) => {
+  if (isSelected) {
+    return "!border-primary !bg-primary/10 !text-primary hover:!bg-primary/20 hover:!text-primary hover:!border-primary";
+  }
+  return "";
+};
+
 const queryClient = useQueryClient();
 
 const { mutate: register, isPending } = useMutation({
@@ -738,11 +745,8 @@ const canSubmitStatusChange = computed(() => {
                         v-for="region in REGIONS"
                         :key="region.value"
                         type="button"
-                        :variant="
-                          selectedRegions.includes(region.value)
-                            ? 'default'
-                            : 'outline'
-                        "
+                        variant="outline"
+                        :class="regionButtonClass(selectedRegions.includes(region.value))"
                         size="sm"
                         :disabled="isPending"
                         @click="
@@ -1256,11 +1260,8 @@ const canSubmitStatusChange = computed(() => {
                   v-for="region in REGIONS"
                   :key="region.value"
                   type="button"
-                  :variant="
-                    editUser.regions.includes(region.value)
-                      ? 'default'
-                      : 'outline'
-                  "
+                  variant="outline"
+                  :class="regionButtonClass(editUser.regions.includes(region.value))"
                   size="sm"
                   :disabled="isUpdatingUser"
                   @click="
