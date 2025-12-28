@@ -10,6 +10,7 @@ import {
   CardDescription,
   CardContent,
 } from "@/shared/ui/card";
+import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
@@ -105,14 +106,7 @@ function getIndicatorRoute(indicator: string, entityId: string, action: string) 
 
       <!-- Activity list -->
       <template v-else>
-        <div class="relative">
-          <!-- Timeline line -->
-          <div
-            class="absolute top-0 left-4 h-full w-px bg-border"
-            aria-hidden="true"
-          />
-
-          <div class="space-y-4">
+        <div class="space-y-2">
             <component
               :is="item.indicator ? RouterLink : 'div'"
               v-for="item in items"
@@ -122,16 +116,11 @@ function getIndicatorRoute(indicator: string, entityId: string, action: string) 
                   ? getIndicatorRoute(item.indicator, item.entityId || '', item.action || '')
                   : undefined
               "
-              class="relative flex gap-3 pl-1"
-              :class="
-                item.indicator
-                  ? '-mx-2 cursor-pointer rounded-lg px-2 py-1 transition-colors hover:bg-muted/50'
-                  : ''
-              "
+              class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
             >
               <!-- Icon -->
               <div
-                class="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                 :class="getActionColor(item.action || '')"
               >
                 <component
@@ -141,27 +130,31 @@ function getIndicatorRoute(indicator: string, entityId: string, action: string) 
               </div>
 
               <!-- Content -->
-              <div class="min-w-0 flex-1 pb-1">
-                <p class="text-sm">
-                  <span class="font-medium">{{ item.actionLabel }}</span>
-                  {{ " " }}
-                  <span class="text-muted-foreground">
-                    {{ item.entityLabel }}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <Badge variant="outline" class="shrink-0 font-mono text-xs">
+                    #{{ item.entityId }}
+                  </Badge>
+                  <span class="truncate text-sm font-medium">
+                    {{ item.actionLabel }}
                   </span>
-                </p>
-                <p
-                  v-if="item.comment"
-                  class="mt-0.5 text-xs text-muted-foreground"
+                </div>
+                <div
+                  class="mt-1 flex items-center gap-2 text-xs text-muted-foreground"
                 >
-                  "{{ item.comment }}"
-                </p>
-                <p class="mt-0.5 text-xs text-muted-foreground/70">
-                  {{ formatRelativeTime(item.timestamp || "") }}
-                </p>
+                  <span class="truncate">{{ item.entityLabel }}</span>
+                  <template v-if="item.comment">
+                    <span class="shrink-0 text-muted-foreground/50">·</span>
+                    <span class="truncate italic">"{{ item.comment }}"</span>
+                  </template>
+                  <span class="shrink-0 text-muted-foreground/50">·</span>
+                  <span class="shrink-0">{{
+                    formatRelativeTime(item.timestamp || "")
+                  }}</span>
+                </div>
               </div>
             </component>
           </div>
-        </div>
       </template>
     </CardContent>
   </Card>

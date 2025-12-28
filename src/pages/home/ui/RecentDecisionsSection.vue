@@ -130,23 +130,23 @@ function getIndicatorRoute(indicator: string, entityId: number | string, status:
             <!-- Content -->
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="shrink-0 text-sm font-medium">
+                <Badge variant="outline" class="shrink-0 font-mono text-xs">
                   #{{ item.entityId }}
-                </span>
-                <Badge variant="outline" class="truncate text-xs">
-                  {{ item.indicatorLabel }}
                 </Badge>
+                <span class="truncate text-sm font-medium">
+                  {{ item.indicatorLabel }}
+                </span>
               </div>
               <div
-                class="flex items-center gap-2 text-xs text-muted-foreground"
+                class="mt-1 flex items-center gap-2 text-xs text-muted-foreground"
               >
                 <span>{{ item.resolvedBy }}</span>
                 <template v-if="isAdmin && item.regionName">
-                  <span class="text-muted-foreground/50">|</span>
+                  <span class="text-muted-foreground/50">·</span>
                   <span>{{ item.regionName }}</span>
                 </template>
-                <span class="text-muted-foreground/50">|</span>
-                <span>{{ formatRelativeTime(item.resolvedAt || "") }}</span>
+                <span class="text-muted-foreground/50">·</span>
+                <span class="shrink-0">{{ formatRelativeTime(item.resolvedAt || "") }}</span>
               </div>
             </div>
 
