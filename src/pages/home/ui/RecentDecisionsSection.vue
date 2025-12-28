@@ -53,11 +53,14 @@ const description = computed(() => {
   return "Решено или отклонено командой";
 });
 
-function getIndicatorRoute(indicator: string, entityId: number | string) {
+function getIndicatorRoute(indicator: string, entityId: number | string, status: string) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: { search: String(entityId), status: "INDICATOR_STATUS_UNSPECIFIED" },
+    query: {
+      search: String(entityId),
+      status: status === "RESOLVED" ? "INDICATOR_STATUS_DONE" : "INDICATOR_STATUS_CANCELLED",
+    },
   };
 }
 </script>
@@ -108,7 +111,7 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
           <RouterLink
             v-for="item in items"
             :key="`${item.indicator}-${item.entityId}`"
-            :to="getIndicatorRoute(item.indicator || '', item.entityId || '')"
+            :to="getIndicatorRoute(item.indicator || '', item.entityId || '', item.status || '')"
             class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
           >
             <!-- Status icon -->

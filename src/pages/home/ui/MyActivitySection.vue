@@ -45,11 +45,20 @@ function getActionColor(action: string) {
   );
 }
 
-function getIndicatorRoute(indicator: string, entityId: string) {
+const actionToStatus = {
+  resolved: "INDICATOR_STATUS_DONE",
+  rejected: "INDICATOR_STATUS_CANCELLED",
+  took_in_progress: "INDICATOR_STATUS_IN_PROGRESS",
+} as const;
+
+function getIndicatorRoute(indicator: string, entityId: string, action: string) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: { search: entityId, status: "INDICATOR_STATUS_UNSPECIFIED" },
+    query: {
+      search: entityId,
+      status: actionToStatus[action as keyof typeof actionToStatus] || "INDICATOR_STATUS_UNSPECIFIED",
+    },
   };
 }
 </script>
@@ -110,7 +119,7 @@ function getIndicatorRoute(indicator: string, entityId: string) {
               :key="item.id"
               :to="
                 item.indicator
-                  ? getIndicatorRoute(item.indicator, item.entityId || '')
+                  ? getIndicatorRoute(item.indicator, item.entityId || '', item.action || '')
                   : undefined
               "
               class="relative flex gap-3 pl-1"

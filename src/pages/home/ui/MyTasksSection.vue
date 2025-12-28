@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { useQuery } from "@tanstack/vue-query";
-import { Briefcase, ArrowRight, Clock } from "lucide-vue-next";
+import { Briefcase, ArrowRight } from "lucide-vue-next";
 import {
   Card,
   CardHeader,
@@ -36,7 +36,7 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: { search: String(entityId) },
+    query: { search: String(entityId), status: "INDICATOR_STATUS_IN_PROGRESS" },
   };
 }
 </script>
@@ -92,24 +92,27 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
           :to="getIndicatorRoute(task.indicator || '', task.entityId || '')"
           class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
         >
-          <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-medium text-primary"
-          >
-            #{{ task.entityId }}
-          </div>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium">
-              {{ task.description }}
-            </p>
-            <div class="flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{{ getIndicatorLabel(task.indicator || "") }}</span>
-              <span class="text-muted-foreground/50">|</span>
-              <span>{{ task.mainValue }}</span>
+            <div class="flex items-center gap-2">
+              <Badge variant="outline" class="shrink-0 font-mono text-xs">
+                #{{ task.entityId }}
+              </Badge>
+              <span class="truncate text-sm font-medium">
+                {{ task.description }}
+              </span>
             </div>
-          </div>
-          <div class="flex items-center gap-1 text-xs text-muted-foreground">
-            <Clock class="h-3 w-3" />
-            <span>{{ formatRelativeTime(task.assignedAt || "") }}</span>
+            <div
+              class="mt-1 flex items-center gap-2 text-xs text-muted-foreground"
+            >
+              <span class="truncate">{{
+                getIndicatorLabel(task.indicator || "")
+              }}</span>
+              <span class="shrink-0">{{ task.mainValue }}</span>
+              <span class="shrink-0 text-muted-foreground/50">·</span>
+              <span class="shrink-0">{{
+                formatRelativeTime(task.assignedAt || "")
+              }}</span>
+            </div>
           </div>
         </RouterLink>
 
