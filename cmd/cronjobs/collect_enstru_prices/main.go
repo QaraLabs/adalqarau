@@ -12,7 +12,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
-const defaultBatchSize = 100
+const defaultBatchSize = 20
 
 type syncProcessor struct {
 	ctx             context.Context
