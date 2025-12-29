@@ -16,6 +16,11 @@ import {
 import { CreateUnloadButton } from "@/features/create-unload";
 import { Link } from "@/shared/ui/link";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/shared/ui/hover-card";
 import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
@@ -179,15 +184,26 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
     accessorKey: "refEnstruCode",
     size: 200,
     header: () => "Код ТРУ",
-    cell: ({ row }) =>
-      h(
-        "span",
+    cell: ({ row }) => {
+      const code = row.original.refEnstruCode;
+      const name = row.original.refEnstruName;
+      if (!code) return "-";
+      if (!name) return h("span", { class: "block truncate" }, code);
+      return h(
+        HoverCard,
+        { openDelay: 300 },
         {
-          class: "block truncate cursor-help",
-          title: row.original.refEnstruName || row.original.refEnstruCode || "-",
+          default: () => [
+            h(
+              HoverCardTrigger,
+              { asChild: true },
+              () => h("span", { class: "block truncate cursor-help" }, code),
+            ),
+            h(HoverCardContent, () => h("p", { class: "text-sm" }, name)),
+          ],
         },
-        row.original.refEnstruCode || "-",
-      ),
+      );
+    },
   },
   {
     id: "customer",
