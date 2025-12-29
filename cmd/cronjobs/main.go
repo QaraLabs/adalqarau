@@ -18,6 +18,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/collect_enstru_prices"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/fill_enstru_price_gaps"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_anomalous_prices"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_diff"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_dumping_contracts"
@@ -313,6 +314,13 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 				collect_enstru_prices.RunCollectEnstruPricesCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.CollectEnstruPrices,
+		},
+		{
+			Name: "fill_enstru_price_gaps",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				fill_enstru_price_gaps.RunFillEnstruPriceGapsCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.FillEnstruPriceGaps,
 		},
 		{
 			Name: "process_anomalous_prices",

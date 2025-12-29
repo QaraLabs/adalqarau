@@ -176,7 +176,8 @@ daca-api/
 | `process_dumping_contracts` | Every 10 min | Detect anti-dumping violations |
 | `process_minimal_dumping_contracts` | Every 10 min | Fast dumping detection |
 | `process_frequent_cobidders` | Every 10 min | Detect co-bidding patterns |
-| `collect_enstru_prices` | Every 10 min | Collect price reference data |
+| `collect_enstru_prices` | Every 10 min | Sync ENSTRU registry from contract_plans and collect prices |
+| `fill_enstru_price_gaps` | Every 15 min | Fill missing price data gaps for existing ENSTRU codes |
 | `process_anomalous_prices` | Every 10 min | Detect anomalous pricing |
 | `process_unload_requests` | Every 1 min | Process Excel exports |
 | `telegram_bot` | Continuous | Handle Telegram notifications |
