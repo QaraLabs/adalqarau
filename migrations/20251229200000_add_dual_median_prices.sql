@@ -23,7 +23,13 @@ ADD COLUMN ref_enstru_name TEXT;
 ALTER TABLE anomalous_prices
 ALTER COLUMN enstru_median_price DROP NOT NULL;
 
+ALTER TABLE anomalous_prices
+ALTER COLUMN enstru_deviation_pct DROP NOT NULL;
+
 -- +goose Down
+ALTER TABLE anomalous_prices
+ALTER COLUMN enstru_deviation_pct SET NOT NULL;
+
 ALTER TABLE anomalous_prices
 ALTER COLUMN enstru_median_price SET NOT NULL;
 
