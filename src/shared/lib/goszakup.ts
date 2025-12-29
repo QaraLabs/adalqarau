@@ -4,8 +4,7 @@ export const GOSZAKUP_SUPPLIER_URL =
 export const GOSZAKUP_CONTRACT_URL =
   "https://goszakup.gov.kz/ru/egzcontract/cpublic/show";
 
-export const GOSZAKUP_SEARCH_URL =
-  "https://goszakup.gov.kz/ru/search/lots";
+export const GOSZAKUP_SEARCH_URL = "https://goszakup.gov.kz/ru/search/lots";
 
 export function createSupplierURL(pid: string): string {
   return `${GOSZAKUP_SUPPLIER_URL}/${pid}`;

@@ -9,7 +9,14 @@ import {
   Pencil,
   Search as SearchIcon,
   Database,
+  Activity,
+  ChevronLeft,
+  ChevronRight,
+  Settings,
+  Check,
+  ChevronsUpDown,
 } from "lucide-vue-next";
+import type { UserAction } from "@/shared/api";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -36,6 +43,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/shared/ui/command";
 import {
   Table,
   TableBody,
@@ -49,6 +65,11 @@ import { useUserStore } from "@/shared/stores/user";
 import { useRouter } from "vue-router";
 import { RouteName } from "@/shared/router/pages";
 import { api } from "@/shared/api";
+import {
+  SORT_INDICATOR_LABEL,
+  INDICATOR_STATUS_LABEL,
+} from "@/shared/lib/bindings";
+import { dayjs } from "@/shared/lib/dayjs";
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -429,6 +450,189 @@ const getRoleLabel = (role: string) => {
   const found = ROLES.find((r) => r.value === role);
   return found?.label || role;
 };
+
+// User Actions
+const actionsSearch = ref("");
+const debouncedActionsSearch = ref("");
+const actionsPage = ref(1);
+const actionsLimit = 10;
+
+watchDebounced(
+  actionsSearch,
+  (value) => {
+    debouncedActionsSearch.value = value;
+    actionsPage.value = 1;
+  },
+  { debounce: 300 },
+);
+
+const {
+  data: userActionsData,
+  isPending: isUserActionsPending,
+  refetch: refetchUserActions,
+  isFetching: isUserActionsFetching,
+} = useQuery({
+  queryKey: computed(() => [
+    "admin",
+    "userActions",
+    actionsPage.value,
+    debouncedActionsSearch.value,
+  ]),
+  queryFn: () =>
+    api.getRecentUserActions({
+      "pagination.page": actionsPage.value,
+      "pagination.limit": actionsLimit,
+      login: debouncedActionsSearch.value || undefined,
+    }),
+});
+
+const userActions = computed(() => userActionsData.value?.actions || []);
+const actionsPagination = computed(() => userActionsData.value?.page);
+
+const formatActionDate = (date: string) => {
+  return dayjs(date).format("DD.MM.YYYY HH:mm");
+};
+
+type UserActionIndicator = keyof typeof SORT_INDICATOR_LABEL;
+type UserActionStatus = keyof typeof INDICATOR_STATUS_LABEL;
+
+const getIndicatorLabel = (indicator: string) => {
+  return SORT_INDICATOR_LABEL[indicator as UserActionIndicator] || indicator;
+};
+
+const getStatusLabel = (status: string) => {
+  return INDICATOR_STATUS_LABEL[status as UserActionStatus] || status;
+};
+
+const getStatusVariant = (status: string) => {
+  switch (status) {
+    case "INDICATOR_STATUS_DONE":
+      return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
+    case "INDICATOR_STATUS_IN_PROGRESS":
+      return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200";
+    case "INDICATOR_STATUS_IN_REVIEW":
+      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200";
+    case "INDICATOR_STATUS_CANCELLED":
+      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
+    default:
+      return "bg-secondary";
+  }
+};
+
+// Status change modal
+const statusChangeDialog = ref(false);
+const selectedAction = ref<UserAction | null>(null);
+const newStatus = ref<string>("INDICATOR_STATUS_IN_PROGRESS");
+const statusReason = ref("");
+const selectedAssignee = ref<string>("");
+const assigneePopoverOpen = ref(false);
+const assigneeSearch = ref("");
+
+const STATUS_OPTIONS = [
+  { value: "INDICATOR_STATUS_IN_PROGRESS", label: "В работе" },
+  { value: "INDICATOR_STATUS_DONE", label: "Завершено" },
+  { value: "INDICATOR_STATUS_CANCELLED", label: "Отменено" },
+] as const;
+
+// Fetch all users for assignee selection
+const { data: allUsersData } = useQuery({
+  queryKey: ["users", "all"],
+  queryFn: () => api.getUsers(),
+});
+
+const availableUsers = computed(() => {
+  const users = allUsersData.value?.users || [];
+  const search = assigneeSearch.value.toLowerCase();
+  if (!search) return users;
+  return users.filter(
+    (u) =>
+      u.username.toLowerCase().includes(search) ||
+      u.name.toLowerCase().includes(search),
+  );
+});
+
+const getSelectedAssigneeName = computed(() => {
+  if (!selectedAssignee.value) return "";
+  const user = allUsersData.value?.users?.find(
+    (u) => u.username === selectedAssignee.value,
+  );
+  return user ? `${user.name} (${user.username})` : selectedAssignee.value;
+});
+
+const openStatusChangeDialog = (action: UserAction) => {
+  selectedAction.value = action;
+  newStatus.value = "INDICATOR_STATUS_IN_PROGRESS";
+  statusReason.value = action.reason || "";
+  selectedAssignee.value = "";
+  assigneeSearch.value = "";
+  statusChangeDialog.value = true;
+};
+
+const getUpdateFunction = (indicator: string) => {
+  switch (indicator) {
+    case "SORT_INDICATOR_CONTRACT_DIFF":
+      return api.updateContractDiff.bind(api);
+    case "SORT_INDICATOR_DUMPING_CONTRACT":
+      return api.updateDumpingContract.bind(api);
+    case "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT":
+      return api.updateMinimalDumpingContract.bind(api);
+    case "SORT_INDICATOR_PROBLEMATIC_CONTRACT":
+      return api.updateProblematicContract.bind(api);
+    case "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR":
+      return api.updateCustomerSupplierPair.bind(api);
+    case "SORT_INDICATOR_FREQUENT_COBIDDERS":
+      return api.updateFrequentCobidder.bind(api);
+    default:
+      return null;
+  }
+};
+
+const { mutate: updateStatus, isPending: isUpdatingStatus } = useMutation({
+  mutationFn: async () => {
+    if (!selectedAction.value) return;
+
+    const updateFn = getUpdateFunction(selectedAction.value.indicator);
+    if (!updateFn) {
+      throw new Error("Неподдерживаемый тип индикатора");
+    }
+
+    await updateFn({
+      id: selectedAction.value.indicatorId,
+      status: newStatus.value as
+        | "INDICATOR_STATUS_UNSPECIFIED"
+        | "INDICATOR_STATUS_IN_REVIEW"
+        | "INDICATOR_STATUS_IN_PROGRESS"
+        | "INDICATOR_STATUS_DONE"
+        | "INDICATOR_STATUS_CANCELLED",
+      reason: statusReason.value || undefined,
+      assignedTo:
+        newStatus.value === "INDICATOR_STATUS_IN_PROGRESS" &&
+        selectedAssignee.value
+          ? selectedAssignee.value
+          : undefined,
+    });
+  },
+  onSuccess: () => {
+    toast({
+      title: "Статус обновлен",
+      description: "Статус индикатора успешно изменен",
+    });
+    statusChangeDialog.value = false;
+    refetchUserActions();
+  },
+  onError: (error) => {
+    toast({
+      title: "Ошибка обновления",
+      description: error.message,
+      variant: "destructive",
+    });
+  },
+});
+
+const canSubmitStatusChange = computed(() => {
+  if (!selectedAction.value) return false;
+  return true;
+});
 </script>
 
 <template>
@@ -542,7 +746,11 @@ const getRoleLabel = (role: string) => {
                         :key="region.value"
                         type="button"
                         variant="outline"
-                        :class="regionButtonClass(selectedRegions.includes(region.value))"
+                        :class="
+                          regionButtonClass(
+                            selectedRegions.includes(region.value),
+                          )
+                        "
                         size="sm"
                         :disabled="isPending"
                         @click="
@@ -689,6 +897,164 @@ const getRoleLabel = (role: string) => {
           </CardContent>
         </Card>
       </div>
+
+      <!-- Recent User Actions -->
+      <Card class="mt-6">
+        <CardHeader>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div
+                class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+              >
+                <Activity class="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <CardTitle>Последние действия пользователей</CardTitle>
+                <CardDescription>
+                  История изменений статусов индикаторов
+                </CardDescription>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              :disabled="isUserActionsFetching"
+              @click="refetchUserActions()"
+            >
+              <RefreshCw
+                class="h-4 w-4"
+                :class="{ 'animate-spin': isUserActionsFetching }"
+              />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <!-- Search -->
+          <div class="mb-4">
+            <div class="relative max-w-sm">
+              <SearchIcon
+                class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                v-model="actionsSearch"
+                class="pl-9"
+                placeholder="Поиск по логину или имени..."
+              />
+            </div>
+          </div>
+
+          <div
+            v-if="isUserActionsPending"
+            class="py-4 text-center text-muted-foreground"
+          >
+            Загрузка...
+          </div>
+          <div v-else>
+            <div class="max-h-[500px] overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Пользователь</TableHead>
+                    <TableHead>Индикатор</TableHead>
+                    <TableHead>Статус</TableHead>
+                    <TableHead>Причина</TableHead>
+                    <TableHead>Дата</TableHead>
+                    <TableHead class="w-[80px]">Действия</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-if="userActions.length === 0">
+                    <TableCell
+                      colspan="6"
+                      class="py-8 text-center text-muted-foreground"
+                    >
+                      {{
+                        actionsSearch ? "Действия не найдены" : "Нет действий"
+                      }}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-for="action in userActions" :key="action.id">
+                    <TableCell>
+                      <div>
+                        <div class="font-medium">{{ action.login }}</div>
+                        <div class="text-xs text-muted-foreground">
+                          {{ action.fullName }}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span class="text-sm">
+                        {{ getIndicatorLabel(action.indicator) }}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium"
+                        :class="getStatusVariant(action.status)"
+                      >
+                        {{ getStatusLabel(action.status) }}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        class="max-w-[200px] truncate text-sm"
+                        :title="action.reason"
+                      >
+                        {{ action.reason || "—" }}
+                      </span>
+                    </TableCell>
+                    <TableCell class="text-sm text-muted-foreground">
+                      {{ formatActionDate(action.createdAt) }}
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Изменить статус"
+                        @click="openStatusChangeDialog(action)"
+                      >
+                        <Settings class="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+
+            <!-- Pagination -->
+            <div
+              v-if="actionsPagination && actionsPagination.totalPages > 1"
+              class="mt-4 flex items-center justify-between"
+            >
+              <div class="text-sm text-muted-foreground">
+                Страница {{ actionsPagination.currentPage }} из
+                {{ actionsPagination.totalPages }}
+                (всего {{ actionsPagination.totalCount }})
+              </div>
+              <div class="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  :disabled="actionsPage <= 1"
+                  @click="actionsPage--"
+                >
+                  <ChevronLeft class="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  :disabled="
+                    actionsPage >= (actionsPagination?.totalPages || 1)
+                  "
+                  @click="actionsPage++"
+                >
+                  <ChevronRight class="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <!-- Database Stats -->
       <Card class="mt-6">
@@ -899,7 +1265,9 @@ const getRoleLabel = (role: string) => {
                   :key="region.value"
                   type="button"
                   variant="outline"
-                  :class="regionButtonClass(editUser.regions.includes(region.value))"
+                  :class="
+                    regionButtonClass(editUser.regions.includes(region.value))
+                  "
                   size="sm"
                   :disabled="isUpdatingUser"
                   @click="
@@ -933,6 +1301,125 @@ const getRoleLabel = (role: string) => {
               @click="updateUser()"
             >
               {{ isUpdatingUser ? "Сохранение..." : "Сохранить" }}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <!-- Status Change Dialog -->
+      <Dialog v-model:open="statusChangeDialog">
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Изменить статус</DialogTitle>
+            <DialogDescription>
+              Изменение статуса для
+              {{ getIndicatorLabel(selectedAction?.indicator || "") }}
+            </DialogDescription>
+          </DialogHeader>
+          <div class="grid gap-4 py-4">
+            <div class="grid gap-2">
+              <Label>Новый статус</Label>
+              <Select v-model="newStatus" :disabled="isUpdatingStatus">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="status in STATUS_OPTIONS"
+                    :key="status.value"
+                    :value="status.value"
+                  >
+                    {{ status.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <!-- Assignee selection for IN_PROGRESS status -->
+            <div
+              v-if="newStatus === 'INDICATOR_STATUS_IN_PROGRESS'"
+              class="grid gap-2"
+            >
+              <Label>Назначить на пользователя</Label>
+              <Popover v-model:open="assigneePopoverOpen">
+                <PopoverTrigger as-child>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    :aria-expanded="assigneePopoverOpen"
+                    class="w-full justify-between"
+                    :disabled="isUpdatingStatus"
+                  >
+                    {{
+                      selectedAssignee
+                        ? getSelectedAssigneeName
+                        : "Выберите пользователя..."
+                    }}
+                    <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent class="w-full p-0">
+                  <Command>
+                    <CommandInput
+                      v-model="assigneeSearch"
+                      placeholder="Поиск пользователя..."
+                    />
+                    <CommandList>
+                      <CommandEmpty>Пользователь не найден</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          v-for="user in availableUsers"
+                          :key="user.username"
+                          :value="user.username"
+                          @select="
+                            () => {
+                              selectedAssignee = user.username;
+                              assigneePopoverOpen = false;
+                            }
+                          "
+                        >
+                          <Check
+                            :class="[
+                              'mr-2 h-4 w-4',
+                              selectedAssignee === user.username
+                                ? 'opacity-100'
+                                : 'opacity-0',
+                            ]"
+                          />
+                          {{ user.name }} ({{ user.username }})
+                        </CommandItem>
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+              <p class="text-xs text-muted-foreground">
+                Оставьте пустым, чтобы не назначать
+              </p>
+            </div>
+
+            <div class="grid gap-2">
+              <Label>Причина (необязательно)</Label>
+              <Input
+                v-model="statusReason"
+                placeholder="Введите причину изменения статуса"
+                :disabled="isUpdatingStatus"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              :disabled="isUpdatingStatus"
+              @click="statusChangeDialog = false"
+            >
+              Отмена
+            </Button>
+            <Button
+              :disabled="isUpdatingStatus || !canSubmitStatusChange"
+              @click="updateStatus()"
+            >
+              {{ isUpdatingStatus ? "Сохранение..." : "Сохранить" }}
             </Button>
           </DialogFooter>
         </DialogContent>

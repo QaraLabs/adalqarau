@@ -100,7 +100,11 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
     cell: ({ row }) =>
       h(
         Link,
-        { to: createContractURL(row.original.firstId), hover: true },
+        {
+          to: createContractURL(row.original.firstId),
+          hover: true,
+          multiline: true,
+        },
         () => row.original.firstId,
       ),
   },
@@ -120,7 +124,11 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
     cell: ({ row }) =>
       h(
         Link,
-        { to: createContractURL(row.original.lastId), hover: true },
+        {
+          to: createContractURL(row.original.lastId),
+          hover: true,
+          multiline: true,
+        },
         () => row.original.lastId,
       ),
   },

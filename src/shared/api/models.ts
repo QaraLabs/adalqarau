@@ -44,6 +44,9 @@ export type UnloadIndicator =
 export type UnloadStatus =
   components["schemas"]["unload_excel.v1.UnloadInfo"]["status"];
 
+// Note: UserAction requires schema regeneration (npm run openapi-local)
+export type UserAction = components["schemas"]["admin.v1.UserAction"];
+
 export type SortField =
   // shared
   | "ID"

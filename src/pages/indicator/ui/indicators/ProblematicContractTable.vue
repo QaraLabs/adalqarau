@@ -99,7 +99,11 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
     cell: ({ row }) =>
       h(
         Link,
-        { to: createContractURL(row.original.id), hover: true },
+        {
+          to: createContractURL(row.original.id),
+          hover: true,
+          multiline: true,
+        },
         () => row.original.contractNumberSys,
       ),
   },
