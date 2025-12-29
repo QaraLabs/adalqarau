@@ -96,7 +96,11 @@ services:
 
   # Application
   api:
-    image: ghcr.io/daca-project/daca-api:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILD_HASH: ${BUILD_HASH:-local}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-api
     command: ./daca-api
     ports:
@@ -110,7 +114,11 @@ services:
       - daca-network
 
   jobs:
-    image: ghcr.io/daca-project/daca-api:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILD_HASH: ${BUILD_HASH:-local}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-jobs
     command: ./daca-jobs
     environment:
@@ -122,7 +130,11 @@ services:
       - daca-network
 
   telegram-bot:
-    image: ghcr.io/daca-project/daca-api:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILD_HASH: ${BUILD_HASH:-local}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-telegram-bot
     command: ./daca-telegram-bot
     environment:
