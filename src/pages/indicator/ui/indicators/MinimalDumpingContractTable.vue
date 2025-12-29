@@ -174,6 +174,7 @@ const columns = computed<ColumnDef<MinimalDumpingContract>[]>(() => [
     header: () => null,
     cell: ({ row }) =>
       h(IndicatorActionMenu, {
+        currentStatus: row.original.status,
         onUpdate: (event: { status: IndicatorStatus; reason?: string }) =>
           updateStatus({ id: row.original.id, ...event }),
       }),

@@ -210,6 +210,7 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
       h("div", { class: "flex items-center justify-end gap-2" }, [
         h(ContractDiffLabel, { id: row.original.firstId }),
         h(IndicatorActionMenu, {
+          currentStatus: row.original.status,
           onUpdate: (event: { status: IndicatorStatus; reason?: string }) =>
             updateStatus({ id: row.original.id, ...event }),
         }),

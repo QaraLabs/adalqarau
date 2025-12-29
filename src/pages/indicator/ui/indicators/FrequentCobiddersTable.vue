@@ -165,6 +165,7 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
     cell: ({ row }) =>
       h("div", { class: "flex justify-end" }, [
         h(IndicatorActionMenu, {
+          currentStatus: row.original.status,
           onUpdate: (event: { status: IndicatorStatus; reason?: string }) =>
             updateStatus({ id: row.original.id, ...event }),
         }),

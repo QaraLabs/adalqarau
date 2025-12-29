@@ -529,6 +529,7 @@ const assigneePopoverOpen = ref(false);
 const assigneeSearch = ref("");
 
 const STATUS_OPTIONS = [
+  { value: "INDICATOR_STATUS_IN_REVIEW", label: "Ожидает рассмотрения" },
   { value: "INDICATOR_STATUS_IN_PROGRESS", label: "В работе" },
   { value: "INDICATOR_STATUS_DONE", label: "Завершено" },
   { value: "INDICATOR_STATUS_CANCELLED", label: "Отменено" },

@@ -10,6 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
   DropdownMenuItem,
+  DropdownMenuSeparator,
 } from "@/shared/ui/dropdown-menu";
 import {
   Dialog,
@@ -30,9 +31,17 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 
+const props = defineProps<{
+  currentStatus?: IndicatorStatus;
+}>();
+
 const emit = defineEmits<{
   update: [{ status: IndicatorStatus; reason?: string }];
 }>();
+
+const canReturnToReview = computed(() => {
+  return props.currentStatus && props.currentStatus !== "INDICATOR_STATUS_IN_REVIEW";
+});
 
 const formSchema = toTypedSchema(
   z.object({
@@ -59,15 +68,12 @@ const chosenStatus =
     >
   >();
 
-const needsReason = computed(() => {
-  return (
-    chosenStatus.value === "INDICATOR_STATUS_DONE" ||
-    chosenStatus.value === "INDICATOR_STATUS_CANCELLED"
-  );
-});
-
 const onTakeInProgress = () => {
   emit("update", { status: "INDICATOR_STATUS_IN_PROGRESS", reason: "" });
+};
+
+const onReturnToReview = () => {
+  emit("update", { status: "INDICATOR_STATUS_IN_REVIEW", reason: "" });
 };
 
 const onSubmit = form.handleSubmit((values) => {
@@ -111,6 +117,12 @@ const onSubmit = form.handleSubmit((values) => {
             Отменить
           </DropdownMenuItem>
         </DialogTrigger>
+        <template v-if="canReturnToReview">
+          <DropdownMenuSeparator />
+          <DropdownMenuItem @click="onReturnToReview">
+            На рассмотрение
+          </DropdownMenuItem>
+        </template>
       </DropdownMenuContent>
     </DropdownMenu>
 
