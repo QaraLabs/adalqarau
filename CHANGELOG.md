@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.12.0](https://github.com/DACA-Project/daca-fe/compare/v3.11.0...v3.12.0) (2025-12-29)
+
+
+### Features
+
+* add tenge symbol and make company name link to goszakup ([22cf08e](https://github.com/DACA-Project/daca-fe/commit/22cf08eb0b1bca6cce5f42f82bd9ae1de9e1e1c1))
+* **admin:** add assignee selection for status changes ([0601c1e](https://github.com/DACA-Project/daca-fe/commit/0601c1e5ddaadf00cfa01b9dd989e4b355afd143))
+* **admin:** add recent user actions section ([6b58aa0](https://github.com/DACA-Project/daca-fe/commit/6b58aa043f64d360de62696a3b781e53fb5813f7))
+* **admin:** add status change modal and reorder sections ([b4ebe24](https://github.com/DACA-Project/daca-fe/commit/b4ebe24ead265dd1b98be9634cdb92b10fb120c3))
+* improve tables with mono font and goszakup integration ([162fbb3](https://github.com/DACA-Project/daca-fe/commit/162fbb305fb47864feaffeebb583d89c63b9df29))
+* **indicators:** add option to return indicator to IN_REVIEW status ([417a007](https://github.com/DACA-Project/daca-fe/commit/417a007435bf05e9f8d0b44487d1426ded36586e))
+
+
+### Bug Fixes
+
+* **home:** improve dashboard UX and fix redirect statuses ([1ee0987](https://github.com/DACA-Project/daca-fe/commit/1ee0987f560b3fa5b0b3019985409f5bf63c03a7))
+* **home:** improve UI consistency for activity and decisions sections ([cef0cd3](https://github.com/DACA-Project/daca-fe/commit/cef0cd378df01a175037a37bd6d8fea5a2ed1305))
+
 ## [3.11.0](https://github.com/DACA-Project/daca-fe/compare/v3.10.0...v3.11.0) (2025-12-24)
 
 
