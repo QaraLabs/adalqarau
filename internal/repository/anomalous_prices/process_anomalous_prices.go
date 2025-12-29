@@ -20,13 +20,35 @@ func NewRepository(pool database.DBPool) *Repository {
 func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float64) error {
 	start := time.Now()
 
+	// Unit code mapping: OKEI numeric codes to text names used in enstru_price_data
 	const query = `
-		WITH contract_items AS (
+		WITH unit_mapping AS (
+			SELECT '166' as code, 'Килограмм' as name UNION ALL
+			SELECT '796', 'Штука' UNION ALL
+			SELECT '168', 'Тонна' UNION ALL
+			SELECT '112', 'Литр' UNION ALL
+			SELECT '5114', 'Упаковка' UNION ALL
+			SELECT '625', 'Лист' UNION ALL
+			SELECT '778', 'Рулон' UNION ALL
+			SELECT '736', 'Пара' UNION ALL
+			SELECT '839', 'Комплект' UNION ALL
+			SELECT '055', 'Метр квадратный' UNION ALL
+			SELECT '006', 'Метр' UNION ALL
+			SELECT '113', 'Кубический метр' UNION ALL
+			SELECT '384', 'Тысяча штук' UNION ALL
+			SELECT '163', 'Грамм' UNION ALL
+			SELECT '111', 'Миллилитр' UNION ALL
+			SELECT '704', 'Набор' UNION ALL
+			SELECT '657', 'Изделие' UNION ALL
+			SELECT '642', 'Единица'
+		),
+		contract_items AS (
 			SELECT
 				cp.id as plan_id,
 				cp.contract_id,
 				cp.ref_enstru_code,
 				cp.ref_units_code,
+				um.name as units_name,
 				cp.price as actual_price,
 				c.customer_bin,
 				c.supplier_bin,
@@ -34,6 +56,7 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 				c.fin_year as year
 			FROM contract_plans cp
 			INNER JOIN contracts c ON cp.contract_id = c.id
+			INNER JOIN unit_mapping um ON um.code = cp.ref_units_code
 			WHERE cp.ref_enstru_code IS NOT NULL
 				AND cp.ref_units_code IS NOT NULL
 				AND cp.price > 0
@@ -41,13 +64,21 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 		),
 		price_comparison AS (
 			SELECT
-				ci.*,
+				ci.plan_id,
+				ci.contract_id,
+				ci.ref_enstru_code,
+				ci.ref_units_code,
+				ci.actual_price,
+				ci.customer_bin,
+				ci.supplier_bin,
+				ci.region_id,
+				ci.year,
 				epd.median_price,
 				ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) as deviation_pct
 			FROM contract_items ci
 			INNER JOIN enstru_price_data epd
 				ON ci.ref_enstru_code = epd.ref_enstru_code
-				AND ci.ref_units_code = epd.ref_units_code
+				AND ci.units_name = epd.ref_units_code
 				AND ci.year = epd.year
 			WHERE epd.median_price > 0
 				AND ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) >= $1

@@ -1,0 +1,139 @@
+syntax = "proto3";
+
+package anomalous_prices.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1";
+
+// AnomalousPricesService analyzes contract prices against market median prices.
+// Identifies potential fraud through significant price deviations (>15% by default).
+// Supports filtering by deviation type (overpriced/underpriced), sorting, and pagination.
+
+service AnomalousPricesService {
+  // GetAnomalousPrices retrieves contracts with prices deviating from market median.
+  // Returns paginated results with deviation analysis and filtering options.
+  rpc GetAnomalousPrices (GetAnomalousPricesRequest) returns (
+    GetAnomalousPricesResponse) {
+    option (google.api.http) = {
+      post: "/v1/anomalous_prices"
+      body: "*"
+    };
+  }
+
+  // GetAnomalousPricesYears provides available time periods for price analysis.
+  // Returns financial years with anomalous price data.
+  rpc GetAnomalousPricesYears (GetAnomalousPricesYearsRequest) returns (
+    GetAnomalousPricesYearsResponse) {
+    option (google.api.http) = {
+      get: "/v1/anomalous_prices/years"
+    };
+  }
+
+  // UpdateAnomalousPrice updates the status and reason for a specific anomalous price.
+  rpc UpdateAnomalousPrice(UpdateAnomalousPriceRequest) returns (
+    UpdateAnomalousPriceResponse) {
+    option (google.api.http) = {
+      post: "/v1/anomalous_prices/update"
+      body: "*"
+    };
+  }
+}
+
+// DeviationType specifies the direction of price deviation.
+enum DeviationType {
+  // Default value - returns all deviations.
+  DEVIATION_TYPE_UNSPECIFIED = 0;
+  // Price is higher than market median.
+  DEVIATION_TYPE_OVERPRICED = 1;
+  // Price is lower than market median.
+  DEVIATION_TYPE_UNDERPRICED = 2;
+}
+
+message GetAnomalousPricesRequest {
+  // Search filters for customers, suppliers, and IDs.
+  shared.v1.SortOptions search_text = 1 [
+    (google.api.field_behavior) = OPTIONAL];
+  // Filter by financial year (e.g., 2023, 2024).
+  int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Sorting criteria for result ordering.
+  repeated shared.v1.SortCriteria sort_criteria = 3 [
+    (google.api.field_behavior) = OPTIONAL];
+  // Pagination parameters (page and limit).
+  shared.v1.PaginationRequest pagination = 4
+    [(google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status. If not set, shows only IN_REVIEW items.
+  shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by deviation type (overpriced, underpriced, or all).
+  DeviationType deviation_type = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetAnomalousPricesResponse {
+  repeated AnomalousPrice anomalous_prices = 1 [
+    (google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message AnomalousPrice {
+  // Unique identifier for the anomalous price record.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Contract ID containing the anomalous price.
+  int64 contract_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // Contract plan ID with the specific item.
+  int64 contract_plan_id = 3 [(google.api.field_behavior) = REQUIRED];
+  // TRU code (goods/works/services code).
+  string ref_enstru_code = 4 [(google.api.field_behavior) = REQUIRED];
+  // Unit of measurement code.
+  string ref_units_code = 5 [(google.api.field_behavior) = REQUIRED];
+  // Actual price in the contract.
+  double actual_price = 6 [(google.api.field_behavior) = REQUIRED];
+  // Market median price for comparison.
+  double median_price = 7 [(google.api.field_behavior) = REQUIRED];
+  // Percentage deviation from median (absolute value).
+  double deviation_percentage = 8 [(google.api.field_behavior) = REQUIRED];
+  // Customer's Business Identification Number.
+  string customer_bin = 9 [(google.api.field_behavior) = REQUIRED];
+  // Supplier's Business Identification Number.
+  string supplier_bin = 10 [(google.api.field_behavior) = REQUIRED];
+  // Customer details.
+  shared.v1.Customer customer = 11 [(google.api.field_behavior) = REQUIRED];
+  // Supplier details.
+  shared.v1.Supplier supplier = 12 [(google.api.field_behavior) = REQUIRED];
+  // Region ID where the contract was executed.
+  int32 region_id = 13 [(google.api.field_behavior) = REQUIRED];
+  // Financial year of the contract.
+  int32 year = 14 [(google.api.field_behavior) = REQUIRED];
+  // Indicator processing status.
+  shared.v1.IndicatorStatus status = 15
+    [(google.api.field_behavior) = REQUIRED];
+  // Reason for status change (required for DONE/CANCELLED).
+  optional string reason = 16
+    [(google.api.field_behavior) = OPTIONAL];
+  // Login of user who took this indicator in progress.
+  optional string assigned_to = 17 [(google.api.field_behavior) = OPTIONAL];
+  // Display name of assigned user.
+  optional string assigned_to_name = 18
+    [(google.api.field_behavior) = OPTIONAL];
+}
+
+message UpdateAnomalousPriceRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Login of user to assign this indicator to (for IN_PROGRESS status).
+  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message UpdateAnomalousPriceResponse {
+}
+
+message GetAnomalousPricesYearsRequest {
+}
+
+message GetAnomalousPricesYearsResponse {
+  repeated int32 years = 1;
+}

@@ -28,7 +28,7 @@ func RunProcessAnomalousPricesCron(
 
 	anomalousRepo := anomalousrepo.NewRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
-	svc := anomalousPrices.NewService(anomalousRepo, configRepo)
+	svc := anomalousPrices.NewService(anomalousRepo, configRepo, nil, nil)
 
 	if err := svc.ProcessAnomalousPrices(taskCtx); err != nil {
 		logger.Error(ctx, "Error processing anomalous prices", logger.WithError(err))

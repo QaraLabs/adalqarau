@@ -52,7 +52,11 @@ func RunCollectEnstruPricesCron(
 	logger.Info(ctx, "Starting from plan ID", "last_processed_plan_id", lastProcessedPlanID)
 
 	// Fetch batch of contract_plans
-	plans, err := enstruPriceRepo.GetContractPlansBatch(taskCtx, lastProcessedPlanID, defaultBatchSize)
+	plans, err := enstruPriceRepo.GetContractPlansBatch(
+		taskCtx,
+		lastProcessedPlanID,
+		defaultBatchSize,
+	)
 	if err != nil {
 		logger.Error(ctx, "Error fetching contract plans batch", logger.WithError(err))
 		return
@@ -166,7 +170,11 @@ func (p *syncProcessor) collectPricesForEnstru(ctx context.Context, enstruCode, 
 	)
 }
 
-func updateSyncProgress(taskCtx, ctx context.Context, repo *enstru_price_data.Repository, maxID, lastID int64) {
+func updateSyncProgress(
+	taskCtx, ctx context.Context,
+	repo *enstru_price_data.Repository,
+	maxID, lastID int64,
+) {
 	if maxID > lastID {
 		if err := repo.UpdateLastProcessedPlanID(taskCtx, maxID); err != nil {
 			logger.Error(ctx, "Error updating last processed plan ID", logger.WithError(err))

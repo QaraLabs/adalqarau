@@ -21,7 +21,10 @@ func NewRepository(pool database.DBPool) *Repository {
 
 // Insert adds a new ENSTRU code to the registry.
 // Returns error if the code already exists (violates unique constraint).
-func (r *Repository) Insert(ctx context.Context, enstruCode string) (*ref_enstru_registry.RefEnstruRegistry, error) {
+func (r *Repository) Insert(
+	ctx context.Context,
+	enstruCode string,
+) (*ref_enstru_registry.RefEnstruRegistry, error) {
 	query := `
 		INSERT INTO ref_enstru_registry (ref_enstru_code, created_at, updated_at)
 		VALUES ($1, NOW(), NOW())
@@ -69,7 +72,11 @@ func (r *Repository) Exists(ctx context.Context, enstruCode string) (bool, error
 
 // GetBatch retrieves a batch of ENSTRU codes using keyset pagination.
 // Returns codes with ID > lastID, ordered by ID ascending.
-func (r *Repository) GetBatch(ctx context.Context, lastID int64, limit int) ([]ref_enstru_registry.RefEnstruRegistry, error) {
+func (r *Repository) GetBatch(
+	ctx context.Context,
+	lastID int64,
+	limit int,
+) ([]ref_enstru_registry.RefEnstruRegistry, error) {
 	query, args, err := sq.Select("id", "ref_enstru_code", "created_at", "updated_at").
 		From("ref_enstru_registry").
 		Where(sq.Gt{"id": lastID}).
