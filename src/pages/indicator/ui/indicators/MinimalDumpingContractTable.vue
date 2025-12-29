@@ -101,12 +101,7 @@ const columns = computed<ColumnDef<MinimalDumpingContract>[]>(() => [
         },
         () => "Процент Демпинга",
       ),
-    cell: ({ row }) =>
-      h(
-        "span",
-        { class: "font-mono tabular-nums" },
-        formatPercent(row.original.dumpingPercentage),
-      ),
+    cell: ({ row }) => formatPercent(row.original.dumpingPercentage),
   },
   {
     accessorKey: "totalPlannedSum",
@@ -121,12 +116,7 @@ const columns = computed<ColumnDef<MinimalDumpingContract>[]>(() => [
         },
         () => "Общая плановая сумма",
       ),
-    cell: ({ row }) =>
-      h(
-        "span",
-        { class: "font-mono tabular-nums" },
-        formatCurrency(row.original.totalPlannedSum),
-      ),
+    cell: ({ row }) => formatCurrency(row.original.totalPlannedSum),
   },
   {
     accessorKey: "totalContractSum",
@@ -141,12 +131,7 @@ const columns = computed<ColumnDef<MinimalDumpingContract>[]>(() => [
         },
         () => "Общая сумма договора",
       ),
-    cell: ({ row }) =>
-      h(
-        "span",
-        { class: "font-mono tabular-nums" },
-        formatCurrency(row.original.totalContractSum),
-      ),
+    cell: ({ row }) => formatCurrency(row.original.totalContractSum),
   },
   {
     accessorKey: "faktTradeMethod",

@@ -335,16 +335,6 @@ class APIClient {
     return this.request(this.client.GET("/v1/admin/tables/stats"));
   }
 
-  getRecentUserActions(
-    params?: paths["/v1/admin/user-actions"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/admin/user-actions", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
   // Home Service
   getIndicatorsSummary(
     params?: paths["/v1/home/indicators-summary"]["get"]["parameters"]["query"],

@@ -53,14 +53,11 @@ const description = computed(() => {
   return "Решено или отклонено командой";
 });
 
-function getIndicatorRoute(indicator: string, entityId: number | string, status: string) {
+function getIndicatorRoute(indicator: string, entityId: number | string) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: {
-      search: String(entityId),
-      status: status === "RESOLVED" ? "INDICATOR_STATUS_DONE" : "INDICATOR_STATUS_CANCELLED",
-    },
+    query: { search: String(entityId), status: "INDICATOR_STATUS_UNSPECIFIED" },
   };
 }
 </script>
@@ -111,7 +108,7 @@ function getIndicatorRoute(indicator: string, entityId: number | string, status:
           <RouterLink
             v-for="item in items"
             :key="`${item.indicator}-${item.entityId}`"
-            :to="getIndicatorRoute(item.indicator || '', item.entityId || '', item.status || '')"
+            :to="getIndicatorRoute(item.indicator || '', item.entityId || '')"
             class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
           >
             <!-- Status icon -->
@@ -130,23 +127,23 @@ function getIndicatorRoute(indicator: string, entityId: number | string, status:
             <!-- Content -->
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <Badge variant="outline" class="shrink-0 font-mono text-xs">
+                <span class="shrink-0 text-sm font-medium">
                   #{{ item.entityId }}
-                </Badge>
-                <span class="truncate text-sm font-medium">
-                  {{ item.indicatorLabel }}
                 </span>
+                <Badge variant="outline" class="truncate text-xs">
+                  {{ item.indicatorLabel }}
+                </Badge>
               </div>
               <div
-                class="mt-1 flex items-center gap-2 text-xs text-muted-foreground"
+                class="flex items-center gap-2 text-xs text-muted-foreground"
               >
                 <span>{{ item.resolvedBy }}</span>
                 <template v-if="isAdmin && item.regionName">
-                  <span class="text-muted-foreground/50">·</span>
+                  <span class="text-muted-foreground/50">|</span>
                   <span>{{ item.regionName }}</span>
                 </template>
-                <span class="text-muted-foreground/50">·</span>
-                <span class="shrink-0">{{ formatRelativeTime(item.resolvedAt || "") }}</span>
+                <span class="text-muted-foreground/50">|</span>
+                <span>{{ formatRelativeTime(item.resolvedAt || "") }}</span>
               </div>
             </div>
 

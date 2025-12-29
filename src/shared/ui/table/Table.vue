@@ -10,7 +10,7 @@ const props = defineProps<{
 <template>
   <div class="relative w-full overflow-auto">
     <table
-      :class="cn('w-full table-auto caption-bottom text-sm', props.class)"
+      :class="cn('w-full table-fixed caption-bottom text-sm', props.class)"
     >
       <slot />
     </table>

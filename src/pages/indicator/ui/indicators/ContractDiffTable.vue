@@ -137,12 +137,7 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
         },
         () => "Сумма договора (%)",
       ),
-    cell: ({ row }) =>
-      h(
-        "span",
-        { class: "font-mono tabular-nums" },
-        formatPercent(row.original.contractSumDiffPercent),
-      ),
+    cell: ({ row }) => formatPercent(row.original.contractSumDiffPercent),
   },
   {
     accessorKey: "faktSumDiffPercent",
@@ -157,12 +152,7 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
         },
         () => "Сумма увеличения (%)",
       ),
-    cell: ({ row }) =>
-      h(
-        "span",
-        { class: "font-mono tabular-nums" },
-        formatPercent(row.original.faktSumDiffPercent),
-      ),
+    cell: ({ row }) => formatPercent(row.original.faktSumDiffPercent),
   },
   {
     accessorKey: "faktTradeMethod",

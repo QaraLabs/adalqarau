@@ -10,7 +10,6 @@ import {
   CardDescription,
   CardContent,
 } from "@/shared/ui/card";
-import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
@@ -46,20 +45,11 @@ function getActionColor(action: string) {
   );
 }
 
-const actionToStatus = {
-  resolved: "INDICATOR_STATUS_DONE",
-  rejected: "INDICATOR_STATUS_CANCELLED",
-  took_in_progress: "INDICATOR_STATUS_IN_PROGRESS",
-} as const;
-
-function getIndicatorRoute(indicator: string, entityId: string, action: string) {
+function getIndicatorRoute(indicator: string, entityId: string) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: {
-      search: entityId,
-      status: actionToStatus[action as keyof typeof actionToStatus] || "INDICATOR_STATUS_UNSPECIFIED",
-    },
+    query: { search: entityId, status: "INDICATOR_STATUS_UNSPECIFIED" },
   };
 }
 </script>
@@ -106,21 +96,33 @@ function getIndicatorRoute(indicator: string, entityId: string, action: string) 
 
       <!-- Activity list -->
       <template v-else>
-        <div class="space-y-2">
+        <div class="relative">
+          <!-- Timeline line -->
+          <div
+            class="absolute top-0 left-4 h-full w-px bg-border"
+            aria-hidden="true"
+          />
+
+          <div class="space-y-4">
             <component
               :is="item.indicator ? RouterLink : 'div'"
               v-for="item in items"
               :key="item.id"
               :to="
                 item.indicator
-                  ? getIndicatorRoute(item.indicator, item.entityId || '', item.action || '')
+                  ? getIndicatorRoute(item.indicator, item.entityId || '')
                   : undefined
               "
-              class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
+              class="relative flex gap-3 pl-1"
+              :class="
+                item.indicator
+                  ? '-mx-2 cursor-pointer rounded-lg px-2 py-1 transition-colors hover:bg-muted/50'
+                  : ''
+              "
             >
               <!-- Icon -->
               <div
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                class="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                 :class="getActionColor(item.action || '')"
               >
                 <component
@@ -130,31 +132,27 @@ function getIndicatorRoute(indicator: string, entityId: string, action: string) 
               </div>
 
               <!-- Content -->
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                  <Badge variant="outline" class="shrink-0 font-mono text-xs">
-                    #{{ item.entityId }}
-                  </Badge>
-                  <span class="truncate text-sm font-medium">
-                    {{ item.actionLabel }}
+              <div class="min-w-0 flex-1 pb-1">
+                <p class="text-sm">
+                  <span class="font-medium">{{ item.actionLabel }}</span>
+                  {{ " " }}
+                  <span class="text-muted-foreground">
+                    {{ item.entityLabel }}
                   </span>
-                </div>
-                <div
-                  class="mt-1 flex items-center gap-2 text-xs text-muted-foreground"
+                </p>
+                <p
+                  v-if="item.comment"
+                  class="mt-0.5 text-xs text-muted-foreground"
                 >
-                  <span class="truncate">{{ item.entityLabel }}</span>
-                  <template v-if="item.comment">
-                    <span class="shrink-0 text-muted-foreground/50">·</span>
-                    <span class="truncate italic">"{{ item.comment }}"</span>
-                  </template>
-                  <span class="shrink-0 text-muted-foreground/50">·</span>
-                  <span class="shrink-0">{{
-                    formatRelativeTime(item.timestamp || "")
-                  }}</span>
-                </div>
+                  "{{ item.comment }}"
+                </p>
+                <p class="mt-0.5 text-xs text-muted-foreground/70">
+                  {{ formatRelativeTime(item.timestamp || "") }}
+                </p>
               </div>
             </component>
           </div>
+        </div>
       </template>
     </CardContent>
   </Card>

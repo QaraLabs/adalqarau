@@ -146,12 +146,7 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
         },
         () => "Сумма оплаты",
       ),
-    cell: ({ row }) =>
-      h(
-        "span",
-        { class: "font-mono tabular-nums" },
-        formatCurrency(row.original.paySum),
-      ),
+    cell: ({ row }) => formatCurrency(row.original.paySum),
   },
   {
     accessorKey: "faktTradeMethod",
