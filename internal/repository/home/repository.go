@@ -161,7 +161,7 @@ func getIndicatorTables() []indicatorTable {
 			Route:         "/indicators/anomalous-prices",
 			JobName:       "anomalous_prices",
 			DescColumn:    "ref_enstru_code",
-			MainValColumn: "deviation_percentage",
+			MainValColumn: "enstru_deviation_pct",
 		},
 	}
 }
