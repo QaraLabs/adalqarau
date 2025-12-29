@@ -113,12 +113,12 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 				ON ci.ref_enstru_code = gm.ref_enstru_code
 				AND ci.ref_units_code = gm.ref_units_code
 				AND ci.year = gm.year
-			WHERE (epd.median_price > 0 OR gm.median_price > 0)  -- At least one median exists
+			WHERE epd.median_price > 0 AND gm.median_price > 0  -- Both medians must exist
 				AND (
 					-- Threshold check: at least one deviation exceeds threshold
-					(epd.median_price > 0 AND ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) >= $1)
+					ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) >= $1
 					OR
-					(gm.median_price > 0 AND ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price) >= $1)
+					ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price) >= $1
 				)
 		),
 		deleted AS (
