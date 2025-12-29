@@ -54,10 +54,19 @@ func RunFillEnstruPriceGapsCron(
 		return
 	}
 
-	logger.Info(ctx, "Starting from registry ID", "last_processed_registry_id", lastProcessedRegistryID)
+	logger.Info(
+		ctx,
+		"Starting from registry ID",
+		"last_processed_registry_id",
+		lastProcessedRegistryID,
+	)
 
 	// Fetch batch of ENSTRU codes from registry
-	registryEntries, err := registryRepo.GetBatch(taskCtx, lastProcessedRegistryID, defaultBatchSize)
+	registryEntries, err := registryRepo.GetBatch(
+		taskCtx,
+		lastProcessedRegistryID,
+		defaultBatchSize,
+	)
 	if err != nil {
 		logger.Error(ctx, "Error fetching registry batch", logger.WithError(err))
 		return
@@ -78,7 +87,11 @@ func RunFillEnstruPriceGapsCron(
 		currentYear:     time.Now().Year(),
 	}
 
-	processedCount, gapsFilledCount, maxRegistryID := proc.processBatch(ctx, registryEntries, lastProcessedRegistryID)
+	processedCount, gapsFilledCount, maxRegistryID := proc.processBatch(
+		ctx,
+		registryEntries,
+		lastProcessedRegistryID,
+	)
 
 	// Update progress
 	updateProgress(taskCtx, ctx, enstruPriceRepo, maxRegistryID, lastProcessedRegistryID)
@@ -118,7 +131,10 @@ func (p *processor) processBatch(
 	return processedCount, gapsFilledCount, maxRegistryID
 }
 
-func (p *processor) processEntry(ctx context.Context, entry ref_enstru_registry.RefEnstruRegistry) int {
+func (p *processor) processEntry(
+	ctx context.Context,
+	entry ref_enstru_registry.RefEnstruRegistry,
+) int {
 	units, err := p.enstruPriceRepo.GetDistinctUnitsForEnstru(p.ctx, entry.RefEnstruCode)
 	if err != nil {
 		logger.Error(ctx, "Error getting distinct units for ENSTRU",
@@ -190,7 +206,11 @@ func (p *processor) fillGaps(ctx context.Context, enstruCode, unit string) bool 
 	return true
 }
 
-func updateProgress(taskCtx, ctx context.Context, repo *enstru_price_data.Repository, maxID, lastID int64) {
+func updateProgress(
+	taskCtx, ctx context.Context,
+	repo *enstru_price_data.Repository,
+	maxID, lastID int64,
+) {
 	if maxID > lastID {
 		if err := repo.UpdateLastProcessedRegistryID(taskCtx, maxID); err != nil {
 			logger.Error(ctx, "Error updating last processed registry ID", logger.WithError(err))

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	"github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
@@ -11,18 +13,34 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/retry"
 )
 
+//go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
+type CustomerSupplierRepository interface {
+	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
+}
+
+//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
+type TelegramService interface {
+	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
+}
+
 type Service struct {
-	repo       *anomalous_prices.Repository
-	configRepo *serviceconfigrepo.Repository
+	repo                       *anomalous_prices.Repository
+	configRepo                 *serviceconfigrepo.Repository
+	customerSupplierRepository CustomerSupplierRepository
+	telegramService            TelegramService
 }
 
 func NewService(
 	repo *anomalous_prices.Repository,
 	configRepo *serviceconfigrepo.Repository,
+	customerSupplierRepo CustomerSupplierRepository,
+	telegramService TelegramService,
 ) *Service {
 	return &Service{
-		repo:       repo,
-		configRepo: configRepo,
+		repo:                       repo,
+		configRepo:                 configRepo,
+		customerSupplierRepository: customerSupplierRepo,
+		telegramService:            telegramService,
 	}
 }
 
@@ -58,15 +76,103 @@ func (s *Service) GetAnomalousPrices(
 	ctx context.Context,
 	params anomalous_prices.GetParams,
 ) ([]anomalous_prices.AnomalousPrice, int, error) {
-	return s.repo.GetAnomalousPrices(ctx, params)
+	const op = "Service.GetAnomalousPrices"
+
+	results, total, err := s.repo.GetAnomalousPrices(ctx, params)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	results, err = s.enrichAnomalousPrices(ctx, results)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return results, total, nil
 }
 
-func (s *Service) UpdateStatus(
+func (s *Service) enrichAnomalousPrices(
 	ctx context.Context,
-	id int64,
-	status int,
-	reason *string,
-	username string,
+	prices []anomalous_prices.AnomalousPrice,
+) ([]anomalous_prices.AnomalousPrice, error) {
+	const op = "Service.enrichAnomalousPrices"
+
+	if len(prices) == 0 {
+		return prices, nil
+	}
+
+	// Collect unique BINs
+	supplierBINs := make(map[string]struct{})
+	customerBINs := make(map[string]struct{})
+	for _, p := range prices {
+		if p.SupplierBin != "" {
+			supplierBINs[p.SupplierBin] = struct{}{}
+		}
+		if p.CustomerBin != "" {
+			customerBINs[p.CustomerBin] = struct{}{}
+		}
+	}
+
+	supplierBINList := make([]string, 0, len(supplierBINs))
+	for bin := range supplierBINs {
+		supplierBINList = append(supplierBINList, bin)
+	}
+
+	customerBINList := make([]string, 0, len(customerBINs))
+	for bin := range customerBINs {
+		customerBINList = append(customerBINList, bin)
+	}
+
+	var suppliers map[string]*company.Company
+	var err error
+	if len(supplierBINList) > 0 {
+		suppliers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, supplierBINList)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+	}
+
+	var customers map[string]*company.Company
+	if len(customerBINList) > 0 {
+		customers, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, customerBINList)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+	}
+
+	for i, p := range prices {
+		if supplier, exists := suppliers[p.SupplierBin]; exists {
+			prices[i].Supplier = supplier
+		}
+		if customer, exists := customers[p.CustomerBin]; exists {
+			prices[i].Customer = customer
+		}
+	}
+
+	return prices, nil
+}
+
+func (s *Service) UpdateAnomalousPrice(
+	ctx context.Context,
+	updateRequest common.UpdateRequest,
 ) error {
-	return s.repo.UpdateStatus(ctx, id, status, reason, username)
+	if err := s.repo.UpdateStatus(
+		ctx,
+		updateRequest.IndicatorID,
+		int(updateRequest.Status),
+		updateRequest.Reason,
+		updateRequest.Login,
+	); err != nil {
+		return err
+	}
+
+	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	return s.repo.GetAvailableYears(ctx)
 }

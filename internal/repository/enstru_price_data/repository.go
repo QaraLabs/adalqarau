@@ -101,7 +101,10 @@ func (r *Repository) GetExistingYears(ctx context.Context, enstru, unit string) 
 }
 
 // GetDistinctUnitsForEnstru returns distinct unit codes for a specific ENSTRU code from contract_plans.
-func (r *Repository) GetDistinctUnitsForEnstru(ctx context.Context, enstruCode string) ([]string, error) {
+func (r *Repository) GetDistinctUnitsForEnstru(
+	ctx context.Context,
+	enstruCode string,
+) ([]string, error) {
 	query := `
 		SELECT DISTINCT ref_units_code
 		FROM contract_plans
@@ -134,7 +137,11 @@ func (r *Repository) GetDistinctUnitsForEnstru(ctx context.Context, enstruCode s
 }
 
 // HasPriceData checks if price data exists for a specific ENSTRU, unit, and year.
-func (r *Repository) HasPriceData(ctx context.Context, enstru, unit string, year int) (bool, error) {
+func (r *Repository) HasPriceData(
+	ctx context.Context,
+	enstru, unit string,
+	year int,
+) (bool, error) {
 	query, args, err := sq.Select("1").
 		From("enstru_price_data").
 		Where(sq.Eq{

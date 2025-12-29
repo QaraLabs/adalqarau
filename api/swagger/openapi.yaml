@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.5.2
+    version: v1.5.2-1-g5d4ed1f
 paths:
     /v1/admin/tables/stats:
         get:
@@ -63,6 +63,61 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admin.v1.GetRecentUserActionsResponse'
+    /v1/anomalous_prices:
+        post:
+            tags:
+                - AnomalousPricesService
+            description: |-
+                GetAnomalousPrices retrieves contracts with prices deviating from market median.
+                 Returns paginated results with deviation analysis and filtering options.
+            operationId: AnomalousPricesService_GetAnomalousPrices
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/anomalous_prices.v1.GetAnomalousPricesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/anomalous_prices.v1.GetAnomalousPricesResponse'
+    /v1/anomalous_prices/update:
+        post:
+            tags:
+                - AnomalousPricesService
+            description: UpdateAnomalousPrice updates the status and reason for a specific anomalous price.
+            operationId: AnomalousPricesService_UpdateAnomalousPrice
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/anomalous_prices.v1.UpdateAnomalousPriceRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/anomalous_prices.v1.UpdateAnomalousPriceResponse'
+    /v1/anomalous_prices/years:
+        get:
+            tags:
+                - AnomalousPricesService
+            description: |-
+                GetAnomalousPricesYears provides available time periods for price analysis.
+                 Returns financial years with anomalous price data.
+            operationId: AnomalousPricesService_GetAnomalousPricesYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/anomalous_prices.v1.GetAnomalousPricesYearsResponse'
     /v1/auth/change-password:
         put:
             tags:
@@ -1266,6 +1321,176 @@ components:
                     type: boolean
                     description: Indicates if this is the latest action for the indicator.
             description: UserAction represents a single user action on an indicator.
+        anomalous_prices.v1.AnomalousPrice:
+            required:
+                - id
+                - contractId
+                - contractPlanId
+                - refEnstruCode
+                - refUnitsCode
+                - actualPrice
+                - medianPrice
+                - deviationPercentage
+                - customerBin
+                - supplierBin
+                - customer
+                - supplier
+                - regionId
+                - year
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Unique identifier for the anomalous price record.
+                contractId:
+                    type: string
+                    description: Contract ID containing the anomalous price.
+                contractPlanId:
+                    type: string
+                    description: Contract plan ID with the specific item.
+                refEnstruCode:
+                    type: string
+                    description: TRU code (goods/works/services code).
+                refUnitsCode:
+                    type: string
+                    description: Unit of measurement code.
+                actualPrice:
+                    type: number
+                    description: Actual price in the contract.
+                    format: double
+                medianPrice:
+                    type: number
+                    description: Market median price for comparison.
+                    format: double
+                deviationPercentage:
+                    type: number
+                    description: Percentage deviation from median (absolute value).
+                    format: double
+                customerBin:
+                    type: string
+                    description: Customer's Business Identification Number.
+                supplierBin:
+                    type: string
+                    description: Supplier's Business Identification Number.
+                customer:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Customer'
+                    description: Customer details.
+                supplier:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Supplier details.
+                regionId:
+                    type: integer
+                    description: Region ID where the contract was executed.
+                    format: int32
+                year:
+                    type: integer
+                    description: Financial year of the contract.
+                    format: int32
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
+        anomalous_prices.v1.GetAnomalousPricesRequest:
+            type: object
+            properties:
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit).
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
+                deviationType:
+                    enum:
+                        - DEVIATION_TYPE_UNSPECIFIED
+                        - DEVIATION_TYPE_OVERPRICED
+                        - DEVIATION_TYPE_UNDERPRICED
+                    type: string
+                    description: Filter by deviation type (overpriced, underpriced, or all).
+                    format: enum
+        anomalous_prices.v1.GetAnomalousPricesResponse:
+            required:
+                - anomalousPrices
+                - page
+            type: object
+            properties:
+                anomalousPrices:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/anomalous_prices.v1.AnomalousPrice'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        anomalous_prices.v1.GetAnomalousPricesYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        anomalous_prices.v1.UpdateAnomalousPriceRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
+        anomalous_prices.v1.UpdateAnomalousPriceResponse:
+            type: object
+            properties: {}
         auth.v1.AdminChangePasswordRequest:
             required:
                 - username
@@ -3576,6 +3801,7 @@ components:
             description: UnloadInfo contains comprehensive details about an export request.
 tags:
     - name: AdminService
+    - name: AnomalousPricesService
     - name: AuthService
     - name: CompanyIndicatorsService
       description: |-

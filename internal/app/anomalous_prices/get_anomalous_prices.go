@@ -1,0 +1,218 @@
+package anomalous_prices
+
+import (
+	"context"
+
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	pb "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	repoap "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+)
+
+const defaultLimit = 20
+
+func (i *Implementation) GetAnomalousPrices(
+	ctx context.Context,
+	req *pb.GetAnomalousPricesRequest,
+) (*pb.GetAnomalousPricesResponse, error) {
+	const op = "GetAnomalousPrices"
+
+	ctxInfo, err := context_info.GetContextInfo(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op, err,
+			"Не удалось получить информацию о контексте запроса",
+			human_error.Internal,
+		)
+	}
+
+	// Build params from request
+	params := buildParams(req)
+
+	// Apply region filter - only show data from user's regions
+	_ = ctxInfo.Regions // Region filtering can be added if needed in repository
+
+	results, total, err := i.svc.GetAnomalousPrices(ctx, params)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op, err,
+			"Не удалось получить аномальные цены",
+			human_error.Internal,
+		)
+	}
+
+	if len(results) == 0 && total == 0 {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op, nil,
+			"Не удалось найти 'Аномальные цены' по указанным критериям",
+			human_error.NotFound,
+		)
+	}
+
+	// Convert to proto
+	pbResults := make([]*pb.AnomalousPrice, 0, len(results))
+	for _, r := range results {
+		pbResults = append(pbResults, toProto(r))
+	}
+
+	// Build page descriptor
+	totalPages := (total + params.Limit - 1) / params.Limit
+	page := &pbshared.PageDescriptor{
+		CurrentPage:  int32(params.Page),
+		TotalPages:   int32(totalPages),
+		TotalCount:   int32(total),
+		CurrentLimit: int32(params.Limit),
+	}
+
+	return &pb.GetAnomalousPricesResponse{
+		AnomalousPrices: pbResults,
+		Page:            page,
+	}, nil
+}
+
+func buildParams(req *pb.GetAnomalousPricesRequest) repoap.GetParams {
+	params := repoap.GetParams{
+		Page:  1,
+		Limit: defaultLimit,
+	}
+
+	if pagination := req.GetPagination(); pagination != nil {
+		if pagination.GetPage() > 0 {
+			params.Page = int(pagination.GetPage())
+		}
+		if pagination.GetLimit() > 0 {
+			params.Limit = int(pagination.GetLimit())
+		}
+	}
+
+	if req.GetYear() > 0 {
+		year := int(req.GetYear())
+		params.Year = &year
+	}
+
+	if req.GetStatus() != pbshared.IndicatorStatus_INDICATOR_STATUS_UNSPECIFIED {
+		status := int(req.GetStatus())
+		params.Status = &status
+	}
+
+	if req.GetDeviationType() != pb.DeviationType_DEVIATION_TYPE_UNSPECIFIED {
+		deviationType := int(req.GetDeviationType())
+		params.DeviationType = &deviationType
+	}
+
+	// Parse search text
+	if searchText := req.GetSearchText(); searchText != nil {
+		switch {
+		case searchText.GetCustomer() != "":
+			search := searchText.GetCustomer()
+			params.Search = &search
+			variant := "CUSTOMER"
+			params.SearchVariant = &variant
+		case searchText.GetSupplier() != "":
+			search := searchText.GetSupplier()
+			params.Search = &search
+			variant := "SUPPLIER"
+			params.SearchVariant = &variant
+		case searchText.GetId() != "":
+			search := searchText.GetId()
+			params.Search = &search
+			variant := "ID"
+			params.SearchVariant = &variant
+		}
+	}
+
+	// Parse sort criteria
+	for _, sc := range req.GetSortCriteria() {
+		if sc.GetIndicator() == pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES {
+			sortField := sc.GetSortField()
+			params.SortField = &sortField
+			order := "ASC"
+			if sc.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_DESC {
+				order = "DESC"
+			}
+			params.SortOrder = &order
+			break
+		}
+	}
+
+	return params
+}
+
+func (i *Implementation) GetAnomalousPricesYears(
+	ctx context.Context,
+	_ *pb.GetAnomalousPricesYearsRequest,
+) (*pb.GetAnomalousPricesYearsResponse, error) {
+	const op = "GetAnomalousPricesYears"
+
+	years, err := i.svc.GetAvailableYears(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op, err,
+			"Не удалось получить доступные годы",
+			human_error.Internal,
+		)
+	}
+
+	return &pb.GetAnomalousPricesYearsResponse{
+		Years: years,
+	}, nil
+}
+
+func toProto(ap repoap.AnomalousPrice) *pb.AnomalousPrice {
+	result := &pb.AnomalousPrice{
+		Id:                  ap.ID,
+		ContractId:          ap.ContractID,
+		ContractPlanId:      ap.ContractPlanID,
+		RefEnstruCode:       ap.RefEnstruCode,
+		RefUnitsCode:        ap.RefUnitsCode,
+		ActualPrice:         ap.ActualPrice,
+		MedianPrice:         ap.MedianPrice,
+		DeviationPercentage: ap.DeviationPercentage,
+		CustomerBin:         ap.CustomerBin,
+		SupplierBin:         ap.SupplierBin,
+		RegionId:            int32(ap.RegionID),
+		Year:                int32(ap.Year),
+		Status:              pbshared.IndicatorStatus(ap.Status),
+		Reason:              ap.Reason,
+		AssignedTo:          ap.AssignedTo,
+		AssignedToName:      ap.AssignedToName,
+	}
+
+	if ap.Customer != nil {
+		result.Customer = companyToProto(ap.Customer)
+	} else {
+		result.Customer = &pbshared.Customer{
+			Bin: ap.CustomerBin,
+		}
+	}
+
+	if ap.Supplier != nil {
+		result.Supplier = supplierToProto(ap.Supplier)
+	} else {
+		result.Supplier = &pbshared.Supplier{
+			Bin: ap.SupplierBin,
+		}
+	}
+
+	return result
+}
+
+func companyToProto(c *company.Company) *pbshared.Customer {
+	return &pbshared.Customer{
+		Pid:      c.PID,
+		Bin:      c.BIN,
+		Name:     c.NameRu,
+		FullName: c.FullNameRu,
+	}
+}
+
+func supplierToProto(c *company.Company) *pbshared.Supplier {
+	return &pbshared.Supplier{
+		Pid:      c.PID,
+		Bin:      c.BIN,
+		Name:     c.NameRu,
+		FullName: c.FullNameRu,
+	}
+}

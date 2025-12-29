@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	sq "github.com/Masterminds/squirrel"
+
+	"github.com/DACA-Project/daca-api/internal/model/company"
 )
 
 type AnomalousPrice struct {
@@ -18,6 +20,8 @@ type AnomalousPrice struct {
 	DeviationPercentage float64
 	CustomerBin         string
 	SupplierBin         string
+	Customer            *company.Company
+	Supplier            *company.Company
 	RegionID            int
 	Year                int
 	Status              int
@@ -152,20 +156,28 @@ func (r *Repository) UpdateStatus(
 	reason *string,
 	username string,
 ) error {
-	const statusInProgress = 2
+	const (
+		statusInReview   = 1
+		statusInProgress = 2
+	)
+	const indicatorAnomalousPrices = 8
 
 	builder := sq.Update("anomalous_prices").
 		Set("status", status).
 		Where(sq.Eq{"id": id})
 
-	// Only update reason if provided
+	// Only update reason if provided, or clear it when returning to IN_REVIEW
 	if reason != nil {
 		builder = builder.Set("reason", reason)
+	} else if status == statusInReview {
+		builder = builder.Set("reason", nil)
 	}
 
-	// Set assigned_to when taking in progress
+	// Set assigned_to when taking in progress, clear when returning to IN_REVIEW
 	if status == statusInProgress {
 		builder = builder.Set("assigned_to", username)
+	} else if status == statusInReview {
+		builder = builder.Set("assigned_to", nil)
 	}
 
 	query, args, err := builder.PlaceholderFormat(sq.Dollar).ToSql()
@@ -174,5 +186,44 @@ func (r *Repository) UpdateStatus(
 	}
 
 	_, err = r.pool.Exec(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+
+	// Insert into indicator_events, avoiding duplicates
+	eventQuery := `
+		WITH last_event AS (
+			SELECT status, reason FROM indicator_events
+			WHERE indicator = $1 AND indicator_id = $2
+			ORDER BY id DESC LIMIT 1
+		)
+		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+		SELECT $1, $2, $3, $4, NOW(), $5
+		WHERE NOT EXISTS (
+			SELECT 1 FROM last_event
+			WHERE last_event.status = $3
+			AND COALESCE(last_event.reason, '') = COALESCE($5, '')
+		)
+	`
+	_, err = r.pool.Exec(ctx, eventQuery, indicatorAnomalousPrices, id, status, username, reason)
 	return err
+}
+
+func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	query := `SELECT DISTINCT year FROM anomalous_prices ORDER BY year DESC`
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("query years: %w", err)
+	}
+	defer rows.Close()
+
+	var years []int32
+	for rows.Next() {
+		var year int32
+		if scanErr := rows.Scan(&year); scanErr != nil {
+			return nil, fmt.Errorf("scan year: %w", scanErr)
+		}
+		years = append(years, year)
+	}
+	return years, nil
 }
