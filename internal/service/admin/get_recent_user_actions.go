@@ -17,6 +17,7 @@ type UserAction struct {
 	Status      int32
 	Reason      string
 	CreatedAt   time.Time
+	IsLatest    bool
 }
 
 // UserActionsFilter contains filter parameters.
@@ -76,6 +77,7 @@ func (s *Service) GetRecentUserActions(
 			Status:      ra.Status,
 			Reason:      reason,
 			CreatedAt:   ra.CreatedAt,
+			IsLatest:    ra.IsLatest,
 		}
 	}
 

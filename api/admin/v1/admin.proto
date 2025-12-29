@@ -80,6 +80,8 @@ message UserAction {
   string reason = 7 [(google.api.field_behavior) = OPTIONAL];
   // Timestamp when the action was performed.
   string created_at = 8 [(google.api.field_behavior) = REQUIRED];
+  // Indicates if this is the latest action for the indicator.
+  bool is_latest = 9 [(google.api.field_behavior) = REQUIRED];
 }
 
 // GetRecentUserActionsResponse contains the list of recent user actions.

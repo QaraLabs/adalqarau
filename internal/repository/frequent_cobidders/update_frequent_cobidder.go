@@ -27,9 +27,19 @@ func (r *Repository) UpdateFrequentCobidder(
 				updated_at = CURRENT_TIMESTAMP
 			WHERE id = $3
 			RETURNING id
+		),
+		last_event AS (
+			SELECT status, reason FROM indicator_events
+			WHERE indicator = $4 AND indicator_id = $3
+			ORDER BY id DESC LIMIT 1
 		)
 		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
-		SELECT $4, id, $5::integer, $6, $7, $8 FROM updated;
+		SELECT $4, updated.id, $5::integer, $6, $7, $8 FROM updated
+		WHERE NOT EXISTS (
+			SELECT 1 FROM last_event
+			WHERE last_event.status = $5::integer
+			AND COALESCE(last_event.reason, '') = COALESCE($8, '')
+		);
 	`
 
 	_, err := r.pool.Exec(ctx, query,
