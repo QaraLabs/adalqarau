@@ -146,9 +146,17 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
   },
   {
     accessorKey: "refEnstruCode",
-    size: 140,
+    size: 200,
     header: () => "Код ТРУ",
-    cell: ({ row }) => row.original.refEnstruCode || "-",
+    cell: ({ row }) =>
+      h(
+        "span",
+        {
+          class: "block truncate",
+          title: row.original.refEnstruCode || "-",
+        },
+        row.original.refEnstruCode || "-",
+      ),
   },
   {
     id: "customer",

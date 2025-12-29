@@ -36,11 +36,7 @@ const {
     ),
 });
 
-const indicators = computed(() =>
-  (summaryData.value?.indicators || []).filter(
-    (i) => i.indicator !== "ANOMALOUS_PRICES",
-  ),
-);
+const indicators = computed(() => summaryData.value?.indicators || []);
 const availableYears = computed(() => summaryData.value?.availableYears || []);
 
 // Set initial year when data loads
