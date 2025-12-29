@@ -406,6 +406,25 @@ class APIClient {
       }),
     );
   }
+
+  // Anomalous Prices
+  getAnomalousPrices(
+    body: paths["/v1/anomalous_prices"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/anomalous_prices", { body }));
+  }
+
+  updateAnomalousPrice(
+    body: components["schemas"]["anomalous_prices.v1.UpdateAnomalousPriceRequest"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/anomalous_prices/update", { body }),
+    );
+  }
+
+  getAnomalousPricesYears() {
+    return this.request(this.client.GET("/v1/anomalous_prices/years"));
+  }
 }
 
 export const api = new APIClient();

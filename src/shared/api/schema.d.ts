@@ -46,6 +46,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/anomalous_prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description GetAnomalousPrices retrieves contracts with prices deviating from market median.
+         *      Returns paginated results with deviation analysis and filtering options.
+         */
+        post: operations["AnomalousPricesService_GetAnomalousPrices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/anomalous_prices/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description UpdateAnomalousPrice updates the status and reason for a specific anomalous price. */
+        post: operations["AnomalousPricesService_UpdateAnomalousPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/anomalous_prices/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GetAnomalousPricesYears provides available time periods for price analysis.
+         *      Returns financial years with anomalous price data.
+         */
+        get: operations["AnomalousPricesService_GetAnomalousPricesYears"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/change-password": {
         parameters: {
             query?: never;
@@ -1088,6 +1145,107 @@ export interface components {
             /** @description Indicates if this is the latest action for the indicator. */
             isLatest: boolean;
         };
+        "anomalous_prices.v1.AnomalousPrice": {
+            /** @description Unique identifier for the anomalous price record. */
+            id: string;
+            /** @description Contract ID containing the anomalous price. */
+            contractId: string;
+            /** @description Contract plan ID with the specific item. */
+            contractPlanId: string;
+            /** @description TRU code (goods/works/services code). */
+            refEnstruCode: string;
+            /** @description Unit of measurement code. */
+            refUnitsCode: string;
+            /**
+             * Format: double
+             * @description Actual price in the contract.
+             */
+            actualPrice: number;
+            /**
+             * Format: double
+             * @description Market median price for comparison.
+             */
+            medianPrice: number;
+            /**
+             * Format: double
+             * @description Percentage deviation from median (absolute value).
+             */
+            deviationPercentage: number;
+            /** @description Customer's Business Identification Number. */
+            customerBin: string;
+            /** @description Supplier's Business Identification Number. */
+            supplierBin: string;
+            /** @description Customer details. */
+            customer: components["schemas"]["shared.v1.Customer"];
+            /** @description Supplier details. */
+            supplier: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: int32
+             * @description Region ID where the contract was executed.
+             */
+            regionId: number;
+            /**
+             * Format: int32
+             * @description Financial year of the contract.
+             */
+            year: number;
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
+        };
+        "anomalous_prices.v1.GetAnomalousPricesRequest": {
+            /** @description Search filters for customers, suppliers, and IDs. */
+            searchText?: components["schemas"]["shared.v1.SortOptions"];
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
+            year?: number;
+            /** @description Sorting criteria for result ordering. */
+            sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Pagination parameters (page and limit). */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /**
+             * Format: enum
+             * @description Filter by deviation type (overpriced, underpriced, or all).
+             * @enum {string}
+             */
+            deviationType?: "DEVIATION_TYPE_UNSPECIFIED" | "DEVIATION_TYPE_OVERPRICED" | "DEVIATION_TYPE_UNDERPRICED";
+        };
+        "anomalous_prices.v1.GetAnomalousPricesResponse": {
+            anomalousPrices: components["schemas"]["anomalous_prices.v1.AnomalousPrice"][];
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
+        "anomalous_prices.v1.GetAnomalousPricesYearsResponse": {
+            years?: number[];
+        };
+        "anomalous_prices.v1.UpdateAnomalousPriceRequest": {
+            id: string;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
+        };
+        "anomalous_prices.v1.UpdateAnomalousPriceResponse": Record<string, never>;
         /** @description AdminChangePasswordRequest contains information for admin password change. */
         "auth.v1.AdminChangePasswordRequest": {
             /** @description Username of the user whose password is being changed. */
@@ -2451,6 +2609,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["admin.v1.GetRecentUserActionsResponse"];
+                };
+            };
+        };
+    };
+    AnomalousPricesService_GetAnomalousPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["anomalous_prices.v1.GetAnomalousPricesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["anomalous_prices.v1.GetAnomalousPricesResponse"];
+                };
+            };
+        };
+    };
+    AnomalousPricesService_UpdateAnomalousPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["anomalous_prices.v1.UpdateAnomalousPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["anomalous_prices.v1.UpdateAnomalousPriceResponse"];
+                };
+            };
+        };
+    };
+    AnomalousPricesService_GetAnomalousPricesYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["anomalous_prices.v1.GetAnomalousPricesYearsResponse"];
                 };
             };
         };

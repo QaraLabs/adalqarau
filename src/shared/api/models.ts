@@ -25,7 +25,8 @@ export type Indicator =
   | "DUMPING_CONTRACT"
   | "MINIMAL_DUMPING_CONTRACT"
   | "FREQUENT_COBIDDERS"
-  | "COMPANY_INDICATORS";
+  | "COMPANY_INDICATORS"
+  | "ANOMALOUS_PRICES";
 
 export type SortIndicator =
   components["schemas"]["shared.v1.SortCriteria"]["indicator"];
@@ -77,4 +78,8 @@ export type SortField =
   | "PARTICIPANT_2_PERCENTAGE"
   | "MAX_PERCENTAGE"
   | "PARTICIPANT_BIN_1"
-  | "PARTICIPANT_BIN_2";
+  | "PARTICIPANT_BIN_2"
+  // anomalous_prices
+  | "DEVIATION_PERCENTAGE"
+  | "ACTUAL_PRICE"
+  | "MEDIAN_PRICE";
