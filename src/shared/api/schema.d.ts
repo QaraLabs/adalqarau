@@ -1154,6 +1154,8 @@ export interface components {
             contractPlanId: string;
             /** @description TRU code (goods/works/services code). */
             refEnstruCode: string;
+            /** @description TRU item name/description (for tooltip display). */
+            refEnstruName?: string;
             /** @description Unit of measurement code. */
             refUnitsCode: string;
             /**
@@ -1163,14 +1165,24 @@ export interface components {
             actualPrice: number;
             /**
              * Format: double
-             * @description Market median price for comparison.
+             * @description Median price from ENS-TRU registry (official reference prices).
              */
-            medianPrice: number;
+            enstruMedianPrice?: number;
             /**
              * Format: double
-             * @description Percentage deviation from median (absolute value).
+             * @description Percentage deviation from ENS-TRU median (absolute value).
              */
-            deviationPercentage: number;
+            enstruDeviationPercentage?: number;
+            /**
+             * Format: double
+             * @description Median price calculated from Goszakup contracts (market prices).
+             */
+            goszakupMedianPrice?: number;
+            /**
+             * Format: double
+             * @description Percentage deviation from Goszakup median (absolute value).
+             */
+            goszakupDeviationPercentage?: number;
             /** @description Customer's Business Identification Number. */
             customerBin: string;
             /** @description Supplier's Business Identification Number. */

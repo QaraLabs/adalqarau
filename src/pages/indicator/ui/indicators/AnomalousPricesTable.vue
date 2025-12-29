@@ -91,32 +91,8 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
       ),
   },
   {
-    accessorKey: "deviationPercentage",
-    size: 140,
-    header: () =>
-      h(
-        DataTableColumnHeader,
-        {
-          field: "DEVIATION_PERCENTAGE",
-          modelValue: sort.value,
-          "onUpdate:modelValue": (v: string) => (sort.value = v),
-        },
-        () => "Отклонение",
-      ),
-    cell: ({ row }) => {
-      const deviation = row.original.deviationPercentage;
-      const isOverpriced = row.original.actualPrice >= row.original.medianPrice;
-      const sign = isOverpriced ? "+" : "-";
-      return h(
-        "span",
-        { class: isOverpriced ? "text-red-600" : "text-blue-600" },
-        `${sign}${formatPercent(Math.abs(deviation))}`,
-      );
-    },
-  },
-  {
     accessorKey: "actualPrice",
-    size: 160,
+    size: 140,
     header: () =>
       h(
         DataTableColumnHeader,
@@ -125,24 +101,79 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-        () => "Цена в договоре",
+        () => "Цена договора",
       ),
     cell: ({ row }) => formatCurrency(row.original.actualPrice),
   },
   {
-    accessorKey: "medianPrice",
-    size: 160,
+    id: "enstruMedian",
+    size: 200,
     header: () =>
       h(
         DataTableColumnHeader,
         {
-          field: "MEDIAN_PRICE",
+          field: "ENSTRU_MEDIAN_PRICE",
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-        () => "Медианная цена",
+        () => "Медиана ЕНС-ТРУ",
       ),
-    cell: ({ row }) => formatCurrency(row.original.medianPrice),
+    cell: ({ row }) => {
+      const median = row.original.enstruMedianPrice;
+      const deviation = row.original.enstruDeviationPercentage;
+      if (!median) return h("span", { class: "text-muted-foreground" }, "—");
+      const actualPrice = row.original.actualPrice;
+      const isOverpriced = actualPrice >= median;
+      const sign = isOverpriced ? "+" : "-";
+      const deviationText = deviation
+        ? ` (${sign}${formatPercent(deviation)})`
+        : "";
+      return h("span", { class: "flex flex-col" }, [
+        h("span", formatCurrency(median)),
+        deviation
+          ? h(
+              "span",
+              { class: isOverpriced ? "text-red-600 text-xs" : "text-blue-600 text-xs" },
+              deviationText,
+            )
+          : null,
+      ]);
+    },
+  },
+  {
+    id: "goszakupMedian",
+    size: 200,
+    header: () =>
+      h(
+        DataTableColumnHeader,
+        {
+          field: "GOSZAKUP_MEDIAN_PRICE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Медиана Госзакуп",
+      ),
+    cell: ({ row }) => {
+      const median = row.original.goszakupMedianPrice;
+      const deviation = row.original.goszakupDeviationPercentage;
+      if (!median) return h("span", { class: "text-muted-foreground" }, "—");
+      const actualPrice = row.original.actualPrice;
+      const isOverpriced = actualPrice >= median;
+      const sign = isOverpriced ? "+" : "-";
+      const deviationText = deviation
+        ? ` (${sign}${formatPercent(deviation)})`
+        : "";
+      return h("span", { class: "flex flex-col" }, [
+        h("span", formatCurrency(median)),
+        deviation
+          ? h(
+              "span",
+              { class: isOverpriced ? "text-red-600 text-xs" : "text-blue-600 text-xs" },
+              deviationText,
+            )
+          : null,
+      ]);
+    },
   },
   {
     accessorKey: "refEnstruCode",
@@ -152,8 +183,8 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
       h(
         "span",
         {
-          class: "block truncate",
-          title: row.original.refEnstruCode || "-",
+          class: "block truncate cursor-help",
+          title: row.original.refEnstruName || row.original.refEnstruCode || "-",
         },
         row.original.refEnstruCode || "-",
       ),
