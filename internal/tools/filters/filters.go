@@ -197,7 +197,7 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
 		return []export.SortCriteria{
 			{
-				SortField: "ap.deviation_percent",
+				SortField: "ap.enstru_deviation_pct",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 			},
