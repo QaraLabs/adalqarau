@@ -415,7 +415,7 @@ func indicatorIDToName(indicatorID int32) string {
 // actionToLabel converts action code to Russian label.
 func actionToLabel(action string) string {
 	labels := map[string]string{
-		"created":          "Создал",
+		"created":          "Вернул",
 		"took_in_progress": "Взял в работу",
 		"resolved":         "Решил",
 		"rejected":         "Отклонил",

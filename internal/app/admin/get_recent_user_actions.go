@@ -45,6 +45,7 @@ func (i *Implementation) GetRecentUserActions(
 			Status:      sharedpb.IndicatorStatus(action.Status),
 			Reason:      action.Reason,
 			CreatedAt:   action.CreatedAt.Format("2006-01-02 15:04:05"),
+			IsLatest:    action.IsLatest,
 		}
 	}
 

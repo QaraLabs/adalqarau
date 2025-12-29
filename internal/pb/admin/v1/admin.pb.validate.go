@@ -552,6 +552,8 @@ func (m *UserAction) validate(all bool) error {
 
 	// no validation rules for CreatedAt
 
+	// no validation rules for IsLatest
+
 	if len(errors) > 0 {
 		return UserActionMultiError(errors)
 	}

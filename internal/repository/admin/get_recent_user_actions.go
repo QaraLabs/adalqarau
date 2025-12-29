@@ -18,6 +18,7 @@ type UserAction struct {
 	Status      int32
 	Reason      *string
 	CreatedAt   time.Time
+	IsLatest    bool
 }
 
 // UserActionsFilter contains filter parameters for querying user actions.
@@ -36,7 +37,7 @@ func (r *Repository) GetRecentUserActions(
 
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
-	// Build the main query with join to users table
+	// Build the main query with join to users table and is_latest calculation
 	query := psql.Select(
 		"ie.id",
 		"ie.login",
@@ -46,6 +47,7 @@ func (r *Repository) GetRecentUserActions(
 		"ie.status",
 		"ie.reason",
 		"ie.created_at",
+		"ie.id = (SELECT MAX(ie2.id) FROM indicator_events ie2 WHERE ie2.indicator = ie.indicator AND ie2.indicator_id = ie.indicator_id) AS is_latest",
 	).
 		From("indicator_events ie").
 		LeftJoin("users u ON ie.login = u.username").
@@ -90,6 +92,7 @@ func (r *Repository) GetRecentUserActions(
 			&action.Status,
 			&action.Reason,
 			&action.CreatedAt,
+			&action.IsLatest,
 		); scanErr != nil {
 			return nil, 0, fmt.Errorf("%s: scan row: %w", op, scanErr)
 		}

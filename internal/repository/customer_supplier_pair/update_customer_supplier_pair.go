@@ -23,9 +23,19 @@ func (r *Repository) UpdateCustomerSupplierPair(
 				reason = CASE WHEN $1::integer = $10::integer THEN NULL ELSE COALESCE($7, reason) END
 			WHERE id = $2
 			RETURNING id
+		),
+		last_event AS (
+			SELECT status, reason FROM indicator_events
+			WHERE indicator = $3 AND indicator_id = $2
+			ORDER BY id DESC LIMIT 1
 		)
 		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
-		SELECT $3, id, $4::integer, $5, $6, $7 FROM updated;
+		SELECT $3, updated.id, $4::integer, $5, $6, $7 FROM updated
+		WHERE NOT EXISTS (
+			SELECT 1 FROM last_event
+			WHERE last_event.status = $4::integer
+			AND COALESCE(last_event.reason, '') = COALESCE($7, '')
+		);
 	`
 
 	_, err := r.pool.Exec(ctx, query,

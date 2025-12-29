@@ -12,38 +12,47 @@ func (r *Repository) UpdateMinimalDumpingContract(
 	updateRequest common.UpdateRequest,
 ) error {
 	query := `
-		UPDATE minimal_dumping_contracts
-		SET status = $1::integer,
-			reason = CASE WHEN $1::integer = $7::integer THEN NULL ELSE COALESCE($2, reason) END,
-			assigned_to = CASE
-				WHEN $1::integer = $4::integer THEN COALESCE($6, $5)
-				WHEN $1::integer = $7::integer THEN NULL
-				ELSE assigned_to
-			END
-		WHERE id = $3
+		WITH updated AS (
+			UPDATE minimal_dumping_contracts
+			SET status = $1::integer,
+				reason = CASE WHEN $1::integer = $8::integer THEN NULL ELSE COALESCE($2, reason) END,
+				assigned_to = CASE
+					WHEN $1::integer = $7::integer THEN COALESCE($9, $5)
+					WHEN $1::integer = $8::integer THEN NULL
+					ELSE assigned_to
+				END
+			WHERE id = $3
+			RETURNING id
+		),
+		last_event AS (
+			SELECT status, reason FROM indicator_events
+			WHERE indicator = $4 AND indicator_id = $3
+			ORDER BY id DESC LIMIT 1
+		)
+		INSERT INTO indicator_events (indicator, indicator_id, status, login, created_at, reason)
+		SELECT $4, updated.id, $1::integer, $5, $6, $2 FROM updated
+		WHERE NOT EXISTS (
+			SELECT 1 FROM last_event
+			WHERE last_event.status = $1::integer
+			AND COALESCE(last_event.reason, '') = COALESCE($2, '')
+		);
 	`
 
-	result, err := r.pool.Exec(
+	_, err := r.pool.Exec(
 		ctx,
 		query,
 		updateRequest.Status,
 		updateRequest.Reason,
 		updateRequest.IndicatorID,
-		common.InProgress,
+		updateRequest.Indicator,
 		updateRequest.Login,
-		updateRequest.AssignedTo,
+		updateRequest.CreatedAt,
+		common.InProgress,
 		common.InReview,
+		updateRequest.AssignedTo,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to update minimal dumping contract: %w", err)
-	}
-
-	rowsAffected := result.RowsAffected()
-	if rowsAffected == 0 {
-		return fmt.Errorf(
-			"minimal dumping contract with ID %d not found",
-			updateRequest.IndicatorID,
-		)
 	}
 
 	return nil
