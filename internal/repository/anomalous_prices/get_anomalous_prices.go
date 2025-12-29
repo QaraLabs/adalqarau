@@ -105,13 +105,24 @@ func (r *Repository) GetAnomalousPrices(
 		return nil, 0, fmt.Errorf("count query: %w", err)
 	}
 
-	// Apply sorting
+	// Apply sorting - map sort field names to actual column names
+	sortFieldMap := map[string]string{
+		"DEVIATION_PERCENTAGE": "deviation_percentage",
+		"ACTUAL_PRICE":         "actual_price",
+		"MEDIAN_PRICE":         "median_price",
+		"ID":                   "contract_id",
+	}
+
 	if params.SortField != nil && *params.SortField != "" {
 		order := "ASC"
 		if params.SortOrder != nil && *params.SortOrder == "DESC" {
 			order = "DESC"
 		}
-		baseQuery = baseQuery.OrderBy("ap." + *params.SortField + " " + order)
+		columnName := sortFieldMap[*params.SortField]
+		if columnName == "" {
+			columnName = "deviation_percentage" // fallback
+		}
+		baseQuery = baseQuery.OrderBy("ap." + columnName + " " + order)
 	} else {
 		baseQuery = baseQuery.OrderBy("ap.deviation_percentage DESC")
 	}
