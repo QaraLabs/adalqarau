@@ -64,7 +64,7 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 				cp.id as plan_id,
 				cp.contract_id,
 				cp.ref_enstru_code,
-				cp.desc_ru as ref_enstru_name,
+				TRIM(COALESCE(cp.desc_ru, '') || ' ' || COALESCE(cp.extra_desc_ru, '')) as ref_enstru_name,
 				cp.ref_units_code,
 				um.name as units_name,
 				cp.price as actual_price,
