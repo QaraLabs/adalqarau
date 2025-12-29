@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.14.0](https://github.com/DACA-Project/daca-fe/compare/v3.13.0...v3.14.0) (2025-12-29)
+
+
+### Features
+
+* **indicators:** add option to return indicator to IN_REVIEW status ([8dbf7e0](https://github.com/DACA-Project/daca-fe/commit/8dbf7e05cb62058f7cd4f62abc2e27dedcacaa70))
+
 ## [3.13.0](https://github.com/DACA-Project/daca-fe/compare/v3.12.0...v3.13.0) (2025-12-29)
 
 
