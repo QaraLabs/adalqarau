@@ -21,6 +21,7 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 	start := time.Now()
 
 	// Unit code mapping: OKEI numeric codes to text names used in enstru_price_data
+	// This query calculates both ENS-TRU median and Goszakup median (from actual contracts)
 	const query = `
 		WITH unit_mapping AS (
 			SELECT '166' as code, 'Килограмм' as name UNION ALL
@@ -42,11 +43,28 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 			SELECT '657', 'Изделие' UNION ALL
 			SELECT '642', 'Единица'
 		),
+		-- Calculate Goszakup median: median price from all contracts by enstru code, units, year
+		goszakup_medians AS (
+			SELECT
+				cp.ref_enstru_code,
+				cp.ref_units_code,
+				c.fin_year as year,
+				PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY cp.price) as median_price
+			FROM contract_plans cp
+			INNER JOIN contracts c ON cp.contract_id = c.id
+			WHERE cp.ref_enstru_code IS NOT NULL
+				AND cp.ref_units_code IS NOT NULL
+				AND cp.price > 0
+				AND c.id = c.root_id
+			GROUP BY cp.ref_enstru_code, cp.ref_units_code, c.fin_year
+			HAVING COUNT(*) >= 3  -- At least 3 contracts to calculate meaningful median
+		),
 		contract_items AS (
 			SELECT
 				cp.id as plan_id,
 				cp.contract_id,
 				cp.ref_enstru_code,
+				cp.desc_ru as ref_enstru_name,
 				cp.ref_units_code,
 				um.name as units_name,
 				cp.price as actual_price,
@@ -67,21 +85,41 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 				ci.plan_id,
 				ci.contract_id,
 				ci.ref_enstru_code,
+				ci.ref_enstru_name,
 				ci.ref_units_code,
 				ci.actual_price,
 				ci.customer_bin,
 				ci.supplier_bin,
 				ci.region_id,
 				ci.year,
-				epd.median_price,
-				ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) as deviation_pct
+				-- ENS-TRU median and deviation
+				epd.median_price as enstru_median,
+				CASE WHEN epd.median_price > 0
+					THEN ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price)
+					ELSE NULL
+				END as enstru_deviation_pct,
+				-- Goszakup median and deviation
+				gm.median_price as goszakup_median,
+				CASE WHEN gm.median_price > 0
+					THEN ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price)
+					ELSE NULL
+				END as goszakup_deviation_pct
 			FROM contract_items ci
-			INNER JOIN enstru_price_data epd
+			LEFT JOIN enstru_price_data epd
 				ON ci.ref_enstru_code = epd.ref_enstru_code
 				AND ci.units_name = epd.ref_units_code
 				AND ci.year = epd.year
-			WHERE epd.median_price > 0
-				AND ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) >= $1
+			LEFT JOIN goszakup_medians gm
+				ON ci.ref_enstru_code = gm.ref_enstru_code
+				AND ci.ref_units_code = gm.ref_units_code
+				AND ci.year = gm.year
+			WHERE (epd.median_price > 0 OR gm.median_price > 0)  -- At least one median exists
+				AND (
+					-- Threshold check: at least one deviation exceeds threshold
+					(epd.median_price > 0 AND ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) >= $1)
+					OR
+					(gm.median_price > 0 AND ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price) >= $1)
+				)
 		),
 		deleted AS (
 			DELETE FROM anomalous_prices ap
@@ -94,19 +132,24 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 		),
 		inserted AS (
 			INSERT INTO anomalous_prices (
-				contract_id, contract_plan_id, ref_enstru_code, ref_units_code,
-				actual_price, median_price, deviation_percentage,
+				contract_id, contract_plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
+				actual_price, enstru_median_price, enstru_deviation_pct,
+				goszakup_median_price, goszakup_deviation_pct,
 				customer_bin, supplier_bin, region_id, year
 			)
 			SELECT
-				contract_id, plan_id, ref_enstru_code, ref_units_code,
-				actual_price, median_price, deviation_pct,
+				contract_id, plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
+				actual_price, enstru_median, enstru_deviation_pct,
+				goszakup_median, goszakup_deviation_pct,
 				customer_bin, supplier_bin, region_id, year
 			FROM price_comparison
 			ON CONFLICT (contract_id, contract_plan_id) DO UPDATE SET
 				actual_price = EXCLUDED.actual_price,
-				median_price = EXCLUDED.median_price,
-				deviation_percentage = EXCLUDED.deviation_percentage,
+				ref_enstru_name = EXCLUDED.ref_enstru_name,
+				enstru_median_price = EXCLUDED.enstru_median_price,
+				enstru_deviation_pct = EXCLUDED.enstru_deviation_pct,
+				goszakup_median_price = EXCLUDED.goszakup_median_price,
+				goszakup_deviation_pct = EXCLUDED.goszakup_deviation_pct,
 				customer_bin = EXCLUDED.customer_bin,
 				supplier_bin = EXCLUDED.supplier_bin,
 				region_id = EXCLUDED.region_id,

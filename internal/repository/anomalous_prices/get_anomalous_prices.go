@@ -10,24 +10,27 @@ import (
 )
 
 type AnomalousPrice struct {
-	ID                  int64
-	ContractID          int64
-	ContractPlanID      int64
-	RefEnstruCode       string
-	RefUnitsCode        string
-	ActualPrice         float64
-	MedianPrice         float64
-	DeviationPercentage float64
-	CustomerBin         string
-	SupplierBin         string
-	Customer            *company.Company
-	Supplier            *company.Company
-	RegionID            int
-	Year                int
-	Status              int
-	Reason              *string
-	AssignedTo          *string
-	AssignedToName      *string
+	ID                   int64
+	ContractID           int64
+	ContractPlanID       int64
+	RefEnstruCode        string
+	RefEnstruName        *string  // ENS-TRU item name/description
+	RefUnitsCode         string
+	ActualPrice          float64
+	EnstruMedianPrice    *float64 // Median from ENS-TRU registry
+	EnstruDeviationPct   *float64 // Deviation from ENS-TRU median
+	GoszakupMedianPrice  *float64 // Median from Goszakup contracts
+	GoszakupDeviationPct *float64 // Deviation from Goszakup median
+	CustomerBin          string
+	SupplierBin          string
+	Customer             *company.Company
+	Supplier             *company.Company
+	RegionID             int
+	Year                 int
+	Status               int
+	Reason               *string
+	AssignedTo           *string
+	AssignedToName       *string
 }
 
 type GetParams struct {
@@ -49,8 +52,10 @@ func (r *Repository) GetAnomalousPrices(
 ) ([]AnomalousPrice, int, error) {
 	baseQuery := sq.Select(
 		"ap.id", "ap.contract_id", "ap.contract_plan_id",
-		"ap.ref_enstru_code", "ap.ref_units_code",
-		"ap.actual_price", "ap.median_price", "ap.deviation_percentage",
+		"ap.ref_enstru_code", "ap.ref_enstru_name", "ap.ref_units_code",
+		"ap.actual_price",
+		"ap.enstru_median_price", "ap.enstru_deviation_pct",
+		"ap.goszakup_median_price", "ap.goszakup_deviation_pct",
 		"ap.customer_bin", "ap.supplier_bin", "ap.region_id", "ap.year",
 		"ap.status", "ap.reason", "ap.assigned_to", "u.name AS assigned_to_name",
 	).From("anomalous_prices ap").
@@ -107,10 +112,13 @@ func (r *Repository) GetAnomalousPrices(
 
 	// Apply sorting - map sort field names to actual column names
 	sortFieldMap := map[string]string{
-		"DEVIATION_PERCENTAGE": "deviation_percentage",
-		"ACTUAL_PRICE":         "actual_price",
-		"MEDIAN_PRICE":         "median_price",
-		"ID":                   "contract_id",
+		"DEVIATION_PERCENTAGE":        "GREATEST(COALESCE(enstru_deviation_pct, 0), COALESCE(goszakup_deviation_pct, 0))",
+		"ENSTRU_DEVIATION_PERCENTAGE": "enstru_deviation_pct",
+		"GOSZAKUP_DEVIATION_PERCENTAGE": "goszakup_deviation_pct",
+		"ACTUAL_PRICE":                "actual_price",
+		"ENSTRU_MEDIAN_PRICE":         "enstru_median_price",
+		"GOSZAKUP_MEDIAN_PRICE":       "goszakup_median_price",
+		"ID":                          "contract_id",
 	}
 
 	if params.SortField != nil && *params.SortField != "" {
@@ -118,13 +126,16 @@ func (r *Repository) GetAnomalousPrices(
 		if params.SortOrder != nil && *params.SortOrder == "DESC" {
 			order = "DESC"
 		}
-		columnName := sortFieldMap[*params.SortField]
-		if columnName == "" {
-			columnName = "deviation_percentage" // fallback
+		columnExpr := sortFieldMap[*params.SortField]
+		if columnExpr == "" {
+			columnExpr = "GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0))"
+		} else if columnExpr[0] != 'G' { // Not GREATEST expression
+			columnExpr = "ap." + columnExpr
 		}
-		baseQuery = baseQuery.OrderBy("ap." + columnName + " " + order)
+		baseQuery = baseQuery.OrderBy(columnExpr + " " + order)
 	} else {
-		baseQuery = baseQuery.OrderBy("ap.deviation_percentage DESC")
+		// Default: sort by max deviation DESC
+		baseQuery = baseQuery.OrderBy("GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0)) DESC")
 	}
 
 	// Apply pagination
@@ -147,8 +158,10 @@ func (r *Repository) GetAnomalousPrices(
 		var item AnomalousPrice
 		if scanErr := rows.Scan(
 			&item.ID, &item.ContractID, &item.ContractPlanID,
-			&item.RefEnstruCode, &item.RefUnitsCode,
-			&item.ActualPrice, &item.MedianPrice, &item.DeviationPercentage,
+			&item.RefEnstruCode, &item.RefEnstruName, &item.RefUnitsCode,
+			&item.ActualPrice,
+			&item.EnstruMedianPrice, &item.EnstruDeviationPct,
+			&item.GoszakupMedianPrice, &item.GoszakupDeviationPct,
 			&item.CustomerBin, &item.SupplierBin, &item.RegionID, &item.Year,
 			&item.Status, &item.Reason, &item.AssignedTo, &item.AssignedToName,
 		); scanErr != nil {

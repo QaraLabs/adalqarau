@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.5.2-1-g5d4ed1f
+    version: v1.5.2-3-gda857bc
 paths:
     /v1/admin/tables/stats:
         get:
@@ -1329,8 +1329,6 @@ components:
                 - refEnstruCode
                 - refUnitsCode
                 - actualPrice
-                - medianPrice
-                - deviationPercentage
                 - customerBin
                 - supplierBin
                 - customer
@@ -1352,6 +1350,9 @@ components:
                 refEnstruCode:
                     type: string
                     description: TRU code (goods/works/services code).
+                refEnstruName:
+                    type: string
+                    description: TRU item name/description (for tooltip display).
                 refUnitsCode:
                     type: string
                     description: Unit of measurement code.
@@ -1359,13 +1360,21 @@ components:
                     type: number
                     description: Actual price in the contract.
                     format: double
-                medianPrice:
+                enstruMedianPrice:
                     type: number
-                    description: Market median price for comparison.
+                    description: Median price from ENS-TRU registry (official reference prices).
                     format: double
-                deviationPercentage:
+                enstruDeviationPercentage:
                     type: number
-                    description: Percentage deviation from median (absolute value).
+                    description: Percentage deviation from ENS-TRU median (absolute value).
+                    format: double
+                goszakupMedianPrice:
+                    type: number
+                    description: Median price calculated from Goszakup contracts (market prices).
+                    format: double
+                goszakupDeviationPercentage:
+                    type: number
+                    description: Percentage deviation from Goszakup median (absolute value).
                     format: double
                 customerBin:
                     type: string
