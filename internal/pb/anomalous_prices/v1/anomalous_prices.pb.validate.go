@@ -438,10 +438,6 @@ func (m *AnomalousPrice) validate(all bool) error {
 
 	// no validation rules for ActualPrice
 
-	// no validation rules for MedianPrice
-
-	// no validation rules for DeviationPercentage
-
 	// no validation rules for CustomerBin
 
 	// no validation rules for SupplierBin
@@ -509,6 +505,26 @@ func (m *AnomalousPrice) validate(all bool) error {
 	// no validation rules for Year
 
 	// no validation rules for Status
+
+	if m.RefEnstruName != nil {
+		// no validation rules for RefEnstruName
+	}
+
+	if m.EnstruMedianPrice != nil {
+		// no validation rules for EnstruMedianPrice
+	}
+
+	if m.EnstruDeviationPercentage != nil {
+		// no validation rules for EnstruDeviationPercentage
+	}
+
+	if m.GoszakupMedianPrice != nil {
+		// no validation rules for GoszakupMedianPrice
+	}
+
+	if m.GoszakupDeviationPercentage != nil {
+		// no validation rules for GoszakupDeviationPercentage
+	}
 
 	if m.Reason != nil {
 		// no validation rules for Reason

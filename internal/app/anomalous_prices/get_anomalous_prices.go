@@ -162,22 +162,37 @@ func (i *Implementation) GetAnomalousPricesYears(
 
 func toProto(ap repoap.AnomalousPrice) *pb.AnomalousPrice {
 	result := &pb.AnomalousPrice{
-		Id:                  ap.ID,
-		ContractId:          ap.ContractID,
-		ContractPlanId:      ap.ContractPlanID,
-		RefEnstruCode:       ap.RefEnstruCode,
-		RefUnitsCode:        ap.RefUnitsCode,
-		ActualPrice:         ap.ActualPrice,
-		MedianPrice:         ap.MedianPrice,
-		DeviationPercentage: ap.DeviationPercentage,
-		CustomerBin:         ap.CustomerBin,
-		SupplierBin:         ap.SupplierBin,
-		RegionId:            int32(ap.RegionID),
-		Year:                int32(ap.Year),
-		Status:              pbshared.IndicatorStatus(ap.Status),
-		Reason:              ap.Reason,
-		AssignedTo:          ap.AssignedTo,
-		AssignedToName:      ap.AssignedToName,
+		Id:             ap.ID,
+		ContractId:     ap.ContractID,
+		ContractPlanId: ap.ContractPlanID,
+		RefEnstruCode:  ap.RefEnstruCode,
+		RefEnstruName:  ap.RefEnstruName,
+		RefUnitsCode:   ap.RefUnitsCode,
+		ActualPrice:    ap.ActualPrice,
+		CustomerBin:    ap.CustomerBin,
+		SupplierBin:    ap.SupplierBin,
+		RegionId:       int32(ap.RegionID),
+		Year:           int32(ap.Year),
+		Status:         pbshared.IndicatorStatus(ap.Status),
+		Reason:         ap.Reason,
+		AssignedTo:     ap.AssignedTo,
+		AssignedToName: ap.AssignedToName,
+	}
+
+	// ENS-TRU median and deviation (optional)
+	if ap.EnstruMedianPrice != nil {
+		result.EnstruMedianPrice = ap.EnstruMedianPrice
+	}
+	if ap.EnstruDeviationPct != nil {
+		result.EnstruDeviationPercentage = ap.EnstruDeviationPct
+	}
+
+	// Goszakup median and deviation (optional)
+	if ap.GoszakupMedianPrice != nil {
+		result.GoszakupMedianPrice = ap.GoszakupMedianPrice
+	}
+	if ap.GoszakupDeviationPct != nil {
+		result.GoszakupDeviationPercentage = ap.GoszakupDeviationPct
 	}
 
 	if ap.Customer != nil {

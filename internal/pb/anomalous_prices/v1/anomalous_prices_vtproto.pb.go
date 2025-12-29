@@ -8,9 +8,6 @@ import (
 	context "context"
 	binary "encoding/binary"
 	fmt "fmt"
-	io "io"
-	math "math"
-
 	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	grpc "google.golang.org/grpc"
@@ -18,6 +15,8 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	io "io"
+	math "math"
 )
 
 const (
@@ -414,6 +413,31 @@ func (m *AnomalousPrice) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.RefEnstruName != nil {
+		i -= len(*m.RefEnstruName)
+		copy(dAtA[i:], *m.RefEnstruName)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.RefEnstruName)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xaa
+	}
+	if m.GoszakupDeviationPercentage != nil {
+		i -= 8
+		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(*m.GoszakupDeviationPercentage))))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xa1
+	}
+	if m.GoszakupMedianPrice != nil {
+		i -= 8
+		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(*m.GoszakupMedianPrice))))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x99
+	}
 	if m.AssignedToName != nil {
 		i -= len(*m.AssignedToName)
 		copy(dAtA[i:], *m.AssignedToName)
@@ -514,15 +538,15 @@ func (m *AnomalousPrice) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x4a
 	}
-	if m.DeviationPercentage != 0 {
+	if m.EnstruDeviationPercentage != nil {
 		i -= 8
-		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.DeviationPercentage))))
+		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(*m.EnstruDeviationPercentage))))
 		i--
 		dAtA[i] = 0x41
 	}
-	if m.MedianPrice != 0 {
+	if m.EnstruMedianPrice != nil {
 		i -= 8
-		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.MedianPrice))))
+		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(*m.EnstruMedianPrice))))
 		i--
 		dAtA[i] = 0x39
 	}
@@ -844,10 +868,10 @@ func (m *AnomalousPrice) SizeVT() (n int) {
 	if m.ActualPrice != 0 {
 		n += 9
 	}
-	if m.MedianPrice != 0 {
+	if m.EnstruMedianPrice != nil {
 		n += 9
 	}
-	if m.DeviationPercentage != 0 {
+	if m.EnstruDeviationPercentage != nil {
 		n += 9
 	}
 	l = len(m.CustomerBin)
@@ -897,6 +921,16 @@ func (m *AnomalousPrice) SizeVT() (n int) {
 	}
 	if m.AssignedToName != nil {
 		l = len(*m.AssignedToName)
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	if m.GoszakupMedianPrice != nil {
+		n += 10
+	}
+	if m.GoszakupDeviationPercentage != nil {
+		n += 10
+	}
+	if m.RefEnstruName != nil {
+		l = len(*m.RefEnstruName)
 		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	n += len(m.unknownFields)
@@ -1494,7 +1528,7 @@ func (m *AnomalousPrice) UnmarshalVT(dAtA []byte) error {
 			m.ActualPrice = float64(math.Float64frombits(v))
 		case 7:
 			if wireType != 1 {
-				return fmt.Errorf("proto: wrong wireType = %d for field MedianPrice", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field EnstruMedianPrice", wireType)
 			}
 			var v uint64
 			if (iNdEx + 8) > l {
@@ -1502,10 +1536,11 @@ func (m *AnomalousPrice) UnmarshalVT(dAtA []byte) error {
 			}
 			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
 			iNdEx += 8
-			m.MedianPrice = float64(math.Float64frombits(v))
+			v2 := float64(math.Float64frombits(v))
+			m.EnstruMedianPrice = &v2
 		case 8:
 			if wireType != 1 {
-				return fmt.Errorf("proto: wrong wireType = %d for field DeviationPercentage", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field EnstruDeviationPercentage", wireType)
 			}
 			var v uint64
 			if (iNdEx + 8) > l {
@@ -1513,7 +1548,8 @@ func (m *AnomalousPrice) UnmarshalVT(dAtA []byte) error {
 			}
 			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
 			iNdEx += 8
-			m.DeviationPercentage = float64(math.Float64frombits(v))
+			v2 := float64(math.Float64frombits(v))
+			m.EnstruDeviationPercentage = &v2
 		case 9:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field CustomerBin", wireType)
@@ -1821,6 +1857,63 @@ func (m *AnomalousPrice) UnmarshalVT(dAtA []byte) error {
 			}
 			s := string(dAtA[iNdEx:postIndex])
 			m.AssignedToName = &s
+			iNdEx = postIndex
+		case 19:
+			if wireType != 1 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GoszakupMedianPrice", wireType)
+			}
+			var v uint64
+			if (iNdEx + 8) > l {
+				return io.ErrUnexpectedEOF
+			}
+			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
+			iNdEx += 8
+			v2 := float64(math.Float64frombits(v))
+			m.GoszakupMedianPrice = &v2
+		case 20:
+			if wireType != 1 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GoszakupDeviationPercentage", wireType)
+			}
+			var v uint64
+			if (iNdEx + 8) > l {
+				return io.ErrUnexpectedEOF
+			}
+			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
+			iNdEx += 8
+			v2 := float64(math.Float64frombits(v))
+			m.GoszakupDeviationPercentage = &v2
+		case 21:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RefEnstruName", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			s := string(dAtA[iNdEx:postIndex])
+			m.RefEnstruName = &s
 			iNdEx = postIndex
 		default:
 			iNdEx = preIndex

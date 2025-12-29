@@ -87,14 +87,24 @@ message AnomalousPrice {
   int64 contract_plan_id = 3 [(google.api.field_behavior) = REQUIRED];
   // TRU code (goods/works/services code).
   string ref_enstru_code = 4 [(google.api.field_behavior) = REQUIRED];
+  // TRU item name/description (for tooltip display).
+  optional string ref_enstru_name = 21 [(google.api.field_behavior) = OPTIONAL];
   // Unit of measurement code.
   string ref_units_code = 5 [(google.api.field_behavior) = REQUIRED];
   // Actual price in the contract.
   double actual_price = 6 [(google.api.field_behavior) = REQUIRED];
-  // Market median price for comparison.
-  double median_price = 7 [(google.api.field_behavior) = REQUIRED];
-  // Percentage deviation from median (absolute value).
-  double deviation_percentage = 8 [(google.api.field_behavior) = REQUIRED];
+  // Median price from ENS-TRU registry (official reference prices).
+  optional double enstru_median_price = 7
+    [(google.api.field_behavior) = OPTIONAL];
+  // Percentage deviation from ENS-TRU median (absolute value).
+  optional double enstru_deviation_percentage = 8
+    [(google.api.field_behavior) = OPTIONAL];
+  // Median price calculated from Goszakup contracts (market prices).
+  optional double goszakup_median_price = 19
+    [(google.api.field_behavior) = OPTIONAL];
+  // Percentage deviation from Goszakup median (absolute value).
+  optional double goszakup_deviation_percentage = 20
+    [(google.api.field_behavior) = OPTIONAL];
   // Customer's Business Identification Number.
   string customer_bin = 9 [(google.api.field_behavior) = REQUIRED];
   // Supplier's Business Identification Number.
