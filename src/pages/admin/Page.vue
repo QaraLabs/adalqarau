@@ -1009,6 +1009,7 @@ const canSubmitStatusChange = computed(() => {
                     </TableCell>
                     <TableCell>
                       <Button
+                        v-if="action.isLatest"
                         variant="ghost"
                         size="icon"
                         title="Изменить статус"

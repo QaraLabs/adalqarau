@@ -1085,6 +1085,8 @@ export interface components {
             reason?: string;
             /** @description Timestamp when the action was performed. */
             createdAt: string;
+            /** @description Indicates if this is the latest action for the indicator. */
+            isLatest: boolean;
         };
         /** @description AdminChangePasswordRequest contains information for admin password change. */
         "auth.v1.AdminChangePasswordRequest": {
