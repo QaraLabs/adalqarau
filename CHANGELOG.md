@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.15.0](https://github.com/DACA-Project/daca-fe/compare/v3.14.0...v3.15.0) (2025-12-29)
+
+
+### Features
+
+* show settings icon only for latest indicator action ([0907985](https://github.com/DACA-Project/daca-fe/commit/0907985bad9cd4b560542afe8e714ce6d9a732d1))
+
 ## [3.14.0](https://github.com/DACA-Project/daca-fe/compare/v3.13.0...v3.14.0) (2025-12-29)
 
 
