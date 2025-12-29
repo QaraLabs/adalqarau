@@ -13,6 +13,7 @@ import {
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
+import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatRelativeTime } from "@/shared/lib/formatters";
 
 const { data, isPending } = useQuery({
@@ -45,11 +46,30 @@ function getActionColor(action: string) {
   );
 }
 
-function getIndicatorRoute(indicator: string, entityId: string) {
+function getIndicatorLabel(indicator: string) {
+  return (
+    INDICATOR_LABEL[indicator as keyof typeof INDICATOR_LABEL] || indicator
+  );
+}
+
+function getStatusForAction(action: string) {
+  switch (action) {
+    case "took_in_progress":
+      return "INDICATOR_STATUS_IN_PROGRESS";
+    case "resolved":
+      return "INDICATOR_STATUS_DONE";
+    case "rejected":
+      return "INDICATOR_STATUS_CANCELLED";
+    default:
+      return "INDICATOR_STATUS_UNSPECIFIED";
+  }
+}
+
+function getIndicatorRoute(indicator: string, entityId: string, action: string) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: { search: entityId, status: "INDICATOR_STATUS_UNSPECIFIED" },
+    query: { search: entityId, status: getStatusForAction(action) },
   };
 }
 </script>
@@ -72,12 +92,12 @@ function getIndicatorRoute(indicator: string, entityId: string) {
     <CardContent>
       <!-- Loading state -->
       <template v-if="isPending">
-        <div class="space-y-3">
-          <div v-for="i in 4" :key="i" class="flex items-start gap-3">
-            <Skeleton class="h-8 w-8 rounded-full" />
+        <div class="space-y-1">
+          <div v-for="i in 4" :key="i" class="flex items-center gap-3 p-2">
+            <Skeleton class="h-7 w-7 rounded-full" />
             <div class="flex-1 space-y-1">
-              <Skeleton class="h-4 w-full" />
-              <Skeleton class="h-3 w-1/3" />
+              <Skeleton class="h-4 w-3/4" />
+              <Skeleton class="h-3 w-1/2" />
             </div>
           </div>
         </div>
@@ -96,62 +116,44 @@ function getIndicatorRoute(indicator: string, entityId: string) {
 
       <!-- Activity list -->
       <template v-else>
-        <div class="relative">
-          <!-- Timeline line -->
-          <div
-            class="absolute top-0 left-4 h-full w-px bg-border"
-            aria-hidden="true"
-          />
-
-          <div class="space-y-4">
-            <component
-              :is="item.indicator ? RouterLink : 'div'"
-              v-for="item in items"
-              :key="item.id"
-              :to="
-                item.indicator
-                  ? getIndicatorRoute(item.indicator, item.entityId || '')
-                  : undefined
-              "
-              class="relative flex gap-3 pl-1"
-              :class="
-                item.indicator
-                  ? '-mx-2 cursor-pointer rounded-lg px-2 py-1 transition-colors hover:bg-muted/50'
-                  : ''
-              "
+        <div class="space-y-1">
+          <component
+            :is="item.indicator ? RouterLink : 'div'"
+            v-for="item in items"
+            :key="item.id"
+            :to="
+              item.indicator
+                ? getIndicatorRoute(item.indicator, item.entityId || '', item.action || '')
+                : undefined
+            "
+            class="flex items-center gap-3 rounded-lg p-2 transition-colors"
+            :class="item.indicator ? 'hover:bg-muted/50' : ''"
+          >
+            <!-- Icon -->
+            <div
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+              :class="getActionColor(item.action || '')"
             >
-              <!-- Icon -->
-              <div
-                class="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                :class="getActionColor(item.action || '')"
-              >
-                <component
-                  :is="getActionIcon(item.action || '')"
-                  class="h-4 w-4"
-                />
-              </div>
+              <component
+                :is="getActionIcon(item.action || '')"
+                class="h-4 w-4"
+              />
+            </div>
 
-              <!-- Content -->
-              <div class="min-w-0 flex-1 pb-1">
-                <p class="text-sm">
-                  <span class="font-medium">{{ item.actionLabel }}</span>
-                  {{ " " }}
-                  <span class="text-muted-foreground">
-                    {{ item.entityLabel }}
-                  </span>
-                </p>
-                <p
-                  v-if="item.comment"
-                  class="mt-0.5 text-xs text-muted-foreground"
-                >
-                  "{{ item.comment }}"
-                </p>
-                <p class="mt-0.5 text-xs text-muted-foreground/70">
-                  {{ formatRelativeTime(item.timestamp || "") }}
-                </p>
+            <!-- Content -->
+            <div class="min-w-0 flex-1">
+              <p class="text-sm">
+                <span class="font-medium">{{ item.actionLabel }}</span>
+                {{ " " }}
+                <span class="text-muted-foreground">#{{ item.entityId }}</span>
+              </p>
+              <div class="flex items-center gap-2 text-xs text-muted-foreground">
+                <span class="truncate">{{ getIndicatorLabel(item.indicator || "") }}</span>
+                <span class="text-muted-foreground/50">|</span>
+                <span class="shrink-0">{{ formatRelativeTime(item.timestamp || "") }}</span>
               </div>
-            </component>
-          </div>
+            </div>
+          </component>
         </div>
       </template>
     </CardContent>

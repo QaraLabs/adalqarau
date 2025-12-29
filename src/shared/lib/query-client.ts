@@ -29,6 +29,8 @@ export const queryClient = new QueryClient({
   mutationCache,
   defaultOptions: {
     queries: {
+      staleTime: 5 * 60 * 1000, // 5 minutes - data considered fresh
+      gcTime: 10 * 60 * 1000, // 10 minutes - keep in memory after inactive
       refetchOnWindowFocus: false,
       retry(failureCount, error) {
         if ([401, 403, 404, 500].includes(error.status)) {

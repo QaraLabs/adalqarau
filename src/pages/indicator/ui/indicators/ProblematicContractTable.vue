@@ -85,7 +85,7 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
   },
   {
     accessorKey: "contractNumberSys",
-    size: 140,
+    size: 200,
     header: () =>
       h(
         DataTableColumnHeader,
@@ -169,13 +169,13 @@ const columns = computed<ColumnDef<ProblematicContract>[]>(() => [
   },
   {
     id: "customer",
-    size: 200,
+    size: 160,
     header: () => "БИН Заказчика",
     cell: ({ row }) => h(BinLabel, { item: row.original.customer }),
   },
   {
     id: "supplier",
-    size: 200,
+    size: 160,
     header: () => "БИН Исполнителя",
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
   },

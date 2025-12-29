@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { useQuery } from "@tanstack/vue-query";
-import { Briefcase, ArrowRight, Clock } from "lucide-vue-next";
+import { Briefcase, PlayCircle } from "lucide-vue-next";
 import {
   Card,
   CardHeader,
@@ -11,7 +11,6 @@ import {
   CardContent,
 } from "@/shared/ui/card";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
@@ -36,7 +35,7 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: { search: String(entityId) },
+    query: { search: String(entityId), status: "INDICATOR_STATUS_IN_PROGRESS" },
   };
 }
 </script>
@@ -61,14 +60,16 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
         </Badge>
       </div>
     </CardHeader>
-    <CardContent class="space-y-2">
+    <CardContent>
       <!-- Loading state -->
       <template v-if="isPending">
-        <div v-for="i in 3" :key="i" class="flex items-center gap-3 p-2">
-          <Skeleton class="h-10 w-10 rounded" />
-          <div class="flex-1 space-y-1.5">
-            <Skeleton class="h-4 w-3/4" />
-            <Skeleton class="h-3 w-1/2" />
+        <div class="space-y-1">
+          <div v-for="i in 3" :key="i" class="flex items-center gap-3 p-2">
+            <Skeleton class="h-7 w-7 rounded-full" />
+            <div class="flex-1 space-y-1">
+              <Skeleton class="h-4 w-3/4" />
+              <Skeleton class="h-3 w-1/2" />
+            </div>
           </div>
         </div>
       </template>
@@ -86,45 +87,33 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
 
       <!-- Tasks list -->
       <template v-else>
-        <RouterLink
-          v-for="task in tasks"
-          :key="`${task.indicator}-${task.entityId}`"
-          :to="getIndicatorRoute(task.indicator || '', task.entityId || '')"
-          class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
-        >
-          <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-medium text-primary"
+        <div class="space-y-1">
+          <RouterLink
+            v-for="task in tasks"
+            :key="`${task.indicator}-${task.entityId}`"
+            :to="getIndicatorRoute(task.indicator || '', task.entityId || '')"
+            class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
           >
-            #{{ task.entityId }}
-          </div>
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium">
-              {{ task.description }}
-            </p>
-            <div class="flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{{ getIndicatorLabel(task.indicator || "") }}</span>
-              <span class="text-muted-foreground/50">|</span>
-              <span>{{ task.mainValue }}</span>
+            <!-- Icon -->
+            <div
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-500"
+            >
+              <PlayCircle class="h-4 w-4" />
             </div>
-          </div>
-          <div class="flex items-center gap-1 text-xs text-muted-foreground">
-            <Clock class="h-3 w-3" />
-            <span>{{ formatRelativeTime(task.assignedAt || "") }}</span>
-          </div>
-        </RouterLink>
 
-        <!-- View all button -->
-        <Button
-          v-if="total > tasks.length"
-          variant="ghost"
-          class="w-full"
-          as-child
-        >
-          <RouterLink :to="{ name: RouteName.Indicators }">
-            Показать все
-            <ArrowRight class="ml-1 h-4 w-4" />
+            <!-- Content -->
+            <div class="min-w-0 flex-1">
+              <p class="text-sm">
+                <span class="font-medium">#{{ task.entityId }}</span>
+              </p>
+              <div class="flex items-center gap-2 text-xs text-muted-foreground">
+                <span class="truncate">{{ getIndicatorLabel(task.indicator || "") }}</span>
+                <span class="text-muted-foreground/50">|</span>
+                <span class="shrink-0">{{ formatRelativeTime(task.assignedAt || "") }}</span>
+              </div>
+            </div>
           </RouterLink>
-        </Button>
+        </div>
       </template>
     </CardContent>
   </Card>

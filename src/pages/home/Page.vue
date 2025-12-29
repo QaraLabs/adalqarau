@@ -36,7 +36,11 @@ const {
     ),
 });
 
-const indicators = computed(() => summaryData.value?.indicators || []);
+const indicators = computed(() =>
+  (summaryData.value?.indicators || []).filter(
+    (i) => i.indicator !== "ANOMALOUS_PRICES",
+  ),
+);
 const availableYears = computed(() => summaryData.value?.availableYears || []);
 
 // Set initial year when data loads
@@ -115,9 +119,9 @@ const userName = computed(() => {
 
         <!-- Loading state -->
         <template v-if="isSummaryPending">
-          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div
-              v-for="i in 7"
+              v-for="i in 6"
               :key="i"
               class="space-y-3 rounded-lg border p-4"
             >
@@ -138,7 +142,7 @@ const userName = computed(() => {
 
         <!-- Indicators cards -->
         <template v-else>
-          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <IndicatorCard
               v-for="indicator in indicators"
               :key="indicator.indicator"

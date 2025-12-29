@@ -10,7 +10,6 @@ import {
   CardDescription,
   CardContent,
 } from "@/shared/ui/card";
-import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 import {
   Tooltip,
@@ -53,11 +52,25 @@ const description = computed(() => {
   return "Решено или отклонено командой";
 });
 
-function getIndicatorRoute(indicator: string, entityId: number | string) {
+function getActionLabel(status: string) {
+  return status === "RESOLVED" ? "Решено" : "Отклонено";
+}
+
+function getIndicatorRoute(
+  indicator: string,
+  entityId: number | string,
+  itemStatus: string,
+) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
-    query: { search: String(entityId), status: "INDICATOR_STATUS_UNSPECIFIED" },
+    query: {
+      search: String(entityId),
+      status:
+        itemStatus === "RESOLVED"
+          ? "INDICATOR_STATUS_DONE"
+          : "INDICATOR_STATUS_CANCELLED",
+    },
   };
 }
 </script>
@@ -80,9 +93,9 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
     <CardContent>
       <!-- Loading state -->
       <template v-if="isPending">
-        <div class="space-y-2">
+        <div class="space-y-1">
           <div v-for="i in 5" :key="i" class="flex items-center gap-3 p-2">
-            <Skeleton class="h-6 w-6 rounded-full" />
+            <Skeleton class="h-7 w-7 rounded-full" />
             <div class="flex-1 space-y-1">
               <Skeleton class="h-4 w-3/4" />
               <Skeleton class="h-3 w-1/2" />
@@ -108,10 +121,10 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
           <RouterLink
             v-for="item in items"
             :key="`${item.indicator}-${item.entityId}`"
-            :to="getIndicatorRoute(item.indicator || '', item.entityId || '')"
+            :to="getIndicatorRoute(item.indicator || '', item.entityId || '', item.status || '')"
             class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
           >
-            <!-- Status icon -->
+            <!-- Icon -->
             <div
               class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
               :class="
@@ -126,24 +139,17 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
 
             <!-- Content -->
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2">
-                <span class="shrink-0 text-sm font-medium">
-                  #{{ item.entityId }}
-                </span>
-                <Badge variant="outline" class="truncate text-xs">
-                  {{ item.indicatorLabel }}
-                </Badge>
-              </div>
-              <div
-                class="flex items-center gap-2 text-xs text-muted-foreground"
-              >
-                <span>{{ item.resolvedBy }}</span>
-                <template v-if="isAdmin && item.regionName">
-                  <span class="text-muted-foreground/50">|</span>
-                  <span>{{ item.regionName }}</span>
-                </template>
+              <p class="text-sm">
+                <span class="font-medium">{{ getActionLabel(item.status || "") }}</span>
+                {{ " " }}
+                <span class="text-muted-foreground">#{{ item.entityId }}</span>
+              </p>
+              <div class="flex items-center gap-2 text-xs text-muted-foreground">
+                <span class="truncate">{{ item.indicatorLabel }}</span>
                 <span class="text-muted-foreground/50">|</span>
-                <span>{{ formatRelativeTime(item.resolvedAt || "") }}</span>
+                <span>{{ item.resolvedBy }}</span>
+                <span class="text-muted-foreground/50">|</span>
+                <span class="shrink-0">{{ formatRelativeTime(item.resolvedAt || "") }}</span>
               </div>
             </div>
 
@@ -151,7 +157,7 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
             <TooltipProvider v-if="item.comment">
               <Tooltip>
                 <TooltipTrigger as-child>
-                  <div class="text-muted-foreground">
+                  <div class="shrink-0 text-muted-foreground">
                     <MessageSquare class="h-4 w-4" />
                   </div>
                 </TooltipTrigger>
