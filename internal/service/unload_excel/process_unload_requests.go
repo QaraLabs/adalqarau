@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/tools/excel"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
@@ -91,7 +92,7 @@ func (s *Service) generateExcelFile(
 	case export.IndicatorFrequentCobidders:
 		reader, fileName, err = s.handleFrequentCobidders(ctx, unload)
 	case export.IndicatorAnomalousPrices:
-		return nil, "", errors.New("anomalous prices indicator is no longer supported")
+		reader, fileName, err = s.handleAnomalousPrices(ctx, unload)
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -420,6 +421,57 @@ func (s *Service) handleFrequentCobidders(
 			"failed to generate Excel for frequent cobidders: %w",
 			err,
 		)
+	}
+
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
+	return reader, fileName, nil
+}
+
+func (s *Service) handleAnomalousPrices(
+	ctx context.Context,
+	unload export.Unload,
+) (*io.PipeReader, string, error) {
+	// Build params from unload request
+	params := anomalous_prices.GetParams{
+		Page:  1,
+		Limit: 1000000, // Get all records for export
+	}
+
+	if unload.Request.Year != 0 {
+		year := int(unload.Request.Year)
+		params.Year = &year
+	}
+
+	// Handle search by SearchText fields
+	if unload.Request.SearchText.Customer != "" {
+		params.Search = &unload.Request.SearchText.Customer
+		variant := "CUSTOMER"
+		params.SearchVariant = &variant
+	} else if unload.Request.SearchText.Supplier != "" {
+		params.Search = &unload.Request.SearchText.Supplier
+		variant := "SUPPLIER"
+		params.SearchVariant = &variant
+	} else if unload.Request.SearchText.ID != "" {
+		params.Search = &unload.Request.SearchText.ID
+		variant := "ID"
+		params.SearchVariant = &variant
+	}
+
+	// Status: 0 = ALL (get all statuses for export)
+	allStatus := 0
+	params.Status = &allStatus
+
+	prices, _, err := s.anomalousPrices.GetAnomalousPrices(ctx, params)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get anomalous prices: %w", err)
+	}
+
+	reader, err := excel.GenerateAnomalousPricesExcelStream(ctx, prices)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate Excel for anomalous prices: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)

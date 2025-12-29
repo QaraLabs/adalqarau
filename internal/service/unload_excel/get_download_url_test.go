@@ -197,6 +197,7 @@ func TestService_GetDownloadURL(t *testing.T) {
 				nil,            // dumpingContracts
 				nil,            // minimalDumpingContracts
 				nil,            // frequentCobidders
+				nil,            // anomalousPrices
 				nil,            // contract
 				nil,            // s3
 				config.Minio{}, // minio config
@@ -230,7 +231,7 @@ func TestService_GetDownloadURL_ContextCancellation(t *testing.T) {
 
 		service := unload_excel.NewUnloadExcelService(
 			repo,
-			nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "",
+			nil, nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "",
 		)
 
 		gotURL, err := service.GetDownloadURL(ctx, 123)
@@ -266,7 +267,7 @@ func TestService_GetDownloadURL_MultipleCalls(t *testing.T) {
 
 		service := unload_excel.NewUnloadExcelService(
 			repo,
-			nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "",
+			nil, nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "",
 		)
 
 		// Call multiple times
