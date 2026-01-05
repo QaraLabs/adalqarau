@@ -179,6 +179,11 @@ func (s *Service) uploadAndCompleteUnload(
 // generateFileName creates a filename with format: {indicator_name}_{id}_{hash}.xlsx
 // where hash is derived from the unload ID using the same password hashing algorithm.
 func generateFileName(indicatorName string, id int64, secretKey string) (string, error) {
+	// Validate secret key
+	if secretKey == "" {
+		return "", fmt.Errorf("secret key cannot be empty")
+	}
+
 	// Convert ID to string to use as input for hash generation
 	idStr := strconv.FormatInt(id, 10)
 

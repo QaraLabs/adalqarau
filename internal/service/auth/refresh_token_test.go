@@ -163,7 +163,7 @@ func TestService_RefreshToken(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo, secretKey)
+			service := auth.NewAuthService(repo, secretKey, nil)
 
 			gotToken, gotUser, err := service.RefreshToken(tt.args.ctx, tt.args.oldRefreshToken)
 
