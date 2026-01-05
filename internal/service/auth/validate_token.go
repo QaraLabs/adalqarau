@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
@@ -23,25 +25,20 @@ func (s *Service) ValidateToken(
 		return []byte(s.secretKey), nil
 	})
 	if err != nil {
-		// Check specific JWT validation errors using error types
-		var validationErr *jwt.ValidationError
-		if errors.As(err, &validationErr) {
-			// Check if token is expired
-			if validationErr.Errors&jwt.ValidationErrorExpired != 0 {
-				return false, auth.User{}, 0, human_error.Unauthorized(
-					fmt.Errorf("%s: token has invalid claims: token is expired", op),
-					"Токен авторизации истёк",
-				)
-			}
-			// Check if token is malformed or has invalid signature
-			if validationErr.Errors&(jwt.ValidationErrorMalformed|jwt.ValidationErrorSignatureInvalid) != 0 {
-				return false, auth.User{}, 0, human_error.Unauthorized(
-					fmt.Errorf("%s: token has invalid format or signature", op),
-					"Неверный формат токена авторизации",
-				)
-			}
+		// Check if it's a token expiration error
+		if strings.Contains(err.Error(), "token is expired") {
+			return false, auth.User{}, 0, human_error.Unauthorized(
+				fmt.Errorf("%s: token has invalid claims: token is expired", op),
+				"Токен авторизации истёк",
+			)
 		}
-		// Generic validation error
+		if strings.Contains(err.Error(), "token is malformed") ||
+			strings.Contains(err.Error(), "signature is invalid") {
+			return false, auth.User{}, 0, human_error.Unauthorized(
+				fmt.Errorf("%s: token has invalid format or signature", op),
+				"Неверный формат токена авторизации",
+			)
+		}
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: %w", op, err),
 			"Неверный токен авторизации",
@@ -86,6 +83,40 @@ func (s *Service) ValidateToken(
 			fmt.Errorf("%s: %w", op, err),
 			"Пользователь не найден",
 		)
+	}
+
+	// Check if token is blacklisted
+	isBlacklisted, err := s.tokenBlacklist.IsBlacklisted(ctx, tokenString)
+	if err != nil {
+		return false, auth.User{}, 0, human_error.Unauthorized(
+			fmt.Errorf("%s: failed to check token blacklist: %w", op, err),
+			"Ошибка проверки токена",
+		)
+	}
+	if isBlacklisted {
+		return false, auth.User{}, 0, human_error.Unauthorized(
+			fmt.Errorf("%s: token is blacklisted", op),
+			"Токен был отозван",
+		)
+	}
+
+	// Check if user's tokens have been invalidated (e.g., password change)
+	iat, ok := claims["iat"].(float64)
+	if ok {
+		issuedAt := time.Unix(int64(iat), 0)
+		isValid, err := s.tokenBlacklist.IsUserTokenValid(ctx, int64(user.ID), issuedAt)
+		if err != nil {
+			return false, auth.User{}, 0, human_error.Unauthorized(
+				fmt.Errorf("%s: failed to check user token validity: %w", op, err),
+				"Ошибка проверки токена",
+			)
+		}
+		if !isValid {
+			return false, auth.User{}, 0, human_error.Unauthorized(
+				fmt.Errorf("%s: user tokens have been invalidated", op),
+				"Токен был отозван",
+			)
+		}
 	}
 
 	return true, user, int64(exp), nil

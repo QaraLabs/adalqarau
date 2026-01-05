@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
 
