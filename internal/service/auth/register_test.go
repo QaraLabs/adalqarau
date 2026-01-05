@@ -313,7 +313,7 @@ func TestService_Register(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo, "test-secret")
+			service := auth.NewAuthService(repo, "test-secret", nil)
 
 			gotToken, err := service.Register(tt.args.ctx, tt.args.user)
 

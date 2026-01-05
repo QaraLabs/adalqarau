@@ -38,7 +38,11 @@ type Service struct {
 	tokenBlacklist *token_blacklist.Service
 }
 
-func NewAuthService(repo Repository, secretKey string, tokenBlacklist *token_blacklist.Service) *Service {
+func NewAuthService(
+	repo Repository,
+	secretKey string,
+	tokenBlacklist *token_blacklist.Service,
+) *Service {
 	return &Service{
 		repo:           repo,
 		secretKey:      secretKey,

@@ -203,15 +203,23 @@ func applyAnomalousPriceCellStyles(
 		{cellRef("E", rowIndex), cellRef("E", rowIndex), styles.textStyle},     // Ед. изм.
 		{cellRef("F", rowIndex), cellRef("F", rowIndex), styles.currencyStyle}, // Цена договора
 		{cellRef("G", rowIndex), cellRef("G", rowIndex), styles.currencyStyle}, // Медиана ЕНС-ТРУ
-		{cellRef("H", rowIndex), cellRef("H", rowIndex), styles.floatStyle},    // Отклонение ЕНС-ТРУ %
+		{
+			cellRef("H", rowIndex),
+			cellRef("H", rowIndex),
+			styles.floatStyle,
+		}, // Отклонение ЕНС-ТРУ %
 		{cellRef("I", rowIndex), cellRef("I", rowIndex), styles.currencyStyle}, // Медиана Госзакуп
-		{cellRef("J", rowIndex), cellRef("J", rowIndex), styles.floatStyle},    // Отклонение Госзакуп %
-		{cellRef("K", rowIndex), cellRef("K", rowIndex), styles.textStyle},     // БИН Заказчика
-		{cellRef("L", rowIndex), cellRef("L", rowIndex), styles.textStyle},     // БИН Исполнителя
-		{cellRef("M", rowIndex), cellRef("M", rowIndex), styles.textStyle},     // Регион
-		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.numberStyle},   // Год
-		{cellRef("O", rowIndex), cellRef("O", rowIndex), styles.textStyle},     // Статус
-		{cellRef("P", rowIndex), cellRef("P", rowIndex), styles.textStyle},     // Причина
+		{
+			cellRef("J", rowIndex),
+			cellRef("J", rowIndex),
+			styles.floatStyle,
+		}, // Отклонение Госзакуп %
+		{cellRef("K", rowIndex), cellRef("K", rowIndex), styles.textStyle},   // БИН Заказчика
+		{cellRef("L", rowIndex), cellRef("L", rowIndex), styles.textStyle},   // БИН Исполнителя
+		{cellRef("M", rowIndex), cellRef("M", rowIndex), styles.textStyle},   // Регион
+		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.numberStyle}, // Год
+		{cellRef("O", rowIndex), cellRef("O", rowIndex), styles.textStyle},   // Статус
+		{cellRef("P", rowIndex), cellRef("P", rowIndex), styles.textStyle},   // Причина
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)

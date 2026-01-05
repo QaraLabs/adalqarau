@@ -230,7 +230,7 @@ func TestService_ValidateToken(t *testing.T) {
 				tokenString = tt.args.tokenString
 			}
 
-			service := auth.NewAuthService(repo, "test-secret")
+			service := auth.NewAuthService(repo, "test-secret", nil)
 			gotValid, gotUser, gotExp, err := service.ValidateToken(tt.args.ctx, tokenString)
 
 			tt.wantErr(t, err)

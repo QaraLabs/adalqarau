@@ -248,11 +248,24 @@ func checkImplementations(services []ServiceInfo) {
 
 		// Parse service.go to check for existing methods
 		for j := range service.Methods {
+			// First check the conventional snake_case file
 			methodFile := filepath.Join(appDir, toSnakeCase(service.Methods[j].Name)+".go")
 			if _, err := os.Stat(methodFile); err == nil {
 				// Check if method is actually implemented
 				if hasMethodImplementation(methodFile, service.Methods[j].Name) {
 					service.Methods[j].IsImplemented = true
+					continue
+				}
+			}
+
+			// If not found, check all .go files in the directory
+			files, err := filepath.Glob(filepath.Join(appDir, "*.go"))
+			if err == nil {
+				for _, file := range files {
+					if hasMethodImplementation(file, service.Methods[j].Name) {
+						service.Methods[j].IsImplemented = true
+						break
+					}
 				}
 			}
 		}

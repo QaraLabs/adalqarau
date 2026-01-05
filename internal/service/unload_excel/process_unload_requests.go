@@ -20,6 +20,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
+const (
+	pollingDelay = 100 * time.Millisecond
+)
+
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	for {
 		// Check if context is cancelled
@@ -79,7 +83,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(100 * time.Millisecond):
+		case <-time.After(pollingDelay):
 		}
 	}
 }
@@ -181,7 +185,7 @@ func (s *Service) uploadAndCompleteUnload(
 func generateFileName(indicatorName string, id int64, secretKey string) (string, error) {
 	// Validate secret key
 	if secretKey == "" {
-		return "", fmt.Errorf("secret key cannot be empty")
+		return "", errors.New("secret key cannot be empty")
 	}
 
 	// Convert ID to string to use as input for hash generation

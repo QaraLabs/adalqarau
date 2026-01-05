@@ -54,7 +54,11 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 	if len(username) < minUsernameLength || len(username) > maxUsernameLength {
 		return auth.Token{}, human_error.BadRequest(
 			fmt.Errorf("%s: invalid username length", op),
-			fmt.Sprintf("Имя пользователя должно содержать от %d до %d символов", minUsernameLength, maxUsernameLength),
+			fmt.Sprintf(
+				"Имя пользователя должно содержать от %d до %d символов",
+				minUsernameLength,
+				maxUsernameLength,
+			),
 		)
 	}
 

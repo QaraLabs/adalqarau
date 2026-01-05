@@ -104,10 +104,10 @@ func (s *Service) ValidateToken(
 	iat, ok := claims["iat"].(float64)
 	if ok {
 		issuedAt := time.Unix(int64(iat), 0)
-		isValid, err := s.tokenBlacklist.IsUserTokenValid(ctx, int64(user.ID), issuedAt)
-		if err != nil {
+		isValid, validErr := s.tokenBlacklist.IsUserTokenValid(ctx, int64(user.ID), issuedAt)
+		if validErr != nil {
 			return false, auth.User{}, 0, human_error.Unauthorized(
-				fmt.Errorf("%s: failed to check user token validity: %w", op, err),
+				fmt.Errorf("%s: failed to check user token validity: %w", op, validErr),
 				"Ошибка проверки токена",
 			)
 		}
