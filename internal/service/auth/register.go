@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
@@ -39,6 +40,15 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 		return auth.Token{}, human_error.BadRequest(
 			fmt.Errorf("%s: username and password are required", op),
 			"Имя пользователя и пароль обязательны",
+		)
+	}
+
+	// Validate password length
+	const minPasswordLength = 12
+	if len(strings.TrimSpace(user.Password)) < minPasswordLength {
+		return auth.Token{}, human_error.BadRequest(
+			fmt.Errorf("%s: password too short", op),
+			"Пароль должен содержать минимум 12 символов",
 		)
 	}
 

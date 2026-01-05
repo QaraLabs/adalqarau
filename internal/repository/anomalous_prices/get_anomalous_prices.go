@@ -129,7 +129,7 @@ func (r *Repository) GetAnomalousPrices(
 		columnExpr := sortFieldMap[*params.SortField]
 		if columnExpr == "" {
 			columnExpr = "GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0))"
-		} else if columnExpr[0] != 'G' { // Not GREATEST expression
+		} else if len(columnExpr) > 0 && columnExpr[0] != 'G' { // Not GREATEST expression
 			columnExpr = "ap." + columnExpr
 		}
 		baseQuery = baseQuery.OrderBy(columnExpr + " " + order)
