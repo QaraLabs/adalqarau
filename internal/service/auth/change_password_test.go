@@ -147,7 +147,7 @@ func TestService_ChangePassword(t *testing.T) {
 			t.Parallel()
 
 			repo := mocks.NewRepositoryMock(t)
-			svc := authService.NewAuthService(repo, secretKey)
+			svc := authService.NewAuthService(repo, secretKey, nil)
 
 			// Create context with user info
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
