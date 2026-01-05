@@ -54,11 +54,13 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 
 	// Invalidate all tokens for this user before deletion
 	// TTL is set to 7 days (max token lifetime)
-	if invalidateErr := s.tokenBlacklist.InvalidateUserTokens(ctx, int64(targetUser.ID), 7*24*time.Hour); invalidateErr != nil {
-		logger.Error(ctx, "Failed to invalidate user tokens before deletion",
-			logger.WithError(invalidateErr),
-			logger.WithInt64("user_id", int64(targetUser.ID)))
-		// Continue with deletion even if token invalidation fails
+	if s.tokenBlacklist != nil {
+		if invalidateErr := s.tokenBlacklist.InvalidateUserTokens(ctx, int64(targetUser.ID), 7*24*time.Hour); invalidateErr != nil {
+			logger.Error(ctx, "Failed to invalidate user tokens before deletion",
+				logger.WithError(invalidateErr),
+				logger.WithInt64("user_id", int64(targetUser.ID)))
+			// Continue with deletion even if token invalidation fails
+		}
 	}
 
 	// Delete user
