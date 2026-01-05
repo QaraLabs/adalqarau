@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -19,6 +20,14 @@ import (
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	for {
+		// Check if context is cancelled
+		select {
+		case <-ctx.Done():
+			logger.Info(ctx, "Context cancelled, stopping unload processing")
+			return ctx.Err()
+		default:
+		}
+
 		unload, err := s.repo.GetNextUnloadRequest(ctx)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -63,6 +72,13 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 		}
 
 		logger.Infof(ctx, "Successfully processed unload request ID: %d", unload.ID)
+
+		// Small delay to avoid hammering the database
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
 	}
 }
 

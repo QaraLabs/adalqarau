@@ -72,8 +72,8 @@ func (s *Service) ChangePassword(
 			)
 		}
 
-		// Verify current password using hybrid method
-		_, err = password.VerifyPasswordHybrid(currentPassword, targetUser.Password, s.secretKey)
+		// Verify current password using bcrypt
+		err = password.VerifyPasswordBcrypt(currentPassword, targetUser.Password)
 		if err != nil {
 			return human_error.BadRequest(err, "Неверный текущий пароль")
 		}

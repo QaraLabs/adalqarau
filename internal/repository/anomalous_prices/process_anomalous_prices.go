@@ -107,7 +107,7 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 			FROM contract_items ci
 			LEFT JOIN enstru_price_data epd
 				ON ci.ref_enstru_code = epd.ref_enstru_code
-				AND ci.units_name = epd.ref_units_code
+				AND ci.ref_units_code = epd.ref_units_code
 				AND ci.year = epd.year
 			LEFT JOIN goszakup_medians gm
 				ON ci.ref_enstru_code = gm.ref_enstru_code
