@@ -9,8 +9,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	"github.com/DACA-Project/daca-api/internal/tools/formatters"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/xuri/excelize/v2"
-	"google.golang.org/appengine/log"
 )
 
 const (
@@ -32,7 +32,9 @@ func SetColumnWidths(ctx context.Context, f *excelize.File, sheet string, header
 		width = max(width, MinColumnWidth)
 		err := f.SetColWidth(sheet, column, column, width)
 		if err != nil {
-			log.Infof(ctx, "failed to set column width for %s: %v\n", column, err)
+			logger.Info(ctx, "failed to set column width",
+				logger.WithString("column", column),
+				logger.WithError(err))
 		}
 	}
 }

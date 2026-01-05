@@ -22,12 +22,12 @@ func (s *Service) ChangePassword(
 ) error {
 	const (
 		op                = "Service.ChangePassword"
-		minPasswordLength = 8
+		minPasswordLength = 12
 	)
 
 	// Validate new password length
 	if len(strings.TrimSpace(newPassword)) < minPasswordLength {
-		return human_error.BadRequest(nil, "Новый пароль должен содержать минимум 8 символов")
+		return human_error.BadRequest(nil, "Новый пароль должен содержать минимум 12 символов")
 	}
 
 	// Get context information to identify the current user
