@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
@@ -24,20 +23,25 @@ func (s *Service) ValidateToken(
 		return []byte(s.secretKey), nil
 	})
 	if err != nil {
-		// Check if it's a token expiration error
-		if strings.Contains(err.Error(), "token is expired") {
-			return false, auth.User{}, 0, human_error.Unauthorized(
-				fmt.Errorf("%s: token has invalid claims: token is expired", op),
-				"Токен авторизации истёк",
-			)
+		// Check specific JWT validation errors using error types
+		var validationErr *jwt.ValidationError
+		if errors.As(err, &validationErr) {
+			// Check if token is expired
+			if validationErr.Errors&jwt.ValidationErrorExpired != 0 {
+				return false, auth.User{}, 0, human_error.Unauthorized(
+					fmt.Errorf("%s: token has invalid claims: token is expired", op),
+					"Токен авторизации истёк",
+				)
+			}
+			// Check if token is malformed or has invalid signature
+			if validationErr.Errors&(jwt.ValidationErrorMalformed|jwt.ValidationErrorSignatureInvalid) != 0 {
+				return false, auth.User{}, 0, human_error.Unauthorized(
+					fmt.Errorf("%s: token has invalid format or signature", op),
+					"Неверный формат токена авторизации",
+				)
+			}
 		}
-		if strings.Contains(err.Error(), "token is malformed") ||
-			strings.Contains(err.Error(), "signature is invalid") {
-			return false, auth.User{}, 0, human_error.Unauthorized(
-				fmt.Errorf("%s: token has invalid format or signature", op),
-				"Неверный формат токена авторизации",
-			)
-		}
+		// Generic validation error
 		return false, auth.User{}, 0, human_error.Unauthorized(
 			fmt.Errorf("%s: %w", op, err),
 			"Неверный токен авторизации",
