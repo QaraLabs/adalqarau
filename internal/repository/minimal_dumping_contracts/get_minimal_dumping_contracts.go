@@ -139,7 +139,7 @@ func (r *Repository) buildSearchConditions(
 	}
 	if searchText.ID != "" {
 		conditions = append(conditions,
-			squirrel.ILike{"CAST(" + prefix + "id AS TEXT)": searchText.ID + "%"})
+			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
 	}
 	return conditions
 }
