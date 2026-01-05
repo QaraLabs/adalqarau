@@ -73,8 +73,7 @@ func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) 
 
 	logger.Info(ctx, "S3 client for MinIO created",
 		logger.WithString("endpoint", cfg.Endpoint),
-		logger.WithString("bucket", cfg.Bucket),
-		logger.WithString("access_key", cfg.AccessKey))
+		logger.WithString("bucket", cfg.Bucket))
 
 	// Check if bucket exists, create if it doesn't
 	err = ensureBucketExists(ctx, client, cfg.Bucket)
