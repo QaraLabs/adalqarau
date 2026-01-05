@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 // DeleteUser removes a user from the system.
@@ -48,6 +50,15 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	targetUser, err := s.repo.GetUserByUsername(ctx, username)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	// Invalidate all tokens for this user before deletion
+	// TTL is set to 7 days (max token lifetime)
+	if err := s.tokenBlacklist.InvalidateUserTokens(ctx, int64(targetUser.ID), 7*24*time.Hour); err != nil {
+		logger.Error(ctx, "Failed to invalidate user tokens before deletion",
+			logger.WithError(err),
+			logger.WithInt64("user_id", int64(targetUser.ID)))
+		// Continue with deletion even if token invalidation fails
 	}
 
 	// Delete user

@@ -6,6 +6,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 	"github.com/DACA-Project/daca-api/internal/model/region"
+	"github.com/DACA-Project/daca-api/internal/service/token_blacklist"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -32,14 +33,16 @@ type Repository interface {
 }
 
 type Service struct {
-	repo      Repository
-	secretKey string
+	repo           Repository
+	secretKey      string
+	tokenBlacklist *token_blacklist.Service
 }
 
-func NewAuthService(repo Repository, secretKey string) *Service {
+func NewAuthService(repo Repository, secretKey string, tokenBlacklist *token_blacklist.Service) *Service {
 	return &Service{
-		repo:      repo,
-		secretKey: secretKey,
+		repo:           repo,
+		secretKey:      secretKey,
+		tokenBlacklist: tokenBlacklist,
 	}
 }
 
@@ -50,9 +53,12 @@ func (s *Service) generateJWT(user auth.User, expiresIn time.Duration) (string, 
 		roleIDs[i] = int32(role)
 	}
 
+	now := time.Now()
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"username": user.Username,
-		"exp":      jwt.NewNumericDate(time.Now().Add(expiresIn)),
+		"user_id":  user.ID,
+		"iat":      jwt.NewNumericDate(now),
+		"exp":      jwt.NewNumericDate(now.Add(expiresIn)),
 		"regions":  user.Regions,
 		"name":     user.Name,
 		"roles":    roleIDs,

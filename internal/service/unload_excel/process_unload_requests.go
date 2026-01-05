@@ -3,6 +3,9 @@ package unload_excel
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -15,7 +18,6 @@ import (
 	"github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/tools/excel"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
-	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
@@ -180,11 +182,10 @@ func generateFileName(indicatorName string, id int64, secretKey string) (string,
 	// Convert ID to string to use as input for hash generation
 	idStr := strconv.FormatInt(id, 10)
 
-	// Generate hash using the same function as for passwords
-	fullHash, err := password.HashPassword(idStr, secretKey)
-	if err != nil {
-		return "", fmt.Errorf("failed to generate file hash: %w", err)
-	}
+	// Generate hash using HMAC-SHA256
+	h := hmac.New(sha256.New, []byte(secretKey))
+	h.Write([]byte(idStr))
+	fullHash := hex.EncodeToString(h.Sum(nil))
 
 	const hashLength = 10
 	// Take first 10 characters of the hash

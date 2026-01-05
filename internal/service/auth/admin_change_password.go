@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
 )
 
@@ -65,6 +67,16 @@ func (s *Service) AdminChangePassword(
 	err = s.repo.UpdateUserPassword(ctx, targetUser.ID, newPasswordHash)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	// Invalidate all tokens for this user (force re-login on all devices)
+	// TTL is set to 7 days (max token lifetime)
+	if err := s.tokenBlacklist.InvalidateUserTokens(ctx, int64(targetUser.ID), 7*24*time.Hour); err != nil {
+		logger.Error(ctx, "Failed to invalidate user tokens after admin password change",
+			logger.WithError(err),
+			logger.WithInt64("user_id", int64(targetUser.ID)))
+		// Don't fail the password change if token invalidation fails
+		// Password is already changed, user can still log in with new password
 	}
 
 	return nil
