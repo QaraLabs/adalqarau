@@ -6,7 +6,6 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,20 +38,14 @@ type ServiceInfo struct {
 }
 
 func main() {
-	// Initialize slog with text handler for console output
-	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
-		Level: slog.LevelDebug,
-	}))
-	slog.SetDefault(logger)
-
-	if err := generateRPCStubs(logger); err != nil {
-		logger.Error("Failed to generate RPC stubs", "error", err)
+	if err := generateRPCStubs(); err != nil {
+		fmt.Fprintf(os.Stderr, "ERROR: Failed to generate RPC stubs: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func generateRPCStubs(logger *slog.Logger) error {
-	logger.Info("🔧 Analyzing protobuf files for RPC services...")
+func generateRPCStubs() error {
+	fmt.Fprintf(os.Stderr, "INFO: 🔧 Analyzing protobuf files for RPC services...\n")
 
 	// Find all protobuf files
 	protoFiles, err := findProtoFiles("api")
@@ -61,13 +54,13 @@ func generateRPCStubs(logger *slog.Logger) error {
 	}
 
 	// Parse services from proto files
-	services, err := parseServices(logger, protoFiles)
+	services, err := parseServices(protoFiles)
 	if err != nil {
 		return fmt.Errorf("failed to parse services: %w", err)
 	}
 
 	if len(services) == 0 {
-		logger.Info("ℹ️  No gRPC services found")
+		fmt.Fprintf(os.Stderr, "INFO: ℹ️  No gRPC services found\n")
 		return nil
 	}
 
@@ -77,7 +70,7 @@ func generateRPCStubs(logger *slog.Logger) error {
 	// Generate stubs for missing implementations
 	generated := 0
 	for _, service := range services {
-		count, generateErr := generateServiceStubs(logger, service)
+		count, generateErr := generateServiceStubs(service)
 		if generateErr != nil {
 			return fmt.Errorf(
 				"failed to generate stubs for service %s: %w",
@@ -89,9 +82,9 @@ func generateRPCStubs(logger *slog.Logger) error {
 	}
 
 	if generated > 0 {
-		logger.Info("✅ Generated RPC method stubs", "count", generated)
+		fmt.Fprintf(os.Stderr, "INFO: ✅ Generated RPC method stubs: %d\n", generated)
 	} else {
-		logger.Info("ℹ️  All RPC methods are already implemented")
+		fmt.Fprintf(os.Stderr, "INFO: ℹ️  All RPC methods are already implemented\n")
 	}
 
 	return nil
@@ -115,7 +108,7 @@ func findProtoFiles(dir string) ([]string, error) {
 	return files, err
 }
 
-func parseServices(logger *slog.Logger, protoFiles []string) ([]ServiceInfo, error) {
+func parseServices(protoFiles []string) ([]ServiceInfo, error) {
 	var services []ServiceInfo
 
 	for _, file := range protoFiles {
@@ -124,9 +117,8 @@ func parseServices(logger *slog.Logger, protoFiles []string) ([]ServiceInfo, err
 			return nil, fmt.Errorf("failed to parse %s: %w", file, err)
 		}
 		for _, service := range fileServices {
-			logger.Info("🔍 Found service",
-				"name", service.Name,
-				"methods", len(service.Methods))
+			fmt.Fprintf(os.Stderr, "INFO: 🔍 Found service: %s (methods: %d)\n",
+				service.Name, len(service.Methods))
 		}
 		services = append(services, fileServices...)
 	}
@@ -292,7 +284,7 @@ func hasMethodImplementation(filename, methodName string) bool {
 	return false
 }
 
-func generateServiceStubs(logger *slog.Logger, service ServiceInfo) (int, error) {
+func generateServiceStubs(service ServiceInfo) (int, error) {
 	appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package))
 
 	// Create directory if it doesn't exist
@@ -308,7 +300,7 @@ func generateServiceStubs(logger *slog.Logger, service ServiceInfo) (int, error)
 		if serviceErr := generateServiceFile(serviceFile, service); serviceErr != nil {
 			return 0, serviceErr
 		}
-		logger.Info("📝 Created service file", "file", serviceFile)
+		fmt.Fprintf(os.Stderr, "INFO: 📝 Created service file: %s\n", serviceFile)
 	}
 
 	// Generate method implementations
@@ -318,7 +310,7 @@ func generateServiceStubs(logger *slog.Logger, service ServiceInfo) (int, error)
 			if err := generateMethodFile(methodFile, service, method); err != nil {
 				return 0, err
 			}
-			logger.Info("📝 Created method file", "file", methodFile)
+			fmt.Fprintf(os.Stderr, "INFO: 📝 Created method file: %s\n", methodFile)
 			generated++
 		}
 	}

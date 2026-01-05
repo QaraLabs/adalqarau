@@ -203,8 +203,8 @@ func (w *errorCapturingWriter) shouldSendNotification(statusCode int) bool {
 
 // sendErrorNotification sends the error notification to Telegram.
 func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
-	// Use background context to avoid cancellation
-	notifyCtx := context.Background()
+	// Use context without cancellation to preserve request values but avoid cancellation
+	notifyCtx := context.WithoutCancel(w.request.Context())
 
 	// Wait a bit to capture the response body
 	time.Sleep(responseBodyCaptureDelay)
@@ -443,8 +443,8 @@ func sendErrorNotification(
 	telegramSvc TelegramNotifier,
 	notificationManager *errorNotificationManager,
 ) {
-	// Use background context to avoid cancellation
-	notifyCtx := context.Background()
+	// Use context without cancellation to preserve request values but avoid cancellation
+	notifyCtx := context.WithoutCancel(ctx)
 
 	rawMessage := formatGRPCErrorMessage(ctx, method, err)
 	shouldSend, processedMessage := notificationManager.shouldSendNotification(rawMessage)
