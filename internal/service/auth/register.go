@@ -43,8 +43,31 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 		)
 	}
 
+	// Validate username length
+	const (
+		minUsernameLength = 3
+		maxUsernameLength = 255
+		minPasswordLength = 12
+	)
+
+	username := strings.TrimSpace(user.Username)
+	if len(username) < minUsernameLength || len(username) > maxUsernameLength {
+		return auth.Token{}, human_error.BadRequest(
+			fmt.Errorf("%s: invalid username length", op),
+			fmt.Sprintf("Имя пользователя должно содержать от %d до %d символов", minUsernameLength, maxUsernameLength),
+		)
+	}
+
+	// Validate name length
+	const maxNameLength = 512
+	if len(user.Name) > maxNameLength {
+		return auth.Token{}, human_error.BadRequest(
+			fmt.Errorf("%s: name too long", op),
+			fmt.Sprintf("Имя не должно превышать %d символов", maxNameLength),
+		)
+	}
+
 	// Validate password length
-	const minPasswordLength = 12
 	if len(strings.TrimSpace(user.Password)) < minPasswordLength {
 		return auth.Token{}, human_error.BadRequest(
 			fmt.Errorf("%s: password too short", op),
