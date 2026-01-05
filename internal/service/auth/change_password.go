@@ -95,12 +95,14 @@ func (s *Service) ChangePassword(
 
 	// Invalidate all tokens for this user (force re-login on all devices)
 	// TTL is set to 7 days (max token lifetime)
-	if invalidateErr := s.tokenBlacklist.InvalidateUserTokens(ctx, int64(targetUser.ID), 7*24*time.Hour); invalidateErr != nil {
-		logger.Error(ctx, "Failed to invalidate user tokens after password change",
-			logger.WithError(invalidateErr),
-			logger.WithInt64("user_id", int64(targetUser.ID)))
-		// Don't fail the password change if token invalidation fails
-		// Password is already changed, user can still log in with new password
+	if s.tokenBlacklist != nil {
+		if invalidateErr := s.tokenBlacklist.InvalidateUserTokens(ctx, int64(targetUser.ID), 7*24*time.Hour); invalidateErr != nil {
+			logger.Error(ctx, "Failed to invalidate user tokens after password change",
+				logger.WithError(invalidateErr),
+				logger.WithInt64("user_id", int64(targetUser.ID)))
+			// Don't fail the password change if token invalidation fails
+			// Password is already changed, user can still log in with new password
+		}
 	}
 
 	return nil

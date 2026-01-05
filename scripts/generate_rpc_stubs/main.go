@@ -226,50 +226,64 @@ func extractServiceBody(text string, startPos int) string {
 func checkImplementations(services []ServiceInfo) {
 	for i := range services {
 		service := &services[i]
-
-		// Check if app directory exists
 		appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package))
-		if _, err := os.Stat(appDir); os.IsNotExist(err) {
-			// Mark all methods as not implemented
-			for j := range service.Methods {
-				service.Methods[j].IsImplemented = false
-			}
+
+		if !isServiceDirectoryValid(appDir) {
+			markAllMethodsUnimplemented(&service.Methods)
 			continue
 		}
 
-		// Check service.go file
-		serviceFile := filepath.Join(appDir, "service.go")
-		if _, err := os.Stat(serviceFile); os.IsNotExist(err) {
-			for j := range service.Methods {
-				service.Methods[j].IsImplemented = false
-			}
-			continue
-		}
+		checkMethodImplementations(appDir, &service.Methods)
+	}
+}
 
-		// Parse service.go to check for existing methods
-		for j := range service.Methods {
-			// First check the conventional snake_case file
-			methodFile := filepath.Join(appDir, toSnakeCase(service.Methods[j].Name)+".go")
-			if _, err := os.Stat(methodFile); err == nil {
-				// Check if method is actually implemented
-				if hasMethodImplementation(methodFile, service.Methods[j].Name) {
-					service.Methods[j].IsImplemented = true
-					continue
-				}
-			}
+func isServiceDirectoryValid(appDir string) bool {
+	if _, err := os.Stat(appDir); os.IsNotExist(err) {
+		return false
+	}
 
-			// If not found, check all .go files in the directory
-			files, err := filepath.Glob(filepath.Join(appDir, "*.go"))
-			if err == nil {
-				for _, file := range files {
-					if hasMethodImplementation(file, service.Methods[j].Name) {
-						service.Methods[j].IsImplemented = true
-						break
-					}
-				}
-			}
+	serviceFile := filepath.Join(appDir, "service.go")
+	if _, err := os.Stat(serviceFile); os.IsNotExist(err) {
+		return false
+	}
+
+	return true
+}
+
+func markAllMethodsUnimplemented(methods *[]ServiceMethod) {
+	for j := range *methods {
+		(*methods)[j].IsImplemented = false
+	}
+}
+
+func checkMethodImplementations(appDir string, methods *[]ServiceMethod) {
+	for j := range *methods {
+		(*methods)[j].IsImplemented = isMethodImplemented(appDir, (*methods)[j].Name)
+	}
+}
+
+func isMethodImplemented(appDir, methodName string) bool {
+	// First check the conventional snake_case file
+	methodFile := filepath.Join(appDir, toSnakeCase(methodName)+".go")
+	if _, err := os.Stat(methodFile); err == nil {
+		if hasMethodImplementation(methodFile, methodName) {
+			return true
 		}
 	}
+
+	// If not found, check all .go files in the directory
+	files, err := filepath.Glob(filepath.Join(appDir, "*.go"))
+	if err != nil {
+		return false
+	}
+
+	for _, file := range files {
+		if hasMethodImplementation(file, methodName) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func hasMethodImplementation(filename, methodName string) bool {
