@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"go/format"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -17,12 +16,6 @@ import (
 )
 
 func main() {
-	// Initialize slog
-	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
-		Level: slog.LevelDebug,
-	}))
-	slog.SetDefault(logger)
-
 	var (
 		inputFile  = flag.String("input", "config/config.yaml", "Input YAML file path")
 		outputFile = flag.String(
@@ -50,11 +43,11 @@ func main() {
 	}
 
 	if err := generator.Generate(); err != nil {
-		slog.Error("Failed to generate config", "error", err)
+		fmt.Fprintf(os.Stderr, "ERROR: Failed to generate config: %v\n", err)
 		os.Exit(1)
 	}
 
-	slog.Info("Generated config", "file", *outputFile)
+	fmt.Fprintf(os.Stderr, "INFO: Generated config: %s\n", *outputFile)
 }
 
 type ConfigGenerator struct {
@@ -89,7 +82,7 @@ func (g *ConfigGenerator) Generate() error {
 
 	formatted, err := format.Source(buf.Bytes())
 	if err != nil {
-		slog.Warn("Could not format source", "error", err)
+		fmt.Fprintf(os.Stderr, "WARN: Could not format source: %v\n", err)
 		formatted = buf.Bytes()
 	}
 
