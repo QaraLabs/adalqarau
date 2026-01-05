@@ -224,7 +224,7 @@ func TestService_SetUserRoles(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo, "test-secret")
+			service := auth.NewAuthService(repo, "test-secret", nil)
 
 			gotRoles, err := service.SetUserRoles(tt.args.ctx, tt.args.username, tt.args.roles)
 

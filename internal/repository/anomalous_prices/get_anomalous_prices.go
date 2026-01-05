@@ -14,7 +14,7 @@ type AnomalousPrice struct {
 	ContractID           int64
 	ContractPlanID       int64
 	RefEnstruCode        string
-	RefEnstruName        *string  // ENS-TRU item name/description
+	RefEnstruName        *string // ENS-TRU item name/description
 	RefUnitsCode         string
 	ActualPrice          float64
 	EnstruMedianPrice    *float64 // Median from ENS-TRU registry
@@ -112,13 +112,13 @@ func (r *Repository) GetAnomalousPrices(
 
 	// Apply sorting - map sort field names to actual column names
 	sortFieldMap := map[string]string{
-		"DEVIATION_PERCENTAGE":        "GREATEST(COALESCE(enstru_deviation_pct, 0), COALESCE(goszakup_deviation_pct, 0))",
-		"ENSTRU_DEVIATION_PERCENTAGE": "enstru_deviation_pct",
+		"DEVIATION_PERCENTAGE":          "GREATEST(COALESCE(enstru_deviation_pct, 0), COALESCE(goszakup_deviation_pct, 0))",
+		"ENSTRU_DEVIATION_PERCENTAGE":   "enstru_deviation_pct",
 		"GOSZAKUP_DEVIATION_PERCENTAGE": "goszakup_deviation_pct",
-		"ACTUAL_PRICE":                "actual_price",
-		"ENSTRU_MEDIAN_PRICE":         "enstru_median_price",
-		"GOSZAKUP_MEDIAN_PRICE":       "goszakup_median_price",
-		"ID":                          "contract_id",
+		"ACTUAL_PRICE":                  "actual_price",
+		"ENSTRU_MEDIAN_PRICE":           "enstru_median_price",
+		"GOSZAKUP_MEDIAN_PRICE":         "goszakup_median_price",
+		"ID":                            "contract_id",
 	}
 
 	if params.SortField != nil && *params.SortField != "" {

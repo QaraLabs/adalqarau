@@ -2,6 +2,7 @@ package valkey
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -12,6 +13,9 @@ import (
 
 const (
 	loggerPasswordLength = 4
+	defaultDialTimeout   = 5 * time.Second
+	defaultReadTimeout   = 3 * time.Second
+	defaultWriteTimeout  = 3 * time.Second
 )
 
 type Client struct {
@@ -19,10 +23,16 @@ type Client struct {
 }
 
 func NewClient(ctx context.Context, cfg config.ConfigValkey) (*Client, error) {
-	logger.Info(ctx, "Creating Valkey client",
+	logger.Info(
+		ctx,
+		"Creating Valkey client",
 		logger.WithString("address", cfg.Address),
 		logger.WithInt("db", cfg.Db),
-		logger.WithString("password", cfg.Password[:min(len(cfg.Password), loggerPasswordLength)]+"..."))
+		logger.WithString(
+			"password",
+			cfg.Password[:min(len(cfg.Password), loggerPasswordLength)]+"...",
+		),
+	)
 
 	client := redis.NewClient(&redis.Options{
 		Addr:         cfg.Address,
@@ -30,9 +40,9 @@ func NewClient(ctx context.Context, cfg config.ConfigValkey) (*Client, error) {
 		DB:           cfg.Db,
 		MaxRetries:   cfg.MaxRetries,
 		PoolSize:     cfg.PoolSize,
-		DialTimeout:  5 * time.Second,
-		ReadTimeout:  3 * time.Second,
-		WriteTimeout: 3 * time.Second,
+		DialTimeout:  defaultDialTimeout,
+		ReadTimeout:  defaultReadTimeout,
+		WriteTimeout: defaultWriteTimeout,
 	})
 
 	// Test connection
@@ -48,8 +58,13 @@ func NewClient(ctx context.Context, cfg config.ConfigValkey) (*Client, error) {
 	}, nil
 }
 
-// Set stores a value with an expiration time
-func (c *Client) Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
+// Set stores a value with an expiration time.
+func (c *Client) Set(
+	ctx context.Context,
+	key string,
+	value interface{},
+	expiration time.Duration,
+) error {
 	logger.Debug(ctx, "Setting key in Valkey",
 		logger.WithString("key", key),
 		logger.WithString("expiration", expiration.String()))
@@ -67,13 +82,13 @@ func (c *Client) Set(ctx context.Context, key string, value interface{}, expirat
 	return nil
 }
 
-// Get retrieves a value by key
+// Get retrieves a value by key.
 func (c *Client) Get(ctx context.Context, key string) (string, error) {
 	logger.Debug(ctx, "Getting key from Valkey",
 		logger.WithString("key", key))
 
 	val, err := c.client.Get(ctx, key).Result()
-	if err == redis.Nil {
+	if errors.Is(err, redis.Nil) {
 		logger.Debug(ctx, "Key not found in Valkey",
 			logger.WithString("key", key))
 		return "", nil
@@ -91,7 +106,7 @@ func (c *Client) Get(ctx context.Context, key string) (string, error) {
 	return val, nil
 }
 
-// Exists checks if a key exists
+// Exists checks if a key exists.
 func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
 	logger.Debug(ctx, "Checking if key exists in Valkey",
 		logger.WithString("key", key))
@@ -112,7 +127,7 @@ func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
 	return exists, nil
 }
 
-// Delete removes a key
+// Delete removes a key.
 func (c *Client) Delete(ctx context.Context, key string) error {
 	logger.Debug(ctx, "Deleting key from Valkey",
 		logger.WithString("key", key))
@@ -130,7 +145,7 @@ func (c *Client) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
-// DeletePattern deletes all keys matching a pattern
+// DeletePattern deletes all keys matching a pattern.
 func (c *Client) DeletePattern(ctx context.Context, pattern string) error {
 	logger.Debug(ctx, "Deleting keys by pattern from Valkey",
 		logger.WithString("pattern", pattern))
@@ -158,7 +173,7 @@ func (c *Client) DeletePattern(ctx context.Context, pattern string) error {
 	return nil
 }
 
-// HealthCheck verifies the connection to Valkey
+// HealthCheck verifies the connection to Valkey.
 func (c *Client) HealthCheck(ctx context.Context) error {
 	if err := c.client.Ping(ctx).Err(); err != nil {
 		return fmt.Errorf("valkey health check failed: %w", err)
@@ -166,7 +181,7 @@ func (c *Client) HealthCheck(ctx context.Context) error {
 	return nil
 }
 
-// Close closes the Valkey client connection
+// Close closes the Valkey client connection.
 func (c *Client) Close() error {
 	return c.client.Close()
 }

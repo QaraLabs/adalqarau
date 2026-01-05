@@ -10,9 +10,9 @@ import (
 )
 
 const (
-	// Key prefix for blacklisted tokens
+	// Key prefix for blacklisted tokens.
 	blacklistKeyPrefix = "token:blacklist:"
-	// Key prefix for user token invalidation
+	// Key prefix for user token invalidation.
 	userTokensKeyPrefix = "user:tokens:"
 )
 
@@ -26,7 +26,7 @@ func NewService(valkey *valkey.Client) *Service {
 	}
 }
 
-// BlacklistToken adds a token to the blacklist with an expiration time
+// BlacklistToken adds a token to the blacklist with an expiration time.
 func (s *Service) BlacklistToken(ctx context.Context, token string, expiresAt time.Time) error {
 	logger.Debug(ctx, "Blacklisting token",
 		logger.WithString("expires_at", expiresAt.Format(time.RFC3339)))
@@ -47,7 +47,7 @@ func (s *Service) BlacklistToken(ctx context.Context, token string, expiresAt ti
 	return nil
 }
 
-// IsBlacklisted checks if a token is blacklisted
+// IsBlacklisted checks if a token is blacklisted.
 func (s *Service) IsBlacklisted(ctx context.Context, token string) (bool, error) {
 	logger.Debug(ctx, "Checking if token is blacklisted")
 
@@ -64,8 +64,8 @@ func (s *Service) IsBlacklisted(ctx context.Context, token string) (bool, error)
 	return exists, nil
 }
 
-// InvalidateUserTokens invalidates all tokens for a specific user
-// This is used when a user changes their password or deletes their account
+// InvalidateUserTokens invalidates all tokens for a specific user.
+// This is used when a user changes their password or deletes their account.
 func (s *Service) InvalidateUserTokens(ctx context.Context, userID int64, ttl time.Duration) error {
 	logger.Info(ctx, "Invalidating all tokens for user",
 		logger.WithInt64("user_id", userID),
@@ -87,9 +87,13 @@ func (s *Service) InvalidateUserTokens(ctx context.Context, userID int64, ttl ti
 	return nil
 }
 
-// IsUserTokenValid checks if a token is still valid for a user
-// This checks against the user token invalidation timestamp
-func (s *Service) IsUserTokenValid(ctx context.Context, userID int64, issuedAt time.Time) (bool, error) {
+// IsUserTokenValid checks if a token is still valid for a user.
+// This checks against the user token invalidation timestamp.
+func (s *Service) IsUserTokenValid(
+	ctx context.Context,
+	userID int64,
+	issuedAt time.Time,
+) (bool, error) {
 	logger.Debug(ctx, "Checking if user token is valid",
 		logger.WithInt64("user_id", userID),
 		logger.WithString("issued_at", issuedAt.Format(time.RFC3339)))
@@ -111,11 +115,11 @@ func (s *Service) IsUserTokenValid(ctx context.Context, userID int64, issuedAt t
 
 	// Parse the invalidation timestamp
 	var invalidationTimestamp int64
-	if _, err := fmt.Sscanf(val, "%d", &invalidationTimestamp); err != nil {
+	if _, scanErr := fmt.Sscanf(val, "%d", &invalidationTimestamp); scanErr != nil {
 		logger.Error(ctx, "Failed to parse invalidation timestamp",
-			logger.WithError(err),
+			logger.WithError(scanErr),
 			logger.WithString("value", val))
-		return false, fmt.Errorf("failed to parse invalidation timestamp: %w", err)
+		return false, fmt.Errorf("failed to parse invalidation timestamp: %w", scanErr)
 	}
 
 	// Token is invalid if it was issued before the invalidation timestamp
