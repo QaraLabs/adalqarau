@@ -10,13 +10,15 @@ import "shared/v1/shared.proto";
 option go_package =
   "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1";
 
-// AnomalousPricesService analyzes contract prices against market median prices.
-// Identifies potential fraud through significant price deviations (>15% by default).
-// Supports filtering by deviation type (overpriced/underpriced), sorting, and pagination.
+// AnomalousPricesService analyzes contract prices against market median
+// prices. Identifies potential fraud through significant price deviations
+// (>15% by default). Supports filtering by deviation type
+// (overpriced/underpriced), sorting, and pagination.
 
 service AnomalousPricesService {
-  // GetAnomalousPrices retrieves contracts with prices deviating from market median.
-  // Returns paginated results with deviation analysis and filtering options.
+  // GetAnomalousPrices retrieves contracts with prices deviating from
+  // market median. Returns paginated results with deviation analysis
+  // and filtering options.
   rpc GetAnomalousPrices (GetAnomalousPricesRequest) returns (
     GetAnomalousPricesResponse) {
     option (google.api.http) = {
@@ -25,8 +27,8 @@ service AnomalousPricesService {
     };
   }
 
-  // GetAnomalousPricesYears provides available time periods for price analysis.
-  // Returns financial years with anomalous price data.
+  // GetAnomalousPricesYears provides available time periods for price
+  // analysis. Returns financial years with anomalous price data.
   rpc GetAnomalousPricesYears (GetAnomalousPricesYearsRequest) returns (
     GetAnomalousPricesYearsResponse) {
     option (google.api.http) = {
@@ -34,7 +36,8 @@ service AnomalousPricesService {
     };
   }
 
-  // UpdateAnomalousPrice updates the status and reason for a specific anomalous price.
+  // UpdateAnomalousPrice updates the status and reason for a specific
+  // anomalous price.
   rpc UpdateAnomalousPrice(UpdateAnomalousPriceRequest) returns (
     UpdateAnomalousPriceResponse) {
     option (google.api.http) = {

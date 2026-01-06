@@ -10,5 +10,10 @@ excluded_rules = [
     "prefer-bigint-over-smallint",
     "ban-char-field",
     "prefer-timestamptz",
-    "prefer-identity"
+    "prefer-identity",
+    # Schema evolution rules - intentional breaking changes for migration
+    "renaming-column",              # Column renames are intentional
+    "ban-drop-not-null",            # Dropping NOT NULL is intentional
+    "adding-not-nullable-field",    # Adding NOT NULL in down migrations
+    "prefer-robust-stmts"           # Goose migrations are transactional by default
 ]
