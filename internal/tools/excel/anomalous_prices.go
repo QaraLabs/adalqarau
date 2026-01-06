@@ -31,7 +31,7 @@ func createSheetAnomalousPrices(
 	baseSheet string,
 	prices []anomalous_prices.AnomalousPrice,
 ) error {
-	const maxRowsPerSheet = 66530 // Excel hyperlink limit per sheet
+	const maxRowsPerSheet = 65000 // Excel hyperlink limit per sheet (~65,530)
 
 	headers := []string{
 		"ID", "ID Договора", "Код ТРУ", "Наименование ТРУ", "Ед. изм.",
