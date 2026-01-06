@@ -45,12 +45,31 @@ type GetParams struct {
 	Status        *int    // 0=ALL, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED
 }
 
-//nolint:gocognit // Complex query building with multiple filters and conditions
 func (r *Repository) GetAnomalousPrices(
 	ctx context.Context,
 	params GetParams,
 ) ([]AnomalousPrice, int, error) {
-	baseQuery := sq.Select(
+	baseQuery := r.buildBaseQuery()
+	baseQuery = r.applyFilters(baseQuery, params)
+
+	totalCount, err := r.getTotalCount(ctx, baseQuery)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	baseQuery = r.applySorting(baseQuery, params)
+	baseQuery = r.applyPagination(baseQuery, params)
+
+	results, err := r.executeQuery(ctx, baseQuery)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return results, totalCount, nil
+}
+
+func (r *Repository) buildBaseQuery() sq.SelectBuilder {
+	return sq.Select(
 		"ap.id", "ap.contract_id", "ap.contract_plan_id",
 		"ap.ref_enstru_code", "ap.ref_enstru_name", "ap.ref_units_code",
 		"ap.actual_price",
@@ -60,57 +79,71 @@ func (r *Repository) GetAnomalousPrices(
 		"ap.status", "ap.reason", "ap.assigned_to", "u.name AS assigned_to_name",
 	).From("anomalous_prices ap").
 		LeftJoin("users u ON ap.assigned_to = u.username")
+}
 
-	// Apply filters
-	// Status filtering: filter by specific status, or default to IN_REVIEW (1)
+func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.SelectBuilder {
 	const statusInReview = 1
 	if params.Status != nil && *params.Status > 0 {
-		baseQuery = baseQuery.Where(sq.Eq{"ap.status": *params.Status})
+		query = query.Where(sq.Eq{"ap.status": *params.Status})
 	} else {
-		baseQuery = baseQuery.Where(sq.Eq{"ap.status": statusInReview})
+		query = query.Where(sq.Eq{"ap.status": statusInReview})
 	}
 
 	if params.Year != nil {
-		baseQuery = baseQuery.Where(sq.Eq{"ap.year": *params.Year})
+		query = query.Where(sq.Eq{"ap.year": *params.Year})
 	}
 
+	query = r.applyDeviationTypeFilter(query, params.DeviationType)
+	query = r.applySearchFilter(query, params.Search, params.SearchVariant)
+
+	return query
+}
+
+func (r *Repository) applyDeviationTypeFilter(query sq.SelectBuilder, deviationType *int) sq.SelectBuilder {
 	const (
 		deviationTypeOverpriced  = 1
 		deviationTypeUnderpriced = 2
 	)
 
-	if params.DeviationType != nil && *params.DeviationType != 0 {
-		switch *params.DeviationType {
-		case deviationTypeOverpriced: // OVERPRICED: actual_price >= median_price
-			baseQuery = baseQuery.Where(sq.GtOrEq{"ap.actual_price": sq.Expr("ap.median_price")})
-		case deviationTypeUnderpriced: // UNDERPRICED: actual_price < median_price
-			baseQuery = baseQuery.Where(sq.Lt{"ap.actual_price": sq.Expr("ap.median_price")})
+	if deviationType != nil && *deviationType != 0 {
+		switch *deviationType {
+		case deviationTypeOverpriced:
+			query = query.Where(sq.GtOrEq{"ap.actual_price": sq.Expr("ap.median_price")})
+		case deviationTypeUnderpriced:
+			query = query.Where(sq.Lt{"ap.actual_price": sq.Expr("ap.median_price")})
 		}
 	}
+	return query
+}
 
-	if params.Search != nil && *params.Search != "" {
-		searchValue := "%" + *params.Search + "%"
-		if params.SearchVariant != nil {
-			switch *params.SearchVariant {
+func (r *Repository) applySearchFilter(query sq.SelectBuilder, search, searchVariant *string) sq.SelectBuilder {
+	if search != nil && *search != "" {
+		searchValue := "%" + *search + "%"
+		if searchVariant != nil {
+			switch *searchVariant {
 			case "CUSTOMER":
-				baseQuery = baseQuery.Where(sq.ILike{"ap.customer_bin": searchValue})
+				query = query.Where(sq.ILike{"ap.customer_bin": searchValue})
 			case "SUPPLIER":
-				baseQuery = baseQuery.Where(sq.ILike{"ap.supplier_bin": searchValue})
+				query = query.Where(sq.ILike{"ap.supplier_bin": searchValue})
 			case "ID":
-				baseQuery = baseQuery.Where(sq.ILike{"CAST(ap.contract_id AS TEXT)": searchValue})
+				query = query.Where(sq.ILike{"CAST(ap.contract_id AS TEXT)": searchValue})
 			}
 		}
 	}
+	return query
+}
 
-	// Get total count
-	countQuery, countArgs, _ := baseQuery.PlaceholderFormat(sq.Dollar).ToSql()
+func (r *Repository) getTotalCount(ctx context.Context, query sq.SelectBuilder) (int, error) {
+	countQuery, countArgs, _ := query.PlaceholderFormat(sq.Dollar).ToSql()
 	countQuery = "SELECT COUNT(*) FROM (" + countQuery + ") as cnt"
 	var totalCount int
 	if err := r.pool.QueryRow(ctx, countQuery, countArgs...).Scan(&totalCount); err != nil {
-		return nil, 0, fmt.Errorf("count query: %w", err)
+		return 0, fmt.Errorf("count query: %w", err)
 	}
+	return totalCount, nil
+}
 
-	// Apply sorting - map sort field names to actual column names
+func (r *Repository) applySorting(query sq.SelectBuilder, params GetParams) sq.SelectBuilder {
 	sortFieldMap := map[string]string{
 		"DEVIATION_PERCENTAGE":          "GREATEST(COALESCE(enstru_deviation_pct, 0), COALESCE(goszakup_deviation_pct, 0))",
 		"ENSTRU_DEVIATION_PERCENTAGE":   "enstru_deviation_pct",
@@ -129,27 +162,31 @@ func (r *Repository) GetAnomalousPrices(
 		columnExpr := sortFieldMap[*params.SortField]
 		if columnExpr == "" {
 			columnExpr = "GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0))"
-		} else if len(columnExpr) > 0 && columnExpr[0] != 'G' { // Not GREATEST expression
+		} else if len(columnExpr) > 0 && columnExpr[0] != 'G' {
 			columnExpr = "ap." + columnExpr
 		}
-		baseQuery = baseQuery.OrderBy(columnExpr + " " + order)
+		query = query.OrderBy(columnExpr + " " + order)
 	} else {
-		// Default: sort by max deviation DESC
-		baseQuery = baseQuery.OrderBy("GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0)) DESC")
+		query = query.OrderBy("GREATEST(COALESCE(ap.enstru_deviation_pct, 0), COALESCE(ap.goszakup_deviation_pct, 0)) DESC")
 	}
 
-	// Apply pagination
+	return query
+}
+
+func (r *Repository) applyPagination(query sq.SelectBuilder, params GetParams) sq.SelectBuilder {
 	offset := (params.Page - 1) * params.Limit
-	baseQuery = baseQuery.Limit(uint64(params.Limit)).Offset(uint64(offset))
+	return query.Limit(uint64(params.Limit)).Offset(uint64(offset))
+}
 
-	query, args, err := baseQuery.PlaceholderFormat(sq.Dollar).ToSql()
+func (r *Repository) executeQuery(ctx context.Context, query sq.SelectBuilder) ([]AnomalousPrice, error) {
+	sqlQuery, args, err := query.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
-		return nil, 0, fmt.Errorf("build query: %w", err)
+		return nil, fmt.Errorf("build query: %w", err)
 	}
 
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := r.pool.Query(ctx, sqlQuery, args...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("query: %w", err)
+		return nil, fmt.Errorf("query: %w", err)
 	}
 	defer rows.Close()
 
@@ -165,12 +202,12 @@ func (r *Repository) GetAnomalousPrices(
 			&item.CustomerBin, &item.SupplierBin, &item.RegionID, &item.Year,
 			&item.Status, &item.Reason, &item.AssignedTo, &item.AssignedToName,
 		); scanErr != nil {
-			return nil, 0, fmt.Errorf("scan: %w", scanErr)
+			return nil, fmt.Errorf("scan: %w", scanErr)
 		}
 		results = append(results, item)
 	}
 
-	return results, totalCount, nil
+	return results, nil
 }
 
 func (r *Repository) UpdateStatus(
