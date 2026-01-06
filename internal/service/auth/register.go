@@ -16,81 +16,19 @@ import (
 func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, error) {
 	const op = "Service.Register"
 
-	// Check if the current user has admin privileges to register new users
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	// Verify admin privileges
+	contextInfo, err := s.verifyAdminPrivileges(ctx)
 	if err != nil {
-		// If no context info, this might be a bootstrap scenario (first admin user)
-		// For now, we'll require admin privileges for all registrations
-		// In a real system, you might want to allow the first user registration
-		// or have a special bootstrap endpoint
-		return auth.Token{}, human_error.AccessDenied(
-			err,
-			"Доступ запрещен: требуется администраторские права",
-		)
+		return auth.Token{}, err
 	}
 
-	if !contextInfo.Roles.IsAdmin() {
-		return auth.Token{}, human_error.AccessDenied(
-			err,
-			"Доступ запрещен: требуется администраторские права",
-		)
+	// Validate user input
+	err = validateRegistrationInput(user, op)
+	if err != nil {
+		return auth.Token{}, err
 	}
 
-	if user.Username == "" || user.Password == "" {
-		return auth.Token{}, human_error.BadRequest(
-			fmt.Errorf("%s: username and password are required", op),
-			"Имя пользователя и пароль обязательны",
-		)
-	}
-
-	// Validate username length
-	const (
-		minUsernameLength = 3
-		maxUsernameLength = 255
-		minPasswordLength = 12
-	)
-
-	username := strings.TrimSpace(user.Username)
-	if len(username) < minUsernameLength || len(username) > maxUsernameLength {
-		return auth.Token{}, human_error.BadRequest(
-			fmt.Errorf("%s: invalid username length", op),
-			fmt.Sprintf(
-				"Имя пользователя должно содержать от %d до %d символов",
-				minUsernameLength,
-				maxUsernameLength,
-			),
-		)
-	}
-
-	// Validate name length
-	const maxNameLength = 512
-	if len(user.Name) > maxNameLength {
-		return auth.Token{}, human_error.BadRequest(
-			fmt.Errorf("%s: name too long", op),
-			fmt.Sprintf("Имя не должно превышать %d символов", maxNameLength),
-		)
-	}
-
-	// Validate password length
-	if len(strings.TrimSpace(user.Password)) < minPasswordLength {
-		return auth.Token{}, human_error.BadRequest(
-			fmt.Errorf("%s: password too short", op),
-			"Пароль должен содержать минимум 12 символов",
-		)
-	}
-
-	if len(user.Regions) == 0 {
-		return auth.Token{}, human_error.BadRequest(
-			fmt.Errorf("%s: at least one region is required", op),
-			"Необходима хотя бы одна область",
-		)
-	}
-	if user.Name == "" {
-		return auth.Token{}, human_error.BadRequest(
-			fmt.Errorf("%s: name is required", op),
-			"Имя обязательно",
-		)
-	}
+	// Check if user already exists
 	exists, err := s.repo.UserExists(ctx, user.Username)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
@@ -102,21 +40,19 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 		)
 	}
 
-	// Новые пользователи всегда используют bcrypt
+	// Hash password
 	passwordHash, err := password.HashPasswordBcrypt(user.Password)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
-
 	user.Password = passwordHash
 
-	// If no roles specified for the new user, assign default user role
+	// Set default role if none specified
 	if len(user.Roles) == 0 {
 		user.Roles = auth.UserRoles{auth.UserRoleUser}
 	}
 
-	// Check if the requesting user is trying to assign admin roles
-	// Only admins can assign admin roles
+	// Verify admin role assignment permissions
 	if user.Roles.HasRole(auth.UserRoleAdmin) && !contextInfo.Roles.IsAdmin() {
 		return auth.Token{}, human_error.AccessDenied(
 			fmt.Errorf("%s: user trying to assign admin role without permissions", op),
@@ -124,24 +60,106 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 		)
 	}
 
+	// Create user
 	if err = s.repo.CreateUser(ctx, user); err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 
+	// Generate tokens
+	return s.generateTokenPair(user, op)
+}
+
+func (s *Service) verifyAdminPrivileges(ctx context.Context) (*context_info.ContextInfo, error) {
+	contextInfo, err := context_info.GetContextInfo(ctx)
+	if err != nil {
+		return nil, human_error.AccessDenied(
+			err,
+			"Доступ запрещен: требуется администраторские права",
+		)
+	}
+
+	if !contextInfo.Roles.IsAdmin() {
+		return nil, human_error.AccessDenied(
+			err,
+			"Доступ запрещен: требуется администраторские права",
+		)
+	}
+
+	return contextInfo, nil
+}
+
+func validateRegistrationInput(user auth.User, operation string) error {
+	if user.Username == "" || user.Password == "" {
+		return human_error.BadRequest(
+			fmt.Errorf("%s: username and password are required", operation),
+			"Имя пользователя и пароль обязательны",
+		)
+	}
+
+	const (
+		minUsernameLength = 3
+		maxUsernameLength = 255
+		minPasswordLength = 12
+		maxNameLength     = 512
+	)
+
+	username := strings.TrimSpace(user.Username)
+	if len(username) < minUsernameLength || len(username) > maxUsernameLength {
+		return human_error.BadRequest(
+			fmt.Errorf("%s: invalid username length", operation),
+			fmt.Sprintf(
+				"Имя пользователя должно содержать от %d до %d символов",
+				minUsernameLength,
+				maxUsernameLength,
+			),
+		)
+	}
+
+	if len(user.Name) > maxNameLength {
+		return human_error.BadRequest(
+			fmt.Errorf("%s: name too long", operation),
+			fmt.Sprintf("Имя не должно превышать %d символов", maxNameLength),
+		)
+	}
+
+	if len(strings.TrimSpace(user.Password)) < minPasswordLength {
+		return human_error.BadRequest(
+			fmt.Errorf("%s: password too short", operation),
+			"Пароль должен содержать минимум 12 символов",
+		)
+	}
+
+	if len(user.Regions) == 0 {
+		return human_error.BadRequest(
+			fmt.Errorf("%s: at least one region is required", operation),
+			"Необходима хотя бы одна область",
+		)
+	}
+
+	if user.Name == "" {
+		return human_error.BadRequest(
+			fmt.Errorf("%s: name is required", operation),
+			"Имя обязательно",
+		)
+	}
+
+	return nil
+}
+
+func (s *Service) generateTokenPair(user auth.User, operation string) (auth.Token, error) {
 	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
 	if err != nil {
-		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: %w", operation, err)
 	}
 
 	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
 	if err != nil {
-		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
+		return auth.Token{}, fmt.Errorf("%s: %w", operation, err)
 	}
 
-	token := auth.Token{}
-	token.AccessToken = accessToken
-	token.RefreshToken = refreshToken
-	token.ExpiresIn = jwtAliveTime
-
-	return token, nil
+	return auth.Token{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken,
+		ExpiresIn:    jwtAliveTime,
+	}, nil
 }
