@@ -85,41 +85,62 @@ func (s *Service) ValidateToken(
 		)
 	}
 
-	// Check if token is blacklisted (skip if blacklist service is not available)
-	if s.tokenBlacklist != nil {
-		isBlacklisted, err := s.tokenBlacklist.IsBlacklisted(ctx, tokenString)
-		if err != nil {
-			return false, auth.User{}, 0, human_error.Unauthorized(
-				fmt.Errorf("%s: failed to check token blacklist: %w", op, err),
-				"Ошибка проверки токена",
-			)
-		}
-		if isBlacklisted {
-			return false, auth.User{}, 0, human_error.Unauthorized(
-				fmt.Errorf("%s: token is blacklisted", op),
-				"Токен был отозван",
-			)
-		}
-
-		// Check if user's tokens have been invalidated (e.g., password change)
-		iat, ok := claims["iat"].(float64)
-		if ok {
-			issuedAt := time.Unix(int64(iat), 0)
-			isValid, validErr := s.tokenBlacklist.IsUserTokenValid(ctx, int64(user.ID), issuedAt)
-			if validErr != nil {
-				return false, auth.User{}, 0, human_error.Unauthorized(
-					fmt.Errorf("%s: failed to check user token validity: %w", op, validErr),
-					"Ошибка проверки токена",
-				)
-			}
-			if !isValid {
-				return false, auth.User{}, 0, human_error.Unauthorized(
-					fmt.Errorf("%s: user tokens have been invalidated", op),
-					"Токен был отозван",
-				)
-			}
-		}
+	// Check token blacklist status
+	if checkErr := s.checkTokenBlacklist(ctx, tokenString, claims, user.ID, op); checkErr != nil {
+		return false, auth.User{}, 0, checkErr
 	}
 
 	return true, user, int64(exp), nil
+}
+
+func (s *Service) checkTokenBlacklist(
+	ctx context.Context,
+	tokenString string,
+	claims jwt.MapClaims,
+	userID int32,
+	operation string,
+) error {
+	// Skip if blacklist service is not available
+	if s.tokenBlacklist == nil {
+		return nil
+	}
+
+	// Check if token is blacklisted
+	isBlacklisted, blacklistErr := s.tokenBlacklist.IsBlacklisted(ctx, tokenString)
+	if blacklistErr != nil {
+		return human_error.Unauthorized(
+			fmt.Errorf("%s: failed to check token blacklist: %w", operation, blacklistErr),
+			"Ошибка проверки токена",
+		)
+	}
+	if isBlacklisted {
+		return human_error.Unauthorized(
+			fmt.Errorf("%s: token is blacklisted", operation),
+			"Токен был отозван",
+		)
+	}
+
+	// Check if user's tokens have been invalidated (e.g., password change)
+	iat, hasIat := claims["iat"].(float64)
+	if !hasIat {
+		return nil
+	}
+
+	issuedAt := time.Unix(int64(iat), 0)
+	isValid, validErr := s.tokenBlacklist.IsUserTokenValid(ctx, int64(userID), issuedAt)
+	if validErr != nil {
+		return human_error.Unauthorized(
+			fmt.Errorf("%s: failed to check user token validity: %w", operation, validErr),
+			"Ошибка проверки токена",
+		)
+	}
+
+	if !isValid {
+		return human_error.Unauthorized(
+			fmt.Errorf("%s: user tokens have been invalidated", operation),
+			"Токен был отозван",
+		)
+	}
+
+	return nil
 }
