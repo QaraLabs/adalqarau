@@ -57,17 +57,6 @@ func (s *Service) SetUserRoles(
 		roles = auth.UserRoles{auth.UserRoleUser}
 	}
 
-	// Validate that admin is not trying to delegate admin role
-	// (only super admin or initial setup can create admins)
-	for _, role := range roles {
-		if role == auth.UserRoleAdmin {
-			return nil, human_error.AccessDenied(
-				fmt.Errorf("%s: cannot delegate admin role", op),
-				"Доступ запрещен: делегирование роли администратора запрещено",
-			)
-		}
-	}
-
 	// Set the user's roles
 	err = s.repo.SetUserRoles(ctx, user.ID, roles)
 	if err != nil {

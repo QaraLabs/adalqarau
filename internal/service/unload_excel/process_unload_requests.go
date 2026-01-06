@@ -21,7 +21,8 @@ import (
 )
 
 const (
-	pollingDelay = 100 * time.Millisecond
+	pollingDelay      = 100 * time.Millisecond
+	exportRecordLimit = 1000000 // Maximum records to export
 )
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
@@ -463,7 +464,7 @@ func (s *Service) handleAnomalousPrices(
 	// Build params from unload request
 	params := anomalous_prices.GetParams{
 		Page:  1,
-		Limit: 1000000, // Get all records for export
+		Limit: exportRecordLimit,
 	}
 
 	if unload.Request.Year != 0 {
@@ -472,15 +473,16 @@ func (s *Service) handleAnomalousPrices(
 	}
 
 	// Handle search by SearchText fields
-	if unload.Request.SearchText.Customer != "" {
+	switch {
+	case unload.Request.SearchText.Customer != "":
 		params.Search = &unload.Request.SearchText.Customer
 		variant := "CUSTOMER"
 		params.SearchVariant = &variant
-	} else if unload.Request.SearchText.Supplier != "" {
+	case unload.Request.SearchText.Supplier != "":
 		params.Search = &unload.Request.SearchText.Supplier
 		variant := "SUPPLIER"
 		params.SearchVariant = &variant
-	} else if unload.Request.SearchText.ID != "" {
+	case unload.Request.SearchText.ID != "":
 		params.Search = &unload.Request.SearchText.ID
 		variant := "ID"
 		params.SearchVariant = &variant
