@@ -43,6 +43,7 @@ type GetParams struct {
 	SortField     *string
 	SortOrder     *string // "ASC" | "DESC"
 	Status        *int    // 0=ALL, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED
+	TruCode       *string // Filter by TRU code prefix
 }
 
 func (r *Repository) GetAnomalousPrices(
@@ -83,9 +84,14 @@ func (r *Repository) buildBaseQuery() sq.SelectBuilder {
 
 func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.SelectBuilder {
 	const statusInReview = 1
-	if params.Status != nil && *params.Status > 0 {
-		query = query.Where(sq.Eq{"ap.status": *params.Status})
+	if params.Status != nil {
+		// Status 0 means ALL (no filter), positive values filter by specific status
+		if *params.Status > 0 {
+			query = query.Where(sq.Eq{"ap.status": *params.Status})
+		}
+		// When *params.Status == 0, don't add any status filter (return all)
 	} else {
+		// Default to IN_REVIEW when status is not specified
 		query = query.Where(sq.Eq{"ap.status": statusInReview})
 	}
 
@@ -95,11 +101,22 @@ func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.S
 
 	query = r.applyDeviationTypeFilter(query, params.DeviationType)
 	query = r.applySearchFilter(query, params.Search, params.SearchVariant)
+	query = r.applyTruCodeFilter(query, params.TruCode)
 
 	return query
 }
 
-func (r *Repository) applyDeviationTypeFilter(query sq.SelectBuilder, deviationType *int) sq.SelectBuilder {
+func (r *Repository) applyTruCodeFilter(query sq.SelectBuilder, truCode *string) sq.SelectBuilder {
+	if truCode != nil && *truCode != "" {
+		query = query.Where(sq.ILike{"ap.ref_enstru_code": *truCode + "%"})
+	}
+	return query
+}
+
+func (r *Repository) applyDeviationTypeFilter(
+	query sq.SelectBuilder,
+	deviationType *int,
+) sq.SelectBuilder {
 	const (
 		deviationTypeOverpriced  = 1
 		deviationTypeUnderpriced = 2
@@ -116,7 +133,10 @@ func (r *Repository) applyDeviationTypeFilter(query sq.SelectBuilder, deviationT
 	return query
 }
 
-func (r *Repository) applySearchFilter(query sq.SelectBuilder, search, searchVariant *string) sq.SelectBuilder {
+func (r *Repository) applySearchFilter(
+	query sq.SelectBuilder,
+	search, searchVariant *string,
+) sq.SelectBuilder {
 	if search != nil && *search != "" {
 		searchValue := "%" + *search + "%"
 		if searchVariant != nil {
@@ -178,7 +198,10 @@ func (r *Repository) applyPagination(query sq.SelectBuilder, params GetParams) s
 	return query.Limit(uint64(params.Limit)).Offset(uint64(offset))
 }
 
-func (r *Repository) executeQuery(ctx context.Context, query sq.SelectBuilder) ([]AnomalousPrice, error) {
+func (r *Repository) executeQuery(
+	ctx context.Context,
+	query sq.SelectBuilder,
+) ([]AnomalousPrice, error) {
 	sqlQuery, args, err := query.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
 		return nil, fmt.Errorf("build query: %w", err)

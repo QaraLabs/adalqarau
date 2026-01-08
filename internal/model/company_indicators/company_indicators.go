@@ -34,7 +34,6 @@ type DumpingContractAppearance struct {
 type ContractDiffAppearance struct {
 	ID                     int64
 	ContractSumDiffPercent float64
-	FaktSumDiffPercent     float64
 	ContractCount          int32
 	FaktTradeMethod        string
 	CounterpartyBIN        string
@@ -94,4 +93,18 @@ type FrequentCobiddersAppearance struct {
 	CounterpartyName       string
 	Year                   int32
 	CreatedAt              string
+}
+
+// AnomalousPricesAppearance represents anomalous prices details.
+type AnomalousPricesAppearance struct {
+	ID                   int64
+	ContractID           int64
+	RefEnstruCode        string
+	ActualPrice          float64
+	EnstruDeviationPct   *float64
+	GoszakupDeviationPct *float64
+	CounterpartyBIN      string
+	CounterpartyName     string
+	Year                 int32
+	CreatedAt            string
 }

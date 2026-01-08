@@ -15,5 +15,6 @@ excluded_rules = [
     "renaming-column",              # Column renames are intentional
     "ban-drop-not-null",            # Dropping NOT NULL is intentional
     "adding-not-nullable-field",    # Adding NOT NULL in down migrations
-    "prefer-robust-stmts"           # Goose migrations are transactional by default
+    "prefer-robust-stmts",          # Goose migrations are transactional by default
+    "require-timeout-settings"      # Timeouts managed at application level
 ]

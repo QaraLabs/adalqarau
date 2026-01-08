@@ -61,13 +61,21 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	}
 	summary.FrequentCobiddersCount = frequentCobiddersCount
 
+	// Get anomalous prices count
+	anomalousPricesCount, err := r.getAnomalousPricesCount(ctx, bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: anomalous prices: %w", op, err)
+	}
+	summary.AnomalousPricesCount = anomalousPricesCount
+
 	// Calculate total
 	summary.TotalCount = summary.DumpingContractsCount +
 		summary.MinimalDumpingContractsCount +
 		summary.ContractDiffCount +
 		summary.CustomerSupplierPairCount +
 		summary.ProblematicContractsCount +
-		summary.FrequentCobiddersCount
+		summary.FrequentCobiddersCount +
+		summary.AnomalousPricesCount
 
 	return summary, nil
 }
@@ -128,6 +136,40 @@ func (r *Repository) getFrequentCobiddersCount(
 		Where(squirrel.Or{
 			squirrel.Eq{"participant_bin_1": bin},
 			squirrel.Eq{"participant_bin_2": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	var count int32
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
+}
+
+// getAnomalousPricesCount is a helper function to get count from anomalous_prices table.
+func (r *Repository) getAnomalousPricesCount(
+	ctx context.Context,
+	bin string,
+	year int32,
+) (int32, error) {
+	const op = "Repository.getAnomalousPricesCount"
+
+	queryBuilder := squirrel.Select("COUNT(*)").
+		From("anomalous_prices").
+		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Or{
+			squirrel.Eq{"customer_bin": bin},
+			squirrel.Eq{"supplier_bin": bin},
 		})
 
 	if year != 0 {

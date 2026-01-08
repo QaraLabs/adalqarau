@@ -159,14 +159,13 @@ func (i *Implementation) processRootContractID(
 	// Log contract diff details
 	logger.Debugf(
 		ctx,
-		"%s.processRootContractID: ContractDiff details - FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v, FaktSumDiffPercent=%v",
+		"%s.processRootContractID: ContractDiff details - FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v",
 		op,
 		contractDiff.FirstID,
 		contractDiff.LastID,
 		contractDiff.CustomerBIN,
 		contractDiff.SupplierBIN,
 		formatFloat64Ptr(contractDiff.ContractSumDiffPercent),
-		formatFloat64Ptr(contractDiff.FaktSumDiffPercent),
 	)
 
 	return &pb.ContractDiffsByRootContractIdResponse{

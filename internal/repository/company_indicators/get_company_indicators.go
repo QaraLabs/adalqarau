@@ -71,7 +71,11 @@ func (r *Repository) GetCompanyIndicators(
 			}
 			appearances = append(appearances, apps...)
 		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-			// TODO: implement anomalous prices appearances when ready
+			apps, err := r.getAnomalousPricesAppearances(ctx, bin, year, limit, offset)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			appearances = append(appearances, apps...)
 		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			pbshared.SortIndicator_SORT_INDICATOR_ALL:
 			// Handled in else block below
@@ -113,6 +117,12 @@ func (r *Repository) GetCompanyIndicators(
 			return nil, fmt.Errorf("%s: frequent cobidders: %w", op, err)
 		}
 		appearances = append(appearances, apps6...)
+
+		apps7, err := r.getAnomalousPricesAppearances(ctx, bin, year, 0, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s: anomalous prices: %w", op, err)
+		}
+		appearances = append(appearances, apps7...)
 
 		// Apply pagination to combined results
 		if limit > 0 {
@@ -365,7 +375,6 @@ func (r *Repository) getContractDiffAppearances(
 	queryBuilder := squirrel.Select(
 		"cd.id",
 		"COALESCE(cd.contract_sum_diff_percent, 0)",
-		"COALESCE(cd.fakt_sum_diff_percent, 0)",
 		"cd.contract_count",
 		"cd.fakt_trade_name",
 		"cd.customer_bin",
@@ -404,7 +413,6 @@ func (r *Repository) getContractDiffAppearances(
 		var (
 			id                     int64
 			contractSumDiffPercent float64
-			faktSumDiffPercent     float64
 			contractCount          int32
 			faktTradeMethod        string
 			customerBin            string
@@ -416,7 +424,6 @@ func (r *Repository) getContractDiffAppearances(
 		err = rows.Scan(
 			&id,
 			&contractSumDiffPercent,
-			&faktSumDiffPercent,
 			&contractCount,
 			&faktTradeMethod,
 			&customerBin,
@@ -445,7 +452,6 @@ func (r *Repository) getContractDiffAppearances(
 			Details: company_indicators.ContractDiffAppearance{
 				ID:                     id,
 				ContractSumDiffPercent: contractSumDiffPercent,
-				FaktSumDiffPercent:     faktSumDiffPercent,
 				ContractCount:          contractCount,
 				FaktTradeMethod:        faktTradeMethod,
 				CounterpartyBIN:        counterpartyBin,
@@ -828,4 +834,118 @@ func (r *Repository) buildFrequentCobidderAppearance(
 			CreatedAt:              row.createdAt,
 		},
 	}
+}
+
+//nolint:funlen // Repository query function with necessary field handling
+func (r *Repository) getAnomalousPricesAppearances(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.getAnomalousPricesAppearances"
+
+	queryBuilder := squirrel.Select(
+		"ap.id",
+		"ap.contract_id",
+		"ap.ref_enstru_code",
+		"ap.actual_price",
+		"ap.enstru_deviation_pct",
+		"ap.goszakup_deviation_pct",
+		"ap.customer_bin",
+		"ap.supplier_bin",
+		"ap.year",
+		"''", // anomalous_prices table doesn't have created_at column
+	).From("anomalous_prices ap").
+		Where(squirrel.Eq{"ap.status": common.InReview}).
+		Where(squirrel.Or{
+			squirrel.Eq{"ap.customer_bin": bin},
+			squirrel.Eq{"ap.supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"ap.year": year})
+	}
+
+	if limit > 0 {
+		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		var (
+			id                   int64
+			contractID           int64
+			refEnstruCode        string
+			actualPrice          float64
+			enstruDeviationPct   *float64
+			goszakupDeviationPct *float64
+			customerBin          string
+			supplierBin          string
+			yearVal              int32
+			createdAt            string
+		)
+
+		err = rows.Scan(
+			&id,
+			&contractID,
+			&refEnstruCode,
+			&actualPrice,
+			&enstruDeviationPct,
+			&goszakupDeviationPct,
+			&customerBin,
+			&supplierBin,
+			&yearVal,
+			&createdAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		role := pb.CompanyRole_COMPANY_ROLE_CUSTOMER
+		counterpartyBin := supplierBin
+		if bin == supplierBin {
+			role = pb.CompanyRole_COMPANY_ROLE_SUPPLIER
+			counterpartyBin = customerBin
+		}
+
+		appearance := company_indicators.IndicatorAppearance{
+			ID:              id,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			Role:            role,
+			CounterpartyBIN: counterpartyBin,
+			Year:            yearVal,
+			CreatedAt:       createdAt,
+			Details: company_indicators.AnomalousPricesAppearance{
+				ID:                   id,
+				ContractID:           contractID,
+				RefEnstruCode:        refEnstruCode,
+				ActualPrice:          actualPrice,
+				EnstruDeviationPct:   enstruDeviationPct,
+				GoszakupDeviationPct: goszakupDeviationPct,
+				CounterpartyBIN:      counterpartyBin,
+				Year:                 yearVal,
+				CreatedAt:            createdAt,
+			},
+		}
+
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
 }

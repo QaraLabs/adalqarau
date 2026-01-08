@@ -35,6 +35,20 @@ type RepositoryMock struct {
 	beforeGetFrequentCobiddersCounter uint64
 	GetFrequentCobiddersMock          mRepositoryMockGetFrequentCobidders
 
+	funcGetMultiBINJointParticipation          func(ctx context.Context, bins []string, filter export.GetIndicatorFilter) (fa1 []analysis.FrequentCobidder, err error)
+	funcGetMultiBINJointParticipationOrigin    string
+	inspectFuncGetMultiBINJointParticipation   func(ctx context.Context, bins []string, filter export.GetIndicatorFilter)
+	afterGetMultiBINJointParticipationCounter  uint64
+	beforeGetMultiBINJointParticipationCounter uint64
+	GetMultiBINJointParticipationMock          mRepositoryMockGetMultiBINJointParticipation
+
+	funcGetMultiBINTotalCount          func(ctx context.Context, bins []string) (i1 int64, err error)
+	funcGetMultiBINTotalCountOrigin    string
+	inspectFuncGetMultiBINTotalCount   func(ctx context.Context, bins []string)
+	afterGetMultiBINTotalCountCounter  uint64
+	beforeGetMultiBINTotalCountCounter uint64
+	GetMultiBINTotalCountMock          mRepositoryMockGetMultiBINTotalCount
+
 	funcGetTotalCount          func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)
 	funcGetTotalCountOrigin    string
 	inspectFuncGetTotalCount   func(ctx context.Context, filter export.GetIndicatorFilter)
@@ -70,6 +84,12 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetFrequentCobiddersMock = mRepositoryMockGetFrequentCobidders{mock: m}
 	m.GetFrequentCobiddersMock.callArgs = []*RepositoryMockGetFrequentCobiddersParams{}
+
+	m.GetMultiBINJointParticipationMock = mRepositoryMockGetMultiBINJointParticipation{mock: m}
+	m.GetMultiBINJointParticipationMock.callArgs = []*RepositoryMockGetMultiBINJointParticipationParams{}
+
+	m.GetMultiBINTotalCountMock = mRepositoryMockGetMultiBINTotalCount{mock: m}
+	m.GetMultiBINTotalCountMock.callArgs = []*RepositoryMockGetMultiBINTotalCountParams{}
 
 	m.GetTotalCountMock = mRepositoryMockGetTotalCount{mock: m}
 	m.GetTotalCountMock.callArgs = []*RepositoryMockGetTotalCountParams{}
@@ -737,6 +757,723 @@ func (m *RepositoryMock) MinimockGetFrequentCobiddersInspect() {
 	if !m.GetFrequentCobiddersMock.invocationsDone() && afterGetFrequentCobiddersCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetFrequentCobidders at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetFrequentCobiddersMock.expectedInvocations), m.GetFrequentCobiddersMock.expectedInvocationsOrigin, afterGetFrequentCobiddersCounter)
+	}
+}
+
+type mRepositoryMockGetMultiBINJointParticipation struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetMultiBINJointParticipationExpectation
+	expectations       []*RepositoryMockGetMultiBINJointParticipationExpectation
+
+	callArgs []*RepositoryMockGetMultiBINJointParticipationParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetMultiBINJointParticipationExpectation specifies expectation struct of the Repository.GetMultiBINJointParticipation
+type RepositoryMockGetMultiBINJointParticipationExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetMultiBINJointParticipationParams
+	paramPtrs          *RepositoryMockGetMultiBINJointParticipationParamPtrs
+	expectationOrigins RepositoryMockGetMultiBINJointParticipationExpectationOrigins
+	results            *RepositoryMockGetMultiBINJointParticipationResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetMultiBINJointParticipationParams contains parameters of the Repository.GetMultiBINJointParticipation
+type RepositoryMockGetMultiBINJointParticipationParams struct {
+	ctx    context.Context
+	bins   []string
+	filter export.GetIndicatorFilter
+}
+
+// RepositoryMockGetMultiBINJointParticipationParamPtrs contains pointers to parameters of the Repository.GetMultiBINJointParticipation
+type RepositoryMockGetMultiBINJointParticipationParamPtrs struct {
+	ctx    *context.Context
+	bins   *[]string
+	filter *export.GetIndicatorFilter
+}
+
+// RepositoryMockGetMultiBINJointParticipationResults contains results of the Repository.GetMultiBINJointParticipation
+type RepositoryMockGetMultiBINJointParticipationResults struct {
+	fa1 []analysis.FrequentCobidder
+	err error
+}
+
+// RepositoryMockGetMultiBINJointParticipationOrigins contains origins of expectations of the Repository.GetMultiBINJointParticipation
+type RepositoryMockGetMultiBINJointParticipationExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originBins   string
+	originFilter string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) Optional() *mRepositoryMockGetMultiBINJointParticipation {
+	mmGetMultiBINJointParticipation.optional = true
+	return mmGetMultiBINJointParticipation
+}
+
+// Expect sets up expected params for Repository.GetMultiBINJointParticipation
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) Expect(ctx context.Context, bins []string, filter export.GetIndicatorFilter) *mRepositoryMockGetMultiBINJointParticipation {
+	if mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipation != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Set")
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation == nil {
+		mmGetMultiBINJointParticipation.defaultExpectation = &RepositoryMockGetMultiBINJointParticipationExpectation{}
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by ExpectParams functions")
+	}
+
+	mmGetMultiBINJointParticipation.defaultExpectation.params = &RepositoryMockGetMultiBINJointParticipationParams{ctx, bins, filter}
+	mmGetMultiBINJointParticipation.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetMultiBINJointParticipation.expectations {
+		if minimock.Equal(e.params, mmGetMultiBINJointParticipation.defaultExpectation.params) {
+			mmGetMultiBINJointParticipation.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetMultiBINJointParticipation.defaultExpectation.params)
+		}
+	}
+
+	return mmGetMultiBINJointParticipation
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetMultiBINJointParticipation
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetMultiBINJointParticipation {
+	if mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipation != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Set")
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation == nil {
+		mmGetMultiBINJointParticipation.defaultExpectation = &RepositoryMockGetMultiBINJointParticipationExpectation{}
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation.params != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Expect")
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs == nil {
+		mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs = &RepositoryMockGetMultiBINJointParticipationParamPtrs{}
+	}
+	mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetMultiBINJointParticipation.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetMultiBINJointParticipation
+}
+
+// ExpectBinsParam2 sets up expected param bins for Repository.GetMultiBINJointParticipation
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) ExpectBinsParam2(bins []string) *mRepositoryMockGetMultiBINJointParticipation {
+	if mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipation != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Set")
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation == nil {
+		mmGetMultiBINJointParticipation.defaultExpectation = &RepositoryMockGetMultiBINJointParticipationExpectation{}
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation.params != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Expect")
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs == nil {
+		mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs = &RepositoryMockGetMultiBINJointParticipationParamPtrs{}
+	}
+	mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs.bins = &bins
+	mmGetMultiBINJointParticipation.defaultExpectation.expectationOrigins.originBins = minimock.CallerInfo(1)
+
+	return mmGetMultiBINJointParticipation
+}
+
+// ExpectFilterParam3 sets up expected param filter for Repository.GetMultiBINJointParticipation
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) ExpectFilterParam3(filter export.GetIndicatorFilter) *mRepositoryMockGetMultiBINJointParticipation {
+	if mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipation != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Set")
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation == nil {
+		mmGetMultiBINJointParticipation.defaultExpectation = &RepositoryMockGetMultiBINJointParticipationExpectation{}
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation.params != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Expect")
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs == nil {
+		mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs = &RepositoryMockGetMultiBINJointParticipationParamPtrs{}
+	}
+	mmGetMultiBINJointParticipation.defaultExpectation.paramPtrs.filter = &filter
+	mmGetMultiBINJointParticipation.defaultExpectation.expectationOrigins.originFilter = minimock.CallerInfo(1)
+
+	return mmGetMultiBINJointParticipation
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetMultiBINJointParticipation
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) Inspect(f func(ctx context.Context, bins []string, filter export.GetIndicatorFilter)) *mRepositoryMockGetMultiBINJointParticipation {
+	if mmGetMultiBINJointParticipation.mock.inspectFuncGetMultiBINJointParticipation != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetMultiBINJointParticipation")
+	}
+
+	mmGetMultiBINJointParticipation.mock.inspectFuncGetMultiBINJointParticipation = f
+
+	return mmGetMultiBINJointParticipation
+}
+
+// Return sets up results that will be returned by Repository.GetMultiBINJointParticipation
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) Return(fa1 []analysis.FrequentCobidder, err error) *RepositoryMock {
+	if mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipation != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Set")
+	}
+
+	if mmGetMultiBINJointParticipation.defaultExpectation == nil {
+		mmGetMultiBINJointParticipation.defaultExpectation = &RepositoryMockGetMultiBINJointParticipationExpectation{mock: mmGetMultiBINJointParticipation.mock}
+	}
+	mmGetMultiBINJointParticipation.defaultExpectation.results = &RepositoryMockGetMultiBINJointParticipationResults{fa1, err}
+	mmGetMultiBINJointParticipation.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetMultiBINJointParticipation.mock
+}
+
+// Set uses given function f to mock the Repository.GetMultiBINJointParticipation method
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) Set(f func(ctx context.Context, bins []string, filter export.GetIndicatorFilter) (fa1 []analysis.FrequentCobidder, err error)) *RepositoryMock {
+	if mmGetMultiBINJointParticipation.defaultExpectation != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("Default expectation is already set for the Repository.GetMultiBINJointParticipation method")
+	}
+
+	if len(mmGetMultiBINJointParticipation.expectations) > 0 {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("Some expectations are already set for the Repository.GetMultiBINJointParticipation method")
+	}
+
+	mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipation = f
+	mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipationOrigin = minimock.CallerInfo(1)
+	return mmGetMultiBINJointParticipation.mock
+}
+
+// When sets expectation for the Repository.GetMultiBINJointParticipation which will trigger the result defined by the following
+// Then helper
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) When(ctx context.Context, bins []string, filter export.GetIndicatorFilter) *RepositoryMockGetMultiBINJointParticipationExpectation {
+	if mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipation != nil {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("RepositoryMock.GetMultiBINJointParticipation mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetMultiBINJointParticipationExpectation{
+		mock:               mmGetMultiBINJointParticipation.mock,
+		params:             &RepositoryMockGetMultiBINJointParticipationParams{ctx, bins, filter},
+		expectationOrigins: RepositoryMockGetMultiBINJointParticipationExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetMultiBINJointParticipation.expectations = append(mmGetMultiBINJointParticipation.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetMultiBINJointParticipation return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetMultiBINJointParticipationExpectation) Then(fa1 []analysis.FrequentCobidder, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetMultiBINJointParticipationResults{fa1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetMultiBINJointParticipation should be invoked
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) Times(n uint64) *mRepositoryMockGetMultiBINJointParticipation {
+	if n == 0 {
+		mmGetMultiBINJointParticipation.mock.t.Fatalf("Times of RepositoryMock.GetMultiBINJointParticipation mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetMultiBINJointParticipation.expectedInvocations, n)
+	mmGetMultiBINJointParticipation.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetMultiBINJointParticipation
+}
+
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) invocationsDone() bool {
+	if len(mmGetMultiBINJointParticipation.expectations) == 0 && mmGetMultiBINJointParticipation.defaultExpectation == nil && mmGetMultiBINJointParticipation.mock.funcGetMultiBINJointParticipation == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetMultiBINJointParticipation.mock.afterGetMultiBINJointParticipationCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetMultiBINJointParticipation.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetMultiBINJointParticipation implements mm_frequent_cobidders.Repository
+func (mmGetMultiBINJointParticipation *RepositoryMock) GetMultiBINJointParticipation(ctx context.Context, bins []string, filter export.GetIndicatorFilter) (fa1 []analysis.FrequentCobidder, err error) {
+	mm_atomic.AddUint64(&mmGetMultiBINJointParticipation.beforeGetMultiBINJointParticipationCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetMultiBINJointParticipation.afterGetMultiBINJointParticipationCounter, 1)
+
+	mmGetMultiBINJointParticipation.t.Helper()
+
+	if mmGetMultiBINJointParticipation.inspectFuncGetMultiBINJointParticipation != nil {
+		mmGetMultiBINJointParticipation.inspectFuncGetMultiBINJointParticipation(ctx, bins, filter)
+	}
+
+	mm_params := RepositoryMockGetMultiBINJointParticipationParams{ctx, bins, filter}
+
+	// Record call args
+	mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.mutex.Lock()
+	mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.callArgs = append(mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.callArgs, &mm_params)
+	mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.mutex.Unlock()
+
+	for _, e := range mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.fa1, e.results.err
+		}
+	}
+
+	if mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation.params
+		mm_want_ptrs := mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetMultiBINJointParticipationParams{ctx, bins, filter}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetMultiBINJointParticipation.t.Errorf("RepositoryMock.GetMultiBINJointParticipation got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.bins != nil && !minimock.Equal(*mm_want_ptrs.bins, mm_got.bins) {
+				mmGetMultiBINJointParticipation.t.Errorf("RepositoryMock.GetMultiBINJointParticipation got unexpected parameter bins, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation.expectationOrigins.originBins, *mm_want_ptrs.bins, mm_got.bins, minimock.Diff(*mm_want_ptrs.bins, mm_got.bins))
+			}
+
+			if mm_want_ptrs.filter != nil && !minimock.Equal(*mm_want_ptrs.filter, mm_got.filter) {
+				mmGetMultiBINJointParticipation.t.Errorf("RepositoryMock.GetMultiBINJointParticipation got unexpected parameter filter, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation.expectationOrigins.originFilter, *mm_want_ptrs.filter, mm_got.filter, minimock.Diff(*mm_want_ptrs.filter, mm_got.filter))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetMultiBINJointParticipation.t.Errorf("RepositoryMock.GetMultiBINJointParticipation got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetMultiBINJointParticipation.GetMultiBINJointParticipationMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetMultiBINJointParticipation.t.Fatal("No results are set for the RepositoryMock.GetMultiBINJointParticipation")
+		}
+		return (*mm_results).fa1, (*mm_results).err
+	}
+	if mmGetMultiBINJointParticipation.funcGetMultiBINJointParticipation != nil {
+		return mmGetMultiBINJointParticipation.funcGetMultiBINJointParticipation(ctx, bins, filter)
+	}
+	mmGetMultiBINJointParticipation.t.Fatalf("Unexpected call to RepositoryMock.GetMultiBINJointParticipation. %v %v %v", ctx, bins, filter)
+	return
+}
+
+// GetMultiBINJointParticipationAfterCounter returns a count of finished RepositoryMock.GetMultiBINJointParticipation invocations
+func (mmGetMultiBINJointParticipation *RepositoryMock) GetMultiBINJointParticipationAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetMultiBINJointParticipation.afterGetMultiBINJointParticipationCounter)
+}
+
+// GetMultiBINJointParticipationBeforeCounter returns a count of RepositoryMock.GetMultiBINJointParticipation invocations
+func (mmGetMultiBINJointParticipation *RepositoryMock) GetMultiBINJointParticipationBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetMultiBINJointParticipation.beforeGetMultiBINJointParticipationCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetMultiBINJointParticipation.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetMultiBINJointParticipation *mRepositoryMockGetMultiBINJointParticipation) Calls() []*RepositoryMockGetMultiBINJointParticipationParams {
+	mmGetMultiBINJointParticipation.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetMultiBINJointParticipationParams, len(mmGetMultiBINJointParticipation.callArgs))
+	copy(argCopy, mmGetMultiBINJointParticipation.callArgs)
+
+	mmGetMultiBINJointParticipation.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetMultiBINJointParticipationDone returns true if the count of the GetMultiBINJointParticipation invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetMultiBINJointParticipationDone() bool {
+	if m.GetMultiBINJointParticipationMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetMultiBINJointParticipationMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetMultiBINJointParticipationMock.invocationsDone()
+}
+
+// MinimockGetMultiBINJointParticipationInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetMultiBINJointParticipationInspect() {
+	for _, e := range m.GetMultiBINJointParticipationMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetMultiBINJointParticipation at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetMultiBINJointParticipationCounter := mm_atomic.LoadUint64(&m.afterGetMultiBINJointParticipationCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetMultiBINJointParticipationMock.defaultExpectation != nil && afterGetMultiBINJointParticipationCounter < 1 {
+		if m.GetMultiBINJointParticipationMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetMultiBINJointParticipation at\n%s", m.GetMultiBINJointParticipationMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetMultiBINJointParticipation at\n%s with params: %#v", m.GetMultiBINJointParticipationMock.defaultExpectation.expectationOrigins.origin, *m.GetMultiBINJointParticipationMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetMultiBINJointParticipation != nil && afterGetMultiBINJointParticipationCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetMultiBINJointParticipation at\n%s", m.funcGetMultiBINJointParticipationOrigin)
+	}
+
+	if !m.GetMultiBINJointParticipationMock.invocationsDone() && afterGetMultiBINJointParticipationCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetMultiBINJointParticipation at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetMultiBINJointParticipationMock.expectedInvocations), m.GetMultiBINJointParticipationMock.expectedInvocationsOrigin, afterGetMultiBINJointParticipationCounter)
+	}
+}
+
+type mRepositoryMockGetMultiBINTotalCount struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetMultiBINTotalCountExpectation
+	expectations       []*RepositoryMockGetMultiBINTotalCountExpectation
+
+	callArgs []*RepositoryMockGetMultiBINTotalCountParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetMultiBINTotalCountExpectation specifies expectation struct of the Repository.GetMultiBINTotalCount
+type RepositoryMockGetMultiBINTotalCountExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetMultiBINTotalCountParams
+	paramPtrs          *RepositoryMockGetMultiBINTotalCountParamPtrs
+	expectationOrigins RepositoryMockGetMultiBINTotalCountExpectationOrigins
+	results            *RepositoryMockGetMultiBINTotalCountResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetMultiBINTotalCountParams contains parameters of the Repository.GetMultiBINTotalCount
+type RepositoryMockGetMultiBINTotalCountParams struct {
+	ctx  context.Context
+	bins []string
+}
+
+// RepositoryMockGetMultiBINTotalCountParamPtrs contains pointers to parameters of the Repository.GetMultiBINTotalCount
+type RepositoryMockGetMultiBINTotalCountParamPtrs struct {
+	ctx  *context.Context
+	bins *[]string
+}
+
+// RepositoryMockGetMultiBINTotalCountResults contains results of the Repository.GetMultiBINTotalCount
+type RepositoryMockGetMultiBINTotalCountResults struct {
+	i1  int64
+	err error
+}
+
+// RepositoryMockGetMultiBINTotalCountOrigins contains origins of expectations of the Repository.GetMultiBINTotalCount
+type RepositoryMockGetMultiBINTotalCountExpectationOrigins struct {
+	origin     string
+	originCtx  string
+	originBins string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) Optional() *mRepositoryMockGetMultiBINTotalCount {
+	mmGetMultiBINTotalCount.optional = true
+	return mmGetMultiBINTotalCount
+}
+
+// Expect sets up expected params for Repository.GetMultiBINTotalCount
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) Expect(ctx context.Context, bins []string) *mRepositoryMockGetMultiBINTotalCount {
+	if mmGetMultiBINTotalCount.mock.funcGetMultiBINTotalCount != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("RepositoryMock.GetMultiBINTotalCount mock is already set by Set")
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation == nil {
+		mmGetMultiBINTotalCount.defaultExpectation = &RepositoryMockGetMultiBINTotalCountExpectation{}
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation.paramPtrs != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("RepositoryMock.GetMultiBINTotalCount mock is already set by ExpectParams functions")
+	}
+
+	mmGetMultiBINTotalCount.defaultExpectation.params = &RepositoryMockGetMultiBINTotalCountParams{ctx, bins}
+	mmGetMultiBINTotalCount.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetMultiBINTotalCount.expectations {
+		if minimock.Equal(e.params, mmGetMultiBINTotalCount.defaultExpectation.params) {
+			mmGetMultiBINTotalCount.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetMultiBINTotalCount.defaultExpectation.params)
+		}
+	}
+
+	return mmGetMultiBINTotalCount
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetMultiBINTotalCount
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetMultiBINTotalCount {
+	if mmGetMultiBINTotalCount.mock.funcGetMultiBINTotalCount != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("RepositoryMock.GetMultiBINTotalCount mock is already set by Set")
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation == nil {
+		mmGetMultiBINTotalCount.defaultExpectation = &RepositoryMockGetMultiBINTotalCountExpectation{}
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation.params != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("RepositoryMock.GetMultiBINTotalCount mock is already set by Expect")
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation.paramPtrs == nil {
+		mmGetMultiBINTotalCount.defaultExpectation.paramPtrs = &RepositoryMockGetMultiBINTotalCountParamPtrs{}
+	}
+	mmGetMultiBINTotalCount.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetMultiBINTotalCount.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetMultiBINTotalCount
+}
+
+// ExpectBinsParam2 sets up expected param bins for Repository.GetMultiBINTotalCount
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) ExpectBinsParam2(bins []string) *mRepositoryMockGetMultiBINTotalCount {
+	if mmGetMultiBINTotalCount.mock.funcGetMultiBINTotalCount != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("RepositoryMock.GetMultiBINTotalCount mock is already set by Set")
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation == nil {
+		mmGetMultiBINTotalCount.defaultExpectation = &RepositoryMockGetMultiBINTotalCountExpectation{}
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation.params != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("RepositoryMock.GetMultiBINTotalCount mock is already set by Expect")
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation.paramPtrs == nil {
+		mmGetMultiBINTotalCount.defaultExpectation.paramPtrs = &RepositoryMockGetMultiBINTotalCountParamPtrs{}
+	}
+	mmGetMultiBINTotalCount.defaultExpectation.paramPtrs.bins = &bins
+	mmGetMultiBINTotalCount.defaultExpectation.expectationOrigins.originBins = minimock.CallerInfo(1)
+
+	return mmGetMultiBINTotalCount
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetMultiBINTotalCount
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) Inspect(f func(ctx context.Context, bins []string)) *mRepositoryMockGetMultiBINTotalCount {
+	if mmGetMultiBINTotalCount.mock.inspectFuncGetMultiBINTotalCount != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetMultiBINTotalCount")
+	}
+
+	mmGetMultiBINTotalCount.mock.inspectFuncGetMultiBINTotalCount = f
+
+	return mmGetMultiBINTotalCount
+}
+
+// Return sets up results that will be returned by Repository.GetMultiBINTotalCount
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) Return(i1 int64, err error) *RepositoryMock {
+	if mmGetMultiBINTotalCount.mock.funcGetMultiBINTotalCount != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("RepositoryMock.GetMultiBINTotalCount mock is already set by Set")
+	}
+
+	if mmGetMultiBINTotalCount.defaultExpectation == nil {
+		mmGetMultiBINTotalCount.defaultExpectation = &RepositoryMockGetMultiBINTotalCountExpectation{mock: mmGetMultiBINTotalCount.mock}
+	}
+	mmGetMultiBINTotalCount.defaultExpectation.results = &RepositoryMockGetMultiBINTotalCountResults{i1, err}
+	mmGetMultiBINTotalCount.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetMultiBINTotalCount.mock
+}
+
+// Set uses given function f to mock the Repository.GetMultiBINTotalCount method
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) Set(f func(ctx context.Context, bins []string) (i1 int64, err error)) *RepositoryMock {
+	if mmGetMultiBINTotalCount.defaultExpectation != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("Default expectation is already set for the Repository.GetMultiBINTotalCount method")
+	}
+
+	if len(mmGetMultiBINTotalCount.expectations) > 0 {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("Some expectations are already set for the Repository.GetMultiBINTotalCount method")
+	}
+
+	mmGetMultiBINTotalCount.mock.funcGetMultiBINTotalCount = f
+	mmGetMultiBINTotalCount.mock.funcGetMultiBINTotalCountOrigin = minimock.CallerInfo(1)
+	return mmGetMultiBINTotalCount.mock
+}
+
+// When sets expectation for the Repository.GetMultiBINTotalCount which will trigger the result defined by the following
+// Then helper
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) When(ctx context.Context, bins []string) *RepositoryMockGetMultiBINTotalCountExpectation {
+	if mmGetMultiBINTotalCount.mock.funcGetMultiBINTotalCount != nil {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("RepositoryMock.GetMultiBINTotalCount mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetMultiBINTotalCountExpectation{
+		mock:               mmGetMultiBINTotalCount.mock,
+		params:             &RepositoryMockGetMultiBINTotalCountParams{ctx, bins},
+		expectationOrigins: RepositoryMockGetMultiBINTotalCountExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetMultiBINTotalCount.expectations = append(mmGetMultiBINTotalCount.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetMultiBINTotalCount return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetMultiBINTotalCountExpectation) Then(i1 int64, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetMultiBINTotalCountResults{i1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetMultiBINTotalCount should be invoked
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) Times(n uint64) *mRepositoryMockGetMultiBINTotalCount {
+	if n == 0 {
+		mmGetMultiBINTotalCount.mock.t.Fatalf("Times of RepositoryMock.GetMultiBINTotalCount mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetMultiBINTotalCount.expectedInvocations, n)
+	mmGetMultiBINTotalCount.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetMultiBINTotalCount
+}
+
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) invocationsDone() bool {
+	if len(mmGetMultiBINTotalCount.expectations) == 0 && mmGetMultiBINTotalCount.defaultExpectation == nil && mmGetMultiBINTotalCount.mock.funcGetMultiBINTotalCount == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetMultiBINTotalCount.mock.afterGetMultiBINTotalCountCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetMultiBINTotalCount.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetMultiBINTotalCount implements mm_frequent_cobidders.Repository
+func (mmGetMultiBINTotalCount *RepositoryMock) GetMultiBINTotalCount(ctx context.Context, bins []string) (i1 int64, err error) {
+	mm_atomic.AddUint64(&mmGetMultiBINTotalCount.beforeGetMultiBINTotalCountCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetMultiBINTotalCount.afterGetMultiBINTotalCountCounter, 1)
+
+	mmGetMultiBINTotalCount.t.Helper()
+
+	if mmGetMultiBINTotalCount.inspectFuncGetMultiBINTotalCount != nil {
+		mmGetMultiBINTotalCount.inspectFuncGetMultiBINTotalCount(ctx, bins)
+	}
+
+	mm_params := RepositoryMockGetMultiBINTotalCountParams{ctx, bins}
+
+	// Record call args
+	mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.mutex.Lock()
+	mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.callArgs = append(mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.callArgs, &mm_params)
+	mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.mutex.Unlock()
+
+	for _, e := range mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.i1, e.results.err
+		}
+	}
+
+	if mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.defaultExpectation.params
+		mm_want_ptrs := mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetMultiBINTotalCountParams{ctx, bins}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetMultiBINTotalCount.t.Errorf("RepositoryMock.GetMultiBINTotalCount got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.bins != nil && !minimock.Equal(*mm_want_ptrs.bins, mm_got.bins) {
+				mmGetMultiBINTotalCount.t.Errorf("RepositoryMock.GetMultiBINTotalCount got unexpected parameter bins, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.defaultExpectation.expectationOrigins.originBins, *mm_want_ptrs.bins, mm_got.bins, minimock.Diff(*mm_want_ptrs.bins, mm_got.bins))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetMultiBINTotalCount.t.Errorf("RepositoryMock.GetMultiBINTotalCount got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetMultiBINTotalCount.GetMultiBINTotalCountMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetMultiBINTotalCount.t.Fatal("No results are set for the RepositoryMock.GetMultiBINTotalCount")
+		}
+		return (*mm_results).i1, (*mm_results).err
+	}
+	if mmGetMultiBINTotalCount.funcGetMultiBINTotalCount != nil {
+		return mmGetMultiBINTotalCount.funcGetMultiBINTotalCount(ctx, bins)
+	}
+	mmGetMultiBINTotalCount.t.Fatalf("Unexpected call to RepositoryMock.GetMultiBINTotalCount. %v %v", ctx, bins)
+	return
+}
+
+// GetMultiBINTotalCountAfterCounter returns a count of finished RepositoryMock.GetMultiBINTotalCount invocations
+func (mmGetMultiBINTotalCount *RepositoryMock) GetMultiBINTotalCountAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetMultiBINTotalCount.afterGetMultiBINTotalCountCounter)
+}
+
+// GetMultiBINTotalCountBeforeCounter returns a count of RepositoryMock.GetMultiBINTotalCount invocations
+func (mmGetMultiBINTotalCount *RepositoryMock) GetMultiBINTotalCountBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetMultiBINTotalCount.beforeGetMultiBINTotalCountCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetMultiBINTotalCount.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetMultiBINTotalCount *mRepositoryMockGetMultiBINTotalCount) Calls() []*RepositoryMockGetMultiBINTotalCountParams {
+	mmGetMultiBINTotalCount.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetMultiBINTotalCountParams, len(mmGetMultiBINTotalCount.callArgs))
+	copy(argCopy, mmGetMultiBINTotalCount.callArgs)
+
+	mmGetMultiBINTotalCount.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetMultiBINTotalCountDone returns true if the count of the GetMultiBINTotalCount invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetMultiBINTotalCountDone() bool {
+	if m.GetMultiBINTotalCountMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetMultiBINTotalCountMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetMultiBINTotalCountMock.invocationsDone()
+}
+
+// MinimockGetMultiBINTotalCountInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetMultiBINTotalCountInspect() {
+	for _, e := range m.GetMultiBINTotalCountMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetMultiBINTotalCount at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetMultiBINTotalCountCounter := mm_atomic.LoadUint64(&m.afterGetMultiBINTotalCountCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetMultiBINTotalCountMock.defaultExpectation != nil && afterGetMultiBINTotalCountCounter < 1 {
+		if m.GetMultiBINTotalCountMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetMultiBINTotalCount at\n%s", m.GetMultiBINTotalCountMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetMultiBINTotalCount at\n%s with params: %#v", m.GetMultiBINTotalCountMock.defaultExpectation.expectationOrigins.origin, *m.GetMultiBINTotalCountMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetMultiBINTotalCount != nil && afterGetMultiBINTotalCountCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetMultiBINTotalCount at\n%s", m.funcGetMultiBINTotalCountOrigin)
+	}
+
+	if !m.GetMultiBINTotalCountMock.invocationsDone() && afterGetMultiBINTotalCountCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetMultiBINTotalCount at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetMultiBINTotalCountMock.expectedInvocations), m.GetMultiBINTotalCountMock.expectedInvocationsOrigin, afterGetMultiBINTotalCountCounter)
 	}
 }
 
@@ -1806,6 +2543,10 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetFrequentCobiddersInspect()
 
+			m.MinimockGetMultiBINJointParticipationInspect()
+
+			m.MinimockGetMultiBINTotalCountInspect()
+
 			m.MinimockGetTotalCountInspect()
 
 			m.MinimockProcessFrequentCobiddersInspect()
@@ -1836,6 +2577,8 @@ func (m *RepositoryMock) minimockDone() bool {
 	return done &&
 		m.MinimockGetAvailableYearsDone() &&
 		m.MinimockGetFrequentCobiddersDone() &&
+		m.MinimockGetMultiBINJointParticipationDone() &&
+		m.MinimockGetMultiBINTotalCountDone() &&
 		m.MinimockGetTotalCountDone() &&
 		m.MinimockProcessFrequentCobiddersDone() &&
 		m.MinimockUpdateFrequentCobidderDone()

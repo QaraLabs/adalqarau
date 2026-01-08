@@ -175,7 +175,6 @@ func (s *Service) buildIndicatorDetails(
 	case company_indicators.ContractDiffAppearance:
 		details.ContractDiff = &pb.ContractDiffDetails{
 			ContractSumDiffPercent: d.ContractSumDiffPercent,
-			FaktSumDiffPercent:     d.FaktSumDiffPercent,
 			ContractCount:          d.ContractCount,
 			FaktTradeMethod:        d.FaktTradeMethod,
 		}
@@ -201,6 +200,14 @@ func (s *Service) buildIndicatorDetails(
 			ParticipantPercentage:  d.ParticipantPercentage,
 			CounterpartyPercentage: d.CounterpartyPercentage,
 			MaxPercentage:          d.MaxPercentage,
+		}
+	case company_indicators.AnomalousPricesAppearance:
+		details.AnomalousPrices = &pb.AnomalousPricesDetails{
+			ContractId:                  d.ContractID,
+			RefEnstruCode:               d.RefEnstruCode,
+			ActualPrice:                 d.ActualPrice,
+			EnstruDeviationPercentage:   d.EnstruDeviationPct,
+			GoszakupDeviationPercentage: d.GoszakupDeviationPct,
 		}
 	}
 

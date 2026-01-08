@@ -677,12 +677,6 @@ func (m *ContractDiff) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x32
 	}
-	if m.FaktSumDiffPercent != 0 {
-		i -= 8
-		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.FaktSumDiffPercent))))
-		i--
-		dAtA[i] = 0x29
-	}
 	if m.ContractSumDiffPercent != 0 {
 		i -= 8
 		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.ContractSumDiffPercent))))
@@ -1246,9 +1240,6 @@ func (m *ContractDiff) SizeVT() (n int) {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.FirstId))
 	}
 	if m.ContractSumDiffPercent != 0 {
-		n += 9
-	}
-	if m.FaktSumDiffPercent != 0 {
 		n += 9
 	}
 	l = len(m.CustomerBin)
@@ -2061,17 +2052,6 @@ func (m *ContractDiff) UnmarshalVT(dAtA []byte) error {
 			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
 			iNdEx += 8
 			m.ContractSumDiffPercent = float64(math.Float64frombits(v))
-		case 5:
-			if wireType != 1 {
-				return fmt.Errorf("proto: wrong wireType = %d for field FaktSumDiffPercent", wireType)
-			}
-			var v uint64
-			if (iNdEx + 8) > l {
-				return io.ErrUnexpectedEOF
-			}
-			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
-			iNdEx += 8
-			m.FaktSumDiffPercent = float64(math.Float64frombits(v))
 		case 6:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field CustomerBin", wireType)
