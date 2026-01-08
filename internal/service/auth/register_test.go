@@ -40,7 +40,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "newuser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New User",
 					Regions:  region.Regions{region.Astana, region.Almaty},
 					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
@@ -65,7 +65,7 @@ func TestService_Register(t *testing.T) {
 				ctx: t.Context(),
 				user: authmodel.User{
 					Username: "newuser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New User",
 					Regions:  region.Regions{region.Astana},
 				},
@@ -86,7 +86,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "newuser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New User",
 					Regions:  region.Regions{region.Astana},
 				},
@@ -107,7 +107,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New User",
 					Regions:  region.Regions{region.Astana},
 				},
@@ -149,7 +149,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "newuser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New User",
 					Regions:  region.Regions{},
 				},
@@ -170,7 +170,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "newuser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "",
 					Regions:  region.Regions{region.Astana},
 				},
@@ -191,7 +191,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "existinguser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "Existing User",
 					Regions:  region.Regions{region.Astana},
 				},
@@ -214,7 +214,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "newuser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New User",
 					Regions:  region.Regions{region.Astana},
 				},
@@ -238,7 +238,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "newuser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New User",
 					Regions:  region.Regions{region.Astana},
 				},
@@ -264,7 +264,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "newuser",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New User",
 					Regions:  region.Regions{region.Astana},
 					Roles:    authmodel.UserRoles{}, // Empty roles
@@ -293,7 +293,7 @@ func TestService_Register(t *testing.T) {
 				}),
 				user: authmodel.User{
 					Username: "newadmin",
-					Password: "password123",
+					Password: "password1234",
 					Name:     "New Admin",
 					Regions:  region.Regions{region.Astana},
 					Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
@@ -313,7 +313,7 @@ func TestService_Register(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo, "test-secret")
+			service := auth.NewAuthService(repo, "test-secret", nil)
 
 			gotToken, err := service.Register(tt.args.ctx, tt.args.user)
 

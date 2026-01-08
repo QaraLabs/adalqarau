@@ -313,7 +313,7 @@ func TestService_ValidateToken_EdgeCases(t *testing.T) {
 				tokenString = tt.args.tokenString
 			}
 
-			service := auth.NewAuthService(repo, testSecret)
+			service := auth.NewAuthService(repo, testSecret, nil)
 			gotValid, gotUser, gotExp, err := service.ValidateToken(tt.args.ctx, tokenString)
 
 			tt.wantErr(t, err)
@@ -361,7 +361,7 @@ func TestService_ValidateToken_ContextCancellation(t *testing.T) {
 			},
 		)
 
-		service := auth.NewAuthService(repo, testSecret)
+		service := auth.NewAuthService(repo, testSecret, nil)
 		_, _, _, err := service.ValidateToken(ctx, tokenString)
 
 		// Should handle cancellation gracefully - might succeed if cancellation happens after validation
@@ -434,7 +434,7 @@ func TestService_ValidateToken_DatabaseErrors(t *testing.T) {
 			mc := minimock.NewController(t)
 			repo, tokenString := tt.prepare(mc)
 
-			service := auth.NewAuthService(repo, testSecret)
+			service := auth.NewAuthService(repo, testSecret, nil)
 			gotValid, gotUser, gotExp, err := service.ValidateToken(tt.args.ctx, tokenString)
 
 			tt.wantErr(t, err)
@@ -462,7 +462,7 @@ func TestService_ValidateToken_TokenExpiration(t *testing.T) {
 		})
 		tokenString, _ := token.SignedString([]byte(testSecret))
 
-		service := auth.NewAuthService(repo, testSecret)
+		service := auth.NewAuthService(repo, testSecret, nil)
 		gotValid, _, _, err := service.ValidateToken(t.Context(), tokenString)
 
 		require.Error(t, err)
@@ -485,7 +485,7 @@ func TestService_ValidateToken_TokenExpiration(t *testing.T) {
 		repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").
 			Return(user, nil)
 
-		service := auth.NewAuthService(repo, testSecret)
+		service := auth.NewAuthService(repo, testSecret, nil)
 		gotValid, _, _, err := service.ValidateToken(t.Context(), tokenString)
 
 		require.NoError(t, err)

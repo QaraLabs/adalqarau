@@ -103,7 +103,7 @@ func TestService_ChangePassword(t *testing.T) {
 			newPassword:     "short",
 			contextUser:     testUser,
 			mockSetup:       func(_ *mocks.RepositoryMock, _ context.Context) {},
-			expectedError:   "Новый пароль должен содержать минимум 8 символов",
+			expectedError:   "Новый пароль должен содержать минимум 12 символов",
 		},
 		{
 			name:            "error: user changing another user password without admin rights",
@@ -147,7 +147,7 @@ func TestService_ChangePassword(t *testing.T) {
 			t.Parallel()
 
 			repo := mocks.NewRepositoryMock(t)
-			svc := authService.NewAuthService(repo, secretKey)
+			svc := authService.NewAuthService(repo, secretKey, nil)
 
 			// Create context with user info
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{

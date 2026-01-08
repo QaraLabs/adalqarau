@@ -102,8 +102,8 @@ func (r *Repository) buildSearchConditions(
 		)
 	}
 	if searchText.ID != "" {
-		idColumn := "CAST(" + prefix + "id AS TEXT)"
-		conditions = append(conditions, squirrel.ILike{idColumn: searchText.ID + "%"})
+		conditions = append(conditions,
+			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
 	}
 	return conditions
 }

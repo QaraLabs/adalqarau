@@ -198,7 +198,7 @@ func TestService_Login(t *testing.T) {
 			mc := minimock.NewController(t)
 
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo, "test-secret")
+			service := auth.NewAuthService(repo, "test-secret", nil)
 
 			gotToken, gotUser, err := service.Login(tt.args.ctx, tt.args.user, tt.args.rememberMe)
 

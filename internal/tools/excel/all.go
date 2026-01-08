@@ -7,9 +7,9 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/xuri/excelize/v2"
-	"google.golang.org/appengine/log"
 )
 
 // Excel-specific limits and styles.
@@ -270,7 +270,9 @@ func createMultipleSheetsForContractPayments(
 
 	rowsPerSheet := maxExcelRows - 1
 	numSheets := (totalRows / rowsPerSheet) + 1
-	log.Infof(ctx, "Splitting contract payments into %d sheets...\n", numSheets)
+	logger.Info(ctx, "Splitting contract payments into sheets",
+		logger.WithInt64("num_sheets", int64(numSheets)),
+		logger.WithInt64("total_rows", int64(totalRows)))
 
 	for i := range numSheets {
 		startIdx := i * rowsPerSheet

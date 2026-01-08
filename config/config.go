@@ -208,6 +208,14 @@ type ConfigTelegram struct {
 	Topics             ConfigTelegramTopics             `yaml:"topics"`
 }
 
+type ConfigValkey struct {
+	Address    string `yaml:"address"`
+	Db         int    `yaml:"db"`
+	MaxRetries int    `yaml:"max_retries"`
+	Password   string `yaml:"password"`
+	PoolSize   int    `yaml:"pool_size"`
+}
+
 type ConfigVault struct {
 	Address string `yaml:"address"`
 	Token   string `yaml:"token"`
@@ -220,6 +228,7 @@ type Config struct {
 	Database      ConfigDatabase `yaml:"database"`
 	Minio         Minio          `yaml:"minio"`
 	Telegram      ConfigTelegram `yaml:"telegram"`
+	Valkey        ConfigValkey   `yaml:"valkey"`
 	Vault         ConfigVault    `yaml:"vault"`
 }
 

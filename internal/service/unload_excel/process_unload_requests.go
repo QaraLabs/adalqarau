@@ -3,10 +3,14 @@ package unload_excel
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -14,11 +18,23 @@ import (
 	"github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/tools/excel"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
-	"github.com/DACA-Project/daca-api/internal/tools/password"
+)
+
+const (
+	pollingDelay      = 100 * time.Millisecond
+	exportRecordLimit = 1000000 // Maximum records to export
 )
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 	for {
+		// Check if context is cancelled
+		select {
+		case <-ctx.Done():
+			logger.Info(ctx, "Context cancelled, stopping unload processing")
+			return ctx.Err()
+		default:
+		}
+
 		unload, err := s.repo.GetNextUnloadRequest(ctx)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -63,6 +79,13 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 		}
 
 		logger.Infof(ctx, "Successfully processed unload request ID: %d", unload.ID)
+
+		// Small delay to avoid hammering the database
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(pollingDelay):
+		}
 	}
 }
 
@@ -161,14 +184,18 @@ func (s *Service) uploadAndCompleteUnload(
 // generateFileName creates a filename with format: {indicator_name}_{id}_{hash}.xlsx
 // where hash is derived from the unload ID using the same password hashing algorithm.
 func generateFileName(indicatorName string, id int64, secretKey string) (string, error) {
+	// Validate secret key
+	if secretKey == "" {
+		return "", errors.New("secret key cannot be empty")
+	}
+
 	// Convert ID to string to use as input for hash generation
 	idStr := strconv.FormatInt(id, 10)
 
-	// Generate hash using the same function as for passwords
-	fullHash, err := password.HashPassword(idStr, secretKey)
-	if err != nil {
-		return "", fmt.Errorf("failed to generate file hash: %w", err)
-	}
+	// Generate hash using HMAC-SHA256
+	h := hmac.New(sha256.New, []byte(secretKey))
+	h.Write([]byte(idStr))
+	fullHash := hex.EncodeToString(h.Sum(nil))
 
 	const hashLength = 10
 	// Take first 10 characters of the hash
@@ -437,7 +464,7 @@ func (s *Service) handleAnomalousPrices(
 	// Build params from unload request
 	params := anomalous_prices.GetParams{
 		Page:  1,
-		Limit: 1000000, // Get all records for export
+		Limit: exportRecordLimit,
 	}
 
 	if unload.Request.Year != 0 {
@@ -446,15 +473,16 @@ func (s *Service) handleAnomalousPrices(
 	}
 
 	// Handle search by SearchText fields
-	if unload.Request.SearchText.Customer != "" {
+	switch {
+	case unload.Request.SearchText.Customer != "":
 		params.Search = &unload.Request.SearchText.Customer
 		variant := "CUSTOMER"
 		params.SearchVariant = &variant
-	} else if unload.Request.SearchText.Supplier != "" {
+	case unload.Request.SearchText.Supplier != "":
 		params.Search = &unload.Request.SearchText.Supplier
 		variant := "SUPPLIER"
 		params.SearchVariant = &variant
-	} else if unload.Request.SearchText.ID != "" {
+	case unload.Request.SearchText.ID != "":
 		params.Search = &unload.Request.SearchText.ID
 		variant := "ID"
 		params.SearchVariant = &variant

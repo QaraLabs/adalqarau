@@ -9,6 +9,143 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
+// Unit code mapping: OKEI numeric codes to text names used in enstru_price_data.
+// This query calculates both ENS-TRU median and Goszakup median (from actual contracts).
+const processAnomalousPricesQuery = `
+	WITH unit_mapping AS (
+		SELECT '166' as code, 'Килограмм' as name UNION ALL
+		SELECT '796', 'Штука' UNION ALL
+		SELECT '168', 'Тонна' UNION ALL
+		SELECT '112', 'Литр' UNION ALL
+		SELECT '5114', 'Упаковка' UNION ALL
+		SELECT '625', 'Лист' UNION ALL
+		SELECT '778', 'Рулон' UNION ALL
+		SELECT '736', 'Пара' UNION ALL
+		SELECT '839', 'Комплект' UNION ALL
+		SELECT '055', 'Метр квадратный' UNION ALL
+		SELECT '006', 'Метр' UNION ALL
+		SELECT '113', 'Кубический метр' UNION ALL
+		SELECT '384', 'Тысяча штук' UNION ALL
+		SELECT '163', 'Грамм' UNION ALL
+		SELECT '111', 'Миллилитр' UNION ALL
+		SELECT '704', 'Набор' UNION ALL
+		SELECT '657', 'Изделие' UNION ALL
+		SELECT '642', 'Единица'
+	),
+	goszakup_medians AS (
+		SELECT
+			cp.ref_enstru_code,
+			cp.ref_units_code,
+			c.fin_year as year,
+			PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY cp.price) as median_price
+		FROM contract_plans cp
+		INNER JOIN contracts c ON cp.contract_id = c.id
+		WHERE cp.ref_enstru_code IS NOT NULL
+			AND cp.ref_units_code IS NOT NULL
+			AND cp.price > 0
+			AND c.id = c.root_id
+		GROUP BY cp.ref_enstru_code, cp.ref_units_code, c.fin_year
+		HAVING COUNT(*) >= 3
+	),
+	contract_items AS (
+		SELECT
+			cp.id as plan_id,
+			cp.contract_id,
+			cp.ref_enstru_code,
+			TRIM(COALESCE(cp.desc_ru, '') || ' ' || COALESCE(cp.extra_desc_ru, '')) as ref_enstru_name,
+			cp.ref_units_code,
+			um.name as units_name,
+			cp.price as actual_price,
+			c.customer_bin,
+			c.supplier_bin,
+			c.region_id,
+			c.fin_year as year
+		FROM contract_plans cp
+		INNER JOIN contracts c ON cp.contract_id = c.id
+		INNER JOIN unit_mapping um ON um.code = cp.ref_units_code
+		WHERE cp.ref_enstru_code IS NOT NULL
+			AND cp.ref_units_code IS NOT NULL
+			AND cp.price > 0
+			AND c.id = c.root_id
+	),
+	price_comparison AS (
+		SELECT
+			ci.plan_id,
+			ci.contract_id,
+			ci.ref_enstru_code,
+			ci.ref_enstru_name,
+			ci.ref_units_code,
+			ci.actual_price,
+			ci.customer_bin,
+			ci.supplier_bin,
+			ci.region_id,
+			ci.year,
+			epd.median_price as enstru_median,
+			CASE WHEN epd.median_price > 0
+				THEN ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price)
+				ELSE NULL
+			END as enstru_deviation_pct,
+			gm.median_price as goszakup_median,
+			CASE WHEN gm.median_price > 0
+				THEN ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price)
+				ELSE NULL
+			END as goszakup_deviation_pct
+		FROM contract_items ci
+		LEFT JOIN enstru_price_data epd
+			ON ci.ref_enstru_code = epd.ref_enstru_code
+			AND ci.units_name = epd.ref_units_code
+			AND ci.year = epd.year
+		LEFT JOIN goszakup_medians gm
+			ON ci.ref_enstru_code = gm.ref_enstru_code
+			AND ci.ref_units_code = gm.ref_units_code
+			AND ci.year = gm.year
+		WHERE epd.median_price > 0 AND gm.median_price > 0
+			AND (
+				ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) >= $1
+				OR
+				ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price) >= $1
+			)
+	),
+	deleted AS (
+		DELETE FROM anomalous_prices ap
+		WHERE NOT EXISTS (
+			SELECT 1 FROM price_comparison pc
+			WHERE pc.contract_id = ap.contract_id
+				AND pc.plan_id = ap.contract_plan_id
+		)
+		RETURNING ap.id
+	),
+	inserted AS (
+		INSERT INTO anomalous_prices (
+			contract_id, contract_plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
+			actual_price, enstru_median_price, enstru_deviation_pct,
+			goszakup_median_price, goszakup_deviation_pct,
+			customer_bin, supplier_bin, region_id, year
+		)
+		SELECT
+			contract_id, plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
+			actual_price, enstru_median, enstru_deviation_pct,
+			goszakup_median, goszakup_deviation_pct,
+			customer_bin, supplier_bin, region_id, year
+		FROM price_comparison
+		ON CONFLICT (contract_id, contract_plan_id) DO UPDATE SET
+			actual_price = EXCLUDED.actual_price,
+			ref_enstru_name = EXCLUDED.ref_enstru_name,
+			enstru_median_price = EXCLUDED.enstru_median_price,
+			enstru_deviation_pct = EXCLUDED.enstru_deviation_pct,
+			goszakup_median_price = EXCLUDED.goszakup_median_price,
+			goszakup_deviation_pct = EXCLUDED.goszakup_deviation_pct,
+			customer_bin = EXCLUDED.customer_bin,
+			supplier_bin = EXCLUDED.supplier_bin,
+			region_id = EXCLUDED.region_id,
+			year = EXCLUDED.year
+		RETURNING id
+	)
+	SELECT
+		(SELECT COUNT(*) FROM deleted),
+		(SELECT COUNT(*) FROM inserted)
+`
+
 type Repository struct {
 	pool database.DBPool
 }
@@ -20,149 +157,8 @@ func NewRepository(pool database.DBPool) *Repository {
 func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float64) error {
 	start := time.Now()
 
-	// Unit code mapping: OKEI numeric codes to text names used in enstru_price_data
-	// This query calculates both ENS-TRU median and Goszakup median (from actual contracts)
-	const query = `
-		WITH unit_mapping AS (
-			SELECT '166' as code, 'Килограмм' as name UNION ALL
-			SELECT '796', 'Штука' UNION ALL
-			SELECT '168', 'Тонна' UNION ALL
-			SELECT '112', 'Литр' UNION ALL
-			SELECT '5114', 'Упаковка' UNION ALL
-			SELECT '625', 'Лист' UNION ALL
-			SELECT '778', 'Рулон' UNION ALL
-			SELECT '736', 'Пара' UNION ALL
-			SELECT '839', 'Комплект' UNION ALL
-			SELECT '055', 'Метр квадратный' UNION ALL
-			SELECT '006', 'Метр' UNION ALL
-			SELECT '113', 'Кубический метр' UNION ALL
-			SELECT '384', 'Тысяча штук' UNION ALL
-			SELECT '163', 'Грамм' UNION ALL
-			SELECT '111', 'Миллилитр' UNION ALL
-			SELECT '704', 'Набор' UNION ALL
-			SELECT '657', 'Изделие' UNION ALL
-			SELECT '642', 'Единица'
-		),
-		-- Calculate Goszakup median: median price from all contracts by enstru code, units, year
-		goszakup_medians AS (
-			SELECT
-				cp.ref_enstru_code,
-				cp.ref_units_code,
-				c.fin_year as year,
-				PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY cp.price) as median_price
-			FROM contract_plans cp
-			INNER JOIN contracts c ON cp.contract_id = c.id
-			WHERE cp.ref_enstru_code IS NOT NULL
-				AND cp.ref_units_code IS NOT NULL
-				AND cp.price > 0
-				AND c.id = c.root_id
-			GROUP BY cp.ref_enstru_code, cp.ref_units_code, c.fin_year
-			HAVING COUNT(*) >= 3  -- At least 3 contracts to calculate meaningful median
-		),
-		contract_items AS (
-			SELECT
-				cp.id as plan_id,
-				cp.contract_id,
-				cp.ref_enstru_code,
-				TRIM(COALESCE(cp.desc_ru, '') || ' ' || COALESCE(cp.extra_desc_ru, '')) as ref_enstru_name,
-				cp.ref_units_code,
-				um.name as units_name,
-				cp.price as actual_price,
-				c.customer_bin,
-				c.supplier_bin,
-				c.region_id,
-				c.fin_year as year
-			FROM contract_plans cp
-			INNER JOIN contracts c ON cp.contract_id = c.id
-			INNER JOIN unit_mapping um ON um.code = cp.ref_units_code
-			WHERE cp.ref_enstru_code IS NOT NULL
-				AND cp.ref_units_code IS NOT NULL
-				AND cp.price > 0
-				AND c.id = c.root_id
-		),
-		price_comparison AS (
-			SELECT
-				ci.plan_id,
-				ci.contract_id,
-				ci.ref_enstru_code,
-				ci.ref_enstru_name,
-				ci.ref_units_code,
-				ci.actual_price,
-				ci.customer_bin,
-				ci.supplier_bin,
-				ci.region_id,
-				ci.year,
-				-- ENS-TRU median and deviation
-				epd.median_price as enstru_median,
-				CASE WHEN epd.median_price > 0
-					THEN ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price)
-					ELSE NULL
-				END as enstru_deviation_pct,
-				-- Goszakup median and deviation
-				gm.median_price as goszakup_median,
-				CASE WHEN gm.median_price > 0
-					THEN ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price)
-					ELSE NULL
-				END as goszakup_deviation_pct
-			FROM contract_items ci
-			LEFT JOIN enstru_price_data epd
-				ON ci.ref_enstru_code = epd.ref_enstru_code
-				AND ci.units_name = epd.ref_units_code
-				AND ci.year = epd.year
-			LEFT JOIN goszakup_medians gm
-				ON ci.ref_enstru_code = gm.ref_enstru_code
-				AND ci.ref_units_code = gm.ref_units_code
-				AND ci.year = gm.year
-			WHERE epd.median_price > 0 AND gm.median_price > 0  -- Both medians must exist
-				AND (
-					-- Threshold check: at least one deviation exceeds threshold
-					ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price) >= $1
-					OR
-					ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price) >= $1
-				)
-		),
-		deleted AS (
-			DELETE FROM anomalous_prices ap
-			WHERE NOT EXISTS (
-				SELECT 1 FROM price_comparison pc
-				WHERE pc.contract_id = ap.contract_id
-					AND pc.plan_id = ap.contract_plan_id
-			)
-			RETURNING ap.id
-		),
-		inserted AS (
-			INSERT INTO anomalous_prices (
-				contract_id, contract_plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
-				actual_price, enstru_median_price, enstru_deviation_pct,
-				goszakup_median_price, goszakup_deviation_pct,
-				customer_bin, supplier_bin, region_id, year
-			)
-			SELECT
-				contract_id, plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
-				actual_price, enstru_median, enstru_deviation_pct,
-				goszakup_median, goszakup_deviation_pct,
-				customer_bin, supplier_bin, region_id, year
-			FROM price_comparison
-			ON CONFLICT (contract_id, contract_plan_id) DO UPDATE SET
-				actual_price = EXCLUDED.actual_price,
-				ref_enstru_name = EXCLUDED.ref_enstru_name,
-				enstru_median_price = EXCLUDED.enstru_median_price,
-				enstru_deviation_pct = EXCLUDED.enstru_deviation_pct,
-				goszakup_median_price = EXCLUDED.goszakup_median_price,
-				goszakup_deviation_pct = EXCLUDED.goszakup_deviation_pct,
-				customer_bin = EXCLUDED.customer_bin,
-				supplier_bin = EXCLUDED.supplier_bin,
-				region_id = EXCLUDED.region_id,
-				year = EXCLUDED.year
-			RETURNING id
-		)
-		SELECT
-			(SELECT COUNT(*) FROM deleted),
-			(SELECT COUNT(*) FROM inserted)
-	`
-
 	var deletedCount, upsertedCount int
-	err := r.pool.QueryRow(ctx, query, threshold).Scan(&deletedCount, &upsertedCount)
+	err := r.pool.QueryRow(ctx, processAnomalousPricesQuery, threshold).Scan(&deletedCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process anomalous prices: %w", err)
 	}
