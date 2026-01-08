@@ -36,13 +36,15 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AnomalousPricesServiceClient interface {
-	// GetAnomalousPrices retrieves contracts with prices deviating from market median.
-	// Returns paginated results with deviation analysis and filtering options.
+	// GetAnomalousPrices retrieves contracts with prices deviating from
+	// market median. Returns paginated results with deviation analysis
+	// and filtering options.
 	GetAnomalousPrices(ctx context.Context, in *GetAnomalousPricesRequest, opts ...grpc.CallOption) (*GetAnomalousPricesResponse, error)
-	// GetAnomalousPricesYears provides available time periods for price analysis.
-	// Returns financial years with anomalous price data.
+	// GetAnomalousPricesYears provides available time periods for price
+	// analysis. Returns financial years with anomalous price data.
 	GetAnomalousPricesYears(ctx context.Context, in *GetAnomalousPricesYearsRequest, opts ...grpc.CallOption) (*GetAnomalousPricesYearsResponse, error)
-	// UpdateAnomalousPrice updates the status and reason for a specific anomalous price.
+	// UpdateAnomalousPrice updates the status and reason for a specific
+	// anomalous price.
 	UpdateAnomalousPrice(ctx context.Context, in *UpdateAnomalousPriceRequest, opts ...grpc.CallOption) (*UpdateAnomalousPriceResponse, error)
 }
 
@@ -85,13 +87,15 @@ func (c *anomalousPricesServiceClient) UpdateAnomalousPrice(ctx context.Context,
 // All implementations must embed UnimplementedAnomalousPricesServiceServer
 // for forward compatibility
 type AnomalousPricesServiceServer interface {
-	// GetAnomalousPrices retrieves contracts with prices deviating from market median.
-	// Returns paginated results with deviation analysis and filtering options.
+	// GetAnomalousPrices retrieves contracts with prices deviating from
+	// market median. Returns paginated results with deviation analysis
+	// and filtering options.
 	GetAnomalousPrices(context.Context, *GetAnomalousPricesRequest) (*GetAnomalousPricesResponse, error)
-	// GetAnomalousPricesYears provides available time periods for price analysis.
-	// Returns financial years with anomalous price data.
+	// GetAnomalousPricesYears provides available time periods for price
+	// analysis. Returns financial years with anomalous price data.
 	GetAnomalousPricesYears(context.Context, *GetAnomalousPricesYearsRequest) (*GetAnomalousPricesYearsResponse, error)
-	// UpdateAnomalousPrice updates the status and reason for a specific anomalous price.
+	// UpdateAnomalousPrice updates the status and reason for a specific
+	// anomalous price.
 	UpdateAnomalousPrice(context.Context, *UpdateAnomalousPriceRequest) (*UpdateAnomalousPriceResponse, error)
 	mustEmbedUnimplementedAnomalousPricesServiceServer()
 }
@@ -230,6 +234,13 @@ func (m *GetAnomalousPricesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, er
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if len(m.TruCode) > 0 {
+		i -= len(m.TruCode)
+		copy(dAtA[i:], m.TruCode)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.TruCode)))
+		i--
+		dAtA[i] = 0x3a
 	}
 	if m.DeviationType != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.DeviationType))
@@ -813,6 +824,10 @@ func (m *GetAnomalousPricesRequest) SizeVT() (n int) {
 	if m.DeviationType != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.DeviationType))
 	}
+	l = len(m.TruCode)
+	if l > 0 {
+		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -1215,6 +1230,38 @@ func (m *GetAnomalousPricesRequest) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TruCode", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.TruCode = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

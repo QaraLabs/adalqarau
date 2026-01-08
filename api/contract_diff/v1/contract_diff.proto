@@ -116,7 +116,9 @@ message ContractDiff {
   int64 last_id = 2 [(google.api.field_behavior) = REQUIRED];
   int64 first_id = 3 [(google.api.field_behavior) = REQUIRED];
   double contract_sum_diff_percent = 4 [(google.api.field_behavior) = REQUIRED];
-  double fakt_sum_diff_percent = 5 [(google.api.field_behavior) = REQUIRED];
+  // Field 5 was fakt_sum_diff_percent, removed.
+  reserved 5;
+  reserved "fakt_sum_diff_percent";
   string customer_bin = 6 [(google.api.field_behavior) = REQUIRED];
   string supplier_bin = 7 [(google.api.field_behavior) = REQUIRED];
   shared.v1.Customer customer = 8 [(google.api.field_behavior) = REQUIRED];

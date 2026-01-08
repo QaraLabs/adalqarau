@@ -243,6 +243,7 @@ _buf-gen:
 .PHONY: _fix-imports
 _fix-imports:
 	@find internal/pb -name "*.pb.go" -exec sed -i \
+		-e 's|github.com/DACA-Project/daca-api/internal/pb/google/api|google.golang.org/genproto/googleapis/api|g' \
 		-e 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' \
 		-e 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' \
 		{} +

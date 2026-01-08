@@ -175,7 +175,7 @@ type ConfigDatabase struct {
 	DbName   string `yaml:"db_name"`
 	Host     string `yaml:"host"`
 	Password string `yaml:"password"`
-	Port     int    `yaml:"port"`
+	Port     string `yaml:"port"`
 	User     string `yaml:"user"`
 }
 

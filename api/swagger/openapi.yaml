@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.5.2-19-g98e0ed4
+    version: v1.5.2-32-gb180399
 paths:
     /v1/admin/tables/stats:
         get:
@@ -68,8 +68,9 @@ paths:
             tags:
                 - AnomalousPricesService
             description: |-
-                GetAnomalousPrices retrieves contracts with prices deviating from market median.
-                 Returns paginated results with deviation analysis and filtering options.
+                GetAnomalousPrices retrieves contracts with prices deviating from
+                 market median. Returns paginated results with deviation analysis
+                 and filtering options.
             operationId: AnomalousPricesService_GetAnomalousPrices
             requestBody:
                 content:
@@ -88,7 +89,9 @@ paths:
         post:
             tags:
                 - AnomalousPricesService
-            description: UpdateAnomalousPrice updates the status and reason for a specific anomalous price.
+            description: |-
+                UpdateAnomalousPrice updates the status and reason for a specific
+                 anomalous price.
             operationId: AnomalousPricesService_UpdateAnomalousPrice
             requestBody:
                 content:
@@ -108,8 +111,8 @@ paths:
             tags:
                 - AnomalousPricesService
             description: |-
-                GetAnomalousPricesYears provides available time periods for price analysis.
-                 Returns financial years with anomalous price data.
+                GetAnomalousPricesYears provides available time periods for price
+                 analysis. Returns financial years with anomalous price data.
             operationId: AnomalousPricesService_GetAnomalousPricesYears
             responses:
                 "200":
@@ -1455,6 +1458,9 @@ components:
                     type: string
                     description: Filter by deviation type (overpriced, underpriced, or all).
                     format: enum
+                truCode:
+                    type: string
+                    description: Filter by TRU code (goods/works/services code).
         anomalous_prices.v1.GetAnomalousPricesResponse:
             required:
                 - anomalousPrices
@@ -1953,6 +1959,31 @@ components:
                         - $ref: '#/components/schemas/auth.v1.User'
                     description: User details and current permissions (if token is valid).
             description: ValidateTokenResponse contains token validation results.
+        company_indicators.v1.AnomalousPricesDetails:
+            required:
+                - contractId
+                - refEnstruCode
+                - actualPrice
+            type: object
+            properties:
+                contractId:
+                    type: string
+                    description: Contract ID containing the anomalous price.
+                refEnstruCode:
+                    type: string
+                    description: TRU code (goods/works/services code).
+                actualPrice:
+                    type: number
+                    description: Actual price in the contract.
+                    format: double
+                enstruDeviationPercentage:
+                    type: number
+                    description: Percentage deviation from ENS-TRU median (optional).
+                    format: double
+                goszakupDeviationPercentage:
+                    type: number
+                    description: Percentage deviation from Goszakup median (optional).
+                    format: double
         company_indicators.v1.CompanyInfo:
             required:
                 - bin
@@ -1977,7 +2008,6 @@ components:
         company_indicators.v1.ContractDiffDetails:
             required:
                 - contractSumDiffPercent
-                - faktSumDiffPercent
                 - contractCount
                 - faktTradeMethod
             type: object
@@ -1985,10 +2015,6 @@ components:
                 contractSumDiffPercent:
                     type: number
                     description: Contract sum difference percentage.
-                    format: double
-                faktSumDiffPercent:
-                    type: number
-                    description: Actual sum difference percentage.
                     format: double
                 contractCount:
                     type: integer
@@ -2193,6 +2219,10 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/company_indicators.v1.FrequentCobiddersDetails'
                     description: For frequent co-bidders.
+                anomalousPrices:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.AnomalousPricesDetails'
+                    description: For anomalous prices.
             description: IndicatorDetails contains indicator-specific information.
         company_indicators.v1.IndicatorSummary:
             required:
@@ -2203,6 +2233,7 @@ components:
                 - customerSupplierPairCount
                 - problematicContractsCount
                 - frequentCobiddersCount
+                - anomalousPricesCount
             type: object
             properties:
                 totalCount:
@@ -2232,6 +2263,10 @@ components:
                 frequentCobiddersCount:
                     type: integer
                     description: Count in frequent co-bidders indicator.
+                    format: int32
+                anomalousPricesCount:
+                    type: integer
+                    description: Count in anomalous prices indicator.
                     format: int32
             description: IndicatorSummary provides count statistics by indicator type.
         company_indicators.v1.ProblematicContractDetails:
@@ -2271,7 +2306,6 @@ components:
                 - lastId
                 - firstId
                 - contractSumDiffPercent
-                - faktSumDiffPercent
                 - customerBin
                 - supplierBin
                 - customer
@@ -2289,9 +2323,6 @@ components:
                 firstId:
                     type: string
                 contractSumDiffPercent:
-                    type: number
-                    format: double
-                faktSumDiffPercent:
                     type: number
                     format: double
                 customerBin:
@@ -2781,6 +2812,36 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.Supplier'
                     description: Enriched company data for participant 2.
+                participantBin3:
+                    type: string
+                    description: Optional third participant BIN (for 3-4 BIN filter).
+                participantBin4:
+                    type: string
+                    description: Optional fourth participant BIN (for 4 BIN filter).
+                participant3:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Enriched company data for participant 3.
+                participant4:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Enriched company data for participant 4.
+                participant3Total:
+                    type: integer
+                    description: Total tenders where participant 3 appeared.
+                    format: int32
+                participant4Total:
+                    type: integer
+                    description: Total tenders where participant 4 appeared.
+                    format: int32
+                participant3Percentage:
+                    type: number
+                    description: Percentage of participant 3's tenders that are joint.
+                    format: double
+                participant4Percentage:
+                    type: number
+                    description: Percentage of participant 4's tenders that are joint.
+                    format: double
                 status:
                     enum:
                         - INDICATOR_STATUS_UNSPECIFIED
@@ -2847,6 +2908,13 @@ components:
                     type: string
                     description: Filter by indicator status.
                     format: enum
+                filterBins:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        Filter by specific participant BINs (1-4 BINs).
+                         When provided, returns only pairs containing these BINs.
         frequent_cobidders.v1.GetFrequentCobiddersResponse:
             required:
                 - cobidders

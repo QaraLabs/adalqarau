@@ -508,6 +508,96 @@ func (m *FrequentCobidder) validate(all bool) error {
 
 	// no validation rules for Status
 
+	if m.ParticipantBin_3 != nil {
+		// no validation rules for ParticipantBin_3
+	}
+
+	if m.ParticipantBin_4 != nil {
+		// no validation rules for ParticipantBin_4
+	}
+
+	if m.Participant_3 != nil {
+
+		if all {
+			switch v := interface{}(m.GetParticipant_3()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, FrequentCobidderValidationError{
+						field:  "Participant_3",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, FrequentCobidderValidationError{
+						field:  "Participant_3",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetParticipant_3()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return FrequentCobidderValidationError{
+					field:  "Participant_3",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.Participant_4 != nil {
+
+		if all {
+			switch v := interface{}(m.GetParticipant_4()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, FrequentCobidderValidationError{
+						field:  "Participant_4",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, FrequentCobidderValidationError{
+						field:  "Participant_4",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetParticipant_4()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return FrequentCobidderValidationError{
+					field:  "Participant_4",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.Participant_3Total != nil {
+		// no validation rules for Participant_3Total
+	}
+
+	if m.Participant_4Total != nil {
+		// no validation rules for Participant_4Total
+	}
+
+	if m.Participant_3Percentage != nil {
+		// no validation rules for Participant_3Percentage
+	}
+
+	if m.Participant_4Percentage != nil {
+		// no validation rules for Participant_4Percentage
+	}
+
 	if m.Reason != nil {
 		// no validation rules for Reason
 	}

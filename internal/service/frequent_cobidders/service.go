@@ -28,6 +28,14 @@ type Repository interface {
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	UpdateFrequentCobidder(ctx context.Context, updateRequest common.UpdateRequest) error
 	ProcessFrequentCobidders(ctx context.Context, threshold float64, yearsLookback int) error
+	// GetMultiBINJointParticipation finds joint tender participation for 3-4 BINs.
+	GetMultiBINJointParticipation(
+		ctx context.Context,
+		bins []string,
+		filter export.GetIndicatorFilter,
+	) ([]analysis.FrequentCobidder, error)
+	// GetMultiBINTotalCount returns the count for multi-BIN filter.
+	GetMultiBINTotalCount(ctx context.Context, bins []string) (int64, error)
 }
 
 // CompanyRepository provides company data enrichment.
