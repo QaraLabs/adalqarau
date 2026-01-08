@@ -57,7 +57,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	return s.repo.GetAvailableYears(ctx)
 }
 
-// enrichCobidders adds company information to the co-bidder pairs.
+//nolint:gocognit // Multiple nil checks for optional participants increase complexity but logic is straightforward
 func (s *Service) enrichCobidders(
 	ctx context.Context,
 	cobidders []analysis.FrequentCobidder,

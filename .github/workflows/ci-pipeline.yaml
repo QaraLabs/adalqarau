@@ -18,20 +18,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Run lint, test, and build-docker in parallel
-  lint:
+  # Run lint, test, and build-docker in parallel with fail-fast
+  ci:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        task: [lint, test, build-docker]
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ matrix.task == 'lint' && '0' || '1' }}
 
       - uses: actions/setup-go@v5
+        if: matrix.task != 'build-docker'
         with:
           go-version: "1.24"
           cache: true
 
       - name: Cache tools and proto dependencies
+        if: matrix.task == 'lint'
         uses: actions/cache@v4
         with:
           path: |
@@ -40,12 +46,14 @@ jobs:
           key: ${{ runner.os }}-tools-${{ hashFiles('Makefile') }}
 
       - name: Install tools
+        if: matrix.task == 'lint'
         run: |
           if [ ! -f ./bin/golangci-lint ] || [ ! -d ./vendor.protogen ]; then
             make setup
           fi
 
       - name: Run linters in parallel
+        if: matrix.task == 'lint'
         run: |
           ./bin/golangci-lint run --config=.golangci.pipeline.yaml ./... &
           GOLINT_PID=$!
@@ -66,28 +74,16 @@ jobs:
           wait $BUF_PID || exit 1
           wait $PROTOLINT_PID || exit 1
 
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.24"
-          cache: true
-
       - name: Run tests
+        if: matrix.task == 'test'
         run: go test -race -count=1 ./...
 
-  build-docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
       - name: Set up Docker Buildx
+        if: matrix.task == 'build-docker'
         uses: docker/setup-buildx-action@v3
 
       - name: Build Docker image (cache only)
+        if: matrix.task == 'build-docker'
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -96,10 +92,10 @@ jobs:
           cache-to: type=gha,mode=max
           platforms: linux/amd64
 
-  # Push image only after lint and test pass
+  # Push image only after all CI tasks pass
   push:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test')
-    needs: [lint, test, build-docker]
+    needs: [ci]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
