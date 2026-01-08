@@ -363,7 +363,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 	return appearances, nil
 }
 
-//nolint:dupl,funlen // Similar structure but different table schemas and columns
+//nolint:funlen // Similar structure but different table schemas and columns
 func (r *Repository) getContractDiffAppearances(
 	ctx context.Context,
 	bin string,
