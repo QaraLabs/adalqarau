@@ -183,21 +183,26 @@ func SetupHTTPServer(ctx context.Context, deps *Dependencies) *http.Server {
 
 	// Add new middleware layers
 	corsMiddleware := middleware.CORSMiddleware(middleware.ConfigFromEnv(deps.Config))
+	securityHeadersMiddleware := middleware.SecurityHeadersMiddleware
 	realIPMiddleware := middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())
 	requestIDMiddleware := middleware.RequestIDHTTPMiddleware
 	viewerAccessMiddleware := middleware.ViewerAccessMiddleware
 
 	// Complete middleware chain for authenticated endpoints
 	fullMiddleware := corsMiddleware(
-		realIPMiddleware(requestIDMiddleware(viewerAccessMiddleware(authMiddleware))),
+		securityHeadersMiddleware(
+			realIPMiddleware(requestIDMiddleware(viewerAccessMiddleware(authMiddleware))),
+		),
 	)
 
-	// Health check middleware chain - only CORS, RealIP, and RequestID (no auth)
+	// Health check middleware chain - only CORS, security headers, RealIP, and RequestID (no auth)
 	healthMiddleware := corsMiddleware(
-		realIPMiddleware(
-			requestIDMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				deps.HealthHandler.HealthHandler(w, r)
-			})),
+		securityHeadersMiddleware(
+			realIPMiddleware(
+				requestIDMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					deps.HealthHandler.HealthHandler(w, r)
+				})),
+			),
 		),
 	)
 

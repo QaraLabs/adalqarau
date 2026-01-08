@@ -33,9 +33,9 @@ func createSheetContractDiff(
 	// Причина: Excel ограничивает максимум 66,530 гиперссылок на лист. Нельзя превышать лимит из-за большого количества записей с двумя гиперссылками на строку (FirstID, LastID).
 
 	headers := []string{
-		"ID", "Первый договор", "Финальный договор", "Начальная сумма", "Финальная сумма",
-		"Разница суммы контракта в %", "Фактическая начальная сумма", "Фактическая финальная сумма",
-		"Фактическая разница суммы в %", "БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
+		"ID", "Первый договор", "Ссылка первый", "Финальный договор", "Ссылка финальный",
+		"Начальная сумма", "Финальная сумма", "Разница суммы контракта в %",
+		"БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
 		"Статус", "Причина", "Дата заключения последнего договора",
 	}
 
@@ -126,10 +126,6 @@ func populateSheetData(
 		if err := applyContractDiffCellStyles(f, sheetName, rowIndex, styles); err != nil {
 			return err
 		}
-
-		if err := setContractDiffHyperlinks(f, sheetName, rowIndex, diff); err != nil {
-			return err
-		}
 	}
 	return nil
 }
@@ -189,16 +185,18 @@ func buildContractDiffRow(diff analysis.ContractDiff) []interface{} {
 		statusText = StatusUndefinedStr
 	}
 
+	firstURL := fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.FirstID)
+	lastURL := fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.LastID)
+
 	return []interface{}{
 		diff.ID,
 		diff.FirstID,
+		firstURL,
 		diff.LastID,
+		lastURL,
 		formatters.FloatValueOrDash(diff.FirstContractSum),
 		formatters.FloatValueOrDash(diff.LastContractSum),
 		formatters.FloatValueOrDash(diff.ContractSumDiffPercent),
-		formatters.FloatValueOrDash(diff.FirstFaktSum),
-		formatters.FloatValueOrDash(diff.LastFaktSum),
-		formatters.FloatValueOrDash(diff.FaktSumDiffPercent),
 		diff.CustomerBIN,
 		diff.SupplierBIN,
 		diff.ContractCount - 1,
@@ -215,38 +213,29 @@ func applyContractDiffCellStyles(
 	styles *contractDiffStyles,
 ) error {
 	styleRanges := []StyleRange{
-		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("C%d", rowIndex), styles.textStyle},
-		{fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.currencyStyle},
-		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), styles.floatStyle},
-		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("H%d", rowIndex), styles.currencyStyle},
-		{fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("K%d", rowIndex), styles.textStyle},
-		{fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.numberStyle},
-		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("O%d", rowIndex), styles.textStyle},
+		{
+			fmt.Sprintf("A%d", rowIndex),
+			fmt.Sprintf("E%d", rowIndex),
+			styles.textStyle,
+		}, // ID, договоры, ссылки
+		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("G%d", rowIndex), styles.currencyStyle}, // Суммы
+		{
+			fmt.Sprintf("H%d", rowIndex),
+			fmt.Sprintf("H%d", rowIndex),
+			styles.floatStyle,
+		}, // Разница %
+		{fmt.Sprintf("I%d", rowIndex), fmt.Sprintf("J%d", rowIndex), styles.textStyle}, // БИН
+		{
+			fmt.Sprintf("K%d", rowIndex),
+			fmt.Sprintf("K%d", rowIndex),
+			styles.numberStyle,
+		}, // Количество
+		{
+			fmt.Sprintf("L%d", rowIndex),
+			fmt.Sprintf("N%d", rowIndex),
+			styles.textStyle,
+		}, // Статус, Причина, Дата
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)
-}
-
-func setContractDiffHyperlinks(
-	f *excelize.File,
-	sheet string,
-	rowIndex int,
-	diff analysis.ContractDiff,
-) error {
-	firstIDCell := fmt.Sprintf("B%d", rowIndex)
-	firstIDURL := fmt.Sprintf(
-		"https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d",
-		diff.FirstID,
-	)
-	if err := f.SetCellHyperLink(sheet, firstIDCell, firstIDURL, "External"); err != nil {
-		return fmt.Errorf("failed to set first ID hyperlink: %w", err)
-	}
-
-	lastIDCell := fmt.Sprintf("C%d", rowIndex)
-	lastIDURL := fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.LastID)
-	if err := f.SetCellHyperLink(sheet, lastIDCell, lastIDURL, "External"); err != nil {
-		return fmt.Errorf("failed to set last ID hyperlink: %w", err)
-	}
-
-	return nil
 }

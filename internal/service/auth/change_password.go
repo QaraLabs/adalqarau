@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/password"
@@ -22,12 +24,12 @@ func (s *Service) ChangePassword(
 ) error {
 	const (
 		op                = "Service.ChangePassword"
-		minPasswordLength = 8
+		minPasswordLength = 12
 	)
 
 	// Validate new password length
 	if len(strings.TrimSpace(newPassword)) < minPasswordLength {
-		return human_error.BadRequest(nil, "Новый пароль должен содержать минимум 8 символов")
+		return human_error.BadRequest(nil, "Новый пароль должен содержать минимум 12 символов")
 	}
 
 	// Get context information to identify the current user
@@ -72,8 +74,8 @@ func (s *Service) ChangePassword(
 			)
 		}
 
-		// Verify current password using hybrid method
-		_, err = password.VerifyPasswordHybrid(currentPassword, targetUser.Password, s.secretKey)
+		// Verify current password using bcrypt
+		err = password.VerifyPasswordBcrypt(currentPassword, targetUser.Password)
 		if err != nil {
 			return human_error.BadRequest(err, "Неверный текущий пароль")
 		}
@@ -89,6 +91,18 @@ func (s *Service) ChangePassword(
 	err = s.repo.UpdateUserPassword(ctx, targetUser.ID, newPasswordHash)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	// Invalidate all tokens for this user (force re-login on all devices)
+	// TTL is set to 7 days (max token lifetime)
+	if s.tokenBlacklist != nil {
+		if invalidateErr := s.tokenBlacklist.InvalidateUserTokens(ctx, int64(targetUser.ID), 7*24*time.Hour); invalidateErr != nil {
+			logger.Error(ctx, "Failed to invalidate user tokens after password change",
+				logger.WithError(invalidateErr),
+				logger.WithInt64("user_id", int64(targetUser.ID)))
+			// Don't fail the password change if token invalidation fails
+			// Password is already changed, user can still log in with new password
+		}
 	}
 
 	return nil

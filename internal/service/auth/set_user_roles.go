@@ -44,6 +44,14 @@ func (s *Service) SetUserRoles(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
+	// Prevent admin from modifying their own roles (self-lockout protection)
+	if contextInfo.Username == username {
+		return nil, human_error.BadRequest(
+			fmt.Errorf("%s: cannot modify own roles", op),
+			"Невозможно изменить собственные роли",
+		)
+	}
+
 	// If no roles specified, default to user role
 	if len(roles) == 0 {
 		roles = auth.UserRoles{auth.UserRoleUser}

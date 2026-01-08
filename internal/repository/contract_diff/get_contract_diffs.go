@@ -113,7 +113,7 @@ func (r *Repository) buildSearchConditions(
 	}
 	if searchText.ID != "" {
 		conditions = append(conditions,
-			squirrel.ILike{"CAST(" + prefix + "id AS TEXT)": searchText.ID + "%"})
+			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
 	}
 	return conditions
 }
@@ -210,8 +210,6 @@ func (r *Repository) GetContractDiffByRootID(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Debugf(ctx, "%s: Executing query: %s with args: %v", op, query, args)
-
 	row := r.pool.QueryRow(ctx, query, args...)
 
 	var contractDiff analysis.ContractDiff
@@ -288,8 +286,6 @@ func (r *Repository) GetContractsByRootID(
 		)
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-
-	logger.Debugf(ctx, "%s: Executing query: %s with args: %v", op, query, args)
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {

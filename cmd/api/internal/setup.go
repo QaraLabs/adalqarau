@@ -15,6 +15,7 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
+	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
 	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
 	adminimpl "github.com/DACA-Project/daca-api/internal/app/admin"
 	anomalouspricesimpl "github.com/DACA-Project/daca-api/internal/app/anomalous_prices"
@@ -58,6 +59,7 @@ import (
 	minimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
 	problematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
 	"github.com/DACA-Project/daca-api/internal/service/telegram"
+	"github.com/DACA-Project/daca-api/internal/service/token_blacklist"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -206,8 +208,13 @@ func SetupDependencies(
 		logger.Fatalf(ctx, "Error creating vault client: %v", err)
 	}
 
+	valkeyClient, err := valkeyAdapter.NewClient(ctx, cfg.Valkey)
+	if err != nil {
+		logger.Fatalf(ctx, "Error creating valkey client: %v", err)
+	}
+
 	repos := setupRepositories(pool)
-	services := setupServices(ctx, cfg, repos, s3, vaultClient)
+	services := setupServices(ctx, cfg, repos, s3, vaultClient, valkeyClient)
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
@@ -309,7 +316,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	Telegram            telegramrepo.Repository
 	CompanyIndicators   *companyindicatorsrepo.Repository
 	ServiceConfig       *serviceconfigrepo.Repository
-}, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client,
+}, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client, valkeyClient *valkeyAdapter.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
@@ -321,6 +328,9 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
 	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
+
+	// Create token blacklist service
+	tokenBlacklistSvc := token_blacklist.NewService(valkeyClient)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(
 		repos.ContractDiff,
@@ -340,7 +350,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		repos.ServiceConfig,
 		telegramSvc,
 	)
-	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey)
+	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey, tokenBlacklistSvc)
 	contractSvc := contract.NewContractService(repos.Contract, repos.ServiceConfig)
 	dumpingSvc := dumping.NewDumpingContractsService(
 		repos.Dumping,

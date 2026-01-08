@@ -14,6 +14,8 @@ x-app-env: &app-env
   MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL}
   VAULT_ADDR: http://vault:8200
   VAULT_TOKEN: ${VAULT_TOKEN:-root}
+  VALKEY_ADDR: valkey:6379
+  VALKEY_PASSWORD: ${VALKEY_PASSWORD}
   ENVIRONMENT: ${ENVIRONMENT:-production}
   GZ_BASE_URL: ${GZ_BASE_URL}
   GZ_TOKEN: ${GZ_TOKEN}
@@ -27,6 +29,8 @@ x-app-depends: &app-depends
   minio:
     condition: service_healthy
   vault:
+    condition: service_healthy
+  valkey:
     condition: service_healthy
 
 services:
@@ -87,6 +91,23 @@ services:
       - IPC_LOCK
     healthcheck:
       test: ["CMD", "vault", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - daca-network
+
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-valkey
+    command: valkey-server --requirepass ${VALKEY_PASSWORD}
+    ports:
+      - "${VALKEY_PORT:-6379}:6379"
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "--no-auth-warning", "-a", "${VALKEY_PASSWORD}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -167,6 +188,7 @@ services:
 volumes:
   db_data:
   minio_data:
+  valkey_data:
 
 networks:
   daca-network:
