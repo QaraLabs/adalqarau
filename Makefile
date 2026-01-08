@@ -21,7 +21,7 @@ COVERAGE_DIR   := $(CURDIR)/coverage
 BUF_VERSION           := v1.50.0
 GOLANGCI_LINT_VERSION := v1.64.8
 PROTOLINT_VERSION     := v0.55.6
-SQUAWK_VERSION        := v2.11.0
+SQUAWK_VERSION        := v2.34.0
 
 # Test configuration
 TEST_EXCLUDE := vendor.protogen|scripts|config|cmd|internal/pb|internal/app|internal/adapter|internal/middleware|internal/repository|mocks
