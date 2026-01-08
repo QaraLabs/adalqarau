@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { h, computed } from "vue";
-import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
+import { h, computed, watch } from "vue";
+import { useQuery, useMutation } from "@tanstack/vue-query";
+import { useRouteQuery } from "@vueuse/router";
 import type { ColumnDef } from "@tanstack/vue-table";
 import {
   useTable,
@@ -11,8 +12,10 @@ import {
   BinLabel,
   Search,
   IndicatorActionMenu,
+  CobiddersPercentageModal,
 } from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
+import { BinFilterModal } from "@/features/bin-filter";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import { formatPercent } from "@/shared/lib/formatters";
 import {
@@ -25,18 +28,54 @@ import {
 const indicator: SortIndicator = "SORT_INDICATOR_FREQUENT_COBIDDERS";
 const unloadIndicator: UnloadIndicator = "INDICATOR_FREQUENT_COBIDDERS";
 
-const { page, search, searchVariant, status, queryParams, sort, clear } =
-  useTable({
-    indicator,
-    defaultSortField: "JOINT_TENDER_COUNT",
-    defaultSortOrder: "SORT_ORDER_DESC",
-    defaultSearchVariant: "supplier",
-  });
+const {
+  page,
+  search,
+  searchVariant,
+  status,
+  queryParams: baseQueryParams,
+  sort,
+  clear: baseClear,
+} = useTable({
+  indicator,
+  defaultSortField: "JOINT_TENDER_COUNT",
+  defaultSortOrder: "SORT_ORDER_DESC",
+  defaultSearchVariant: "supplier",
+});
+
+// BIN filter (comma-separated BINs in URL)
+const filterBinsQuery = useRouteQuery<string>("bins", "");
+
+// Convert URL string to array for the modal
+const selectedBins = computed({
+  get: () =>
+    filterBinsQuery.value
+      .split(",")
+      .map((b) => b.trim())
+      .filter((b) => b.length > 0),
+  set: (bins: string[]) => {
+    filterBinsQuery.value = bins.join(",");
+  },
+});
+
+watch(filterBinsQuery, () => {
+  page.value = 1;
+});
+
+// Extended query params with filter_bins
+const queryParams = computed(() => ({
+  ...baseQueryParams.value,
+  filterBins: selectedBins.value.length > 0 ? selectedBins.value : undefined,
+}));
+
+const clear = () => {
+  baseClear();
+  filterBinsQuery.value = "";
+};
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "frequent_cobidders", queryParams],
   queryFn: () => api.getFrequentCobidders(queryParams.value),
-  placeholderData: keepPreviousData,
 });
 
 const { mutate: updateStatus } = useMutation({
@@ -102,6 +141,34 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
       ),
     cell: ({ row }) => h(BinLabel, { item: row.original.participant2 }),
   },
+  // Dynamic column for participant 3 (when 3+ BINs selected)
+  ...(selectedBins.value.length >= 3
+    ? [
+        {
+          id: "participant3",
+          size: 200,
+          header: () => "БИН Участника 3",
+          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
+            row.original.participant3
+              ? h(BinLabel, { item: row.original.participant3 })
+              : "-",
+        },
+      ]
+    : []),
+  // Dynamic column for participant 4 (when 4 BINs selected)
+  ...(selectedBins.value.length >= 4
+    ? [
+        {
+          id: "participant4",
+          size: 200,
+          header: () => "БИН Участника 4",
+          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
+            row.original.participant4
+              ? h(BinLabel, { item: row.original.participant4 })
+              : "-",
+        },
+      ]
+    : []),
   {
     accessorKey: "jointTenderCount",
     size: 120,
@@ -117,36 +184,81 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
       ),
     cell: ({ row }) => row.original.jointTenderCount,
   },
-  {
-    accessorKey: "participant1Percentage",
-    size: 130,
-    header: () =>
-      h(
-        DataTableColumnHeader,
+  // Percentage columns only shown when less than 3 BINs selected
+  ...(selectedBins.value.length < 3
+    ? [
         {
-          field: "PARTICIPANT_1_PERCENTAGE",
-          modelValue: sort.value,
-          "onUpdate:modelValue": (v: string) => (sort.value = v),
+          accessorKey: "participant1Percentage",
+          size: 130,
+          header: () =>
+            h(
+              DataTableColumnHeader,
+              {
+                field: "PARTICIPANT_1_PERCENTAGE",
+                modelValue: sort.value,
+                "onUpdate:modelValue": (v: string) => (sort.value = v),
+              },
+              () => "Участник 1 (%)",
+            ),
+          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
+            formatPercent(row.original.participant1Percentage),
         },
-        () => "Участник 1 (%)",
-      ),
-    cell: ({ row }) => formatPercent(row.original.participant1Percentage),
-  },
-  {
-    accessorKey: "participant2Percentage",
-    size: 130,
-    header: () =>
-      h(
-        DataTableColumnHeader,
         {
-          field: "PARTICIPANT_2_PERCENTAGE",
-          modelValue: sort.value,
-          "onUpdate:modelValue": (v: string) => (sort.value = v),
+          accessorKey: "participant2Percentage",
+          size: 130,
+          header: () =>
+            h(
+              DataTableColumnHeader,
+              {
+                field: "PARTICIPANT_2_PERCENTAGE",
+                modelValue: sort.value,
+                "onUpdate:modelValue": (v: string) => (sort.value = v),
+              },
+              () => "Участник 2 (%)",
+            ),
+          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
+            formatPercent(row.original.participant2Percentage),
         },
-        () => "Участник 2 (%)",
-      ),
-    cell: ({ row }) => formatPercent(row.original.participant2Percentage),
-  },
+      ]
+    : []),
+  // Percentage modal button shown when 3+ BINs selected
+  ...(selectedBins.value.length >= 3
+    ? [
+        {
+          id: "percentageModal",
+          size: 60,
+          header: () => "%",
+          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
+            h(CobiddersPercentageModal, {
+              jointTenderCount: row.original.jointTenderCount,
+              participant1: {
+                bin: row.original.participant1.bin,
+                name: row.original.participant1.name,
+              },
+              participant2: {
+                bin: row.original.participant2.bin,
+                name: row.original.participant2.name,
+              },
+              participant1Percentage: row.original.participant1Percentage,
+              participant2Percentage: row.original.participant2Percentage,
+              participant3: row.original.participant3
+                ? {
+                    bin: row.original.participant3.bin,
+                    name: row.original.participant3.name,
+                  }
+                : undefined,
+              participant4: row.original.participant4
+                ? {
+                    bin: row.original.participant4.bin,
+                    name: row.original.participant4.name,
+                  }
+                : undefined,
+              participant3Percentage: row.original.participant3Percentage,
+              participant4Percentage: row.original.participant4Percentage,
+            }),
+        },
+      ]
+    : []),
   {
     id: "status",
     size: 180,
@@ -180,7 +292,10 @@ const tableData = computed(() => data.value?.cobidders ?? []);
 <template>
   <TableWrapper :is-pending>
     <template #search>
-      <Search v-model="search" v-model:search-variant="searchVariant" />
+      <div class="flex items-center gap-2">
+        <Search v-model="search" v-model:search-variant="searchVariant" />
+        <BinFilterModal v-model="selectedBins" :max-bins="4" />
+      </div>
     </template>
     <template #status>
       <StatusPicker v-model="status" />

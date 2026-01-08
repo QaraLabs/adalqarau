@@ -117,7 +117,7 @@ const userName = computed(() => {
         <template v-if="isSummaryPending">
           <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div
-              v-for="i in 6"
+              v-for="i in 7"
               :key="i"
               class="space-y-3 rounded-lg border p-4"
             >

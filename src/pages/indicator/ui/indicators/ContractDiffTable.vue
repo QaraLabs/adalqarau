@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { h, computed } from "vue";
-import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
+import { useQuery, useMutation } from "@tanstack/vue-query";
 import type { ColumnDef } from "@tanstack/vue-table";
 import {
   useTable,
@@ -48,7 +48,6 @@ const {
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "contract_diffs", queryParams],
   queryFn: () => api.getContractDiffs(queryParams.value),
-  placeholderData: keepPreviousData,
 });
 
 const { mutate: updateStatus } = useMutation({
@@ -146,21 +145,6 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
         () => "Сумма договора (%)",
       ),
     cell: ({ row }) => formatPercent(row.original.contractSumDiffPercent),
-  },
-  {
-    accessorKey: "faktSumDiffPercent",
-    size: 160,
-    header: () =>
-      h(
-        DataTableColumnHeader,
-        {
-          field: "FAKT_SUM_DIFF_PERCENT",
-          modelValue: sort.value,
-          "onUpdate:modelValue": (v: string) => (sort.value = v),
-        },
-        () => "Сумма увеличения (%)",
-      ),
-    cell: ({ row }) => formatPercent(row.original.faktSumDiffPercent),
   },
   {
     accessorKey: "faktTradeMethod",

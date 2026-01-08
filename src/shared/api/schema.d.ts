@@ -56,8 +56,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * @description GetAnomalousPrices retrieves contracts with prices deviating from market median.
-         *      Returns paginated results with deviation analysis and filtering options.
+         * @description GetAnomalousPrices retrieves contracts with prices deviating from
+         *      market median. Returns paginated results with deviation analysis
+         *      and filtering options.
          */
         post: operations["AnomalousPricesService_GetAnomalousPrices"];
         delete?: never;
@@ -75,7 +76,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateAnomalousPrice updates the status and reason for a specific anomalous price. */
+        /**
+         * @description UpdateAnomalousPrice updates the status and reason for a specific
+         *      anomalous price.
+         */
         post: operations["AnomalousPricesService_UpdateAnomalousPrice"];
         delete?: never;
         options?: never;
@@ -91,8 +95,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description GetAnomalousPricesYears provides available time periods for price analysis.
-         *      Returns financial years with anomalous price data.
+         * @description GetAnomalousPricesYears provides available time periods for price
+         *      analysis. Returns financial years with anomalous price data.
          */
         get: operations["AnomalousPricesService_GetAnomalousPricesYears"];
         put?: never;
@@ -1238,6 +1242,8 @@ export interface components {
              * @enum {string}
              */
             deviationType?: "DEVIATION_TYPE_UNSPECIFIED" | "DEVIATION_TYPE_OVERPRICED" | "DEVIATION_TYPE_UNDERPRICED";
+            /** @description Filter by TRU code (goods/works/services code). */
+            truCode?: string;
         };
         "anomalous_prices.v1.GetAnomalousPricesResponse": {
             anomalousPrices: components["schemas"]["anomalous_prices.v1.AnomalousPrice"][];
@@ -1436,6 +1442,27 @@ export interface components {
             /** @description User details and current permissions (if token is valid). */
             user: components["schemas"]["auth.v1.User"];
         };
+        "company_indicators.v1.AnomalousPricesDetails": {
+            /** @description Contract ID containing the anomalous price. */
+            contractId: string;
+            /** @description TRU code (goods/works/services code). */
+            refEnstruCode: string;
+            /**
+             * Format: double
+             * @description Actual price in the contract.
+             */
+            actualPrice: number;
+            /**
+             * Format: double
+             * @description Percentage deviation from ENS-TRU median (optional).
+             */
+            enstruDeviationPercentage?: number;
+            /**
+             * Format: double
+             * @description Percentage deviation from Goszakup median (optional).
+             */
+            goszakupDeviationPercentage?: number;
+        };
         /** @description CompanyInfo contains basic information about the company. */
         "company_indicators.v1.CompanyInfo": {
             /** @description Business Identification Number (BIN). */
@@ -1453,11 +1480,6 @@ export interface components {
              * @description Contract sum difference percentage.
              */
             contractSumDiffPercent: number;
-            /**
-             * Format: double
-             * @description Actual sum difference percentage.
-             */
-            faktSumDiffPercent: number;
             /**
              * Format: int32
              * @description Number of contracts in the chain.
@@ -1593,6 +1615,8 @@ export interface components {
             problematicContract?: components["schemas"]["company_indicators.v1.ProblematicContractDetails"];
             /** @description For frequent co-bidders. */
             frequentCobidders?: components["schemas"]["company_indicators.v1.FrequentCobiddersDetails"];
+            /** @description For anomalous prices. */
+            anomalousPrices?: components["schemas"]["company_indicators.v1.AnomalousPricesDetails"];
         };
         /** @description IndicatorSummary provides count statistics by indicator type. */
         "company_indicators.v1.IndicatorSummary": {
@@ -1631,6 +1655,11 @@ export interface components {
              * @description Count in frequent co-bidders indicator.
              */
             frequentCobiddersCount: number;
+            /**
+             * Format: int32
+             * @description Count in anomalous prices indicator.
+             */
+            anomalousPricesCount: number;
         };
         "company_indicators.v1.ProblematicContractDetails": {
             /** @description Contract number in the system. */
@@ -1655,8 +1684,6 @@ export interface components {
             firstId: string;
             /** Format: double */
             contractSumDiffPercent: number;
-            /** Format: double */
-            faktSumDiffPercent: number;
             customerBin: string;
             supplierBin: string;
             customer: components["schemas"]["shared.v1.Customer"];
@@ -1938,6 +1965,34 @@ export interface components {
             participant1: components["schemas"]["shared.v1.Supplier"];
             /** @description Enriched company data for participant 2. */
             participant2: components["schemas"]["shared.v1.Supplier"];
+            /** @description Optional third participant BIN (for 3-4 BIN filter). */
+            participantBin3?: string;
+            /** @description Optional fourth participant BIN (for 4 BIN filter). */
+            participantBin4?: string;
+            /** @description Enriched company data for participant 3. */
+            participant3?: components["schemas"]["shared.v1.Supplier"];
+            /** @description Enriched company data for participant 4. */
+            participant4?: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: int32
+             * @description Total tenders where participant 3 appeared.
+             */
+            participant3Total?: number;
+            /**
+             * Format: int32
+             * @description Total tenders where participant 4 appeared.
+             */
+            participant4Total?: number;
+            /**
+             * Format: double
+             * @description Percentage of participant 3's tenders that are joint.
+             */
+            participant3Percentage?: number;
+            /**
+             * Format: double
+             * @description Percentage of participant 4's tenders that are joint.
+             */
+            participant4Percentage?: number;
             /**
              * Format: enum
              * @description Indicator status.
@@ -1974,6 +2029,11 @@ export interface components {
              * @enum {string}
              */
             status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /**
+             * @description Filter by specific participant BINs (1-4 BINs).
+             *      When provided, returns only pairs containing these BINs.
+             */
+            filterBins?: string[];
         };
         "frequent_cobidders.v1.GetFrequentCobiddersResponse": {
             cobidders: components["schemas"]["frequent_cobidders.v1.FrequentCobidder"][];

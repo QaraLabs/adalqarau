@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { h, computed } from "vue";
-import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
+import { useQuery, useMutation } from "@tanstack/vue-query";
 import type { ColumnDef } from "@tanstack/vue-table";
 import {
   useTable,
@@ -34,7 +34,6 @@ const { page, search, searchVariant, status, queryParams, sort, clear } =
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "customer_supplier_pairs", queryParams],
   queryFn: () => api.getCustomerSupplierPairs(queryParams.value),
-  placeholderData: keepPreviousData,
 });
 
 const { mutate: updateStatus } = useMutation({

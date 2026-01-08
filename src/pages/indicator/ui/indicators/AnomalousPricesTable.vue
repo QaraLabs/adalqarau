@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { h, computed } from "vue";
-import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
+import { h, computed, watch } from "vue";
+import { useQuery, useMutation } from "@tanstack/vue-query";
+import { useRouteQuery } from "@vueuse/router";
 import type { ColumnDef } from "@tanstack/vue-table";
 import {
   useTable,
@@ -14,6 +15,7 @@ import {
   IndicatorActionMenu,
 } from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
+import { Input } from "@/shared/ui/input";
 import { Link } from "@/shared/ui/link";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import {
@@ -33,16 +35,41 @@ import {
 const indicator: SortIndicator = "SORT_INDICATOR_ANOMALOUS_PRICES";
 const unloadIndicator: UnloadIndicator = "INDICATOR_ANOMALOUS_PRICES";
 
-const { page, search, searchVariant, year, status, queryParams, sort, clear } =
-  useTable({
-    indicator,
-    defaultSortField: "DEVIATION_PERCENTAGE",
-  });
+const {
+  page,
+  search,
+  searchVariant,
+  year,
+  status,
+  queryParams: baseQueryParams,
+  sort,
+  clear: baseClear,
+} = useTable({
+  indicator,
+  defaultSortField: "DEVIATION_PERCENTAGE",
+});
+
+// TRU code filter
+const truCode = useRouteQuery<string>("tru", "");
+
+watch(truCode, () => {
+  page.value = 1;
+});
+
+// Extended query params with TRU code
+const queryParams = computed(() => ({
+  ...baseQueryParams.value,
+  truCode: truCode.value || undefined,
+}));
+
+const clear = () => {
+  baseClear();
+  truCode.value = "";
+};
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "anomalous_prices", queryParams],
   queryFn: () => api.getAnomalousPrices(queryParams.value),
-  placeholderData: keepPreviousData,
 });
 
 const { mutate: updateStatus } = useMutation({
@@ -247,7 +274,10 @@ const tableData = computed(() => data.value?.anomalousPrices ?? []);
 <template>
   <TableWrapper :is-pending>
     <template #search>
-      <Search v-model="search" v-model:search-variant="searchVariant" />
+      <div class="flex items-center gap-2">
+        <Search v-model="search" v-model:search-variant="searchVariant" />
+        <Input v-model="truCode" class="h-9 w-40" placeholder="Код ТРУ" />
+      </div>
     </template>
     <template #year>
       <YearPicker v-model="year" />

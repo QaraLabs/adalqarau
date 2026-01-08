@@ -20,7 +20,8 @@ const {
 });
 
 watchEffect(() => {
-  if (health.value && health.value.status === "OK") {
+  // Redirect back home if status is not DOWN
+  if (health.value && health.value.status !== "DOWN") {
     router.replace({ name: RouteName.Home });
   }
 });

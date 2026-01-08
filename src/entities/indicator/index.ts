@@ -1,6 +1,7 @@
 export * from "./lib/use-table";
 
 export { default as BinLabel } from "./ui/BinLabel.vue";
+export { default as CobiddersPercentageModal } from "./ui/CobiddersPercentageModal.vue";
 export { default as DeviationTypePicker } from "./ui/DeviationTypePicker.vue";
 export { default as IndicatorActionMenu } from "./ui/IndicatorActionMenu.vue";
 export { default as MethodPicker } from "./ui/MethodPicker.vue";

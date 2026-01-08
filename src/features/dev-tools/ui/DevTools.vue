@@ -20,8 +20,9 @@ const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
 const devSettings = useLocalStorage(getDevToolsKey, getDevSettings());
 
 const AVAILABLE_HOSTS = {
-  production: "https://api.daca.kz/",
+  local: "http://localhost:7000/",
   test: "https://api-test.daca.kz/",
+  production: "https://api.daca.kz/",
 } as const;
 
 const API_LIST: Record<string, string> = {

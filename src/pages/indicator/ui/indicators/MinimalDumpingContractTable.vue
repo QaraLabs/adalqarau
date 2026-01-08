@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { h, computed } from "vue";
-import { useQuery, useMutation, keepPreviousData } from "@tanstack/vue-query";
+import { useQuery, useMutation } from "@tanstack/vue-query";
 import type { ColumnDef } from "@tanstack/vue-table";
 import {
   useTable,
@@ -47,7 +47,6 @@ const {
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "minimal_dumping_contracts", queryParams],
   queryFn: () => api.getMinimalDumpingContracts(queryParams.value),
-  placeholderData: keepPreviousData,
 });
 
 const { mutate: updateStatus } = useMutation({

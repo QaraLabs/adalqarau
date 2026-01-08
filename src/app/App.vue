@@ -36,7 +36,9 @@ const { data: health } = useQuery({
 });
 
 watchEffect(() => {
-  if (health.value && health.value.status !== "OK") {
+  // Only show maintenance if status is explicitly DOWN
+  // Allow UP, OK, Unavailable (degraded but functional), DEGRADED
+  if (health.value && health.value.status === "DOWN") {
     router.replace({ name: RouteName.Maintenance });
   }
 });
