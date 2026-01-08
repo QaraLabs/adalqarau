@@ -60,6 +60,9 @@ message GetFrequentCobiddersRequest {
   // Filter by indicator status.
   shared.v1.IndicatorStatus status = 6 [
     (google.api.field_behavior) = OPTIONAL];
+  // Filter by specific participant BINs (1-4 BINs).
+  // When provided, returns only pairs containing these BINs.
+  repeated string filter_bins = 7 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetFrequentCobiddersResponse {
@@ -98,6 +101,30 @@ message FrequentCobidder {
   // Enriched company data for participant 2.
   shared.v1.Supplier participant_2 = 13 [
     (google.api.field_behavior) = REQUIRED];
+  // Optional third participant BIN (for 3-4 BIN filter).
+  optional string participant_bin_3 = 18
+      [(google.api.field_behavior) = OPTIONAL];
+  // Optional fourth participant BIN (for 4 BIN filter).
+  optional string participant_bin_4 = 19
+      [(google.api.field_behavior) = OPTIONAL];
+  // Enriched company data for participant 3.
+  optional shared.v1.Supplier participant_3 = 20
+      [(google.api.field_behavior) = OPTIONAL];
+  // Enriched company data for participant 4.
+  optional shared.v1.Supplier participant_4 = 21
+      [(google.api.field_behavior) = OPTIONAL];
+  // Total tenders where participant 3 appeared.
+  optional int32 participant_3_total = 22
+      [(google.api.field_behavior) = OPTIONAL];
+  // Total tenders where participant 4 appeared.
+  optional int32 participant_4_total = 23
+      [(google.api.field_behavior) = OPTIONAL];
+  // Percentage of participant 3's tenders that are joint.
+  optional double participant_3_percentage = 24
+      [(google.api.field_behavior) = OPTIONAL];
+  // Percentage of participant 4's tenders that are joint.
+  optional double participant_4_percentage = 25
+      [(google.api.field_behavior) = OPTIONAL];
   // Indicator status.
   shared.v1.IndicatorStatus status = 14 [
     (google.api.field_behavior) = REQUIRED];

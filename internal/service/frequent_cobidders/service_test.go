@@ -18,11 +18,13 @@ import (
 
 // MockRepository mocks the frequent cobidders repository.
 type MockRepository struct {
-	getFrequentCobidders     func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
-	getTotalCount            func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
-	getAvailableYears        func(ctx context.Context) ([]int32, error)
-	updateFrequentCobidder   func(ctx context.Context, updateRequest common.UpdateRequest) error
-	processFrequentCobidders func(ctx context.Context, threshold float64, yearsLookback int) error
+	getFrequentCobidders          func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
+	getTotalCount                 func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
+	getAvailableYears             func(ctx context.Context) ([]int32, error)
+	updateFrequentCobidder        func(ctx context.Context, updateRequest common.UpdateRequest) error
+	processFrequentCobidders      func(ctx context.Context, threshold float64, yearsLookback int) error
+	getMultiBINJointParticipation func(ctx context.Context, bins []string, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
+	getMultiBINTotalCount         func(ctx context.Context, bins []string) (int64, error)
 }
 
 func (m *MockRepository) GetFrequentCobidders(
@@ -71,6 +73,27 @@ func (m *MockRepository) ProcessFrequentCobidders(
 		return m.processFrequentCobidders(ctx, threshold, yearsLookback)
 	}
 	return errors.New("not implemented")
+}
+
+func (m *MockRepository) GetMultiBINJointParticipation(
+	ctx context.Context,
+	bins []string,
+	filter export.GetIndicatorFilter,
+) ([]analysis.FrequentCobidder, error) {
+	if m.getMultiBINJointParticipation != nil {
+		return m.getMultiBINJointParticipation(ctx, bins, filter)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetMultiBINTotalCount(
+	ctx context.Context,
+	bins []string,
+) (int64, error) {
+	if m.getMultiBINTotalCount != nil {
+		return m.getMultiBINTotalCount(ctx, bins)
+	}
+	return 0, errors.New("not implemented")
 }
 
 // MockCompanyRepository mocks the company repository.

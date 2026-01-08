@@ -569,8 +569,6 @@ func (m *ContractDiff) validate(all bool) error {
 
 	// no validation rules for ContractSumDiffPercent
 
-	// no validation rules for FaktSumDiffPercent
-
 	// no validation rules for CustomerBin
 
 	// no validation rules for SupplierBin

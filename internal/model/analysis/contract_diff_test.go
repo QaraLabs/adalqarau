@@ -33,7 +33,6 @@ func TestContractDiff_ToProtoSlice_Single(t *testing.T) {
 		LastID:                 3,
 		FirstID:                2,
 		ContractSumDiffPercent: lo.ToPtr(12.34),
-		FaktSumDiffPercent:     lo.ToPtr(56.78),
 		CustomerBIN:            "CUSTBIN",
 		SupplierBIN:            "SUPPBIN",
 		Customer: company.Company{
@@ -61,7 +60,6 @@ func TestContractDiff_ToProtoSlice_Single(t *testing.T) {
 	assert.Equal(t, int64(3), g.GetLastId())
 	assert.Equal(t, int64(2), g.GetFirstId())
 	assert.InEpsilon(t, 12.34, g.GetContractSumDiffPercent(), 1e-9)
-	assert.InEpsilon(t, 56.78, g.GetFaktSumDiffPercent(), 1e-9)
 	assert.Equal(t, "CUSTBIN", g.GetCustomerBin())
 	assert.Equal(t, "SUPPBIN", g.GetSupplierBin())
 	assert.Equal(t, int32(5), g.GetRegionId())
@@ -91,7 +89,7 @@ func TestContractDiff_ToProtoSlice_NilPointers(t *testing.T) {
 		Customer:    company.Company{BIN: "CB"},
 		Supplier:    company.Company{BIN: "SB"},
 		RegionID:    1,
-		// ContractSumDiffPercent and FaktSumDiffPercent are nil
+		// ContractSumDiffPercent is nil
 	}
 
 	got := (&analysis.ContractDiff{}).ToProtoSlice([]analysis.ContractDiff{csp})
@@ -101,5 +99,4 @@ func TestContractDiff_ToProtoSlice_NilPointers(t *testing.T) {
 
 	// Nil float pointers map to zero values in proto
 	assert.InDelta(t, float64(0), g.GetContractSumDiffPercent(), 0.0001)
-	assert.InDelta(t, float64(0), g.GetFaktSumDiffPercent(), 0.0001)
 }

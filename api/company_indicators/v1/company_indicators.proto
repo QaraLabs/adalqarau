@@ -127,6 +127,8 @@ message IndicatorSummary {
       (google.api.field_behavior) = REQUIRED];
   // Count in frequent co-bidders indicator.
   int32 frequent_cobidders_count = 7 [(google.api.field_behavior) = REQUIRED];
+  // Count in anomalous prices indicator.
+  int32 anomalous_prices_count = 8 [(google.api.field_behavior) = REQUIRED];
 }
 
 // CompanyRole defines the role of the company in an indicator.
@@ -161,6 +163,8 @@ message IndicatorDetails {
   optional ProblematicContractDetails problematic_contract = 4;
   // For frequent co-bidders.
   optional FrequentCobiddersDetails frequent_cobidders = 5;
+  // For anomalous prices.
+  optional AnomalousPricesDetails anomalous_prices = 6;
 }
 
 message DumpingContractDetails {
@@ -177,8 +181,9 @@ message DumpingContractDetails {
 message ContractDiffDetails {
   // Contract sum difference percentage.
   double contract_sum_diff_percent = 1 [(google.api.field_behavior) = REQUIRED];
-  // Actual sum difference percentage.
-  double fakt_sum_diff_percent = 2 [(google.api.field_behavior) = REQUIRED];
+  // Field 2 was fakt_sum_diff_percent, removed.
+  reserved 2;
+  reserved "fakt_sum_diff_percent";
   // Number of contracts in the chain.
   int32 contract_count = 3 [(google.api.field_behavior) = REQUIRED];
   // Actual trade method.
@@ -220,4 +225,17 @@ message FrequentCobiddersDetails {
   double counterparty_percentage = 4 [(google.api.field_behavior) = REQUIRED];
   // Maximum percentage between the two.
   double max_percentage = 5 [(google.api.field_behavior) = REQUIRED];
+}
+
+message AnomalousPricesDetails {
+  // Contract ID containing the anomalous price.
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // TRU code (goods/works/services code).
+  string ref_enstru_code = 2 [(google.api.field_behavior) = REQUIRED];
+  // Actual price in the contract.
+  double actual_price = 3 [(google.api.field_behavior) = REQUIRED];
+  // Percentage deviation from ENS-TRU median (optional).
+  optional double enstru_deviation_percentage = 4;
+  // Percentage deviation from Goszakup median (optional).
+  optional double goszakup_deviation_percentage = 5;
 }

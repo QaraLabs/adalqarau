@@ -33,6 +33,16 @@ type FrequentCobidder struct {
 	// Enriched company data (not stored in DB).
 	Participant1 company.Company `json:"participant_1"`
 	Participant2 company.Company `json:"participant_2"`
+
+	// Optional participants 3 and 4 (for 3-4 BIN filter, computed dynamically).
+	ParticipantBIN3        *string          `json:"participant_bin_3,omitempty"`
+	ParticipantBIN4        *string          `json:"participant_bin_4,omitempty"`
+	Participant3           *company.Company `json:"participant_3,omitempty"`
+	Participant4           *company.Company `json:"participant_4,omitempty"`
+	Participant3Total      *int             `json:"participant_3_total,omitempty"`
+	Participant4Total      *int             `json:"participant_4_total,omitempty"`
+	Participant3Percentage *float64         `json:"participant_3_percentage,omitempty"`
+	Participant4Percentage *float64         `json:"participant_4_percentage,omitempty"`
 }
 
 // FrequentCobidders is a slice of FrequentCobidder.
@@ -40,7 +50,7 @@ type FrequentCobidders []FrequentCobidder
 
 // ToProto converts FrequentCobidder to protobuf message.
 func (f *FrequentCobidder) ToProto() *pb.FrequentCobidder {
-	return &pb.FrequentCobidder{
+	result := &pb.FrequentCobidder{
 		Id:                      f.ID,
 		ParticipantBin_1:        f.ParticipantBIN1,
 		ParticipantBin_2:        f.ParticipantBIN2,
@@ -58,7 +68,30 @@ func (f *FrequentCobidder) ToProto() *pb.FrequentCobidder {
 		Reason:                  f.Reason,
 		AssignedTo:              f.AssignedTo,
 		AssignedToName:          f.AssignedToName,
+		ParticipantBin_3:        f.ParticipantBIN3,
+		ParticipantBin_4:        f.ParticipantBIN4,
 	}
+	if f.Participant3 != nil {
+		result.Participant_3 = f.Participant3.ToProtoSupplier()
+	}
+	if f.Participant4 != nil {
+		result.Participant_4 = f.Participant4.ToProtoSupplier()
+	}
+	if f.Participant3Total != nil {
+		v := int32(*f.Participant3Total)
+		result.Participant_3Total = &v
+	}
+	if f.Participant4Total != nil {
+		v := int32(*f.Participant4Total)
+		result.Participant_4Total = &v
+	}
+	if f.Participant3Percentage != nil {
+		result.Participant_3Percentage = f.Participant3Percentage
+	}
+	if f.Participant4Percentage != nil {
+		result.Participant_4Percentage = f.Participant4Percentage
+	}
+	return result
 }
 
 // ToProtoSlice converts a slice of FrequentCobidder to protobuf messages.

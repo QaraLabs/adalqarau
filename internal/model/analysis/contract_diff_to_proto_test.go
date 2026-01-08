@@ -19,7 +19,6 @@ func TestContractDiff_ToProto(t *testing.T) {
 		LastID:                 20,
 		FirstID:                5,
 		ContractSumDiffPercent: lo.ToPtr(11.1),
-		FaktSumDiffPercent:     lo.ToPtr(22.2),
 		CustomerBIN:            "CB",
 		SupplierBIN:            "SB",
 		Customer:               company.Company{PID: 1, BIN: "CB"},
@@ -33,7 +32,6 @@ func TestContractDiff_ToProto(t *testing.T) {
 	assert.Equal(t, int64(20), p.GetLastId())
 	assert.Equal(t, int64(5), p.GetFirstId())
 	assert.InDelta(t, 11.1, p.GetContractSumDiffPercent(), 1e-9)
-	assert.InDelta(t, 22.2, p.GetFaktSumDiffPercent(), 1e-9)
 	assert.Equal(t, "CB", p.GetCustomerBin())
 	assert.Equal(t, "SB", p.GetSupplierBin())
 	assert.Equal(t, int32(7), p.GetRegionId())
@@ -49,7 +47,6 @@ func TestContractDiff_ToProto_ZeroAndNil(t *testing.T) {
 	p := diff.ToProto()
 	// Nil floats mapped to zero via lo.FromPtr
 	assert.InDelta(t, float64(0), p.GetContractSumDiffPercent(), 0.0001)
-	assert.InDelta(t, float64(0), p.GetFaktSumDiffPercent(), 0.0001)
 }
 
 func TestContractDiff_ToProtoSlice_Multiple(t *testing.T) {

@@ -43,6 +43,7 @@ type GetParams struct {
 	SortField     *string
 	SortOrder     *string // "ASC" | "DESC"
 	Status        *int    // 0=ALL, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED
+	TruCode       *string // Filter by TRU code prefix
 }
 
 func (r *Repository) GetAnomalousPrices(
@@ -83,9 +84,14 @@ func (r *Repository) buildBaseQuery() sq.SelectBuilder {
 
 func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.SelectBuilder {
 	const statusInReview = 1
-	if params.Status != nil && *params.Status > 0 {
-		query = query.Where(sq.Eq{"ap.status": *params.Status})
+	if params.Status != nil {
+		// Status 0 means ALL (no filter), positive values filter by specific status
+		if *params.Status > 0 {
+			query = query.Where(sq.Eq{"ap.status": *params.Status})
+		}
+		// When *params.Status == 0, don't add any status filter (return all)
 	} else {
+		// Default to IN_REVIEW when status is not specified
 		query = query.Where(sq.Eq{"ap.status": statusInReview})
 	}
 
@@ -95,7 +101,15 @@ func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.S
 
 	query = r.applyDeviationTypeFilter(query, params.DeviationType)
 	query = r.applySearchFilter(query, params.Search, params.SearchVariant)
+	query = r.applyTruCodeFilter(query, params.TruCode)
 
+	return query
+}
+
+func (r *Repository) applyTruCodeFilter(query sq.SelectBuilder, truCode *string) sq.SelectBuilder {
+	if truCode != nil && *truCode != "" {
+		query = query.Where(sq.ILike{"ap.ref_enstru_code": *truCode + "%"})
+	}
 	return query
 }
 

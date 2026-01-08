@@ -564,7 +564,7 @@ func scheduleJobWithRegistry(
 }
 
 func initDB(ctx context.Context, cfg *config.Config) (*database.Pool, error) {
-	hostPort := net.JoinHostPort(cfg.Database.Host, strconv.Itoa(cfg.Database.Port))
+	hostPort := net.JoinHostPort(cfg.Database.Host, cfg.Database.Port)
 	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
 		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
 

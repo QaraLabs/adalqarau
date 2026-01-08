@@ -152,7 +152,7 @@ func (s *Service) GetContractDiffsByRootContractID(
 
 	logger.Debugf(
 		ctx,
-		"%s: Found contract diff for rootContractID=%d: ID=%d, FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v, FaktSumDiffPercent=%v",
+		"%s: Found contract diff for rootContractID=%d: ID=%d, FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v",
 		op,
 		rootContractID,
 		contractDiff.ID,
@@ -161,7 +161,6 @@ func (s *Service) GetContractDiffsByRootContractID(
 		contractDiff.CustomerBIN,
 		contractDiff.SupplierBIN,
 		contractDiff.ContractSumDiffPercent,
-		contractDiff.FaktSumDiffPercent,
 	)
 
 	contracts, err := s.repo.GetContractsByRootID(ctx, rootContractID)

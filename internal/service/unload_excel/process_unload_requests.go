@@ -492,7 +492,7 @@ func (s *Service) handleAnomalousPrices(
 	allStatus := 0
 	params.Status = &allStatus
 
-	prices, _, err := s.anomalousPrices.GetAnomalousPrices(ctx, params)
+	prices, _, err := s.anomalousPrices.GetAnomalousPricesForExport(ctx, params)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to get anomalous prices: %w", err)
 	}

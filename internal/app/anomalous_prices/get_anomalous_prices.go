@@ -137,6 +137,11 @@ func buildParams(req *pb.GetAnomalousPricesRequest) repoap.GetParams {
 		}
 	}
 
+	// Parse TRU code filter
+	if truCode := req.GetTruCode(); truCode != "" {
+		params.TruCode = &truCode
+	}
+
 	return params
 }
 

@@ -48,6 +48,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			CustomerSupplierPairCount:    summary.CustomerSupplierPairCount,
 			ProblematicContractsCount:    summary.ProblematicContractsCount,
 			FrequentCobiddersCount:       summary.FrequentCobiddersCount,
+			AnomalousPricesCount:         summary.AnomalousPricesCount,
 		},
 	}, nil
 }
