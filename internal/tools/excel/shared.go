@@ -140,7 +140,7 @@ func createSheetDumpingContractsGeneric[T DumpingContractLike](
 	const maxRowsPerSheet = 66530 // Excel hyperlink limit per sheet
 
 	headers := []string{
-		"ID", "Номер договора", "Процент демпинга %", "Запланированная сумма",
+		"ID", "Ссылка", "Номер договора", "Процент демпинга %", "Запланированная сумма",
 		"Сумма договора", "Фактическое торговое наименование", "БИН Заказчика",
 		"БИН Исполнителя", "Регион", "Год", "Статус", "Причина", "Дата создания",
 		"Дата заключения последнего договора",
@@ -180,10 +180,6 @@ func createSheetDumpingContractsGeneric[T DumpingContractLike](
 			}
 
 			if err = applyDumpingContractCellStylesGeneric(f, sheetName, rowIndex, styles); err != nil {
-				return err
-			}
-
-			if err = setDumpingContractHyperlinksGeneric(f, sheetName, rowIndex, contract); err != nil {
 				return err
 			}
 		}
@@ -230,8 +226,15 @@ func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
 		statusText = StatusUndefinedStr
 	}
 
+	// Build contract URL
+	contractURL := "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
+		contract.GetID(),
+		10,
+	)
+
 	return []any{
 		contract.GetID(),
+		contractURL,
 		contract.GetContractNumberSys(),
 		fmt.Sprintf("%.2f", contract.GetDumpingPercentage()),
 		contract.GetTotalPlannedSum(),
@@ -255,77 +258,32 @@ func applyDumpingContractCellStylesGeneric(
 	styles *genericDumpingContractStyles,
 ) error {
 	styleRanges := []StyleRange{
-		{cellRef("A", rowIndex), cellRef("A", rowIndex), styles.textStyle}, // ID
+		{cellRef("A", rowIndex), cellRef("A", rowIndex), styles.textStyle},     // ID
+		{cellRef("B", rowIndex), cellRef("B", rowIndex), styles.textStyle},     // Ссылка
+		{cellRef("C", rowIndex), cellRef("C", rowIndex), styles.textStyle},     // Номер договора
+		{cellRef("D", rowIndex), cellRef("D", rowIndex), styles.floatStyle},    // Процент демпинга
+		{cellRef("E", rowIndex), cellRef("F", rowIndex), styles.currencyStyle}, // Суммы
 		{
-			cellRef("B", rowIndex),
-			cellRef("B", rowIndex),
-			styles.textStyle,
-		}, // Номер договора
-		{
-			cellRef("C", rowIndex),
-			cellRef("C", rowIndex),
-			styles.floatStyle,
-		}, // Процент демпинга
-		{cellRef("D", rowIndex), cellRef("E", rowIndex), styles.currencyStyle}, // Суммы
-		{
-			cellRef("F", rowIndex),
-			cellRef("F", rowIndex),
+			cellRef("G", rowIndex),
+			cellRef("G", rowIndex),
 			styles.textStyle,
 		}, // Фактическое торговое наименование
 		{
-			cellRef("G", rowIndex),
 			cellRef("H", rowIndex),
+			cellRef("I", rowIndex),
 			styles.textStyle,
 		}, // БИН заказчика и поставщика
+		{cellRef("J", rowIndex), cellRef("J", rowIndex), styles.textStyle},   // Регион (текст)
+		{cellRef("K", rowIndex), cellRef("K", rowIndex), styles.numberStyle}, // Год
+		{cellRef("L", rowIndex), cellRef("L", rowIndex), styles.textStyle},   // Статус (текст)
+		{cellRef("M", rowIndex), cellRef("M", rowIndex), styles.textStyle},   // Причина
+		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.textStyle},   // Дата создания
 		{
-			cellRef("I", rowIndex),
-			cellRef("I", rowIndex),
-			styles.textStyle,
-		}, // Регион (текст)
-		{
-			cellRef("J", rowIndex),
-			cellRef("J", rowIndex),
-			styles.numberStyle,
-		}, // Год
-		{
-			cellRef("K", rowIndex),
-			cellRef("K", rowIndex),
-			styles.textStyle,
-		}, // Статус (текст)
-		{
-			cellRef("L", rowIndex),
-			cellRef("L", rowIndex),
-			styles.textStyle,
-		}, // Причина
-		{
-			cellRef("M", rowIndex),
-			cellRef("M", rowIndex),
-			styles.textStyle,
-		}, // Дата создания
-		{
-			cellRef("N", rowIndex),
-			cellRef("N", rowIndex),
+			cellRef("O", rowIndex),
+			cellRef("O", rowIndex),
 			styles.textStyle,
 		}, // Дата заключения последнего договора
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)
-}
-
-func setDumpingContractHyperlinksGeneric[T DumpingContractLike](
-	f *excelize.File,
-	sheet string,
-	rowIndex int,
-	contract T,
-) error {
-	contractCell := cellRef("B", rowIndex)
-	contractURL := "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
-		contract.GetID(),
-		10,
-	)
-	if err := f.SetCellHyperLink(sheet, contractCell, contractURL, "External"); err != nil {
-		return fmt.Errorf("failed to set contract hyperlink: %w", err)
-	}
-
-	return nil
 }
