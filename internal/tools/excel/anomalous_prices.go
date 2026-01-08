@@ -34,7 +34,7 @@ func createSheetAnomalousPrices(
 	const maxRowsPerSheet = 65000 // Excel hyperlink limit per sheet (~65,530)
 
 	headers := []string{
-		"ID", "ID Договора", "Код ТРУ", "Наименование ТРУ", "Ед. изм.",
+		"ID", "ID Договора", "Ссылка", "Код ТРУ", "Наименование ТРУ", "Ед. изм.",
 		"Цена договора", "Медиана ЕНС-ТРУ", "Отклонение ЕНС-ТРУ %",
 		"Медиана Госзакуп", "Отклонение Госзакуп %",
 		"БИН Заказчика", "БИН Исполнителя", "Регион", "Год", "Статус", "Причина",
@@ -74,10 +74,6 @@ func createSheetAnomalousPrices(
 			}
 
 			if err = applyAnomalousPriceCellStyles(f, sheetName, rowIndex, styles); err != nil {
-				return err
-			}
-
-			if err = setAnomalousPriceHyperlinks(f, sheetName, rowIndex, price); err != nil {
 				return err
 			}
 		}
@@ -169,9 +165,16 @@ func buildAnomalousPriceRow(price anomalous_prices.AnomalousPrice) []any {
 	goszakupMedian := formatters.FloatValueOrDash(price.GoszakupMedianPrice)
 	goszakupDeviation := formatters.FloatValueOrDash(price.GoszakupDeviationPct)
 
+	// Build contract URL
+	contractURL := "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
+		price.ContractID,
+		10,
+	)
+
 	return []any{
 		price.ID,
 		price.ContractID,
+		contractURL,
 		price.RefEnstruCode,
 		refEnstruName,
 		price.RefUnitsCode,
@@ -198,47 +201,30 @@ func applyAnomalousPriceCellStyles(
 	styleRanges := []StyleRange{
 		{cellRef("A", rowIndex), cellRef("A", rowIndex), styles.numberStyle},   // ID
 		{cellRef("B", rowIndex), cellRef("B", rowIndex), styles.numberStyle},   // Contract ID
-		{cellRef("C", rowIndex), cellRef("C", rowIndex), styles.textStyle},     // Код ТРУ
-		{cellRef("D", rowIndex), cellRef("D", rowIndex), styles.textStyle},     // Наименование ТРУ
-		{cellRef("E", rowIndex), cellRef("E", rowIndex), styles.textStyle},     // Ед. изм.
-		{cellRef("F", rowIndex), cellRef("F", rowIndex), styles.currencyStyle}, // Цена договора
-		{cellRef("G", rowIndex), cellRef("G", rowIndex), styles.currencyStyle}, // Медиана ЕНС-ТРУ
+		{cellRef("C", rowIndex), cellRef("C", rowIndex), styles.textStyle},     // Ссылка
+		{cellRef("D", rowIndex), cellRef("D", rowIndex), styles.textStyle},     // Код ТРУ
+		{cellRef("E", rowIndex), cellRef("E", rowIndex), styles.textStyle},     // Наименование ТРУ
+		{cellRef("F", rowIndex), cellRef("F", rowIndex), styles.textStyle},     // Ед. изм.
+		{cellRef("G", rowIndex), cellRef("G", rowIndex), styles.currencyStyle}, // Цена договора
+		{cellRef("H", rowIndex), cellRef("H", rowIndex), styles.currencyStyle}, // Медиана ЕНС-ТРУ
 		{
-			cellRef("H", rowIndex),
-			cellRef("H", rowIndex),
+			cellRef("I", rowIndex),
+			cellRef("I", rowIndex),
 			styles.floatStyle,
 		}, // Отклонение ЕНС-ТРУ %
-		{cellRef("I", rowIndex), cellRef("I", rowIndex), styles.currencyStyle}, // Медиана Госзакуп
+		{cellRef("J", rowIndex), cellRef("J", rowIndex), styles.currencyStyle}, // Медиана Госзакуп
 		{
-			cellRef("J", rowIndex),
-			cellRef("J", rowIndex),
+			cellRef("K", rowIndex),
+			cellRef("K", rowIndex),
 			styles.floatStyle,
 		}, // Отклонение Госзакуп %
-		{cellRef("K", rowIndex), cellRef("K", rowIndex), styles.textStyle},   // БИН Заказчика
-		{cellRef("L", rowIndex), cellRef("L", rowIndex), styles.textStyle},   // БИН Исполнителя
-		{cellRef("M", rowIndex), cellRef("M", rowIndex), styles.textStyle},   // Регион
-		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.numberStyle}, // Год
-		{cellRef("O", rowIndex), cellRef("O", rowIndex), styles.textStyle},   // Статус
-		{cellRef("P", rowIndex), cellRef("P", rowIndex), styles.textStyle},   // Причина
+		{cellRef("L", rowIndex), cellRef("L", rowIndex), styles.textStyle},   // БИН Заказчика
+		{cellRef("M", rowIndex), cellRef("M", rowIndex), styles.textStyle},   // БИН Исполнителя
+		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.textStyle},   // Регион
+		{cellRef("O", rowIndex), cellRef("O", rowIndex), styles.numberStyle}, // Год
+		{cellRef("P", rowIndex), cellRef("P", rowIndex), styles.textStyle},   // Статус
+		{cellRef("Q", rowIndex), cellRef("Q", rowIndex), styles.textStyle},   // Причина
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)
-}
-
-func setAnomalousPriceHyperlinks(
-	f *excelize.File,
-	sheet string,
-	rowIndex int,
-	price anomalous_prices.AnomalousPrice,
-) error {
-	contractCell := cellRef("B", rowIndex)
-	contractURL := "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
-		price.ContractID,
-		10,
-	)
-	if err := f.SetCellHyperLink(sheet, contractCell, contractURL, "External"); err != nil {
-		return fmt.Errorf("failed to set contract hyperlink: %w", err)
-	}
-
-	return nil
 }
