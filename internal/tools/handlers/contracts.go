@@ -86,6 +86,8 @@ type GetContractsRequest struct {
 	FaktTradeMethod string
 	// Status filter (0=all, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED)
 	Status int32
+	// FilterBINs for filtering by specific participant BINs (used for FrequentCobidders)
+	FilterBINs []string
 }
 
 // ProcessGetContracts обрабатывает получение контрактов с общей логикой.
@@ -144,6 +146,11 @@ func ProcessGetContracts[T any, C any](
 	)
 	if err != nil {
 		return nil, err
+	}
+
+	// Apply additional filter options
+	if len(req.FilterBINs) > 0 {
+		filter.FilterBINs = req.FilterBINs
 	}
 
 	// Получаем контракты

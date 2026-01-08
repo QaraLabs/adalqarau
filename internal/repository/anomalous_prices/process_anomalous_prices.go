@@ -158,7 +158,8 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 	start := time.Now()
 
 	var deletedCount, upsertedCount int
-	err := r.pool.QueryRow(ctx, processAnomalousPricesQuery, threshold).Scan(&deletedCount, &upsertedCount)
+	err := r.pool.QueryRow(ctx, processAnomalousPricesQuery, threshold).
+		Scan(&deletedCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process anomalous prices: %w", err)
 	}

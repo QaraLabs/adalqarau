@@ -963,6 +963,8 @@ func (m *IndicatorSummary) validate(all bool) error {
 
 	// no validation rules for FrequentCobiddersCount
 
+	// no validation rules for AnomalousPricesCount
+
 	if len(errors) > 0 {
 		return IndicatorSummaryMultiError(errors)
 	}
@@ -1331,6 +1333,39 @@ func (m *IndicatorDetails) validate(all bool) error {
 
 	}
 
+	if m.AnomalousPrices != nil {
+
+		if all {
+			switch v := interface{}(m.GetAnomalousPrices()).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, IndicatorDetailsValidationError{
+						field:  "AnomalousPrices",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, IndicatorDetailsValidationError{
+						field:  "AnomalousPrices",
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(m.GetAnomalousPrices()).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return IndicatorDetailsValidationError{
+					field:  "AnomalousPrices",
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
 	if len(errors) > 0 {
 		return IndicatorDetailsMultiError(errors)
 	}
@@ -1542,8 +1577,6 @@ func (m *ContractDiffDetails) validate(all bool) error {
 	var errors []error
 
 	// no validation rules for ContractSumDiffPercent
-
-	// no validation rules for FaktSumDiffPercent
 
 	// no validation rules for ContractCount
 
@@ -1961,3 +1994,119 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = FrequentCobiddersDetailsValidationError{}
+
+// Validate checks the field values on AnomalousPricesDetails with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *AnomalousPricesDetails) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on AnomalousPricesDetails with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// AnomalousPricesDetailsMultiError, or nil if none found.
+func (m *AnomalousPricesDetails) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *AnomalousPricesDetails) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ContractId
+
+	// no validation rules for RefEnstruCode
+
+	// no validation rules for ActualPrice
+
+	if m.EnstruDeviationPercentage != nil {
+		// no validation rules for EnstruDeviationPercentage
+	}
+
+	if m.GoszakupDeviationPercentage != nil {
+		// no validation rules for GoszakupDeviationPercentage
+	}
+
+	if len(errors) > 0 {
+		return AnomalousPricesDetailsMultiError(errors)
+	}
+
+	return nil
+}
+
+// AnomalousPricesDetailsMultiError is an error wrapping multiple validation
+// errors returned by AnomalousPricesDetails.ValidateAll() if the designated
+// constraints aren't met.
+type AnomalousPricesDetailsMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m AnomalousPricesDetailsMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m AnomalousPricesDetailsMultiError) AllErrors() []error { return m }
+
+// AnomalousPricesDetailsValidationError is the validation error returned by
+// AnomalousPricesDetails.Validate if the designated constraints aren't met.
+type AnomalousPricesDetailsValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e AnomalousPricesDetailsValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e AnomalousPricesDetailsValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e AnomalousPricesDetailsValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e AnomalousPricesDetailsValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e AnomalousPricesDetailsValidationError) ErrorName() string {
+	return "AnomalousPricesDetailsValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e AnomalousPricesDetailsValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sAnomalousPricesDetails.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = AnomalousPricesDetailsValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = AnomalousPricesDetailsValidationError{}

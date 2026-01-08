@@ -176,3 +176,12 @@ func (s *Service) UpdateAnomalousPrice(
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	return s.repo.GetAvailableYears(ctx)
 }
+
+// GetAnomalousPricesForExport returns anomalous prices without company enrichment.
+// Used for Excel exports where only BINs are needed, not company names.
+func (s *Service) GetAnomalousPricesForExport(
+	ctx context.Context,
+	params anomalous_prices.GetParams,
+) ([]anomalous_prices.AnomalousPrice, int, error) {
+	return s.repo.GetAnomalousPrices(ctx, params)
+}

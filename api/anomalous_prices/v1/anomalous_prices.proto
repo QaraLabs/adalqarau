@@ -73,6 +73,8 @@ message GetAnomalousPricesRequest {
   shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
   // Filter by deviation type (overpriced, underpriced, or all).
   DeviationType deviation_type = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by TRU code (goods/works/services code).
+  string tru_code = 7 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetAnomalousPricesResponse {

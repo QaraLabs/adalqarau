@@ -25,6 +25,7 @@ func (i *Implementation) GetFrequentCobidders(
 			SearchText:   req.GetSearchText(),
 			Year:         req.GetYear(),
 			Status:       int32(req.GetStatus()),
+			FilterBINs:   req.GetFilterBins(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
 		i.svc.GetFrequentCobidders,

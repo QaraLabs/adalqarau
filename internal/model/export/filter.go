@@ -22,6 +22,8 @@ type GetIndicatorFilter struct {
 	// Status filters by indicator status (0=all, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED).
 	// When set to a non-zero value, overrides the Hidden flag behavior.
 	Status int32 `json:"status"`
+	// FilterBINs filters by specific participant BINs (used for FrequentCobidders).
+	FilterBINs []string `json:"filterBINs,omitempty"`
 }
 
 func (f *GetIndicatorFilter) ToProto() *pb.Request {
