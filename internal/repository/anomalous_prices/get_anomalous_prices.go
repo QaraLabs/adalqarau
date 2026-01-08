@@ -99,7 +99,10 @@ func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.S
 	return query
 }
 
-func (r *Repository) applyDeviationTypeFilter(query sq.SelectBuilder, deviationType *int) sq.SelectBuilder {
+func (r *Repository) applyDeviationTypeFilter(
+	query sq.SelectBuilder,
+	deviationType *int,
+) sq.SelectBuilder {
 	const (
 		deviationTypeOverpriced  = 1
 		deviationTypeUnderpriced = 2
@@ -116,7 +119,10 @@ func (r *Repository) applyDeviationTypeFilter(query sq.SelectBuilder, deviationT
 	return query
 }
 
-func (r *Repository) applySearchFilter(query sq.SelectBuilder, search, searchVariant *string) sq.SelectBuilder {
+func (r *Repository) applySearchFilter(
+	query sq.SelectBuilder,
+	search, searchVariant *string,
+) sq.SelectBuilder {
 	if search != nil && *search != "" {
 		searchValue := "%" + *search + "%"
 		if searchVariant != nil {
@@ -178,7 +184,10 @@ func (r *Repository) applyPagination(query sq.SelectBuilder, params GetParams) s
 	return query.Limit(uint64(params.Limit)).Offset(uint64(offset))
 }
 
-func (r *Repository) executeQuery(ctx context.Context, query sq.SelectBuilder) ([]AnomalousPrice, error) {
+func (r *Repository) executeQuery(
+	ctx context.Context,
+	query sq.SelectBuilder,
+) ([]AnomalousPrice, error) {
 	sqlQuery, args, err := query.PlaceholderFormat(sq.Dollar).ToSql()
 	if err != nil {
 		return nil, fmt.Errorf("build query: %w", err)
