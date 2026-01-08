@@ -33,19 +33,11 @@ import {
 const indicator: SortIndicator = "SORT_INDICATOR_ANOMALOUS_PRICES";
 const unloadIndicator: UnloadIndicator = "INDICATOR_ANOMALOUS_PRICES";
 
-const {
-  page,
-  search,
-  searchVariant,
-  year,
-  status,
-  queryParams,
-  sort,
-  clear,
-} = useTable({
-  indicator,
-  defaultSortField: "DEVIATION_PERCENTAGE",
-});
+const { page, search, searchVariant, year, status, queryParams, sort, clear } =
+  useTable({
+    indicator,
+    defaultSortField: "DEVIATION_PERCENTAGE",
+  });
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "anomalous_prices", queryParams],
@@ -138,7 +130,11 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
         deviation
           ? h(
               "span",
-              { class: isOverpriced ? "text-red-600 text-xs" : "text-blue-600 text-xs" },
+              {
+                class: isOverpriced
+                  ? "text-red-600 text-xs"
+                  : "text-blue-600 text-xs",
+              },
               deviationText,
             )
           : null,
@@ -173,7 +169,11 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
         deviation
           ? h(
               "span",
-              { class: isOverpriced ? "text-red-600 text-xs" : "text-blue-600 text-xs" },
+              {
+                class: isOverpriced
+                  ? "text-red-600 text-xs"
+                  : "text-blue-600 text-xs",
+              },
               deviationText,
             )
           : null,
@@ -194,10 +194,8 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
         { openDelay: 300 },
         {
           default: () => [
-            h(
-              HoverCardTrigger,
-              { asChild: true },
-              () => h("span", { class: "block truncate cursor-help" }, code),
+            h(HoverCardTrigger, { asChild: true }, () =>
+              h("span", { class: "block truncate cursor-help" }, code),
             ),
             h(HoverCardContent, () => h("p", { class: "text-sm" }, name)),
           ],

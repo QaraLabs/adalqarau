@@ -106,10 +106,16 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
               <p class="text-sm">
                 <span class="font-medium">#{{ task.entityId }}</span>
               </p>
-              <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                <span class="truncate">{{ getIndicatorLabel(task.indicator || "") }}</span>
+              <div
+                class="flex items-center gap-2 text-xs text-muted-foreground"
+              >
+                <span class="truncate">{{
+                  getIndicatorLabel(task.indicator || "")
+                }}</span>
                 <span class="text-muted-foreground/50">|</span>
-                <span class="shrink-0">{{ formatRelativeTime(task.assignedAt || "") }}</span>
+                <span class="shrink-0">{{
+                  formatRelativeTime(task.assignedAt || "")
+                }}</span>
               </div>
             </div>
           </RouterLink>

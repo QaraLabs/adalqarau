@@ -503,17 +503,6 @@ const selectedCardLabel = computed(() => {
                         </span>
                       </div>
                       <div class="flex items-center justify-between">
-                        <span class="text-muted-foreground">Факт. увел.:</span>
-                        <span class="font-semibold text-blue-600">
-                          {{
-                            formatPercent(
-                              appearance.details.contractDiff
-                                .faktSumDiffPercent,
-                            )
-                          }}
-                        </span>
-                      </div>
-                      <div class="flex items-center justify-between">
                         <span class="text-muted-foreground"
                           >Кол-во договоров:</span
                         >
@@ -583,12 +572,10 @@ const selectedCardLabel = computed(() => {
                             Math.abs(
                               Math.round(
                                 (new Date(
-                                  appearance.details.problematicContract
-                                    .payDate,
+                                  appearance.details.problematicContract.payDate,
                                 ).getTime() -
                                   new Date(
-                                    appearance.details.problematicContract
-                                      .crdate,
+                                    appearance.details.problematicContract.crdate,
                                   ).getTime()) /
                                   (1000 * 60 * 60 * 24),
                               ),

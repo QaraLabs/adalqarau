@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { useRoute, useRouter } from "vue-router";
-import { Download } from "lucide-vue-next";
+import { Download, Loader2 } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { UnloadPriorityBadge, UnloadStatusBadge } from "@/entities/unload";
@@ -37,7 +37,15 @@ const {
 } = useQuery({
   queryKey: ["private", "unloads", username],
   queryFn: () => api.getUnloadsByLogin({ login: username.value }),
-  refetchInterval: 100 * 1000,
+  refetchInterval: (query) => {
+    // Poll every 5 seconds if there are pending items, otherwise 100 seconds
+    const hasPending = query.state.data?.unloads?.some(
+      (u) =>
+        u.status === "UNLOAD_STATUS_PENDING" ||
+        u.status === "UNLOAD_STATUS_PROCESSING",
+    );
+    return hasPending ? 5000 : 100000;
+  },
 });
 
 const highlightedUnloadId = ref<string>();
@@ -86,7 +94,6 @@ watch(data, (value) => {
         <Table v-else>
           <TableHeader>
             <TableRow>
-              <TableHead class="w-[40px]"> ID </TableHead>
               <TableHead> Индикатор </TableHead>
               <TableHead> Запрос </TableHead>
               <TableHead> Приоритет </TableHead>
@@ -104,7 +111,6 @@ watch(data, (value) => {
                   'bg-secondary': highlightedUnloadId === unload.unloadId,
                 }"
               >
-                <TableCell>{{ unload.unloadId }}</TableCell>
                 <TableCell>
                   {{ UNLOAD_INDICATOR_LABEL[unload.indicator] }}
                 </TableCell>
@@ -135,13 +141,19 @@ watch(data, (value) => {
                   <UnloadStatusBadge :status="unload.status" />
                 </TableCell>
                 <TableCell class="text-right">
-                  <div class="min-h-9">
+                  <div class="flex min-h-9 items-center justify-end gap-2">
                     <template
                       v-if="
                         unload.status === 'UNLOAD_STATUS_PENDING' ||
                         unload.status === 'UNLOAD_STATUS_PROCESSING'
                       "
                     >
+                      <span
+                        class="flex items-center gap-2 text-sm text-muted-foreground"
+                      >
+                        <Loader2 class="h-4 w-4 animate-spin" />
+                        <span>Обработка...</span>
+                      </span>
                       <CancelButton
                         :unload-id="unload.unloadId"
                         @refetch="refetchUnloads"

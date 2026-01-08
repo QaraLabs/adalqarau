@@ -158,7 +158,10 @@ class APIClient {
       system: string | null;
       timestamp: string;
     }>(
-      this.client.request("get", "/health", { params: { query: {} } }) as Promise<{
+      // @ts-expect-error /health endpoint not in OpenAPI schema
+      this.client.request("get", "/health", {
+        params: { query: {} },
+      }) as Promise<{
         data?: {
           component: {
             name: string;

@@ -40,7 +40,9 @@ const emit = defineEmits<{
 }>();
 
 const canReturnToReview = computed(() => {
-  return props.currentStatus && props.currentStatus !== "INDICATOR_STATUS_IN_REVIEW";
+  return (
+    props.currentStatus && props.currentStatus !== "INDICATOR_STATUS_IN_REVIEW"
+  );
 });
 
 const formSchema = toTypedSchema(

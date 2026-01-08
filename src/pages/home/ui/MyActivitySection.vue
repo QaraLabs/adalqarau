@@ -65,7 +65,11 @@ function getStatusForAction(action: string) {
   }
 }
 
-function getIndicatorRoute(indicator: string, entityId: string, action: string) {
+function getIndicatorRoute(
+  indicator: string,
+  entityId: string,
+  action: string,
+) {
   return {
     name: RouteName.Indicator,
     params: { indicator },
@@ -123,7 +127,11 @@ function getIndicatorRoute(indicator: string, entityId: string, action: string) 
             :key="item.id"
             :to="
               item.indicator
-                ? getIndicatorRoute(item.indicator, item.entityId || '', item.action || '')
+                ? getIndicatorRoute(
+                    item.indicator,
+                    item.entityId || '',
+                    item.action || '',
+                  )
                 : undefined
             "
             class="flex items-center gap-3 rounded-lg p-2 transition-colors"
@@ -147,10 +155,16 @@ function getIndicatorRoute(indicator: string, entityId: string, action: string) 
                 {{ " " }}
                 <span class="text-muted-foreground">#{{ item.entityId }}</span>
               </p>
-              <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                <span class="truncate">{{ getIndicatorLabel(item.indicator || "") }}</span>
+              <div
+                class="flex items-center gap-2 text-xs text-muted-foreground"
+              >
+                <span class="truncate">{{
+                  getIndicatorLabel(item.indicator || "")
+                }}</span>
                 <span class="text-muted-foreground/50">|</span>
-                <span class="shrink-0">{{ formatRelativeTime(item.timestamp || "") }}</span>
+                <span class="shrink-0">{{
+                  formatRelativeTime(item.timestamp || "")
+                }}</span>
               </div>
             </div>
           </component>

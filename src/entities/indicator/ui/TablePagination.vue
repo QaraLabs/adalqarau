@@ -37,7 +37,7 @@ const page = defineModel<number>({ default: 1 });
       <PaginationFirst />
       <PaginationPrevious />
 
-      <template v-for="item in items" :key="`${item.type}-${item.value}`">
+      <template v-for="(item, index) in items" :key="`${item.type}-${index}`">
         <PaginationItem
           v-if="item.type === 'page'"
           :value="item.value"

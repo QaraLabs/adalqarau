@@ -121,7 +121,13 @@ function getIndicatorRoute(
           <RouterLink
             v-for="item in items"
             :key="`${item.indicator}-${item.entityId}`"
-            :to="getIndicatorRoute(item.indicator || '', item.entityId || '', item.status || '')"
+            :to="
+              getIndicatorRoute(
+                item.indicator || '',
+                item.entityId || '',
+                item.status || '',
+              )
+            "
             class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50"
           >
             <!-- Icon -->
@@ -140,16 +146,22 @@ function getIndicatorRoute(
             <!-- Content -->
             <div class="min-w-0 flex-1">
               <p class="text-sm">
-                <span class="font-medium">{{ getActionLabel(item.status || "") }}</span>
+                <span class="font-medium">{{
+                  getActionLabel(item.status || "")
+                }}</span>
                 {{ " " }}
                 <span class="text-muted-foreground">#{{ item.entityId }}</span>
               </p>
-              <div class="flex items-center gap-2 text-xs text-muted-foreground">
+              <div
+                class="flex items-center gap-2 text-xs text-muted-foreground"
+              >
                 <span class="truncate">{{ item.indicatorLabel }}</span>
                 <span class="text-muted-foreground/50">|</span>
                 <span>{{ item.resolvedBy }}</span>
                 <span class="text-muted-foreground/50">|</span>
-                <span class="shrink-0">{{ formatRelativeTime(item.resolvedAt || "") }}</span>
+                <span class="shrink-0">{{
+                  formatRelativeTime(item.resolvedAt || "")
+                }}</span>
               </div>
             </div>
 

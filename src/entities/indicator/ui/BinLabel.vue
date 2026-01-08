@@ -31,8 +31,5 @@ function getCompanyIndicatorsUrl(bin: string) {
       </HoverCardContent>
     </HoverCard>
   </template>
-  <template v-else-if="item?.bin">
-    {{ item.bin }}
-  </template>
   <template v-else> - </template>
 </template>

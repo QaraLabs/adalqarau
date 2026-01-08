@@ -43,7 +43,9 @@ watchEffect(() => {
 
 watch(authorized, async (now, was) => {
   if (was && !now && route.meta.auth === "required") {
-    const nextPath = isSafeRedirect(route.fullPath) ? route.fullPath : undefined;
+    const nextPath = isSafeRedirect(route.fullPath)
+      ? route.fullPath
+      : undefined;
     await router.push({
       name: RouteName.Login,
       query: nextPath ? { next: nextPath } : undefined,
