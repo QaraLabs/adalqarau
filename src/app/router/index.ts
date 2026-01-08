@@ -15,6 +15,21 @@ import AdminPage from "@/pages/admin/Page.vue";
 import MaintenancePage from "@/pages/maintenance/Page.vue";
 import DashboardLayout from "../layouts/DashboardLayout.vue";
 
+/**
+ * Validates that a redirect path is safe (internal only).
+ * Prevents open redirect vulnerabilities by ensuring the path:
+ * - Starts with / (relative path)
+ * - Does not start with // (protocol-relative URL)
+ * - Does not contain :// (absolute URL)
+ */
+function isSafeRedirect(path: string): boolean {
+  if (!path || typeof path !== "string") return false;
+  if (!path.startsWith("/")) return false;
+  if (path.startsWith("//")) return false;
+  if (path.includes("://")) return false;
+  return true;
+}
+
 declare module "vue-router" {
   interface RouteMeta {
     auth?: "required" | "forbidden" | "none";
@@ -103,7 +118,11 @@ router.beforeEach((to) => {
   const authorized = userStore.authorized;
 
   if (to.meta.auth === "required" && !authorized) {
-    return { name: RouteName.Login, query: { next: to.fullPath } };
+    const nextPath = isSafeRedirect(to.fullPath) ? to.fullPath : undefined;
+    return {
+      name: RouteName.Login,
+      query: nextPath ? { next: nextPath } : undefined,
+    };
   }
 
   if (to.meta.auth === "forbidden" && authorized) {

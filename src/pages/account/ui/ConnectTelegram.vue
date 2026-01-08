@@ -25,7 +25,14 @@ const showOtpModal = ref(false);
 
 const connect = () => {
   setTimeout(() => {
-    window.open(`${TELEGRAM_BOT_URL}?start=connect`, "_blank");
+    const newWindow = window.open(
+      `${TELEGRAM_BOT_URL}?start=connect`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+    if (newWindow) {
+      newWindow.opener = null;
+    }
   }, 1000);
 };
 

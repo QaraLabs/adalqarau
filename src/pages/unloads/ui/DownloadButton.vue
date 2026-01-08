@@ -13,7 +13,10 @@ const { toast } = useToast();
 const { mutate: download, isPending: isDownloading } = useMutation({
   mutationFn: () => api.downloadUnload({ unloadId: props.unloadId }),
   onSuccess: (data) => {
-    window.open(data.url, "_blank");
+    const newWindow = window.open(data.url, "_blank", "noopener,noreferrer");
+    if (newWindow) {
+      newWindow.opener = null;
+    }
   },
   onError: () => {
     toast({

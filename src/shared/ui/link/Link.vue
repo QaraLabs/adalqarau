@@ -40,6 +40,7 @@ const classes = computed(() => [
     v-if="typeof to == 'string' && isExternal"
     :href="to"
     :target="target ?? '_blank'"
+    rel="noopener noreferrer"
     :class="classes"
     v-bind="$attrs"
   >

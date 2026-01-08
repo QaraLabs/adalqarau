@@ -232,7 +232,7 @@ const { mutate: changePassword, isPending: isChangingPassword } = useMutation({
                       id="new-password"
                       v-model="newPassword"
                       type="text"
-                      placeholder="Минимум 8 символов"
+                      placeholder="Минимум 12 символов"
                       :disabled="isChangingPassword"
                     />
                     <Button
@@ -256,7 +256,7 @@ const { mutate: changePassword, isPending: isChangingPassword } = useMutation({
                   Отмена
                 </Button>
                 <Button
-                  :disabled="isChangingPassword || newPassword.length < 8"
+                  :disabled="isChangingPassword || newPassword.length < 12"
                   @click="changePassword()"
                 >
                   {{ isChangingPassword ? "Сохранение..." : "Сохранить" }}

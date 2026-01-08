@@ -12,6 +12,18 @@ import { Toaster } from "@/shared/ui/toast";
 import { api } from "@/shared/api";
 import LoginPageSkeleton from "@/pages/login/PageSkeleton.vue";
 
+/**
+ * Validates that a redirect path is safe (internal only).
+ * Prevents open redirect vulnerabilities.
+ */
+function isSafeRedirect(path: string): boolean {
+  if (!path || typeof path !== "string") return false;
+  if (!path.startsWith("/")) return false;
+  if (path.startsWith("//")) return false;
+  if (path.includes("://")) return false;
+  return true;
+}
+
 const route = useRoute();
 const router = useRouter();
 
@@ -31,16 +43,17 @@ watchEffect(() => {
 
 watch(authorized, async (now, was) => {
   if (was && !now && route.meta.auth === "required") {
+    const nextPath = isSafeRedirect(route.fullPath) ? route.fullPath : undefined;
     await router.push({
       name: RouteName.Login,
-      query: { next: route.fullPath },
+      query: nextPath ? { next: nextPath } : undefined,
     });
   }
 
   if (!was && now && route.meta.auth === "forbidden") {
     const redirectTo = route.query.next as string;
 
-    if (redirectTo) {
+    if (redirectTo && isSafeRedirect(redirectTo)) {
       await router.push(redirectTo);
       return;
     }

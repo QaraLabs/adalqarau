@@ -158,8 +158,20 @@ class APIClient {
       system: string | null;
       timestamp: string;
     }>(
-      // @ts-expect-error TODO: fix this
-      this.client.request("get", "/health", { params: { query: {} } }),
+      this.client.request("get", "/health", { params: { query: {} } }) as Promise<{
+        data?: {
+          component: {
+            name: string;
+            version: string;
+          };
+          failures: Record<string, string>;
+          status: string;
+          system: string | null;
+          timestamp: string;
+        };
+        error?: unknown;
+        response: Response;
+      }>,
     );
   }
 

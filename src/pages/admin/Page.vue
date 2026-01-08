@@ -210,7 +210,7 @@ const canSubmit = computed(() => {
   return (
     form.value.name.trim() &&
     form.value.username.trim() &&
-    form.value.password.length >= 8 &&
+    form.value.password.length >= 12 &&
     selectedRegions.value.length > 0
   );
 });
@@ -683,7 +683,7 @@ const canSubmitStatusChange = computed(() => {
                         id="password"
                         v-model="form.password"
                         type="text"
-                        placeholder="Минимум 8 символов"
+                        placeholder="Минимум 12 символов"
                         :disabled="isPending"
                         required
                       />
@@ -1138,7 +1138,7 @@ const canSubmitStatusChange = computed(() => {
                   id="new-password"
                   v-model="newPassword"
                   type="text"
-                  placeholder="Минимум 8 символов"
+                  placeholder="Минимум 12 символов"
                   :disabled="isChangingPassword"
                 />
                 <Button
@@ -1162,7 +1162,7 @@ const canSubmitStatusChange = computed(() => {
               Отмена
             </Button>
             <Button
-              :disabled="isChangingPassword || newPassword.length < 8"
+              :disabled="isChangingPassword || newPassword.length < 12"
               @click="changePassword()"
             >
               {{ isChangingPassword ? "Сохранение..." : "Сохранить" }}

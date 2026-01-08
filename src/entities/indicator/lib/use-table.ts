@@ -71,12 +71,17 @@ export const useTable = (options: {
       ...(sort.value && {
         sortCriteria: [
           {
-            sortField: sort.value.split(SORT_DELIMETER)[0] || defaultSortField,
+            sortField: (() => {
+              const [field = defaultSortField] =
+                sort.value.split(SORT_DELIMETER);
+              return field;
+            })(),
             indicator: options.indicator,
-            sortOrder: ((sort.value.split(SORT_DELIMETER)[1] ||
-              defaultSortOrder) === "ASC"
-              ? "SORT_ORDER_ASC"
-              : "SORT_ORDER_DESC") as SortOrder,
+            sortOrder: (() => {
+              const [, order = defaultSortOrder] =
+                sort.value.split(SORT_DELIMETER);
+              return order === "ASC" ? "SORT_ORDER_ASC" : "SORT_ORDER_DESC";
+            })() as SortOrder,
           },
         ],
       }),
