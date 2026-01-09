@@ -13,6 +13,7 @@ import {
   Search,
   IndicatorActionMenu,
   CobiddersPercentageModal,
+  YearPicker,
 } from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
 import { BinFilterModal } from "@/features/bin-filter";
@@ -35,6 +36,7 @@ const {
   status,
   queryParams: baseQueryParams,
   sort,
+  year,
   clear: baseClear,
 } = useTable({
   indicator,
@@ -299,6 +301,9 @@ const tableData = computed(() => data.value?.cobidders ?? []);
     </template>
     <template #status>
       <StatusPicker v-model="status" />
+    </template>
+    <template #year>
+      <YearPicker v-model="year" />
     </template>
     <template #unload>
       <CreateUnloadButton

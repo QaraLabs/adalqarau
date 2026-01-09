@@ -11,6 +11,7 @@ import {
   BinLabel,
   Search,
   IndicatorActionMenu,
+  YearPicker,
 } from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
@@ -25,7 +26,7 @@ import {
 const indicator: SortIndicator = "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR";
 const unloadIndicator: UnloadIndicator = "INDICATOR_CUSTOMER_SUPPLIER_PAIR";
 
-const { page, search, searchVariant, status, queryParams, sort, clear } =
+const { page, search, searchVariant, status, queryParams, sort, year, clear } =
   useTable({
     indicator,
     defaultSortField: "ID",
@@ -180,6 +181,9 @@ const tableData = computed(() => data.value?.pairs ?? []);
     </template>
     <template #status>
       <StatusPicker v-model="status" />
+    </template>
+    <template #year>
+      <YearPicker v-model="year" />
     </template>
     <template #unload>
       <CreateUnloadButton
