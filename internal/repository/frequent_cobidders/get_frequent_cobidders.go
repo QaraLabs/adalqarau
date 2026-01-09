@@ -253,8 +253,8 @@ func (r *Repository) getParticipantTotals(ctx context.Context, bins []string, ye
 	for rows.Next() {
 		var bin string
 		var total int
-		if err := rows.Scan(&bin, &total); err != nil {
-			return nil, err
+		if scanErr := rows.Scan(&bin, &total); scanErr != nil {
+			return nil, scanErr
 		}
 		totals[bin] = total
 	}
