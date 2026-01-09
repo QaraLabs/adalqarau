@@ -8,6 +8,7 @@ import { RouteName } from "@/shared/router/pages";
 import NotFoundPage from "@/pages/404/Page.vue";
 import HomePage from "@/pages/home/Page.vue";
 import IndicatorPage from "@/pages/indicator/Page.vue";
+import AnalyticsPage from "@/pages/analytics/Page.vue";
 import LoginPage from "@/pages/login/Page.vue";
 import UnloadsPage from "@/pages/unloads/Page.vue";
 import AccountPage from "@/pages/account/Page.vue";
@@ -60,6 +61,11 @@ const routes: RouteRecordRaw[] = [
         path: "indicators/:indicator",
         name: RouteName.Indicator,
         component: IndicatorPage,
+      },
+      {
+        path: "analytics",
+        name: RouteName.Analytics,
+        component: AnalyticsPage,
       },
       { path: "unloads", name: RouteName.Unloads, component: UnloadsPage },
       { path: "account", name: RouteName.Account, component: AccountPage },

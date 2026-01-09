@@ -422,6 +422,26 @@ class APIClient {
     );
   }
 
+  getIndicatorsByYear(
+    params?: paths["/v1/home/indicators-by-year"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/indicators-by-year", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getIndicatorsByRegion(
+    params?: paths["/v1/home/indicators-by-region"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/indicators-by-region", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
   // Anomalous Prices
   getAnomalousPrices(
     body: paths["/v1/anomalous_prices"]["post"]["requestBody"]["content"]["application/json"],
