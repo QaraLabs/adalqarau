@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.18.1](https://github.com/DACA-Project/daca-fe/compare/v3.18.0...v3.18.1) (2026-01-09)
+
+
+### Bug Fixes
+
+* dashboard year picker - default to all time, add 2016-current year range ([f367e6a](https://github.com/DACA-Project/daca-fe/commit/f367e6a6546edb9835325a2db2e41abdf89f0d15))
+
 ## [2.1.0](https://github.com/DACA-Project/daca-fe/compare/v3.10.0...v2.1.0) (2026-01-09)
 
 
