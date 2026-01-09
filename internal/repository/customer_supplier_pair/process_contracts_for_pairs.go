@@ -69,7 +69,7 @@ func (r *Repository) ProcessContractsForPairs(
 		-- Hide pairs that no longer meet threshold
 		hidden_updated AS (
 			UPDATE customer_supplier_pairs csp
-			SET hidden = true, updated_at = CURRENT_TIMESTAMP
+			SET hidden = true
 			WHERE NOT EXISTS (
 				SELECT 1 FROM pair_data pd
 				WHERE pd.customer_bin = csp.customer_bin
@@ -98,8 +98,7 @@ func (r *Repository) ProcessContractsForPairs(
 				supplier_percentage = EXCLUDED.supplier_percentage,
 				customer_percentage = EXCLUDED.customer_percentage,
 				hidden = EXCLUDED.hidden,
-				region_id = EXCLUDED.region_id,
-				updated_at = CURRENT_TIMESTAMP
+				region_id = EXCLUDED.region_id
 			RETURNING customer_bin
 		)
 		SELECT (SELECT COUNT(*) FROM hidden_updated), (SELECT COUNT(*) FROM inserted)
