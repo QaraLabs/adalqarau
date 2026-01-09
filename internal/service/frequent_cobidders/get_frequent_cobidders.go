@@ -25,7 +25,7 @@ func (s *Service) GetFrequentCobidders(
 			return nil, 0, err
 		}
 
-		totalCount, err := s.repo.GetMultiBINTotalCount(ctx, filter.FilterBINs)
+		totalCount, err := s.repo.GetMultiBINTotalCount(ctx, filter.FilterBINs, filter)
 		if err != nil {
 			return nil, 0, err
 		}
