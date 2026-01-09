@@ -59,6 +59,28 @@ type Repository interface {
 		ctx context.Context,
 		year *int32,
 	) ([]homerepo.RegionIndicatorData, error)
+	GetMarketStatsByYear(
+		ctx context.Context,
+		fromYear, toYear int32,
+	) (*homerepo.MarketStatsResult, error)
+	GetTenderCompetitionByYear(
+		ctx context.Context,
+		fromYear, toYear int32,
+	) ([]homerepo.TenderCompetitionYearStats, error)
+	GetTenderParticipantDistribution(
+		ctx context.Context,
+		year *int32,
+		maxParticipants int32,
+	) (*homerepo.TenderParticipantDistributionResult, error)
+	GetHighRiskCobiddersByYear(
+		ctx context.Context,
+		fromYear, toYear int32,
+		threshold float64,
+	) ([]homerepo.HighRiskCobiddersYearStats, error)
+	GetPartnershipByTradeMethod(
+		ctx context.Context,
+		fromYear, toYear int32,
+	) (*homerepo.PartnershipByTradeMethodResult, error)
 }
 
 // Service provides business logic for home/dashboard functionality.
@@ -542,4 +564,216 @@ func (s *Service) GetIndicatorsByRegion(
 	}
 
 	return result, nil
+}
+
+// === Market Statistics ===
+
+// MarketYearStats holds market statistics for a single year.
+type MarketYearStats struct {
+	Year            int32
+	ContractCount   int64
+	UniqueSuppliers int64
+	UniqueCustomers int64
+}
+
+// MarketStatsResult holds the full market statistics result.
+type MarketStatsResult struct {
+	Years          []MarketYearStats
+	TotalContracts int64
+	TotalCustomers int64
+	TotalSuppliers int64
+}
+
+// GetMarketStatsByYear returns contract and supplier/customer counts by year.
+func (s *Service) GetMarketStatsByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+) (*MarketStatsResult, error) {
+	data, err := s.repo.GetMarketStatsByYear(ctx, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	years := make([]MarketYearStats, 0, len(data.Years))
+	for _, y := range data.Years {
+		years = append(years, MarketYearStats{
+			Year:            y.Year,
+			ContractCount:   y.ContractCount,
+			UniqueSuppliers: y.UniqueSuppliers,
+			UniqueCustomers: y.UniqueCustomers,
+		})
+	}
+
+	return &MarketStatsResult{
+		Years:          years,
+		TotalContracts: data.TotalContracts,
+		TotalCustomers: data.TotalCustomers,
+		TotalSuppliers: data.TotalSuppliers,
+	}, nil
+}
+
+// === Tender Competition ===
+
+// TenderCompetitionYearStats holds tender competition stats for a single year.
+type TenderCompetitionYearStats struct {
+	Year            int32
+	AvgParticipants float64
+	TotalTenders    int64
+}
+
+// GetTenderCompetitionByYear returns average participants per tender by year.
+func (s *Service) GetTenderCompetitionByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+) ([]TenderCompetitionYearStats, error) {
+	data, err := s.repo.GetTenderCompetitionByYear(ctx, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]TenderCompetitionYearStats, 0, len(data))
+	for _, d := range data {
+		result = append(result, TenderCompetitionYearStats{
+			Year:            d.Year,
+			AvgParticipants: d.AvgParticipants,
+			TotalTenders:    d.TotalTenders,
+		})
+	}
+
+	return result, nil
+}
+
+// === Tender Participant Distribution ===
+
+// ParticipantCountBucket holds tender count for a participant count bucket.
+type ParticipantCountBucket struct {
+	ParticipantCount int32
+	TenderCount      int64
+	Label            string
+}
+
+// TenderParticipantDistributionResult holds the distribution result.
+type TenderParticipantDistributionResult struct {
+	Buckets      []ParticipantCountBucket
+	TotalTenders int64
+}
+
+// GetTenderParticipantDistribution returns distribution of tenders by participant count.
+func (s *Service) GetTenderParticipantDistribution(
+	ctx context.Context,
+	year *int32,
+	maxParticipants int32,
+) (*TenderParticipantDistributionResult, error) {
+	data, err := s.repo.GetTenderParticipantDistribution(ctx, year, maxParticipants)
+	if err != nil {
+		return nil, err
+	}
+
+	buckets := make([]ParticipantCountBucket, 0, len(data.Buckets))
+	for _, b := range data.Buckets {
+		buckets = append(buckets, ParticipantCountBucket{
+			ParticipantCount: b.ParticipantCount,
+			TenderCount:      b.TenderCount,
+			Label:            b.Label,
+		})
+	}
+
+	return &TenderParticipantDistributionResult{
+		Buckets:      buckets,
+		TotalTenders: data.TotalTenders,
+	}, nil
+}
+
+// === High-Risk Cobidders ===
+
+// HighRiskCobiddersYearStats holds count of high-risk pairs for a single year.
+type HighRiskCobiddersYearStats struct {
+	Year      int32
+	PairCount int64
+}
+
+// HighRiskCobiddersResult holds the result with threshold.
+type HighRiskCobiddersResult struct {
+	Years     []HighRiskCobiddersYearStats
+	Threshold float64
+}
+
+// GetHighRiskCobiddersByYear returns count of high-risk cobidder pairs by year.
+func (s *Service) GetHighRiskCobiddersByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+	threshold float64,
+) (*HighRiskCobiddersResult, error) {
+	if threshold <= 0 {
+		threshold = 70
+	}
+
+	data, err := s.repo.GetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold)
+	if err != nil {
+		return nil, err
+	}
+
+	years := make([]HighRiskCobiddersYearStats, 0, len(data))
+	for _, d := range data {
+		years = append(years, HighRiskCobiddersYearStats{
+			Year:      d.Year,
+			PairCount: d.PairCount,
+		})
+	}
+
+	return &HighRiskCobiddersResult{
+		Years:     years,
+		Threshold: threshold,
+	}, nil
+}
+
+// === Partnership by Trade Method ===
+
+// TradeMethodPartnershipData holds partnership data for a single trade method.
+type TradeMethodPartnershipData struct {
+	TradeMethod string
+	Years       []PartnershipYearData
+}
+
+// PartnershipYearData holds partnership count for a single year.
+type PartnershipYearData struct {
+	Year  int32
+	Count int64
+}
+
+// PartnershipByTradeMethodResult holds the full result.
+type PartnershipByTradeMethodResult struct {
+	TradeMethods          []TradeMethodPartnershipData
+	AvailableTradeMethods []string
+}
+
+// GetPartnershipByTradeMethod returns partnership indicators by trade method and year.
+func (s *Service) GetPartnershipByTradeMethod(
+	ctx context.Context,
+	fromYear, toYear int32,
+) (*PartnershipByTradeMethodResult, error) {
+	data, err := s.repo.GetPartnershipByTradeMethod(ctx, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	tradeMethods := make([]TradeMethodPartnershipData, 0, len(data.TradeMethods))
+	for _, tm := range data.TradeMethods {
+		years := make([]PartnershipYearData, 0, len(tm.Years))
+		for _, y := range tm.Years {
+			years = append(years, PartnershipYearData{
+				Year:  y.Year,
+				Count: y.Count,
+			})
+		}
+		tradeMethods = append(tradeMethods, TradeMethodPartnershipData{
+			TradeMethod: tm.TradeMethod,
+			Years:       years,
+		})
+	}
+
+	return &PartnershipByTradeMethodResult{
+		TradeMethods:          tradeMethods,
+		AvailableTradeMethods: data.AvailableTradeMethods,
+	}, nil
 }

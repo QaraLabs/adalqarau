@@ -34,6 +34,13 @@ type RepositoryMock struct {
 	beforeGetAvailableYearsCounter uint64
 	GetAvailableYearsMock          mRepositoryMockGetAvailableYears
 
+	funcGetHighRiskCobiddersByYear          func(ctx context.Context, fromYear int32, toYear int32, threshold float64) (ha1 []homerepo.HighRiskCobiddersYearStats, err error)
+	funcGetHighRiskCobiddersByYearOrigin    string
+	inspectFuncGetHighRiskCobiddersByYear   func(ctx context.Context, fromYear int32, toYear int32, threshold float64)
+	afterGetHighRiskCobiddersByYearCounter  uint64
+	beforeGetHighRiskCobiddersByYearCounter uint64
+	GetHighRiskCobiddersByYearMock          mRepositoryMockGetHighRiskCobiddersByYear
+
 	funcGetIndicatorsByRegion          func(ctx context.Context, year *int32) (ra1 []homerepo.RegionIndicatorData, err error)
 	funcGetIndicatorsByRegionOrigin    string
 	inspectFuncGetIndicatorsByRegion   func(ctx context.Context, year *int32)
@@ -55,6 +62,13 @@ type RepositoryMock struct {
 	beforeGetIndicatorsSummaryCounter uint64
 	GetIndicatorsSummaryMock          mRepositoryMockGetIndicatorsSummary
 
+	funcGetMarketStatsByYear          func(ctx context.Context, fromYear int32, toYear int32) (mp1 *homerepo.MarketStatsResult, err error)
+	funcGetMarketStatsByYearOrigin    string
+	inspectFuncGetMarketStatsByYear   func(ctx context.Context, fromYear int32, toYear int32)
+	afterGetMarketStatsByYearCounter  uint64
+	beforeGetMarketStatsByYearCounter uint64
+	GetMarketStatsByYearMock          mRepositoryMockGetMarketStatsByYear
+
 	funcGetMyActivity          func(ctx context.Context, username string, limit int32) (aa1 []homerepo.ActivityItem, err error)
 	funcGetMyActivityOrigin    string
 	inspectFuncGetMyActivity   func(ctx context.Context, username string, limit int32)
@@ -69,6 +83,13 @@ type RepositoryMock struct {
 	beforeGetMyTasksCounter uint64
 	GetMyTasksMock          mRepositoryMockGetMyTasks
 
+	funcGetPartnershipByTradeMethod          func(ctx context.Context, fromYear int32, toYear int32) (pp1 *homerepo.PartnershipByTradeMethodResult, err error)
+	funcGetPartnershipByTradeMethodOrigin    string
+	inspectFuncGetPartnershipByTradeMethod   func(ctx context.Context, fromYear int32, toYear int32)
+	afterGetPartnershipByTradeMethodCounter  uint64
+	beforeGetPartnershipByTradeMethodCounter uint64
+	GetPartnershipByTradeMethodMock          mRepositoryMockGetPartnershipByTradeMethod
+
 	funcGetRecentDecisions          func(ctx context.Context, regions region.Regions, limit int32) (da1 []homerepo.DecisionItem, err error)
 	funcGetRecentDecisionsOrigin    string
 	inspectFuncGetRecentDecisions   func(ctx context.Context, regions region.Regions, limit int32)
@@ -82,6 +103,20 @@ type RepositoryMock struct {
 	afterGetTeamActivityCounter  uint64
 	beforeGetTeamActivityCounter uint64
 	GetTeamActivityMock          mRepositoryMockGetTeamActivity
+
+	funcGetTenderCompetitionByYear          func(ctx context.Context, fromYear int32, toYear int32) (ta1 []homerepo.TenderCompetitionYearStats, err error)
+	funcGetTenderCompetitionByYearOrigin    string
+	inspectFuncGetTenderCompetitionByYear   func(ctx context.Context, fromYear int32, toYear int32)
+	afterGetTenderCompetitionByYearCounter  uint64
+	beforeGetTenderCompetitionByYearCounter uint64
+	GetTenderCompetitionByYearMock          mRepositoryMockGetTenderCompetitionByYear
+
+	funcGetTenderParticipantDistribution          func(ctx context.Context, year *int32, maxParticipants int32) (tp1 *homerepo.TenderParticipantDistributionResult, err error)
+	funcGetTenderParticipantDistributionOrigin    string
+	inspectFuncGetTenderParticipantDistribution   func(ctx context.Context, year *int32, maxParticipants int32)
+	afterGetTenderParticipantDistributionCounter  uint64
+	beforeGetTenderParticipantDistributionCounter uint64
+	GetTenderParticipantDistributionMock          mRepositoryMockGetTenderParticipantDistribution
 }
 
 // NewRepositoryMock returns a mock for mm_home.Repository
@@ -98,6 +133,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	m.GetAvailableYearsMock = mRepositoryMockGetAvailableYears{mock: m}
 	m.GetAvailableYearsMock.callArgs = []*RepositoryMockGetAvailableYearsParams{}
 
+	m.GetHighRiskCobiddersByYearMock = mRepositoryMockGetHighRiskCobiddersByYear{mock: m}
+	m.GetHighRiskCobiddersByYearMock.callArgs = []*RepositoryMockGetHighRiskCobiddersByYearParams{}
+
 	m.GetIndicatorsByRegionMock = mRepositoryMockGetIndicatorsByRegion{mock: m}
 	m.GetIndicatorsByRegionMock.callArgs = []*RepositoryMockGetIndicatorsByRegionParams{}
 
@@ -107,17 +145,29 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	m.GetIndicatorsSummaryMock = mRepositoryMockGetIndicatorsSummary{mock: m}
 	m.GetIndicatorsSummaryMock.callArgs = []*RepositoryMockGetIndicatorsSummaryParams{}
 
+	m.GetMarketStatsByYearMock = mRepositoryMockGetMarketStatsByYear{mock: m}
+	m.GetMarketStatsByYearMock.callArgs = []*RepositoryMockGetMarketStatsByYearParams{}
+
 	m.GetMyActivityMock = mRepositoryMockGetMyActivity{mock: m}
 	m.GetMyActivityMock.callArgs = []*RepositoryMockGetMyActivityParams{}
 
 	m.GetMyTasksMock = mRepositoryMockGetMyTasks{mock: m}
 	m.GetMyTasksMock.callArgs = []*RepositoryMockGetMyTasksParams{}
 
+	m.GetPartnershipByTradeMethodMock = mRepositoryMockGetPartnershipByTradeMethod{mock: m}
+	m.GetPartnershipByTradeMethodMock.callArgs = []*RepositoryMockGetPartnershipByTradeMethodParams{}
+
 	m.GetRecentDecisionsMock = mRepositoryMockGetRecentDecisions{mock: m}
 	m.GetRecentDecisionsMock.callArgs = []*RepositoryMockGetRecentDecisionsParams{}
 
 	m.GetTeamActivityMock = mRepositoryMockGetTeamActivity{mock: m}
 	m.GetTeamActivityMock.callArgs = []*RepositoryMockGetTeamActivityParams{}
+
+	m.GetTenderCompetitionByYearMock = mRepositoryMockGetTenderCompetitionByYear{mock: m}
+	m.GetTenderCompetitionByYearMock.callArgs = []*RepositoryMockGetTenderCompetitionByYearParams{}
+
+	m.GetTenderParticipantDistributionMock = mRepositoryMockGetTenderParticipantDistribution{mock: m}
+	m.GetTenderParticipantDistributionMock.callArgs = []*RepositoryMockGetTenderParticipantDistributionParams{}
 
 	t.Cleanup(m.MinimockFinish)
 
@@ -839,6 +889,411 @@ func (m *RepositoryMock) MinimockGetAvailableYearsInspect() {
 	if !m.GetAvailableYearsMock.invocationsDone() && afterGetAvailableYearsCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetAvailableYears at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetAvailableYearsMock.expectedInvocations), m.GetAvailableYearsMock.expectedInvocationsOrigin, afterGetAvailableYearsCounter)
+	}
+}
+
+type mRepositoryMockGetHighRiskCobiddersByYear struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetHighRiskCobiddersByYearExpectation
+	expectations       []*RepositoryMockGetHighRiskCobiddersByYearExpectation
+
+	callArgs []*RepositoryMockGetHighRiskCobiddersByYearParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetHighRiskCobiddersByYearExpectation specifies expectation struct of the Repository.GetHighRiskCobiddersByYear
+type RepositoryMockGetHighRiskCobiddersByYearExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetHighRiskCobiddersByYearParams
+	paramPtrs          *RepositoryMockGetHighRiskCobiddersByYearParamPtrs
+	expectationOrigins RepositoryMockGetHighRiskCobiddersByYearExpectationOrigins
+	results            *RepositoryMockGetHighRiskCobiddersByYearResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetHighRiskCobiddersByYearParams contains parameters of the Repository.GetHighRiskCobiddersByYear
+type RepositoryMockGetHighRiskCobiddersByYearParams struct {
+	ctx       context.Context
+	fromYear  int32
+	toYear    int32
+	threshold float64
+}
+
+// RepositoryMockGetHighRiskCobiddersByYearParamPtrs contains pointers to parameters of the Repository.GetHighRiskCobiddersByYear
+type RepositoryMockGetHighRiskCobiddersByYearParamPtrs struct {
+	ctx       *context.Context
+	fromYear  *int32
+	toYear    *int32
+	threshold *float64
+}
+
+// RepositoryMockGetHighRiskCobiddersByYearResults contains results of the Repository.GetHighRiskCobiddersByYear
+type RepositoryMockGetHighRiskCobiddersByYearResults struct {
+	ha1 []homerepo.HighRiskCobiddersYearStats
+	err error
+}
+
+// RepositoryMockGetHighRiskCobiddersByYearOrigins contains origins of expectations of the Repository.GetHighRiskCobiddersByYear
+type RepositoryMockGetHighRiskCobiddersByYearExpectationOrigins struct {
+	origin          string
+	originCtx       string
+	originFromYear  string
+	originToYear    string
+	originThreshold string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Optional() *mRepositoryMockGetHighRiskCobiddersByYear {
+	mmGetHighRiskCobiddersByYear.optional = true
+	return mmGetHighRiskCobiddersByYear
+}
+
+// Expect sets up expected params for Repository.GetHighRiskCobiddersByYear
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Expect(ctx context.Context, fromYear int32, toYear int32, threshold float64) *mRepositoryMockGetHighRiskCobiddersByYear {
+	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation = &RepositoryMockGetHighRiskCobiddersByYearExpectation{}
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by ExpectParams functions")
+	}
+
+	mmGetHighRiskCobiddersByYear.defaultExpectation.params = &RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetHighRiskCobiddersByYear.expectations {
+		if minimock.Equal(e.params, mmGetHighRiskCobiddersByYear.defaultExpectation.params) {
+			mmGetHighRiskCobiddersByYear.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetHighRiskCobiddersByYear.defaultExpectation.params)
+		}
+	}
+
+	return mmGetHighRiskCobiddersByYear
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetHighRiskCobiddersByYear
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetHighRiskCobiddersByYear {
+	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation = &RepositoryMockGetHighRiskCobiddersByYearExpectation{}
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.params != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Expect")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs = &RepositoryMockGetHighRiskCobiddersByYearParamPtrs{}
+	}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetHighRiskCobiddersByYear.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetHighRiskCobiddersByYear
+}
+
+// ExpectFromYearParam2 sets up expected param fromYear for Repository.GetHighRiskCobiddersByYear
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) ExpectFromYearParam2(fromYear int32) *mRepositoryMockGetHighRiskCobiddersByYear {
+	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation = &RepositoryMockGetHighRiskCobiddersByYearExpectation{}
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.params != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Expect")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs = &RepositoryMockGetHighRiskCobiddersByYearParamPtrs{}
+	}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs.fromYear = &fromYear
+	mmGetHighRiskCobiddersByYear.defaultExpectation.expectationOrigins.originFromYear = minimock.CallerInfo(1)
+
+	return mmGetHighRiskCobiddersByYear
+}
+
+// ExpectToYearParam3 sets up expected param toYear for Repository.GetHighRiskCobiddersByYear
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) ExpectToYearParam3(toYear int32) *mRepositoryMockGetHighRiskCobiddersByYear {
+	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation = &RepositoryMockGetHighRiskCobiddersByYearExpectation{}
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.params != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Expect")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs = &RepositoryMockGetHighRiskCobiddersByYearParamPtrs{}
+	}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs.toYear = &toYear
+	mmGetHighRiskCobiddersByYear.defaultExpectation.expectationOrigins.originToYear = minimock.CallerInfo(1)
+
+	return mmGetHighRiskCobiddersByYear
+}
+
+// ExpectThresholdParam4 sets up expected param threshold for Repository.GetHighRiskCobiddersByYear
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) ExpectThresholdParam4(threshold float64) *mRepositoryMockGetHighRiskCobiddersByYear {
+	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation = &RepositoryMockGetHighRiskCobiddersByYearExpectation{}
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.params != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Expect")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs = &RepositoryMockGetHighRiskCobiddersByYearParamPtrs{}
+	}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs.threshold = &threshold
+	mmGetHighRiskCobiddersByYear.defaultExpectation.expectationOrigins.originThreshold = minimock.CallerInfo(1)
+
+	return mmGetHighRiskCobiddersByYear
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetHighRiskCobiddersByYear
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Inspect(f func(ctx context.Context, fromYear int32, toYear int32, threshold float64)) *mRepositoryMockGetHighRiskCobiddersByYear {
+	if mmGetHighRiskCobiddersByYear.mock.inspectFuncGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetHighRiskCobiddersByYear")
+	}
+
+	mmGetHighRiskCobiddersByYear.mock.inspectFuncGetHighRiskCobiddersByYear = f
+
+	return mmGetHighRiskCobiddersByYear
+}
+
+// Return sets up results that will be returned by Repository.GetHighRiskCobiddersByYear
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Return(ha1 []homerepo.HighRiskCobiddersYearStats, err error) *RepositoryMock {
+	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation = &RepositoryMockGetHighRiskCobiddersByYearExpectation{mock: mmGetHighRiskCobiddersByYear.mock}
+	}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.results = &RepositoryMockGetHighRiskCobiddersByYearResults{ha1, err}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetHighRiskCobiddersByYear.mock
+}
+
+// Set uses given function f to mock the Repository.GetHighRiskCobiddersByYear method
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Set(f func(ctx context.Context, fromYear int32, toYear int32, threshold float64) (ha1 []homerepo.HighRiskCobiddersYearStats, err error)) *RepositoryMock {
+	if mmGetHighRiskCobiddersByYear.defaultExpectation != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("Default expectation is already set for the Repository.GetHighRiskCobiddersByYear method")
+	}
+
+	if len(mmGetHighRiskCobiddersByYear.expectations) > 0 {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("Some expectations are already set for the Repository.GetHighRiskCobiddersByYear method")
+	}
+
+	mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear = f
+	mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYearOrigin = minimock.CallerInfo(1)
+	return mmGetHighRiskCobiddersByYear.mock
+}
+
+// When sets expectation for the Repository.GetHighRiskCobiddersByYear which will trigger the result defined by the following
+// Then helper
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) When(ctx context.Context, fromYear int32, toYear int32, threshold float64) *RepositoryMockGetHighRiskCobiddersByYearExpectation {
+	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetHighRiskCobiddersByYearExpectation{
+		mock:               mmGetHighRiskCobiddersByYear.mock,
+		params:             &RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold},
+		expectationOrigins: RepositoryMockGetHighRiskCobiddersByYearExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetHighRiskCobiddersByYear.expectations = append(mmGetHighRiskCobiddersByYear.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetHighRiskCobiddersByYear return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetHighRiskCobiddersByYearExpectation) Then(ha1 []homerepo.HighRiskCobiddersYearStats, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetHighRiskCobiddersByYearResults{ha1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetHighRiskCobiddersByYear should be invoked
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Times(n uint64) *mRepositoryMockGetHighRiskCobiddersByYear {
+	if n == 0 {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("Times of RepositoryMock.GetHighRiskCobiddersByYear mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetHighRiskCobiddersByYear.expectedInvocations, n)
+	mmGetHighRiskCobiddersByYear.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetHighRiskCobiddersByYear
+}
+
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) invocationsDone() bool {
+	if len(mmGetHighRiskCobiddersByYear.expectations) == 0 && mmGetHighRiskCobiddersByYear.defaultExpectation == nil && mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetHighRiskCobiddersByYear.mock.afterGetHighRiskCobiddersByYearCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetHighRiskCobiddersByYear.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetHighRiskCobiddersByYear implements mm_home.Repository
+func (mmGetHighRiskCobiddersByYear *RepositoryMock) GetHighRiskCobiddersByYear(ctx context.Context, fromYear int32, toYear int32, threshold float64) (ha1 []homerepo.HighRiskCobiddersYearStats, err error) {
+	mm_atomic.AddUint64(&mmGetHighRiskCobiddersByYear.beforeGetHighRiskCobiddersByYearCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetHighRiskCobiddersByYear.afterGetHighRiskCobiddersByYearCounter, 1)
+
+	mmGetHighRiskCobiddersByYear.t.Helper()
+
+	if mmGetHighRiskCobiddersByYear.inspectFuncGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.inspectFuncGetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold)
+	}
+
+	mm_params := RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold}
+
+	// Record call args
+	mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.mutex.Lock()
+	mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.callArgs = append(mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.callArgs, &mm_params)
+	mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.mutex.Unlock()
+
+	for _, e := range mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ha1, e.results.err
+		}
+	}
+
+	if mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.params
+		mm_want_ptrs := mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetHighRiskCobiddersByYear.t.Errorf("RepositoryMock.GetHighRiskCobiddersByYear got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.fromYear != nil && !minimock.Equal(*mm_want_ptrs.fromYear, mm_got.fromYear) {
+				mmGetHighRiskCobiddersByYear.t.Errorf("RepositoryMock.GetHighRiskCobiddersByYear got unexpected parameter fromYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.originFromYear, *mm_want_ptrs.fromYear, mm_got.fromYear, minimock.Diff(*mm_want_ptrs.fromYear, mm_got.fromYear))
+			}
+
+			if mm_want_ptrs.toYear != nil && !minimock.Equal(*mm_want_ptrs.toYear, mm_got.toYear) {
+				mmGetHighRiskCobiddersByYear.t.Errorf("RepositoryMock.GetHighRiskCobiddersByYear got unexpected parameter toYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.originToYear, *mm_want_ptrs.toYear, mm_got.toYear, minimock.Diff(*mm_want_ptrs.toYear, mm_got.toYear))
+			}
+
+			if mm_want_ptrs.threshold != nil && !minimock.Equal(*mm_want_ptrs.threshold, mm_got.threshold) {
+				mmGetHighRiskCobiddersByYear.t.Errorf("RepositoryMock.GetHighRiskCobiddersByYear got unexpected parameter threshold, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.originThreshold, *mm_want_ptrs.threshold, mm_got.threshold, minimock.Diff(*mm_want_ptrs.threshold, mm_got.threshold))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetHighRiskCobiddersByYear.t.Errorf("RepositoryMock.GetHighRiskCobiddersByYear got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetHighRiskCobiddersByYear.t.Fatal("No results are set for the RepositoryMock.GetHighRiskCobiddersByYear")
+		}
+		return (*mm_results).ha1, (*mm_results).err
+	}
+	if mmGetHighRiskCobiddersByYear.funcGetHighRiskCobiddersByYear != nil {
+		return mmGetHighRiskCobiddersByYear.funcGetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold)
+	}
+	mmGetHighRiskCobiddersByYear.t.Fatalf("Unexpected call to RepositoryMock.GetHighRiskCobiddersByYear. %v %v %v %v", ctx, fromYear, toYear, threshold)
+	return
+}
+
+// GetHighRiskCobiddersByYearAfterCounter returns a count of finished RepositoryMock.GetHighRiskCobiddersByYear invocations
+func (mmGetHighRiskCobiddersByYear *RepositoryMock) GetHighRiskCobiddersByYearAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetHighRiskCobiddersByYear.afterGetHighRiskCobiddersByYearCounter)
+}
+
+// GetHighRiskCobiddersByYearBeforeCounter returns a count of RepositoryMock.GetHighRiskCobiddersByYear invocations
+func (mmGetHighRiskCobiddersByYear *RepositoryMock) GetHighRiskCobiddersByYearBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetHighRiskCobiddersByYear.beforeGetHighRiskCobiddersByYearCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetHighRiskCobiddersByYear.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Calls() []*RepositoryMockGetHighRiskCobiddersByYearParams {
+	mmGetHighRiskCobiddersByYear.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetHighRiskCobiddersByYearParams, len(mmGetHighRiskCobiddersByYear.callArgs))
+	copy(argCopy, mmGetHighRiskCobiddersByYear.callArgs)
+
+	mmGetHighRiskCobiddersByYear.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetHighRiskCobiddersByYearDone returns true if the count of the GetHighRiskCobiddersByYear invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetHighRiskCobiddersByYearDone() bool {
+	if m.GetHighRiskCobiddersByYearMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetHighRiskCobiddersByYearMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetHighRiskCobiddersByYearMock.invocationsDone()
+}
+
+// MinimockGetHighRiskCobiddersByYearInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetHighRiskCobiddersByYearInspect() {
+	for _, e := range m.GetHighRiskCobiddersByYearMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetHighRiskCobiddersByYear at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetHighRiskCobiddersByYearCounter := mm_atomic.LoadUint64(&m.afterGetHighRiskCobiddersByYearCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetHighRiskCobiddersByYearMock.defaultExpectation != nil && afterGetHighRiskCobiddersByYearCounter < 1 {
+		if m.GetHighRiskCobiddersByYearMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetHighRiskCobiddersByYear at\n%s", m.GetHighRiskCobiddersByYearMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetHighRiskCobiddersByYear at\n%s with params: %#v", m.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.origin, *m.GetHighRiskCobiddersByYearMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetHighRiskCobiddersByYear != nil && afterGetHighRiskCobiddersByYearCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetHighRiskCobiddersByYear at\n%s", m.funcGetHighRiskCobiddersByYearOrigin)
+	}
+
+	if !m.GetHighRiskCobiddersByYearMock.invocationsDone() && afterGetHighRiskCobiddersByYearCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetHighRiskCobiddersByYear at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetHighRiskCobiddersByYearMock.expectedInvocations), m.GetHighRiskCobiddersByYearMock.expectedInvocationsOrigin, afterGetHighRiskCobiddersByYearCounter)
 	}
 }
 
@@ -1933,6 +2388,380 @@ func (m *RepositoryMock) MinimockGetIndicatorsSummaryInspect() {
 	}
 }
 
+type mRepositoryMockGetMarketStatsByYear struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetMarketStatsByYearExpectation
+	expectations       []*RepositoryMockGetMarketStatsByYearExpectation
+
+	callArgs []*RepositoryMockGetMarketStatsByYearParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetMarketStatsByYearExpectation specifies expectation struct of the Repository.GetMarketStatsByYear
+type RepositoryMockGetMarketStatsByYearExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetMarketStatsByYearParams
+	paramPtrs          *RepositoryMockGetMarketStatsByYearParamPtrs
+	expectationOrigins RepositoryMockGetMarketStatsByYearExpectationOrigins
+	results            *RepositoryMockGetMarketStatsByYearResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetMarketStatsByYearParams contains parameters of the Repository.GetMarketStatsByYear
+type RepositoryMockGetMarketStatsByYearParams struct {
+	ctx      context.Context
+	fromYear int32
+	toYear   int32
+}
+
+// RepositoryMockGetMarketStatsByYearParamPtrs contains pointers to parameters of the Repository.GetMarketStatsByYear
+type RepositoryMockGetMarketStatsByYearParamPtrs struct {
+	ctx      *context.Context
+	fromYear *int32
+	toYear   *int32
+}
+
+// RepositoryMockGetMarketStatsByYearResults contains results of the Repository.GetMarketStatsByYear
+type RepositoryMockGetMarketStatsByYearResults struct {
+	mp1 *homerepo.MarketStatsResult
+	err error
+}
+
+// RepositoryMockGetMarketStatsByYearOrigins contains origins of expectations of the Repository.GetMarketStatsByYear
+type RepositoryMockGetMarketStatsByYearExpectationOrigins struct {
+	origin         string
+	originCtx      string
+	originFromYear string
+	originToYear   string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) Optional() *mRepositoryMockGetMarketStatsByYear {
+	mmGetMarketStatsByYear.optional = true
+	return mmGetMarketStatsByYear
+}
+
+// Expect sets up expected params for Repository.GetMarketStatsByYear
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) Expect(ctx context.Context, fromYear int32, toYear int32) *mRepositoryMockGetMarketStatsByYear {
+	if mmGetMarketStatsByYear.mock.funcGetMarketStatsByYear != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Set")
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation == nil {
+		mmGetMarketStatsByYear.defaultExpectation = &RepositoryMockGetMarketStatsByYearExpectation{}
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation.paramPtrs != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by ExpectParams functions")
+	}
+
+	mmGetMarketStatsByYear.defaultExpectation.params = &RepositoryMockGetMarketStatsByYearParams{ctx, fromYear, toYear}
+	mmGetMarketStatsByYear.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetMarketStatsByYear.expectations {
+		if minimock.Equal(e.params, mmGetMarketStatsByYear.defaultExpectation.params) {
+			mmGetMarketStatsByYear.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetMarketStatsByYear.defaultExpectation.params)
+		}
+	}
+
+	return mmGetMarketStatsByYear
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetMarketStatsByYear
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetMarketStatsByYear {
+	if mmGetMarketStatsByYear.mock.funcGetMarketStatsByYear != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Set")
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation == nil {
+		mmGetMarketStatsByYear.defaultExpectation = &RepositoryMockGetMarketStatsByYearExpectation{}
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation.params != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Expect")
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation.paramPtrs == nil {
+		mmGetMarketStatsByYear.defaultExpectation.paramPtrs = &RepositoryMockGetMarketStatsByYearParamPtrs{}
+	}
+	mmGetMarketStatsByYear.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetMarketStatsByYear.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetMarketStatsByYear
+}
+
+// ExpectFromYearParam2 sets up expected param fromYear for Repository.GetMarketStatsByYear
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) ExpectFromYearParam2(fromYear int32) *mRepositoryMockGetMarketStatsByYear {
+	if mmGetMarketStatsByYear.mock.funcGetMarketStatsByYear != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Set")
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation == nil {
+		mmGetMarketStatsByYear.defaultExpectation = &RepositoryMockGetMarketStatsByYearExpectation{}
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation.params != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Expect")
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation.paramPtrs == nil {
+		mmGetMarketStatsByYear.defaultExpectation.paramPtrs = &RepositoryMockGetMarketStatsByYearParamPtrs{}
+	}
+	mmGetMarketStatsByYear.defaultExpectation.paramPtrs.fromYear = &fromYear
+	mmGetMarketStatsByYear.defaultExpectation.expectationOrigins.originFromYear = minimock.CallerInfo(1)
+
+	return mmGetMarketStatsByYear
+}
+
+// ExpectToYearParam3 sets up expected param toYear for Repository.GetMarketStatsByYear
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) ExpectToYearParam3(toYear int32) *mRepositoryMockGetMarketStatsByYear {
+	if mmGetMarketStatsByYear.mock.funcGetMarketStatsByYear != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Set")
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation == nil {
+		mmGetMarketStatsByYear.defaultExpectation = &RepositoryMockGetMarketStatsByYearExpectation{}
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation.params != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Expect")
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation.paramPtrs == nil {
+		mmGetMarketStatsByYear.defaultExpectation.paramPtrs = &RepositoryMockGetMarketStatsByYearParamPtrs{}
+	}
+	mmGetMarketStatsByYear.defaultExpectation.paramPtrs.toYear = &toYear
+	mmGetMarketStatsByYear.defaultExpectation.expectationOrigins.originToYear = minimock.CallerInfo(1)
+
+	return mmGetMarketStatsByYear
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetMarketStatsByYear
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) Inspect(f func(ctx context.Context, fromYear int32, toYear int32)) *mRepositoryMockGetMarketStatsByYear {
+	if mmGetMarketStatsByYear.mock.inspectFuncGetMarketStatsByYear != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetMarketStatsByYear")
+	}
+
+	mmGetMarketStatsByYear.mock.inspectFuncGetMarketStatsByYear = f
+
+	return mmGetMarketStatsByYear
+}
+
+// Return sets up results that will be returned by Repository.GetMarketStatsByYear
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) Return(mp1 *homerepo.MarketStatsResult, err error) *RepositoryMock {
+	if mmGetMarketStatsByYear.mock.funcGetMarketStatsByYear != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Set")
+	}
+
+	if mmGetMarketStatsByYear.defaultExpectation == nil {
+		mmGetMarketStatsByYear.defaultExpectation = &RepositoryMockGetMarketStatsByYearExpectation{mock: mmGetMarketStatsByYear.mock}
+	}
+	mmGetMarketStatsByYear.defaultExpectation.results = &RepositoryMockGetMarketStatsByYearResults{mp1, err}
+	mmGetMarketStatsByYear.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetMarketStatsByYear.mock
+}
+
+// Set uses given function f to mock the Repository.GetMarketStatsByYear method
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) Set(f func(ctx context.Context, fromYear int32, toYear int32) (mp1 *homerepo.MarketStatsResult, err error)) *RepositoryMock {
+	if mmGetMarketStatsByYear.defaultExpectation != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("Default expectation is already set for the Repository.GetMarketStatsByYear method")
+	}
+
+	if len(mmGetMarketStatsByYear.expectations) > 0 {
+		mmGetMarketStatsByYear.mock.t.Fatalf("Some expectations are already set for the Repository.GetMarketStatsByYear method")
+	}
+
+	mmGetMarketStatsByYear.mock.funcGetMarketStatsByYear = f
+	mmGetMarketStatsByYear.mock.funcGetMarketStatsByYearOrigin = minimock.CallerInfo(1)
+	return mmGetMarketStatsByYear.mock
+}
+
+// When sets expectation for the Repository.GetMarketStatsByYear which will trigger the result defined by the following
+// Then helper
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) When(ctx context.Context, fromYear int32, toYear int32) *RepositoryMockGetMarketStatsByYearExpectation {
+	if mmGetMarketStatsByYear.mock.funcGetMarketStatsByYear != nil {
+		mmGetMarketStatsByYear.mock.t.Fatalf("RepositoryMock.GetMarketStatsByYear mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetMarketStatsByYearExpectation{
+		mock:               mmGetMarketStatsByYear.mock,
+		params:             &RepositoryMockGetMarketStatsByYearParams{ctx, fromYear, toYear},
+		expectationOrigins: RepositoryMockGetMarketStatsByYearExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetMarketStatsByYear.expectations = append(mmGetMarketStatsByYear.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetMarketStatsByYear return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetMarketStatsByYearExpectation) Then(mp1 *homerepo.MarketStatsResult, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetMarketStatsByYearResults{mp1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetMarketStatsByYear should be invoked
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) Times(n uint64) *mRepositoryMockGetMarketStatsByYear {
+	if n == 0 {
+		mmGetMarketStatsByYear.mock.t.Fatalf("Times of RepositoryMock.GetMarketStatsByYear mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetMarketStatsByYear.expectedInvocations, n)
+	mmGetMarketStatsByYear.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetMarketStatsByYear
+}
+
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) invocationsDone() bool {
+	if len(mmGetMarketStatsByYear.expectations) == 0 && mmGetMarketStatsByYear.defaultExpectation == nil && mmGetMarketStatsByYear.mock.funcGetMarketStatsByYear == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetMarketStatsByYear.mock.afterGetMarketStatsByYearCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetMarketStatsByYear.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetMarketStatsByYear implements mm_home.Repository
+func (mmGetMarketStatsByYear *RepositoryMock) GetMarketStatsByYear(ctx context.Context, fromYear int32, toYear int32) (mp1 *homerepo.MarketStatsResult, err error) {
+	mm_atomic.AddUint64(&mmGetMarketStatsByYear.beforeGetMarketStatsByYearCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetMarketStatsByYear.afterGetMarketStatsByYearCounter, 1)
+
+	mmGetMarketStatsByYear.t.Helper()
+
+	if mmGetMarketStatsByYear.inspectFuncGetMarketStatsByYear != nil {
+		mmGetMarketStatsByYear.inspectFuncGetMarketStatsByYear(ctx, fromYear, toYear)
+	}
+
+	mm_params := RepositoryMockGetMarketStatsByYearParams{ctx, fromYear, toYear}
+
+	// Record call args
+	mmGetMarketStatsByYear.GetMarketStatsByYearMock.mutex.Lock()
+	mmGetMarketStatsByYear.GetMarketStatsByYearMock.callArgs = append(mmGetMarketStatsByYear.GetMarketStatsByYearMock.callArgs, &mm_params)
+	mmGetMarketStatsByYear.GetMarketStatsByYearMock.mutex.Unlock()
+
+	for _, e := range mmGetMarketStatsByYear.GetMarketStatsByYearMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.mp1, e.results.err
+		}
+	}
+
+	if mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation.params
+		mm_want_ptrs := mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetMarketStatsByYearParams{ctx, fromYear, toYear}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetMarketStatsByYear.t.Errorf("RepositoryMock.GetMarketStatsByYear got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.fromYear != nil && !minimock.Equal(*mm_want_ptrs.fromYear, mm_got.fromYear) {
+				mmGetMarketStatsByYear.t.Errorf("RepositoryMock.GetMarketStatsByYear got unexpected parameter fromYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation.expectationOrigins.originFromYear, *mm_want_ptrs.fromYear, mm_got.fromYear, minimock.Diff(*mm_want_ptrs.fromYear, mm_got.fromYear))
+			}
+
+			if mm_want_ptrs.toYear != nil && !minimock.Equal(*mm_want_ptrs.toYear, mm_got.toYear) {
+				mmGetMarketStatsByYear.t.Errorf("RepositoryMock.GetMarketStatsByYear got unexpected parameter toYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation.expectationOrigins.originToYear, *mm_want_ptrs.toYear, mm_got.toYear, minimock.Diff(*mm_want_ptrs.toYear, mm_got.toYear))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetMarketStatsByYear.t.Errorf("RepositoryMock.GetMarketStatsByYear got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetMarketStatsByYear.GetMarketStatsByYearMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetMarketStatsByYear.t.Fatal("No results are set for the RepositoryMock.GetMarketStatsByYear")
+		}
+		return (*mm_results).mp1, (*mm_results).err
+	}
+	if mmGetMarketStatsByYear.funcGetMarketStatsByYear != nil {
+		return mmGetMarketStatsByYear.funcGetMarketStatsByYear(ctx, fromYear, toYear)
+	}
+	mmGetMarketStatsByYear.t.Fatalf("Unexpected call to RepositoryMock.GetMarketStatsByYear. %v %v %v", ctx, fromYear, toYear)
+	return
+}
+
+// GetMarketStatsByYearAfterCounter returns a count of finished RepositoryMock.GetMarketStatsByYear invocations
+func (mmGetMarketStatsByYear *RepositoryMock) GetMarketStatsByYearAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetMarketStatsByYear.afterGetMarketStatsByYearCounter)
+}
+
+// GetMarketStatsByYearBeforeCounter returns a count of RepositoryMock.GetMarketStatsByYear invocations
+func (mmGetMarketStatsByYear *RepositoryMock) GetMarketStatsByYearBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetMarketStatsByYear.beforeGetMarketStatsByYearCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetMarketStatsByYear.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetMarketStatsByYear *mRepositoryMockGetMarketStatsByYear) Calls() []*RepositoryMockGetMarketStatsByYearParams {
+	mmGetMarketStatsByYear.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetMarketStatsByYearParams, len(mmGetMarketStatsByYear.callArgs))
+	copy(argCopy, mmGetMarketStatsByYear.callArgs)
+
+	mmGetMarketStatsByYear.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetMarketStatsByYearDone returns true if the count of the GetMarketStatsByYear invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetMarketStatsByYearDone() bool {
+	if m.GetMarketStatsByYearMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetMarketStatsByYearMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetMarketStatsByYearMock.invocationsDone()
+}
+
+// MinimockGetMarketStatsByYearInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetMarketStatsByYearInspect() {
+	for _, e := range m.GetMarketStatsByYearMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetMarketStatsByYear at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetMarketStatsByYearCounter := mm_atomic.LoadUint64(&m.afterGetMarketStatsByYearCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetMarketStatsByYearMock.defaultExpectation != nil && afterGetMarketStatsByYearCounter < 1 {
+		if m.GetMarketStatsByYearMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetMarketStatsByYear at\n%s", m.GetMarketStatsByYearMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetMarketStatsByYear at\n%s with params: %#v", m.GetMarketStatsByYearMock.defaultExpectation.expectationOrigins.origin, *m.GetMarketStatsByYearMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetMarketStatsByYear != nil && afterGetMarketStatsByYearCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetMarketStatsByYear at\n%s", m.funcGetMarketStatsByYearOrigin)
+	}
+
+	if !m.GetMarketStatsByYearMock.invocationsDone() && afterGetMarketStatsByYearCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetMarketStatsByYear at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetMarketStatsByYearMock.expectedInvocations), m.GetMarketStatsByYearMock.expectedInvocationsOrigin, afterGetMarketStatsByYearCounter)
+	}
+}
+
 type mRepositoryMockGetMyActivity struct {
 	optional           bool
 	mock               *RepositoryMock
@@ -2713,6 +3542,380 @@ func (m *RepositoryMock) MinimockGetMyTasksInspect() {
 	}
 }
 
+type mRepositoryMockGetPartnershipByTradeMethod struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetPartnershipByTradeMethodExpectation
+	expectations       []*RepositoryMockGetPartnershipByTradeMethodExpectation
+
+	callArgs []*RepositoryMockGetPartnershipByTradeMethodParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetPartnershipByTradeMethodExpectation specifies expectation struct of the Repository.GetPartnershipByTradeMethod
+type RepositoryMockGetPartnershipByTradeMethodExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetPartnershipByTradeMethodParams
+	paramPtrs          *RepositoryMockGetPartnershipByTradeMethodParamPtrs
+	expectationOrigins RepositoryMockGetPartnershipByTradeMethodExpectationOrigins
+	results            *RepositoryMockGetPartnershipByTradeMethodResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetPartnershipByTradeMethodParams contains parameters of the Repository.GetPartnershipByTradeMethod
+type RepositoryMockGetPartnershipByTradeMethodParams struct {
+	ctx      context.Context
+	fromYear int32
+	toYear   int32
+}
+
+// RepositoryMockGetPartnershipByTradeMethodParamPtrs contains pointers to parameters of the Repository.GetPartnershipByTradeMethod
+type RepositoryMockGetPartnershipByTradeMethodParamPtrs struct {
+	ctx      *context.Context
+	fromYear *int32
+	toYear   *int32
+}
+
+// RepositoryMockGetPartnershipByTradeMethodResults contains results of the Repository.GetPartnershipByTradeMethod
+type RepositoryMockGetPartnershipByTradeMethodResults struct {
+	pp1 *homerepo.PartnershipByTradeMethodResult
+	err error
+}
+
+// RepositoryMockGetPartnershipByTradeMethodOrigins contains origins of expectations of the Repository.GetPartnershipByTradeMethod
+type RepositoryMockGetPartnershipByTradeMethodExpectationOrigins struct {
+	origin         string
+	originCtx      string
+	originFromYear string
+	originToYear   string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) Optional() *mRepositoryMockGetPartnershipByTradeMethod {
+	mmGetPartnershipByTradeMethod.optional = true
+	return mmGetPartnershipByTradeMethod
+}
+
+// Expect sets up expected params for Repository.GetPartnershipByTradeMethod
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) Expect(ctx context.Context, fromYear int32, toYear int32) *mRepositoryMockGetPartnershipByTradeMethod {
+	if mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethod != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Set")
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation == nil {
+		mmGetPartnershipByTradeMethod.defaultExpectation = &RepositoryMockGetPartnershipByTradeMethodExpectation{}
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by ExpectParams functions")
+	}
+
+	mmGetPartnershipByTradeMethod.defaultExpectation.params = &RepositoryMockGetPartnershipByTradeMethodParams{ctx, fromYear, toYear}
+	mmGetPartnershipByTradeMethod.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetPartnershipByTradeMethod.expectations {
+		if minimock.Equal(e.params, mmGetPartnershipByTradeMethod.defaultExpectation.params) {
+			mmGetPartnershipByTradeMethod.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetPartnershipByTradeMethod.defaultExpectation.params)
+		}
+	}
+
+	return mmGetPartnershipByTradeMethod
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetPartnershipByTradeMethod
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetPartnershipByTradeMethod {
+	if mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethod != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Set")
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation == nil {
+		mmGetPartnershipByTradeMethod.defaultExpectation = &RepositoryMockGetPartnershipByTradeMethodExpectation{}
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation.params != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Expect")
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipByTradeMethodParamPtrs{}
+	}
+	mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetPartnershipByTradeMethod.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetPartnershipByTradeMethod
+}
+
+// ExpectFromYearParam2 sets up expected param fromYear for Repository.GetPartnershipByTradeMethod
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) ExpectFromYearParam2(fromYear int32) *mRepositoryMockGetPartnershipByTradeMethod {
+	if mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethod != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Set")
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation == nil {
+		mmGetPartnershipByTradeMethod.defaultExpectation = &RepositoryMockGetPartnershipByTradeMethodExpectation{}
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation.params != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Expect")
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipByTradeMethodParamPtrs{}
+	}
+	mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs.fromYear = &fromYear
+	mmGetPartnershipByTradeMethod.defaultExpectation.expectationOrigins.originFromYear = minimock.CallerInfo(1)
+
+	return mmGetPartnershipByTradeMethod
+}
+
+// ExpectToYearParam3 sets up expected param toYear for Repository.GetPartnershipByTradeMethod
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) ExpectToYearParam3(toYear int32) *mRepositoryMockGetPartnershipByTradeMethod {
+	if mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethod != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Set")
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation == nil {
+		mmGetPartnershipByTradeMethod.defaultExpectation = &RepositoryMockGetPartnershipByTradeMethodExpectation{}
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation.params != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Expect")
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipByTradeMethodParamPtrs{}
+	}
+	mmGetPartnershipByTradeMethod.defaultExpectation.paramPtrs.toYear = &toYear
+	mmGetPartnershipByTradeMethod.defaultExpectation.expectationOrigins.originToYear = minimock.CallerInfo(1)
+
+	return mmGetPartnershipByTradeMethod
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetPartnershipByTradeMethod
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) Inspect(f func(ctx context.Context, fromYear int32, toYear int32)) *mRepositoryMockGetPartnershipByTradeMethod {
+	if mmGetPartnershipByTradeMethod.mock.inspectFuncGetPartnershipByTradeMethod != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetPartnershipByTradeMethod")
+	}
+
+	mmGetPartnershipByTradeMethod.mock.inspectFuncGetPartnershipByTradeMethod = f
+
+	return mmGetPartnershipByTradeMethod
+}
+
+// Return sets up results that will be returned by Repository.GetPartnershipByTradeMethod
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) Return(pp1 *homerepo.PartnershipByTradeMethodResult, err error) *RepositoryMock {
+	if mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethod != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Set")
+	}
+
+	if mmGetPartnershipByTradeMethod.defaultExpectation == nil {
+		mmGetPartnershipByTradeMethod.defaultExpectation = &RepositoryMockGetPartnershipByTradeMethodExpectation{mock: mmGetPartnershipByTradeMethod.mock}
+	}
+	mmGetPartnershipByTradeMethod.defaultExpectation.results = &RepositoryMockGetPartnershipByTradeMethodResults{pp1, err}
+	mmGetPartnershipByTradeMethod.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipByTradeMethod.mock
+}
+
+// Set uses given function f to mock the Repository.GetPartnershipByTradeMethod method
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) Set(f func(ctx context.Context, fromYear int32, toYear int32) (pp1 *homerepo.PartnershipByTradeMethodResult, err error)) *RepositoryMock {
+	if mmGetPartnershipByTradeMethod.defaultExpectation != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("Default expectation is already set for the Repository.GetPartnershipByTradeMethod method")
+	}
+
+	if len(mmGetPartnershipByTradeMethod.expectations) > 0 {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("Some expectations are already set for the Repository.GetPartnershipByTradeMethod method")
+	}
+
+	mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethod = f
+	mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethodOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipByTradeMethod.mock
+}
+
+// When sets expectation for the Repository.GetPartnershipByTradeMethod which will trigger the result defined by the following
+// Then helper
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) When(ctx context.Context, fromYear int32, toYear int32) *RepositoryMockGetPartnershipByTradeMethodExpectation {
+	if mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethod != nil {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("RepositoryMock.GetPartnershipByTradeMethod mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetPartnershipByTradeMethodExpectation{
+		mock:               mmGetPartnershipByTradeMethod.mock,
+		params:             &RepositoryMockGetPartnershipByTradeMethodParams{ctx, fromYear, toYear},
+		expectationOrigins: RepositoryMockGetPartnershipByTradeMethodExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetPartnershipByTradeMethod.expectations = append(mmGetPartnershipByTradeMethod.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetPartnershipByTradeMethod return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetPartnershipByTradeMethodExpectation) Then(pp1 *homerepo.PartnershipByTradeMethodResult, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetPartnershipByTradeMethodResults{pp1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetPartnershipByTradeMethod should be invoked
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) Times(n uint64) *mRepositoryMockGetPartnershipByTradeMethod {
+	if n == 0 {
+		mmGetPartnershipByTradeMethod.mock.t.Fatalf("Times of RepositoryMock.GetPartnershipByTradeMethod mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetPartnershipByTradeMethod.expectedInvocations, n)
+	mmGetPartnershipByTradeMethod.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipByTradeMethod
+}
+
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) invocationsDone() bool {
+	if len(mmGetPartnershipByTradeMethod.expectations) == 0 && mmGetPartnershipByTradeMethod.defaultExpectation == nil && mmGetPartnershipByTradeMethod.mock.funcGetPartnershipByTradeMethod == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetPartnershipByTradeMethod.mock.afterGetPartnershipByTradeMethodCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetPartnershipByTradeMethod.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetPartnershipByTradeMethod implements mm_home.Repository
+func (mmGetPartnershipByTradeMethod *RepositoryMock) GetPartnershipByTradeMethod(ctx context.Context, fromYear int32, toYear int32) (pp1 *homerepo.PartnershipByTradeMethodResult, err error) {
+	mm_atomic.AddUint64(&mmGetPartnershipByTradeMethod.beforeGetPartnershipByTradeMethodCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetPartnershipByTradeMethod.afterGetPartnershipByTradeMethodCounter, 1)
+
+	mmGetPartnershipByTradeMethod.t.Helper()
+
+	if mmGetPartnershipByTradeMethod.inspectFuncGetPartnershipByTradeMethod != nil {
+		mmGetPartnershipByTradeMethod.inspectFuncGetPartnershipByTradeMethod(ctx, fromYear, toYear)
+	}
+
+	mm_params := RepositoryMockGetPartnershipByTradeMethodParams{ctx, fromYear, toYear}
+
+	// Record call args
+	mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.mutex.Lock()
+	mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.callArgs = append(mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.callArgs, &mm_params)
+	mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.mutex.Unlock()
+
+	for _, e := range mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.pp1, e.results.err
+		}
+	}
+
+	if mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation.params
+		mm_want_ptrs := mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetPartnershipByTradeMethodParams{ctx, fromYear, toYear}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetPartnershipByTradeMethod.t.Errorf("RepositoryMock.GetPartnershipByTradeMethod got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.fromYear != nil && !minimock.Equal(*mm_want_ptrs.fromYear, mm_got.fromYear) {
+				mmGetPartnershipByTradeMethod.t.Errorf("RepositoryMock.GetPartnershipByTradeMethod got unexpected parameter fromYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation.expectationOrigins.originFromYear, *mm_want_ptrs.fromYear, mm_got.fromYear, minimock.Diff(*mm_want_ptrs.fromYear, mm_got.fromYear))
+			}
+
+			if mm_want_ptrs.toYear != nil && !minimock.Equal(*mm_want_ptrs.toYear, mm_got.toYear) {
+				mmGetPartnershipByTradeMethod.t.Errorf("RepositoryMock.GetPartnershipByTradeMethod got unexpected parameter toYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation.expectationOrigins.originToYear, *mm_want_ptrs.toYear, mm_got.toYear, minimock.Diff(*mm_want_ptrs.toYear, mm_got.toYear))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetPartnershipByTradeMethod.t.Errorf("RepositoryMock.GetPartnershipByTradeMethod got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetPartnershipByTradeMethod.GetPartnershipByTradeMethodMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetPartnershipByTradeMethod.t.Fatal("No results are set for the RepositoryMock.GetPartnershipByTradeMethod")
+		}
+		return (*mm_results).pp1, (*mm_results).err
+	}
+	if mmGetPartnershipByTradeMethod.funcGetPartnershipByTradeMethod != nil {
+		return mmGetPartnershipByTradeMethod.funcGetPartnershipByTradeMethod(ctx, fromYear, toYear)
+	}
+	mmGetPartnershipByTradeMethod.t.Fatalf("Unexpected call to RepositoryMock.GetPartnershipByTradeMethod. %v %v %v", ctx, fromYear, toYear)
+	return
+}
+
+// GetPartnershipByTradeMethodAfterCounter returns a count of finished RepositoryMock.GetPartnershipByTradeMethod invocations
+func (mmGetPartnershipByTradeMethod *RepositoryMock) GetPartnershipByTradeMethodAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPartnershipByTradeMethod.afterGetPartnershipByTradeMethodCounter)
+}
+
+// GetPartnershipByTradeMethodBeforeCounter returns a count of RepositoryMock.GetPartnershipByTradeMethod invocations
+func (mmGetPartnershipByTradeMethod *RepositoryMock) GetPartnershipByTradeMethodBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPartnershipByTradeMethod.beforeGetPartnershipByTradeMethodCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetPartnershipByTradeMethod.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetPartnershipByTradeMethod *mRepositoryMockGetPartnershipByTradeMethod) Calls() []*RepositoryMockGetPartnershipByTradeMethodParams {
+	mmGetPartnershipByTradeMethod.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetPartnershipByTradeMethodParams, len(mmGetPartnershipByTradeMethod.callArgs))
+	copy(argCopy, mmGetPartnershipByTradeMethod.callArgs)
+
+	mmGetPartnershipByTradeMethod.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetPartnershipByTradeMethodDone returns true if the count of the GetPartnershipByTradeMethod invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetPartnershipByTradeMethodDone() bool {
+	if m.GetPartnershipByTradeMethodMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetPartnershipByTradeMethodMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetPartnershipByTradeMethodMock.invocationsDone()
+}
+
+// MinimockGetPartnershipByTradeMethodInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetPartnershipByTradeMethodInspect() {
+	for _, e := range m.GetPartnershipByTradeMethodMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipByTradeMethod at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetPartnershipByTradeMethodCounter := mm_atomic.LoadUint64(&m.afterGetPartnershipByTradeMethodCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetPartnershipByTradeMethodMock.defaultExpectation != nil && afterGetPartnershipByTradeMethodCounter < 1 {
+		if m.GetPartnershipByTradeMethodMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipByTradeMethod at\n%s", m.GetPartnershipByTradeMethodMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipByTradeMethod at\n%s with params: %#v", m.GetPartnershipByTradeMethodMock.defaultExpectation.expectationOrigins.origin, *m.GetPartnershipByTradeMethodMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetPartnershipByTradeMethod != nil && afterGetPartnershipByTradeMethodCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetPartnershipByTradeMethod at\n%s", m.funcGetPartnershipByTradeMethodOrigin)
+	}
+
+	if !m.GetPartnershipByTradeMethodMock.invocationsDone() && afterGetPartnershipByTradeMethodCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetPartnershipByTradeMethod at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetPartnershipByTradeMethodMock.expectedInvocations), m.GetPartnershipByTradeMethodMock.expectedInvocationsOrigin, afterGetPartnershipByTradeMethodCounter)
+	}
+}
+
 type mRepositoryMockGetRecentDecisions struct {
 	optional           bool
 	mock               *RepositoryMock
@@ -3461,6 +4664,754 @@ func (m *RepositoryMock) MinimockGetTeamActivityInspect() {
 	}
 }
 
+type mRepositoryMockGetTenderCompetitionByYear struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetTenderCompetitionByYearExpectation
+	expectations       []*RepositoryMockGetTenderCompetitionByYearExpectation
+
+	callArgs []*RepositoryMockGetTenderCompetitionByYearParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetTenderCompetitionByYearExpectation specifies expectation struct of the Repository.GetTenderCompetitionByYear
+type RepositoryMockGetTenderCompetitionByYearExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetTenderCompetitionByYearParams
+	paramPtrs          *RepositoryMockGetTenderCompetitionByYearParamPtrs
+	expectationOrigins RepositoryMockGetTenderCompetitionByYearExpectationOrigins
+	results            *RepositoryMockGetTenderCompetitionByYearResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetTenderCompetitionByYearParams contains parameters of the Repository.GetTenderCompetitionByYear
+type RepositoryMockGetTenderCompetitionByYearParams struct {
+	ctx      context.Context
+	fromYear int32
+	toYear   int32
+}
+
+// RepositoryMockGetTenderCompetitionByYearParamPtrs contains pointers to parameters of the Repository.GetTenderCompetitionByYear
+type RepositoryMockGetTenderCompetitionByYearParamPtrs struct {
+	ctx      *context.Context
+	fromYear *int32
+	toYear   *int32
+}
+
+// RepositoryMockGetTenderCompetitionByYearResults contains results of the Repository.GetTenderCompetitionByYear
+type RepositoryMockGetTenderCompetitionByYearResults struct {
+	ta1 []homerepo.TenderCompetitionYearStats
+	err error
+}
+
+// RepositoryMockGetTenderCompetitionByYearOrigins contains origins of expectations of the Repository.GetTenderCompetitionByYear
+type RepositoryMockGetTenderCompetitionByYearExpectationOrigins struct {
+	origin         string
+	originCtx      string
+	originFromYear string
+	originToYear   string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Optional() *mRepositoryMockGetTenderCompetitionByYear {
+	mmGetTenderCompetitionByYear.optional = true
+	return mmGetTenderCompetitionByYear
+}
+
+// Expect sets up expected params for Repository.GetTenderCompetitionByYear
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Expect(ctx context.Context, fromYear int32, toYear int32) *mRepositoryMockGetTenderCompetitionByYear {
+	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation = &RepositoryMockGetTenderCompetitionByYearExpectation{}
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by ExpectParams functions")
+	}
+
+	mmGetTenderCompetitionByYear.defaultExpectation.params = &RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear}
+	mmGetTenderCompetitionByYear.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetTenderCompetitionByYear.expectations {
+		if minimock.Equal(e.params, mmGetTenderCompetitionByYear.defaultExpectation.params) {
+			mmGetTenderCompetitionByYear.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetTenderCompetitionByYear.defaultExpectation.params)
+		}
+	}
+
+	return mmGetTenderCompetitionByYear
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetTenderCompetitionByYear
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetTenderCompetitionByYear {
+	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation = &RepositoryMockGetTenderCompetitionByYearExpectation{}
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.params != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Expect")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs = &RepositoryMockGetTenderCompetitionByYearParamPtrs{}
+	}
+	mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetTenderCompetitionByYear.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetTenderCompetitionByYear
+}
+
+// ExpectFromYearParam2 sets up expected param fromYear for Repository.GetTenderCompetitionByYear
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) ExpectFromYearParam2(fromYear int32) *mRepositoryMockGetTenderCompetitionByYear {
+	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation = &RepositoryMockGetTenderCompetitionByYearExpectation{}
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.params != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Expect")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs = &RepositoryMockGetTenderCompetitionByYearParamPtrs{}
+	}
+	mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs.fromYear = &fromYear
+	mmGetTenderCompetitionByYear.defaultExpectation.expectationOrigins.originFromYear = minimock.CallerInfo(1)
+
+	return mmGetTenderCompetitionByYear
+}
+
+// ExpectToYearParam3 sets up expected param toYear for Repository.GetTenderCompetitionByYear
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) ExpectToYearParam3(toYear int32) *mRepositoryMockGetTenderCompetitionByYear {
+	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation = &RepositoryMockGetTenderCompetitionByYearExpectation{}
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.params != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Expect")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs = &RepositoryMockGetTenderCompetitionByYearParamPtrs{}
+	}
+	mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs.toYear = &toYear
+	mmGetTenderCompetitionByYear.defaultExpectation.expectationOrigins.originToYear = minimock.CallerInfo(1)
+
+	return mmGetTenderCompetitionByYear
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetTenderCompetitionByYear
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Inspect(f func(ctx context.Context, fromYear int32, toYear int32)) *mRepositoryMockGetTenderCompetitionByYear {
+	if mmGetTenderCompetitionByYear.mock.inspectFuncGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTenderCompetitionByYear")
+	}
+
+	mmGetTenderCompetitionByYear.mock.inspectFuncGetTenderCompetitionByYear = f
+
+	return mmGetTenderCompetitionByYear
+}
+
+// Return sets up results that will be returned by Repository.GetTenderCompetitionByYear
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Return(ta1 []homerepo.TenderCompetitionYearStats, err error) *RepositoryMock {
+	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation = &RepositoryMockGetTenderCompetitionByYearExpectation{mock: mmGetTenderCompetitionByYear.mock}
+	}
+	mmGetTenderCompetitionByYear.defaultExpectation.results = &RepositoryMockGetTenderCompetitionByYearResults{ta1, err}
+	mmGetTenderCompetitionByYear.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetTenderCompetitionByYear.mock
+}
+
+// Set uses given function f to mock the Repository.GetTenderCompetitionByYear method
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Set(f func(ctx context.Context, fromYear int32, toYear int32) (ta1 []homerepo.TenderCompetitionYearStats, err error)) *RepositoryMock {
+	if mmGetTenderCompetitionByYear.defaultExpectation != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("Default expectation is already set for the Repository.GetTenderCompetitionByYear method")
+	}
+
+	if len(mmGetTenderCompetitionByYear.expectations) > 0 {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("Some expectations are already set for the Repository.GetTenderCompetitionByYear method")
+	}
+
+	mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear = f
+	mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYearOrigin = minimock.CallerInfo(1)
+	return mmGetTenderCompetitionByYear.mock
+}
+
+// When sets expectation for the Repository.GetTenderCompetitionByYear which will trigger the result defined by the following
+// Then helper
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) When(ctx context.Context, fromYear int32, toYear int32) *RepositoryMockGetTenderCompetitionByYearExpectation {
+	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetTenderCompetitionByYearExpectation{
+		mock:               mmGetTenderCompetitionByYear.mock,
+		params:             &RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear},
+		expectationOrigins: RepositoryMockGetTenderCompetitionByYearExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetTenderCompetitionByYear.expectations = append(mmGetTenderCompetitionByYear.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetTenderCompetitionByYear return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetTenderCompetitionByYearExpectation) Then(ta1 []homerepo.TenderCompetitionYearStats, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetTenderCompetitionByYearResults{ta1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetTenderCompetitionByYear should be invoked
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Times(n uint64) *mRepositoryMockGetTenderCompetitionByYear {
+	if n == 0 {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("Times of RepositoryMock.GetTenderCompetitionByYear mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetTenderCompetitionByYear.expectedInvocations, n)
+	mmGetTenderCompetitionByYear.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetTenderCompetitionByYear
+}
+
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) invocationsDone() bool {
+	if len(mmGetTenderCompetitionByYear.expectations) == 0 && mmGetTenderCompetitionByYear.defaultExpectation == nil && mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetTenderCompetitionByYear.mock.afterGetTenderCompetitionByYearCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetTenderCompetitionByYear.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetTenderCompetitionByYear implements mm_home.Repository
+func (mmGetTenderCompetitionByYear *RepositoryMock) GetTenderCompetitionByYear(ctx context.Context, fromYear int32, toYear int32) (ta1 []homerepo.TenderCompetitionYearStats, err error) {
+	mm_atomic.AddUint64(&mmGetTenderCompetitionByYear.beforeGetTenderCompetitionByYearCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetTenderCompetitionByYear.afterGetTenderCompetitionByYearCounter, 1)
+
+	mmGetTenderCompetitionByYear.t.Helper()
+
+	if mmGetTenderCompetitionByYear.inspectFuncGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.inspectFuncGetTenderCompetitionByYear(ctx, fromYear, toYear)
+	}
+
+	mm_params := RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear}
+
+	// Record call args
+	mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.mutex.Lock()
+	mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.callArgs = append(mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.callArgs, &mm_params)
+	mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.mutex.Unlock()
+
+	for _, e := range mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ta1, e.results.err
+		}
+	}
+
+	if mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.params
+		mm_want_ptrs := mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetTenderCompetitionByYear.t.Errorf("RepositoryMock.GetTenderCompetitionByYear got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.fromYear != nil && !minimock.Equal(*mm_want_ptrs.fromYear, mm_got.fromYear) {
+				mmGetTenderCompetitionByYear.t.Errorf("RepositoryMock.GetTenderCompetitionByYear got unexpected parameter fromYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.expectationOrigins.originFromYear, *mm_want_ptrs.fromYear, mm_got.fromYear, minimock.Diff(*mm_want_ptrs.fromYear, mm_got.fromYear))
+			}
+
+			if mm_want_ptrs.toYear != nil && !minimock.Equal(*mm_want_ptrs.toYear, mm_got.toYear) {
+				mmGetTenderCompetitionByYear.t.Errorf("RepositoryMock.GetTenderCompetitionByYear got unexpected parameter toYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.expectationOrigins.originToYear, *mm_want_ptrs.toYear, mm_got.toYear, minimock.Diff(*mm_want_ptrs.toYear, mm_got.toYear))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetTenderCompetitionByYear.t.Errorf("RepositoryMock.GetTenderCompetitionByYear got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetTenderCompetitionByYear.t.Fatal("No results are set for the RepositoryMock.GetTenderCompetitionByYear")
+		}
+		return (*mm_results).ta1, (*mm_results).err
+	}
+	if mmGetTenderCompetitionByYear.funcGetTenderCompetitionByYear != nil {
+		return mmGetTenderCompetitionByYear.funcGetTenderCompetitionByYear(ctx, fromYear, toYear)
+	}
+	mmGetTenderCompetitionByYear.t.Fatalf("Unexpected call to RepositoryMock.GetTenderCompetitionByYear. %v %v %v", ctx, fromYear, toYear)
+	return
+}
+
+// GetTenderCompetitionByYearAfterCounter returns a count of finished RepositoryMock.GetTenderCompetitionByYear invocations
+func (mmGetTenderCompetitionByYear *RepositoryMock) GetTenderCompetitionByYearAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetTenderCompetitionByYear.afterGetTenderCompetitionByYearCounter)
+}
+
+// GetTenderCompetitionByYearBeforeCounter returns a count of RepositoryMock.GetTenderCompetitionByYear invocations
+func (mmGetTenderCompetitionByYear *RepositoryMock) GetTenderCompetitionByYearBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetTenderCompetitionByYear.beforeGetTenderCompetitionByYearCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetTenderCompetitionByYear.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Calls() []*RepositoryMockGetTenderCompetitionByYearParams {
+	mmGetTenderCompetitionByYear.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetTenderCompetitionByYearParams, len(mmGetTenderCompetitionByYear.callArgs))
+	copy(argCopy, mmGetTenderCompetitionByYear.callArgs)
+
+	mmGetTenderCompetitionByYear.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetTenderCompetitionByYearDone returns true if the count of the GetTenderCompetitionByYear invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetTenderCompetitionByYearDone() bool {
+	if m.GetTenderCompetitionByYearMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetTenderCompetitionByYearMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetTenderCompetitionByYearMock.invocationsDone()
+}
+
+// MinimockGetTenderCompetitionByYearInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetTenderCompetitionByYearInspect() {
+	for _, e := range m.GetTenderCompetitionByYearMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetTenderCompetitionByYear at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetTenderCompetitionByYearCounter := mm_atomic.LoadUint64(&m.afterGetTenderCompetitionByYearCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetTenderCompetitionByYearMock.defaultExpectation != nil && afterGetTenderCompetitionByYearCounter < 1 {
+		if m.GetTenderCompetitionByYearMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetTenderCompetitionByYear at\n%s", m.GetTenderCompetitionByYearMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetTenderCompetitionByYear at\n%s with params: %#v", m.GetTenderCompetitionByYearMock.defaultExpectation.expectationOrigins.origin, *m.GetTenderCompetitionByYearMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetTenderCompetitionByYear != nil && afterGetTenderCompetitionByYearCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetTenderCompetitionByYear at\n%s", m.funcGetTenderCompetitionByYearOrigin)
+	}
+
+	if !m.GetTenderCompetitionByYearMock.invocationsDone() && afterGetTenderCompetitionByYearCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetTenderCompetitionByYear at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetTenderCompetitionByYearMock.expectedInvocations), m.GetTenderCompetitionByYearMock.expectedInvocationsOrigin, afterGetTenderCompetitionByYearCounter)
+	}
+}
+
+type mRepositoryMockGetTenderParticipantDistribution struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetTenderParticipantDistributionExpectation
+	expectations       []*RepositoryMockGetTenderParticipantDistributionExpectation
+
+	callArgs []*RepositoryMockGetTenderParticipantDistributionParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetTenderParticipantDistributionExpectation specifies expectation struct of the Repository.GetTenderParticipantDistribution
+type RepositoryMockGetTenderParticipantDistributionExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetTenderParticipantDistributionParams
+	paramPtrs          *RepositoryMockGetTenderParticipantDistributionParamPtrs
+	expectationOrigins RepositoryMockGetTenderParticipantDistributionExpectationOrigins
+	results            *RepositoryMockGetTenderParticipantDistributionResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetTenderParticipantDistributionParams contains parameters of the Repository.GetTenderParticipantDistribution
+type RepositoryMockGetTenderParticipantDistributionParams struct {
+	ctx             context.Context
+	year            *int32
+	maxParticipants int32
+}
+
+// RepositoryMockGetTenderParticipantDistributionParamPtrs contains pointers to parameters of the Repository.GetTenderParticipantDistribution
+type RepositoryMockGetTenderParticipantDistributionParamPtrs struct {
+	ctx             *context.Context
+	year            **int32
+	maxParticipants *int32
+}
+
+// RepositoryMockGetTenderParticipantDistributionResults contains results of the Repository.GetTenderParticipantDistribution
+type RepositoryMockGetTenderParticipantDistributionResults struct {
+	tp1 *homerepo.TenderParticipantDistributionResult
+	err error
+}
+
+// RepositoryMockGetTenderParticipantDistributionOrigins contains origins of expectations of the Repository.GetTenderParticipantDistribution
+type RepositoryMockGetTenderParticipantDistributionExpectationOrigins struct {
+	origin                string
+	originCtx             string
+	originYear            string
+	originMaxParticipants string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Optional() *mRepositoryMockGetTenderParticipantDistribution {
+	mmGetTenderParticipantDistribution.optional = true
+	return mmGetTenderParticipantDistribution
+}
+
+// Expect sets up expected params for Repository.GetTenderParticipantDistribution
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Expect(ctx context.Context, year *int32, maxParticipants int32) *mRepositoryMockGetTenderParticipantDistribution {
+	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation = &RepositoryMockGetTenderParticipantDistributionExpectation{}
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by ExpectParams functions")
+	}
+
+	mmGetTenderParticipantDistribution.defaultExpectation.params = &RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants}
+	mmGetTenderParticipantDistribution.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetTenderParticipantDistribution.expectations {
+		if minimock.Equal(e.params, mmGetTenderParticipantDistribution.defaultExpectation.params) {
+			mmGetTenderParticipantDistribution.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetTenderParticipantDistribution.defaultExpectation.params)
+		}
+	}
+
+	return mmGetTenderParticipantDistribution
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetTenderParticipantDistribution
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetTenderParticipantDistribution {
+	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation = &RepositoryMockGetTenderParticipantDistributionExpectation{}
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.params != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Expect")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs = &RepositoryMockGetTenderParticipantDistributionParamPtrs{}
+	}
+	mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetTenderParticipantDistribution.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetTenderParticipantDistribution
+}
+
+// ExpectYearParam2 sets up expected param year for Repository.GetTenderParticipantDistribution
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) ExpectYearParam2(year *int32) *mRepositoryMockGetTenderParticipantDistribution {
+	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation = &RepositoryMockGetTenderParticipantDistributionExpectation{}
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.params != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Expect")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs = &RepositoryMockGetTenderParticipantDistributionParamPtrs{}
+	}
+	mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs.year = &year
+	mmGetTenderParticipantDistribution.defaultExpectation.expectationOrigins.originYear = minimock.CallerInfo(1)
+
+	return mmGetTenderParticipantDistribution
+}
+
+// ExpectMaxParticipantsParam3 sets up expected param maxParticipants for Repository.GetTenderParticipantDistribution
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) ExpectMaxParticipantsParam3(maxParticipants int32) *mRepositoryMockGetTenderParticipantDistribution {
+	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation = &RepositoryMockGetTenderParticipantDistributionExpectation{}
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.params != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Expect")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs = &RepositoryMockGetTenderParticipantDistributionParamPtrs{}
+	}
+	mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs.maxParticipants = &maxParticipants
+	mmGetTenderParticipantDistribution.defaultExpectation.expectationOrigins.originMaxParticipants = minimock.CallerInfo(1)
+
+	return mmGetTenderParticipantDistribution
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetTenderParticipantDistribution
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Inspect(f func(ctx context.Context, year *int32, maxParticipants int32)) *mRepositoryMockGetTenderParticipantDistribution {
+	if mmGetTenderParticipantDistribution.mock.inspectFuncGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTenderParticipantDistribution")
+	}
+
+	mmGetTenderParticipantDistribution.mock.inspectFuncGetTenderParticipantDistribution = f
+
+	return mmGetTenderParticipantDistribution
+}
+
+// Return sets up results that will be returned by Repository.GetTenderParticipantDistribution
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Return(tp1 *homerepo.TenderParticipantDistributionResult, err error) *RepositoryMock {
+	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation = &RepositoryMockGetTenderParticipantDistributionExpectation{mock: mmGetTenderParticipantDistribution.mock}
+	}
+	mmGetTenderParticipantDistribution.defaultExpectation.results = &RepositoryMockGetTenderParticipantDistributionResults{tp1, err}
+	mmGetTenderParticipantDistribution.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetTenderParticipantDistribution.mock
+}
+
+// Set uses given function f to mock the Repository.GetTenderParticipantDistribution method
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Set(f func(ctx context.Context, year *int32, maxParticipants int32) (tp1 *homerepo.TenderParticipantDistributionResult, err error)) *RepositoryMock {
+	if mmGetTenderParticipantDistribution.defaultExpectation != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("Default expectation is already set for the Repository.GetTenderParticipantDistribution method")
+	}
+
+	if len(mmGetTenderParticipantDistribution.expectations) > 0 {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("Some expectations are already set for the Repository.GetTenderParticipantDistribution method")
+	}
+
+	mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution = f
+	mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistributionOrigin = minimock.CallerInfo(1)
+	return mmGetTenderParticipantDistribution.mock
+}
+
+// When sets expectation for the Repository.GetTenderParticipantDistribution which will trigger the result defined by the following
+// Then helper
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) When(ctx context.Context, year *int32, maxParticipants int32) *RepositoryMockGetTenderParticipantDistributionExpectation {
+	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetTenderParticipantDistributionExpectation{
+		mock:               mmGetTenderParticipantDistribution.mock,
+		params:             &RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants},
+		expectationOrigins: RepositoryMockGetTenderParticipantDistributionExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetTenderParticipantDistribution.expectations = append(mmGetTenderParticipantDistribution.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetTenderParticipantDistribution return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetTenderParticipantDistributionExpectation) Then(tp1 *homerepo.TenderParticipantDistributionResult, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetTenderParticipantDistributionResults{tp1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetTenderParticipantDistribution should be invoked
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Times(n uint64) *mRepositoryMockGetTenderParticipantDistribution {
+	if n == 0 {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("Times of RepositoryMock.GetTenderParticipantDistribution mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetTenderParticipantDistribution.expectedInvocations, n)
+	mmGetTenderParticipantDistribution.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetTenderParticipantDistribution
+}
+
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) invocationsDone() bool {
+	if len(mmGetTenderParticipantDistribution.expectations) == 0 && mmGetTenderParticipantDistribution.defaultExpectation == nil && mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetTenderParticipantDistribution.mock.afterGetTenderParticipantDistributionCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetTenderParticipantDistribution.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetTenderParticipantDistribution implements mm_home.Repository
+func (mmGetTenderParticipantDistribution *RepositoryMock) GetTenderParticipantDistribution(ctx context.Context, year *int32, maxParticipants int32) (tp1 *homerepo.TenderParticipantDistributionResult, err error) {
+	mm_atomic.AddUint64(&mmGetTenderParticipantDistribution.beforeGetTenderParticipantDistributionCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetTenderParticipantDistribution.afterGetTenderParticipantDistributionCounter, 1)
+
+	mmGetTenderParticipantDistribution.t.Helper()
+
+	if mmGetTenderParticipantDistribution.inspectFuncGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.inspectFuncGetTenderParticipantDistribution(ctx, year, maxParticipants)
+	}
+
+	mm_params := RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants}
+
+	// Record call args
+	mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.mutex.Lock()
+	mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.callArgs = append(mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.callArgs, &mm_params)
+	mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.mutex.Unlock()
+
+	for _, e := range mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.tp1, e.results.err
+		}
+	}
+
+	if mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.params
+		mm_want_ptrs := mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetTenderParticipantDistribution.t.Errorf("RepositoryMock.GetTenderParticipantDistribution got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.year != nil && !minimock.Equal(*mm_want_ptrs.year, mm_got.year) {
+				mmGetTenderParticipantDistribution.t.Errorf("RepositoryMock.GetTenderParticipantDistribution got unexpected parameter year, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.expectationOrigins.originYear, *mm_want_ptrs.year, mm_got.year, minimock.Diff(*mm_want_ptrs.year, mm_got.year))
+			}
+
+			if mm_want_ptrs.maxParticipants != nil && !minimock.Equal(*mm_want_ptrs.maxParticipants, mm_got.maxParticipants) {
+				mmGetTenderParticipantDistribution.t.Errorf("RepositoryMock.GetTenderParticipantDistribution got unexpected parameter maxParticipants, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.expectationOrigins.originMaxParticipants, *mm_want_ptrs.maxParticipants, mm_got.maxParticipants, minimock.Diff(*mm_want_ptrs.maxParticipants, mm_got.maxParticipants))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetTenderParticipantDistribution.t.Errorf("RepositoryMock.GetTenderParticipantDistribution got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetTenderParticipantDistribution.t.Fatal("No results are set for the RepositoryMock.GetTenderParticipantDistribution")
+		}
+		return (*mm_results).tp1, (*mm_results).err
+	}
+	if mmGetTenderParticipantDistribution.funcGetTenderParticipantDistribution != nil {
+		return mmGetTenderParticipantDistribution.funcGetTenderParticipantDistribution(ctx, year, maxParticipants)
+	}
+	mmGetTenderParticipantDistribution.t.Fatalf("Unexpected call to RepositoryMock.GetTenderParticipantDistribution. %v %v %v", ctx, year, maxParticipants)
+	return
+}
+
+// GetTenderParticipantDistributionAfterCounter returns a count of finished RepositoryMock.GetTenderParticipantDistribution invocations
+func (mmGetTenderParticipantDistribution *RepositoryMock) GetTenderParticipantDistributionAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetTenderParticipantDistribution.afterGetTenderParticipantDistributionCounter)
+}
+
+// GetTenderParticipantDistributionBeforeCounter returns a count of RepositoryMock.GetTenderParticipantDistribution invocations
+func (mmGetTenderParticipantDistribution *RepositoryMock) GetTenderParticipantDistributionBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetTenderParticipantDistribution.beforeGetTenderParticipantDistributionCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetTenderParticipantDistribution.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Calls() []*RepositoryMockGetTenderParticipantDistributionParams {
+	mmGetTenderParticipantDistribution.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetTenderParticipantDistributionParams, len(mmGetTenderParticipantDistribution.callArgs))
+	copy(argCopy, mmGetTenderParticipantDistribution.callArgs)
+
+	mmGetTenderParticipantDistribution.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetTenderParticipantDistributionDone returns true if the count of the GetTenderParticipantDistribution invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetTenderParticipantDistributionDone() bool {
+	if m.GetTenderParticipantDistributionMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetTenderParticipantDistributionMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetTenderParticipantDistributionMock.invocationsDone()
+}
+
+// MinimockGetTenderParticipantDistributionInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetTenderParticipantDistributionInspect() {
+	for _, e := range m.GetTenderParticipantDistributionMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetTenderParticipantDistribution at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetTenderParticipantDistributionCounter := mm_atomic.LoadUint64(&m.afterGetTenderParticipantDistributionCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetTenderParticipantDistributionMock.defaultExpectation != nil && afterGetTenderParticipantDistributionCounter < 1 {
+		if m.GetTenderParticipantDistributionMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetTenderParticipantDistribution at\n%s", m.GetTenderParticipantDistributionMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetTenderParticipantDistribution at\n%s with params: %#v", m.GetTenderParticipantDistributionMock.defaultExpectation.expectationOrigins.origin, *m.GetTenderParticipantDistributionMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetTenderParticipantDistribution != nil && afterGetTenderParticipantDistributionCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetTenderParticipantDistribution at\n%s", m.funcGetTenderParticipantDistributionOrigin)
+	}
+
+	if !m.GetTenderParticipantDistributionMock.invocationsDone() && afterGetTenderParticipantDistributionCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetTenderParticipantDistribution at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetTenderParticipantDistributionMock.expectedInvocations), m.GetTenderParticipantDistributionMock.expectedInvocationsOrigin, afterGetTenderParticipantDistributionCounter)
+	}
+}
+
 // MinimockFinish checks that all mocked methods have been called the expected number of times
 func (m *RepositoryMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
@@ -3469,19 +5420,29 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetAvailableYearsInspect()
 
+			m.MinimockGetHighRiskCobiddersByYearInspect()
+
 			m.MinimockGetIndicatorsByRegionInspect()
 
 			m.MinimockGetIndicatorsByYearInspect()
 
 			m.MinimockGetIndicatorsSummaryInspect()
 
+			m.MinimockGetMarketStatsByYearInspect()
+
 			m.MinimockGetMyActivityInspect()
 
 			m.MinimockGetMyTasksInspect()
 
+			m.MinimockGetPartnershipByTradeMethodInspect()
+
 			m.MinimockGetRecentDecisionsInspect()
 
 			m.MinimockGetTeamActivityInspect()
+
+			m.MinimockGetTenderCompetitionByYearInspect()
+
+			m.MinimockGetTenderParticipantDistributionInspect()
 		}
 	})
 }
@@ -3507,11 +5468,16 @@ func (m *RepositoryMock) minimockDone() bool {
 	return done &&
 		m.MinimockGetAllTasksDone() &&
 		m.MinimockGetAvailableYearsDone() &&
+		m.MinimockGetHighRiskCobiddersByYearDone() &&
 		m.MinimockGetIndicatorsByRegionDone() &&
 		m.MinimockGetIndicatorsByYearDone() &&
 		m.MinimockGetIndicatorsSummaryDone() &&
+		m.MinimockGetMarketStatsByYearDone() &&
 		m.MinimockGetMyActivityDone() &&
 		m.MinimockGetMyTasksDone() &&
+		m.MinimockGetPartnershipByTradeMethodDone() &&
 		m.MinimockGetRecentDecisionsDone() &&
-		m.MinimockGetTeamActivityDone()
+		m.MinimockGetTeamActivityDone() &&
+		m.MinimockGetTenderCompetitionByYearDone() &&
+		m.MinimockGetTenderParticipantDistributionDone()
 }

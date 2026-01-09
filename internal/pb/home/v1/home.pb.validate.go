@@ -3331,3 +3331,1929 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = IndicatorCountValidationError{}
+
+// Validate checks the field values on GetMarketStatsByYearRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetMarketStatsByYearRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetMarketStatsByYearRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetMarketStatsByYearRequestMultiError, or nil if none found.
+func (m *GetMarketStatsByYearRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetMarketStatsByYearRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for FromYear
+
+	// no validation rules for ToYear
+
+	if len(errors) > 0 {
+		return GetMarketStatsByYearRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetMarketStatsByYearRequestMultiError is an error wrapping multiple
+// validation errors returned by GetMarketStatsByYearRequest.ValidateAll() if
+// the designated constraints aren't met.
+type GetMarketStatsByYearRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetMarketStatsByYearRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetMarketStatsByYearRequestMultiError) AllErrors() []error { return m }
+
+// GetMarketStatsByYearRequestValidationError is the validation error returned
+// by GetMarketStatsByYearRequest.Validate if the designated constraints
+// aren't met.
+type GetMarketStatsByYearRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetMarketStatsByYearRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetMarketStatsByYearRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetMarketStatsByYearRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetMarketStatsByYearRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetMarketStatsByYearRequestValidationError) ErrorName() string {
+	return "GetMarketStatsByYearRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetMarketStatsByYearRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetMarketStatsByYearRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetMarketStatsByYearRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetMarketStatsByYearRequestValidationError{}
+
+// Validate checks the field values on GetMarketStatsByYearResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetMarketStatsByYearResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetMarketStatsByYearResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetMarketStatsByYearResponseMultiError, or nil if none found.
+func (m *GetMarketStatsByYearResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetMarketStatsByYearResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetMarketStatsByYearResponseValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetMarketStatsByYearResponseValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetMarketStatsByYearResponseValidationError{
+					field:  fmt.Sprintf("Years[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for TotalContracts
+
+	// no validation rules for TotalCustomers
+
+	// no validation rules for TotalSuppliers
+
+	if len(errors) > 0 {
+		return GetMarketStatsByYearResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetMarketStatsByYearResponseMultiError is an error wrapping multiple
+// validation errors returned by GetMarketStatsByYearResponse.ValidateAll() if
+// the designated constraints aren't met.
+type GetMarketStatsByYearResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetMarketStatsByYearResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetMarketStatsByYearResponseMultiError) AllErrors() []error { return m }
+
+// GetMarketStatsByYearResponseValidationError is the validation error returned
+// by GetMarketStatsByYearResponse.Validate if the designated constraints
+// aren't met.
+type GetMarketStatsByYearResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetMarketStatsByYearResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetMarketStatsByYearResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetMarketStatsByYearResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetMarketStatsByYearResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetMarketStatsByYearResponseValidationError) ErrorName() string {
+	return "GetMarketStatsByYearResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetMarketStatsByYearResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetMarketStatsByYearResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetMarketStatsByYearResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetMarketStatsByYearResponseValidationError{}
+
+// Validate checks the field values on MarketYearStats with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *MarketYearStats) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on MarketYearStats with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// MarketYearStatsMultiError, or nil if none found.
+func (m *MarketYearStats) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *MarketYearStats) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Year
+
+	// no validation rules for ContractCount
+
+	// no validation rules for UniqueSuppliers
+
+	// no validation rules for UniqueCustomers
+
+	if len(errors) > 0 {
+		return MarketYearStatsMultiError(errors)
+	}
+
+	return nil
+}
+
+// MarketYearStatsMultiError is an error wrapping multiple validation errors
+// returned by MarketYearStats.ValidateAll() if the designated constraints
+// aren't met.
+type MarketYearStatsMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m MarketYearStatsMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m MarketYearStatsMultiError) AllErrors() []error { return m }
+
+// MarketYearStatsValidationError is the validation error returned by
+// MarketYearStats.Validate if the designated constraints aren't met.
+type MarketYearStatsValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e MarketYearStatsValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e MarketYearStatsValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e MarketYearStatsValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e MarketYearStatsValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e MarketYearStatsValidationError) ErrorName() string { return "MarketYearStatsValidationError" }
+
+// Error satisfies the builtin error interface
+func (e MarketYearStatsValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sMarketYearStats.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = MarketYearStatsValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = MarketYearStatsValidationError{}
+
+// Validate checks the field values on GetTenderCompetitionByYearRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *GetTenderCompetitionByYearRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetTenderCompetitionByYearRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// GetTenderCompetitionByYearRequestMultiError, or nil if none found.
+func (m *GetTenderCompetitionByYearRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetTenderCompetitionByYearRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for FromYear
+
+	// no validation rules for ToYear
+
+	if len(errors) > 0 {
+		return GetTenderCompetitionByYearRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetTenderCompetitionByYearRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// GetTenderCompetitionByYearRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetTenderCompetitionByYearRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetTenderCompetitionByYearRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetTenderCompetitionByYearRequestMultiError) AllErrors() []error { return m }
+
+// GetTenderCompetitionByYearRequestValidationError is the validation error
+// returned by GetTenderCompetitionByYearRequest.Validate if the designated
+// constraints aren't met.
+type GetTenderCompetitionByYearRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetTenderCompetitionByYearRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetTenderCompetitionByYearRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetTenderCompetitionByYearRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetTenderCompetitionByYearRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetTenderCompetitionByYearRequestValidationError) ErrorName() string {
+	return "GetTenderCompetitionByYearRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetTenderCompetitionByYearRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetTenderCompetitionByYearRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetTenderCompetitionByYearRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetTenderCompetitionByYearRequestValidationError{}
+
+// Validate checks the field values on GetTenderCompetitionByYearResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *GetTenderCompetitionByYearResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetTenderCompetitionByYearResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// GetTenderCompetitionByYearResponseMultiError, or nil if none found.
+func (m *GetTenderCompetitionByYearResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetTenderCompetitionByYearResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetTenderCompetitionByYearResponseValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetTenderCompetitionByYearResponseValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetTenderCompetitionByYearResponseValidationError{
+					field:  fmt.Sprintf("Years[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return GetTenderCompetitionByYearResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetTenderCompetitionByYearResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// GetTenderCompetitionByYearResponse.ValidateAll() if the designated
+// constraints aren't met.
+type GetTenderCompetitionByYearResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetTenderCompetitionByYearResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetTenderCompetitionByYearResponseMultiError) AllErrors() []error { return m }
+
+// GetTenderCompetitionByYearResponseValidationError is the validation error
+// returned by GetTenderCompetitionByYearResponse.Validate if the designated
+// constraints aren't met.
+type GetTenderCompetitionByYearResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetTenderCompetitionByYearResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetTenderCompetitionByYearResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetTenderCompetitionByYearResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetTenderCompetitionByYearResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetTenderCompetitionByYearResponseValidationError) ErrorName() string {
+	return "GetTenderCompetitionByYearResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetTenderCompetitionByYearResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetTenderCompetitionByYearResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetTenderCompetitionByYearResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetTenderCompetitionByYearResponseValidationError{}
+
+// Validate checks the field values on TenderCompetitionYearStats with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *TenderCompetitionYearStats) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on TenderCompetitionYearStats with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// TenderCompetitionYearStatsMultiError, or nil if none found.
+func (m *TenderCompetitionYearStats) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *TenderCompetitionYearStats) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Year
+
+	// no validation rules for AvgParticipants
+
+	// no validation rules for TotalTenders
+
+	if len(errors) > 0 {
+		return TenderCompetitionYearStatsMultiError(errors)
+	}
+
+	return nil
+}
+
+// TenderCompetitionYearStatsMultiError is an error wrapping multiple
+// validation errors returned by TenderCompetitionYearStats.ValidateAll() if
+// the designated constraints aren't met.
+type TenderCompetitionYearStatsMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m TenderCompetitionYearStatsMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m TenderCompetitionYearStatsMultiError) AllErrors() []error { return m }
+
+// TenderCompetitionYearStatsValidationError is the validation error returned
+// by TenderCompetitionYearStats.Validate if the designated constraints aren't met.
+type TenderCompetitionYearStatsValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TenderCompetitionYearStatsValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TenderCompetitionYearStatsValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TenderCompetitionYearStatsValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TenderCompetitionYearStatsValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TenderCompetitionYearStatsValidationError) ErrorName() string {
+	return "TenderCompetitionYearStatsValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TenderCompetitionYearStatsValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTenderCompetitionYearStats.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TenderCompetitionYearStatsValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TenderCompetitionYearStatsValidationError{}
+
+// Validate checks the field values on GetTenderParticipantDistributionRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *GetTenderParticipantDistributionRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// GetTenderParticipantDistributionRequest with the rules defined in the proto
+// definition for this message. If any rules are violated, the result is a
+// list of violation errors wrapped in
+// GetTenderParticipantDistributionRequestMultiError, or nil if none found.
+func (m *GetTenderParticipantDistributionRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetTenderParticipantDistributionRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for MaxParticipants
+
+	if m.Year != nil {
+		// no validation rules for Year
+	}
+
+	if len(errors) > 0 {
+		return GetTenderParticipantDistributionRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetTenderParticipantDistributionRequestMultiError is an error wrapping
+// multiple validation errors returned by
+// GetTenderParticipantDistributionRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetTenderParticipantDistributionRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetTenderParticipantDistributionRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetTenderParticipantDistributionRequestMultiError) AllErrors() []error { return m }
+
+// GetTenderParticipantDistributionRequestValidationError is the validation
+// error returned by GetTenderParticipantDistributionRequest.Validate if the
+// designated constraints aren't met.
+type GetTenderParticipantDistributionRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetTenderParticipantDistributionRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetTenderParticipantDistributionRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetTenderParticipantDistributionRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetTenderParticipantDistributionRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetTenderParticipantDistributionRequestValidationError) ErrorName() string {
+	return "GetTenderParticipantDistributionRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetTenderParticipantDistributionRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetTenderParticipantDistributionRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetTenderParticipantDistributionRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetTenderParticipantDistributionRequestValidationError{}
+
+// Validate checks the field values on GetTenderParticipantDistributionResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the first error encountered is returned, or nil if
+// there are no violations.
+func (m *GetTenderParticipantDistributionResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on
+// GetTenderParticipantDistributionResponse with the rules defined in the
+// proto definition for this message. If any rules are violated, the result is
+// a list of violation errors wrapped in
+// GetTenderParticipantDistributionResponseMultiError, or nil if none found.
+func (m *GetTenderParticipantDistributionResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetTenderParticipantDistributionResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetBuckets() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetTenderParticipantDistributionResponseValidationError{
+						field:  fmt.Sprintf("Buckets[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetTenderParticipantDistributionResponseValidationError{
+						field:  fmt.Sprintf("Buckets[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetTenderParticipantDistributionResponseValidationError{
+					field:  fmt.Sprintf("Buckets[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for TotalTenders
+
+	if len(errors) > 0 {
+		return GetTenderParticipantDistributionResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetTenderParticipantDistributionResponseMultiError is an error wrapping
+// multiple validation errors returned by
+// GetTenderParticipantDistributionResponse.ValidateAll() if the designated
+// constraints aren't met.
+type GetTenderParticipantDistributionResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetTenderParticipantDistributionResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetTenderParticipantDistributionResponseMultiError) AllErrors() []error { return m }
+
+// GetTenderParticipantDistributionResponseValidationError is the validation
+// error returned by GetTenderParticipantDistributionResponse.Validate if the
+// designated constraints aren't met.
+type GetTenderParticipantDistributionResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetTenderParticipantDistributionResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetTenderParticipantDistributionResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetTenderParticipantDistributionResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetTenderParticipantDistributionResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetTenderParticipantDistributionResponseValidationError) ErrorName() string {
+	return "GetTenderParticipantDistributionResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetTenderParticipantDistributionResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetTenderParticipantDistributionResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetTenderParticipantDistributionResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetTenderParticipantDistributionResponseValidationError{}
+
+// Validate checks the field values on ParticipantCountBucket with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ParticipantCountBucket) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ParticipantCountBucket with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ParticipantCountBucketMultiError, or nil if none found.
+func (m *ParticipantCountBucket) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ParticipantCountBucket) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ParticipantCount
+
+	// no validation rules for TenderCount
+
+	// no validation rules for Label
+
+	if len(errors) > 0 {
+		return ParticipantCountBucketMultiError(errors)
+	}
+
+	return nil
+}
+
+// ParticipantCountBucketMultiError is an error wrapping multiple validation
+// errors returned by ParticipantCountBucket.ValidateAll() if the designated
+// constraints aren't met.
+type ParticipantCountBucketMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ParticipantCountBucketMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ParticipantCountBucketMultiError) AllErrors() []error { return m }
+
+// ParticipantCountBucketValidationError is the validation error returned by
+// ParticipantCountBucket.Validate if the designated constraints aren't met.
+type ParticipantCountBucketValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ParticipantCountBucketValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ParticipantCountBucketValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ParticipantCountBucketValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ParticipantCountBucketValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ParticipantCountBucketValidationError) ErrorName() string {
+	return "ParticipantCountBucketValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ParticipantCountBucketValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sParticipantCountBucket.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ParticipantCountBucketValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ParticipantCountBucketValidationError{}
+
+// Validate checks the field values on GetHighRiskCobiddersByYearRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *GetHighRiskCobiddersByYearRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetHighRiskCobiddersByYearRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// GetHighRiskCobiddersByYearRequestMultiError, or nil if none found.
+func (m *GetHighRiskCobiddersByYearRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetHighRiskCobiddersByYearRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for FromYear
+
+	// no validation rules for ToYear
+
+	// no validation rules for Threshold
+
+	if len(errors) > 0 {
+		return GetHighRiskCobiddersByYearRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetHighRiskCobiddersByYearRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// GetHighRiskCobiddersByYearRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetHighRiskCobiddersByYearRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetHighRiskCobiddersByYearRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetHighRiskCobiddersByYearRequestMultiError) AllErrors() []error { return m }
+
+// GetHighRiskCobiddersByYearRequestValidationError is the validation error
+// returned by GetHighRiskCobiddersByYearRequest.Validate if the designated
+// constraints aren't met.
+type GetHighRiskCobiddersByYearRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetHighRiskCobiddersByYearRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetHighRiskCobiddersByYearRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetHighRiskCobiddersByYearRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetHighRiskCobiddersByYearRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetHighRiskCobiddersByYearRequestValidationError) ErrorName() string {
+	return "GetHighRiskCobiddersByYearRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetHighRiskCobiddersByYearRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetHighRiskCobiddersByYearRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetHighRiskCobiddersByYearRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetHighRiskCobiddersByYearRequestValidationError{}
+
+// Validate checks the field values on GetHighRiskCobiddersByYearResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *GetHighRiskCobiddersByYearResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetHighRiskCobiddersByYearResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// GetHighRiskCobiddersByYearResponseMultiError, or nil if none found.
+func (m *GetHighRiskCobiddersByYearResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetHighRiskCobiddersByYearResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetHighRiskCobiddersByYearResponseValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetHighRiskCobiddersByYearResponseValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetHighRiskCobiddersByYearResponseValidationError{
+					field:  fmt.Sprintf("Years[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for Threshold
+
+	if len(errors) > 0 {
+		return GetHighRiskCobiddersByYearResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetHighRiskCobiddersByYearResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// GetHighRiskCobiddersByYearResponse.ValidateAll() if the designated
+// constraints aren't met.
+type GetHighRiskCobiddersByYearResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetHighRiskCobiddersByYearResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetHighRiskCobiddersByYearResponseMultiError) AllErrors() []error { return m }
+
+// GetHighRiskCobiddersByYearResponseValidationError is the validation error
+// returned by GetHighRiskCobiddersByYearResponse.Validate if the designated
+// constraints aren't met.
+type GetHighRiskCobiddersByYearResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetHighRiskCobiddersByYearResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetHighRiskCobiddersByYearResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetHighRiskCobiddersByYearResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetHighRiskCobiddersByYearResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetHighRiskCobiddersByYearResponseValidationError) ErrorName() string {
+	return "GetHighRiskCobiddersByYearResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetHighRiskCobiddersByYearResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetHighRiskCobiddersByYearResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetHighRiskCobiddersByYearResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetHighRiskCobiddersByYearResponseValidationError{}
+
+// Validate checks the field values on HighRiskCobiddersYearStats with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *HighRiskCobiddersYearStats) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on HighRiskCobiddersYearStats with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// HighRiskCobiddersYearStatsMultiError, or nil if none found.
+func (m *HighRiskCobiddersYearStats) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *HighRiskCobiddersYearStats) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Year
+
+	// no validation rules for PairCount
+
+	if len(errors) > 0 {
+		return HighRiskCobiddersYearStatsMultiError(errors)
+	}
+
+	return nil
+}
+
+// HighRiskCobiddersYearStatsMultiError is an error wrapping multiple
+// validation errors returned by HighRiskCobiddersYearStats.ValidateAll() if
+// the designated constraints aren't met.
+type HighRiskCobiddersYearStatsMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m HighRiskCobiddersYearStatsMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m HighRiskCobiddersYearStatsMultiError) AllErrors() []error { return m }
+
+// HighRiskCobiddersYearStatsValidationError is the validation error returned
+// by HighRiskCobiddersYearStats.Validate if the designated constraints aren't met.
+type HighRiskCobiddersYearStatsValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e HighRiskCobiddersYearStatsValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e HighRiskCobiddersYearStatsValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e HighRiskCobiddersYearStatsValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e HighRiskCobiddersYearStatsValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e HighRiskCobiddersYearStatsValidationError) ErrorName() string {
+	return "HighRiskCobiddersYearStatsValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e HighRiskCobiddersYearStatsValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sHighRiskCobiddersYearStats.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = HighRiskCobiddersYearStatsValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = HighRiskCobiddersYearStatsValidationError{}
+
+// Validate checks the field values on GetPartnershipByTradeMethodRequest with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *GetPartnershipByTradeMethodRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetPartnershipByTradeMethodRequest
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// GetPartnershipByTradeMethodRequestMultiError, or nil if none found.
+func (m *GetPartnershipByTradeMethodRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetPartnershipByTradeMethodRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for FromYear
+
+	// no validation rules for ToYear
+
+	if len(errors) > 0 {
+		return GetPartnershipByTradeMethodRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetPartnershipByTradeMethodRequestMultiError is an error wrapping multiple
+// validation errors returned by
+// GetPartnershipByTradeMethodRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetPartnershipByTradeMethodRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetPartnershipByTradeMethodRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetPartnershipByTradeMethodRequestMultiError) AllErrors() []error { return m }
+
+// GetPartnershipByTradeMethodRequestValidationError is the validation error
+// returned by GetPartnershipByTradeMethodRequest.Validate if the designated
+// constraints aren't met.
+type GetPartnershipByTradeMethodRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetPartnershipByTradeMethodRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetPartnershipByTradeMethodRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetPartnershipByTradeMethodRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetPartnershipByTradeMethodRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetPartnershipByTradeMethodRequestValidationError) ErrorName() string {
+	return "GetPartnershipByTradeMethodRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetPartnershipByTradeMethodRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetPartnershipByTradeMethodRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetPartnershipByTradeMethodRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetPartnershipByTradeMethodRequestValidationError{}
+
+// Validate checks the field values on GetPartnershipByTradeMethodResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the first error encountered is returned, or nil if there are
+// no violations.
+func (m *GetPartnershipByTradeMethodResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetPartnershipByTradeMethodResponse
+// with the rules defined in the proto definition for this message. If any
+// rules are violated, the result is a list of violation errors wrapped in
+// GetPartnershipByTradeMethodResponseMultiError, or nil if none found.
+func (m *GetPartnershipByTradeMethodResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetPartnershipByTradeMethodResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetTradeMethods() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetPartnershipByTradeMethodResponseValidationError{
+						field:  fmt.Sprintf("TradeMethods[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetPartnershipByTradeMethodResponseValidationError{
+						field:  fmt.Sprintf("TradeMethods[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetPartnershipByTradeMethodResponseValidationError{
+					field:  fmt.Sprintf("TradeMethods[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return GetPartnershipByTradeMethodResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetPartnershipByTradeMethodResponseMultiError is an error wrapping multiple
+// validation errors returned by
+// GetPartnershipByTradeMethodResponse.ValidateAll() if the designated
+// constraints aren't met.
+type GetPartnershipByTradeMethodResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetPartnershipByTradeMethodResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetPartnershipByTradeMethodResponseMultiError) AllErrors() []error { return m }
+
+// GetPartnershipByTradeMethodResponseValidationError is the validation error
+// returned by GetPartnershipByTradeMethodResponse.Validate if the designated
+// constraints aren't met.
+type GetPartnershipByTradeMethodResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetPartnershipByTradeMethodResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetPartnershipByTradeMethodResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetPartnershipByTradeMethodResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetPartnershipByTradeMethodResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetPartnershipByTradeMethodResponseValidationError) ErrorName() string {
+	return "GetPartnershipByTradeMethodResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetPartnershipByTradeMethodResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetPartnershipByTradeMethodResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetPartnershipByTradeMethodResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetPartnershipByTradeMethodResponseValidationError{}
+
+// Validate checks the field values on TradeMethodPartnershipData with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *TradeMethodPartnershipData) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on TradeMethodPartnershipData with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// TradeMethodPartnershipDataMultiError, or nil if none found.
+func (m *TradeMethodPartnershipData) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *TradeMethodPartnershipData) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TradeMethod
+
+	for idx, item := range m.GetYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, TradeMethodPartnershipDataValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, TradeMethodPartnershipDataValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return TradeMethodPartnershipDataValidationError{
+					field:  fmt.Sprintf("Years[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return TradeMethodPartnershipDataMultiError(errors)
+	}
+
+	return nil
+}
+
+// TradeMethodPartnershipDataMultiError is an error wrapping multiple
+// validation errors returned by TradeMethodPartnershipData.ValidateAll() if
+// the designated constraints aren't met.
+type TradeMethodPartnershipDataMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m TradeMethodPartnershipDataMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m TradeMethodPartnershipDataMultiError) AllErrors() []error { return m }
+
+// TradeMethodPartnershipDataValidationError is the validation error returned
+// by TradeMethodPartnershipData.Validate if the designated constraints aren't met.
+type TradeMethodPartnershipDataValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TradeMethodPartnershipDataValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TradeMethodPartnershipDataValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TradeMethodPartnershipDataValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TradeMethodPartnershipDataValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TradeMethodPartnershipDataValidationError) ErrorName() string {
+	return "TradeMethodPartnershipDataValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TradeMethodPartnershipDataValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTradeMethodPartnershipData.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TradeMethodPartnershipDataValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TradeMethodPartnershipDataValidationError{}
+
+// Validate checks the field values on PartnershipYearData with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *PartnershipYearData) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on PartnershipYearData with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// PartnershipYearDataMultiError, or nil if none found.
+func (m *PartnershipYearData) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *PartnershipYearData) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Year
+
+	// no validation rules for Count
+
+	if len(errors) > 0 {
+		return PartnershipYearDataMultiError(errors)
+	}
+
+	return nil
+}
+
+// PartnershipYearDataMultiError is an error wrapping multiple validation
+// errors returned by PartnershipYearData.ValidateAll() if the designated
+// constraints aren't met.
+type PartnershipYearDataMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m PartnershipYearDataMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m PartnershipYearDataMultiError) AllErrors() []error { return m }
+
+// PartnershipYearDataValidationError is the validation error returned by
+// PartnershipYearData.Validate if the designated constraints aren't met.
+type PartnershipYearDataValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e PartnershipYearDataValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e PartnershipYearDataValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e PartnershipYearDataValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e PartnershipYearDataValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e PartnershipYearDataValidationError) ErrorName() string {
+	return "PartnershipYearDataValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e PartnershipYearDataValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sPartnershipYearData.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = PartnershipYearDataValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = PartnershipYearDataValidationError{}
