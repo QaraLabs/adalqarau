@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/DACA-Project/daca-fe/compare/v4.0.0...v4.1.0) (2026-01-09)
+
+
+### Features
+
+* add analytics page with temporal trends and regional distribution charts ([4ad149d](https://github.com/DACA-Project/daca-fe/commit/4ad149dda2493f11c37cfc11e07869abfc846b57))
+
 ## [3.18.1](https://github.com/DACA-Project/daca-fe/compare/v3.18.0...v3.18.1) (2026-01-09)
 
 
