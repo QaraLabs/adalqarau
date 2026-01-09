@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.5.2-38-g7acc8e7
+    version: v1.0.6.1-208-g15ccc6c
 paths:
     /v1/admin/tables/stats:
         get:
@@ -821,6 +821,56 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/home.v1.GetAllTasksResponse'
+    /v1/home/indicators-by-region:
+        get:
+            tags:
+                - HomeService
+            description: |-
+                GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
+                 Used for regional distribution analysis and visualizations (Figure 3).
+            operationId: HomeService_GetIndicatorsByRegion
+            parameters:
+                - name: year
+                  in: query
+                  description: Filter by financial year. If not set, returns totals across all years.
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/home.v1.GetIndicatorsByRegionResponse'
+    /v1/home/indicators-by-year:
+        get:
+            tags:
+                - HomeService
+            description: |-
+                GetIndicatorsByYear returns aggregated indicator counts grouped by year.
+                 Used for temporal trend analysis and visualizations (Figure 2).
+            operationId: HomeService_GetIndicatorsByYear
+            parameters:
+                - name: fromYear
+                  in: query
+                  description: 'Start year for the range (inclusive). Default: 2016.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: toYear
+                  in: query
+                  description: 'End year for the range (inclusive). Default: current year.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/home.v1.GetIndicatorsByYearResponse'
     /v1/home/indicators-summary:
         get:
             tags:
@@ -1461,6 +1511,14 @@ components:
                 truCode:
                     type: string
                     description: Filter by TRU code (goods/works/services code).
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: |-
+                        Filter by region IDs. If not set, uses user's allowed regions.
+                         User can only filter by regions they have access to.
         anomalous_prices.v1.GetAnomalousPricesResponse:
             required:
                 - anomalousPrices
@@ -3019,6 +3077,22 @@ components:
                 total:
                     type: string
                     description: Total count of tasks (may exceed returned limit).
+        home.v1.GetIndicatorsByRegionResponse:
+            type: object
+            properties:
+                regions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.RegionIndicatorData'
+                    description: Data for each region.
+        home.v1.GetIndicatorsByYearResponse:
+            type: object
+            properties:
+                indicators:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.IndicatorYearData'
+                    description: Indicator data grouped by year.
         home.v1.GetIndicatorsSummaryResponse:
             type: object
             properties:
@@ -3068,6 +3142,18 @@ components:
                     items:
                         $ref: '#/components/schemas/home.v1.TeamActivityItem'
                     description: List of team activity items.
+        home.v1.IndicatorCount:
+            type: object
+            properties:
+                indicator:
+                    type: string
+                    description: Indicator type identifier.
+                label:
+                    type: string
+                    description: Human-readable label.
+                count:
+                    type: string
+                    description: Number of records with status=1 (IN_REVIEW/pending).
         home.v1.IndicatorSummary:
             type: object
             properties:
@@ -3096,6 +3182,20 @@ components:
                 route:
                     type: string
                     description: Route path for navigation to indicator page.
+        home.v1.IndicatorYearData:
+            type: object
+            properties:
+                indicator:
+                    type: string
+                    description: Indicator type identifier (e.g., "CONTRACT_DIFF").
+                label:
+                    type: string
+                    description: Human-readable label in Russian.
+                years:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.YearCount'
+                    description: Counts per year.
         home.v1.MyTask:
             type: object
             properties:
@@ -3118,6 +3218,24 @@ components:
                 regionName:
                     type: string
                     description: Region name for this record.
+        home.v1.RegionIndicatorData:
+            type: object
+            properties:
+                regionId:
+                    type: integer
+                    description: Region ID.
+                    format: int32
+                regionName:
+                    type: string
+                    description: Region name in Russian.
+                indicators:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/home.v1.IndicatorCount'
+                    description: Indicator counts for this region.
+                totalContracts:
+                    type: string
+                    description: Total contracts count in this region.
         home.v1.TeamActivityItem:
             type: object
             properties:
@@ -3183,6 +3301,16 @@ components:
                     type: string
                     description: When the user took this task.
                     format: date-time
+        home.v1.YearCount:
+            type: object
+            properties:
+                year:
+                    type: integer
+                    description: Financial year.
+                    format: int32
+                count:
+                    type: string
+                    description: Number of records with status=1 (IN_REVIEW/pending) for that year.
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
             type: object
             properties:

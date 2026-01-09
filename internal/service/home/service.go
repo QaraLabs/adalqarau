@@ -51,6 +51,14 @@ type Repository interface {
 		limit int32,
 	) ([]homerepo.ActivityItem, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
+	GetIndicatorsByYear(
+		ctx context.Context,
+		fromYear, toYear int32,
+	) ([]homerepo.IndicatorYearData, error)
+	GetIndicatorsByRegion(
+		ctx context.Context,
+		year *int32,
+	) ([]homerepo.RegionIndicatorData, error)
 }
 
 // Service provides business logic for home/dashboard functionality.
@@ -446,4 +454,92 @@ func formatEntityLabel(indicator string, entityID int64) string {
 
 func formatInt64(n int64) string {
 	return strconv.FormatInt(n, 10)
+}
+
+// IndicatorYearData holds counts per year for an indicator.
+type IndicatorYearData struct {
+	Indicator string
+	Label     string
+	Years     []YearCount
+}
+
+// YearCount holds the count for a specific year.
+type YearCount struct {
+	Year  int32
+	Count int64
+}
+
+// RegionIndicatorData holds indicator counts for a region.
+type RegionIndicatorData struct {
+	RegionID       int32
+	RegionName     string
+	Indicators     []IndicatorCount
+	TotalContracts int64
+}
+
+// IndicatorCount holds count for a specific indicator.
+type IndicatorCount struct {
+	Indicator string
+	Label     string
+	Count     int64
+}
+
+// GetIndicatorsByYear returns aggregated indicator counts grouped by year.
+func (s *Service) GetIndicatorsByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+) ([]IndicatorYearData, error) {
+	data, err := s.repo.GetIndicatorsByYear(ctx, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]IndicatorYearData, 0, len(data))
+	for _, item := range data {
+		years := make([]YearCount, 0, len(item.Years))
+		for _, y := range item.Years {
+			years = append(years, YearCount{
+				Year:  y.Year,
+				Count: y.Count,
+			})
+		}
+		result = append(result, IndicatorYearData{
+			Indicator: item.Indicator,
+			Label:     item.Label,
+			Years:     years,
+		})
+	}
+
+	return result, nil
+}
+
+// GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
+func (s *Service) GetIndicatorsByRegion(
+	ctx context.Context,
+	year *int32,
+) ([]RegionIndicatorData, error) {
+	data, err := s.repo.GetIndicatorsByRegion(ctx, year)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]RegionIndicatorData, 0, len(data))
+	for _, item := range data {
+		indicators := make([]IndicatorCount, 0, len(item.Indicators))
+		for _, ind := range item.Indicators {
+			indicators = append(indicators, IndicatorCount{
+				Indicator: ind.Indicator,
+				Label:     ind.Label,
+				Count:     ind.Count,
+			})
+		}
+		result = append(result, RegionIndicatorData{
+			RegionID:       item.RegionID,
+			RegionName:     item.RegionName,
+			Indicators:     indicators,
+			TotalContracts: item.TotalContracts,
+		})
+	}
+
+	return result, nil
 }

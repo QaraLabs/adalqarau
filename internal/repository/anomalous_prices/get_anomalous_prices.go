@@ -44,6 +44,7 @@ type GetParams struct {
 	SortOrder     *string // "ASC" | "DESC"
 	Status        *int    // 0=ALL, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED
 	TruCode       *string // Filter by TRU code prefix
+	Regions       []int   // Filter by region IDs
 }
 
 func (r *Repository) GetAnomalousPrices(
@@ -97,6 +98,10 @@ func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.S
 
 	if params.Year != nil {
 		query = query.Where(sq.Eq{"ap.year": *params.Year})
+	}
+
+	if len(params.Regions) > 0 {
+		query = query.Where(sq.Eq{"ap.region_id": params.Regions})
 	}
 
 	query = r.applyDeviationTypeFilter(query, params.DeviationType)

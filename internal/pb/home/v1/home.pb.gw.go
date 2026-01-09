@@ -245,6 +245,76 @@ func local_request_HomeService_GetTeamActivity_0(ctx context.Context, marshaler 
 	return msg, metadata, err
 }
 
+var filter_HomeService_GetIndicatorsByYear_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
+
+func request_HomeService_GetIndicatorsByYear_0(ctx context.Context, marshaler runtime.Marshaler, client HomeServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetIndicatorsByYearRequest
+		metadata runtime.ServerMetadata
+	)
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_HomeService_GetIndicatorsByYear_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	msg, err := client.GetIndicatorsByYear(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_HomeService_GetIndicatorsByYear_0(ctx context.Context, marshaler runtime.Marshaler, server HomeServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetIndicatorsByYearRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_HomeService_GetIndicatorsByYear_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	msg, err := server.GetIndicatorsByYear(ctx, &protoReq)
+	return msg, metadata, err
+}
+
+var filter_HomeService_GetIndicatorsByRegion_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
+
+func request_HomeService_GetIndicatorsByRegion_0(ctx context.Context, marshaler runtime.Marshaler, client HomeServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetIndicatorsByRegionRequest
+		metadata runtime.ServerMetadata
+	)
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_HomeService_GetIndicatorsByRegion_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	msg, err := client.GetIndicatorsByRegion(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_HomeService_GetIndicatorsByRegion_0(ctx context.Context, marshaler runtime.Marshaler, server HomeServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetIndicatorsByRegionRequest
+		metadata runtime.ServerMetadata
+	)
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_HomeService_GetIndicatorsByRegion_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	msg, err := server.GetIndicatorsByRegion(ctx, &protoReq)
+	return msg, metadata, err
+}
+
 // RegisterHomeServiceHandlerServer registers the http handlers for service HomeService to "mux".
 // UnaryRPC     :call HomeServiceServer directly.
 // StreamingRPC :currently unsupported pending https://github.com/grpc/grpc-go/issues/906.
@@ -370,6 +440,46 @@ func RegisterHomeServiceHandlerServer(ctx context.Context, mux *runtime.ServeMux
 			return
 		}
 		forward_HomeService_GetTeamActivity_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
+	mux.Handle(http.MethodGet, pattern_HomeService_GetIndicatorsByYear_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/home.v1.HomeService/GetIndicatorsByYear", runtime.WithHTTPPathPattern("/v1/home/indicators-by-year"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_HomeService_GetIndicatorsByYear_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_HomeService_GetIndicatorsByYear_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
+	mux.Handle(http.MethodGet, pattern_HomeService_GetIndicatorsByRegion_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/home.v1.HomeService/GetIndicatorsByRegion", runtime.WithHTTPPathPattern("/v1/home/indicators-by-region"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_HomeService_GetIndicatorsByRegion_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_HomeService_GetIndicatorsByRegion_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
 
 	return nil
@@ -513,23 +623,61 @@ func RegisterHomeServiceHandlerClient(ctx context.Context, mux *runtime.ServeMux
 		}
 		forward_HomeService_GetTeamActivity_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodGet, pattern_HomeService_GetIndicatorsByYear_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/home.v1.HomeService/GetIndicatorsByYear", runtime.WithHTTPPathPattern("/v1/home/indicators-by-year"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_HomeService_GetIndicatorsByYear_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_HomeService_GetIndicatorsByYear_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
+	mux.Handle(http.MethodGet, pattern_HomeService_GetIndicatorsByRegion_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/home.v1.HomeService/GetIndicatorsByRegion", runtime.WithHTTPPathPattern("/v1/home/indicators-by-region"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_HomeService_GetIndicatorsByRegion_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_HomeService_GetIndicatorsByRegion_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	return nil
 }
 
 var (
-	pattern_HomeService_GetIndicatorsSummary_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "indicators-summary"}, ""))
-	pattern_HomeService_GetMyTasks_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "my-tasks"}, ""))
-	pattern_HomeService_GetMyActivity_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "my-activity"}, ""))
-	pattern_HomeService_GetRecentDecisions_0   = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "recent-decisions"}, ""))
-	pattern_HomeService_GetAllTasks_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "all-tasks"}, ""))
-	pattern_HomeService_GetTeamActivity_0      = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "team-activity"}, ""))
+	pattern_HomeService_GetIndicatorsSummary_0  = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "indicators-summary"}, ""))
+	pattern_HomeService_GetMyTasks_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "my-tasks"}, ""))
+	pattern_HomeService_GetMyActivity_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "my-activity"}, ""))
+	pattern_HomeService_GetRecentDecisions_0    = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "recent-decisions"}, ""))
+	pattern_HomeService_GetAllTasks_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "all-tasks"}, ""))
+	pattern_HomeService_GetTeamActivity_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "team-activity"}, ""))
+	pattern_HomeService_GetIndicatorsByYear_0   = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "indicators-by-year"}, ""))
+	pattern_HomeService_GetIndicatorsByRegion_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "home", "indicators-by-region"}, ""))
 )
 
 var (
-	forward_HomeService_GetIndicatorsSummary_0 = runtime.ForwardResponseMessage
-	forward_HomeService_GetMyTasks_0           = runtime.ForwardResponseMessage
-	forward_HomeService_GetMyActivity_0        = runtime.ForwardResponseMessage
-	forward_HomeService_GetRecentDecisions_0   = runtime.ForwardResponseMessage
-	forward_HomeService_GetAllTasks_0          = runtime.ForwardResponseMessage
-	forward_HomeService_GetTeamActivity_0      = runtime.ForwardResponseMessage
+	forward_HomeService_GetIndicatorsSummary_0  = runtime.ForwardResponseMessage
+	forward_HomeService_GetMyTasks_0            = runtime.ForwardResponseMessage
+	forward_HomeService_GetMyActivity_0         = runtime.ForwardResponseMessage
+	forward_HomeService_GetRecentDecisions_0    = runtime.ForwardResponseMessage
+	forward_HomeService_GetAllTasks_0           = runtime.ForwardResponseMessage
+	forward_HomeService_GetTeamActivity_0       = runtime.ForwardResponseMessage
+	forward_HomeService_GetIndicatorsByYear_0   = runtime.ForwardResponseMessage
+	forward_HomeService_GetIndicatorsByRegion_0 = runtime.ForwardResponseMessage
 )

@@ -2,8 +2,10 @@ package anomalous_prices
 
 import (
 	"context"
+	"errors"
 
 	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/region"
 	pb "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	repoap "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
@@ -31,8 +33,15 @@ func (i *Implementation) GetAnomalousPrices(
 	// Build params from request
 	params := buildParams(req)
 
-	// Apply region filter - only show data from user's regions
-	_ = ctxInfo.Regions // Region filtering can be added if needed in repository
+	// Apply region filter - validate and use user's allowed regions
+	params.Regions, err = resolveRegions(req.GetRegions(), ctxInfo.Regions)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op, err,
+			"Нет доступа к запрошенным регионам",
+			human_error.AccessDenied,
+		)
+	}
 
 	results, total, err := i.svc.GetAnomalousPrices(ctx, params)
 	if err != nil {
@@ -163,6 +172,31 @@ func (i *Implementation) GetAnomalousPricesYears(
 	return &pb.GetAnomalousPricesYearsResponse{
 		Years: years,
 	}, nil
+}
+
+// resolveRegions validates requested regions against user's allowed regions.
+// If no regions requested, returns user's allowed regions.
+// If requested regions are not a subset of allowed regions, returns error.
+func resolveRegions(requested []int32, allowed region.Regions) ([]int, error) {
+	// If no regions requested, use all user's allowed regions
+	if len(requested) == 0 {
+		result := make([]int, len(allowed))
+		for i, r := range allowed {
+			result[i] = int(r.ToInt32())
+		}
+		return result, nil
+	}
+
+	// Validate each requested region is in user's allowed regions
+	result := make([]int, 0, len(requested))
+	for _, reqRegion := range requested {
+		if !allowed.HasRegion(region.FromInt32(reqRegion)) {
+			return nil, errors.New("region access denied")
+		}
+		result = append(result, int(reqRegion))
+	}
+
+	return result, nil
 }
 
 func toProto(ap repoap.AnomalousPrice) *pb.AnomalousPrice {
