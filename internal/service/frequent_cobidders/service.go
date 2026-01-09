@@ -27,7 +27,7 @@ type Repository interface {
 	) (int64, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	UpdateFrequentCobidder(ctx context.Context, updateRequest common.UpdateRequest) error
-	ProcessFrequentCobidders(ctx context.Context, threshold float64, yearsLookback int) error
+	ProcessFrequentCobidders(ctx context.Context, threshold float64) error
 	// GetMultiBINJointParticipation finds joint tender participation for 3-4 BINs.
 	GetMultiBINJointParticipation(
 		ctx context.Context,

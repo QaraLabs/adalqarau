@@ -32,7 +32,6 @@ func (s *Service) ProcessFrequentCobidders(ctx context.Context) error {
 		return s.repo.ProcessFrequentCobidders(
 			ctx,
 			cfg.FrequentCobiddersThreshold,
-			cfg.FrequentCobiddersYearsLookback,
 		)
 	}); processErr != nil {
 		return fmt.Errorf("process frequent cobidders: %w", processErr)

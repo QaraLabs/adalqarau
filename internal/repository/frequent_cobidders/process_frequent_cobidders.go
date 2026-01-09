@@ -8,6 +8,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
+// dataStartYear is the first year of available data (2016).
+// Using constant here to avoid import cycle with serviceconfig.
+const dataStartYear = 2016
+
 const processFrequentCobiddersQuery = `
 	WITH tender_pairs AS (
 		SELECT DISTINCT
@@ -18,13 +22,13 @@ const processFrequentCobiddersQuery = `
 		JOIN tender_participants tp2 ON tp1.trd_buy_id = tp2.trd_buy_id
 			AND tp1.supplier_bin < tp2.supplier_bin
 		JOIN contracts c ON c.trd_buy_id = tp1.trd_buy_id
-		WHERE c.fin_year >= EXTRACT(YEAR FROM CURRENT_DATE) - $2
+		WHERE c.fin_year >= 2016
 	),
 	supplier_totals AS (
 		SELECT tp.supplier_bin, c.fin_year, COUNT(DISTINCT c.trd_buy_id) AS total_tenders
 		FROM tender_participants tp
 		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= EXTRACT(YEAR FROM CURRENT_DATE) - $2
+		WHERE c.fin_year >= 2016
 		GROUP BY tp.supplier_bin, c.fin_year
 	),
 	pair_stats AS (
@@ -80,15 +84,15 @@ const processFrequentCobiddersQuery = `
 `
 
 // ProcessFrequentCobidders identifies pairs of suppliers that frequently bid together.
+// Data is processed from 2016 (dataStartYear) onwards.
 func (r *Repository) ProcessFrequentCobidders(
 	ctx context.Context,
 	threshold float64,
-	yearsLookback int,
 ) error {
 	start := time.Now()
 
 	var hiddenCount, upsertedCount int
-	err := r.pool.QueryRow(ctx, processFrequentCobiddersQuery, threshold, yearsLookback).
+	err := r.pool.QueryRow(ctx, processFrequentCobiddersQuery, threshold).
 		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process frequent cobidders: %w", err)
@@ -98,7 +102,7 @@ func (r *Repository) ProcessFrequentCobidders(
 		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"threshold", threshold,
-		"years_lookback", yearsLookback,
+		"start_year", dataStartYear,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 

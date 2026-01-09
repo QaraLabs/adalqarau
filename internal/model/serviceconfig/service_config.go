@@ -22,12 +22,13 @@ const (
 	// Problematic contracts config.
 	KeyProblematicContractsPaymentDays = "problematic_contracts_payment_days"
 
-	// Frequent co-bidders config.
-	KeyFrequentCobiddersYearsLookback = "frequent_cobidders_years_lookback"
-
 	// Anomalous prices config.
 	KeyAnomalousPricePercentageThreshold = "anomalous_price_percentage_threshold"
 )
+
+// DataStartYear is the first year of available data in the system.
+// All historical queries should start from this year.
+const DataStartYear = 2016
 
 // Default configuration values.
 const (
@@ -45,9 +46,6 @@ const (
 
 	// Problematic contracts defaults.
 	DefaultProblematicContractsPaymentDays = 5
-
-	// Frequent co-bidders defaults.
-	DefaultFrequentCobiddersYearsLookback = 10
 
 	// Anomalous prices defaults.
 	DefaultAnomalousPricePercentageThreshold = 15.0
@@ -145,9 +143,6 @@ type BusinessConfig struct {
 	// Problematic contracts.
 	ProblematicContractsPaymentDays int
 
-	// Frequent co-bidders.
-	FrequentCobiddersYearsLookback int
-
 	// Anomalous prices.
 	AnomalousPricePercentageThreshold float64
 }
@@ -165,7 +160,6 @@ func DefaultBusinessConfig() BusinessConfig {
 		CustomerSupplierPairsThreshold:    DefaultCustomerSupplierPairsThreshold,
 		CustomerSupplierPairsMinCount:     DefaultCustomerSupplierPairsMinCount,
 		ProblematicContractsPaymentDays:   DefaultProblematicContractsPaymentDays,
-		FrequentCobiddersYearsLookback:    DefaultFrequentCobiddersYearsLookback,
 		AnomalousPricePercentageThreshold: DefaultAnomalousPricePercentageThreshold,
 	}
 }
@@ -213,10 +207,6 @@ func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
 		ProblematicContractsPaymentDays: m.GetInt(
 			KeyProblematicContractsPaymentDays,
 			defaults.ProblematicContractsPaymentDays,
-		),
-		FrequentCobiddersYearsLookback: m.GetInt(
-			KeyFrequentCobiddersYearsLookback,
-			defaults.FrequentCobiddersYearsLookback,
 		),
 		AnomalousPricePercentageThreshold: m.GetFloat(
 			KeyAnomalousPricePercentageThreshold,
