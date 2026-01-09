@@ -47,7 +47,7 @@ const (
 	DefaultProblematicContractsPaymentDays = 5
 
 	// Frequent co-bidders defaults.
-	DefaultFrequentCobiddersYearsLookback = 2
+	DefaultFrequentCobiddersYearsLookback = 10
 
 	// Anomalous prices defaults.
 	DefaultAnomalousPricePercentageThreshold = 15.0
