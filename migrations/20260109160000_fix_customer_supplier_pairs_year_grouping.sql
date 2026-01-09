@@ -2,7 +2,7 @@
 -- Fix customer_supplier_pairs to store data per year instead of aggregating across all years
 
 -- Drop old unique constraints that don't include year
-DROP INDEX IF EXISTS customer_supplier_pairs_customer_bin_supplier_bin_key;
+ALTER TABLE customer_supplier_pairs DROP CONSTRAINT IF EXISTS customer_supplier_pairs_customer_bin_supplier_bin_key;
 DROP INDEX IF EXISTS idx_customer_supplier_pairs_unique;
 DROP INDEX IF EXISTS idx_customer_supplier_pairs_unique_active;
 DROP INDEX IF EXISTS idx_customer_supplier_pairs_visible;
