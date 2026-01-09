@@ -22,7 +22,7 @@ type MockRepository struct {
 	getTotalCount                 func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
 	getAvailableYears             func(ctx context.Context) ([]int32, error)
 	updateFrequentCobidder        func(ctx context.Context, updateRequest common.UpdateRequest) error
-	processFrequentCobidders      func(ctx context.Context, threshold float64, yearsLookback int) error
+	processFrequentCobidders      func(ctx context.Context, threshold float64) error
 	getMultiBINJointParticipation func(ctx context.Context, bins []string, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
 	getMultiBINTotalCount         func(ctx context.Context, bins []string) (int64, error)
 }
@@ -67,10 +67,9 @@ func (m *MockRepository) UpdateFrequentCobidder(
 func (m *MockRepository) ProcessFrequentCobidders(
 	ctx context.Context,
 	threshold float64,
-	yearsLookback int,
 ) error {
 	if m.processFrequentCobidders != nil {
-		return m.processFrequentCobidders(ctx, threshold, yearsLookback)
+		return m.processFrequentCobidders(ctx, threshold)
 	}
 	return errors.New("not implemented")
 }
@@ -616,21 +615,18 @@ func TestService_ProcessFrequentCobidders_Success(t *testing.T) {
 	ctx := t.Context()
 
 	threshold := 5.0
-	yearsLookback := 3
 
 	configRepo := &MockConfigRepository{
 		getBusinessConfig: func(_ context.Context) (serviceconfig.BusinessConfig, error) {
 			return serviceconfig.BusinessConfig{
-				FrequentCobiddersThreshold:     threshold,
-				FrequentCobiddersYearsLookback: yearsLookback,
+				FrequentCobiddersThreshold: threshold,
 			}, nil
 		},
 	}
 
 	repo := &MockRepository{
-		processFrequentCobidders: func(_ context.Context, th float64, years int) error {
+		processFrequentCobidders: func(_ context.Context, th float64) error {
 			assert.InDelta(t, threshold, th, 0.0001)
-			assert.Equal(t, yearsLookback, years)
 			return nil
 		},
 	}
@@ -660,10 +656,9 @@ func TestService_ProcessFrequentCobidders_ConfigError_UsesDefault(t *testing.T) 
 	defaultCfg := serviceconfig.DefaultBusinessConfig()
 
 	repo := &MockRepository{
-		processFrequentCobidders: func(_ context.Context, th float64, years int) error {
-			// Should use default threshold and years lookback when config errors
+		processFrequentCobidders: func(_ context.Context, th float64) error {
+			// Should use default threshold when config errors
 			assert.InDelta(t, defaultCfg.FrequentCobiddersThreshold, th, 0.0001)
-			assert.Equal(t, defaultCfg.FrequentCobiddersYearsLookback, years)
 			return nil
 		},
 	}
@@ -685,7 +680,7 @@ func TestService_ProcessFrequentCobidders_ProcessError(t *testing.T) {
 	ctx := t.Context()
 
 	repo := &MockRepository{
-		processFrequentCobidders: func(_ context.Context, _ float64, _ int) error {
+		processFrequentCobidders: func(_ context.Context, _ float64) error {
 			return errors.New("process error")
 		},
 	}
