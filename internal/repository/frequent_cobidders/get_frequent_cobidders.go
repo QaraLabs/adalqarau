@@ -200,128 +200,79 @@ func (r *Repository) GetTotalCount(
 	return count, nil
 }
 
-// GetMultiBINJointParticipation finds joint tender participation for 3-4 BINs.
-// Returns a single result with the count of tenders where ALL specified BINs participated.
-// If filter.Year is set, only considers tenders from that year.
-func (r *Repository) GetMultiBINJointParticipation(
-	ctx context.Context,
-	bins []string,
-	filter export.GetIndicatorFilter,
-) ([]analysis.FrequentCobidder, error) {
-	const op = "Repository.GetMultiBINJointParticipation"
-
-	if len(bins) < binFilterCountThree || len(bins) > binFilterCountFour {
-		return nil, fmt.Errorf("%s: expected 3-4 BINs, got %d", op, len(bins))
-	}
-
-	// Find tenders where ALL specified BINs participated together
-	// Using a subquery with GROUP BY and HAVING COUNT = number of BINs
-	// If year filter is set, join with contracts to filter by fin_year
-	var jointQuery string
+// getJointTenderCount returns the count of tenders where all BINs participated together.
+func (r *Repository) getJointTenderCount(ctx context.Context, bins []string, year int32) (int, error) {
 	var jointCount int
-	var err error
-
-	if filter.Year != 0 {
-		jointQuery = `
-			SELECT COUNT(*) as joint_count
-			FROM (
-				SELECT tp.trd_buy_id
-				FROM tender_participants tp
+	if year != 0 {
+		query := `
+			SELECT COUNT(*) FROM (
+				SELECT tp.trd_buy_id FROM tender_participants tp
 				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
 				WHERE tp.supplier_bin = ANY($1) AND c.fin_year = $3
-				GROUP BY tp.trd_buy_id
-				HAVING COUNT(DISTINCT tp.supplier_bin) = $2
-			) joint_tenders
-		`
-		err = r.pool.QueryRow(ctx, jointQuery, bins, len(bins), filter.Year).Scan(&jointCount)
+				GROUP BY tp.trd_buy_id HAVING COUNT(DISTINCT tp.supplier_bin) = $2
+			) joint_tenders`
+		if err := r.pool.QueryRow(ctx, query, bins, len(bins), year).Scan(&jointCount); err != nil {
+			return 0, err
+		}
 	} else {
-		jointQuery = `
-			SELECT COUNT(*) as joint_count
-			FROM (
-				SELECT trd_buy_id
-				FROM tender_participants
+		query := `
+			SELECT COUNT(*) FROM (
+				SELECT trd_buy_id FROM tender_participants
 				WHERE supplier_bin = ANY($1)
-				GROUP BY trd_buy_id
-				HAVING COUNT(DISTINCT supplier_bin) = $2
-			) joint_tenders
-		`
-		err = r.pool.QueryRow(ctx, jointQuery, bins, len(bins)).Scan(&jointCount)
+				GROUP BY trd_buy_id HAVING COUNT(DISTINCT supplier_bin) = $2
+			) joint_tenders`
+		if err := r.pool.QueryRow(ctx, query, bins, len(bins)).Scan(&jointCount); err != nil {
+			return 0, err
+		}
 	}
+	return jointCount, nil
+}
 
-	if err != nil {
-		return nil, fmt.Errorf("%s: failed to get joint count: %w", op, err)
-	}
-
-	if jointCount == 0 {
-		return []analysis.FrequentCobidder{}, nil
-	}
-
-	// Get total tender count for each participant (also filtered by year if set)
-	var totalsQuery string
-	var totalsRows pgx.Rows
-
-	if filter.Year != 0 {
-		totalsQuery = `
+// getParticipantTotals returns total tender count for each BIN.
+func (r *Repository) getParticipantTotals(ctx context.Context, bins []string, year int32) (map[string]int, error) {
+	var rows pgx.Rows
+	var err error
+	if year != 0 {
+		query := `
 			SELECT tp.supplier_bin, COUNT(DISTINCT tp.trd_buy_id) as total
-			FROM tender_participants tp
-			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-			WHERE tp.supplier_bin = ANY($1) AND c.fin_year = $2
-			GROUP BY tp.supplier_bin
-		`
-		totalsRows, err = r.pool.Query(ctx, totalsQuery, bins, filter.Year)
+			FROM tender_participants tp JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE tp.supplier_bin = ANY($1) AND c.fin_year = $2 GROUP BY tp.supplier_bin`
+		rows, err = r.pool.Query(ctx, query, bins, year)
 	} else {
-		totalsQuery = `
+		query := `
 			SELECT supplier_bin, COUNT(DISTINCT trd_buy_id) as total
-			FROM tender_participants
-			WHERE supplier_bin = ANY($1)
-			GROUP BY supplier_bin
-		`
-		totalsRows, err = r.pool.Query(ctx, totalsQuery, bins)
+			FROM tender_participants WHERE supplier_bin = ANY($1) GROUP BY supplier_bin`
+		rows, err = r.pool.Query(ctx, query, bins)
 	}
-
 	if err != nil {
-		return nil, fmt.Errorf("%s: failed to get totals: %w", op, err)
+		return nil, err
 	}
-	defer totalsRows.Close()
+	defer rows.Close()
 
 	totals := make(map[string]int)
-	for totalsRows.Next() {
+	for rows.Next() {
 		var bin string
 		var total int
-		if scanErr := totalsRows.Scan(&bin, &total); scanErr != nil {
-			return nil, fmt.Errorf("%s: failed to scan totals: %w", op, scanErr)
+		if err := rows.Scan(&bin, &total); err != nil {
+			return nil, err
 		}
 		totals[bin] = total
 	}
+	return totals, nil
+}
 
-	// Create a virtual FrequentCobidder record with all BINs
+// buildMultiBINResult constructs FrequentCobidder from joint participation data.
+func buildMultiBINResult(bins []string, jointCount int, totals map[string]int) analysis.FrequentCobidder {
 	result := analysis.FrequentCobidder{
-		ID:                0, // Virtual record
-		ParticipantBIN1:   bins[0],
-		ParticipantBIN2:   bins[1],
-		JointTenderCount:  jointCount,
-		Participant1Total: totals[bins[0]],
-		Participant2Total: totals[bins[1]],
-		Status:            1, // PENDING
+		ParticipantBIN1: bins[0], ParticipantBIN2: bins[1],
+		JointTenderCount: jointCount, Participant1Total: totals[bins[0]], Participant2Total: totals[bins[1]], Status: 1,
 	}
-
-	// Calculate percentages for participants 1 and 2
 	if result.Participant1Total > 0 {
-		result.Participant1Percentage = float64(
-			jointCount,
-		) / float64(
-			result.Participant1Total,
-		) * percentageMultiply
+		result.Participant1Percentage = float64(jointCount) / float64(result.Participant1Total) * percentageMultiply
 	}
 	if result.Participant2Total > 0 {
-		result.Participant2Percentage = float64(
-			jointCount,
-		) / float64(
-			result.Participant2Total,
-		) * percentageMultiply
+		result.Participant2Percentage = float64(jointCount) / float64(result.Participant2Total) * percentageMultiply
 	}
-
-	// Add participant 3 if present
 	if len(bins) >= binFilterCountThree {
 		result.ParticipantBIN3 = &bins[2]
 		total3 := totals[bins[2]]
@@ -331,8 +282,6 @@ func (r *Repository) GetMultiBINJointParticipation(
 			result.Participant3Percentage = &pct3
 		}
 	}
-
-	// Add participant 4 if present
 	if len(bins) == binFilterCountFour {
 		result.ParticipantBIN4 = &bins[3]
 		total4 := totals[bins[3]]
@@ -342,8 +291,33 @@ func (r *Repository) GetMultiBINJointParticipation(
 			result.Participant4Percentage = &pct4
 		}
 	}
+	return result
+}
 
-	return []analysis.FrequentCobidder{result}, nil
+// GetMultiBINJointParticipation finds joint tender participation for 3-4 BINs.
+// If filter.Year is set, only considers tenders from that year.
+func (r *Repository) GetMultiBINJointParticipation(
+	ctx context.Context, bins []string, filter export.GetIndicatorFilter,
+) ([]analysis.FrequentCobidder, error) {
+	const op = "Repository.GetMultiBINJointParticipation"
+	if len(bins) < binFilterCountThree || len(bins) > binFilterCountFour {
+		return nil, fmt.Errorf("%s: expected 3-4 BINs, got %d", op, len(bins))
+	}
+
+	jointCount, err := r.getJointTenderCount(ctx, bins, filter.Year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to get joint count: %w", op, err)
+	}
+	if jointCount == 0 {
+		return []analysis.FrequentCobidder{}, nil
+	}
+
+	totals, err := r.getParticipantTotals(ctx, bins, filter.Year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to get totals: %w", op, err)
+	}
+
+	return []analysis.FrequentCobidder{buildMultiBINResult(bins, jointCount, totals)}, nil
 }
 
 // GetMultiBINTotalCount returns the total count for multi-BIN filter (always 0 or 1).
