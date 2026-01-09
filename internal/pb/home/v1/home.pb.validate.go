@@ -2353,3 +2353,981 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = TeamActivityItemValidationError{}
+
+// Validate checks the field values on GetIndicatorsByYearRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetIndicatorsByYearRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetIndicatorsByYearRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetIndicatorsByYearRequestMultiError, or nil if none found.
+func (m *GetIndicatorsByYearRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetIndicatorsByYearRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for FromYear
+
+	// no validation rules for ToYear
+
+	if len(errors) > 0 {
+		return GetIndicatorsByYearRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetIndicatorsByYearRequestMultiError is an error wrapping multiple
+// validation errors returned by GetIndicatorsByYearRequest.ValidateAll() if
+// the designated constraints aren't met.
+type GetIndicatorsByYearRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetIndicatorsByYearRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetIndicatorsByYearRequestMultiError) AllErrors() []error { return m }
+
+// GetIndicatorsByYearRequestValidationError is the validation error returned
+// by GetIndicatorsByYearRequest.Validate if the designated constraints aren't met.
+type GetIndicatorsByYearRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetIndicatorsByYearRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetIndicatorsByYearRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetIndicatorsByYearRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetIndicatorsByYearRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetIndicatorsByYearRequestValidationError) ErrorName() string {
+	return "GetIndicatorsByYearRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetIndicatorsByYearRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetIndicatorsByYearRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetIndicatorsByYearRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetIndicatorsByYearRequestValidationError{}
+
+// Validate checks the field values on GetIndicatorsByRegionRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetIndicatorsByRegionRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetIndicatorsByRegionRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetIndicatorsByRegionRequestMultiError, or nil if none found.
+func (m *GetIndicatorsByRegionRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetIndicatorsByRegionRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if m.Year != nil {
+		// no validation rules for Year
+	}
+
+	if len(errors) > 0 {
+		return GetIndicatorsByRegionRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetIndicatorsByRegionRequestMultiError is an error wrapping multiple
+// validation errors returned by GetIndicatorsByRegionRequest.ValidateAll() if
+// the designated constraints aren't met.
+type GetIndicatorsByRegionRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetIndicatorsByRegionRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetIndicatorsByRegionRequestMultiError) AllErrors() []error { return m }
+
+// GetIndicatorsByRegionRequestValidationError is the validation error returned
+// by GetIndicatorsByRegionRequest.Validate if the designated constraints
+// aren't met.
+type GetIndicatorsByRegionRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetIndicatorsByRegionRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetIndicatorsByRegionRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetIndicatorsByRegionRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetIndicatorsByRegionRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetIndicatorsByRegionRequestValidationError) ErrorName() string {
+	return "GetIndicatorsByRegionRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetIndicatorsByRegionRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetIndicatorsByRegionRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetIndicatorsByRegionRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetIndicatorsByRegionRequestValidationError{}
+
+// Validate checks the field values on GetIndicatorsByYearResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetIndicatorsByYearResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetIndicatorsByYearResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetIndicatorsByYearResponseMultiError, or nil if none found.
+func (m *GetIndicatorsByYearResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetIndicatorsByYearResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetIndicators() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetIndicatorsByYearResponseValidationError{
+						field:  fmt.Sprintf("Indicators[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetIndicatorsByYearResponseValidationError{
+						field:  fmt.Sprintf("Indicators[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetIndicatorsByYearResponseValidationError{
+					field:  fmt.Sprintf("Indicators[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return GetIndicatorsByYearResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetIndicatorsByYearResponseMultiError is an error wrapping multiple
+// validation errors returned by GetIndicatorsByYearResponse.ValidateAll() if
+// the designated constraints aren't met.
+type GetIndicatorsByYearResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetIndicatorsByYearResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetIndicatorsByYearResponseMultiError) AllErrors() []error { return m }
+
+// GetIndicatorsByYearResponseValidationError is the validation error returned
+// by GetIndicatorsByYearResponse.Validate if the designated constraints
+// aren't met.
+type GetIndicatorsByYearResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetIndicatorsByYearResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetIndicatorsByYearResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetIndicatorsByYearResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetIndicatorsByYearResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetIndicatorsByYearResponseValidationError) ErrorName() string {
+	return "GetIndicatorsByYearResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetIndicatorsByYearResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetIndicatorsByYearResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetIndicatorsByYearResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetIndicatorsByYearResponseValidationError{}
+
+// Validate checks the field values on IndicatorYearData with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *IndicatorYearData) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on IndicatorYearData with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// IndicatorYearDataMultiError, or nil if none found.
+func (m *IndicatorYearData) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *IndicatorYearData) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Indicator
+
+	// no validation rules for Label
+
+	for idx, item := range m.GetYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, IndicatorYearDataValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, IndicatorYearDataValidationError{
+						field:  fmt.Sprintf("Years[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return IndicatorYearDataValidationError{
+					field:  fmt.Sprintf("Years[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return IndicatorYearDataMultiError(errors)
+	}
+
+	return nil
+}
+
+// IndicatorYearDataMultiError is an error wrapping multiple validation errors
+// returned by IndicatorYearData.ValidateAll() if the designated constraints
+// aren't met.
+type IndicatorYearDataMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m IndicatorYearDataMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m IndicatorYearDataMultiError) AllErrors() []error { return m }
+
+// IndicatorYearDataValidationError is the validation error returned by
+// IndicatorYearData.Validate if the designated constraints aren't met.
+type IndicatorYearDataValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e IndicatorYearDataValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e IndicatorYearDataValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e IndicatorYearDataValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e IndicatorYearDataValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e IndicatorYearDataValidationError) ErrorName() string {
+	return "IndicatorYearDataValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e IndicatorYearDataValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sIndicatorYearData.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = IndicatorYearDataValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = IndicatorYearDataValidationError{}
+
+// Validate checks the field values on YearCount with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *YearCount) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on YearCount with the rules defined in
+// the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in YearCountMultiError, or nil
+// if none found.
+func (m *YearCount) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *YearCount) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Year
+
+	// no validation rules for Count
+
+	if len(errors) > 0 {
+		return YearCountMultiError(errors)
+	}
+
+	return nil
+}
+
+// YearCountMultiError is an error wrapping multiple validation errors returned
+// by YearCount.ValidateAll() if the designated constraints aren't met.
+type YearCountMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m YearCountMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m YearCountMultiError) AllErrors() []error { return m }
+
+// YearCountValidationError is the validation error returned by
+// YearCount.Validate if the designated constraints aren't met.
+type YearCountValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e YearCountValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e YearCountValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e YearCountValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e YearCountValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e YearCountValidationError) ErrorName() string { return "YearCountValidationError" }
+
+// Error satisfies the builtin error interface
+func (e YearCountValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sYearCount.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = YearCountValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = YearCountValidationError{}
+
+// Validate checks the field values on GetIndicatorsByRegionResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetIndicatorsByRegionResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetIndicatorsByRegionResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// GetIndicatorsByRegionResponseMultiError, or nil if none found.
+func (m *GetIndicatorsByRegionResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetIndicatorsByRegionResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetRegions() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetIndicatorsByRegionResponseValidationError{
+						field:  fmt.Sprintf("Regions[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetIndicatorsByRegionResponseValidationError{
+						field:  fmt.Sprintf("Regions[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetIndicatorsByRegionResponseValidationError{
+					field:  fmt.Sprintf("Regions[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return GetIndicatorsByRegionResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetIndicatorsByRegionResponseMultiError is an error wrapping multiple
+// validation errors returned by GetIndicatorsByRegionResponse.ValidateAll()
+// if the designated constraints aren't met.
+type GetIndicatorsByRegionResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetIndicatorsByRegionResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetIndicatorsByRegionResponseMultiError) AllErrors() []error { return m }
+
+// GetIndicatorsByRegionResponseValidationError is the validation error
+// returned by GetIndicatorsByRegionResponse.Validate if the designated
+// constraints aren't met.
+type GetIndicatorsByRegionResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetIndicatorsByRegionResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetIndicatorsByRegionResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetIndicatorsByRegionResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetIndicatorsByRegionResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetIndicatorsByRegionResponseValidationError) ErrorName() string {
+	return "GetIndicatorsByRegionResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetIndicatorsByRegionResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetIndicatorsByRegionResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetIndicatorsByRegionResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetIndicatorsByRegionResponseValidationError{}
+
+// Validate checks the field values on RegionIndicatorData with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *RegionIndicatorData) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RegionIndicatorData with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// RegionIndicatorDataMultiError, or nil if none found.
+func (m *RegionIndicatorData) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RegionIndicatorData) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for RegionId
+
+	// no validation rules for RegionName
+
+	for idx, item := range m.GetIndicators() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, RegionIndicatorDataValidationError{
+						field:  fmt.Sprintf("Indicators[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, RegionIndicatorDataValidationError{
+						field:  fmt.Sprintf("Indicators[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return RegionIndicatorDataValidationError{
+					field:  fmt.Sprintf("Indicators[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	// no validation rules for TotalContracts
+
+	if len(errors) > 0 {
+		return RegionIndicatorDataMultiError(errors)
+	}
+
+	return nil
+}
+
+// RegionIndicatorDataMultiError is an error wrapping multiple validation
+// errors returned by RegionIndicatorData.ValidateAll() if the designated
+// constraints aren't met.
+type RegionIndicatorDataMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RegionIndicatorDataMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RegionIndicatorDataMultiError) AllErrors() []error { return m }
+
+// RegionIndicatorDataValidationError is the validation error returned by
+// RegionIndicatorData.Validate if the designated constraints aren't met.
+type RegionIndicatorDataValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RegionIndicatorDataValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RegionIndicatorDataValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RegionIndicatorDataValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RegionIndicatorDataValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RegionIndicatorDataValidationError) ErrorName() string {
+	return "RegionIndicatorDataValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e RegionIndicatorDataValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRegionIndicatorData.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RegionIndicatorDataValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RegionIndicatorDataValidationError{}
+
+// Validate checks the field values on IndicatorCount with the rules defined in
+// the proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *IndicatorCount) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on IndicatorCount with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in IndicatorCountMultiError,
+// or nil if none found.
+func (m *IndicatorCount) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *IndicatorCount) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Indicator
+
+	// no validation rules for Label
+
+	// no validation rules for Count
+
+	if len(errors) > 0 {
+		return IndicatorCountMultiError(errors)
+	}
+
+	return nil
+}
+
+// IndicatorCountMultiError is an error wrapping multiple validation errors
+// returned by IndicatorCount.ValidateAll() if the designated constraints
+// aren't met.
+type IndicatorCountMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m IndicatorCountMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m IndicatorCountMultiError) AllErrors() []error { return m }
+
+// IndicatorCountValidationError is the validation error returned by
+// IndicatorCount.Validate if the designated constraints aren't met.
+type IndicatorCountValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e IndicatorCountValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e IndicatorCountValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e IndicatorCountValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e IndicatorCountValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e IndicatorCountValidationError) ErrorName() string { return "IndicatorCountValidationError" }
+
+// Error satisfies the builtin error interface
+func (e IndicatorCountValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sIndicatorCount.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = IndicatorCountValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = IndicatorCountValidationError{}

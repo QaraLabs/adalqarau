@@ -75,6 +75,9 @@ message GetAnomalousPricesRequest {
   DeviationType deviation_type = 6 [(google.api.field_behavior) = OPTIONAL];
   // Filter by TRU code (goods/works/services code).
   string tru_code = 7 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by region IDs. If not set, uses user's allowed regions.
+  // User can only filter by regions they have access to.
+  repeated int32 regions = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetAnomalousPricesResponse {

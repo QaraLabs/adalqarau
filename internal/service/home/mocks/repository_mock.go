@@ -34,6 +34,20 @@ type RepositoryMock struct {
 	beforeGetAvailableYearsCounter uint64
 	GetAvailableYearsMock          mRepositoryMockGetAvailableYears
 
+	funcGetIndicatorsByRegion          func(ctx context.Context, year *int32) (ra1 []homerepo.RegionIndicatorData, err error)
+	funcGetIndicatorsByRegionOrigin    string
+	inspectFuncGetIndicatorsByRegion   func(ctx context.Context, year *int32)
+	afterGetIndicatorsByRegionCounter  uint64
+	beforeGetIndicatorsByRegionCounter uint64
+	GetIndicatorsByRegionMock          mRepositoryMockGetIndicatorsByRegion
+
+	funcGetIndicatorsByYear          func(ctx context.Context, fromYear int32, toYear int32) (ia1 []homerepo.IndicatorYearData, err error)
+	funcGetIndicatorsByYearOrigin    string
+	inspectFuncGetIndicatorsByYear   func(ctx context.Context, fromYear int32, toYear int32)
+	afterGetIndicatorsByYearCounter  uint64
+	beforeGetIndicatorsByYearCounter uint64
+	GetIndicatorsByYearMock          mRepositoryMockGetIndicatorsByYear
+
 	funcGetIndicatorsSummary          func(ctx context.Context, regions region.Regions, year int32) (ia1 []homerepo.IndicatorSummary, err error)
 	funcGetIndicatorsSummaryOrigin    string
 	inspectFuncGetIndicatorsSummary   func(ctx context.Context, regions region.Regions, year int32)
@@ -83,6 +97,12 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetAvailableYearsMock = mRepositoryMockGetAvailableYears{mock: m}
 	m.GetAvailableYearsMock.callArgs = []*RepositoryMockGetAvailableYearsParams{}
+
+	m.GetIndicatorsByRegionMock = mRepositoryMockGetIndicatorsByRegion{mock: m}
+	m.GetIndicatorsByRegionMock.callArgs = []*RepositoryMockGetIndicatorsByRegionParams{}
+
+	m.GetIndicatorsByYearMock = mRepositoryMockGetIndicatorsByYear{mock: m}
+	m.GetIndicatorsByYearMock.callArgs = []*RepositoryMockGetIndicatorsByYearParams{}
 
 	m.GetIndicatorsSummaryMock = mRepositoryMockGetIndicatorsSummary{mock: m}
 	m.GetIndicatorsSummaryMock.callArgs = []*RepositoryMockGetIndicatorsSummaryParams{}
@@ -819,6 +839,723 @@ func (m *RepositoryMock) MinimockGetAvailableYearsInspect() {
 	if !m.GetAvailableYearsMock.invocationsDone() && afterGetAvailableYearsCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetAvailableYears at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetAvailableYearsMock.expectedInvocations), m.GetAvailableYearsMock.expectedInvocationsOrigin, afterGetAvailableYearsCounter)
+	}
+}
+
+type mRepositoryMockGetIndicatorsByRegion struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetIndicatorsByRegionExpectation
+	expectations       []*RepositoryMockGetIndicatorsByRegionExpectation
+
+	callArgs []*RepositoryMockGetIndicatorsByRegionParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetIndicatorsByRegionExpectation specifies expectation struct of the Repository.GetIndicatorsByRegion
+type RepositoryMockGetIndicatorsByRegionExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetIndicatorsByRegionParams
+	paramPtrs          *RepositoryMockGetIndicatorsByRegionParamPtrs
+	expectationOrigins RepositoryMockGetIndicatorsByRegionExpectationOrigins
+	results            *RepositoryMockGetIndicatorsByRegionResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetIndicatorsByRegionParams contains parameters of the Repository.GetIndicatorsByRegion
+type RepositoryMockGetIndicatorsByRegionParams struct {
+	ctx  context.Context
+	year *int32
+}
+
+// RepositoryMockGetIndicatorsByRegionParamPtrs contains pointers to parameters of the Repository.GetIndicatorsByRegion
+type RepositoryMockGetIndicatorsByRegionParamPtrs struct {
+	ctx  *context.Context
+	year **int32
+}
+
+// RepositoryMockGetIndicatorsByRegionResults contains results of the Repository.GetIndicatorsByRegion
+type RepositoryMockGetIndicatorsByRegionResults struct {
+	ra1 []homerepo.RegionIndicatorData
+	err error
+}
+
+// RepositoryMockGetIndicatorsByRegionOrigins contains origins of expectations of the Repository.GetIndicatorsByRegion
+type RepositoryMockGetIndicatorsByRegionExpectationOrigins struct {
+	origin     string
+	originCtx  string
+	originYear string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) Optional() *mRepositoryMockGetIndicatorsByRegion {
+	mmGetIndicatorsByRegion.optional = true
+	return mmGetIndicatorsByRegion
+}
+
+// Expect sets up expected params for Repository.GetIndicatorsByRegion
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) Expect(ctx context.Context, year *int32) *mRepositoryMockGetIndicatorsByRegion {
+	if mmGetIndicatorsByRegion.mock.funcGetIndicatorsByRegion != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("RepositoryMock.GetIndicatorsByRegion mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation == nil {
+		mmGetIndicatorsByRegion.defaultExpectation = &RepositoryMockGetIndicatorsByRegionExpectation{}
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation.paramPtrs != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("RepositoryMock.GetIndicatorsByRegion mock is already set by ExpectParams functions")
+	}
+
+	mmGetIndicatorsByRegion.defaultExpectation.params = &RepositoryMockGetIndicatorsByRegionParams{ctx, year}
+	mmGetIndicatorsByRegion.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetIndicatorsByRegion.expectations {
+		if minimock.Equal(e.params, mmGetIndicatorsByRegion.defaultExpectation.params) {
+			mmGetIndicatorsByRegion.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetIndicatorsByRegion.defaultExpectation.params)
+		}
+	}
+
+	return mmGetIndicatorsByRegion
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetIndicatorsByRegion
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetIndicatorsByRegion {
+	if mmGetIndicatorsByRegion.mock.funcGetIndicatorsByRegion != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("RepositoryMock.GetIndicatorsByRegion mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation == nil {
+		mmGetIndicatorsByRegion.defaultExpectation = &RepositoryMockGetIndicatorsByRegionExpectation{}
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation.params != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("RepositoryMock.GetIndicatorsByRegion mock is already set by Expect")
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation.paramPtrs == nil {
+		mmGetIndicatorsByRegion.defaultExpectation.paramPtrs = &RepositoryMockGetIndicatorsByRegionParamPtrs{}
+	}
+	mmGetIndicatorsByRegion.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetIndicatorsByRegion.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetIndicatorsByRegion
+}
+
+// ExpectYearParam2 sets up expected param year for Repository.GetIndicatorsByRegion
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) ExpectYearParam2(year *int32) *mRepositoryMockGetIndicatorsByRegion {
+	if mmGetIndicatorsByRegion.mock.funcGetIndicatorsByRegion != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("RepositoryMock.GetIndicatorsByRegion mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation == nil {
+		mmGetIndicatorsByRegion.defaultExpectation = &RepositoryMockGetIndicatorsByRegionExpectation{}
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation.params != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("RepositoryMock.GetIndicatorsByRegion mock is already set by Expect")
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation.paramPtrs == nil {
+		mmGetIndicatorsByRegion.defaultExpectation.paramPtrs = &RepositoryMockGetIndicatorsByRegionParamPtrs{}
+	}
+	mmGetIndicatorsByRegion.defaultExpectation.paramPtrs.year = &year
+	mmGetIndicatorsByRegion.defaultExpectation.expectationOrigins.originYear = minimock.CallerInfo(1)
+
+	return mmGetIndicatorsByRegion
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetIndicatorsByRegion
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) Inspect(f func(ctx context.Context, year *int32)) *mRepositoryMockGetIndicatorsByRegion {
+	if mmGetIndicatorsByRegion.mock.inspectFuncGetIndicatorsByRegion != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetIndicatorsByRegion")
+	}
+
+	mmGetIndicatorsByRegion.mock.inspectFuncGetIndicatorsByRegion = f
+
+	return mmGetIndicatorsByRegion
+}
+
+// Return sets up results that will be returned by Repository.GetIndicatorsByRegion
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) Return(ra1 []homerepo.RegionIndicatorData, err error) *RepositoryMock {
+	if mmGetIndicatorsByRegion.mock.funcGetIndicatorsByRegion != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("RepositoryMock.GetIndicatorsByRegion mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByRegion.defaultExpectation == nil {
+		mmGetIndicatorsByRegion.defaultExpectation = &RepositoryMockGetIndicatorsByRegionExpectation{mock: mmGetIndicatorsByRegion.mock}
+	}
+	mmGetIndicatorsByRegion.defaultExpectation.results = &RepositoryMockGetIndicatorsByRegionResults{ra1, err}
+	mmGetIndicatorsByRegion.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetIndicatorsByRegion.mock
+}
+
+// Set uses given function f to mock the Repository.GetIndicatorsByRegion method
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) Set(f func(ctx context.Context, year *int32) (ra1 []homerepo.RegionIndicatorData, err error)) *RepositoryMock {
+	if mmGetIndicatorsByRegion.defaultExpectation != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("Default expectation is already set for the Repository.GetIndicatorsByRegion method")
+	}
+
+	if len(mmGetIndicatorsByRegion.expectations) > 0 {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("Some expectations are already set for the Repository.GetIndicatorsByRegion method")
+	}
+
+	mmGetIndicatorsByRegion.mock.funcGetIndicatorsByRegion = f
+	mmGetIndicatorsByRegion.mock.funcGetIndicatorsByRegionOrigin = minimock.CallerInfo(1)
+	return mmGetIndicatorsByRegion.mock
+}
+
+// When sets expectation for the Repository.GetIndicatorsByRegion which will trigger the result defined by the following
+// Then helper
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) When(ctx context.Context, year *int32) *RepositoryMockGetIndicatorsByRegionExpectation {
+	if mmGetIndicatorsByRegion.mock.funcGetIndicatorsByRegion != nil {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("RepositoryMock.GetIndicatorsByRegion mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetIndicatorsByRegionExpectation{
+		mock:               mmGetIndicatorsByRegion.mock,
+		params:             &RepositoryMockGetIndicatorsByRegionParams{ctx, year},
+		expectationOrigins: RepositoryMockGetIndicatorsByRegionExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetIndicatorsByRegion.expectations = append(mmGetIndicatorsByRegion.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetIndicatorsByRegion return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetIndicatorsByRegionExpectation) Then(ra1 []homerepo.RegionIndicatorData, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetIndicatorsByRegionResults{ra1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetIndicatorsByRegion should be invoked
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) Times(n uint64) *mRepositoryMockGetIndicatorsByRegion {
+	if n == 0 {
+		mmGetIndicatorsByRegion.mock.t.Fatalf("Times of RepositoryMock.GetIndicatorsByRegion mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetIndicatorsByRegion.expectedInvocations, n)
+	mmGetIndicatorsByRegion.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetIndicatorsByRegion
+}
+
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) invocationsDone() bool {
+	if len(mmGetIndicatorsByRegion.expectations) == 0 && mmGetIndicatorsByRegion.defaultExpectation == nil && mmGetIndicatorsByRegion.mock.funcGetIndicatorsByRegion == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetIndicatorsByRegion.mock.afterGetIndicatorsByRegionCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetIndicatorsByRegion.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetIndicatorsByRegion implements mm_home.Repository
+func (mmGetIndicatorsByRegion *RepositoryMock) GetIndicatorsByRegion(ctx context.Context, year *int32) (ra1 []homerepo.RegionIndicatorData, err error) {
+	mm_atomic.AddUint64(&mmGetIndicatorsByRegion.beforeGetIndicatorsByRegionCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetIndicatorsByRegion.afterGetIndicatorsByRegionCounter, 1)
+
+	mmGetIndicatorsByRegion.t.Helper()
+
+	if mmGetIndicatorsByRegion.inspectFuncGetIndicatorsByRegion != nil {
+		mmGetIndicatorsByRegion.inspectFuncGetIndicatorsByRegion(ctx, year)
+	}
+
+	mm_params := RepositoryMockGetIndicatorsByRegionParams{ctx, year}
+
+	// Record call args
+	mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.mutex.Lock()
+	mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.callArgs = append(mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.callArgs, &mm_params)
+	mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.mutex.Unlock()
+
+	for _, e := range mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ra1, e.results.err
+		}
+	}
+
+	if mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.defaultExpectation.params
+		mm_want_ptrs := mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetIndicatorsByRegionParams{ctx, year}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetIndicatorsByRegion.t.Errorf("RepositoryMock.GetIndicatorsByRegion got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.year != nil && !minimock.Equal(*mm_want_ptrs.year, mm_got.year) {
+				mmGetIndicatorsByRegion.t.Errorf("RepositoryMock.GetIndicatorsByRegion got unexpected parameter year, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.defaultExpectation.expectationOrigins.originYear, *mm_want_ptrs.year, mm_got.year, minimock.Diff(*mm_want_ptrs.year, mm_got.year))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetIndicatorsByRegion.t.Errorf("RepositoryMock.GetIndicatorsByRegion got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetIndicatorsByRegion.GetIndicatorsByRegionMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetIndicatorsByRegion.t.Fatal("No results are set for the RepositoryMock.GetIndicatorsByRegion")
+		}
+		return (*mm_results).ra1, (*mm_results).err
+	}
+	if mmGetIndicatorsByRegion.funcGetIndicatorsByRegion != nil {
+		return mmGetIndicatorsByRegion.funcGetIndicatorsByRegion(ctx, year)
+	}
+	mmGetIndicatorsByRegion.t.Fatalf("Unexpected call to RepositoryMock.GetIndicatorsByRegion. %v %v", ctx, year)
+	return
+}
+
+// GetIndicatorsByRegionAfterCounter returns a count of finished RepositoryMock.GetIndicatorsByRegion invocations
+func (mmGetIndicatorsByRegion *RepositoryMock) GetIndicatorsByRegionAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetIndicatorsByRegion.afterGetIndicatorsByRegionCounter)
+}
+
+// GetIndicatorsByRegionBeforeCounter returns a count of RepositoryMock.GetIndicatorsByRegion invocations
+func (mmGetIndicatorsByRegion *RepositoryMock) GetIndicatorsByRegionBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetIndicatorsByRegion.beforeGetIndicatorsByRegionCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetIndicatorsByRegion.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetIndicatorsByRegion *mRepositoryMockGetIndicatorsByRegion) Calls() []*RepositoryMockGetIndicatorsByRegionParams {
+	mmGetIndicatorsByRegion.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetIndicatorsByRegionParams, len(mmGetIndicatorsByRegion.callArgs))
+	copy(argCopy, mmGetIndicatorsByRegion.callArgs)
+
+	mmGetIndicatorsByRegion.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetIndicatorsByRegionDone returns true if the count of the GetIndicatorsByRegion invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetIndicatorsByRegionDone() bool {
+	if m.GetIndicatorsByRegionMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetIndicatorsByRegionMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetIndicatorsByRegionMock.invocationsDone()
+}
+
+// MinimockGetIndicatorsByRegionInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetIndicatorsByRegionInspect() {
+	for _, e := range m.GetIndicatorsByRegionMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetIndicatorsByRegion at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetIndicatorsByRegionCounter := mm_atomic.LoadUint64(&m.afterGetIndicatorsByRegionCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetIndicatorsByRegionMock.defaultExpectation != nil && afterGetIndicatorsByRegionCounter < 1 {
+		if m.GetIndicatorsByRegionMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetIndicatorsByRegion at\n%s", m.GetIndicatorsByRegionMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetIndicatorsByRegion at\n%s with params: %#v", m.GetIndicatorsByRegionMock.defaultExpectation.expectationOrigins.origin, *m.GetIndicatorsByRegionMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetIndicatorsByRegion != nil && afterGetIndicatorsByRegionCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetIndicatorsByRegion at\n%s", m.funcGetIndicatorsByRegionOrigin)
+	}
+
+	if !m.GetIndicatorsByRegionMock.invocationsDone() && afterGetIndicatorsByRegionCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetIndicatorsByRegion at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetIndicatorsByRegionMock.expectedInvocations), m.GetIndicatorsByRegionMock.expectedInvocationsOrigin, afterGetIndicatorsByRegionCounter)
+	}
+}
+
+type mRepositoryMockGetIndicatorsByYear struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetIndicatorsByYearExpectation
+	expectations       []*RepositoryMockGetIndicatorsByYearExpectation
+
+	callArgs []*RepositoryMockGetIndicatorsByYearParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetIndicatorsByYearExpectation specifies expectation struct of the Repository.GetIndicatorsByYear
+type RepositoryMockGetIndicatorsByYearExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetIndicatorsByYearParams
+	paramPtrs          *RepositoryMockGetIndicatorsByYearParamPtrs
+	expectationOrigins RepositoryMockGetIndicatorsByYearExpectationOrigins
+	results            *RepositoryMockGetIndicatorsByYearResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetIndicatorsByYearParams contains parameters of the Repository.GetIndicatorsByYear
+type RepositoryMockGetIndicatorsByYearParams struct {
+	ctx      context.Context
+	fromYear int32
+	toYear   int32
+}
+
+// RepositoryMockGetIndicatorsByYearParamPtrs contains pointers to parameters of the Repository.GetIndicatorsByYear
+type RepositoryMockGetIndicatorsByYearParamPtrs struct {
+	ctx      *context.Context
+	fromYear *int32
+	toYear   *int32
+}
+
+// RepositoryMockGetIndicatorsByYearResults contains results of the Repository.GetIndicatorsByYear
+type RepositoryMockGetIndicatorsByYearResults struct {
+	ia1 []homerepo.IndicatorYearData
+	err error
+}
+
+// RepositoryMockGetIndicatorsByYearOrigins contains origins of expectations of the Repository.GetIndicatorsByYear
+type RepositoryMockGetIndicatorsByYearExpectationOrigins struct {
+	origin         string
+	originCtx      string
+	originFromYear string
+	originToYear   string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) Optional() *mRepositoryMockGetIndicatorsByYear {
+	mmGetIndicatorsByYear.optional = true
+	return mmGetIndicatorsByYear
+}
+
+// Expect sets up expected params for Repository.GetIndicatorsByYear
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) Expect(ctx context.Context, fromYear int32, toYear int32) *mRepositoryMockGetIndicatorsByYear {
+	if mmGetIndicatorsByYear.mock.funcGetIndicatorsByYear != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation == nil {
+		mmGetIndicatorsByYear.defaultExpectation = &RepositoryMockGetIndicatorsByYearExpectation{}
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation.paramPtrs != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by ExpectParams functions")
+	}
+
+	mmGetIndicatorsByYear.defaultExpectation.params = &RepositoryMockGetIndicatorsByYearParams{ctx, fromYear, toYear}
+	mmGetIndicatorsByYear.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetIndicatorsByYear.expectations {
+		if minimock.Equal(e.params, mmGetIndicatorsByYear.defaultExpectation.params) {
+			mmGetIndicatorsByYear.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetIndicatorsByYear.defaultExpectation.params)
+		}
+	}
+
+	return mmGetIndicatorsByYear
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetIndicatorsByYear
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetIndicatorsByYear {
+	if mmGetIndicatorsByYear.mock.funcGetIndicatorsByYear != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation == nil {
+		mmGetIndicatorsByYear.defaultExpectation = &RepositoryMockGetIndicatorsByYearExpectation{}
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation.params != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Expect")
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation.paramPtrs == nil {
+		mmGetIndicatorsByYear.defaultExpectation.paramPtrs = &RepositoryMockGetIndicatorsByYearParamPtrs{}
+	}
+	mmGetIndicatorsByYear.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetIndicatorsByYear.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetIndicatorsByYear
+}
+
+// ExpectFromYearParam2 sets up expected param fromYear for Repository.GetIndicatorsByYear
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) ExpectFromYearParam2(fromYear int32) *mRepositoryMockGetIndicatorsByYear {
+	if mmGetIndicatorsByYear.mock.funcGetIndicatorsByYear != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation == nil {
+		mmGetIndicatorsByYear.defaultExpectation = &RepositoryMockGetIndicatorsByYearExpectation{}
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation.params != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Expect")
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation.paramPtrs == nil {
+		mmGetIndicatorsByYear.defaultExpectation.paramPtrs = &RepositoryMockGetIndicatorsByYearParamPtrs{}
+	}
+	mmGetIndicatorsByYear.defaultExpectation.paramPtrs.fromYear = &fromYear
+	mmGetIndicatorsByYear.defaultExpectation.expectationOrigins.originFromYear = minimock.CallerInfo(1)
+
+	return mmGetIndicatorsByYear
+}
+
+// ExpectToYearParam3 sets up expected param toYear for Repository.GetIndicatorsByYear
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) ExpectToYearParam3(toYear int32) *mRepositoryMockGetIndicatorsByYear {
+	if mmGetIndicatorsByYear.mock.funcGetIndicatorsByYear != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation == nil {
+		mmGetIndicatorsByYear.defaultExpectation = &RepositoryMockGetIndicatorsByYearExpectation{}
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation.params != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Expect")
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation.paramPtrs == nil {
+		mmGetIndicatorsByYear.defaultExpectation.paramPtrs = &RepositoryMockGetIndicatorsByYearParamPtrs{}
+	}
+	mmGetIndicatorsByYear.defaultExpectation.paramPtrs.toYear = &toYear
+	mmGetIndicatorsByYear.defaultExpectation.expectationOrigins.originToYear = minimock.CallerInfo(1)
+
+	return mmGetIndicatorsByYear
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetIndicatorsByYear
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) Inspect(f func(ctx context.Context, fromYear int32, toYear int32)) *mRepositoryMockGetIndicatorsByYear {
+	if mmGetIndicatorsByYear.mock.inspectFuncGetIndicatorsByYear != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetIndicatorsByYear")
+	}
+
+	mmGetIndicatorsByYear.mock.inspectFuncGetIndicatorsByYear = f
+
+	return mmGetIndicatorsByYear
+}
+
+// Return sets up results that will be returned by Repository.GetIndicatorsByYear
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) Return(ia1 []homerepo.IndicatorYearData, err error) *RepositoryMock {
+	if mmGetIndicatorsByYear.mock.funcGetIndicatorsByYear != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Set")
+	}
+
+	if mmGetIndicatorsByYear.defaultExpectation == nil {
+		mmGetIndicatorsByYear.defaultExpectation = &RepositoryMockGetIndicatorsByYearExpectation{mock: mmGetIndicatorsByYear.mock}
+	}
+	mmGetIndicatorsByYear.defaultExpectation.results = &RepositoryMockGetIndicatorsByYearResults{ia1, err}
+	mmGetIndicatorsByYear.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetIndicatorsByYear.mock
+}
+
+// Set uses given function f to mock the Repository.GetIndicatorsByYear method
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) Set(f func(ctx context.Context, fromYear int32, toYear int32) (ia1 []homerepo.IndicatorYearData, err error)) *RepositoryMock {
+	if mmGetIndicatorsByYear.defaultExpectation != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("Default expectation is already set for the Repository.GetIndicatorsByYear method")
+	}
+
+	if len(mmGetIndicatorsByYear.expectations) > 0 {
+		mmGetIndicatorsByYear.mock.t.Fatalf("Some expectations are already set for the Repository.GetIndicatorsByYear method")
+	}
+
+	mmGetIndicatorsByYear.mock.funcGetIndicatorsByYear = f
+	mmGetIndicatorsByYear.mock.funcGetIndicatorsByYearOrigin = minimock.CallerInfo(1)
+	return mmGetIndicatorsByYear.mock
+}
+
+// When sets expectation for the Repository.GetIndicatorsByYear which will trigger the result defined by the following
+// Then helper
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) When(ctx context.Context, fromYear int32, toYear int32) *RepositoryMockGetIndicatorsByYearExpectation {
+	if mmGetIndicatorsByYear.mock.funcGetIndicatorsByYear != nil {
+		mmGetIndicatorsByYear.mock.t.Fatalf("RepositoryMock.GetIndicatorsByYear mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetIndicatorsByYearExpectation{
+		mock:               mmGetIndicatorsByYear.mock,
+		params:             &RepositoryMockGetIndicatorsByYearParams{ctx, fromYear, toYear},
+		expectationOrigins: RepositoryMockGetIndicatorsByYearExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetIndicatorsByYear.expectations = append(mmGetIndicatorsByYear.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetIndicatorsByYear return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetIndicatorsByYearExpectation) Then(ia1 []homerepo.IndicatorYearData, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetIndicatorsByYearResults{ia1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetIndicatorsByYear should be invoked
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) Times(n uint64) *mRepositoryMockGetIndicatorsByYear {
+	if n == 0 {
+		mmGetIndicatorsByYear.mock.t.Fatalf("Times of RepositoryMock.GetIndicatorsByYear mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetIndicatorsByYear.expectedInvocations, n)
+	mmGetIndicatorsByYear.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetIndicatorsByYear
+}
+
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) invocationsDone() bool {
+	if len(mmGetIndicatorsByYear.expectations) == 0 && mmGetIndicatorsByYear.defaultExpectation == nil && mmGetIndicatorsByYear.mock.funcGetIndicatorsByYear == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetIndicatorsByYear.mock.afterGetIndicatorsByYearCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetIndicatorsByYear.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetIndicatorsByYear implements mm_home.Repository
+func (mmGetIndicatorsByYear *RepositoryMock) GetIndicatorsByYear(ctx context.Context, fromYear int32, toYear int32) (ia1 []homerepo.IndicatorYearData, err error) {
+	mm_atomic.AddUint64(&mmGetIndicatorsByYear.beforeGetIndicatorsByYearCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetIndicatorsByYear.afterGetIndicatorsByYearCounter, 1)
+
+	mmGetIndicatorsByYear.t.Helper()
+
+	if mmGetIndicatorsByYear.inspectFuncGetIndicatorsByYear != nil {
+		mmGetIndicatorsByYear.inspectFuncGetIndicatorsByYear(ctx, fromYear, toYear)
+	}
+
+	mm_params := RepositoryMockGetIndicatorsByYearParams{ctx, fromYear, toYear}
+
+	// Record call args
+	mmGetIndicatorsByYear.GetIndicatorsByYearMock.mutex.Lock()
+	mmGetIndicatorsByYear.GetIndicatorsByYearMock.callArgs = append(mmGetIndicatorsByYear.GetIndicatorsByYearMock.callArgs, &mm_params)
+	mmGetIndicatorsByYear.GetIndicatorsByYearMock.mutex.Unlock()
+
+	for _, e := range mmGetIndicatorsByYear.GetIndicatorsByYearMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ia1, e.results.err
+		}
+	}
+
+	if mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation.params
+		mm_want_ptrs := mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetIndicatorsByYearParams{ctx, fromYear, toYear}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetIndicatorsByYear.t.Errorf("RepositoryMock.GetIndicatorsByYear got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.fromYear != nil && !minimock.Equal(*mm_want_ptrs.fromYear, mm_got.fromYear) {
+				mmGetIndicatorsByYear.t.Errorf("RepositoryMock.GetIndicatorsByYear got unexpected parameter fromYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation.expectationOrigins.originFromYear, *mm_want_ptrs.fromYear, mm_got.fromYear, minimock.Diff(*mm_want_ptrs.fromYear, mm_got.fromYear))
+			}
+
+			if mm_want_ptrs.toYear != nil && !minimock.Equal(*mm_want_ptrs.toYear, mm_got.toYear) {
+				mmGetIndicatorsByYear.t.Errorf("RepositoryMock.GetIndicatorsByYear got unexpected parameter toYear, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation.expectationOrigins.originToYear, *mm_want_ptrs.toYear, mm_got.toYear, minimock.Diff(*mm_want_ptrs.toYear, mm_got.toYear))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetIndicatorsByYear.t.Errorf("RepositoryMock.GetIndicatorsByYear got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetIndicatorsByYear.GetIndicatorsByYearMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetIndicatorsByYear.t.Fatal("No results are set for the RepositoryMock.GetIndicatorsByYear")
+		}
+		return (*mm_results).ia1, (*mm_results).err
+	}
+	if mmGetIndicatorsByYear.funcGetIndicatorsByYear != nil {
+		return mmGetIndicatorsByYear.funcGetIndicatorsByYear(ctx, fromYear, toYear)
+	}
+	mmGetIndicatorsByYear.t.Fatalf("Unexpected call to RepositoryMock.GetIndicatorsByYear. %v %v %v", ctx, fromYear, toYear)
+	return
+}
+
+// GetIndicatorsByYearAfterCounter returns a count of finished RepositoryMock.GetIndicatorsByYear invocations
+func (mmGetIndicatorsByYear *RepositoryMock) GetIndicatorsByYearAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetIndicatorsByYear.afterGetIndicatorsByYearCounter)
+}
+
+// GetIndicatorsByYearBeforeCounter returns a count of RepositoryMock.GetIndicatorsByYear invocations
+func (mmGetIndicatorsByYear *RepositoryMock) GetIndicatorsByYearBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetIndicatorsByYear.beforeGetIndicatorsByYearCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetIndicatorsByYear.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetIndicatorsByYear *mRepositoryMockGetIndicatorsByYear) Calls() []*RepositoryMockGetIndicatorsByYearParams {
+	mmGetIndicatorsByYear.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetIndicatorsByYearParams, len(mmGetIndicatorsByYear.callArgs))
+	copy(argCopy, mmGetIndicatorsByYear.callArgs)
+
+	mmGetIndicatorsByYear.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetIndicatorsByYearDone returns true if the count of the GetIndicatorsByYear invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetIndicatorsByYearDone() bool {
+	if m.GetIndicatorsByYearMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetIndicatorsByYearMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetIndicatorsByYearMock.invocationsDone()
+}
+
+// MinimockGetIndicatorsByYearInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetIndicatorsByYearInspect() {
+	for _, e := range m.GetIndicatorsByYearMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetIndicatorsByYear at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetIndicatorsByYearCounter := mm_atomic.LoadUint64(&m.afterGetIndicatorsByYearCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetIndicatorsByYearMock.defaultExpectation != nil && afterGetIndicatorsByYearCounter < 1 {
+		if m.GetIndicatorsByYearMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetIndicatorsByYear at\n%s", m.GetIndicatorsByYearMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetIndicatorsByYear at\n%s with params: %#v", m.GetIndicatorsByYearMock.defaultExpectation.expectationOrigins.origin, *m.GetIndicatorsByYearMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetIndicatorsByYear != nil && afterGetIndicatorsByYearCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetIndicatorsByYear at\n%s", m.funcGetIndicatorsByYearOrigin)
+	}
+
+	if !m.GetIndicatorsByYearMock.invocationsDone() && afterGetIndicatorsByYearCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetIndicatorsByYear at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetIndicatorsByYearMock.expectedInvocations), m.GetIndicatorsByYearMock.expectedInvocationsOrigin, afterGetIndicatorsByYearCounter)
 	}
 }
 
@@ -2732,6 +3469,10 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetAvailableYearsInspect()
 
+			m.MinimockGetIndicatorsByRegionInspect()
+
+			m.MinimockGetIndicatorsByYearInspect()
+
 			m.MinimockGetIndicatorsSummaryInspect()
 
 			m.MinimockGetMyActivityInspect()
@@ -2766,6 +3507,8 @@ func (m *RepositoryMock) minimockDone() bool {
 	return done &&
 		m.MinimockGetAllTasksDone() &&
 		m.MinimockGetAvailableYearsDone() &&
+		m.MinimockGetIndicatorsByRegionDone() &&
+		m.MinimockGetIndicatorsByYearDone() &&
 		m.MinimockGetIndicatorsSummaryDone() &&
 		m.MinimockGetMyActivityDone() &&
 		m.MinimockGetMyTasksDone() &&

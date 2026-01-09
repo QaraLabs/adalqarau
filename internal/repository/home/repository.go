@@ -778,3 +778,230 @@ func statusToAction(status int32) string {
 		return "unknown"
 	}
 }
+
+// IndicatorYearData holds counts per year for an indicator.
+type IndicatorYearData struct {
+	Indicator string
+	Label     string
+	Years     []YearCount
+}
+
+// YearCount holds the count for a specific year.
+type YearCount struct {
+	Year  int32
+	Count int64
+}
+
+// RegionIndicatorData holds indicator counts for a region.
+type RegionIndicatorData struct {
+	RegionID       int32
+	RegionName     string
+	Indicators     []IndicatorCount
+	TotalContracts int64
+}
+
+// IndicatorCount holds count for a specific indicator.
+type IndicatorCount struct {
+	Indicator string
+	Label     string
+	Count     int64
+}
+
+// GetIndicatorsByYear returns aggregated indicator counts grouped by year.
+func (r *Repository) GetIndicatorsByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+) ([]IndicatorYearData, error) {
+	tables := getIndicatorTables()
+	results := make([]IndicatorYearData, 0, len(tables))
+
+	for _, table := range tables {
+		yearCounts, err := r.getYearCountsForTable(ctx, table.TableName, fromYear, toYear)
+		if err != nil {
+			return nil, err
+		}
+
+		results = append(results, IndicatorYearData{
+			Indicator: table.Indicator,
+			Label:     table.Label,
+			Years:     yearCounts,
+		})
+	}
+
+	return results, nil
+}
+
+// getYearCountsForTable returns counts by year for a specific indicator table.
+func (r *Repository) getYearCountsForTable(
+	ctx context.Context,
+	tableName string,
+	fromYear, toYear int32,
+) ([]YearCount, error) {
+	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+
+	query := psql.Select("year", "COUNT(*) as count").
+		From(tableName).
+		Where(sq.Eq{"status": StatusPending}).
+		Where(sq.GtOrEq{"year": fromYear}).
+		Where(sq.LtOrEq{"year": toYear}).
+		GroupBy("year").
+		OrderBy("year ASC")
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.pool.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var counts []YearCount
+	for rows.Next() {
+		var yc YearCount
+		if scanErr := rows.Scan(&yc.Year, &yc.Count); scanErr != nil {
+			return nil, scanErr
+		}
+		counts = append(counts, yc)
+	}
+
+	return counts, nil
+}
+
+// GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
+func (r *Repository) GetIndicatorsByRegion(
+	ctx context.Context,
+	year *int32,
+) ([]RegionIndicatorData, error) {
+	// First, get all regions from the regions table
+	regions, err := r.getAllRegions(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	tables := getIndicatorTables()
+	results := make([]RegionIndicatorData, 0, len(regions))
+
+	for _, reg := range regions {
+		indicators := make([]IndicatorCount, 0, len(tables))
+
+		for _, table := range tables {
+			count, err := r.getRegionCountForTable(ctx, table.TableName, reg.RegionID, year)
+			if err != nil {
+				return nil, err
+			}
+			indicators = append(indicators, IndicatorCount{
+				Indicator: table.Indicator,
+				Label:     table.Label,
+				Count:     count,
+			})
+		}
+
+		totalContracts, err := r.getRegionContractsCount(ctx, reg.RegionID, year)
+		if err != nil {
+			return nil, err
+		}
+
+		results = append(results, RegionIndicatorData{
+			RegionID:       reg.RegionID,
+			RegionName:     reg.RegionName,
+			Indicators:     indicators,
+			TotalContracts: totalContracts,
+		})
+	}
+
+	return results, nil
+}
+
+// regionInfo holds region ID and name.
+type regionInfo struct {
+	RegionID   int32
+	RegionName string
+}
+
+// getAllRegions returns all regions from the regions table.
+func (r *Repository) getAllRegions(ctx context.Context) ([]regionInfo, error) {
+	query := `SELECT region_id, values[1] as region_name
+	          FROM regions
+	          WHERE region_id > 0
+	          ORDER BY region_id`
+
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var regions []regionInfo
+	for rows.Next() {
+		var ri regionInfo
+		if scanErr := rows.Scan(&ri.RegionID, &ri.RegionName); scanErr != nil {
+			return nil, scanErr
+		}
+		regions = append(regions, ri)
+	}
+
+	return regions, nil
+}
+
+// getRegionCountForTable returns count for a specific indicator in a specific region.
+func (r *Repository) getRegionCountForTable(
+	ctx context.Context,
+	tableName string,
+	regionID int32,
+	year *int32,
+) (int64, error) {
+	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+
+	query := psql.Select("COUNT(*)").
+		From(tableName).
+		Where(sq.Eq{"status": StatusPending}).
+		Where(sq.Eq{"region_id": regionID})
+
+	if year != nil && *year > 0 {
+		query = query.Where(sq.Eq{"year": *year})
+	}
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return 0, err
+	}
+
+	var count int64
+	if scanErr := r.pool.QueryRow(ctx, sql, args...).Scan(&count); scanErr != nil {
+		return 0, scanErr
+	}
+
+	return count, nil
+}
+
+// getRegionContractsCount returns total contracts count for a region.
+func (r *Repository) getRegionContractsCount(
+	ctx context.Context,
+	regionID int32,
+	year *int32,
+) (int64, error) {
+	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+
+	query := psql.Select("COUNT(*)").
+		From("contracts").
+		Where(sq.Eq{"region_id": regionID})
+
+	if year != nil && *year > 0 {
+		query = query.Where(sq.Eq{"fin_year": *year})
+	}
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return 0, err
+	}
+
+	var count int64
+	if scanErr := r.pool.QueryRow(ctx, sql, args...).Scan(&count); scanErr != nil {
+		return 0, scanErr
+	}
+
+	return count, nil
+}
