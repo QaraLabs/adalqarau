@@ -18,10 +18,19 @@ import IndicatorCard from "./ui/IndicatorCard.vue";
 import MyTasksSection from "./ui/MyTasksSection.vue";
 import MyActivitySection from "./ui/MyActivitySection.vue";
 import RecentDecisionsSection from "./ui/RecentDecisionsSection.vue";
-import { ref, watch } from "vue";
+import { ref } from "vue";
 
 const userStore = useUserStore();
 
+// Generate years from 2016 to current year
+const MIN_YEAR = 2016;
+const MAX_YEAR = new Date().getFullYear();
+const availableYears = Array.from(
+  { length: MAX_YEAR - MIN_YEAR + 1 },
+  (_, i) => MAX_YEAR - i,
+);
+
+// Default to empty string = all time
 const selectedYear = ref<string>("");
 
 const {
@@ -37,18 +46,6 @@ const {
 });
 
 const indicators = computed(() => summaryData.value?.indicators || []);
-const availableYears = computed(() => summaryData.value?.availableYears || []);
-
-// Set initial year when data loads
-watch(
-  availableYears,
-  (years) => {
-    if (years.length > 0 && !selectedYear.value) {
-      selectedYear.value = String(years[0]);
-    }
-  },
-  { immediate: true },
-);
 
 const greeting = computed(() => {
   const hour = new Date().getHours();
@@ -86,10 +83,11 @@ const userName = computed(() => {
         <div class="flex items-center gap-2">
           <!-- Year selector -->
           <Select v-model="selectedYear">
-            <SelectTrigger class="w-[120px]">
-              <SelectValue placeholder="Год" />
+            <SelectTrigger class="w-[140px]">
+              <SelectValue placeholder="Все года" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="">Все года</SelectItem>
               <SelectItem
                 v-for="year in availableYears"
                 :key="year"
