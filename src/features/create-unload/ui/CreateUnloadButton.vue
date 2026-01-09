@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { useMutation } from "@tanstack/vue-query";
+import { useRouter } from "vue-router";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { type UnloadIndicator, type UnloadPriority, api } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
-import { Link } from "@/shared/ui/link";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { RouteName } from "@/shared/router/pages";
 import {
@@ -33,6 +33,8 @@ const emit = defineEmits<{
 }>();
 
 const userStore = useUserStore();
+const router = useRouter();
+const queryClient = useQueryClient();
 
 const validateParams = (event: MouseEvent | KeyboardEvent) => {
   if (props.sort || props.year) {
@@ -51,10 +53,9 @@ const validateParams = (event: MouseEvent | KeyboardEvent) => {
 };
 
 const tab = ref<"all-pages" | "single-page">("all-pages");
+const isOpen = ref(false);
 
 const limit = 20;
-
-const unloadId = ref("");
 
 const {
   mutate: submit,
@@ -86,23 +87,16 @@ const {
       },
     });
   },
-  onSuccess: (data) => {
-    unloadId.value = data.unloadId;
+  onSuccess: async (data) => {
+    isOpen.value = false;
+    await queryClient.invalidateQueries({ queryKey: ["private", "unloads"] });
+    router.push({ name: RouteName.Unloads, query: { unloadId: data.unloadId } });
   },
 });
 </script>
 
 <template>
-  <Dialog
-    :disabled="true"
-    @update:open="
-      (status) => {
-        if (!status && unloadId !== '') {
-          unloadId = '';
-        }
-      }
-    "
-  >
+  <Dialog v-model:open="isOpen">
     <DialogTrigger as-child>
       <Button :disabled @click="validateParams"> Запросить выгрузку </Button>
     </DialogTrigger>
@@ -111,69 +105,60 @@ const {
         <DialogTitle>Выгрузка</DialogTitle>
         <DialogDescription> Подтвердите выгрузку данных </DialogDescription>
       </DialogHeader>
-      <template v-if="unloadId">
-        Выгрузка успешно запущена. ID запроса: {{ unloadId }}
-        <br />
-        <Link :to="{ name: RouteName.Unloads, query: { unloadId } }" underline>
-          Посмотреть статус на странице выгрузок
-        </Link>
+      <template v-if="!isError">
+        <template v-if="isPending"> Выгрузка запущена... </template>
+        <template v-else>
+          <div v-if="search" class="flex gap-x-3">
+            Запрос:
+            <samp> {{ searchVariant }}:{{ search }} </samp>
+          </div>
+          <div class="flex gap-x-3">
+            Страницы:
+            <RadioGroup
+              v-model="tab"
+              default-value="all-pages"
+              class="flex gap-x-4"
+            >
+              <div class="flex items-center space-x-1.5">
+                <RadioGroupItem id="all-pages" value="all-pages" />
+                <Label for="all-pages">Все страницы</Label>
+              </div>
+              <div class="flex items-center space-x-1.5">
+                <RadioGroupItem id="single-page" value="single-page" />
+                <Label for="single-page">
+                  Страница {{ page }}, лимит {{ limit }}
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
+          <DialogFooter class="sm:justify-start">
+            <Button
+              @click="
+                submit({
+                  priority:
+                    tab === 'all-pages' ? 'PRIORITY_LOW' : 'PRIORITY_HIGH',
+                  indicator,
+                  isFetchAll: tab === 'all-pages',
+                  searchText: search,
+                  searchVariant,
+                  ...(tab === 'all-pages'
+                    ? {}
+                    : {
+                        page,
+                        limit,
+                      }),
+                  author: userStore.user.username,
+                })
+              "
+            >
+              Подтвердить
+            </Button>
+          </DialogFooter>
+        </template>
       </template>
       <template v-else>
-        <template v-if="!isError">
-          <template v-if="isPending"> Выгрузка запущена... </template>
-          <template v-else>
-            <div v-if="search" class="flex gap-x-3">
-              Запрос:
-              <samp> {{ searchVariant }}:{{ search }} </samp>
-            </div>
-            <div class="flex gap-x-3">
-              Страницы:
-              <RadioGroup
-                v-model="tab"
-                default-value="all-pages"
-                class="flex gap-x-4"
-              >
-                <div class="flex items-center space-x-1.5">
-                  <RadioGroupItem id="all-pages" value="all-pages" />
-                  <Label for="all-pages">Все страницы</Label>
-                </div>
-                <div class="flex items-center space-x-1.5">
-                  <RadioGroupItem id="single-page" value="single-page" />
-                  <Label for="single-page">
-                    Страница {{ page }}, лимит {{ limit }}
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-            <DialogFooter class="sm:justify-start">
-              <Button
-                @click="
-                  submit({
-                    priority:
-                      tab === 'all-pages' ? 'PRIORITY_LOW' : 'PRIORITY_HIGH',
-                    indicator,
-                    isFetchAll: tab === 'all-pages',
-                    searchText: search,
-                    searchVariant,
-                    ...(tab === 'all-pages'
-                      ? {}
-                      : {
-                          page,
-                          limit,
-                        }),
-                    author: userStore.user.username,
-                  })
-                "
-              >
-                Подтвердить
-              </Button>
-            </DialogFooter>
-          </template>
-        </template>
-        <template v-else>
-          Произошла ошибка при выгрузке. Попробуйте еще раз.
-          <Button @click="reset">Попробовать еще раз</Button>
-        </template>
+        Произошла ошибка при выгрузке. Попробуйте еще раз.
+        <Button @click="reset">Попробовать еще раз</Button>
       </template>
     </DialogContent>
   </Dialog>
