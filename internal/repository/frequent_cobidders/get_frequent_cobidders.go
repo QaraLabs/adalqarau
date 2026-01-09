@@ -202,10 +202,11 @@ func (r *Repository) GetTotalCount(
 
 // GetMultiBINJointParticipation finds joint tender participation for 3-4 BINs.
 // Returns a single result with the count of tenders where ALL specified BINs participated.
+// If filter.Year is set, only considers tenders from that year.
 func (r *Repository) GetMultiBINJointParticipation(
 	ctx context.Context,
 	bins []string,
-	_ export.GetIndicatorFilter,
+	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, error) {
 	const op = "Repository.GetMultiBINJointParticipation"
 
@@ -215,19 +216,39 @@ func (r *Repository) GetMultiBINJointParticipation(
 
 	// Find tenders where ALL specified BINs participated together
 	// Using a subquery with GROUP BY and HAVING COUNT = number of BINs
-	jointQuery := `
-		SELECT COUNT(*) as joint_count
-		FROM (
-			SELECT trd_buy_id
-			FROM tender_participants
-			WHERE supplier_bin = ANY($1)
-			GROUP BY trd_buy_id
-			HAVING COUNT(DISTINCT supplier_bin) = $2
-		) joint_tenders
-	`
-
+	// If year filter is set, join with contracts to filter by fin_year
+	var jointQuery string
 	var jointCount int
-	if err := r.pool.QueryRow(ctx, jointQuery, bins, len(bins)).Scan(&jointCount); err != nil {
+	var err error
+
+	if filter.Year != 0 {
+		jointQuery = `
+			SELECT COUNT(*) as joint_count
+			FROM (
+				SELECT tp.trd_buy_id
+				FROM tender_participants tp
+				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+				WHERE tp.supplier_bin = ANY($1) AND c.fin_year = $3
+				GROUP BY tp.trd_buy_id
+				HAVING COUNT(DISTINCT tp.supplier_bin) = $2
+			) joint_tenders
+		`
+		err = r.pool.QueryRow(ctx, jointQuery, bins, len(bins), filter.Year).Scan(&jointCount)
+	} else {
+		jointQuery = `
+			SELECT COUNT(*) as joint_count
+			FROM (
+				SELECT trd_buy_id
+				FROM tender_participants
+				WHERE supplier_bin = ANY($1)
+				GROUP BY trd_buy_id
+				HAVING COUNT(DISTINCT supplier_bin) = $2
+			) joint_tenders
+		`
+		err = r.pool.QueryRow(ctx, jointQuery, bins, len(bins)).Scan(&jointCount)
+	}
+
+	if err != nil {
 		return nil, fmt.Errorf("%s: failed to get joint count: %w", op, err)
 	}
 
@@ -235,15 +256,29 @@ func (r *Repository) GetMultiBINJointParticipation(
 		return []analysis.FrequentCobidder{}, nil
 	}
 
-	// Get total tender count for each participant
-	totalsQuery := `
-		SELECT supplier_bin, COUNT(DISTINCT trd_buy_id) as total
-		FROM tender_participants
-		WHERE supplier_bin = ANY($1)
-		GROUP BY supplier_bin
-	`
+	// Get total tender count for each participant (also filtered by year if set)
+	var totalsQuery string
+	var totalsRows pgx.Rows
 
-	totalsRows, err := r.pool.Query(ctx, totalsQuery, bins)
+	if filter.Year != 0 {
+		totalsQuery = `
+			SELECT tp.supplier_bin, COUNT(DISTINCT tp.trd_buy_id) as total
+			FROM tender_participants tp
+			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE tp.supplier_bin = ANY($1) AND c.fin_year = $2
+			GROUP BY tp.supplier_bin
+		`
+		totalsRows, err = r.pool.Query(ctx, totalsQuery, bins, filter.Year)
+	} else {
+		totalsQuery = `
+			SELECT supplier_bin, COUNT(DISTINCT trd_buy_id) as total
+			FROM tender_participants
+			WHERE supplier_bin = ANY($1)
+			GROUP BY supplier_bin
+		`
+		totalsRows, err = r.pool.Query(ctx, totalsQuery, bins)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("%s: failed to get totals: %w", op, err)
 	}
@@ -312,24 +347,44 @@ func (r *Repository) GetMultiBINJointParticipation(
 }
 
 // GetMultiBINTotalCount returns the total count for multi-BIN filter (always 0 or 1).
+// If filter.Year is set, only counts tenders from that year.
 func (r *Repository) GetMultiBINTotalCount(
 	ctx context.Context,
 	bins []string,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	const op = "Repository.GetMultiBINTotalCount"
 
-	query := `
-		SELECT COUNT(*) FROM (
-			SELECT trd_buy_id
-			FROM tender_participants
-			WHERE supplier_bin = ANY($1)
-			GROUP BY trd_buy_id
-			HAVING COUNT(DISTINCT supplier_bin) = $2
-		) joint_tenders
-	`
-
+	var query string
 	var count int64
-	if err := r.pool.QueryRow(ctx, query, bins, len(bins)).Scan(&count); err != nil {
+	var err error
+
+	if filter.Year != 0 {
+		query = `
+			SELECT COUNT(*) FROM (
+				SELECT tp.trd_buy_id
+				FROM tender_participants tp
+				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+				WHERE tp.supplier_bin = ANY($1) AND c.fin_year = $3
+				GROUP BY tp.trd_buy_id
+				HAVING COUNT(DISTINCT tp.supplier_bin) = $2
+			) joint_tenders
+		`
+		err = r.pool.QueryRow(ctx, query, bins, len(bins), filter.Year).Scan(&count)
+	} else {
+		query = `
+			SELECT COUNT(*) FROM (
+				SELECT trd_buy_id
+				FROM tender_participants
+				WHERE supplier_bin = ANY($1)
+				GROUP BY trd_buy_id
+				HAVING COUNT(DISTINCT supplier_bin) = $2
+			) joint_tenders
+		`
+		err = r.pool.QueryRow(ctx, query, bins, len(bins)).Scan(&count)
+	}
+
+	if err != nil {
 		return 0, fmt.Errorf("%s: failed to get count: %w", op, err)
 	}
 

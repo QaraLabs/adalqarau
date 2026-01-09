@@ -24,7 +24,7 @@ type MockRepository struct {
 	updateFrequentCobidder        func(ctx context.Context, updateRequest common.UpdateRequest) error
 	processFrequentCobidders      func(ctx context.Context, threshold float64) error
 	getMultiBINJointParticipation func(ctx context.Context, bins []string, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
-	getMultiBINTotalCount         func(ctx context.Context, bins []string) (int64, error)
+	getMultiBINTotalCount         func(ctx context.Context, bins []string, filter export.GetIndicatorFilter) (int64, error)
 }
 
 func (m *MockRepository) GetFrequentCobidders(
@@ -88,9 +88,10 @@ func (m *MockRepository) GetMultiBINJointParticipation(
 func (m *MockRepository) GetMultiBINTotalCount(
 	ctx context.Context,
 	bins []string,
+	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	if m.getMultiBINTotalCount != nil {
-		return m.getMultiBINTotalCount(ctx, bins)
+		return m.getMultiBINTotalCount(ctx, bins, filter)
 	}
 	return 0, errors.New("not implemented")
 }
