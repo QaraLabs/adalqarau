@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.16.0](https://github.com/DACA-Project/daca-fe/compare/v3.15.0...v3.16.0) (2026-01-09)
+
+
+### Features
+
+* add CobiddersPercentageModal to indicator entity exports ([c4b89e8](https://github.com/DACA-Project/daca-fe/commit/c4b89e8b2574c49a5d2ade63c2f5750519f27ed2))
+* add dynamic columns for frequent cobidders based on selected BINs ([c4b89e8](https://github.com/DACA-Project/daca-fe/commit/c4b89e8b2574c49a5d2ade63c2f5750519f27ed2))
+* **bin-filter:** add BinFilterModal component for filtering by BIN ([2fe5d54](https://github.com/DACA-Project/daca-fe/commit/2fe5d549c87aef7f5a2b7c1c26705e03e3915c62))
+* **cobidders:** introduce CobiddersPercentageModal component for displaying participant percentages ([2fe5d54](https://github.com/DACA-Project/daca-fe/commit/2fe5d549c87aef7f5a2b7c1c26705e03e3915c62))
+* enhance AnomalousPricesTable with TRU code filtering ([c4b89e8](https://github.com/DACA-Project/daca-fe/commit/c4b89e8b2574c49a5d2ade63c2f5750519f27ed2))
+* **unloads:** UX improvements - remove ID, add loading state ([#108](https://github.com/DACA-Project/daca-fe/issues/108)) ([64c5016](https://github.com/DACA-Project/daca-fe/commit/64c50165ba54671d35bbc29c23844bea02284725))
+* update health check logic and maintenance routing ([c4b89e8](https://github.com/DACA-Project/daca-fe/commit/c4b89e8b2574c49a5d2ade63c2f5750519f27ed2))
+
+
+### Bug Fixes
+
+* increase the number of items displayed in home page summary ([c4b89e8](https://github.com/DACA-Project/daca-fe/commit/c4b89e8b2574c49a5d2ade63c2f5750519f27ed2))
+* **security:** address multiple security and validation issues ([#106](https://github.com/DACA-Project/daca-fe/issues/106)) ([fa65f99](https://github.com/DACA-Project/daca-fe/commit/fa65f9930216e840c9ab3b63692d27204b77d323))
+* **unloads:** redirect to unloads page after creating unload ([0a39932](https://github.com/DACA-Project/daca-fe/commit/0a39932d9eebca019244b22fa29dda4fdfd80786))
+
 ## [3.15.0](https://github.com/DACA-Project/daca-fe/compare/v3.14.0...v3.15.0) (2025-12-29)
 
 
