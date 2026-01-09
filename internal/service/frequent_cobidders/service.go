@@ -35,7 +35,11 @@ type Repository interface {
 		filter export.GetIndicatorFilter,
 	) ([]analysis.FrequentCobidder, error)
 	// GetMultiBINTotalCount returns the count for multi-BIN filter.
-	GetMultiBINTotalCount(ctx context.Context, bins []string, filter export.GetIndicatorFilter) (int64, error)
+	GetMultiBINTotalCount(
+		ctx context.Context,
+		bins []string,
+		filter export.GetIndicatorFilter,
+	) (int64, error)
 }
 
 // CompanyRepository provides company data enrichment.

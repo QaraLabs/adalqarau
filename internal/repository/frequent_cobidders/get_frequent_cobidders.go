@@ -201,7 +201,11 @@ func (r *Repository) GetTotalCount(
 }
 
 // getJointTenderCount returns the count of tenders where all BINs participated together.
-func (r *Repository) getJointTenderCount(ctx context.Context, bins []string, year int32) (int, error) {
+func (r *Repository) getJointTenderCount(
+	ctx context.Context,
+	bins []string,
+	year int32,
+) (int, error) {
 	var jointCount int
 	if year != 0 {
 		query := `
@@ -229,7 +233,11 @@ func (r *Repository) getJointTenderCount(ctx context.Context, bins []string, yea
 }
 
 // getParticipantTotals returns total tender count for each BIN.
-func (r *Repository) getParticipantTotals(ctx context.Context, bins []string, year int32) (map[string]int, error) {
+func (r *Repository) getParticipantTotals(
+	ctx context.Context,
+	bins []string,
+	year int32,
+) (map[string]int, error) {
 	var rows pgx.Rows
 	var err error
 	if year != 0 {
@@ -262,16 +270,28 @@ func (r *Repository) getParticipantTotals(ctx context.Context, bins []string, ye
 }
 
 // buildMultiBINResult constructs FrequentCobidder from joint participation data.
-func buildMultiBINResult(bins []string, jointCount int, totals map[string]int) analysis.FrequentCobidder {
+func buildMultiBINResult(
+	bins []string,
+	jointCount int,
+	totals map[string]int,
+) analysis.FrequentCobidder {
 	result := analysis.FrequentCobidder{
 		ParticipantBIN1: bins[0], ParticipantBIN2: bins[1],
 		JointTenderCount: jointCount, Participant1Total: totals[bins[0]], Participant2Total: totals[bins[1]], Status: 1,
 	}
 	if result.Participant1Total > 0 {
-		result.Participant1Percentage = float64(jointCount) / float64(result.Participant1Total) * percentageMultiply
+		result.Participant1Percentage = float64(
+			jointCount,
+		) / float64(
+			result.Participant1Total,
+		) * percentageMultiply
 	}
 	if result.Participant2Total > 0 {
-		result.Participant2Percentage = float64(jointCount) / float64(result.Participant2Total) * percentageMultiply
+		result.Participant2Percentage = float64(
+			jointCount,
+		) / float64(
+			result.Participant2Total,
+		) * percentageMultiply
 	}
 	if len(bins) >= binFilterCountThree {
 		result.ParticipantBIN3 = &bins[2]

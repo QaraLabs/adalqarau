@@ -1005,3 +1005,413 @@ func (r *Repository) getRegionContractsCount(
 
 	return count, nil
 }
+
+// === Market Statistics ===
+
+// MarketYearStats holds market statistics for a single year.
+type MarketYearStats struct {
+	Year            int32
+	ContractCount   int64
+	UniqueSuppliers int64
+	UniqueCustomers int64
+}
+
+// MarketStatsResult holds the full market statistics result.
+type MarketStatsResult struct {
+	Years          []MarketYearStats
+	TotalContracts int64
+	TotalCustomers int64
+	TotalSuppliers int64
+}
+
+// GetMarketStatsByYear returns contract and supplier/customer counts by year.
+func (r *Repository) GetMarketStatsByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+) (*MarketStatsResult, error) {
+	// Query for per-year stats
+	query := `
+		SELECT
+			fin_year,
+			COUNT(*) as contract_count,
+			COUNT(DISTINCT supplier_bin) as unique_suppliers,
+			COUNT(DISTINCT customer_bin) as unique_customers
+		FROM contracts
+		WHERE fin_year >= $1 AND fin_year <= $2
+		GROUP BY fin_year
+		ORDER BY fin_year ASC
+	`
+
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var years []MarketYearStats
+	for rows.Next() {
+		var ys MarketYearStats
+		if scanErr := rows.Scan(&ys.Year, &ys.ContractCount, &ys.UniqueSuppliers, &ys.UniqueCustomers); scanErr != nil {
+			return nil, scanErr
+		}
+		years = append(years, ys)
+	}
+
+	// Query for totals across all years
+	totalsQuery := `
+		SELECT
+			COUNT(*) as total_contracts,
+			COUNT(DISTINCT customer_bin) as total_customers,
+			COUNT(DISTINCT supplier_bin) as total_suppliers
+		FROM contracts
+		WHERE fin_year >= $1 AND fin_year <= $2
+	`
+
+	var totalContracts, totalCustomers, totalSuppliers int64
+	err = r.pool.QueryRow(ctx, totalsQuery, fromYear, toYear).
+		Scan(&totalContracts, &totalCustomers, &totalSuppliers)
+	if err != nil {
+		return nil, err
+	}
+
+	return &MarketStatsResult{
+		Years:          years,
+		TotalContracts: totalContracts,
+		TotalCustomers: totalCustomers,
+		TotalSuppliers: totalSuppliers,
+	}, nil
+}
+
+// === Tender Competition ===
+
+// TenderCompetitionYearStats holds tender competition stats for a single year.
+type TenderCompetitionYearStats struct {
+	Year            int32
+	AvgParticipants float64
+	TotalTenders    int64
+}
+
+// GetTenderCompetitionByYear returns average participants per tender by year.
+func (r *Repository) GetTenderCompetitionByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+) ([]TenderCompetitionYearStats, error) {
+	// Join tender_participants with contracts to get fin_year
+	query := `
+		WITH tender_counts AS (
+			SELECT
+				c.fin_year,
+				tp.trd_buy_id,
+				COUNT(DISTINCT tp.supplier_bin) as participant_count
+			FROM tender_participants tp
+			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE c.fin_year >= $1 AND c.fin_year <= $2
+			GROUP BY c.fin_year, tp.trd_buy_id
+		)
+		SELECT
+			fin_year,
+			AVG(participant_count) as avg_participants,
+			COUNT(DISTINCT trd_buy_id) as total_tenders
+		FROM tender_counts
+		GROUP BY fin_year
+		ORDER BY fin_year ASC
+	`
+
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var stats []TenderCompetitionYearStats
+	for rows.Next() {
+		var s TenderCompetitionYearStats
+		if scanErr := rows.Scan(&s.Year, &s.AvgParticipants, &s.TotalTenders); scanErr != nil {
+			return nil, scanErr
+		}
+		stats = append(stats, s)
+	}
+
+	return stats, nil
+}
+
+// === Tender Participant Distribution ===
+
+// ParticipantCountBucket holds tender count for a participant count bucket.
+type ParticipantCountBucket struct {
+	ParticipantCount int32
+	TenderCount      int64
+	Label            string
+}
+
+// TenderParticipantDistributionResult holds the distribution result.
+type TenderParticipantDistributionResult struct {
+	Buckets      []ParticipantCountBucket
+	TotalTenders int64
+}
+
+// GetTenderParticipantDistribution returns distribution of tenders by participant count.
+func (r *Repository) GetTenderParticipantDistribution(
+	ctx context.Context,
+	year *int32,
+	maxParticipants int32,
+) (*TenderParticipantDistributionResult, error) {
+	if maxParticipants <= 0 {
+		maxParticipants = 10
+	}
+
+	// Build query with optional year filter
+	var query string
+	var args []interface{}
+
+	if year != nil && *year > 0 {
+		query = `
+			WITH tender_counts AS (
+				SELECT
+					tp.trd_buy_id,
+					COUNT(DISTINCT tp.supplier_bin) as participant_count
+				FROM tender_participants tp
+				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+				WHERE c.fin_year = $1
+				GROUP BY tp.trd_buy_id
+			),
+			bucketed AS (
+				SELECT
+					CASE
+						WHEN participant_count >= $2 THEN $2
+						ELSE participant_count::int
+					END as bucket,
+					COUNT(*) as tender_count
+				FROM tender_counts
+				GROUP BY bucket
+			)
+			SELECT bucket, tender_count
+			FROM bucketed
+			ORDER BY bucket ASC
+		`
+		args = []interface{}{*year, maxParticipants}
+	} else {
+		query = `
+			WITH tender_counts AS (
+				SELECT
+					trd_buy_id,
+					COUNT(DISTINCT supplier_bin) as participant_count
+				FROM tender_participants
+				GROUP BY trd_buy_id
+			),
+			bucketed AS (
+				SELECT
+					CASE
+						WHEN participant_count >= $1 THEN $1
+						ELSE participant_count::int
+					END as bucket,
+					COUNT(*) as tender_count
+				FROM tender_counts
+				GROUP BY bucket
+			)
+			SELECT bucket, tender_count
+			FROM bucketed
+			ORDER BY bucket ASC
+		`
+		args = []interface{}{maxParticipants}
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var buckets []ParticipantCountBucket
+	var totalTenders int64
+
+	for rows.Next() {
+		var bucket int32
+		var count int64
+		if scanErr := rows.Scan(&bucket, &count); scanErr != nil {
+			return nil, scanErr
+		}
+
+		label := strconv.Itoa(int(bucket))
+		if bucket >= maxParticipants {
+			label = strconv.Itoa(int(maxParticipants)) + "+"
+		}
+
+		buckets = append(buckets, ParticipantCountBucket{
+			ParticipantCount: bucket,
+			TenderCount:      count,
+			Label:            label,
+		})
+		totalTenders += count
+	}
+
+	return &TenderParticipantDistributionResult{
+		Buckets:      buckets,
+		TotalTenders: totalTenders,
+	}, nil
+}
+
+// === High-Risk Cobidders ===
+
+// HighRiskCobiddersYearStats holds count of high-risk pairs for a single year.
+type HighRiskCobiddersYearStats struct {
+	Year      int32
+	PairCount int64
+}
+
+// GetHighRiskCobiddersByYear returns count of high-risk cobidder pairs by year.
+func (r *Repository) GetHighRiskCobiddersByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+	threshold float64,
+) ([]HighRiskCobiddersYearStats, error) {
+	if threshold <= 0 {
+		threshold = 70
+	}
+
+	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+
+	query := psql.Select("year", "COUNT(*) as pair_count").
+		From("frequent_cobidders").
+		Where(sq.GtOrEq{"year": fromYear}).
+		Where(sq.LtOrEq{"year": toYear}).
+		Where(sq.GtOrEq{"max_percentage": threshold}).
+		GroupBy("year").
+		OrderBy("year ASC")
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.pool.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var stats []HighRiskCobiddersYearStats
+	for rows.Next() {
+		var s HighRiskCobiddersYearStats
+		if scanErr := rows.Scan(&s.Year, &s.PairCount); scanErr != nil {
+			return nil, scanErr
+		}
+		stats = append(stats, s)
+	}
+
+	return stats, nil
+}
+
+// === Partnership by Trade Method ===
+
+// TradeMethodPartnershipData holds partnership data for a single trade method.
+type TradeMethodPartnershipData struct {
+	TradeMethod string
+	Years       []PartnershipYearData
+}
+
+// PartnershipYearData holds partnership count for a single year.
+type PartnershipYearData struct {
+	Year  int32
+	Count int64
+}
+
+// PartnershipByTradeMethodResult holds the full result.
+type PartnershipByTradeMethodResult struct {
+	TradeMethods          []TradeMethodPartnershipData
+	AvailableTradeMethods []string
+}
+
+// GetPartnershipByTradeMethod returns partnership indicators grouped by trade method and year.
+func (r *Repository) GetPartnershipByTradeMethod(
+	ctx context.Context,
+	fromYear, toYear int32,
+) (*PartnershipByTradeMethodResult, error) {
+	// Get available trade methods
+	tradeMethodsQuery := `
+		SELECT DISTINCT fakt_trade_name
+		FROM contracts
+		WHERE fakt_trade_name != '' AND fin_year >= $1 AND fin_year <= $2
+		ORDER BY fakt_trade_name
+	`
+	tmRows, err := r.pool.Query(ctx, tradeMethodsQuery, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+	defer tmRows.Close()
+
+	var availableTradeMethods []string
+	for tmRows.Next() {
+		var tm string
+		if scanErr := tmRows.Scan(&tm); scanErr != nil {
+			return nil, scanErr
+		}
+		availableTradeMethods = append(availableTradeMethods, tm)
+	}
+
+	// Get partnership counts by trade method and year
+	// We join customer_supplier_pairs with contracts to get the trade method
+	query := `
+		WITH pair_contracts AS (
+			SELECT DISTINCT
+				csp.id as pair_id,
+				csp.year,
+				c.fakt_trade_name
+			FROM customer_supplier_pairs csp
+			JOIN contracts c ON c.customer_bin = csp.customer_bin
+				AND c.supplier_bin = csp.supplier_bin
+				AND c.fin_year = csp.year
+			WHERE csp.status = 1
+				AND csp.year >= $1
+				AND csp.year <= $2
+				AND c.fakt_trade_name != ''
+		)
+		SELECT
+			fakt_trade_name,
+			year,
+			COUNT(DISTINCT pair_id) as pair_count
+		FROM pair_contracts
+		GROUP BY fakt_trade_name, year
+		ORDER BY fakt_trade_name, year
+	`
+
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	// Build result map
+	tradeMethodMap := make(map[string][]PartnershipYearData)
+	for rows.Next() {
+		var tm string
+		var year int32
+		var count int64
+		if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
+			return nil, scanErr
+		}
+
+		tradeMethodMap[tm] = append(tradeMethodMap[tm], PartnershipYearData{
+			Year:  year,
+			Count: count,
+		})
+	}
+
+	// Convert map to slice
+	var tradeMethods []TradeMethodPartnershipData
+	for _, tm := range availableTradeMethods {
+		years := tradeMethodMap[tm]
+		if years == nil {
+			years = []PartnershipYearData{}
+		}
+		tradeMethods = append(tradeMethods, TradeMethodPartnershipData{
+			TradeMethod: tm,
+			Years:       years,
+		})
+	}
+
+	return &PartnershipByTradeMethodResult{
+		TradeMethods:          tradeMethods,
+		AvailableTradeMethods: availableTradeMethods,
+	}, nil
+}
