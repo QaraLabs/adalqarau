@@ -1,5 +1,93 @@
 # Changelog
 
+## [3.10.0](https://github.com/DACA-Project/daca-fe/compare/v3.9.5...v3.10.0) (2026-01-09)
+
+
+### Features
+
+* add admin panel with user registration ([dec585f](https://github.com/DACA-Project/daca-fe/commit/dec585f3f72b3c8e6fa53887102d62bd9a8e34a8))
+* add anomalous prices export and update UI components ([e062cb1](https://github.com/DACA-Project/daca-fe/commit/e062cb1b6df641b7735e47ff56cbf6637a22fb59))
+* add CobiddersPercentageModal to indicator entity exports ([4aa473c](https://github.com/DACA-Project/daca-fe/commit/4aa473c317ecacfb674d6f30b8bf9a6fd4585fa8))
+* add dynamic columns for frequent cobidders based on selected BINs ([4aa473c](https://github.com/DACA-Project/daca-fe/commit/4aa473c317ecacfb674d6f30b8bf9a6fd4585fa8))
+* add frequent cobidders indicator page ([a167973](https://github.com/DACA-Project/daca-fe/commit/a16797332a54319721fec0dbed99b829fa108468))
+* add frequent cobidders indicator page ([#98](https://github.com/DACA-Project/daca-fe/issues/98)) ([cfd55fe](https://github.com/DACA-Project/daca-fe/commit/cfd55fedb849c6b2ffd6d6d4479fd7cd80b33564))
+* add new indicator Company_Indicators ([47bbf55](https://github.com/DACA-Project/daca-fe/commit/47bbf55c27cffd774b927d457915f6b0eea45f34))
+* add sever health checks on mount ([#84](https://github.com/DACA-Project/daca-fe/issues/84)) ([43dc5b5](https://github.com/DACA-Project/daca-fe/commit/43dc5b58a082a4b4f04f1fffdfb943ed5bf53d8b))
+* add tenge symbol and make company name link to goszakup ([8180392](https://github.com/DACA-Project/daca-fe/commit/8180392b5a443fa01198e0c8bf98ec3c4a0391f5))
+* add test daca-host ([9d766ba](https://github.com/DACA-Project/daca-fe/commit/9d766ba475bd197fcb08597b27350fba4d83872d))
+* add YearPicker to CustomerSupplierPair and FrequentCobidders tables ([87f9799](https://github.com/DACA-Project/daca-fe/commit/87f9799438c12362a8152af511b7f784ad348bb5))
+* **admin:** add assignee selection for status changes ([6179016](https://github.com/DACA-Project/daca-fe/commit/6179016d4ae1cb3df1da7efdd6ed992eb1ac8fdc))
+* **admin:** add backend search and user name editing ([71a91ad](https://github.com/DACA-Project/daca-fe/commit/71a91ad553851b9c8c39547b80a8b4eab6f12b23))
+* **admin:** add database stats table and improve UI ([09d3fea](https://github.com/DACA-Project/daca-fe/commit/09d3fea3c4756e3fe1e14680e2f39775cf4173e4))
+* **admin:** add recent user actions section ([04ac30b](https://github.com/DACA-Project/daca-fe/commit/04ac30b3456d5c5fbb5fef5ab9ab48f695a2b76a))
+* **admin:** add REGION_UNSPECIFIED to regions list ([6e3ee1b](https://github.com/DACA-Project/daca-fe/commit/6e3ee1bc227c6fe53e33ff8e986b420655e8d099))
+* **admin:** add status change modal and reorder sections ([d3fc56b](https://github.com/DACA-Project/daca-fe/commit/d3fc56bc8a795057c9f204e91918c869005e5dc4))
+* **admin:** add users management ([3d93a6a](https://github.com/DACA-Project/daca-fe/commit/3d93a6a9665946cf3ab5aad3a4e7b958869ec3b3))
+* **anomalous_prices:** display dual median prices with deviations ([ee556f8](https://github.com/DACA-Project/daca-fe/commit/ee556f8070cb6c63169dca60145cea4f0abd7a72))
+* **anomalous_prices:** use HoverCard for ENS-TRU name tooltip ([d95cfec](https://github.com/DACA-Project/daca-fe/commit/d95cfec78df0bd6315b3b63ea9bb1bb005c73009))
+* **api:** update OpenAPI schema with anomalous prices endpoints from test environment ([7ef0768](https://github.com/DACA-Project/daca-fe/commit/7ef0768e4197006dccaf22dc55539f2b1d9f9ebc))
+* **auth:** add remember me checkbox to login page ([a858d82](https://github.com/DACA-Project/daca-fe/commit/a858d82cb8c9326d735b17379fb5e3e38094f1e7))
+* **bin-filter:** add BinFilterModal component for filtering by BIN ([4a776fd](https://github.com/DACA-Project/daca-fe/commit/4a776fdd3a41231db378af925791ae4625c71ed9))
+* **cobidders:** introduce CobiddersPercentageModal component for displaying participant percentages ([4a776fd](https://github.com/DACA-Project/daca-fe/commit/4a776fdd3a41231db378af925791ae4625c71ed9))
+* **company-indicators:** add summary cards and clickable ID navigation ([cdaff44](https://github.com/DACA-Project/daca-fe/commit/cdaff44bb8c1722b83778bd4d6e3b57f85b0ffee))
+* **company-indicators:** remove created date column ([c08ece1](https://github.com/DACA-Project/daca-fe/commit/c08ece1d78303636b20c7b3f4a354e77453763b5))
+* enhance admin panel with user management features ([4a6c809](https://github.com/DACA-Project/daca-fe/commit/4a6c8090a64c0afcdf1922fa4ae14d87e2a10c67))
+* enhance AnomalousPricesTable with TRU code filtering ([4aa473c](https://github.com/DACA-Project/daca-fe/commit/4aa473c317ecacfb674d6f30b8bf9a6fd4585fa8))
+* enhance company indicators with detailed info and fix routing ([e7546fa](https://github.com/DACA-Project/daca-fe/commit/e7546fa30e3c22f12e2cd4905e18308580a08b80))
+* **frontend:** add anomalous prices indicator page ([3e013f2](https://github.com/DACA-Project/daca-fe/commit/3e013f265f120c9be03efc9b28e22e3264999180))
+* **home:** add analyst workbench home page ([6af62f0](https://github.com/DACA-Project/daca-fe/commit/6af62f057616f6a4b1b42a539ec9fd31168ea9da))
+* **home:** show region name in recent decisions block ([a07357f](https://github.com/DACA-Project/daca-fe/commit/a07357f7fbf3fb5d23d157dd8c86c48e0151130d))
+* implement theme switching and loading skeleton for login page ([fa58e5c](https://github.com/DACA-Project/daca-fe/commit/fa58e5c2f91fa641defbcec200c05d051e58c69d))
+* improve dashboard UI and add query caching ([83e4a8a](https://github.com/DACA-Project/daca-fe/commit/83e4a8aaa5312bb61dacceff256a679857a98bad))
+* improve tables with mono font and goszakup integration ([27dcdba](https://github.com/DACA-Project/daca-fe/commit/27dcdbab4a67da37d924b9d6b1995c8c581eb20d))
+* **indicator:** add status filter to all indicator tables ([4563754](https://github.com/DACA-Project/daca-fe/commit/456375441975f453648bf1005f6810545292cb59))
+* **indicators:** add anomalous prices table with deviation type filter ([68d2d0c](https://github.com/DACA-Project/daca-fe/commit/68d2d0c40bfd8574a0e697e2124eda36dea05635))
+* **indicators:** add option to return indicator to IN_REVIEW status ([b06fb16](https://github.com/DACA-Project/daca-fe/commit/b06fb16d02f99e0f34f0f0e2eaa6a4548c62c0e1))
+* **indicators:** add option to return indicator to IN_REVIEW status ([88d5dd7](https://github.com/DACA-Project/daca-fe/commit/88d5dd7069caaa79a4d119fcb377a70365bf870a))
+* remove anomalous prices indicator and add status badge with hover card ([ca7b20e](https://github.com/DACA-Project/daca-fe/commit/ca7b20effd9d4ab077b66074a4e5214bcad09253))
+* show settings icon only for latest indicator action ([3c2cb29](https://github.com/DACA-Project/daca-fe/commit/3c2cb29bbdcd2533054c62463b656dc2dab110ce))
+* **ui:** add AQ favicon SVG icon ([f3492d6](https://github.com/DACA-Project/daca-fe/commit/f3492d68b82281b5474a3416ab891cec313d6af4))
+* **ui:** improve admin panel and add environment switcher ([72fbead](https://github.com/DACA-Project/daca-fe/commit/72fbead5093a9c56b4b2f879a9a8ffb8d0592394))
+* **ui:** improve overall frontend design and polish ([16940bc](https://github.com/DACA-Project/daca-fe/commit/16940bcd2dcf265338a17cdd8d5f6c778ff65db9))
+* **unloads:** UX improvements - remove ID, add loading state ([#108](https://github.com/DACA-Project/daca-fe/issues/108)) ([b5591cc](https://github.com/DACA-Project/daca-fe/commit/b5591ccc5e12d8f29295e1bd4e1bb7e24435d00f))
+* update health check logic and maintenance routing ([4aa473c](https://github.com/DACA-Project/daca-fe/commit/4aa473c317ecacfb674d6f30b8bf9a6fd4585fa8))
+
+
+### Bug Fixes
+
+* **account:** remove dark background from telegram icon ([ae9828d](https://github.com/DACA-Project/daca-fe/commit/ae9828d5a853fcca10d3200d934d53489857b4fc))
+* admin panel card heights and DevTools position ([2675298](https://github.com/DACA-Project/daca-fe/commit/26752985011ab03ff561d6ed83d7c03c10ce8fcf))
+* **admin:** rename REGION_UNSPECIFIED label to 'Не определённый регион' ([4571972](https://github.com/DACA-Project/daca-fe/commit/4571972a21d1b1ba1ba269ae62936645d0239bec))
+* **anomalous-prices:** fix text overlay in BIN columns ([483fcf1](https://github.com/DACA-Project/daca-fe/commit/483fcf172c879b720672de657b2ca25d50de4dcf))
+* change title ([b8ce567](https://github.com/DACA-Project/daca-fe/commit/b8ce567cc07023f11b942ee91736cd8bdf1355d1))
+* **company_indicators:** rename 'Вы' to 'Компания' and add tender participant role ([333b552](https://github.com/DACA-Project/daca-fe/commit/333b552c58dfc1eab4d5206d5fc6b58efc0cc5ac))
+* **company_indicators:** rename 'Контрагент' to 'Партнер' in table header ([f39cf84](https://github.com/DACA-Project/daca-fe/commit/f39cf84cec67fa2ebde6851af3d4f3da756318d6))
+* **company-indicators:** fix table header overlap and indicator labels ([c246044](https://github.com/DACA-Project/daca-fe/commit/c246044571c02998f607e8d837142e1c83918715))
+* constrain users card to match registration card height ([2835022](https://github.com/DACA-Project/daca-fe/commit/2835022fb8dc057caae02212631c1f286fb89e6b))
+* **home:** improve dashboard UX and fix redirect statuses ([e157c2b](https://github.com/DACA-Project/daca-fe/commit/e157c2b800cfa0416ec1812fa2fa355ee1f53171))
+* **home:** improve UI consistency for activity and decisions sections ([10b7d46](https://github.com/DACA-Project/daca-fe/commit/10b7d46a0269ea5d34a996b0bf6bb89d4808ce4c))
+* improve company indicators UX and uniform table columns ([1284465](https://github.com/DACA-Project/daca-fe/commit/128446510561293f90f7d4f010eccdde11a1badc))
+* improve table column sizes and update status badge labels ([44381ed](https://github.com/DACA-Project/daca-fe/commit/44381edf7fe53076bb85687adca85b2d4019d9d8))
+* increase the number of items displayed in home page summary ([4aa473c](https://github.com/DACA-Project/daca-fe/commit/4aa473c317ecacfb674d6f30b8bf9a6fd4585fa8))
+* **logo:** update favicon colors and increase login logo size ([0c1f406](https://github.com/DACA-Project/daca-fe/commit/0c1f40630cf9f57140d79a7bd3060077ab3bd0ed))
+* preserve URL query params on navigation ([d754931](https://github.com/DACA-Project/daca-fe/commit/d754931d6edaefe3d85c2071f3527d31e985ae73))
+* remove act types column from problematic contracts table ([26999ab](https://github.com/DACA-Project/daca-fe/commit/26999ab512200bbceb7f4a258bca4a8de75d00c4))
+* restore admin user actions and fix table column overlap ([3bff6ff](https://github.com/DACA-Project/daca-fe/commit/3bff6ffb82bc0d0889b4bd79e63fdaa0b077ba53))
+* **security:** address multiple security and validation issues ([#106](https://github.com/DACA-Project/daca-fe/issues/106)) ([2c30f81](https://github.com/DACA-Project/daca-fe/commit/2c30f81cb1412fe429be44459a5c76c5a9e1710d))
+* show anomalous prices on dashboard and fix column overlap ([c0d8e93](https://github.com/DACA-Project/daca-fe/commit/c0d8e93549fd6324877378373321db7fce73da8f))
+* UI improvements and frequent cobidders cleanup ([64e994f](https://github.com/DACA-Project/daca-fe/commit/64e994f827b5d82bc05d35bbdaaa733c98774101))
+* **ui:** fix gear overlap and admin panel scroll ([b8eaa29](https://github.com/DACA-Project/daca-fe/commit/b8eaa29b712f300f331f25576164402c2c72e37c))
+* **ui:** improve sidebar, admin panel, and layout ([8c9570b](https://github.com/DACA-Project/daca-fe/commit/8c9570beeef8ab3e4f0a0f5b23db48cba8e56347))
+* **ui:** update favicon to neutral gray for better theme compatibility ([597e0d0](https://github.com/DACA-Project/daca-fe/commit/597e0d03ca088e61bd2bc9ef6c7050fa565e69dd))
+* **ui:** various login page and dev tools fixes ([1a06796](https://github.com/DACA-Project/daca-fe/commit/1a0679697a61e0cf09543e9c5ebe0af7af3eb4dc))
+* **unloads:** redirect to unloads page after creating unload ([92d16b7](https://github.com/DACA-Project/daca-fe/commit/92d16b77b3c70708012cbfd40705c272bb1253e2))
+* users table fills available card space ([2cb52ae](https://github.com/DACA-Project/daca-fe/commit/2cb52ae059c10a9c025a6738f295bc2b4fc0b250))
+
+
+### Reverts
+
+* restore original DevTools API switcher ([c01a725](https://github.com/DACA-Project/daca-fe/commit/c01a7250092eb2f16928b9aa54d4135ff26e1211))
+
 ## [3.16.0](https://github.com/DACA-Project/daca-fe/compare/v3.15.0...v3.16.0) (2026-01-09)
 
 
