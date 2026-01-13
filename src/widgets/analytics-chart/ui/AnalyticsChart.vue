@@ -37,9 +37,15 @@ const emit = defineEmits<{
   (e: "show-json", data: unknown, title: string): void;
 }>();
 
+// Analytics data doesn't change frequently - use long cache times
+const ANALYTICS_STALE_TIME = 30 * 60 * 1000; // 30 minutes
+const ANALYTICS_GC_TIME = 60 * 60 * 1000; // 1 hour
+
 const { data, isPending, isError } = useQuery({
-  queryKey: computed(() => [props.config.key]),
+  queryKey: computed(() => ["analytics", props.config.key]),
   queryFn: props.config.queryFn,
+  staleTime: ANALYTICS_STALE_TIME,
+  gcTime: ANALYTICS_GC_TIME,
 });
 
 const chartOption = computed(() => {
