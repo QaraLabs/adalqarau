@@ -7,6 +7,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 
+	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 )
@@ -1274,9 +1275,9 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 	// Select the appropriate table based on participant count
 	tableName := "frequent_cobidders"
 	switch participantCount {
-	case 3:
+	case common.ParticipantCountTriples:
 		tableName = "frequent_cobidders_3"
-	case 4:
+	case common.ParticipantCountQuadruples:
 		tableName = "frequent_cobidders_4"
 	}
 

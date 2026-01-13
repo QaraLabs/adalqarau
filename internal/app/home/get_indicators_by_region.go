@@ -15,8 +15,9 @@ func (i *Implementation) GetIndicatorsByRegion(
 
 	// Get year filter (optional)
 	var year *int32
-	if req.Year != nil && *req.Year > 0 {
-		year = req.Year
+	if req.GetYear() > 0 {
+		yearVal := req.GetYear()
+		year = &yearVal
 	}
 
 	data, err := i.svc.GetIndicatorsByRegion(ctx, year)

@@ -17,9 +17,9 @@ func (r *Repository) UpdateFrequentCobidder(
 
 	// Select table based on participant count
 	tableName := "frequent_cobidders"
-	if updateRequest.ParticipantCount == 3 {
+	if updateRequest.ParticipantCount == common.ParticipantCountTriples {
 		tableName = "frequent_cobidders_3"
-	} else if updateRequest.ParticipantCount == 4 {
+	} else if updateRequest.ParticipantCount == common.ParticipantCountQuadruples {
 		tableName = "frequent_cobidders_4"
 	}
 

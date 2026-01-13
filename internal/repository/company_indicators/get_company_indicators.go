@@ -706,21 +706,21 @@ func (r *Repository) getFrequentCobiddersAppearances(
 	var allAppearances []company_indicators.IndicatorAppearance
 
 	// Query pairs table
-	apps1, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders", bin, year, 2, 0, 0)
+	apps1, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders", bin, year, common.ParticipantCountPairs, 0, 0)
 	if err != nil {
 		return nil, fmt.Errorf("%s: pairs: %w", op, err)
 	}
 	allAppearances = append(allAppearances, apps1...)
 
 	// Query triples table
-	apps2, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders_3", bin, year, 3, 0, 0)
+	apps2, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders_3", bin, year, common.ParticipantCountTriples, 0, 0)
 	if err != nil {
 		return nil, fmt.Errorf("%s: triples: %w", op, err)
 	}
 	allAppearances = append(allAppearances, apps2...)
 
 	// Query quadruples table
-	apps3, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders_4", bin, year, 4, 0, 0)
+	apps3, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders_4", bin, year, common.ParticipantCountQuadruples, 0, 0)
 	if err != nil {
 		return nil, fmt.Errorf("%s: quadruples: %w", op, err)
 	}
@@ -747,7 +747,7 @@ func (r *Repository) getFrequentCobiddersAppearancesForTable(
 	tableName string,
 	bin string,
 	year int32,
-	participantCount int,
+	participantCount int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	query, args, err := r.buildFrequentCobiddersQueryForTable(tableName, bin, year, participantCount, limit, offset)
@@ -781,7 +781,7 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 	tableName string,
 	bin string,
 	year int32,
-	participantCount int,
+	participantCount int32,
 	limit, offset uint64,
 ) (string, []interface{}, error) {
 	// Build select columns based on participant count
@@ -790,10 +790,10 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 		"fc.participant_bin_1",
 		"fc.participant_bin_2",
 	}
-	if participantCount >= 3 {
+	if participantCount >= common.ParticipantCountTriples {
 		selectCols = append(selectCols, "fc.participant_bin_3")
 	}
-	if participantCount >= 4 {
+	if participantCount >= common.ParticipantCountQuadruples {
 		selectCols = append(selectCols, "fc.participant_bin_4")
 	}
 	selectCols = append(selectCols,
@@ -801,20 +801,20 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 		"fc.participant_1_total",
 		"fc.participant_2_total",
 	)
-	if participantCount >= 3 {
+	if participantCount >= common.ParticipantCountTriples {
 		selectCols = append(selectCols, "fc.participant_3_total")
 	}
-	if participantCount >= 4 {
+	if participantCount >= common.ParticipantCountQuadruples {
 		selectCols = append(selectCols, "fc.participant_4_total")
 	}
 	selectCols = append(selectCols,
 		"fc.participant_1_percentage",
 		"fc.participant_2_percentage",
 	)
-	if participantCount >= 3 {
+	if participantCount >= common.ParticipantCountTriples {
 		selectCols = append(selectCols, "fc.participant_3_percentage")
 	}
-	if participantCount >= 4 {
+	if participantCount >= common.ParticipantCountQuadruples {
 		selectCols = append(selectCols, "fc.participant_4_percentage")
 	}
 	selectCols = append(selectCols, "fc.max_percentage", "fc.year", "COALESCE(fc.created_at::text, '')")
@@ -824,10 +824,10 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 		squirrel.Eq{"fc.participant_bin_1": bin},
 		squirrel.Eq{"fc.participant_bin_2": bin},
 	}
-	if participantCount >= 3 {
+	if participantCount >= common.ParticipantCountTriples {
 		binConditions = append(binConditions, squirrel.Eq{"fc.participant_bin_3": bin})
 	}
-	if participantCount >= 4 {
+	if participantCount >= common.ParticipantCountQuadruples {
 		binConditions = append(binConditions, squirrel.Eq{"fc.participant_bin_4": bin})
 	}
 
@@ -851,7 +851,7 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 func (r *Repository) scanFrequentCobidderRowForTable(
 	rows pgx.Rows,
 	bin string,
-	participantCount int,
+	participantCount int32,
 ) (company_indicators.IndicatorAppearance, error) {
 	var (
 		rowID                                                         int64
@@ -866,21 +866,22 @@ func (r *Repository) scanFrequentCobidderRowForTable(
 
 	// Scan based on participant count
 	var scanArgs []any
-	if participantCount == 2 {
+	switch participantCount {
+	case common.ParticipantCountPairs:
 		scanArgs = []any{
 			&rowID, &participantBin1, &participantBin2,
 			&jointTenderCount, &participant1Total, &participant2Total,
 			&participant1Percentage, &participant2Percentage,
 			&maxPercentage, &yearVal, &createdAt,
 		}
-	} else if participantCount == 3 {
+	case common.ParticipantCountTriples:
 		scanArgs = []any{
 			&rowID, &participantBin1, &participantBin2, &participantBin3,
 			&jointTenderCount, &participant1Total, &participant2Total, &participant3Total,
 			&participant1Percentage, &participant2Percentage, &participant3Percentage,
 			&maxPercentage, &yearVal, &createdAt,
 		}
-	} else { // participantCount == 4
+	default: // participantCount == ParticipantCountQuadruples
 		scanArgs = []any{
 			&rowID, &participantBin1, &participantBin2, &participantBin3, &participantBin4,
 			&jointTenderCount, &participant1Total, &participant2Total, &participant3Total, &participant4Total,
@@ -899,17 +900,18 @@ func (r *Repository) scanFrequentCobidderRowForTable(
 	participantPercentage := participant1Percentage
 	counterpartyPercentage := participant2Percentage
 
+	//nolint:gocritic // Cannot use switch for compound conditions
 	if bin == participantBin2 {
 		counterpartyBin = participantBin1
 		participantTotal = participant2Total
 		participantPercentage = participant2Percentage
 		counterpartyPercentage = participant1Percentage
-	} else if participantCount >= 3 && bin == participantBin3 {
+	} else if participantCount >= common.ParticipantCountTriples && bin == participantBin3 {
 		counterpartyBin = participantBin1 + "," + participantBin2
 		participantTotal = participant3Total
 		participantPercentage = participant3Percentage
 		counterpartyPercentage = maxPercentage
-	} else if participantCount >= 4 && bin == participantBin4 {
+	} else if participantCount >= common.ParticipantCountQuadruples && bin == participantBin4 {
 		counterpartyBin = participantBin1 + "," + participantBin2 + "," + participantBin3
 		participantTotal = participant4Total
 		participantPercentage = participant4Percentage
