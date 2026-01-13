@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-1-g59b23b0
+    version: v1.6.0-2-g0320068
 paths:
     /v1/admin/tables/stats:
         get:

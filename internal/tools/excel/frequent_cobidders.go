@@ -15,9 +15,10 @@ import (
 func GenerateFrequentCobiddersExcelStream(
 	ctx context.Context,
 	cobidders []analysis.FrequentCobidder,
+	participantCount int32,
 ) (*io.PipeReader, error) {
 	f := excelize.NewFile()
-	if err := createSheetFrequentCobidders(ctx, f, "Sheet1", cobidders); err != nil {
+	if err := createSheetFrequentCobidders(ctx, f, "Sheet1", cobidders, participantCount); err != nil {
 		return nil, err
 	}
 	return CreatePipeAndWrite(f)
@@ -28,15 +29,11 @@ func createSheetFrequentCobidders(
 	f *excelize.File,
 	baseSheet string,
 	cobidders []analysis.FrequentCobidder,
+	participantCount int32,
 ) error {
 	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
 
-	headers := []string{
-		"ID", "БИН Участника 1", "БИН Участника 2", "Количество совместных тендеров",
-		"Всего тендеров участника 1", "Всего тендеров участника 2",
-		"Процент участника 1 %", "Процент участника 2 %", "Макс. процент %",
-		"Регион", "Год", "Статус", "Причина",
-	}
+	headers := buildFrequentCobiddersHeaders(participantCount)
 
 	total := len(cobidders)
 	if total == 0 {
@@ -65,13 +62,13 @@ func createSheetFrequentCobidders(
 
 		for i, cobidder := range cobidders[start:end] {
 			rowIndex := i + headerRowOffset
-			row := buildFrequentCobidderRow(cobidder)
+			row := buildFrequentCobidderRow(cobidder, participantCount)
 			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
 			if err = f.SetSheetRow(sheetName, cell, &row); err != nil {
 				return err
 			}
 
-			if err = applyFrequentCobidderCellStyles(f, sheetName, rowIndex, styles); err != nil {
+			if err = applyFrequentCobidderCellStyles(f, sheetName, rowIndex, styles, participantCount); err != nil {
 				return err
 			}
 		}
@@ -79,6 +76,36 @@ func createSheetFrequentCobidders(
 		SetColumnWidths(ctx, f, sheetName, headers)
 	}
 	return nil
+}
+
+// buildFrequentCobiddersHeaders builds headers based on participant count.
+func buildFrequentCobiddersHeaders(participantCount int32) []string {
+	headers := []string{
+		"ID", "БИН Участника 1", "БИН Участника 2",
+	}
+	if participantCount >= 3 {
+		headers = append(headers, "БИН Участника 3")
+	}
+	if participantCount >= 4 {
+		headers = append(headers, "БИН Участника 4")
+	}
+	headers = append(headers, "Количество совместных тендеров",
+		"Всего тендеров участника 1", "Всего тендеров участника 2")
+	if participantCount >= 3 {
+		headers = append(headers, "Всего тендеров участника 3")
+	}
+	if participantCount >= 4 {
+		headers = append(headers, "Всего тендеров участника 4")
+	}
+	headers = append(headers, "Процент участника 1 %", "Процент участника 2 %")
+	if participantCount >= 3 {
+		headers = append(headers, "Процент участника 3 %")
+	}
+	if participantCount >= 4 {
+		headers = append(headers, "Процент участника 4 %")
+	}
+	headers = append(headers, "Макс. процент %", "Регион", "Год", "Статус", "Причина")
+	return headers
 }
 
 func createOrRenameFrequentCobiddersSheet(
@@ -129,7 +156,7 @@ func createFrequentCobiddersStyles(f *excelize.File) (*frequentCobiddersStyles, 
 	}, nil
 }
 
-func buildFrequentCobidderRow(cobidder analysis.FrequentCobidder) []interface{} {
+func buildFrequentCobidderRow(cobidder analysis.FrequentCobidder, participantCount int32) []interface{} {
 	reason := ""
 	if cobidder.Reason != nil {
 		reason = *cobidder.Reason
@@ -147,21 +174,70 @@ func buildFrequentCobidderRow(cobidder analysis.FrequentCobidder) []interface{} 
 		statusText = StatusUndefinedStr
 	}
 
-	return []interface{}{
+	// Build row dynamically based on participant count
+	row := []interface{}{
 		cobidder.ID,
 		cobidder.ParticipantBIN1,
 		cobidder.ParticipantBIN2,
+	}
+	if participantCount >= 3 && cobidder.ParticipantBIN3 != nil {
+		row = append(row, *cobidder.ParticipantBIN3)
+	} else if participantCount >= 3 {
+		row = append(row, "")
+	}
+	if participantCount >= 4 && cobidder.ParticipantBIN4 != nil {
+		row = append(row, *cobidder.ParticipantBIN4)
+	} else if participantCount >= 4 {
+		row = append(row, "")
+	}
+
+	row = append(row,
 		cobidder.JointTenderCount,
 		cobidder.Participant1Total,
 		cobidder.Participant2Total,
+	)
+	if participantCount >= 3 {
+		if cobidder.Participant3Total != nil {
+			row = append(row, *cobidder.Participant3Total)
+		} else {
+			row = append(row, 0)
+		}
+	}
+	if participantCount >= 4 {
+		if cobidder.Participant4Total != nil {
+			row = append(row, *cobidder.Participant4Total)
+		} else {
+			row = append(row, 0)
+		}
+	}
+
+	row = append(row,
 		fmt.Sprintf("%.2f", cobidder.Participant1Percentage),
 		fmt.Sprintf("%.2f", cobidder.Participant2Percentage),
+	)
+	if participantCount >= 3 {
+		if cobidder.Participant3Percentage != nil {
+			row = append(row, fmt.Sprintf("%.2f", *cobidder.Participant3Percentage))
+		} else {
+			row = append(row, "0.00")
+		}
+	}
+	if participantCount >= 4 {
+		if cobidder.Participant4Percentage != nil {
+			row = append(row, fmt.Sprintf("%.2f", *cobidder.Participant4Percentage))
+		} else {
+			row = append(row, "0.00")
+		}
+	}
+
+	row = append(row,
 		fmt.Sprintf("%.2f", cobidder.MaxPercentage),
 		regionName,
 		cobidder.Year,
 		statusText,
 		reason,
-	}
+	)
+	return row
 }
 
 func applyFrequentCobidderCellStyles(
@@ -169,46 +245,67 @@ func applyFrequentCobidderCellStyles(
 	sheet string,
 	rowIndex int,
 	styles *frequentCobiddersStyles,
+	participantCount int32,
 ) error {
-	styleRanges := []StyleRange{
-		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), styles.textStyle}, // ID
-		{fmt.Sprintf("B%d", rowIndex), fmt.Sprintf("B%d", rowIndex), styles.textStyle}, // BIN 1
-		{fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), styles.textStyle}, // BIN 2
-		{
-			fmt.Sprintf("D%d", rowIndex),
-			fmt.Sprintf("D%d", rowIndex),
-			styles.numberStyle,
-		}, // Joint count
-		{fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.numberStyle}, // Total 1
-		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), styles.numberStyle}, // Total 2
-		{
-			fmt.Sprintf("G%d", rowIndex),
-			fmt.Sprintf("G%d", rowIndex),
-			styles.floatStyle,
-		}, // Percentage 1
-		{
-			fmt.Sprintf("H%d", rowIndex),
-			fmt.Sprintf("H%d", rowIndex),
-			styles.floatStyle,
-		}, // Percentage 2
-		{
-			fmt.Sprintf("I%d", rowIndex),
-			fmt.Sprintf("I%d", rowIndex),
-			styles.floatStyle,
-		}, // Max percentage
-		{
-			fmt.Sprintf("J%d", rowIndex),
-			fmt.Sprintf("J%d", rowIndex),
-			styles.textStyle,
-		}, // Region (text)
-		{fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("K%d", rowIndex), styles.numberStyle}, // Year
-		{
-			fmt.Sprintf("L%d", rowIndex),
-			fmt.Sprintf("L%d", rowIndex),
-			styles.textStyle,
-		}, // Status (text)
-		{fmt.Sprintf("M%d", rowIndex), fmt.Sprintf("M%d", rowIndex), styles.textStyle}, // Reason
+	// Build style ranges dynamically based on participant count
+	// Column layout for 2 participants: A(ID), B(BIN1), C(BIN2), D(Joint), E(T1), F(T2), G(%1), H(%2), I(Max%), J(Reg), K(Year), L(Stat), M(Reason)
+	// Column layout for 3 participants: A(ID), B(BIN1), C(BIN2), D(BIN3), E(Joint), F(T1), G(T2), H(T3), I(%1), J(%2), K(%3), L(Max%), M(Reg), N(Year), O(Stat), P(Reason)
+	// Column layout for 4 participants: A(ID), B(BIN1), C(BIN2), D(BIN3), E(BIN4), F(Joint), G(T1), H(T2), I(T3), J(T4), K(%1), L(%2), M(%3), N(%4), O(Max%), P(Reg), Q(Year), R(Stat), S(Reason)
+
+	var styleRanges []StyleRange
+	col := 'A'
+
+	// ID column
+	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+	col++
+
+	// BIN columns (2 + additional)
+	binCount := 2
+	if participantCount >= 3 {
+		binCount = 3
 	}
+	if participantCount >= 4 {
+		binCount = 4
+	}
+	for range binCount {
+		styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+		col++
+	}
+
+	// Joint tender count
+	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.numberStyle})
+	col++
+
+	// Total columns (2 + additional)
+	for range binCount {
+		styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.numberStyle})
+		col++
+	}
+
+	// Percentage columns (2 + additional)
+	for range binCount {
+		styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.floatStyle})
+		col++
+	}
+
+	// Max percentage
+	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.floatStyle})
+	col++
+
+	// Region (text)
+	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+	col++
+
+	// Year
+	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.numberStyle})
+	col++
+
+	// Status (text)
+	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+	col++
+
+	// Reason (text)
+	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
 
 	return ApplyCellStyles(f, sheet, styleRanges)
 }

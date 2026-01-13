@@ -76,6 +76,7 @@ type Repository interface {
 		ctx context.Context,
 		fromYear, toYear int32,
 		threshold float64,
+		participantCount int32,
 	) ([]homerepo.HighRiskCobiddersYearStats, error)
 	GetPartnershipByTradeMethod(
 		ctx context.Context,
@@ -698,17 +699,23 @@ type HighRiskCobiddersResult struct {
 	Threshold float64
 }
 
-// GetHighRiskCobiddersByYear returns count of high-risk cobidder pairs by year.
+// GetHighRiskCobiddersByYear returns count of high-risk cobidder groups by year.
+// participantCount determines which table to query: 2, 3, or 4.
 func (s *Service) GetHighRiskCobiddersByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 	threshold float64,
+	participantCount int32,
 ) (*HighRiskCobiddersResult, error) {
 	if threshold <= 0 {
 		threshold = 70
 	}
+	// Default to 2 participants (pairs) if not specified
+	if participantCount == 0 {
+		participantCount = 2
+	}
 
-	data, err := s.repo.GetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold)
+	data, err := s.repo.GetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold, participantCount)
 	if err != nil {
 		return nil, err
 	}

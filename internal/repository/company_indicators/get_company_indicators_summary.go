@@ -120,8 +120,8 @@ func (r *Repository) getIndicatorCount(
 	return count, nil
 }
 
-// getFrequentCobiddersCount is a helper function to get count from frequent_cobidders table.
-// This table uses participant_bin_1 and participant_bin_2 instead of customer_bin/supplier_bin.
+// getFrequentCobiddersCount is a helper function to get count from all frequent_cobidders tables.
+// Returns combined count from pairs, triples, and quadruples tables.
 func (r *Repository) getFrequentCobiddersCount(
 	ctx context.Context,
 	bin string,
@@ -129,14 +129,57 @@ func (r *Repository) getFrequentCobiddersCount(
 ) (int32, error) {
 	const op = "Repository.getFrequentCobiddersCount"
 
+	var totalCount int32
+
+	// Query pairs table (participant_bin_1, participant_bin_2)
+	count1, err := r.getFrequentCobiddersCountForTable(ctx, "frequent_cobidders", bin, year, 2)
+	if err != nil {
+		return 0, fmt.Errorf("%s: pairs: %w", op, err)
+	}
+	totalCount += count1
+
+	// Query triples table (participant_bin_1, participant_bin_2, participant_bin_3)
+	count2, err := r.getFrequentCobiddersCountForTable(ctx, "frequent_cobidders_3", bin, year, 3)
+	if err != nil {
+		return 0, fmt.Errorf("%s: triples: %w", op, err)
+	}
+	totalCount += count2
+
+	// Query quadruples table (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4)
+	count3, err := r.getFrequentCobiddersCountForTable(ctx, "frequent_cobidders_4", bin, year, 4)
+	if err != nil {
+		return 0, fmt.Errorf("%s: quadruples: %w", op, err)
+	}
+	totalCount += count3
+
+	return totalCount, nil
+}
+
+// getFrequentCobiddersCountForTable gets count from a specific frequent_cobidders table.
+func (r *Repository) getFrequentCobiddersCountForTable(
+	ctx context.Context,
+	tableName string,
+	bin string,
+	year int32,
+	participantCount int,
+) (int32, error) {
+	// Build OR condition for all participant BIN columns
+	binConditions := squirrel.Or{
+		squirrel.Eq{"participant_bin_1": bin},
+		squirrel.Eq{"participant_bin_2": bin},
+	}
+	if participantCount >= 3 {
+		binConditions = append(binConditions, squirrel.Eq{"participant_bin_3": bin})
+	}
+	if participantCount >= 4 {
+		binConditions = append(binConditions, squirrel.Eq{"participant_bin_4": bin})
+	}
+
 	queryBuilder := squirrel.Select("COUNT(*)").
-		From("frequent_cobidders").
+		From(tableName).
 		Where(squirrel.Eq{"status": common.InReview}).
 		Where(squirrel.Eq{"hidden": false}).
-		Where(squirrel.Or{
-			squirrel.Eq{"participant_bin_1": bin},
-			squirrel.Eq{"participant_bin_2": bin},
-		})
+		Where(binConditions)
 
 	if year != 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
@@ -144,13 +187,13 @@ func (r *Repository) getFrequentCobiddersCount(
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, err
 	}
 
 	var count int32
 	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, err
 	}
 
 	return count, nil

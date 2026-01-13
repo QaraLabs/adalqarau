@@ -703,57 +703,139 @@ func (r *Repository) getFrequentCobiddersAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "Repository.getFrequentCobiddersAppearances"
 
-	query, args, err := r.buildFrequentCobiddersQuery(bin, year, limit, offset)
+	var allAppearances []company_indicators.IndicatorAppearance
+
+	// Query pairs table
+	apps1, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders", bin, year, 2, 0, 0)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("%s: pairs: %w", op, err)
+	}
+	allAppearances = append(allAppearances, apps1...)
+
+	// Query triples table
+	apps2, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders_3", bin, year, 3, 0, 0)
+	if err != nil {
+		return nil, fmt.Errorf("%s: triples: %w", op, err)
+	}
+	allAppearances = append(allAppearances, apps2...)
+
+	// Query quadruples table
+	apps3, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders_4", bin, year, 4, 0, 0)
+	if err != nil {
+		return nil, fmt.Errorf("%s: quadruples: %w", op, err)
+	}
+	allAppearances = append(allAppearances, apps3...)
+
+	// Apply pagination to combined results
+	if limit > 0 {
+		start := offset
+		end := offset + limit
+		if start > uint64(len(allAppearances)) {
+			return []company_indicators.IndicatorAppearance{}, nil
+		}
+		if end > uint64(len(allAppearances)) {
+			end = uint64(len(allAppearances))
+		}
+		return allAppearances[start:end], nil
+	}
+
+	return allAppearances, nil
+}
+
+func (r *Repository) getFrequentCobiddersAppearancesForTable(
+	ctx context.Context,
+	tableName string,
+	bin string,
+	year int32,
+	participantCount int,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	query, args, err := r.buildFrequentCobiddersQueryForTable(tableName, bin, year, participantCount, limit, offset)
+	if err != nil {
+		return nil, err
 	}
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 	defer rows.Close()
 
 	var appearances []company_indicators.IndicatorAppearance
 	for rows.Next() {
-		appearance, scanErr := r.scanFrequentCobidderRow(rows, bin)
+		appearance, scanErr := r.scanFrequentCobidderRowForTable(rows, bin, participantCount)
 		if scanErr != nil {
-			return nil, fmt.Errorf("%s: %w", op, scanErr)
+			return nil, scanErr
 		}
 		appearances = append(appearances, appearance)
 	}
 
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	return appearances, nil
 }
 
-func (r *Repository) buildFrequentCobiddersQuery(
+func (r *Repository) buildFrequentCobiddersQueryForTable(
+	tableName string,
 	bin string,
 	year int32,
+	participantCount int,
 	limit, offset uint64,
 ) (string, []interface{}, error) {
-	queryBuilder := squirrel.Select(
+	// Build select columns based on participant count
+	selectCols := []string{
 		"fc.id",
 		"fc.participant_bin_1",
 		"fc.participant_bin_2",
+	}
+	if participantCount >= 3 {
+		selectCols = append(selectCols, "fc.participant_bin_3")
+	}
+	if participantCount >= 4 {
+		selectCols = append(selectCols, "fc.participant_bin_4")
+	}
+	selectCols = append(selectCols,
 		"fc.joint_tender_count",
 		"fc.participant_1_total",
 		"fc.participant_2_total",
+	)
+	if participantCount >= 3 {
+		selectCols = append(selectCols, "fc.participant_3_total")
+	}
+	if participantCount >= 4 {
+		selectCols = append(selectCols, "fc.participant_4_total")
+	}
+	selectCols = append(selectCols,
 		"fc.participant_1_percentage",
 		"fc.participant_2_percentage",
-		"fc.max_percentage",
-		"fc.year",
-		"COALESCE(fc.created_at::text, '')",
-	).From("frequent_cobidders fc").
+	)
+	if participantCount >= 3 {
+		selectCols = append(selectCols, "fc.participant_3_percentage")
+	}
+	if participantCount >= 4 {
+		selectCols = append(selectCols, "fc.participant_4_percentage")
+	}
+	selectCols = append(selectCols, "fc.max_percentage", "fc.year", "COALESCE(fc.created_at::text, '')")
+
+	// Build bin conditions
+	binConditions := squirrel.Or{
+		squirrel.Eq{"fc.participant_bin_1": bin},
+		squirrel.Eq{"fc.participant_bin_2": bin},
+	}
+	if participantCount >= 3 {
+		binConditions = append(binConditions, squirrel.Eq{"fc.participant_bin_3": bin})
+	}
+	if participantCount >= 4 {
+		binConditions = append(binConditions, squirrel.Eq{"fc.participant_bin_4": bin})
+	}
+
+	queryBuilder := squirrel.Select(selectCols...).
+		From(tableName + " fc").
 		Where(squirrel.Eq{"fc.status": common.InReview}).
 		Where(squirrel.Eq{"fc.hidden": false}).
-		Where(squirrel.Or{
-			squirrel.Eq{"fc.participant_bin_1": bin},
-			squirrel.Eq{"fc.participant_bin_2": bin},
-		})
+		Where(binConditions)
 
 	if year != 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"fc.year": year})
@@ -766,74 +848,93 @@ func (r *Repository) buildFrequentCobiddersQuery(
 	return queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 }
 
-type frequentCobidderRow struct {
-	rowID                                                         int64
-	participant1Total, participant2Total                          int32
-	jointTenderCount, yearVal                                     int32
-	participant1Percentage, participant2Percentage, maxPercentage float64
-	participantBin1, participantBin2, createdAt                   string
-}
-
-func (r *Repository) scanFrequentCobidderRow(
+func (r *Repository) scanFrequentCobidderRowForTable(
 	rows pgx.Rows,
 	bin string,
+	participantCount int,
 ) (company_indicators.IndicatorAppearance, error) {
-	var row frequentCobidderRow
-	err := rows.Scan(
-		&row.rowID,
-		&row.participantBin1,
-		&row.participantBin2,
-		&row.jointTenderCount,
-		&row.participant1Total,
-		&row.participant2Total,
-		&row.participant1Percentage,
-		&row.participant2Percentage,
-		&row.maxPercentage,
-		&row.yearVal,
-		&row.createdAt,
+	var (
+		rowID                                                         int64
+		participant1Total, participant2Total                          int32
+		participant3Total, participant4Total                          int32
+		jointTenderCount, yearVal                                     int32
+		participant1Percentage, participant2Percentage, maxPercentage float64
+		participant3Percentage, participant4Percentage                float64
+		participantBin1, participantBin2, createdAt                   string
+		participantBin3, participantBin4                              string
 	)
-	if err != nil {
+
+	// Scan based on participant count
+	var scanArgs []any
+	if participantCount == 2 {
+		scanArgs = []any{
+			&rowID, &participantBin1, &participantBin2,
+			&jointTenderCount, &participant1Total, &participant2Total,
+			&participant1Percentage, &participant2Percentage,
+			&maxPercentage, &yearVal, &createdAt,
+		}
+	} else if participantCount == 3 {
+		scanArgs = []any{
+			&rowID, &participantBin1, &participantBin2, &participantBin3,
+			&jointTenderCount, &participant1Total, &participant2Total, &participant3Total,
+			&participant1Percentage, &participant2Percentage, &participant3Percentage,
+			&maxPercentage, &yearVal, &createdAt,
+		}
+	} else { // participantCount == 4
+		scanArgs = []any{
+			&rowID, &participantBin1, &participantBin2, &participantBin3, &participantBin4,
+			&jointTenderCount, &participant1Total, &participant2Total, &participant3Total, &participant4Total,
+			&participant1Percentage, &participant2Percentage, &participant3Percentage, &participant4Percentage,
+			&maxPercentage, &yearVal, &createdAt,
+		}
+	}
+
+	if err := rows.Scan(scanArgs...); err != nil {
 		return company_indicators.IndicatorAppearance{}, err
 	}
 
-	return r.buildFrequentCobidderAppearance(row, bin), nil
-}
+	// Determine counterparty and percentages based on which bin matches
+	counterpartyBin := participantBin2
+	participantTotal := participant1Total
+	participantPercentage := participant1Percentage
+	counterpartyPercentage := participant2Percentage
 
-func (r *Repository) buildFrequentCobidderAppearance(
-	row frequentCobidderRow,
-	bin string,
-) company_indicators.IndicatorAppearance {
-	counterpartyBin := row.participantBin2
-	participantTotal := row.participant1Total
-	participantPercentage := row.participant1Percentage
-	counterpartyPercentage := row.participant2Percentage
-
-	if bin == row.participantBin2 {
-		counterpartyBin = row.participantBin1
-		participantTotal = row.participant2Total
-		participantPercentage = row.participant2Percentage
-		counterpartyPercentage = row.participant1Percentage
+	if bin == participantBin2 {
+		counterpartyBin = participantBin1
+		participantTotal = participant2Total
+		participantPercentage = participant2Percentage
+		counterpartyPercentage = participant1Percentage
+	} else if participantCount >= 3 && bin == participantBin3 {
+		counterpartyBin = participantBin1 + "," + participantBin2
+		participantTotal = participant3Total
+		participantPercentage = participant3Percentage
+		counterpartyPercentage = maxPercentage
+	} else if participantCount >= 4 && bin == participantBin4 {
+		counterpartyBin = participantBin1 + "," + participantBin2 + "," + participantBin3
+		participantTotal = participant4Total
+		participantPercentage = participant4Percentage
+		counterpartyPercentage = maxPercentage
 	}
 
 	return company_indicators.IndicatorAppearance{
-		ID:              row.rowID,
+		ID:              rowID,
 		IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
 		Role:            pb.CompanyRole_COMPANY_ROLE_TENDER_PARTICIPANT,
 		CounterpartyBIN: counterpartyBin,
-		Year:            row.yearVal,
-		CreatedAt:       row.createdAt,
+		Year:            yearVal,
+		CreatedAt:       createdAt,
 		Details: company_indicators.FrequentCobiddersAppearance{
-			ID:                     row.rowID,
-			JointTenderCount:       row.jointTenderCount,
+			ID:                     rowID,
+			JointTenderCount:       jointTenderCount,
 			ParticipantTotal:       participantTotal,
 			ParticipantPercentage:  participantPercentage,
 			CounterpartyPercentage: counterpartyPercentage,
-			MaxPercentage:          row.maxPercentage,
+			MaxPercentage:          maxPercentage,
 			CounterpartyBIN:        counterpartyBin,
-			Year:                   row.yearVal,
-			CreatedAt:              row.createdAt,
+			Year:                   yearVal,
+			CreatedAt:              createdAt,
 		},
-	}
+	}, nil
 }
 
 //nolint:funlen // Repository query function with necessary field handling

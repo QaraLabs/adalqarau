@@ -34,9 +34,9 @@ type RepositoryMock struct {
 	beforeGetAvailableYearsCounter uint64
 	GetAvailableYearsMock          mRepositoryMockGetAvailableYears
 
-	funcGetHighRiskCobiddersByYear          func(ctx context.Context, fromYear int32, toYear int32, threshold float64) (ha1 []homerepo.HighRiskCobiddersYearStats, err error)
+	funcGetHighRiskCobiddersByYear          func(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32) (ha1 []homerepo.HighRiskCobiddersYearStats, err error)
 	funcGetHighRiskCobiddersByYearOrigin    string
-	inspectFuncGetHighRiskCobiddersByYear   func(ctx context.Context, fromYear int32, toYear int32, threshold float64)
+	inspectFuncGetHighRiskCobiddersByYear   func(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32)
 	afterGetHighRiskCobiddersByYearCounter  uint64
 	beforeGetHighRiskCobiddersByYearCounter uint64
 	GetHighRiskCobiddersByYearMock          mRepositoryMockGetHighRiskCobiddersByYear
@@ -918,18 +918,20 @@ type RepositoryMockGetHighRiskCobiddersByYearExpectation struct {
 
 // RepositoryMockGetHighRiskCobiddersByYearParams contains parameters of the Repository.GetHighRiskCobiddersByYear
 type RepositoryMockGetHighRiskCobiddersByYearParams struct {
-	ctx       context.Context
-	fromYear  int32
-	toYear    int32
-	threshold float64
+	ctx              context.Context
+	fromYear         int32
+	toYear           int32
+	threshold        float64
+	participantCount int32
 }
 
 // RepositoryMockGetHighRiskCobiddersByYearParamPtrs contains pointers to parameters of the Repository.GetHighRiskCobiddersByYear
 type RepositoryMockGetHighRiskCobiddersByYearParamPtrs struct {
-	ctx       *context.Context
-	fromYear  *int32
-	toYear    *int32
-	threshold *float64
+	ctx              *context.Context
+	fromYear         *int32
+	toYear           *int32
+	threshold        *float64
+	participantCount *int32
 }
 
 // RepositoryMockGetHighRiskCobiddersByYearResults contains results of the Repository.GetHighRiskCobiddersByYear
@@ -940,11 +942,12 @@ type RepositoryMockGetHighRiskCobiddersByYearResults struct {
 
 // RepositoryMockGetHighRiskCobiddersByYearOrigins contains origins of expectations of the Repository.GetHighRiskCobiddersByYear
 type RepositoryMockGetHighRiskCobiddersByYearExpectationOrigins struct {
-	origin          string
-	originCtx       string
-	originFromYear  string
-	originToYear    string
-	originThreshold string
+	origin                 string
+	originCtx              string
+	originFromYear         string
+	originToYear           string
+	originThreshold        string
+	originParticipantCount string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -958,7 +961,7 @@ func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) O
 }
 
 // Expect sets up expected params for Repository.GetHighRiskCobiddersByYear
-func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Expect(ctx context.Context, fromYear int32, toYear int32, threshold float64) *mRepositoryMockGetHighRiskCobiddersByYear {
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Expect(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32) *mRepositoryMockGetHighRiskCobiddersByYear {
 	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
 		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
 	}
@@ -971,7 +974,7 @@ func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) E
 		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by ExpectParams functions")
 	}
 
-	mmGetHighRiskCobiddersByYear.defaultExpectation.params = &RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.params = &RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold, participantCount}
 	mmGetHighRiskCobiddersByYear.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetHighRiskCobiddersByYear.expectations {
 		if minimock.Equal(e.params, mmGetHighRiskCobiddersByYear.defaultExpectation.params) {
@@ -1074,8 +1077,31 @@ func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) E
 	return mmGetHighRiskCobiddersByYear
 }
 
+// ExpectParticipantCountParam5 sets up expected param participantCount for Repository.GetHighRiskCobiddersByYear
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) ExpectParticipantCountParam5(participantCount int32) *mRepositoryMockGetHighRiskCobiddersByYear {
+	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation = &RepositoryMockGetHighRiskCobiddersByYearExpectation{}
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.params != nil {
+		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Expect")
+	}
+
+	if mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs == nil {
+		mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs = &RepositoryMockGetHighRiskCobiddersByYearParamPtrs{}
+	}
+	mmGetHighRiskCobiddersByYear.defaultExpectation.paramPtrs.participantCount = &participantCount
+	mmGetHighRiskCobiddersByYear.defaultExpectation.expectationOrigins.originParticipantCount = minimock.CallerInfo(1)
+
+	return mmGetHighRiskCobiddersByYear
+}
+
 // Inspect accepts an inspector function that has same arguments as the Repository.GetHighRiskCobiddersByYear
-func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Inspect(f func(ctx context.Context, fromYear int32, toYear int32, threshold float64)) *mRepositoryMockGetHighRiskCobiddersByYear {
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Inspect(f func(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32)) *mRepositoryMockGetHighRiskCobiddersByYear {
 	if mmGetHighRiskCobiddersByYear.mock.inspectFuncGetHighRiskCobiddersByYear != nil {
 		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetHighRiskCobiddersByYear")
 	}
@@ -1100,7 +1126,7 @@ func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) R
 }
 
 // Set uses given function f to mock the Repository.GetHighRiskCobiddersByYear method
-func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Set(f func(ctx context.Context, fromYear int32, toYear int32, threshold float64) (ha1 []homerepo.HighRiskCobiddersYearStats, err error)) *RepositoryMock {
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) Set(f func(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32) (ha1 []homerepo.HighRiskCobiddersYearStats, err error)) *RepositoryMock {
 	if mmGetHighRiskCobiddersByYear.defaultExpectation != nil {
 		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("Default expectation is already set for the Repository.GetHighRiskCobiddersByYear method")
 	}
@@ -1116,14 +1142,14 @@ func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) S
 
 // When sets expectation for the Repository.GetHighRiskCobiddersByYear which will trigger the result defined by the following
 // Then helper
-func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) When(ctx context.Context, fromYear int32, toYear int32, threshold float64) *RepositoryMockGetHighRiskCobiddersByYearExpectation {
+func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) When(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32) *RepositoryMockGetHighRiskCobiddersByYearExpectation {
 	if mmGetHighRiskCobiddersByYear.mock.funcGetHighRiskCobiddersByYear != nil {
 		mmGetHighRiskCobiddersByYear.mock.t.Fatalf("RepositoryMock.GetHighRiskCobiddersByYear mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetHighRiskCobiddersByYearExpectation{
 		mock:               mmGetHighRiskCobiddersByYear.mock,
-		params:             &RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold},
+		params:             &RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold, participantCount},
 		expectationOrigins: RepositoryMockGetHighRiskCobiddersByYearExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetHighRiskCobiddersByYear.expectations = append(mmGetHighRiskCobiddersByYear.expectations, expectation)
@@ -1158,17 +1184,17 @@ func (mmGetHighRiskCobiddersByYear *mRepositoryMockGetHighRiskCobiddersByYear) i
 }
 
 // GetHighRiskCobiddersByYear implements mm_home.Repository
-func (mmGetHighRiskCobiddersByYear *RepositoryMock) GetHighRiskCobiddersByYear(ctx context.Context, fromYear int32, toYear int32, threshold float64) (ha1 []homerepo.HighRiskCobiddersYearStats, err error) {
+func (mmGetHighRiskCobiddersByYear *RepositoryMock) GetHighRiskCobiddersByYear(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32) (ha1 []homerepo.HighRiskCobiddersYearStats, err error) {
 	mm_atomic.AddUint64(&mmGetHighRiskCobiddersByYear.beforeGetHighRiskCobiddersByYearCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetHighRiskCobiddersByYear.afterGetHighRiskCobiddersByYearCounter, 1)
 
 	mmGetHighRiskCobiddersByYear.t.Helper()
 
 	if mmGetHighRiskCobiddersByYear.inspectFuncGetHighRiskCobiddersByYear != nil {
-		mmGetHighRiskCobiddersByYear.inspectFuncGetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold)
+		mmGetHighRiskCobiddersByYear.inspectFuncGetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold, participantCount)
 	}
 
-	mm_params := RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold}
+	mm_params := RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold, participantCount}
 
 	// Record call args
 	mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.mutex.Lock()
@@ -1187,7 +1213,7 @@ func (mmGetHighRiskCobiddersByYear *RepositoryMock) GetHighRiskCobiddersByYear(c
 		mm_want := mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.params
 		mm_want_ptrs := mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold}
+		mm_got := RepositoryMockGetHighRiskCobiddersByYearParams{ctx, fromYear, toYear, threshold, participantCount}
 
 		if mm_want_ptrs != nil {
 
@@ -1211,6 +1237,11 @@ func (mmGetHighRiskCobiddersByYear *RepositoryMock) GetHighRiskCobiddersByYear(c
 					mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.originThreshold, *mm_want_ptrs.threshold, mm_got.threshold, minimock.Diff(*mm_want_ptrs.threshold, mm_got.threshold))
 			}
 
+			if mm_want_ptrs.participantCount != nil && !minimock.Equal(*mm_want_ptrs.participantCount, mm_got.participantCount) {
+				mmGetHighRiskCobiddersByYear.t.Errorf("RepositoryMock.GetHighRiskCobiddersByYear got unexpected parameter participantCount, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.originParticipantCount, *mm_want_ptrs.participantCount, mm_got.participantCount, minimock.Diff(*mm_want_ptrs.participantCount, mm_got.participantCount))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmGetHighRiskCobiddersByYear.t.Errorf("RepositoryMock.GetHighRiskCobiddersByYear got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmGetHighRiskCobiddersByYear.GetHighRiskCobiddersByYearMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -1223,9 +1254,9 @@ func (mmGetHighRiskCobiddersByYear *RepositoryMock) GetHighRiskCobiddersByYear(c
 		return (*mm_results).ha1, (*mm_results).err
 	}
 	if mmGetHighRiskCobiddersByYear.funcGetHighRiskCobiddersByYear != nil {
-		return mmGetHighRiskCobiddersByYear.funcGetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold)
+		return mmGetHighRiskCobiddersByYear.funcGetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold, participantCount)
 	}
-	mmGetHighRiskCobiddersByYear.t.Fatalf("Unexpected call to RepositoryMock.GetHighRiskCobiddersByYear. %v %v %v %v", ctx, fromYear, toYear, threshold)
+	mmGetHighRiskCobiddersByYear.t.Fatalf("Unexpected call to RepositoryMock.GetHighRiskCobiddersByYear. %v %v %v %v %v", ctx, fromYear, toYear, threshold, participantCount)
 	return
 }
 

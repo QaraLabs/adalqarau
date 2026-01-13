@@ -1259,20 +1259,31 @@ type HighRiskCobiddersYearStats struct {
 	PairCount int64
 }
 
-// GetHighRiskCobiddersByYear returns count of high-risk cobidder pairs by year.
+// GetHighRiskCobiddersByYear returns count of high-risk cobidder groups by year.
+// participantCount determines which table to query: 2, 3, or 4.
 func (r *Repository) GetHighRiskCobiddersByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 	threshold float64,
+	participantCount int32,
 ) ([]HighRiskCobiddersYearStats, error) {
 	if threshold <= 0 {
 		threshold = 70
 	}
 
+	// Select the appropriate table based on participant count
+	tableName := "frequent_cobidders"
+	switch participantCount {
+	case 3:
+		tableName = "frequent_cobidders_3"
+	case 4:
+		tableName = "frequent_cobidders_4"
+	}
+
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	query := psql.Select("year", "COUNT(*) as pair_count").
-		From("frequent_cobidders").
+		From(tableName).
 		Where(sq.GtOrEq{"year": fromYear}).
 		Where(sq.LtOrEq{"year": toYear}).
 		Where(sq.GtOrEq{"max_percentage": threshold}).

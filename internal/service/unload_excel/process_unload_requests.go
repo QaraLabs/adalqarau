@@ -442,7 +442,12 @@ func (s *Service) handleFrequentCobidders(
 		return nil, "", fmt.Errorf("failed to get frequent cobidders: %w", err)
 	}
 
-	reader, err := excel.GenerateFrequentCobiddersExcelStream(ctx, frequentCobidders)
+	// Default to 2 participants if not specified
+	participantCount := frequentCobiddersRequest.ParticipantCount
+	if participantCount == 0 {
+		participantCount = 2
+	}
+	reader, err := excel.GenerateFrequentCobiddersExcelStream(ctx, frequentCobidders, participantCount)
 	if err != nil {
 		return nil, "", fmt.Errorf(
 			"failed to generate Excel for frequent cobidders: %w",
