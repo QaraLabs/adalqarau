@@ -16,6 +16,13 @@ const (
 	Cancelled
 )
 
+// Participant count constants for FrequentCobidders indicator.
+const (
+	ParticipantCountPairs      int32 = 2 // Pairs of co-bidders
+	ParticipantCountTriples    int32 = 3 // Triples of co-bidders
+	ParticipantCountQuadruples int32 = 4 // Quadruples of co-bidders
+)
+
 func (s IndicatorStatus) String() string {
 	return [...]string{"Не определен", "На рассмотрении", "В работе", "Завершено", "Отменено"}[s]
 }
