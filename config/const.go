@@ -3,7 +3,8 @@ package config
 import "time"
 
 const (
-	DefaultCronTimeout = 10 * time.Minute
+	DefaultCronTimeout           = 10 * time.Minute
+	FrequentCobiddersCronTimeout = 60 * time.Minute // Heavy SQL for triples/quadruples
 )
 
 const (
