@@ -46,7 +46,13 @@ func (i *Implementation) GetHighRiskCobiddersByYear(
 		participantCount = 2
 	}
 
-	data, err := i.svc.GetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold, participantCount)
+	data, err := i.svc.GetHighRiskCobiddersByYear(
+		ctx,
+		fromYear,
+		toYear,
+		threshold,
+		participantCount,
+	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,

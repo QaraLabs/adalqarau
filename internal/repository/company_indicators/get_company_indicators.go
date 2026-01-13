@@ -706,21 +706,45 @@ func (r *Repository) getFrequentCobiddersAppearances(
 	var allAppearances []company_indicators.IndicatorAppearance
 
 	// Query pairs table
-	apps1, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders", bin, year, common.ParticipantCountPairs, 0, 0)
+	apps1, err := r.getFrequentCobiddersAppearancesForTable(
+		ctx,
+		"frequent_cobidders",
+		bin,
+		year,
+		common.ParticipantCountPairs,
+		0,
+		0,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: pairs: %w", op, err)
 	}
 	allAppearances = append(allAppearances, apps1...)
 
 	// Query triples table
-	apps2, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders_3", bin, year, common.ParticipantCountTriples, 0, 0)
+	apps2, err := r.getFrequentCobiddersAppearancesForTable(
+		ctx,
+		"frequent_cobidders_3",
+		bin,
+		year,
+		common.ParticipantCountTriples,
+		0,
+		0,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: triples: %w", op, err)
 	}
 	allAppearances = append(allAppearances, apps2...)
 
 	// Query quadruples table
-	apps3, err := r.getFrequentCobiddersAppearancesForTable(ctx, "frequent_cobidders_4", bin, year, common.ParticipantCountQuadruples, 0, 0)
+	apps3, err := r.getFrequentCobiddersAppearancesForTable(
+		ctx,
+		"frequent_cobidders_4",
+		bin,
+		year,
+		common.ParticipantCountQuadruples,
+		0,
+		0,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: quadruples: %w", op, err)
 	}
@@ -750,7 +774,14 @@ func (r *Repository) getFrequentCobiddersAppearancesForTable(
 	participantCount int32,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	query, args, err := r.buildFrequentCobiddersQueryForTable(tableName, bin, year, participantCount, limit, offset)
+	query, args, err := r.buildFrequentCobiddersQueryForTable(
+		tableName,
+		bin,
+		year,
+		participantCount,
+		limit,
+		offset,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -817,7 +848,12 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 	if participantCount >= common.ParticipantCountQuadruples {
 		selectCols = append(selectCols, "fc.participant_4_percentage")
 	}
-	selectCols = append(selectCols, "fc.max_percentage", "fc.year", "COALESCE(fc.created_at::text, '')")
+	selectCols = append(
+		selectCols,
+		"fc.max_percentage",
+		"fc.year",
+		"COALESCE(fc.created_at::text, '')",
+	)
 
 	// Build bin conditions
 	binConditions := squirrel.Or{
