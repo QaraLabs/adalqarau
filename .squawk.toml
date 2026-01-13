@@ -16,5 +16,7 @@ excluded_rules = [
     "ban-drop-not-null",            # Dropping NOT NULL is intentional
     "adding-not-nullable-field",    # Adding NOT NULL in down migrations
     "prefer-robust-stmts",          # Goose migrations are transactional by default
-    "require-timeout-settings"      # Timeouts managed at application level
+    "require-timeout-settings",     # Timeouts managed at application level
+    "require-concurrent-index-deletion", # Down migrations run in transactions
+    "ban-truncate-cascade"          # Intentional truncation during migration resets
 ]
