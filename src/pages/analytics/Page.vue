@@ -1,73 +1,98 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
 import {
-  TemporalTrendsChart,
-  RegionalDistributionChart,
-} from "@/widgets/charts";
+  AnalyticsChart,
+  getChartsBySection,
+  SECTION_TITLES,
+  type ChartSection,
+} from "@/widgets/analytics-chart";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
-import { Label } from "@/shared/ui/label";
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/shared/ui/sheet";
+import { useUserStore } from "@/shared/stores/user";
+import { RouteName } from "@/shared/router/pages";
 
-const currentYear = new Date().getFullYear();
+const router = useRouter();
+const userStore = useUserStore();
 
-// Year filter for regional chart
-const selectedYear = ref<string>("");
+// Admin check
+const isAdmin = computed(() =>
+  userStore.user?.roles.includes("USER_ROLE_ADMIN"),
+);
 
-// Year range options for regional filter
-const yearOptions = computed(() => {
-  const years: { value: string; label: string }[] = [
-    { value: "", label: "All years" },
-  ];
-  for (let y = currentYear; y >= 2016; y--) {
-    years.push({ value: String(y), label: String(y) });
+onMounted(() => {
+  if (!isAdmin.value) {
+    router.replace({ name: RouteName.Home });
   }
-  return years;
 });
 
-const yearFilter = computed(() => {
-  return selectedYear.value ? parseInt(selectedYear.value) : undefined;
+// Chart sections
+const sections: ChartSection[] = ["indicators", "market", "risks"];
+
+// JSON Panel state
+const jsonPanelOpen = ref(false);
+const currentJsonData = ref<unknown>(null);
+const currentJsonTitle = ref("");
+
+const showJson = (data: unknown, title: string) => {
+  currentJsonData.value = data;
+  currentJsonTitle.value = title;
+  jsonPanelOpen.value = true;
+};
+
+// Format JSON for display
+const formattedJson = computed(() => {
+  try {
+    return JSON.stringify(currentJsonData.value, null, 2);
+  } catch {
+    return "Ошибка форматирования JSON";
+  }
 });
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-6">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-semibold tracking-tight">Analytics</h1>
-        <p class="text-muted-foreground">
-          Visualizations for temporal trends and regional distribution of indicators
-        </p>
-      </div>
+  <div v-if="isAdmin" class="flex flex-col gap-8 p-6">
+    <!-- Header -->
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Визуализация</h1>
+      <p class="text-muted-foreground">
+        Аналитические графики рынка государственных закупок
+      </p>
     </div>
 
-    <!-- Temporal Trends Chart (Figure 2) -->
-    <TemporalTrendsChart :from-year="2016" :to-year="currentYear" />
-
-    <!-- Regional Distribution Chart (Figure 3) -->
-    <div class="space-y-4">
-      <div class="flex items-center gap-4">
-        <Label>Filter by year:</Label>
-        <Select v-model="selectedYear">
-          <SelectTrigger class="w-40">
-            <SelectValue placeholder="All years" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              v-for="option in yearOptions"
-              :key="option.value"
-              :value="option.value"
-            >
-              {{ option.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+    <!-- Chart sections -->
+    <section v-for="section in sections" :key="section" class="space-y-4">
+      <h2 class="text-lg font-medium text-foreground">
+        {{ SECTION_TITLES[section] }}
+      </h2>
+      <div class="grid gap-6 lg:grid-cols-2">
+        <AnalyticsChart
+          v-for="chart in getChartsBySection(section)"
+          :key="chart.key"
+          :config="chart"
+          @show-json="showJson"
+        />
       </div>
-      <RegionalDistributionChart :year="yearFilter" />
-    </div>
+    </section>
+
+    <!-- JSON Panel -->
+    <Sheet v-model:open="jsonPanelOpen">
+      <SheetContent side="right" class="w-[600px] sm:max-w-[600px]">
+        <SheetHeader>
+          <SheetTitle>{{ currentJsonTitle }}</SheetTitle>
+          <SheetDescription> JSON ответ API </SheetDescription>
+        </SheetHeader>
+        <div class="mt-4 h-[calc(100vh-120px)] overflow-auto">
+          <pre class="rounded-lg bg-muted p-4 font-mono text-xs">{{
+            formattedJson
+          }}</pre>
+        </div>
+      </SheetContent>
+    </Sheet>
   </div>
 </template>

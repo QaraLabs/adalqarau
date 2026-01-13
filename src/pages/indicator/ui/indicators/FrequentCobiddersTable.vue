@@ -191,13 +191,21 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => {
     {
       id: "participant1",
       size: 200,
-      header: createParticipantHeader(1, "PARTICIPANT_BIN_1", "БИН Участника 1"),
+      header: createParticipantHeader(
+        1,
+        "PARTICIPANT_BIN_1",
+        "БИН Участника 1",
+      ),
       cell: ({ row }) => h(BinLabel, { item: row.original.participant1 }),
     },
     {
       id: "participant2",
       size: 200,
-      header: createParticipantHeader(2, "PARTICIPANT_BIN_2", "БИН Участника 2"),
+      header: createParticipantHeader(
+        2,
+        "PARTICIPANT_BIN_2",
+        "БИН Участника 2",
+      ),
       cell: ({ row }) => h(BinLabel, { item: row.original.participant2 }),
     },
   ];
@@ -207,7 +215,11 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => {
     cols.push({
       id: "participant3",
       size: 200,
-      header: createParticipantHeader(3, "PARTICIPANT_BIN_3", "БИН Участника 3"),
+      header: createParticipantHeader(
+        3,
+        "PARTICIPANT_BIN_3",
+        "БИН Участника 3",
+      ),
       cell: ({ row }) =>
         row.original.participant3
           ? h(BinLabel, { item: row.original.participant3 })
@@ -220,7 +232,11 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => {
     cols.push({
       id: "participant4",
       size: 200,
-      header: createParticipantHeader(4, "PARTICIPANT_BIN_4", "БИН Участника 4"),
+      header: createParticipantHeader(
+        4,
+        "PARTICIPANT_BIN_4",
+        "БИН Участника 4",
+      ),
       cell: ({ row }) =>
         row.original.participant4
           ? h(BinLabel, { item: row.original.participant4 })

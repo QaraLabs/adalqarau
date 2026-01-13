@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { BadgeCheck, ChevronsUpDown, LogOut, Shield } from "lucide-vue-next";
+import {
+  BadgeCheck,
+  BarChart3,
+  ChevronsUpDown,
+  LogOut,
+  Shield,
+} from "lucide-vue-next";
 
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
 import {
@@ -89,6 +95,12 @@ const isAdmin = computed(() =>
               <Link :to="{ name: RouteName.Account }">
                 <BadgeCheck />
                 Аккаунт
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem v-if="isAdmin" as-child>
+              <Link :to="{ name: RouteName.Analytics }">
+                <BarChart3 />
+                Визуализация
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem v-if="isAdmin" as-child>

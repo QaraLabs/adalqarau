@@ -90,7 +90,10 @@ const {
   onSuccess: async (data) => {
     isOpen.value = false;
     await queryClient.invalidateQueries({ queryKey: ["private", "unloads"] });
-    router.push({ name: RouteName.Unloads, query: { unloadId: data.unloadId } });
+    router.push({
+      name: RouteName.Unloads,
+      query: { unloadId: data.unloadId },
+    });
   },
 });
 </script>

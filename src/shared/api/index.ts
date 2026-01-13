@@ -460,6 +460,81 @@ class APIClient {
   getAnomalousPricesYears() {
     return this.request(this.client.GET("/v1/anomalous_prices/years"));
   }
+
+  // === Унифицированный метод для получения годов индикаторов ===
+  getIndicatorYears(
+    indicator:
+      | "CONTRACT_DIFF"
+      | "DUMPING_CONTRACT"
+      | "MINIMAL_DUMPING_CONTRACT"
+      | "PROBLEMATIC_CONTRACT"
+      | "FREQUENT_COBIDDERS",
+  ) {
+    const paths = {
+      CONTRACT_DIFF: "/v1/contract_diff/years",
+      DUMPING_CONTRACT: "/v1/dumping_contract/years",
+      MINIMAL_DUMPING_CONTRACT: "/v1/minimal_dumping_contract/years",
+      PROBLEMATIC_CONTRACT: "/v1/problematic_contract/years",
+      FREQUENT_COBIDDERS: "/v1/frequent_cobidders/years",
+    } as const;
+    return this.request(this.client.GET(paths[indicator]));
+  }
+
+  // === Home Service Analytics ===
+  getMarketStatsByYear(
+    params?: paths["/v1/home/market-stats-by-year"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/market-stats-by-year", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getTenderCompetitionByYear(
+    params?: paths["/v1/home/tender-competition-by-year"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/tender-competition-by-year", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getTenderParticipantDistribution(
+    params?: paths["/v1/home/tender-participant-distribution"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/tender-participant-distribution", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getHighRiskCobiddersByYear(
+    params?: paths["/v1/home/high-risk-cobidders-by-year"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/high-risk-cobidders-by-year", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getPartnershipByTradeMethod(
+    params?: paths["/v1/home/partnership-by-trade-method"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/home/partnership-by-trade-method", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  // === Unload All (Admin) ===
+  getUnloadsAll() {
+    return this.request(this.client.GET("/v1/unload/all"));
+  }
 }
 
 export const api = new APIClient();
