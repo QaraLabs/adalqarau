@@ -8,32 +8,13 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/export"
 )
 
-// GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs.
+// GetFrequentCobidders retrieves a paginated list of frequent co-bidder groups.
+// The table is selected based on filter.ParticipantCount (2, 3, or 4).
 func (s *Service) GetFrequentCobidders(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, int, error) {
-	// Handle 3-4 BINs separately - query tender_participants directly
-	if len(filter.FilterBINs) >= 3 && len(filter.FilterBINs) <= 4 {
-		cobidders, err := s.repo.GetMultiBINJointParticipation(ctx, filter.FilterBINs, filter)
-		if err != nil {
-			return nil, 0, err
-		}
-
-		cobidders, err = s.enrichCobidders(ctx, cobidders)
-		if err != nil {
-			return nil, 0, err
-		}
-
-		totalCount, err := s.repo.GetMultiBINTotalCount(ctx, filter.FilterBINs, filter)
-		if err != nil {
-			return nil, 0, err
-		}
-
-		return cobidders, int(totalCount), nil
-	}
-
-	// Standard 0-2 BINs filter - use frequent_cobidders table
+	// Get data from appropriate table based on participant count
 	cobidders, err := s.repo.GetFrequentCobidders(ctx, filter)
 	if err != nil {
 		return nil, 0, err

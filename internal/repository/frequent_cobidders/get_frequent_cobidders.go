@@ -10,6 +10,13 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Participant count constants.
+const (
+	participantCountDefault = 2
+	participantCountTriple  = 3
+	participantCountQuad    = 4
+)
+
 // BIN filter constants.
 const (
 	binFilterCountOne   = 1
@@ -19,12 +26,35 @@ const (
 	percentageMultiply  = 100
 )
 
-// GetFrequentCobidders retrieves a list of frequent co-bidder pairs based on filters.
+// GetFrequentCobidders retrieves a list of frequent co-bidder groups based on filters.
+// The table is selected based on filter.ParticipantCount (2, 3, or 4).
 func (r *Repository) GetFrequentCobidders(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, error) {
 	const op = "Repository.GetFrequentCobidders"
+
+	participantCount := filter.ParticipantCount
+	if participantCount == 0 {
+		participantCount = participantCountDefault
+	}
+
+	switch participantCount {
+	case participantCountTriple:
+		return r.getFrequentCobidders3(ctx, filter)
+	case participantCountQuad:
+		return r.getFrequentCobidders4(ctx, filter)
+	default:
+		return r.getFrequentCobidders2(ctx, filter)
+	}
+}
+
+// getFrequentCobidders2 retrieves pairs from frequent_cobidders table.
+func (r *Repository) getFrequentCobidders2(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) ([]analysis.FrequentCobidder, error) {
+	const op = "Repository.getFrequentCobidders2"
 
 	queryBuilder := r.buildSelectQuery(filter)
 
@@ -40,6 +70,52 @@ func (r *Repository) GetFrequentCobidders(
 	defer rows.Close()
 
 	return r.scanCobidders(rows, op)
+}
+
+// getFrequentCobidders3 retrieves triples from frequent_cobidders_3 table.
+func (r *Repository) getFrequentCobidders3(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) ([]analysis.FrequentCobidder, error) {
+	const op = "Repository.getFrequentCobidders3"
+
+	queryBuilder := r.buildSelectQuery3(filter)
+
+	query, args, err := queryBuilder.ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to build SQL: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to execute query: %w", op, err)
+	}
+	defer rows.Close()
+
+	return r.scanCobidders3(rows, op)
+}
+
+// getFrequentCobidders4 retrieves quadruples from frequent_cobidders_4 table.
+func (r *Repository) getFrequentCobidders4(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) ([]analysis.FrequentCobidder, error) {
+	const op = "Repository.getFrequentCobidders4"
+
+	queryBuilder := r.buildSelectQuery4(filter)
+
+	query, args, err := queryBuilder.ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to build SQL: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: failed to execute query: %w", op, err)
+	}
+	defer rows.Close()
+
+	return r.scanCobidders4(rows, op)
 }
 
 func (r *Repository) buildSelectQuery(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
@@ -178,14 +254,30 @@ func (r *Repository) scanCobidders(
 }
 
 // GetTotalCount returns the total count of frequent co-bidders matching the filter.
+// The table is selected based on filter.ParticipantCount (2, 3, or 4).
 func (r *Repository) GetTotalCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
 	const op = "Repository.GetTotalCount"
 
-	queryBuilder := r.sb.Select("COUNT(*)").From("frequent_cobidders")
-	queryBuilder = r.applyFilters(queryBuilder, filter, false)
+	participantCount := filter.ParticipantCount
+	if participantCount == 0 {
+		participantCount = participantCountDefault
+	}
+
+	var tableName string
+	switch participantCount {
+	case participantCountTriple:
+		tableName = "frequent_cobidders_3"
+	case participantCountQuad:
+		tableName = "frequent_cobidders_4"
+	default:
+		tableName = "frequent_cobidders"
+	}
+
+	queryBuilder := r.sb.Select("COUNT(*)").From(tableName)
+	queryBuilder = r.applyFiltersForTable(queryBuilder, filter, false, participantCount)
 
 	query, args, err := queryBuilder.ToSql()
 	if err != nil {
@@ -415,4 +507,203 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	}
 
 	return years, nil
+}
+
+// buildSelectQuery3 builds select query for triples (frequent_cobidders_3).
+func (r *Repository) buildSelectQuery3(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
+	queryBuilder := r.sb.Select(
+		"fc.id", "fc.participant_bin_1", "fc.participant_bin_2", "fc.participant_bin_3",
+		"fc.joint_tender_count",
+		"fc.participant_1_total", "fc.participant_2_total", "fc.participant_3_total",
+		"fc.participant_1_percentage", "fc.participant_2_percentage", "fc.participant_3_percentage",
+		"fc.max_percentage", "fc.region_id", "fc.year",
+		"fc.status", "COALESCE(fc.reason, '')", "fc.assigned_to", "u.name AS assigned_to_name",
+		"fc.hidden",
+	).From("frequent_cobidders_3 fc").
+		LeftJoin("users u ON fc.assigned_to = u.username")
+
+	queryBuilder = r.applyFiltersForTable(queryBuilder, filter, true, participantCountTriple)
+	queryBuilder = r.applyPagination(queryBuilder, filter)
+
+	return queryBuilder
+}
+
+// buildSelectQuery4 builds select query for quadruples (frequent_cobidders_4).
+func (r *Repository) buildSelectQuery4(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
+	queryBuilder := r.sb.Select(
+		"fc.id", "fc.participant_bin_1", "fc.participant_bin_2", "fc.participant_bin_3", "fc.participant_bin_4",
+		"fc.joint_tender_count",
+		"fc.participant_1_total", "fc.participant_2_total", "fc.participant_3_total", "fc.participant_4_total",
+		"fc.participant_1_percentage", "fc.participant_2_percentage", "fc.participant_3_percentage", "fc.participant_4_percentage",
+		"fc.max_percentage", "fc.region_id", "fc.year",
+		"fc.status", "COALESCE(fc.reason, '')", "fc.assigned_to", "u.name AS assigned_to_name",
+		"fc.hidden",
+	).From("frequent_cobidders_4 fc").
+		LeftJoin("users u ON fc.assigned_to = u.username")
+
+	queryBuilder = r.applyFiltersForTable(queryBuilder, filter, true, participantCountQuad)
+	queryBuilder = r.applyPagination(queryBuilder, filter)
+
+	return queryBuilder
+}
+
+// applyFiltersForTable applies filters with support for different participant counts.
+func (r *Repository) applyFiltersForTable(
+	qb squirrel.SelectBuilder,
+	filter export.GetIndicatorFilter,
+	withAlias bool,
+	participantCount int32,
+) squirrel.SelectBuilder {
+	prefix := ""
+	if withAlias {
+		prefix = "fc."
+	}
+
+	if filter.Status > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
+	}
+	if !filter.Hidden {
+		qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
+	}
+	if len(filter.Regions) > 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
+	}
+	if filter.Year != 0 {
+		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+	}
+
+	searchConditions := r.buildSearchConditionsForTable(filter.SearchText, prefix, participantCount)
+	if len(searchConditions) > 0 {
+		qb = qb.Where(searchConditions)
+	}
+
+	return qb
+}
+
+// buildSearchConditionsForTable builds search conditions for different participant counts.
+func (r *Repository) buildSearchConditionsForTable(
+	searchText export.SortOption,
+	prefix string,
+	participantCount int32,
+) squirrel.Or {
+	if searchText.IsEmpty() {
+		return nil
+	}
+
+	var conditions squirrel.Or
+	if searchText.Customer != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "participant_bin_1": "%" + searchText.Customer + "%"},
+			squirrel.ILike{prefix + "participant_bin_2": "%" + searchText.Customer + "%"},
+		)
+		if participantCount >= participantCountTriple {
+			conditions = append(conditions,
+				squirrel.ILike{prefix + "participant_bin_3": "%" + searchText.Customer + "%"},
+			)
+		}
+		if participantCount >= participantCountQuad {
+			conditions = append(conditions,
+				squirrel.ILike{prefix + "participant_bin_4": "%" + searchText.Customer + "%"},
+			)
+		}
+	}
+	if searchText.Supplier != "" {
+		conditions = append(conditions,
+			squirrel.ILike{prefix + "participant_bin_1": "%" + searchText.Supplier + "%"},
+			squirrel.ILike{prefix + "participant_bin_2": "%" + searchText.Supplier + "%"},
+		)
+		if participantCount >= participantCountTriple {
+			conditions = append(conditions,
+				squirrel.ILike{prefix + "participant_bin_3": "%" + searchText.Supplier + "%"},
+			)
+		}
+		if participantCount >= participantCountQuad {
+			conditions = append(conditions,
+				squirrel.ILike{prefix + "participant_bin_4": "%" + searchText.Supplier + "%"},
+			)
+		}
+	}
+	if searchText.ID != "" {
+		conditions = append(conditions,
+			squirrel.Expr(fmt.Sprintf("CAST(%sid AS TEXT) ILIKE ?", prefix), searchText.ID+"%"))
+	}
+	return conditions
+}
+
+// scanCobidders3 scans rows from frequent_cobidders_3 table.
+func (r *Repository) scanCobidders3(
+	rows pgx.Rows,
+	op string,
+) ([]analysis.FrequentCobidder, error) {
+	var cobidders []analysis.FrequentCobidder
+	for rows.Next() {
+		var c analysis.FrequentCobidder
+		var reason string
+		var bin3 string
+		var total3, pct3 int
+		var pct3Float float64
+		if scanErr := rows.Scan(
+			&c.ID, &c.ParticipantBIN1, &c.ParticipantBIN2, &bin3,
+			&c.JointTenderCount,
+			&c.Participant1Total, &c.Participant2Total, &total3,
+			&c.Participant1Percentage, &c.Participant2Percentage, &pct3Float,
+			&c.MaxPercentage, &c.RegionID, &c.Year,
+			&c.Status, &reason, &c.AssignedTo, &c.AssignedToName,
+			&c.Hidden,
+		); scanErr != nil {
+			return nil, fmt.Errorf("%s: failed to scan row: %w", op, scanErr)
+		}
+		if reason != "" {
+			c.Reason = &reason
+		}
+		c.ParticipantBIN3 = &bin3
+		c.Participant3Total = &total3
+		c.Participant3Percentage = &pct3Float
+		_ = pct3 // Unused, we use pct3Float
+		cobidders = append(cobidders, c)
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("%s: error iterating rows: %w", op, rowsErr)
+	}
+	return cobidders, nil
+}
+
+// scanCobidders4 scans rows from frequent_cobidders_4 table.
+func (r *Repository) scanCobidders4(
+	rows pgx.Rows,
+	op string,
+) ([]analysis.FrequentCobidder, error) {
+	var cobidders []analysis.FrequentCobidder
+	for rows.Next() {
+		var c analysis.FrequentCobidder
+		var reason string
+		var bin3, bin4 string
+		var total3, total4 int
+		var pct3Float, pct4Float float64
+		if scanErr := rows.Scan(
+			&c.ID, &c.ParticipantBIN1, &c.ParticipantBIN2, &bin3, &bin4,
+			&c.JointTenderCount,
+			&c.Participant1Total, &c.Participant2Total, &total3, &total4,
+			&c.Participant1Percentage, &c.Participant2Percentage, &pct3Float, &pct4Float,
+			&c.MaxPercentage, &c.RegionID, &c.Year,
+			&c.Status, &reason, &c.AssignedTo, &c.AssignedToName,
+			&c.Hidden,
+		); scanErr != nil {
+			return nil, fmt.Errorf("%s: failed to scan row: %w", op, scanErr)
+		}
+		if reason != "" {
+			c.Reason = &reason
+		}
+		c.ParticipantBIN3 = &bin3
+		c.Participant3Total = &total3
+		c.Participant3Percentage = &pct3Float
+		c.ParticipantBIN4 = &bin4
+		c.Participant4Total = &total4
+		c.Participant4Percentage = &pct4Float
+		cobidders = append(cobidders, c)
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("%s: error iterating rows: %w", op, rowsErr)
+	}
+	return cobidders, nil
 }

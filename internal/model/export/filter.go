@@ -24,6 +24,9 @@ type GetIndicatorFilter struct {
 	Status int32 `json:"status"`
 	// FilterBINs filters by specific participant BINs (used for FrequentCobidders).
 	FilterBINs []string `json:"filterBINs,omitempty"`
+	// ParticipantCount determines the number of participants (2, 3, or 4) for FrequentCobidders.
+	// Default: 2 (pairs).
+	ParticipantCount int32 `json:"participantCount,omitempty"`
 }
 
 func (f *GetIndicatorFilter) ToProto() *pb.Request {

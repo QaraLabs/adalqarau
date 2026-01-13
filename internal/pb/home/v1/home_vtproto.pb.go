@@ -8,9 +8,6 @@ import (
 	context "context"
 	binary "encoding/binary"
 	fmt "fmt"
-	io "io"
-	math "math"
-
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	timestamppb "github.com/planetscale/vtprotobuf/types/known/timestamppb"
 	grpc "google.golang.org/grpc"
@@ -18,6 +15,8 @@ import (
 	status "google.golang.org/grpc/status"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb1 "google.golang.org/protobuf/types/known/timestamppb"
+	io "io"
+	math "math"
 )
 
 const (
@@ -2579,6 +2578,11 @@ func (m *GetHighRiskCobiddersByYearRequest) MarshalToSizedBufferVT(dAtA []byte) 
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.ParticipantCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ParticipantCount))
+		i--
+		dAtA[i] = 0x20
+	}
 	if m.Threshold != 0 {
 		i -= 8
 		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.Threshold))))
@@ -3669,6 +3673,9 @@ func (m *GetHighRiskCobiddersByYearRequest) SizeVT() (n int) {
 	}
 	if m.Threshold != 0 {
 		n += 9
+	}
+	if m.ParticipantCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.ParticipantCount))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -8687,6 +8694,25 @@ func (m *GetHighRiskCobiddersByYearRequest) UnmarshalVT(dAtA []byte) error {
 			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
 			iNdEx += 8
 			m.Threshold = float64(math.Float64frombits(v))
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ParticipantCount", wireType)
+			}
+			m.ParticipantCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ParticipantCount |= int32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

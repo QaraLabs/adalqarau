@@ -35,8 +35,19 @@ func RunProcessFrequentCobiddersCron(
 
 	logger.Info(ctx, "Cron job started: processing frequent cobidders")
 
+	// Process pairs (2 participants)
 	if err := frequentCobiddersSvc.ProcessFrequentCobidders(taskCtx); err != nil {
-		logger.Error(ctx, "Error processing frequent cobidders", logger.WithError(err))
+		logger.Error(ctx, "Error processing frequent cobidders pairs", logger.WithError(err))
+	}
+
+	// Process triples (3 participants)
+	if err := frequentCobiddersSvc.ProcessFrequentCobidders3(taskCtx); err != nil {
+		logger.Error(ctx, "Error processing frequent cobidders triples", logger.WithError(err))
+	}
+
+	// Process quadruples (4 participants)
+	if err := frequentCobiddersSvc.ProcessFrequentCobidders4(taskCtx); err != nil {
+		logger.Error(ctx, "Error processing frequent cobidders quadruples", logger.WithError(err))
 	}
 
 	logger.Info(ctx, "Cron job completed: processing frequent cobidders")

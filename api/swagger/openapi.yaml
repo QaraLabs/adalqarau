@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0
+    version: v1.6.0-1-g59b23b0
 paths:
     /v1/admin/tables/stats:
         get:
@@ -848,6 +848,14 @@ paths:
                   schema:
                     type: number
                     format: double
+                - name: participantCount
+                  in: query
+                  description: |-
+                    Number of participants (2, 3, or 4). Determines which table to query.
+                     Default: 2 (pairs).
+                  schema:
+                    type: integer
+                    format: int32
             responses:
                 "200":
                     description: OK
@@ -3121,6 +3129,12 @@ components:
                     description: |-
                         Filter by specific participant BINs (1-4 BINs).
                          When provided, returns only pairs containing these BINs.
+                participantCount:
+                    type: integer
+                    description: |-
+                        Number of participants (2, 3, or 4). Determines which table to query.
+                         Default: 2 (pairs).
+                    format: int32
         frequent_cobidders.v1.GetFrequentCobiddersResponse:
             required:
                 - cobidders
@@ -3155,6 +3169,12 @@ components:
                 assignedTo:
                     type: string
                     description: Login of user to assign this indicator to (for IN_PROGRESS status).
+                participantCount:
+                    type: integer
+                    description: |-
+                        Number of participants (2, 3, or 4). Determines which table to update.
+                         Default: 2 (pairs).
+                    format: int32
         frequent_cobidders.v1.UpdateFrequentCobidderResponse:
             type: object
             properties: {}

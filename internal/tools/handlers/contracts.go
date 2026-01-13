@@ -15,10 +15,11 @@ import (
 
 // ContractUpdateRequest представляет общий запрос обновления контракта.
 type ContractUpdateRequest struct {
-	ID         int64
-	Status     int32
-	Reason     *string
-	AssignedTo *string
+	ID               int64
+	Status           int32
+	Reason           *string
+	AssignedTo       *string
+	ParticipantCount int32 // For FrequentCobidders: 2, 3, or 4
 }
 
 // ProcessContractUpdate обрабатывает обновление контракта с общей логикой.
@@ -60,6 +61,7 @@ func ProcessContractUpdate[T any](
 		reasonValue,
 		assignedToValue,
 	)
+	updateRequest.ParticipantCount = req.ParticipantCount
 
 	if err = updateFunc(ctx, updateRequest); err != nil {
 		return zero, human_error.GetHumanErrorOrWrap(
@@ -88,6 +90,8 @@ type GetContractsRequest struct {
 	Status int32
 	// FilterBINs for filtering by specific participant BINs (used for FrequentCobidders)
 	FilterBINs []string
+	// ParticipantCount determines the number of participants (2, 3, or 4) for FrequentCobidders.
+	ParticipantCount int32
 }
 
 // ProcessGetContracts обрабатывает получение контрактов с общей логикой.
@@ -151,6 +155,9 @@ func ProcessGetContracts[T any, C any](
 	// Apply additional filter options
 	if len(req.FilterBINs) > 0 {
 		filter.FilterBINs = req.FilterBINs
+	}
+	if req.ParticipantCount > 0 {
+		filter.ParticipantCount = req.ParticipantCount
 	}
 
 	// Получаем контракты
