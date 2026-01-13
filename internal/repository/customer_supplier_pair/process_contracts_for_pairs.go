@@ -8,15 +8,8 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
-func (r *Repository) ProcessContractsForPairs(
-	ctx context.Context,
-	threshold float64,
-	minCount int,
-) error {
-	start := time.Now()
-
-	// Query groups by year to create separate records for each year
-	const query = `
+// processContractsQuery aggregates contract data into customer-supplier pairs by year.
+const processContractsQuery = `
 		WITH base_contracts AS (
 			SELECT customer_bin, supplier_bin, region_id, fin_year
 			FROM contracts
@@ -104,8 +97,11 @@ func (r *Repository) ProcessContractsForPairs(
 		SELECT (SELECT COUNT(*) FROM hidden_updated), (SELECT COUNT(*) FROM inserted)
 	`
 
+// ProcessContractsForPairs aggregates contract data into customer-supplier pairs.
+func (r *Repository) ProcessContractsForPairs(ctx context.Context, threshold float64, minCount int) error {
+	start := time.Now()
 	var hiddenCount, upsertedCount int
-	err := r.pool.QueryRow(ctx, query, minCount, threshold).Scan(&hiddenCount, &upsertedCount)
+	err := r.pool.QueryRow(ctx, processContractsQuery, minCount, threshold).Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process customer supplier pairs: %w", err)
 	}

@@ -32,8 +32,6 @@ func (r *Repository) GetFrequentCobidders(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, error) {
-	const op = "Repository.GetFrequentCobidders"
-
 	participantCount := filter.ParticipantCount
 	if participantCount == 0 {
 		participantCount = participantCountDefault

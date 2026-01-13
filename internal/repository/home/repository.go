@@ -895,9 +895,9 @@ func (r *Repository) GetIndicatorsByRegion(
 		indicators := make([]IndicatorCount, 0, len(tables))
 
 		for _, table := range tables {
-			count, err := r.getRegionCountForTable(ctx, table.TableName, reg.RegionID, year)
-			if err != nil {
-				return nil, err
+			count, countErr := r.getRegionCountForTable(ctx, table.TableName, reg.RegionID, year)
+			if countErr != nil {
+				return nil, countErr
 			}
 			indicators = append(indicators, IndicatorCount{
 				Indicator: table.Indicator,
@@ -906,9 +906,9 @@ func (r *Repository) GetIndicatorsByRegion(
 			})
 		}
 
-		totalContracts, err := r.getRegionContractsCount(ctx, reg.RegionID, year)
-		if err != nil {
-			return nil, err
+		totalContracts, totalErr := r.getRegionContractsCount(ctx, reg.RegionID, year)
+		if totalErr != nil {
+			return nil, totalErr
 		}
 
 		results = append(results, RegionIndicatorData{
@@ -1365,131 +1365,12 @@ type PartnershipByTradeMethodResult struct {
 	AvailableTradeMethods []string
 }
 
-// GetPartnershipByTradeMethod returns partnership indicators grouped by trade method and year.
-// Uses materialized view for fast queries. Falls back to direct query if MV doesn't exist.
-func (r *Repository) GetPartnershipByTradeMethod(
-	ctx context.Context,
-	fromYear, toYear int32,
-) (*PartnershipByTradeMethodResult, error) {
-	// Try materialized view first (fast path)
-	mvQuery := `
-		SELECT trade_method, year, pair_count
-		FROM mv_partnership_by_trade_method
-		WHERE year >= $1 AND year <= $2
-		ORDER BY trade_method, year
-	`
-
-	rows, err := r.pool.Query(ctx, mvQuery, fromYear, toYear)
-	if err == nil {
-		defer rows.Close()
-
-		tradeMethodMap := make(map[string][]PartnershipYearData)
-		availableMethodsSet := make(map[string]bool)
-
-		for rows.Next() {
-			var tm string
-			var year int32
-			var count int64
-			if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
-				break // Fall back to direct query
-			}
-			availableMethodsSet[tm] = true
-			tradeMethodMap[tm] = append(tradeMethodMap[tm], PartnershipYearData{
-				Year:  year,
-				Count: count,
-			})
-		}
-
-		if len(tradeMethodMap) > 0 {
-			// Build result from MV data
-			var availableTradeMethods []string
-			for tm := range availableMethodsSet {
-				availableTradeMethods = append(availableTradeMethods, tm)
-			}
-
-			var tradeMethods []TradeMethodPartnershipData
-			for _, tm := range availableTradeMethods {
-				tradeMethods = append(tradeMethods, TradeMethodPartnershipData{
-					TradeMethod: tm,
-					Years:       tradeMethodMap[tm],
-				})
-			}
-
-			return &PartnershipByTradeMethodResult{
-				TradeMethods:          tradeMethods,
-				AvailableTradeMethods: availableTradeMethods,
-			}, nil
-		}
-	}
-
-	// Fallback: direct query (slower but always works)
-	tradeMethodsQuery := `
-		SELECT DISTINCT fakt_trade_name
-		FROM contracts
-		WHERE fakt_trade_name != '' AND fin_year >= $1 AND fin_year <= $2
-		ORDER BY fakt_trade_name
-	`
-	tmRows, err := r.pool.Query(ctx, tradeMethodsQuery, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-	defer tmRows.Close()
-
-	var availableTradeMethods []string
-	for tmRows.Next() {
-		var tm string
-		if scanErr := tmRows.Scan(&tm); scanErr != nil {
-			return nil, scanErr
-		}
-		availableTradeMethods = append(availableTradeMethods, tm)
-	}
-
-	// Get partnership counts by trade method and year
-	query := `
-		WITH pair_contracts AS (
-			SELECT DISTINCT
-				csp.id as pair_id,
-				csp.year,
-				c.fakt_trade_name
-			FROM customer_supplier_pairs csp
-			JOIN contracts c ON c.customer_bin = csp.customer_bin
-				AND c.supplier_bin = csp.supplier_bin
-				AND c.fin_year = csp.year
-			WHERE csp.status = 1
-				AND csp.year >= $1
-				AND csp.year <= $2
-				AND c.fakt_trade_name != ''
-		)
-		SELECT
-			fakt_trade_name,
-			year,
-			COUNT(DISTINCT pair_id) as pair_count
-		FROM pair_contracts
-		GROUP BY fakt_trade_name, year
-		ORDER BY fakt_trade_name, year
-	`
-
-	rows, err = r.pool.Query(ctx, query, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	tradeMethodMap := make(map[string][]PartnershipYearData)
-	for rows.Next() {
-		var tm string
-		var year int32
-		var count int64
-		if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
-			return nil, scanErr
-		}
-		tradeMethodMap[tm] = append(tradeMethodMap[tm], PartnershipYearData{
-			Year:  year,
-			Count: count,
-		})
-	}
-
-	var tradeMethods []TradeMethodPartnershipData
+// buildPartnershipResult constructs the result from trade method map.
+func buildPartnershipResult(
+	tradeMethodMap map[string][]PartnershipYearData,
+	availableTradeMethods []string,
+) *PartnershipByTradeMethodResult {
+	tradeMethods := make([]TradeMethodPartnershipData, 0, len(availableTradeMethods))
 	for _, tm := range availableTradeMethods {
 		years := tradeMethodMap[tm]
 		if years == nil {
@@ -1500,11 +1381,134 @@ func (r *Repository) GetPartnershipByTradeMethod(
 			Years:       years,
 		})
 	}
-
 	return &PartnershipByTradeMethodResult{
 		TradeMethods:          tradeMethods,
 		AvailableTradeMethods: availableTradeMethods,
-	}, nil
+	}
+}
+
+// getPartnershipFromMV tries to get partnership data from materialized view.
+func (r *Repository) getPartnershipFromMV(
+	ctx context.Context, fromYear, toYear int32,
+) (*PartnershipByTradeMethodResult, bool) {
+	const mvQuery = `
+		SELECT trade_method, year, pair_count
+		FROM mv_partnership_by_trade_method
+		WHERE year >= $1 AND year <= $2
+		ORDER BY trade_method, year`
+
+	rows, err := r.pool.Query(ctx, mvQuery, fromYear, toYear)
+	if err != nil {
+		return nil, false
+	}
+	defer rows.Close()
+
+	tradeMethodMap := make(map[string][]PartnershipYearData)
+	availableMethodsSet := make(map[string]bool)
+
+	for rows.Next() {
+		var tm string
+		var year int32
+		var count int64
+		if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
+			return nil, false
+		}
+		availableMethodsSet[tm] = true
+		tradeMethodMap[tm] = append(tradeMethodMap[tm], PartnershipYearData{Year: year, Count: count})
+	}
+
+	if len(tradeMethodMap) == 0 {
+		return nil, false
+	}
+
+	availableTradeMethods := make([]string, 0, len(availableMethodsSet))
+	for tm := range availableMethodsSet {
+		availableTradeMethods = append(availableTradeMethods, tm)
+	}
+	return buildPartnershipResult(tradeMethodMap, availableTradeMethods), true
+}
+
+// GetPartnershipByTradeMethod returns partnership indicators grouped by trade method and year.
+func (r *Repository) GetPartnershipByTradeMethod(
+	ctx context.Context, fromYear, toYear int32,
+) (*PartnershipByTradeMethodResult, error) {
+	// Try materialized view first (fast path)
+	if result, ok := r.getPartnershipFromMV(ctx, fromYear, toYear); ok {
+		return result, nil
+	}
+
+	// Fallback: direct query
+	availableTradeMethods, err := r.getAvailableTradeMethods(ctx, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	tradeMethodMap, err := r.getPartnershipCounts(ctx, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	return buildPartnershipResult(tradeMethodMap, availableTradeMethods), nil
+}
+
+// getAvailableTradeMethods returns distinct trade methods for the year range.
+func (r *Repository) getAvailableTradeMethods(
+	ctx context.Context, fromYear, toYear int32,
+) ([]string, error) {
+	const query = `
+		SELECT DISTINCT fakt_trade_name FROM contracts
+		WHERE fakt_trade_name != '' AND fin_year >= $1 AND fin_year <= $2
+		ORDER BY fakt_trade_name`
+
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var methods []string
+	for rows.Next() {
+		var tm string
+		if scanErr := rows.Scan(&tm); scanErr != nil {
+			return nil, scanErr
+		}
+		methods = append(methods, tm)
+	}
+	return methods, nil
+}
+
+// getPartnershipCounts returns partnership counts by trade method and year.
+func (r *Repository) getPartnershipCounts(
+	ctx context.Context, fromYear, toYear int32,
+) (map[string][]PartnershipYearData, error) {
+	const query = `
+		WITH pair_contracts AS (
+			SELECT DISTINCT csp.id as pair_id, csp.year, c.fakt_trade_name
+			FROM customer_supplier_pairs csp
+			JOIN contracts c ON c.customer_bin = csp.customer_bin
+				AND c.supplier_bin = csp.supplier_bin AND c.fin_year = csp.year
+			WHERE csp.status = 1 AND csp.year >= $1 AND csp.year <= $2 AND c.fakt_trade_name != ''
+		)
+		SELECT fakt_trade_name, year, COUNT(DISTINCT pair_id) as pair_count
+		FROM pair_contracts GROUP BY fakt_trade_name, year ORDER BY fakt_trade_name, year`
+
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := make(map[string][]PartnershipYearData)
+	for rows.Next() {
+		var tm string
+		var year int32
+		var count int64
+		if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
+			return nil, scanErr
+		}
+		result[tm] = append(result[tm], PartnershipYearData{Year: year, Count: count})
+	}
+	return result, nil
 }
 
 // RefreshAnalyticsMaterializedViews refreshes all analytics materialized views.
