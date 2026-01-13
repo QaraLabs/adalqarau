@@ -12,18 +12,19 @@ import {
   BinLabel,
   Search,
   IndicatorActionMenu,
-  CobiddersPercentageModal,
   YearPicker,
 } from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
-import { BinFilterModal } from "@/features/bin-filter";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
+import { Button } from "@/shared/ui/button";
 import { formatPercent } from "@/shared/lib/formatters";
+import { Plus, Minus } from "lucide-vue-next";
 import {
   api,
   type SortIndicator,
   type UnloadIndicator,
   type IndicatorStatus,
+  type SortField,
 } from "@/shared/api";
 
 const indicator: SortIndicator = "SORT_INDICATOR_FREQUENT_COBIDDERS";
@@ -45,34 +46,46 @@ const {
   defaultSearchVariant: "supplier",
 });
 
-// BIN filter (comma-separated BINs in URL)
-const filterBinsQuery = useRouteQuery<string>("bins", "");
-
-// Convert URL string to array for the modal
-const selectedBins = computed({
-  get: () =>
-    filterBinsQuery.value
-      .split(",")
-      .map((b) => b.trim())
-      .filter((b) => b.length > 0),
-  set: (bins: string[]) => {
-    filterBinsQuery.value = bins.join(",");
+// Participant count (2, 3, or 4) - controls which table to query
+const participantCountQuery = useRouteQuery<string>("count", "2");
+const participantCount = computed({
+  get: () => {
+    const val = parseInt(participantCountQuery.value, 10);
+    if (val >= 2 && val <= 4) return val as 2 | 3 | 4;
+    return 2;
+  },
+  set: (val: 2 | 3 | 4) => {
+    participantCountQuery.value = val.toString();
   },
 });
 
-watch(filterBinsQuery, () => {
+// Reset page when participant count changes
+watch(participantCountQuery, () => {
   page.value = 1;
 });
 
-// Extended query params with filter_bins
+// Functions to adjust participant count
+const increaseParticipants = () => {
+  if (participantCount.value < 4) {
+    participantCount.value = (participantCount.value + 1) as 3 | 4;
+  }
+};
+
+const decreaseParticipants = () => {
+  if (participantCount.value > 2) {
+    participantCount.value = (participantCount.value - 1) as 2 | 3;
+  }
+};
+
+// Extended query params with participant_count
 const queryParams = computed(() => ({
   ...baseQueryParams.value,
-  filterBins: selectedBins.value.length > 0 ? selectedBins.value : undefined,
+  participantCount: participantCount.value,
 }));
 
 const clear = () => {
   baseClear();
-  filterBinsQuery.value = "";
+  participantCountQuery.value = "2";
 };
 
 const { data, isFetching, isPending, refetch } = useQuery({
@@ -86,7 +99,10 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return api.updateFrequentCobidder(event);
+    return api.updateFrequentCobidder({
+      ...event,
+      participantCount: participantCount.value,
+    });
   },
   onSuccess: () => {
     refetch();
@@ -97,81 +113,123 @@ type FrequentCobidder = NonNullable<
   Awaited<ReturnType<typeof api.getFrequentCobidders>>
 >["cobidders"][number];
 
-const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
-  {
-    accessorKey: "id",
-    size: 80,
-    header: () =>
+// Create participant column header with +/- buttons
+const createParticipantHeader = (
+  participantNum: number,
+  field: SortField,
+  label: string,
+) => {
+  const isLast = participantNum === participantCount.value;
+  const canAdd = participantCount.value < 4 && isLast;
+  const canRemove = participantCount.value > 2 && isLast;
+
+  return () =>
+    h("div", { class: "flex items-center gap-1" }, [
       h(
         DataTableColumnHeader,
         {
-          field: "ID",
+          field,
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-        () => "ID",
+        () => label,
       ),
-    cell: ({ row }) => row.original.id,
-  },
-  {
-    id: "participant1",
-    size: 200,
-    header: () =>
-      h(
-        DataTableColumnHeader,
-        {
-          field: "PARTICIPANT_BIN_1",
-          modelValue: sort.value,
-          "onUpdate:modelValue": (v: string) => (sort.value = v),
-        },
-        () => "БИН Участника 1",
-      ),
-    cell: ({ row }) => h(BinLabel, { item: row.original.participant1 }),
-  },
-  {
-    id: "participant2",
-    size: 200,
-    header: () =>
-      h(
-        DataTableColumnHeader,
-        {
-          field: "PARTICIPANT_BIN_2",
-          modelValue: sort.value,
-          "onUpdate:modelValue": (v: string) => (sort.value = v),
-        },
-        () => "БИН Участника 2",
-      ),
-    cell: ({ row }) => h(BinLabel, { item: row.original.participant2 }),
-  },
-  // Dynamic column for participant 3 (when 3+ BINs selected)
-  ...(selectedBins.value.length >= 3
-    ? [
-        {
-          id: "participant3",
-          size: 200,
-          header: () => "БИН Участника 3",
-          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
-            row.original.participant3
-              ? h(BinLabel, { item: row.original.participant3 })
-              : "-",
-        },
-      ]
-    : []),
-  // Dynamic column for participant 4 (when 4 BINs selected)
-  ...(selectedBins.value.length >= 4
-    ? [
-        {
-          id: "participant4",
-          size: 200,
-          header: () => "БИН Участника 4",
-          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
-            row.original.participant4
-              ? h(BinLabel, { item: row.original.participant4 })
-              : "-",
-        },
-      ]
-    : []),
-  {
+      ...(canRemove
+        ? [
+            h(
+              Button,
+              {
+                variant: "ghost",
+                size: "icon",
+                class: "h-6 w-6 ml-1",
+                onClick: (e: Event) => {
+                  e.stopPropagation();
+                  decreaseParticipants();
+                },
+              },
+              () => h(Minus, { class: "h-4 w-4" }),
+            ),
+          ]
+        : []),
+      ...(canAdd
+        ? [
+            h(
+              Button,
+              {
+                variant: "ghost",
+                size: "icon",
+                class: "h-6 w-6",
+                onClick: (e: Event) => {
+                  e.stopPropagation();
+                  increaseParticipants();
+                },
+              },
+              () => h(Plus, { class: "h-4 w-4" }),
+            ),
+          ]
+        : []),
+    ]);
+};
+
+const columns = computed<ColumnDef<FrequentCobidder>[]>(() => {
+  const cols: ColumnDef<FrequentCobidder>[] = [
+    {
+      accessorKey: "id",
+      size: 80,
+      header: () =>
+        h(
+          DataTableColumnHeader,
+          {
+            field: "ID",
+            modelValue: sort.value,
+            "onUpdate:modelValue": (v: string) => (sort.value = v),
+          },
+          () => "ID",
+        ),
+      cell: ({ row }) => row.original.id,
+    },
+    {
+      id: "participant1",
+      size: 200,
+      header: createParticipantHeader(1, "PARTICIPANT_BIN_1", "БИН Участника 1"),
+      cell: ({ row }) => h(BinLabel, { item: row.original.participant1 }),
+    },
+    {
+      id: "participant2",
+      size: 200,
+      header: createParticipantHeader(2, "PARTICIPANT_BIN_2", "БИН Участника 2"),
+      cell: ({ row }) => h(BinLabel, { item: row.original.participant2 }),
+    },
+  ];
+
+  // Add participant 3 column if count >= 3
+  if (participantCount.value >= 3) {
+    cols.push({
+      id: "participant3",
+      size: 200,
+      header: createParticipantHeader(3, "PARTICIPANT_BIN_3", "БИН Участника 3"),
+      cell: ({ row }) =>
+        row.original.participant3
+          ? h(BinLabel, { item: row.original.participant3 })
+          : "-",
+    });
+  }
+
+  // Add participant 4 column if count >= 4
+  if (participantCount.value >= 4) {
+    cols.push({
+      id: "participant4",
+      size: 200,
+      header: createParticipantHeader(4, "PARTICIPANT_BIN_4", "БИН Участника 4"),
+      cell: ({ row }) =>
+        row.original.participant4
+          ? h(BinLabel, { item: row.original.participant4 })
+          : "-",
+    });
+  }
+
+  // Joint tender count
+  cols.push({
     accessorKey: "jointTenderCount",
     size: 120,
     header: () =>
@@ -185,83 +243,85 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
         () => "Совместных",
       ),
     cell: ({ row }) => row.original.jointTenderCount,
-  },
-  // Percentage columns only shown when less than 3 BINs selected
-  ...(selectedBins.value.length < 3
-    ? [
+  });
+
+  // Percentage columns for each participant
+  cols.push({
+    accessorKey: "participant1Percentage",
+    size: 130,
+    header: () =>
+      h(
+        DataTableColumnHeader,
         {
-          accessorKey: "participant1Percentage",
-          size: 130,
-          header: () =>
-            h(
-              DataTableColumnHeader,
-              {
-                field: "PARTICIPANT_1_PERCENTAGE",
-                modelValue: sort.value,
-                "onUpdate:modelValue": (v: string) => (sort.value = v),
-              },
-              () => "Участник 1 (%)",
-            ),
-          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
-            formatPercent(row.original.participant1Percentage),
+          field: "PARTICIPANT_1_PERCENTAGE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
+        () => "Участник 1 (%)",
+      ),
+    cell: ({ row }) => formatPercent(row.original.participant1Percentage),
+  });
+
+  cols.push({
+    accessorKey: "participant2Percentage",
+    size: 130,
+    header: () =>
+      h(
+        DataTableColumnHeader,
         {
-          accessorKey: "participant2Percentage",
-          size: 130,
-          header: () =>
-            h(
-              DataTableColumnHeader,
-              {
-                field: "PARTICIPANT_2_PERCENTAGE",
-                modelValue: sort.value,
-                "onUpdate:modelValue": (v: string) => (sort.value = v),
-              },
-              () => "Участник 2 (%)",
-            ),
-          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
-            formatPercent(row.original.participant2Percentage),
+          field: "PARTICIPANT_2_PERCENTAGE",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-      ]
-    : []),
-  // Percentage modal button shown when 3+ BINs selected
-  ...(selectedBins.value.length >= 3
-    ? [
-        {
-          id: "percentageModal",
-          size: 60,
-          header: () => "%",
-          cell: ({ row }: { row: { original: FrequentCobidder } }) =>
-            h(CobiddersPercentageModal, {
-              jointTenderCount: row.original.jointTenderCount,
-              participant1: {
-                bin: row.original.participant1.bin,
-                name: row.original.participant1.name,
-              },
-              participant2: {
-                bin: row.original.participant2.bin,
-                name: row.original.participant2.name,
-              },
-              participant1Percentage: row.original.participant1Percentage,
-              participant2Percentage: row.original.participant2Percentage,
-              participant3: row.original.participant3
-                ? {
-                    bin: row.original.participant3.bin,
-                    name: row.original.participant3.name,
-                  }
-                : undefined,
-              participant4: row.original.participant4
-                ? {
-                    bin: row.original.participant4.bin,
-                    name: row.original.participant4.name,
-                  }
-                : undefined,
-              participant3Percentage: row.original.participant3Percentage,
-              participant4Percentage: row.original.participant4Percentage,
-            }),
-        },
-      ]
-    : []),
-  {
+        () => "Участник 2 (%)",
+      ),
+    cell: ({ row }) => formatPercent(row.original.participant2Percentage),
+  });
+
+  if (participantCount.value >= 3) {
+    cols.push({
+      accessorKey: "participant3Percentage",
+      size: 130,
+      header: () =>
+        h(
+          DataTableColumnHeader,
+          {
+            field: "PARTICIPANT_3_PERCENTAGE",
+            modelValue: sort.value,
+            "onUpdate:modelValue": (v: string) => (sort.value = v),
+          },
+          () => "Участник 3 (%)",
+        ),
+      cell: ({ row }) =>
+        row.original.participant3Percentage !== undefined
+          ? formatPercent(row.original.participant3Percentage)
+          : "-",
+    });
+  }
+
+  if (participantCount.value >= 4) {
+    cols.push({
+      accessorKey: "participant4Percentage",
+      size: 130,
+      header: () =>
+        h(
+          DataTableColumnHeader,
+          {
+            field: "PARTICIPANT_4_PERCENTAGE",
+            modelValue: sort.value,
+            "onUpdate:modelValue": (v: string) => (sort.value = v),
+          },
+          () => "Участник 4 (%)",
+        ),
+      cell: ({ row }) =>
+        row.original.participant4Percentage !== undefined
+          ? formatPercent(row.original.participant4Percentage)
+          : "-",
+    });
+  }
+
+  // Status column
+  cols.push({
     id: "status",
     size: 180,
     header: () => "Статус",
@@ -271,8 +331,10 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
         reason: row.original.reason,
         assignedToName: row.original.assignedToName,
       }),
-  },
-  {
+  });
+
+  // Actions column
+  cols.push({
     id: "actions",
     size: 50,
     header: () => null,
@@ -285,8 +347,10 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => [
         }),
       ]),
     meta: { cellClass: "w-[50px]" },
-  },
-]);
+  });
+
+  return cols;
+});
 
 const tableData = computed(() => data.value?.cobidders ?? []);
 </script>
@@ -296,7 +360,6 @@ const tableData = computed(() => data.value?.cobidders ?? []);
     <template #search>
       <div class="flex items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />
-        <BinFilterModal v-model="selectedBins" :max-bins="4" />
       </div>
     </template>
     <template #status>
