@@ -18,13 +18,13 @@ import (
 
 // MockRepository mocks the frequent cobidders repository.
 type MockRepository struct {
-	getFrequentCobidders          func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
-	getTotalCount                 func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
-	getAvailableYears             func(ctx context.Context) ([]int32, error)
-	updateFrequentCobidder        func(ctx context.Context, updateRequest common.UpdateRequest) error
-	processFrequentCobidders      func(ctx context.Context, threshold float64) error
-	getMultiBINJointParticipation func(ctx context.Context, bins []string, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
-	getMultiBINTotalCount         func(ctx context.Context, bins []string, filter export.GetIndicatorFilter) (int64, error)
+	getFrequentCobidders      func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error)
+	getTotalCount             func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
+	getAvailableYears         func(ctx context.Context) ([]int32, error)
+	updateFrequentCobidder    func(ctx context.Context, updateRequest common.UpdateRequest) error
+	processFrequentCobidders  func(ctx context.Context, threshold float64) error
+	processFrequentCobidders3 func(ctx context.Context, threshold float64) error
+	processFrequentCobidders4 func(ctx context.Context, threshold float64) error
 }
 
 func (m *MockRepository) GetFrequentCobidders(
@@ -74,26 +74,24 @@ func (m *MockRepository) ProcessFrequentCobidders(
 	return errors.New("not implemented")
 }
 
-func (m *MockRepository) GetMultiBINJointParticipation(
+func (m *MockRepository) ProcessFrequentCobidders3(
 	ctx context.Context,
-	bins []string,
-	filter export.GetIndicatorFilter,
-) ([]analysis.FrequentCobidder, error) {
-	if m.getMultiBINJointParticipation != nil {
-		return m.getMultiBINJointParticipation(ctx, bins, filter)
+	threshold float64,
+) error {
+	if m.processFrequentCobidders3 != nil {
+		return m.processFrequentCobidders3(ctx, threshold)
 	}
-	return nil, errors.New("not implemented")
+	return errors.New("not implemented")
 }
 
-func (m *MockRepository) GetMultiBINTotalCount(
+func (m *MockRepository) ProcessFrequentCobidders4(
 	ctx context.Context,
-	bins []string,
-	filter export.GetIndicatorFilter,
-) (int64, error) {
-	if m.getMultiBINTotalCount != nil {
-		return m.getMultiBINTotalCount(ctx, bins, filter)
+	threshold float64,
+) error {
+	if m.processFrequentCobidders4 != nil {
+		return m.processFrequentCobidders4(ctx, threshold)
 	}
-	return 0, errors.New("not implemented")
+	return errors.New("not implemented")
 }
 
 // MockCompanyRepository mocks the company repository.
@@ -698,4 +696,256 @@ func TestService_ProcessFrequentCobidders_ProcessError(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "process frequent cobidders")
 	assert.Contains(t, err.Error(), "process error")
+}
+
+func TestService_ProcessFrequentCobidders3_Success(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	threshold := 5.0
+
+	configRepo := &MockConfigRepository{
+		getBusinessConfig: func(_ context.Context) (serviceconfig.BusinessConfig, error) {
+			return serviceconfig.BusinessConfig{
+				FrequentCobiddersThreshold: threshold,
+			}, nil
+		},
+	}
+
+	repo := &MockRepository{
+		processFrequentCobidders3: func(_ context.Context, th float64) error {
+			assert.InDelta(t, threshold, th, 0.0001)
+			return nil
+		},
+	}
+
+	service := frequent_cobidders.NewService(
+		repo,
+		&MockCompanyRepository{},
+		configRepo,
+		&MockTelegramService{},
+	)
+
+	err := service.ProcessFrequentCobidders3(ctx)
+
+	require.NoError(t, err)
+}
+
+func TestService_ProcessFrequentCobidders3_ProcessError(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	repo := &MockRepository{
+		processFrequentCobidders3: func(_ context.Context, _ float64) error {
+			return errors.New("process error")
+		},
+	}
+
+	service := frequent_cobidders.NewService(
+		repo,
+		&MockCompanyRepository{},
+		&MockConfigRepository{},
+		&MockTelegramService{},
+	)
+
+	err := service.ProcessFrequentCobidders3(ctx)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "process frequent cobidders triples")
+	assert.Contains(t, err.Error(), "process error")
+}
+
+func TestService_ProcessFrequentCobidders4_Success(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	threshold := 5.0
+
+	configRepo := &MockConfigRepository{
+		getBusinessConfig: func(_ context.Context) (serviceconfig.BusinessConfig, error) {
+			return serviceconfig.BusinessConfig{
+				FrequentCobiddersThreshold: threshold,
+			}, nil
+		},
+	}
+
+	repo := &MockRepository{
+		processFrequentCobidders4: func(_ context.Context, th float64) error {
+			assert.InDelta(t, threshold, th, 0.0001)
+			return nil
+		},
+	}
+
+	service := frequent_cobidders.NewService(
+		repo,
+		&MockCompanyRepository{},
+		configRepo,
+		&MockTelegramService{},
+	)
+
+	err := service.ProcessFrequentCobidders4(ctx)
+
+	require.NoError(t, err)
+}
+
+func TestService_ProcessFrequentCobidders4_ProcessError(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	repo := &MockRepository{
+		processFrequentCobidders4: func(_ context.Context, _ float64) error {
+			return errors.New("process error")
+		},
+	}
+
+	service := frequent_cobidders.NewService(
+		repo,
+		&MockCompanyRepository{},
+		&MockConfigRepository{},
+		&MockTelegramService{},
+	)
+
+	err := service.ProcessFrequentCobidders4(ctx)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "process frequent cobidders quadruples")
+	assert.Contains(t, err.Error(), "process error")
+}
+
+func TestService_GetFrequentCobidders_WithParticipantCount3(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	filter := export.GetIndicatorFilter{
+		Page:             1,
+		Limit:            10,
+		ParticipantCount: 3,
+	}
+
+	bin3 := "333333333333"
+	cobidders := []analysis.FrequentCobidder{
+		{
+			ID:              1,
+			ParticipantBIN1: "111111111111",
+			ParticipantBIN2: "222222222222",
+			ParticipantBIN3: &bin3,
+		},
+	}
+
+	companies := map[string]*company.Company{
+		"111111111111": {BIN: "111111111111", NameRu: "Company 1"},
+		"222222222222": {BIN: "222222222222", NameRu: "Company 2"},
+		"333333333333": {BIN: "333333333333", NameRu: "Company 3"},
+	}
+
+	repo := &MockRepository{
+		getFrequentCobidders: func(_ context.Context, f export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error) {
+			assert.Equal(t, int32(3), f.ParticipantCount)
+			return cobidders, nil
+		},
+		getTotalCount: func(_ context.Context, f export.GetIndicatorFilter) (int64, error) {
+			assert.Equal(t, int32(3), f.ParticipantCount)
+			return 1, nil
+		},
+	}
+
+	companyRepo := &MockCompanyRepository{
+		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*company.Company, error) {
+			result := make(map[string]*company.Company)
+			for _, bin := range bins {
+				if c, exists := companies[bin]; exists {
+					result[bin] = c
+				}
+			}
+			return result, nil
+		},
+	}
+
+	service := frequent_cobidders.NewService(
+		repo,
+		companyRepo,
+		&MockConfigRepository{},
+		&MockTelegramService{},
+	)
+
+	result, count, err := service.GetFrequentCobidders(ctx, filter)
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+	assert.Len(t, result, 1)
+
+	// Check all three participants are enriched
+	assert.Equal(t, "Company 1", result[0].Participant1.NameRu)
+	assert.Equal(t, "Company 2", result[0].Participant2.NameRu)
+	assert.Equal(t, "Company 3", result[0].Participant3.NameRu)
+}
+
+func TestService_GetFrequentCobidders_WithParticipantCount4(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	filter := export.GetIndicatorFilter{
+		Page:             1,
+		Limit:            10,
+		ParticipantCount: 4,
+	}
+
+	bin3 := "333333333333"
+	bin4 := "444444444444"
+	cobidders := []analysis.FrequentCobidder{
+		{
+			ID:              1,
+			ParticipantBIN1: "111111111111",
+			ParticipantBIN2: "222222222222",
+			ParticipantBIN3: &bin3,
+			ParticipantBIN4: &bin4,
+		},
+	}
+
+	companies := map[string]*company.Company{
+		"111111111111": {BIN: "111111111111", NameRu: "Company 1"},
+		"222222222222": {BIN: "222222222222", NameRu: "Company 2"},
+		"333333333333": {BIN: "333333333333", NameRu: "Company 3"},
+		"444444444444": {BIN: "444444444444", NameRu: "Company 4"},
+	}
+
+	repo := &MockRepository{
+		getFrequentCobidders: func(_ context.Context, f export.GetIndicatorFilter) ([]analysis.FrequentCobidder, error) {
+			assert.Equal(t, int32(4), f.ParticipantCount)
+			return cobidders, nil
+		},
+		getTotalCount: func(_ context.Context, f export.GetIndicatorFilter) (int64, error) {
+			assert.Equal(t, int32(4), f.ParticipantCount)
+			return 1, nil
+		},
+	}
+
+	companyRepo := &MockCompanyRepository{
+		getCompaniesByBINs: func(_ context.Context, bins []string) (map[string]*company.Company, error) {
+			result := make(map[string]*company.Company)
+			for _, bin := range bins {
+				if c, exists := companies[bin]; exists {
+					result[bin] = c
+				}
+			}
+			return result, nil
+		},
+	}
+
+	service := frequent_cobidders.NewService(
+		repo,
+		companyRepo,
+		&MockConfigRepository{},
+		&MockTelegramService{},
+	)
+
+	result, count, err := service.GetFrequentCobidders(ctx, filter)
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+	assert.Len(t, result, 1)
+
+	// Check all four participants are enriched
+	assert.Equal(t, "Company 1", result[0].Participant1.NameRu)
+	assert.Equal(t, "Company 2", result[0].Participant2.NameRu)
+	assert.Equal(t, "Company 3", result[0].Participant3.NameRu)
+	assert.Equal(t, "Company 4", result[0].Participant4.NameRu)
 }
