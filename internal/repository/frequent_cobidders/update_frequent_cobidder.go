@@ -7,16 +7,25 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 )
 
-// UpdateFrequentCobidder updates the status and reason for a frequent co-bidder pair.
+// UpdateFrequentCobidder updates the status and reason for a frequent co-bidder group.
+// The table is selected based on updateRequest.ParticipantCount (2, 3, or 4).
 func (r *Repository) UpdateFrequentCobidder(
 	ctx context.Context,
 	updateRequest common.UpdateRequest,
 ) error {
 	const op = "Repository.UpdateFrequentCobidder"
 
-	query := `
+	// Select table based on participant count
+	tableName := "frequent_cobidders"
+	if updateRequest.ParticipantCount == 3 {
+		tableName = "frequent_cobidders_3"
+	} else if updateRequest.ParticipantCount == 4 {
+		tableName = "frequent_cobidders_4"
+	}
+
+	query := fmt.Sprintf(`
 		WITH updated AS (
-			UPDATE frequent_cobidders
+			UPDATE %s
 			SET status = $1::integer,
 				reason = CASE WHEN $1::integer = $11::integer THEN NULL ELSE COALESCE($2, reason) END,
 				assigned_to = CASE
@@ -40,7 +49,7 @@ func (r *Repository) UpdateFrequentCobidder(
 			WHERE last_event.status = $5::integer
 			AND COALESCE(last_event.reason, '') = COALESCE($8, '')
 		);
-	`
+	`, tableName)
 
 	_, err := r.pool.Exec(ctx, query,
 		updateRequest.Status,
@@ -56,7 +65,7 @@ func (r *Repository) UpdateFrequentCobidder(
 		common.InReview,
 	)
 	if err != nil {
-		return fmt.Errorf("%s: failed to update frequent_cobidder: %w", op, err)
+		return fmt.Errorf("%s: failed to update %s: %w", op, tableName, err)
 	}
 
 	return nil

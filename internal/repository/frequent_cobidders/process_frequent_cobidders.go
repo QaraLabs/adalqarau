@@ -108,3 +108,229 @@ func (r *Repository) ProcessFrequentCobidders(
 
 	return nil
 }
+
+const processFrequentCobidders3Query = `
+	WITH tender_triples AS (
+		SELECT DISTINCT
+			tp1.supplier_bin AS bin1,
+			tp2.supplier_bin AS bin2,
+			tp3.supplier_bin AS bin3,
+			c.trd_buy_id, c.region_id, c.fin_year
+		FROM tender_participants tp1
+		JOIN tender_participants tp2 ON tp1.trd_buy_id = tp2.trd_buy_id
+			AND tp1.supplier_bin < tp2.supplier_bin
+		JOIN tender_participants tp3 ON tp1.trd_buy_id = tp3.trd_buy_id
+			AND tp2.supplier_bin < tp3.supplier_bin
+		JOIN contracts c ON c.trd_buy_id = tp1.trd_buy_id
+		WHERE c.fin_year >= 2016
+	),
+	supplier_totals AS (
+		SELECT tp.supplier_bin, c.fin_year, COUNT(DISTINCT c.trd_buy_id) AS total_tenders
+		FROM tender_participants tp
+		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+		WHERE c.fin_year >= 2016
+		GROUP BY tp.supplier_bin, c.fin_year
+	),
+	triple_stats AS (
+		SELECT t.bin1, t.bin2, t.bin3, t.fin_year,
+			MODE() WITHIN GROUP (ORDER BY t.region_id) AS region_id,
+			COUNT(DISTINCT t.trd_buy_id) AS joint_count,
+			st1.total_tenders AS bin1_total, st2.total_tenders AS bin2_total, st3.total_tenders AS bin3_total,
+			ROUND((COUNT(DISTINCT t.trd_buy_id)::numeric / st1.total_tenders * 100), 1) AS bin1_pct,
+			ROUND((COUNT(DISTINCT t.trd_buy_id)::numeric / st2.total_tenders * 100), 1) AS bin2_pct,
+			ROUND((COUNT(DISTINCT t.trd_buy_id)::numeric / st3.total_tenders * 100), 1) AS bin3_pct
+		FROM tender_triples t
+		JOIN supplier_totals st1 ON st1.supplier_bin = t.bin1 AND st1.fin_year = t.fin_year
+		JOIN supplier_totals st2 ON st2.supplier_bin = t.bin2 AND st2.fin_year = t.fin_year
+		JOIN supplier_totals st3 ON st3.supplier_bin = t.bin3 AND st3.fin_year = t.fin_year
+		GROUP BY t.bin1, t.bin2, t.bin3, t.fin_year, st1.total_tenders, st2.total_tenders, st3.total_tenders
+		HAVING COUNT(DISTINCT t.trd_buy_id) >= 3
+	),
+	filtered_triples AS (
+		SELECT bin1, bin2, bin3, joint_count, bin1_total, bin2_total, bin3_total,
+			bin1_pct, bin2_pct, bin3_pct,
+			GREATEST(bin1_pct, bin2_pct, bin3_pct) AS max_pct, region_id, fin_year
+		FROM triple_stats WHERE GREATEST(bin1_pct, bin2_pct, bin3_pct) >= $1
+	),
+	hidden_updated AS (
+		UPDATE frequent_cobidders_3 fc
+		SET hidden = true, updated_at = CURRENT_TIMESTAMP
+		WHERE NOT EXISTS (
+			SELECT 1 FROM filtered_triples fp
+			WHERE fp.bin1 = fc.participant_bin_1
+				AND fp.bin2 = fc.participant_bin_2
+				AND fp.bin3 = fc.participant_bin_3
+				AND fp.fin_year = fc.year
+		) AND hidden = false
+		RETURNING id
+	),
+	inserted AS (
+		INSERT INTO frequent_cobidders_3 (
+			participant_bin_1, participant_bin_2, participant_bin_3, joint_tender_count,
+			participant_1_total, participant_2_total, participant_3_total,
+			participant_1_percentage, participant_2_percentage, participant_3_percentage,
+			max_percentage, region_id, year, status, hidden
+		)
+		SELECT bin1, bin2, bin3, joint_count, bin1_total, bin2_total, bin3_total,
+			bin1_pct, bin2_pct, bin3_pct, max_pct, region_id, fin_year, 1, false
+		FROM filtered_triples
+		ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, year) DO UPDATE SET
+			joint_tender_count = EXCLUDED.joint_tender_count,
+			participant_1_total = EXCLUDED.participant_1_total,
+			participant_2_total = EXCLUDED.participant_2_total,
+			participant_3_total = EXCLUDED.participant_3_total,
+			participant_1_percentage = EXCLUDED.participant_1_percentage,
+			participant_2_percentage = EXCLUDED.participant_2_percentage,
+			participant_3_percentage = EXCLUDED.participant_3_percentage,
+			max_percentage = EXCLUDED.max_percentage,
+			region_id = EXCLUDED.region_id,
+			hidden = false,
+			updated_at = CURRENT_TIMESTAMP
+		RETURNING id
+	)
+	SELECT (SELECT COUNT(*) FROM hidden_updated), (SELECT COUNT(*) FROM inserted)
+`
+
+// ProcessFrequentCobidders3 identifies triples of suppliers that frequently bid together.
+// Data is processed from 2016 (dataStartYear) onwards.
+func (r *Repository) ProcessFrequentCobidders3(
+	ctx context.Context,
+	threshold float64,
+) error {
+	start := time.Now()
+
+	var hiddenCount, upsertedCount int
+	err := r.pool.QueryRow(ctx, processFrequentCobidders3Query, threshold).
+		Scan(&hiddenCount, &upsertedCount)
+	if err != nil {
+		return fmt.Errorf("failed to process frequent cobidders triples: %w", err)
+	}
+
+	logger.Info(ctx, "Processed frequent cobidders triples",
+		"hidden", hiddenCount,
+		"upserted", upsertedCount,
+		"threshold", threshold,
+		"start_year", dataStartYear,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
+
+	return nil
+}
+
+const processFrequentCobidders4Query = `
+	WITH tender_quads AS (
+		SELECT DISTINCT
+			tp1.supplier_bin AS bin1,
+			tp2.supplier_bin AS bin2,
+			tp3.supplier_bin AS bin3,
+			tp4.supplier_bin AS bin4,
+			c.trd_buy_id, c.region_id, c.fin_year
+		FROM tender_participants tp1
+		JOIN tender_participants tp2 ON tp1.trd_buy_id = tp2.trd_buy_id
+			AND tp1.supplier_bin < tp2.supplier_bin
+		JOIN tender_participants tp3 ON tp1.trd_buy_id = tp3.trd_buy_id
+			AND tp2.supplier_bin < tp3.supplier_bin
+		JOIN tender_participants tp4 ON tp1.trd_buy_id = tp4.trd_buy_id
+			AND tp3.supplier_bin < tp4.supplier_bin
+		JOIN contracts c ON c.trd_buy_id = tp1.trd_buy_id
+		WHERE c.fin_year >= 2016
+	),
+	supplier_totals AS (
+		SELECT tp.supplier_bin, c.fin_year, COUNT(DISTINCT c.trd_buy_id) AS total_tenders
+		FROM tender_participants tp
+		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+		WHERE c.fin_year >= 2016
+		GROUP BY tp.supplier_bin, c.fin_year
+	),
+	quad_stats AS (
+		SELECT q.bin1, q.bin2, q.bin3, q.bin4, q.fin_year,
+			MODE() WITHIN GROUP (ORDER BY q.region_id) AS region_id,
+			COUNT(DISTINCT q.trd_buy_id) AS joint_count,
+			st1.total_tenders AS bin1_total, st2.total_tenders AS bin2_total,
+			st3.total_tenders AS bin3_total, st4.total_tenders AS bin4_total,
+			ROUND((COUNT(DISTINCT q.trd_buy_id)::numeric / st1.total_tenders * 100), 1) AS bin1_pct,
+			ROUND((COUNT(DISTINCT q.trd_buy_id)::numeric / st2.total_tenders * 100), 1) AS bin2_pct,
+			ROUND((COUNT(DISTINCT q.trd_buy_id)::numeric / st3.total_tenders * 100), 1) AS bin3_pct,
+			ROUND((COUNT(DISTINCT q.trd_buy_id)::numeric / st4.total_tenders * 100), 1) AS bin4_pct
+		FROM tender_quads q
+		JOIN supplier_totals st1 ON st1.supplier_bin = q.bin1 AND st1.fin_year = q.fin_year
+		JOIN supplier_totals st2 ON st2.supplier_bin = q.bin2 AND st2.fin_year = q.fin_year
+		JOIN supplier_totals st3 ON st3.supplier_bin = q.bin3 AND st3.fin_year = q.fin_year
+		JOIN supplier_totals st4 ON st4.supplier_bin = q.bin4 AND st4.fin_year = q.fin_year
+		GROUP BY q.bin1, q.bin2, q.bin3, q.bin4, q.fin_year,
+			st1.total_tenders, st2.total_tenders, st3.total_tenders, st4.total_tenders
+		HAVING COUNT(DISTINCT q.trd_buy_id) >= 3
+	),
+	filtered_quads AS (
+		SELECT bin1, bin2, bin3, bin4, joint_count, bin1_total, bin2_total, bin3_total, bin4_total,
+			bin1_pct, bin2_pct, bin3_pct, bin4_pct,
+			GREATEST(bin1_pct, bin2_pct, bin3_pct, bin4_pct) AS max_pct, region_id, fin_year
+		FROM quad_stats WHERE GREATEST(bin1_pct, bin2_pct, bin3_pct, bin4_pct) >= $1
+	),
+	hidden_updated AS (
+		UPDATE frequent_cobidders_4 fc
+		SET hidden = true, updated_at = CURRENT_TIMESTAMP
+		WHERE NOT EXISTS (
+			SELECT 1 FROM filtered_quads fp
+			WHERE fp.bin1 = fc.participant_bin_1
+				AND fp.bin2 = fc.participant_bin_2
+				AND fp.bin3 = fc.participant_bin_3
+				AND fp.bin4 = fc.participant_bin_4
+				AND fp.fin_year = fc.year
+		) AND hidden = false
+		RETURNING id
+	),
+	inserted AS (
+		INSERT INTO frequent_cobidders_4 (
+			participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, joint_tender_count,
+			participant_1_total, participant_2_total, participant_3_total, participant_4_total,
+			participant_1_percentage, participant_2_percentage, participant_3_percentage, participant_4_percentage,
+			max_percentage, region_id, year, status, hidden
+		)
+		SELECT bin1, bin2, bin3, bin4, joint_count, bin1_total, bin2_total, bin3_total, bin4_total,
+			bin1_pct, bin2_pct, bin3_pct, bin4_pct, max_pct, region_id, fin_year, 1, false
+		FROM filtered_quads
+		ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year) DO UPDATE SET
+			joint_tender_count = EXCLUDED.joint_tender_count,
+			participant_1_total = EXCLUDED.participant_1_total,
+			participant_2_total = EXCLUDED.participant_2_total,
+			participant_3_total = EXCLUDED.participant_3_total,
+			participant_4_total = EXCLUDED.participant_4_total,
+			participant_1_percentage = EXCLUDED.participant_1_percentage,
+			participant_2_percentage = EXCLUDED.participant_2_percentage,
+			participant_3_percentage = EXCLUDED.participant_3_percentage,
+			participant_4_percentage = EXCLUDED.participant_4_percentage,
+			max_percentage = EXCLUDED.max_percentage,
+			region_id = EXCLUDED.region_id,
+			hidden = false,
+			updated_at = CURRENT_TIMESTAMP
+		RETURNING id
+	)
+	SELECT (SELECT COUNT(*) FROM hidden_updated), (SELECT COUNT(*) FROM inserted)
+`
+
+// ProcessFrequentCobidders4 identifies quadruples of suppliers that frequently bid together.
+// Data is processed from 2016 (dataStartYear) onwards.
+func (r *Repository) ProcessFrequentCobidders4(
+	ctx context.Context,
+	threshold float64,
+) error {
+	start := time.Now()
+
+	var hiddenCount, upsertedCount int
+	err := r.pool.QueryRow(ctx, processFrequentCobidders4Query, threshold).
+		Scan(&hiddenCount, &upsertedCount)
+	if err != nil {
+		return fmt.Errorf("failed to process frequent cobidders quadruples: %w", err)
+	}
+
+	logger.Info(ctx, "Processed frequent cobidders quadruples",
+		"hidden", hiddenCount,
+		"upserted", upsertedCount,
+		"threshold", threshold,
+		"start_year", dataStartYear,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
+
+	return nil
+}

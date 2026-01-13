@@ -21,13 +21,14 @@ func (s IndicatorStatus) String() string {
 }
 
 type UpdateRequest struct {
-	Indicator   export.Indicator `json:"indicator"`
-	IndicatorID int64            `json:"indicator_id"`
-	Status      IndicatorStatus  `json:"status"`
-	Login       string           `json:"login"`
-	CreatedAt   time.Time        `json:"created_at"`
-	Reason      *string          `json:"reason"`
-	AssignedTo  *string          `json:"assigned_to"`
+	Indicator        export.Indicator `json:"indicator"`
+	IndicatorID      int64            `json:"indicator_id"`
+	Status           IndicatorStatus  `json:"status"`
+	Login            string           `json:"login"`
+	CreatedAt        time.Time        `json:"created_at"`
+	Reason           *string          `json:"reason"`
+	AssignedTo       *string          `json:"assigned_to"`
+	ParticipantCount int32            `json:"participant_count,omitempty"` // For FrequentCobidders: 2, 3, or 4
 }
 
 func GetUpdateRequest(

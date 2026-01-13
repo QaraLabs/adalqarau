@@ -477,6 +477,9 @@ message GetHighRiskCobiddersByYearRequest {
   int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
   // Minimum percentage threshold for high-risk pairs. Default: 70.
   double threshold = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Number of participants (2, 3, or 4). Determines which table to query.
+  // Default: 2 (pairs).
+  int32 participant_count = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetHighRiskCobiddersByYearResponse {

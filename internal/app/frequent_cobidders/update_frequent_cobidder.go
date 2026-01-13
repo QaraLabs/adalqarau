@@ -26,10 +26,11 @@ func (i *Implementation) UpdateFrequentCobidder(
 		ctx,
 		op,
 		handlers.ContractUpdateRequest{
-			ID:         req.GetId(),
-			Status:     int32(req.GetStatus()),
-			Reason:     req.Reason,     //nolint:protogetter // GetReason() returns string, need *string
-			AssignedTo: req.AssignedTo, //nolint:protogetter // AssignedTo is *string
+			ID:               req.GetId(),
+			Status:           int32(req.GetStatus()),
+			Reason:           req.Reason,     //nolint:protogetter // GetReason() returns string, need *string
+			AssignedTo:       req.AssignedTo, //nolint:protogetter // AssignedTo is *string
+			ParticipantCount: req.GetParticipantCount(),
 		},
 		export.IndicatorFrequentCobidders,
 		i.svc.UpdateFrequentCobidder,

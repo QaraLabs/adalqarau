@@ -157,6 +157,8 @@ func (m *GetFrequentCobiddersRequest) validate(all bool) error {
 
 	// no validation rules for Status
 
+	// no validation rules for ParticipantCount
+
 	if len(errors) > 0 {
 		return GetFrequentCobiddersRequestMultiError(errors)
 	}
@@ -713,6 +715,8 @@ func (m *UpdateFrequentCobidderRequest) validate(all bool) error {
 	// no validation rules for Id
 
 	// no validation rules for Status
+
+	// no validation rules for ParticipantCount
 
 	if m.Reason != nil {
 		// no validation rules for Reason

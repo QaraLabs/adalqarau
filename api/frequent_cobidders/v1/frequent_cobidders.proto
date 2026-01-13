@@ -63,6 +63,9 @@ message GetFrequentCobiddersRequest {
   // Filter by specific participant BINs (1-4 BINs).
   // When provided, returns only pairs containing these BINs.
   repeated string filter_bins = 7 [(google.api.field_behavior) = OPTIONAL];
+  // Number of participants (2, 3, or 4). Determines which table to query.
+  // Default: 2 (pairs).
+  int32 participant_count = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetFrequentCobiddersResponse {
@@ -144,6 +147,9 @@ message UpdateFrequentCobidderRequest {
   optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
   // Login of user to assign this indicator to (for IN_PROGRESS status).
   optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Number of participants (2, 3, or 4). Determines which table to update.
+  // Default: 2 (pairs).
+  int32 participant_count = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message UpdateFrequentCobidderResponse {
