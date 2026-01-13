@@ -84,7 +84,12 @@ const chartOption = computed(() => {
       >
         Ошибка загрузки данных
       </div>
-      <VChart v-else :option="chartOption" class="h-80 w-full" autoresize />
+      <VChart
+        v-else
+        :option="chartOption"
+        style="height: 320px; width: 100%"
+        autoresize
+      />
     </CardContent>
   </Card>
 </template>
