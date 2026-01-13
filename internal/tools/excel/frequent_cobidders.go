@@ -245,142 +245,47 @@ func buildFrequentCobidderRow(
 	return row
 }
 
-func applyFrequentCobidderCellStyles(
-	f *excelize.File,
-	sheet string,
-	rowIndex int,
-	styles *frequentCobiddersStyles,
-	participantCount int32,
-) error {
-	// Build style ranges dynamically based on participant count
-	// Column layout for 2 participants: A(ID), B(BIN1), C(BIN2), D(Joint), E(T1), F(T2), G(%1), H(%2), I(Max%), J(Reg), K(Year), L(Stat), M(Reason)
-	// Column layout for 3 participants: A(ID), B(BIN1), C(BIN2), D(BIN3), E(Joint), F(T1), G(T2), H(T3), I(%1), J(%2), K(%3), L(Max%), M(Reg), N(Year), O(Stat), P(Reason)
-	// Column layout for 4 participants: A(ID), B(BIN1), C(BIN2), D(BIN3), E(BIN4), F(Joint), G(T1), H(T2), I(T3), J(T4), K(%1), L(%2), M(%3), N(%4), O(Max%), P(Reg), Q(Year), R(Stat), S(Reason)
+// cellStyleRange creates a StyleRange for a single cell.
+func cellStyleRange(col rune, row, style int) StyleRange {
+	cell := fmt.Sprintf("%c%d", col, row)
+	return StyleRange{cell, cell, style}
+}
 
-	var styleRanges []StyleRange
+func applyFrequentCobidderCellStyles(
+	f *excelize.File, sheet string, rowIndex int,
+	styles *frequentCobiddersStyles, participantCount int32,
+) error {
+	binCount := int(participantCount)
+	if binCount < int(common.ParticipantCountPairs) {
+		binCount = int(common.ParticipantCountPairs)
+	}
+
+	var ranges []StyleRange
 	col := 'A'
 
-	// ID column
-	styleRanges = append(
-		styleRanges,
-		StyleRange{
-			fmt.Sprintf("%c%d", col, rowIndex),
-			fmt.Sprintf("%c%d", col, rowIndex),
-			styles.textStyle,
-		},
-	)
-	col++
-
-	// BIN columns (2 + additional)
-	binCount := 2
-	if participantCount >= common.ParticipantCountTriples {
-		binCount = 3
-	}
-	if participantCount >= common.ParticipantCountQuadruples {
-		binCount = 4
-	}
-	for range binCount {
-		styleRanges = append(
-			styleRanges,
-			StyleRange{
-				fmt.Sprintf("%c%d", col, rowIndex),
-				fmt.Sprintf("%c%d", col, rowIndex),
-				styles.textStyle,
-			},
-		)
+	// ID + BIN columns (text)
+	for range 1 + binCount {
+		ranges = append(ranges, cellStyleRange(col, rowIndex, styles.textStyle))
 		col++
 	}
-
-	// Joint tender count
-	styleRanges = append(
-		styleRanges,
-		StyleRange{
-			fmt.Sprintf("%c%d", col, rowIndex),
-			fmt.Sprintf("%c%d", col, rowIndex),
-			styles.numberStyle,
-		},
-	)
-	col++
-
-	// Total columns (2 + additional)
-	for range binCount {
-		styleRanges = append(
-			styleRanges,
-			StyleRange{
-				fmt.Sprintf("%c%d", col, rowIndex),
-				fmt.Sprintf("%c%d", col, rowIndex),
-				styles.numberStyle,
-			},
-		)
+	// Joint count + Total columns (number)
+	for range 1 + binCount {
+		ranges = append(ranges, cellStyleRange(col, rowIndex, styles.numberStyle))
 		col++
 	}
-
-	// Percentage columns (2 + additional)
-	for range binCount {
-		styleRanges = append(
-			styleRanges,
-			StyleRange{
-				fmt.Sprintf("%c%d", col, rowIndex),
-				fmt.Sprintf("%c%d", col, rowIndex),
-				styles.floatStyle,
-			},
-		)
+	// Percentage columns + Max% (float)
+	for range binCount + 1 {
+		ranges = append(ranges, cellStyleRange(col, rowIndex, styles.floatStyle))
 		col++
 	}
-
-	// Max percentage
-	styleRanges = append(
-		styleRanges,
-		StyleRange{
-			fmt.Sprintf("%c%d", col, rowIndex),
-			fmt.Sprintf("%c%d", col, rowIndex),
-			styles.floatStyle,
-		},
-	)
+	// Region, Year, Status, Reason
+	ranges = append(ranges, cellStyleRange(col, rowIndex, styles.textStyle))
 	col++
-
-	// Region (text)
-	styleRanges = append(
-		styleRanges,
-		StyleRange{
-			fmt.Sprintf("%c%d", col, rowIndex),
-			fmt.Sprintf("%c%d", col, rowIndex),
-			styles.textStyle,
-		},
-	)
+	ranges = append(ranges, cellStyleRange(col, rowIndex, styles.numberStyle))
 	col++
-
-	// Year
-	styleRanges = append(
-		styleRanges,
-		StyleRange{
-			fmt.Sprintf("%c%d", col, rowIndex),
-			fmt.Sprintf("%c%d", col, rowIndex),
-			styles.numberStyle,
-		},
-	)
+	ranges = append(ranges, cellStyleRange(col, rowIndex, styles.textStyle))
 	col++
+	ranges = append(ranges, cellStyleRange(col, rowIndex, styles.textStyle))
 
-	// Status (text)
-	styleRanges = append(
-		styleRanges,
-		StyleRange{
-			fmt.Sprintf("%c%d", col, rowIndex),
-			fmt.Sprintf("%c%d", col, rowIndex),
-			styles.textStyle,
-		},
-	)
-	col++
-
-	// Reason (text)
-	styleRanges = append(
-		styleRanges,
-		StyleRange{
-			fmt.Sprintf("%c%d", col, rowIndex),
-			fmt.Sprintf("%c%d", col, rowIndex),
-			styles.textStyle,
-		},
-	)
-
-	return ApplyCellStyles(f, sheet, styleRanges)
+	return ApplyCellStyles(f, sheet, ranges)
 }
