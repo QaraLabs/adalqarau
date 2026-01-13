@@ -531,12 +531,27 @@ func (r *Repository) buildSelectQuery3(filter export.GetIndicatorFilter) squirre
 // buildSelectQuery4 builds select query for quadruples (frequent_cobidders_4).
 func (r *Repository) buildSelectQuery4(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
 	queryBuilder := r.sb.Select(
-		"fc.id", "fc.participant_bin_1", "fc.participant_bin_2", "fc.participant_bin_3", "fc.participant_bin_4",
+		"fc.id",
+		"fc.participant_bin_1",
+		"fc.participant_bin_2",
+		"fc.participant_bin_3",
+		"fc.participant_bin_4",
 		"fc.joint_tender_count",
-		"fc.participant_1_total", "fc.participant_2_total", "fc.participant_3_total", "fc.participant_4_total",
-		"fc.participant_1_percentage", "fc.participant_2_percentage", "fc.participant_3_percentage", "fc.participant_4_percentage",
-		"fc.max_percentage", "fc.region_id", "fc.year",
-		"fc.status", "COALESCE(fc.reason, '')", "fc.assigned_to", "u.name AS assigned_to_name",
+		"fc.participant_1_total",
+		"fc.participant_2_total",
+		"fc.participant_3_total",
+		"fc.participant_4_total",
+		"fc.participant_1_percentage",
+		"fc.participant_2_percentage",
+		"fc.participant_3_percentage",
+		"fc.participant_4_percentage",
+		"fc.max_percentage",
+		"fc.region_id",
+		"fc.year",
+		"fc.status",
+		"COALESCE(fc.reason, '')",
+		"fc.assigned_to",
+		"u.name AS assigned_to_name",
 		"fc.hidden",
 	).From("frequent_cobidders_4 fc").
 		LeftJoin("users u ON fc.assigned_to = u.username")

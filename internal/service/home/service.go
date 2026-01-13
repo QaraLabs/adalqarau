@@ -715,7 +715,13 @@ func (s *Service) GetHighRiskCobiddersByYear(
 		participantCount = 2
 	}
 
-	data, err := s.repo.GetHighRiskCobiddersByYear(ctx, fromYear, toYear, threshold, participantCount)
+	data, err := s.repo.GetHighRiskCobiddersByYear(
+		ctx,
+		fromYear,
+		toYear,
+		threshold,
+		participantCount,
+	)
 	if err != nil {
 		return nil, err
 	}

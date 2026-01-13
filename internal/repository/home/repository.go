@@ -20,6 +20,12 @@ const (
 	StatusRejected   = 4
 )
 
+// Materialized view names.
+const (
+	MVTenderCompetition        = "mv_tender_competition_by_year"
+	MVPartnershipByTradeMethod = "mv_partnership_by_trade_method"
+)
+
 // Money formatting thresholds.
 const (
 	million  = 1000000
@@ -1093,12 +1099,37 @@ type TenderCompetitionYearStats struct {
 }
 
 // GetTenderCompetitionByYear returns average participants per tender by year.
+// Uses materialized view for fast queries. Falls back to direct query if MV doesn't exist.
 func (r *Repository) GetTenderCompetitionByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 ) ([]TenderCompetitionYearStats, error) {
-	// Join tender_participants with contracts to get fin_year
-	query := `
+	// Try materialized view first (fast path)
+	mvQuery := `
+		SELECT fin_year, avg_participants, total_tenders
+		FROM mv_tender_competition_by_year
+		WHERE fin_year >= $1 AND fin_year <= $2
+		ORDER BY fin_year ASC
+	`
+
+	rows, err := r.pool.Query(ctx, mvQuery, fromYear, toYear)
+	if err == nil {
+		defer rows.Close()
+		var stats []TenderCompetitionYearStats
+		for rows.Next() {
+			var s TenderCompetitionYearStats
+			if scanErr := rows.Scan(&s.Year, &s.AvgParticipants, &s.TotalTenders); scanErr != nil {
+				break // Fall back to direct query
+			}
+			stats = append(stats, s)
+		}
+		if len(stats) > 0 {
+			return stats, nil
+		}
+	}
+
+	// Fallback: direct query (slower but always works)
+	fallbackQuery := `
 		WITH tender_counts AS (
 			SELECT
 				c.fin_year,
@@ -1118,7 +1149,7 @@ func (r *Repository) GetTenderCompetitionByYear(
 		ORDER BY fin_year ASC
 	`
 
-	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	rows, err = r.pool.Query(ctx, fallbackQuery, fromYear, toYear)
 	if err != nil {
 		return nil, err
 	}
@@ -1335,11 +1366,63 @@ type PartnershipByTradeMethodResult struct {
 }
 
 // GetPartnershipByTradeMethod returns partnership indicators grouped by trade method and year.
+// Uses materialized view for fast queries. Falls back to direct query if MV doesn't exist.
 func (r *Repository) GetPartnershipByTradeMethod(
 	ctx context.Context,
 	fromYear, toYear int32,
 ) (*PartnershipByTradeMethodResult, error) {
-	// Get available trade methods
+	// Try materialized view first (fast path)
+	mvQuery := `
+		SELECT trade_method, year, pair_count
+		FROM mv_partnership_by_trade_method
+		WHERE year >= $1 AND year <= $2
+		ORDER BY trade_method, year
+	`
+
+	rows, err := r.pool.Query(ctx, mvQuery, fromYear, toYear)
+	if err == nil {
+		defer rows.Close()
+
+		tradeMethodMap := make(map[string][]PartnershipYearData)
+		availableMethodsSet := make(map[string]bool)
+
+		for rows.Next() {
+			var tm string
+			var year int32
+			var count int64
+			if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
+				break // Fall back to direct query
+			}
+			availableMethodsSet[tm] = true
+			tradeMethodMap[tm] = append(tradeMethodMap[tm], PartnershipYearData{
+				Year:  year,
+				Count: count,
+			})
+		}
+
+		if len(tradeMethodMap) > 0 {
+			// Build result from MV data
+			var availableTradeMethods []string
+			for tm := range availableMethodsSet {
+				availableTradeMethods = append(availableTradeMethods, tm)
+			}
+
+			var tradeMethods []TradeMethodPartnershipData
+			for _, tm := range availableTradeMethods {
+				tradeMethods = append(tradeMethods, TradeMethodPartnershipData{
+					TradeMethod: tm,
+					Years:       tradeMethodMap[tm],
+				})
+			}
+
+			return &PartnershipByTradeMethodResult{
+				TradeMethods:          tradeMethods,
+				AvailableTradeMethods: availableTradeMethods,
+			}, nil
+		}
+	}
+
+	// Fallback: direct query (slower but always works)
 	tradeMethodsQuery := `
 		SELECT DISTINCT fakt_trade_name
 		FROM contracts
@@ -1362,7 +1445,6 @@ func (r *Repository) GetPartnershipByTradeMethod(
 	}
 
 	// Get partnership counts by trade method and year
-	// We join customer_supplier_pairs with contracts to get the trade method
 	query := `
 		WITH pair_contracts AS (
 			SELECT DISTINCT
@@ -1387,13 +1469,12 @@ func (r *Repository) GetPartnershipByTradeMethod(
 		ORDER BY fakt_trade_name, year
 	`
 
-	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	rows, err = r.pool.Query(ctx, query, fromYear, toYear)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	// Build result map
 	tradeMethodMap := make(map[string][]PartnershipYearData)
 	for rows.Next() {
 		var tm string
@@ -1402,14 +1483,12 @@ func (r *Repository) GetPartnershipByTradeMethod(
 		if scanErr := rows.Scan(&tm, &year, &count); scanErr != nil {
 			return nil, scanErr
 		}
-
 		tradeMethodMap[tm] = append(tradeMethodMap[tm], PartnershipYearData{
 			Year:  year,
 			Count: count,
 		})
 	}
 
-	// Convert map to slice
 	var tradeMethods []TradeMethodPartnershipData
 	for _, tm := range availableTradeMethods {
 		years := tradeMethodMap[tm]
@@ -1426,4 +1505,25 @@ func (r *Repository) GetPartnershipByTradeMethod(
 		TradeMethods:          tradeMethods,
 		AvailableTradeMethods: availableTradeMethods,
 	}, nil
+}
+
+// RefreshAnalyticsMaterializedViews refreshes all analytics materialized views.
+// This should be called periodically by a cronjob.
+func (r *Repository) RefreshAnalyticsMaterializedViews(ctx context.Context) error {
+	views := []string{MVTenderCompetition, MVPartnershipByTradeMethod}
+
+	for _, view := range views {
+		// REFRESH MATERIALIZED VIEW CONCURRENTLY allows reads during refresh
+		// but requires a unique index on the view
+		query := "REFRESH MATERIALIZED VIEW CONCURRENTLY " + view
+		if _, err := r.pool.Exec(ctx, query); err != nil {
+			// Try non-concurrent refresh if concurrent fails
+			query = "REFRESH MATERIALIZED VIEW " + view
+			if _, err = r.pool.Exec(ctx, query); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }

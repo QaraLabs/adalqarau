@@ -132,21 +132,39 @@ func (r *Repository) getFrequentCobiddersCount(
 	var totalCount int32
 
 	// Query pairs table (participant_bin_1, participant_bin_2)
-	count1, err := r.getFrequentCobiddersCountForTable(ctx, "frequent_cobidders", bin, year, common.ParticipantCountPairs)
+	count1, err := r.getFrequentCobiddersCountForTable(
+		ctx,
+		"frequent_cobidders",
+		bin,
+		year,
+		common.ParticipantCountPairs,
+	)
 	if err != nil {
 		return 0, fmt.Errorf("%s: pairs: %w", op, err)
 	}
 	totalCount += count1
 
 	// Query triples table (participant_bin_1, participant_bin_2, participant_bin_3)
-	count2, err := r.getFrequentCobiddersCountForTable(ctx, "frequent_cobidders_3", bin, year, common.ParticipantCountTriples)
+	count2, err := r.getFrequentCobiddersCountForTable(
+		ctx,
+		"frequent_cobidders_3",
+		bin,
+		year,
+		common.ParticipantCountTriples,
+	)
 	if err != nil {
 		return 0, fmt.Errorf("%s: triples: %w", op, err)
 	}
 	totalCount += count2
 
 	// Query quadruples table (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4)
-	count3, err := r.getFrequentCobiddersCountForTable(ctx, "frequent_cobidders_4", bin, year, common.ParticipantCountQuadruples)
+	count3, err := r.getFrequentCobiddersCountForTable(
+		ctx,
+		"frequent_cobidders_4",
+		bin,
+		year,
+		common.ParticipantCountQuadruples,
+	)
 	if err != nil {
 		return 0, fmt.Errorf("%s: quadruples: %w", op, err)
 	}

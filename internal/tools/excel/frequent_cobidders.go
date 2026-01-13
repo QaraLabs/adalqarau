@@ -156,8 +156,12 @@ func createFrequentCobiddersStyles(f *excelize.File) (*frequentCobiddersStyles, 
 	}, nil
 }
 
+//
 //nolint:gocognit // Dynamic row building based on participant count requires conditional logic
-func buildFrequentCobidderRow(cobidder analysis.FrequentCobidder, participantCount int32) []interface{} {
+func buildFrequentCobidderRow(
+	cobidder analysis.FrequentCobidder,
+	participantCount int32,
+) []interface{} {
 	reason := ""
 	if cobidder.Reason != nil {
 		reason = *cobidder.Reason
@@ -257,7 +261,14 @@ func applyFrequentCobidderCellStyles(
 	col := 'A'
 
 	// ID column
-	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+	styleRanges = append(
+		styleRanges,
+		StyleRange{
+			fmt.Sprintf("%c%d", col, rowIndex),
+			fmt.Sprintf("%c%d", col, rowIndex),
+			styles.textStyle,
+		},
+	)
 	col++
 
 	// BIN columns (2 + additional)
@@ -269,44 +280,107 @@ func applyFrequentCobidderCellStyles(
 		binCount = 4
 	}
 	for range binCount {
-		styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+		styleRanges = append(
+			styleRanges,
+			StyleRange{
+				fmt.Sprintf("%c%d", col, rowIndex),
+				fmt.Sprintf("%c%d", col, rowIndex),
+				styles.textStyle,
+			},
+		)
 		col++
 	}
 
 	// Joint tender count
-	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.numberStyle})
+	styleRanges = append(
+		styleRanges,
+		StyleRange{
+			fmt.Sprintf("%c%d", col, rowIndex),
+			fmt.Sprintf("%c%d", col, rowIndex),
+			styles.numberStyle,
+		},
+	)
 	col++
 
 	// Total columns (2 + additional)
 	for range binCount {
-		styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.numberStyle})
+		styleRanges = append(
+			styleRanges,
+			StyleRange{
+				fmt.Sprintf("%c%d", col, rowIndex),
+				fmt.Sprintf("%c%d", col, rowIndex),
+				styles.numberStyle,
+			},
+		)
 		col++
 	}
 
 	// Percentage columns (2 + additional)
 	for range binCount {
-		styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.floatStyle})
+		styleRanges = append(
+			styleRanges,
+			StyleRange{
+				fmt.Sprintf("%c%d", col, rowIndex),
+				fmt.Sprintf("%c%d", col, rowIndex),
+				styles.floatStyle,
+			},
+		)
 		col++
 	}
 
 	// Max percentage
-	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.floatStyle})
+	styleRanges = append(
+		styleRanges,
+		StyleRange{
+			fmt.Sprintf("%c%d", col, rowIndex),
+			fmt.Sprintf("%c%d", col, rowIndex),
+			styles.floatStyle,
+		},
+	)
 	col++
 
 	// Region (text)
-	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+	styleRanges = append(
+		styleRanges,
+		StyleRange{
+			fmt.Sprintf("%c%d", col, rowIndex),
+			fmt.Sprintf("%c%d", col, rowIndex),
+			styles.textStyle,
+		},
+	)
 	col++
 
 	// Year
-	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.numberStyle})
+	styleRanges = append(
+		styleRanges,
+		StyleRange{
+			fmt.Sprintf("%c%d", col, rowIndex),
+			fmt.Sprintf("%c%d", col, rowIndex),
+			styles.numberStyle,
+		},
+	)
 	col++
 
 	// Status (text)
-	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+	styleRanges = append(
+		styleRanges,
+		StyleRange{
+			fmt.Sprintf("%c%d", col, rowIndex),
+			fmt.Sprintf("%c%d", col, rowIndex),
+			styles.textStyle,
+		},
+	)
 	col++
 
 	// Reason (text)
-	styleRanges = append(styleRanges, StyleRange{fmt.Sprintf("%c%d", col, rowIndex), fmt.Sprintf("%c%d", col, rowIndex), styles.textStyle})
+	styleRanges = append(
+		styleRanges,
+		StyleRange{
+			fmt.Sprintf("%c%d", col, rowIndex),
+			fmt.Sprintf("%c%d", col, rowIndex),
+			styles.textStyle,
+		},
+	)
 
 	return ApplyCellStyles(f, sheet, styleRanges)
 }
