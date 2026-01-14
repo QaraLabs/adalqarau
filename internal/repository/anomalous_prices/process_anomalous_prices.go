@@ -59,7 +59,8 @@ const processAnomalousPricesQuery = `
 			c.customer_bin,
 			c.supplier_bin,
 			c.region_id,
-			c.fin_year as year
+			c.fin_year as year,
+			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) as month
 		FROM contract_plans cp
 		INNER JOIN contracts c ON cp.contract_id = c.id
 		INNER JOIN unit_mapping um ON um.code = cp.ref_units_code
@@ -80,6 +81,7 @@ const processAnomalousPricesQuery = `
 			ci.supplier_bin,
 			ci.region_id,
 			ci.year,
+			ci.month,
 			epd.median_price as enstru_median,
 			CASE WHEN epd.median_price > 0
 				THEN ABS((ci.actual_price - epd.median_price) * 100.0 / epd.median_price)
@@ -120,13 +122,13 @@ const processAnomalousPricesQuery = `
 			contract_id, contract_plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
 			actual_price, enstru_median_price, enstru_deviation_pct,
 			goszakup_median_price, goszakup_deviation_pct,
-			customer_bin, supplier_bin, region_id, year
+			customer_bin, supplier_bin, region_id, year, month
 		)
 		SELECT
 			contract_id, plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
 			actual_price, enstru_median, enstru_deviation_pct,
 			goszakup_median, goszakup_deviation_pct,
-			customer_bin, supplier_bin, region_id, year
+			customer_bin, supplier_bin, region_id, year, month
 		FROM price_comparison
 		ON CONFLICT (contract_id, contract_plan_id) DO UPDATE SET
 			actual_price = EXCLUDED.actual_price,
@@ -138,7 +140,8 @@ const processAnomalousPricesQuery = `
 			customer_bin = EXCLUDED.customer_bin,
 			supplier_bin = EXCLUDED.supplier_bin,
 			region_id = EXCLUDED.region_id,
-			year = EXCLUDED.year
+			year = EXCLUDED.year,
+			month = EXCLUDED.month
 		RETURNING id
 	)
 	SELECT

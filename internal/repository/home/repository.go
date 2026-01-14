@@ -1098,13 +1098,39 @@ type TenderCompetitionYearStats struct {
 	TotalTenders    int64
 }
 
+// directProcurementFilter is a SQL filter clause to exclude direct procurement methods.
+const directProcurementFilter = `
+	AND c.fakt_trade_name NOT IN (
+		'Из одного источника по несостоявшимся закупкам',
+		'Из одного источника по несостоявшимся закупкам не ГЗ',
+		'Из одного источника путем прямого заключения договора',
+		'Из одного источника путем прямого заключения договора (не ГЗ)',
+		'Из одного источника путем прямого заключения договора по питанию обучающихся'
+	)`
+
 // GetTenderCompetitionByYear returns average participants per tender by year.
 // Uses materialized view for fast queries. Falls back to direct query if MV doesn't exist.
+// If excludeDirectProcurement is true, excludes direct procurement methods from calculation.
 func (r *Repository) GetTenderCompetitionByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
+	excludeDirectProcurement bool,
 ) ([]TenderCompetitionYearStats, error) {
-	// Try materialized view first (fast path)
+	// Try materialized view first (fast path) - only if not filtering
+	if !excludeDirectProcurement {
+		if stats := r.tryTenderCompetitionFromMV(ctx, fromYear, toYear); len(stats) > 0 {
+			return stats, nil
+		}
+	}
+
+	return r.getTenderCompetitionDirect(ctx, fromYear, toYear, excludeDirectProcurement)
+}
+
+// tryTenderCompetitionFromMV tries to get competition data from materialized view.
+func (r *Repository) tryTenderCompetitionFromMV(
+	ctx context.Context,
+	fromYear, toYear int32,
+) []TenderCompetitionYearStats {
 	mvQuery := `
 		SELECT fin_year, avg_participants, total_tenders
 		FROM mv_tender_competition_by_year
@@ -1113,23 +1139,34 @@ func (r *Repository) GetTenderCompetitionByYear(
 	`
 
 	rows, err := r.pool.Query(ctx, mvQuery, fromYear, toYear)
-	if err == nil {
-		defer rows.Close()
-		var stats []TenderCompetitionYearStats
-		for rows.Next() {
-			var s TenderCompetitionYearStats
-			if scanErr := rows.Scan(&s.Year, &s.AvgParticipants, &s.TotalTenders); scanErr != nil {
-				break // Fall back to direct query
-			}
-			stats = append(stats, s)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	var stats []TenderCompetitionYearStats
+	for rows.Next() {
+		var s TenderCompetitionYearStats
+		if scanErr := rows.Scan(&s.Year, &s.AvgParticipants, &s.TotalTenders); scanErr != nil {
+			return nil
 		}
-		if len(stats) > 0 {
-			return stats, nil
-		}
+		stats = append(stats, s)
+	}
+	return stats
+}
+
+// getTenderCompetitionDirect gets competition data directly from tables.
+func (r *Repository) getTenderCompetitionDirect(
+	ctx context.Context,
+	fromYear, toYear int32,
+	excludeDirectProcurement bool,
+) ([]TenderCompetitionYearStats, error) {
+	filter := ""
+	if excludeDirectProcurement {
+		filter = directProcurementFilter
 	}
 
-	// Fallback: direct query (slower but always works)
-	fallbackQuery := `
+	query := `
 		WITH tender_counts AS (
 			SELECT
 				c.fin_year,
@@ -1138,6 +1175,7 @@ func (r *Repository) GetTenderCompetitionByYear(
 			FROM tender_participants tp
 			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
 			WHERE c.fin_year >= $1 AND c.fin_year <= $2
+			` + filter + `
 			GROUP BY c.fin_year, tp.trd_buy_id
 		)
 		SELECT
@@ -1149,7 +1187,7 @@ func (r *Repository) GetTenderCompetitionByYear(
 		ORDER BY fin_year ASC
 	`
 
-	rows, err = r.pool.Query(ctx, fallbackQuery, fromYear, toYear)
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
 	if err != nil {
 		return nil, err
 	}
@@ -1183,70 +1221,22 @@ type TenderParticipantDistributionResult struct {
 }
 
 // GetTenderParticipantDistribution returns distribution of tenders by participant count.
+// If excludeDirectProcurement is true, excludes direct procurement methods from distribution.
 func (r *Repository) GetTenderParticipantDistribution(
 	ctx context.Context,
 	year *int32,
 	maxParticipants int32,
+	excludeDirectProcurement bool,
 ) (*TenderParticipantDistributionResult, error) {
 	if maxParticipants <= 0 {
 		maxParticipants = 10
 	}
 
-	// Build query with optional year filter
-	var query string
-	var args []interface{}
-
-	if year != nil && *year > 0 {
-		query = `
-			WITH tender_counts AS (
-				SELECT
-					tp.trd_buy_id,
-					COUNT(DISTINCT tp.supplier_bin) as participant_count
-				FROM tender_participants tp
-				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-				WHERE c.fin_year = $1
-				GROUP BY tp.trd_buy_id
-			),
-			bucketed AS (
-				SELECT
-					CASE
-						WHEN participant_count >= $2 THEN $2
-						ELSE participant_count::int
-					END as bucket,
-					COUNT(*) as tender_count
-				FROM tender_counts
-				GROUP BY bucket
-			)
-			SELECT bucket, tender_count
-			FROM bucketed
-			ORDER BY bucket ASC
-		`
-		args = []interface{}{*year, maxParticipants}
-	} else {
-		query = `
-			WITH tender_counts AS (
-				SELECT
-					trd_buy_id,
-					COUNT(DISTINCT supplier_bin) as participant_count
-				FROM tender_participants
-				GROUP BY trd_buy_id
-			),
-			bucketed AS (
-				SELECT
-					CASE
-						WHEN participant_count >= $1 THEN $1
-						ELSE participant_count::int
-					END as bucket,
-					COUNT(*) as tender_count
-				FROM tender_counts
-				GROUP BY bucket
-			)
-			SELECT bucket, tender_count
-			FROM bucketed
-			ORDER BY bucket ASC
-		`
-		args = []interface{}{maxParticipants}
-	}
+	query, args := r.buildParticipantDistributionQuery(
+		year,
+		maxParticipants,
+		excludeDirectProcurement,
+	)
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -1281,6 +1271,103 @@ func (r *Repository) GetTenderParticipantDistribution(
 		Buckets:      buckets,
 		TotalTenders: totalTenders,
 	}, nil
+}
+
+// buildParticipantDistributionQuery builds query for participant distribution.
+func (r *Repository) buildParticipantDistributionQuery(
+	year *int32,
+	maxParticipants int32,
+	excludeDirectProcurement bool,
+) (string, []any) {
+	filter := ""
+	if excludeDirectProcurement {
+		filter = directProcurementFilter
+	}
+
+	// With year filter
+	if year != nil && *year > 0 {
+		query := `
+			WITH tender_counts AS (
+				SELECT
+					tp.trd_buy_id,
+					COUNT(DISTINCT tp.supplier_bin) as participant_count
+				FROM tender_participants tp
+				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+				WHERE c.fin_year = $1
+				` + filter + `
+				GROUP BY tp.trd_buy_id
+			),
+			bucketed AS (
+				SELECT
+					CASE
+						WHEN participant_count >= $2 THEN $2
+						ELSE participant_count::int
+					END as bucket,
+					COUNT(*) as tender_count
+				FROM tender_counts
+				GROUP BY bucket
+			)
+			SELECT bucket, tender_count
+			FROM bucketed
+			ORDER BY bucket ASC
+		`
+		return query, []any{*year, maxParticipants}
+	}
+
+	// Without year filter, need to join with contracts if filtering
+	if excludeDirectProcurement {
+		query := `
+			WITH tender_counts AS (
+				SELECT
+					tp.trd_buy_id,
+					COUNT(DISTINCT tp.supplier_bin) as participant_count
+				FROM tender_participants tp
+				JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+				WHERE 1=1
+				` + filter + `
+				GROUP BY tp.trd_buy_id
+			),
+			bucketed AS (
+				SELECT
+					CASE
+						WHEN participant_count >= $1 THEN $1
+						ELSE participant_count::int
+					END as bucket,
+					COUNT(*) as tender_count
+				FROM tender_counts
+				GROUP BY bucket
+			)
+			SELECT bucket, tender_count
+			FROM bucketed
+			ORDER BY bucket ASC
+		`
+		return query, []any{maxParticipants}
+	}
+
+	// Simple query without contract join
+	query := `
+		WITH tender_counts AS (
+			SELECT
+				trd_buy_id,
+				COUNT(DISTINCT supplier_bin) as participant_count
+			FROM tender_participants
+			GROUP BY trd_buy_id
+		),
+		bucketed AS (
+			SELECT
+				CASE
+					WHEN participant_count >= $1 THEN $1
+					ELSE participant_count::int
+				END as bucket,
+				COUNT(*) as tender_count
+			FROM tender_counts
+			GROUP BY bucket
+		)
+		SELECT bucket, tender_count
+		FROM bucketed
+		ORDER BY bucket ASC
+	`
+	return query, []any{maxParticipants}
 }
 
 // === High-Risk Cobidders ===
@@ -1414,7 +1501,10 @@ func (r *Repository) getPartnershipFromMV(
 			return nil, false
 		}
 		availableMethodsSet[tm] = true
-		tradeMethodMap[tm] = append(tradeMethodMap[tm], PartnershipYearData{Year: year, Count: count})
+		tradeMethodMap[tm] = append(
+			tradeMethodMap[tm],
+			PartnershipYearData{Year: year, Count: count},
+		)
 	}
 
 	if len(tradeMethodMap) == 0 {

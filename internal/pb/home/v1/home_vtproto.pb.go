@@ -58,23 +58,23 @@ type HomeServiceClient interface {
 	// GetIndicatorsByYear returns aggregated indicator counts grouped by year.
 	// Used for temporal trend analysis and visualizations (Figure 2).
 	GetIndicatorsByYear(ctx context.Context, in *GetIndicatorsByYearRequest, opts ...grpc.CallOption) (*GetIndicatorsByYearResponse, error)
-	// GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
-	// Used for regional distribution analysis and visualizations (Figure 3).
+	// GetIndicatorsByRegion returns aggregated indicator counts
+	// grouped by region for distribution analysis (Figure 3).
 	GetIndicatorsByRegion(ctx context.Context, in *GetIndicatorsByRegionRequest, opts ...grpc.CallOption) (*GetIndicatorsByRegionResponse, error)
-	// GetMarketStatsByYear returns contract counts and unique supplier counts by year.
-	// Used for market growth analysis (Figure 1: market_growth).
+	// GetMarketStatsByYear returns contract and supplier counts by year.
+	// Used for market growth analysis (Figure 1).
 	GetMarketStatsByYear(ctx context.Context, in *GetMarketStatsByYearRequest, opts ...grpc.CallOption) (*GetMarketStatsByYearResponse, error)
-	// GetTenderCompetitionByYear returns average number of participants per tender by year.
-	// Used for competition analysis (Figure 2: competition).
+	// GetTenderCompetitionByYear returns average participants per tender.
+	// Used for competition analysis (Figure 2).
 	GetTenderCompetitionByYear(ctx context.Context, in *GetTenderCompetitionByYearRequest, opts ...grpc.CallOption) (*GetTenderCompetitionByYearResponse, error)
-	// GetTenderParticipantDistribution returns distribution of tenders by participant count.
-	// Used for single-bid analysis (Figure 3: single_bid).
+	// GetTenderParticipantDistribution returns tender distribution
+	// by participant count for single-bid analysis (Figure 3).
 	GetTenderParticipantDistribution(ctx context.Context, in *GetTenderParticipantDistributionRequest, opts ...grpc.CallOption) (*GetTenderParticipantDistributionResponse, error)
-	// GetHighRiskCobiddersByYear returns count of high-risk cobidder pairs (>70% joint) by year.
-	// Used for cobidder trend analysis (Figure 4: cobidder).
+	// GetHighRiskCobiddersByYear returns high-risk cobidder pair count
+	// (>70% joint participation) for trend analysis (Figure 4).
 	GetHighRiskCobiddersByYear(ctx context.Context, in *GetHighRiskCobiddersByYearRequest, opts ...grpc.CallOption) (*GetHighRiskCobiddersByYearResponse, error)
-	// GetPartnershipByTradeMethod returns partnership intensity indicators grouped by trade method and year.
-	// Analyzes customer-supplier pairs by procurement type.
+	// GetPartnershipByTradeMethod returns partnership intensity
+	// grouped by trade method and year for procurement analysis.
 	GetPartnershipByTradeMethod(ctx context.Context, in *GetPartnershipByTradeMethodRequest, opts ...grpc.CallOption) (*GetPartnershipByTradeMethodResponse, error)
 }
 
@@ -229,23 +229,23 @@ type HomeServiceServer interface {
 	// GetIndicatorsByYear returns aggregated indicator counts grouped by year.
 	// Used for temporal trend analysis and visualizations (Figure 2).
 	GetIndicatorsByYear(context.Context, *GetIndicatorsByYearRequest) (*GetIndicatorsByYearResponse, error)
-	// GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
-	// Used for regional distribution analysis and visualizations (Figure 3).
+	// GetIndicatorsByRegion returns aggregated indicator counts
+	// grouped by region for distribution analysis (Figure 3).
 	GetIndicatorsByRegion(context.Context, *GetIndicatorsByRegionRequest) (*GetIndicatorsByRegionResponse, error)
-	// GetMarketStatsByYear returns contract counts and unique supplier counts by year.
-	// Used for market growth analysis (Figure 1: market_growth).
+	// GetMarketStatsByYear returns contract and supplier counts by year.
+	// Used for market growth analysis (Figure 1).
 	GetMarketStatsByYear(context.Context, *GetMarketStatsByYearRequest) (*GetMarketStatsByYearResponse, error)
-	// GetTenderCompetitionByYear returns average number of participants per tender by year.
-	// Used for competition analysis (Figure 2: competition).
+	// GetTenderCompetitionByYear returns average participants per tender.
+	// Used for competition analysis (Figure 2).
 	GetTenderCompetitionByYear(context.Context, *GetTenderCompetitionByYearRequest) (*GetTenderCompetitionByYearResponse, error)
-	// GetTenderParticipantDistribution returns distribution of tenders by participant count.
-	// Used for single-bid analysis (Figure 3: single_bid).
+	// GetTenderParticipantDistribution returns tender distribution
+	// by participant count for single-bid analysis (Figure 3).
 	GetTenderParticipantDistribution(context.Context, *GetTenderParticipantDistributionRequest) (*GetTenderParticipantDistributionResponse, error)
-	// GetHighRiskCobiddersByYear returns count of high-risk cobidder pairs (>70% joint) by year.
-	// Used for cobidder trend analysis (Figure 4: cobidder).
+	// GetHighRiskCobiddersByYear returns high-risk cobidder pair count
+	// (>70% joint participation) for trend analysis (Figure 4).
 	GetHighRiskCobiddersByYear(context.Context, *GetHighRiskCobiddersByYearRequest) (*GetHighRiskCobiddersByYearResponse, error)
-	// GetPartnershipByTradeMethod returns partnership intensity indicators grouped by trade method and year.
-	// Analyzes customer-supplier pairs by procurement type.
+	// GetPartnershipByTradeMethod returns partnership intensity
+	// grouped by trade method and year for procurement analysis.
 	GetPartnershipByTradeMethod(context.Context, *GetPartnershipByTradeMethodRequest) (*GetPartnershipByTradeMethodResponse, error)
 	mustEmbedUnimplementedHomeServiceServer()
 }
@@ -1756,6 +1756,16 @@ func (m *GetIndicatorsByYearRequest) MarshalToSizedBufferVT(dAtA []byte) (int, e
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.IncludeEarlyYearData {
+		i--
+		if m.IncludeEarlyYearData {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x18
+	}
 	if m.ToYear != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ToYear))
 		i--
@@ -2299,6 +2309,16 @@ func (m *GetTenderCompetitionByYearRequest) MarshalToSizedBufferVT(dAtA []byte) 
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.ExcludeDirectProcurement {
+		i--
+		if m.ExcludeDirectProcurement {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x18
+	}
 	if m.ToYear != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ToYear))
 		i--
@@ -2435,6 +2455,16 @@ func (m *GetTenderParticipantDistributionRequest) MarshalToSizedBufferVT(dAtA []
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if m.ExcludeDirectProcurement {
+		i--
+		if m.ExcludeDirectProcurement {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x18
 	}
 	if m.MaxParticipants != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.MaxParticipants))
@@ -3355,6 +3385,9 @@ func (m *GetIndicatorsByYearRequest) SizeVT() (n int) {
 	if m.ToYear != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.ToYear))
 	}
+	if m.IncludeEarlyYearData {
+		n += 2
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -3566,6 +3599,9 @@ func (m *GetTenderCompetitionByYearRequest) SizeVT() (n int) {
 	if m.ToYear != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.ToYear))
 	}
+	if m.ExcludeDirectProcurement {
+		n += 2
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -3616,6 +3652,9 @@ func (m *GetTenderParticipantDistributionRequest) SizeVT() (n int) {
 	}
 	if m.MaxParticipants != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.MaxParticipants))
+	}
+	if m.ExcludeDirectProcurement {
+		n += 2
 	}
 	n += len(m.unknownFields)
 	return n
@@ -6880,6 +6919,26 @@ func (m *GetIndicatorsByYearRequest) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field IncludeEarlyYearData", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.IncludeEarlyYearData = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
@@ -8095,6 +8154,26 @@ func (m *GetTenderCompetitionByYearRequest) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ExcludeDirectProcurement", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.ExcludeDirectProcurement = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
@@ -8370,6 +8449,26 @@ func (m *GetTenderParticipantDistributionRequest) UnmarshalVT(dAtA []byte) error
 					break
 				}
 			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ExcludeDirectProcurement", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.ExcludeDirectProcurement = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

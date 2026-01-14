@@ -2380,6 +2380,8 @@ func (m *GetIndicatorsByYearRequest) validate(all bool) error {
 
 	// no validation rules for ToYear
 
+	// no validation rules for IncludeEarlyYearData
+
 	if len(errors) > 0 {
 		return GetIndicatorsByYearRequestMultiError(errors)
 	}
@@ -3717,6 +3719,8 @@ func (m *GetTenderCompetitionByYearRequest) validate(all bool) error {
 
 	// no validation rules for ToYear
 
+	// no validation rules for ExcludeDirectProcurement
+
 	if len(errors) > 0 {
 		return GetTenderCompetitionByYearRequestMultiError(errors)
 	}
@@ -4071,6 +4075,8 @@ func (m *GetTenderParticipantDistributionRequest) validate(all bool) error {
 	var errors []error
 
 	// no validation rules for MaxParticipants
+
+	// no validation rules for ExcludeDirectProcurement
 
 	if m.Year != nil {
 		// no validation rules for Year

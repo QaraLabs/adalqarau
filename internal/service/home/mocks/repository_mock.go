@@ -104,16 +104,16 @@ type RepositoryMock struct {
 	beforeGetTeamActivityCounter uint64
 	GetTeamActivityMock          mRepositoryMockGetTeamActivity
 
-	funcGetTenderCompetitionByYear          func(ctx context.Context, fromYear int32, toYear int32) (ta1 []homerepo.TenderCompetitionYearStats, err error)
+	funcGetTenderCompetitionByYear          func(ctx context.Context, fromYear int32, toYear int32, excludeDirectProcurement bool) (ta1 []homerepo.TenderCompetitionYearStats, err error)
 	funcGetTenderCompetitionByYearOrigin    string
-	inspectFuncGetTenderCompetitionByYear   func(ctx context.Context, fromYear int32, toYear int32)
+	inspectFuncGetTenderCompetitionByYear   func(ctx context.Context, fromYear int32, toYear int32, excludeDirectProcurement bool)
 	afterGetTenderCompetitionByYearCounter  uint64
 	beforeGetTenderCompetitionByYearCounter uint64
 	GetTenderCompetitionByYearMock          mRepositoryMockGetTenderCompetitionByYear
 
-	funcGetTenderParticipantDistribution          func(ctx context.Context, year *int32, maxParticipants int32) (tp1 *homerepo.TenderParticipantDistributionResult, err error)
+	funcGetTenderParticipantDistribution          func(ctx context.Context, year *int32, maxParticipants int32, excludeDirectProcurement bool) (tp1 *homerepo.TenderParticipantDistributionResult, err error)
 	funcGetTenderParticipantDistributionOrigin    string
-	inspectFuncGetTenderParticipantDistribution   func(ctx context.Context, year *int32, maxParticipants int32)
+	inspectFuncGetTenderParticipantDistribution   func(ctx context.Context, year *int32, maxParticipants int32, excludeDirectProcurement bool)
 	afterGetTenderParticipantDistributionCounter  uint64
 	beforeGetTenderParticipantDistributionCounter uint64
 	GetTenderParticipantDistributionMock          mRepositoryMockGetTenderParticipantDistribution
@@ -4721,16 +4721,18 @@ type RepositoryMockGetTenderCompetitionByYearExpectation struct {
 
 // RepositoryMockGetTenderCompetitionByYearParams contains parameters of the Repository.GetTenderCompetitionByYear
 type RepositoryMockGetTenderCompetitionByYearParams struct {
-	ctx      context.Context
-	fromYear int32
-	toYear   int32
+	ctx                      context.Context
+	fromYear                 int32
+	toYear                   int32
+	excludeDirectProcurement bool
 }
 
 // RepositoryMockGetTenderCompetitionByYearParamPtrs contains pointers to parameters of the Repository.GetTenderCompetitionByYear
 type RepositoryMockGetTenderCompetitionByYearParamPtrs struct {
-	ctx      *context.Context
-	fromYear *int32
-	toYear   *int32
+	ctx                      *context.Context
+	fromYear                 *int32
+	toYear                   *int32
+	excludeDirectProcurement *bool
 }
 
 // RepositoryMockGetTenderCompetitionByYearResults contains results of the Repository.GetTenderCompetitionByYear
@@ -4741,10 +4743,11 @@ type RepositoryMockGetTenderCompetitionByYearResults struct {
 
 // RepositoryMockGetTenderCompetitionByYearOrigins contains origins of expectations of the Repository.GetTenderCompetitionByYear
 type RepositoryMockGetTenderCompetitionByYearExpectationOrigins struct {
-	origin         string
-	originCtx      string
-	originFromYear string
-	originToYear   string
+	origin                         string
+	originCtx                      string
+	originFromYear                 string
+	originToYear                   string
+	originExcludeDirectProcurement string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -4758,7 +4761,7 @@ func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) O
 }
 
 // Expect sets up expected params for Repository.GetTenderCompetitionByYear
-func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Expect(ctx context.Context, fromYear int32, toYear int32) *mRepositoryMockGetTenderCompetitionByYear {
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Expect(ctx context.Context, fromYear int32, toYear int32, excludeDirectProcurement bool) *mRepositoryMockGetTenderCompetitionByYear {
 	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
 		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
 	}
@@ -4771,7 +4774,7 @@ func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) E
 		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by ExpectParams functions")
 	}
 
-	mmGetTenderCompetitionByYear.defaultExpectation.params = &RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear}
+	mmGetTenderCompetitionByYear.defaultExpectation.params = &RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear, excludeDirectProcurement}
 	mmGetTenderCompetitionByYear.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetTenderCompetitionByYear.expectations {
 		if minimock.Equal(e.params, mmGetTenderCompetitionByYear.defaultExpectation.params) {
@@ -4851,8 +4854,31 @@ func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) E
 	return mmGetTenderCompetitionByYear
 }
 
+// ExpectExcludeDirectProcurementParam4 sets up expected param excludeDirectProcurement for Repository.GetTenderCompetitionByYear
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) ExpectExcludeDirectProcurementParam4(excludeDirectProcurement bool) *mRepositoryMockGetTenderCompetitionByYear {
+	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation = &RepositoryMockGetTenderCompetitionByYearExpectation{}
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.params != nil {
+		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Expect")
+	}
+
+	if mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs == nil {
+		mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs = &RepositoryMockGetTenderCompetitionByYearParamPtrs{}
+	}
+	mmGetTenderCompetitionByYear.defaultExpectation.paramPtrs.excludeDirectProcurement = &excludeDirectProcurement
+	mmGetTenderCompetitionByYear.defaultExpectation.expectationOrigins.originExcludeDirectProcurement = minimock.CallerInfo(1)
+
+	return mmGetTenderCompetitionByYear
+}
+
 // Inspect accepts an inspector function that has same arguments as the Repository.GetTenderCompetitionByYear
-func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Inspect(f func(ctx context.Context, fromYear int32, toYear int32)) *mRepositoryMockGetTenderCompetitionByYear {
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Inspect(f func(ctx context.Context, fromYear int32, toYear int32, excludeDirectProcurement bool)) *mRepositoryMockGetTenderCompetitionByYear {
 	if mmGetTenderCompetitionByYear.mock.inspectFuncGetTenderCompetitionByYear != nil {
 		mmGetTenderCompetitionByYear.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTenderCompetitionByYear")
 	}
@@ -4877,7 +4903,7 @@ func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) R
 }
 
 // Set uses given function f to mock the Repository.GetTenderCompetitionByYear method
-func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Set(f func(ctx context.Context, fromYear int32, toYear int32) (ta1 []homerepo.TenderCompetitionYearStats, err error)) *RepositoryMock {
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) Set(f func(ctx context.Context, fromYear int32, toYear int32, excludeDirectProcurement bool) (ta1 []homerepo.TenderCompetitionYearStats, err error)) *RepositoryMock {
 	if mmGetTenderCompetitionByYear.defaultExpectation != nil {
 		mmGetTenderCompetitionByYear.mock.t.Fatalf("Default expectation is already set for the Repository.GetTenderCompetitionByYear method")
 	}
@@ -4893,14 +4919,14 @@ func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) S
 
 // When sets expectation for the Repository.GetTenderCompetitionByYear which will trigger the result defined by the following
 // Then helper
-func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) When(ctx context.Context, fromYear int32, toYear int32) *RepositoryMockGetTenderCompetitionByYearExpectation {
+func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) When(ctx context.Context, fromYear int32, toYear int32, excludeDirectProcurement bool) *RepositoryMockGetTenderCompetitionByYearExpectation {
 	if mmGetTenderCompetitionByYear.mock.funcGetTenderCompetitionByYear != nil {
 		mmGetTenderCompetitionByYear.mock.t.Fatalf("RepositoryMock.GetTenderCompetitionByYear mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetTenderCompetitionByYearExpectation{
 		mock:               mmGetTenderCompetitionByYear.mock,
-		params:             &RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear},
+		params:             &RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear, excludeDirectProcurement},
 		expectationOrigins: RepositoryMockGetTenderCompetitionByYearExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetTenderCompetitionByYear.expectations = append(mmGetTenderCompetitionByYear.expectations, expectation)
@@ -4935,17 +4961,17 @@ func (mmGetTenderCompetitionByYear *mRepositoryMockGetTenderCompetitionByYear) i
 }
 
 // GetTenderCompetitionByYear implements mm_home.Repository
-func (mmGetTenderCompetitionByYear *RepositoryMock) GetTenderCompetitionByYear(ctx context.Context, fromYear int32, toYear int32) (ta1 []homerepo.TenderCompetitionYearStats, err error) {
+func (mmGetTenderCompetitionByYear *RepositoryMock) GetTenderCompetitionByYear(ctx context.Context, fromYear int32, toYear int32, excludeDirectProcurement bool) (ta1 []homerepo.TenderCompetitionYearStats, err error) {
 	mm_atomic.AddUint64(&mmGetTenderCompetitionByYear.beforeGetTenderCompetitionByYearCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetTenderCompetitionByYear.afterGetTenderCompetitionByYearCounter, 1)
 
 	mmGetTenderCompetitionByYear.t.Helper()
 
 	if mmGetTenderCompetitionByYear.inspectFuncGetTenderCompetitionByYear != nil {
-		mmGetTenderCompetitionByYear.inspectFuncGetTenderCompetitionByYear(ctx, fromYear, toYear)
+		mmGetTenderCompetitionByYear.inspectFuncGetTenderCompetitionByYear(ctx, fromYear, toYear, excludeDirectProcurement)
 	}
 
-	mm_params := RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear}
+	mm_params := RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear, excludeDirectProcurement}
 
 	// Record call args
 	mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.mutex.Lock()
@@ -4964,7 +4990,7 @@ func (mmGetTenderCompetitionByYear *RepositoryMock) GetTenderCompetitionByYear(c
 		mm_want := mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.params
 		mm_want_ptrs := mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear}
+		mm_got := RepositoryMockGetTenderCompetitionByYearParams{ctx, fromYear, toYear, excludeDirectProcurement}
 
 		if mm_want_ptrs != nil {
 
@@ -4983,6 +5009,11 @@ func (mmGetTenderCompetitionByYear *RepositoryMock) GetTenderCompetitionByYear(c
 					mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.expectationOrigins.originToYear, *mm_want_ptrs.toYear, mm_got.toYear, minimock.Diff(*mm_want_ptrs.toYear, mm_got.toYear))
 			}
 
+			if mm_want_ptrs.excludeDirectProcurement != nil && !minimock.Equal(*mm_want_ptrs.excludeDirectProcurement, mm_got.excludeDirectProcurement) {
+				mmGetTenderCompetitionByYear.t.Errorf("RepositoryMock.GetTenderCompetitionByYear got unexpected parameter excludeDirectProcurement, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.expectationOrigins.originExcludeDirectProcurement, *mm_want_ptrs.excludeDirectProcurement, mm_got.excludeDirectProcurement, minimock.Diff(*mm_want_ptrs.excludeDirectProcurement, mm_got.excludeDirectProcurement))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmGetTenderCompetitionByYear.t.Errorf("RepositoryMock.GetTenderCompetitionByYear got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmGetTenderCompetitionByYear.GetTenderCompetitionByYearMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -4995,9 +5026,9 @@ func (mmGetTenderCompetitionByYear *RepositoryMock) GetTenderCompetitionByYear(c
 		return (*mm_results).ta1, (*mm_results).err
 	}
 	if mmGetTenderCompetitionByYear.funcGetTenderCompetitionByYear != nil {
-		return mmGetTenderCompetitionByYear.funcGetTenderCompetitionByYear(ctx, fromYear, toYear)
+		return mmGetTenderCompetitionByYear.funcGetTenderCompetitionByYear(ctx, fromYear, toYear, excludeDirectProcurement)
 	}
-	mmGetTenderCompetitionByYear.t.Fatalf("Unexpected call to RepositoryMock.GetTenderCompetitionByYear. %v %v %v", ctx, fromYear, toYear)
+	mmGetTenderCompetitionByYear.t.Fatalf("Unexpected call to RepositoryMock.GetTenderCompetitionByYear. %v %v %v %v", ctx, fromYear, toYear, excludeDirectProcurement)
 	return
 }
 
@@ -5095,16 +5126,18 @@ type RepositoryMockGetTenderParticipantDistributionExpectation struct {
 
 // RepositoryMockGetTenderParticipantDistributionParams contains parameters of the Repository.GetTenderParticipantDistribution
 type RepositoryMockGetTenderParticipantDistributionParams struct {
-	ctx             context.Context
-	year            *int32
-	maxParticipants int32
+	ctx                      context.Context
+	year                     *int32
+	maxParticipants          int32
+	excludeDirectProcurement bool
 }
 
 // RepositoryMockGetTenderParticipantDistributionParamPtrs contains pointers to parameters of the Repository.GetTenderParticipantDistribution
 type RepositoryMockGetTenderParticipantDistributionParamPtrs struct {
-	ctx             *context.Context
-	year            **int32
-	maxParticipants *int32
+	ctx                      *context.Context
+	year                     **int32
+	maxParticipants          *int32
+	excludeDirectProcurement *bool
 }
 
 // RepositoryMockGetTenderParticipantDistributionResults contains results of the Repository.GetTenderParticipantDistribution
@@ -5115,10 +5148,11 @@ type RepositoryMockGetTenderParticipantDistributionResults struct {
 
 // RepositoryMockGetTenderParticipantDistributionOrigins contains origins of expectations of the Repository.GetTenderParticipantDistribution
 type RepositoryMockGetTenderParticipantDistributionExpectationOrigins struct {
-	origin                string
-	originCtx             string
-	originYear            string
-	originMaxParticipants string
+	origin                         string
+	originCtx                      string
+	originYear                     string
+	originMaxParticipants          string
+	originExcludeDirectProcurement string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -5132,7 +5166,7 @@ func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDis
 }
 
 // Expect sets up expected params for Repository.GetTenderParticipantDistribution
-func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Expect(ctx context.Context, year *int32, maxParticipants int32) *mRepositoryMockGetTenderParticipantDistribution {
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Expect(ctx context.Context, year *int32, maxParticipants int32, excludeDirectProcurement bool) *mRepositoryMockGetTenderParticipantDistribution {
 	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
 		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
 	}
@@ -5145,7 +5179,7 @@ func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDis
 		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by ExpectParams functions")
 	}
 
-	mmGetTenderParticipantDistribution.defaultExpectation.params = &RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants}
+	mmGetTenderParticipantDistribution.defaultExpectation.params = &RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants, excludeDirectProcurement}
 	mmGetTenderParticipantDistribution.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetTenderParticipantDistribution.expectations {
 		if minimock.Equal(e.params, mmGetTenderParticipantDistribution.defaultExpectation.params) {
@@ -5225,8 +5259,31 @@ func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDis
 	return mmGetTenderParticipantDistribution
 }
 
+// ExpectExcludeDirectProcurementParam4 sets up expected param excludeDirectProcurement for Repository.GetTenderParticipantDistribution
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) ExpectExcludeDirectProcurementParam4(excludeDirectProcurement bool) *mRepositoryMockGetTenderParticipantDistribution {
+	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation = &RepositoryMockGetTenderParticipantDistributionExpectation{}
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.params != nil {
+		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Expect")
+	}
+
+	if mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs == nil {
+		mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs = &RepositoryMockGetTenderParticipantDistributionParamPtrs{}
+	}
+	mmGetTenderParticipantDistribution.defaultExpectation.paramPtrs.excludeDirectProcurement = &excludeDirectProcurement
+	mmGetTenderParticipantDistribution.defaultExpectation.expectationOrigins.originExcludeDirectProcurement = minimock.CallerInfo(1)
+
+	return mmGetTenderParticipantDistribution
+}
+
 // Inspect accepts an inspector function that has same arguments as the Repository.GetTenderParticipantDistribution
-func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Inspect(f func(ctx context.Context, year *int32, maxParticipants int32)) *mRepositoryMockGetTenderParticipantDistribution {
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Inspect(f func(ctx context.Context, year *int32, maxParticipants int32, excludeDirectProcurement bool)) *mRepositoryMockGetTenderParticipantDistribution {
 	if mmGetTenderParticipantDistribution.mock.inspectFuncGetTenderParticipantDistribution != nil {
 		mmGetTenderParticipantDistribution.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetTenderParticipantDistribution")
 	}
@@ -5251,7 +5308,7 @@ func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDis
 }
 
 // Set uses given function f to mock the Repository.GetTenderParticipantDistribution method
-func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Set(f func(ctx context.Context, year *int32, maxParticipants int32) (tp1 *homerepo.TenderParticipantDistributionResult, err error)) *RepositoryMock {
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) Set(f func(ctx context.Context, year *int32, maxParticipants int32, excludeDirectProcurement bool) (tp1 *homerepo.TenderParticipantDistributionResult, err error)) *RepositoryMock {
 	if mmGetTenderParticipantDistribution.defaultExpectation != nil {
 		mmGetTenderParticipantDistribution.mock.t.Fatalf("Default expectation is already set for the Repository.GetTenderParticipantDistribution method")
 	}
@@ -5267,14 +5324,14 @@ func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDis
 
 // When sets expectation for the Repository.GetTenderParticipantDistribution which will trigger the result defined by the following
 // Then helper
-func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) When(ctx context.Context, year *int32, maxParticipants int32) *RepositoryMockGetTenderParticipantDistributionExpectation {
+func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDistribution) When(ctx context.Context, year *int32, maxParticipants int32, excludeDirectProcurement bool) *RepositoryMockGetTenderParticipantDistributionExpectation {
 	if mmGetTenderParticipantDistribution.mock.funcGetTenderParticipantDistribution != nil {
 		mmGetTenderParticipantDistribution.mock.t.Fatalf("RepositoryMock.GetTenderParticipantDistribution mock is already set by Set")
 	}
 
 	expectation := &RepositoryMockGetTenderParticipantDistributionExpectation{
 		mock:               mmGetTenderParticipantDistribution.mock,
-		params:             &RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants},
+		params:             &RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants, excludeDirectProcurement},
 		expectationOrigins: RepositoryMockGetTenderParticipantDistributionExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetTenderParticipantDistribution.expectations = append(mmGetTenderParticipantDistribution.expectations, expectation)
@@ -5309,17 +5366,17 @@ func (mmGetTenderParticipantDistribution *mRepositoryMockGetTenderParticipantDis
 }
 
 // GetTenderParticipantDistribution implements mm_home.Repository
-func (mmGetTenderParticipantDistribution *RepositoryMock) GetTenderParticipantDistribution(ctx context.Context, year *int32, maxParticipants int32) (tp1 *homerepo.TenderParticipantDistributionResult, err error) {
+func (mmGetTenderParticipantDistribution *RepositoryMock) GetTenderParticipantDistribution(ctx context.Context, year *int32, maxParticipants int32, excludeDirectProcurement bool) (tp1 *homerepo.TenderParticipantDistributionResult, err error) {
 	mm_atomic.AddUint64(&mmGetTenderParticipantDistribution.beforeGetTenderParticipantDistributionCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetTenderParticipantDistribution.afterGetTenderParticipantDistributionCounter, 1)
 
 	mmGetTenderParticipantDistribution.t.Helper()
 
 	if mmGetTenderParticipantDistribution.inspectFuncGetTenderParticipantDistribution != nil {
-		mmGetTenderParticipantDistribution.inspectFuncGetTenderParticipantDistribution(ctx, year, maxParticipants)
+		mmGetTenderParticipantDistribution.inspectFuncGetTenderParticipantDistribution(ctx, year, maxParticipants, excludeDirectProcurement)
 	}
 
-	mm_params := RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants}
+	mm_params := RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants, excludeDirectProcurement}
 
 	// Record call args
 	mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.mutex.Lock()
@@ -5338,7 +5395,7 @@ func (mmGetTenderParticipantDistribution *RepositoryMock) GetTenderParticipantDi
 		mm_want := mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.params
 		mm_want_ptrs := mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants}
+		mm_got := RepositoryMockGetTenderParticipantDistributionParams{ctx, year, maxParticipants, excludeDirectProcurement}
 
 		if mm_want_ptrs != nil {
 
@@ -5357,6 +5414,11 @@ func (mmGetTenderParticipantDistribution *RepositoryMock) GetTenderParticipantDi
 					mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.expectationOrigins.originMaxParticipants, *mm_want_ptrs.maxParticipants, mm_got.maxParticipants, minimock.Diff(*mm_want_ptrs.maxParticipants, mm_got.maxParticipants))
 			}
 
+			if mm_want_ptrs.excludeDirectProcurement != nil && !minimock.Equal(*mm_want_ptrs.excludeDirectProcurement, mm_got.excludeDirectProcurement) {
+				mmGetTenderParticipantDistribution.t.Errorf("RepositoryMock.GetTenderParticipantDistribution got unexpected parameter excludeDirectProcurement, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.expectationOrigins.originExcludeDirectProcurement, *mm_want_ptrs.excludeDirectProcurement, mm_got.excludeDirectProcurement, minimock.Diff(*mm_want_ptrs.excludeDirectProcurement, mm_got.excludeDirectProcurement))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmGetTenderParticipantDistribution.t.Errorf("RepositoryMock.GetTenderParticipantDistribution got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmGetTenderParticipantDistribution.GetTenderParticipantDistributionMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -5369,9 +5431,9 @@ func (mmGetTenderParticipantDistribution *RepositoryMock) GetTenderParticipantDi
 		return (*mm_results).tp1, (*mm_results).err
 	}
 	if mmGetTenderParticipantDistribution.funcGetTenderParticipantDistribution != nil {
-		return mmGetTenderParticipantDistribution.funcGetTenderParticipantDistribution(ctx, year, maxParticipants)
+		return mmGetTenderParticipantDistribution.funcGetTenderParticipantDistribution(ctx, year, maxParticipants, excludeDirectProcurement)
 	}
-	mmGetTenderParticipantDistribution.t.Fatalf("Unexpected call to RepositoryMock.GetTenderParticipantDistribution. %v %v %v", ctx, year, maxParticipants)
+	mmGetTenderParticipantDistribution.t.Fatalf("Unexpected call to RepositoryMock.GetTenderParticipantDistribution. %v %v %v %v", ctx, year, maxParticipants, excludeDirectProcurement)
 	return
 }
 

@@ -66,11 +66,13 @@ type Repository interface {
 	GetTenderCompetitionByYear(
 		ctx context.Context,
 		fromYear, toYear int32,
+		excludeDirectProcurement bool,
 	) ([]homerepo.TenderCompetitionYearStats, error)
 	GetTenderParticipantDistribution(
 		ctx context.Context,
 		year *int32,
 		maxParticipants int32,
+		excludeDirectProcurement bool,
 	) (*homerepo.TenderParticipantDistributionResult, error)
 	GetHighRiskCobiddersByYear(
 		ctx context.Context,
@@ -623,11 +625,13 @@ type TenderCompetitionYearStats struct {
 }
 
 // GetTenderCompetitionByYear returns average participants per tender by year.
+// If excludeDirectProcurement is true, excludes direct procurement methods.
 func (s *Service) GetTenderCompetitionByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
+	excludeDirectProcurement bool,
 ) ([]TenderCompetitionYearStats, error) {
-	data, err := s.repo.GetTenderCompetitionByYear(ctx, fromYear, toYear)
+	data, err := s.repo.GetTenderCompetitionByYear(ctx, fromYear, toYear, excludeDirectProcurement)
 	if err != nil {
 		return nil, err
 	}
@@ -660,12 +664,19 @@ type TenderParticipantDistributionResult struct {
 }
 
 // GetTenderParticipantDistribution returns distribution of tenders by participant count.
+// If excludeDirectProcurement is true, excludes direct procurement methods.
 func (s *Service) GetTenderParticipantDistribution(
 	ctx context.Context,
 	year *int32,
 	maxParticipants int32,
+	excludeDirectProcurement bool,
 ) (*TenderParticipantDistributionResult, error) {
-	data, err := s.repo.GetTenderParticipantDistribution(ctx, year, maxParticipants)
+	data, err := s.repo.GetTenderParticipantDistribution(
+		ctx,
+		year,
+		maxParticipants,
+		excludeDirectProcurement,
+	)
 	if err != nil {
 		return nil, err
 	}
