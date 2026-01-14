@@ -651,8 +651,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetHighRiskCobiddersByYear returns count of high-risk cobidder pairs (>70% joint) by year.
-         *      Used for cobidder trend analysis (Figure 4: cobidder). */
+        /** @description GetHighRiskCobiddersByYear returns high-risk cobidder pair count
+         *      (>70% joint participation) for trend analysis (Figure 4). */
         get: operations["HomeService_GetHighRiskCobiddersByYear"];
         put?: never;
         post?: never;
@@ -669,8 +669,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
-         *      Used for regional distribution analysis and visualizations (Figure 3). */
+        /** @description GetIndicatorsByRegion returns aggregated indicator counts
+         *      grouped by region for distribution analysis (Figure 3). */
         get: operations["HomeService_GetIndicatorsByRegion"];
         put?: never;
         post?: never;
@@ -724,8 +724,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMarketStatsByYear returns contract counts and unique supplier counts by year.
-         *      Used for market growth analysis (Figure 1: market_growth). */
+        /** @description GetMarketStatsByYear returns contract and supplier counts by year.
+         *      Used for market growth analysis (Figure 1). */
         get: operations["HomeService_GetMarketStatsByYear"];
         put?: never;
         post?: never;
@@ -778,8 +778,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetPartnershipByTradeMethod returns partnership intensity indicators grouped by trade method and year.
-         *      Analyzes customer-supplier pairs by procurement type. */
+        /** @description GetPartnershipByTradeMethod returns partnership intensity
+         *      grouped by trade method and year for procurement analysis. */
         get: operations["HomeService_GetPartnershipByTradeMethod"];
         put?: never;
         post?: never;
@@ -832,8 +832,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetTenderCompetitionByYear returns average number of participants per tender by year.
-         *      Used for competition analysis (Figure 2: competition). */
+        /** @description GetTenderCompetitionByYear returns average participants per tender.
+         *      Used for competition analysis (Figure 2). */
         get: operations["HomeService_GetTenderCompetitionByYear"];
         put?: never;
         post?: never;
@@ -850,8 +850,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetTenderParticipantDistribution returns distribution of tenders by participant count.
-         *      Used for single-bid analysis (Figure 3: single_bid). */
+        /** @description GetTenderParticipantDistribution returns tender distribution
+         *      by participant count for single-bid analysis (Figure 3). */
         get: operations["HomeService_GetTenderParticipantDistribution"];
         put?: never;
         post?: never;
@@ -3672,6 +3672,9 @@ export interface operations {
                 fromYear?: number;
                 /** @description End year for the range (inclusive). Default: current year. */
                 toYear?: number;
+                /** @description Include early year data: if true and current month is 1-3,
+                 *      includes Oct-Dec data from previous year for better trend visibility. */
+                includeEarlyYearData?: boolean;
             };
             header?: never;
             path?: never;
@@ -3866,6 +3869,9 @@ export interface operations {
                 fromYear?: number;
                 /** @description End year for the range (inclusive). Default: current year. */
                 toYear?: number;
+                /** @description Exclude direct procurement methods from competition calculation.
+                 *      Direct methods have only 1 participant by design. */
+                excludeDirectProcurement?: boolean;
             };
             header?: never;
             path?: never;
@@ -3892,6 +3898,9 @@ export interface operations {
                 /** @description Maximum participant count to include (for grouping 10+ into "10+").
                  *      Default: 10. */
                 maxParticipants?: number;
+                /** @description Exclude direct procurement methods from distribution.
+                 *      Direct methods have only 1 participant by design. */
+                excludeDirectProcurement?: boolean;
             };
             header?: never;
             path?: never;

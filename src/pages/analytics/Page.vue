@@ -45,10 +45,35 @@ const showJson = (data: unknown, title: string) => {
   jsonPanelOpen.value = true;
 };
 
-// Format JSON for display
+// Filter out zero/null/undefined values recursively from JSON
+function filterZeroValues(obj: unknown): unknown {
+  if (obj === null || obj === undefined || obj === 0) {
+    return undefined;
+  }
+  if (Array.isArray(obj)) {
+    const filtered = obj
+      .map((item) => filterZeroValues(item))
+      .filter((item) => item !== undefined);
+    return filtered.length > 0 ? filtered : undefined;
+  }
+  if (typeof obj === "object") {
+    const filtered: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      const filteredValue = filterZeroValues(value);
+      if (filteredValue !== undefined) {
+        filtered[key] = filteredValue;
+      }
+    }
+    return Object.keys(filtered).length > 0 ? filtered : undefined;
+  }
+  return obj;
+}
+
+// Format JSON for display (with zero filtering)
 const formattedJson = computed(() => {
   try {
-    return JSON.stringify(currentJsonData.value, null, 2);
+    const filtered = filterZeroValues(currentJsonData.value);
+    return JSON.stringify(filtered, null, 2);
   } catch {
     return "Ошибка форматирования JSON";
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, type Ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import VChart from "vue-echarts";
 import { use } from "echarts/core";
@@ -14,7 +14,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { Code } from "lucide-vue-next";
+import { Code, X } from "lucide-vue-next";
 import type { ChartConfig } from "../config";
 
 // Register ECharts components
@@ -48,10 +48,40 @@ const { data, isPending, isError } = useQuery({
   gcTime: ANALYTICS_GC_TIME,
 });
 
-const chartOption = computed(() => {
+// Click isolation - track which series is isolated
+const isolatedSeriesName: Ref<string | null> = ref(null);
+
+const baseChartOption = computed(() => {
   if (!data.value) return {};
   return props.config.transformer(data.value);
 });
+
+// Apply isolation filter to chart options
+const chartOption = computed(() => {
+  const options = baseChartOption.value;
+  if (!isolatedSeriesName.value || !options.series) return options;
+
+  // Filter series to only show isolated one
+  const filteredSeries = (options.series as Array<{ name?: string }>).filter(
+    (s) => s.name === isolatedSeriesName.value,
+  );
+
+  return {
+    ...options,
+    series: filteredSeries,
+  };
+});
+
+// Handle chart click to isolate series
+function handleChartClick(params: { seriesName?: string }) {
+  if (params.seriesName && params.seriesName !== isolatedSeriesName.value) {
+    isolatedSeriesName.value = params.seriesName;
+  }
+}
+
+function resetIsolation() {
+  isolatedSeriesName.value = null;
+}
 </script>
 
 <template>
@@ -67,14 +97,26 @@ const chartOption = computed(() => {
           {{ config.description }}
         </p>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        :disabled="isPending || isError"
-        @click="emit('show-json', data, config.title)"
-      >
-        <Code class="h-4 w-4" />
-      </Button>
+      <div class="flex items-center gap-1">
+        <Button
+          v-if="isolatedSeriesName"
+          variant="outline"
+          size="sm"
+          class="h-8 gap-1 text-xs"
+          @click="resetIsolation"
+        >
+          <X class="h-3 w-3" />
+          {{ isolatedSeriesName }}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          :disabled="isPending || isError"
+          @click="emit('show-json', data, config.title)"
+        >
+          <Code class="h-4 w-4" />
+        </Button>
+      </div>
     </CardHeader>
     <CardContent>
       <Skeleton v-if="isPending" class="h-80 w-full" />
@@ -89,6 +131,7 @@ const chartOption = computed(() => {
         :option="chartOption"
         style="height: 320px; width: 100%"
         autoresize
+        @click="handleChartClick"
       />
     </CardContent>
   </Card>
