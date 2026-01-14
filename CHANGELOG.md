@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.2.0](https://github.com/DACA-Project/daca-fe/compare/v4.1.0...v4.2.0) (2026-01-14)
+
+
+### Features
+
+* add caching configuration for analytics chart queries ([4edee6b](https://github.com/DACA-Project/daca-fe/commit/4edee6b973051a21161d39d3ea9138a48e1d3890))
+* add visualization section with unified analytics charts ([0cc52db](https://github.com/DACA-Project/daca-fe/commit/0cc52db2aa9cb0254752ace1f520b5021900cd2e))
+* update FrequentCobiddersTable UI with +/- participant buttons ([e19d6d6](https://github.com/DACA-Project/daca-fe/commit/e19d6d6a6bb11032f7b4eb0b7dbde9f51717ad39))
+
+
+### Bug Fixes
+
+* update pnpm-lock.yaml for echarts dependencies ([ea11f66](https://github.com/DACA-Project/daca-fe/commit/ea11f66d487eaf8c269faa1e483c8971f7702d85))
+
 ## [4.1.0](https://github.com/DACA-Project/daca-fe/compare/v4.0.0...v4.1.0) (2026-01-09)
 
 
