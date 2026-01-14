@@ -19,6 +19,7 @@ ALTER TABLE frequent_cobidders ADD COLUMN IF NOT EXISTS month INTEGER NOT NULL D
 
 -- Drop old unique constraint and create new one with month
 ALTER TABLE frequent_cobidders DROP CONSTRAINT IF EXISTS frequent_cobidders_participant_bin_1_participant_bin_2_year_key;
+-- squawk:ignore-next-statement (table is truncated above, so this is safe)
 ALTER TABLE frequent_cobidders ADD CONSTRAINT frequent_cobidders_unique_with_month
     UNIQUE (participant_bin_1, participant_bin_2, year, month);
 
@@ -31,6 +32,7 @@ ALTER TABLE frequent_cobidders_3 ADD COLUMN IF NOT EXISTS month INTEGER NOT NULL
 
 -- Drop old unique constraint and create new one with month
 ALTER TABLE frequent_cobidders_3 DROP CONSTRAINT IF EXISTS frequent_cobidders_3_participant_bin_1_participant_bin_2_pa_key;
+-- squawk:ignore-next-statement (table is truncated above, so this is safe)
 ALTER TABLE frequent_cobidders_3 ADD CONSTRAINT frequent_cobidders_3_unique_with_month
     UNIQUE (participant_bin_1, participant_bin_2, participant_bin_3, year, month);
 
@@ -43,6 +45,7 @@ ALTER TABLE frequent_cobidders_4 ADD COLUMN IF NOT EXISTS month INTEGER NOT NULL
 
 -- Drop old unique constraint and create new one with month
 ALTER TABLE frequent_cobidders_4 DROP CONSTRAINT IF EXISTS frequent_cobidders_4_participant_bin_1_participant_bin_2_pa_key;
+-- squawk:ignore-next-statement (table is truncated above, so this is safe)
 ALTER TABLE frequent_cobidders_4 ADD CONSTRAINT frequent_cobidders_4_unique_with_month
     UNIQUE (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year, month);
 
@@ -75,6 +78,7 @@ ALTER TABLE customer_supplier_pairs DROP COLUMN IF EXISTS month;
 -- 4. frequent_cobidders_4
 DROP INDEX CONCURRENTLY IF EXISTS idx_frequent_cobidders_4_year_month;
 ALTER TABLE frequent_cobidders_4 DROP CONSTRAINT IF EXISTS frequent_cobidders_4_unique_with_month;
+-- squawk:ignore-next-statement (restoring old constraint on rollback)
 ALTER TABLE frequent_cobidders_4 ADD CONSTRAINT frequent_cobidders_4_participant_bin_1_participant_bin_2_pa_key
     UNIQUE (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year);
 ALTER TABLE frequent_cobidders_4 DROP COLUMN IF EXISTS month;
@@ -82,6 +86,7 @@ ALTER TABLE frequent_cobidders_4 DROP COLUMN IF EXISTS month;
 -- 3. frequent_cobidders_3
 DROP INDEX CONCURRENTLY IF EXISTS idx_frequent_cobidders_3_year_month;
 ALTER TABLE frequent_cobidders_3 DROP CONSTRAINT IF EXISTS frequent_cobidders_3_unique_with_month;
+-- squawk:ignore-next-statement (restoring old constraint on rollback)
 ALTER TABLE frequent_cobidders_3 ADD CONSTRAINT frequent_cobidders_3_participant_bin_1_participant_bin_2_pa_key
     UNIQUE (participant_bin_1, participant_bin_2, participant_bin_3, year);
 ALTER TABLE frequent_cobidders_3 DROP COLUMN IF EXISTS month;
@@ -89,6 +94,7 @@ ALTER TABLE frequent_cobidders_3 DROP COLUMN IF EXISTS month;
 -- 2. frequent_cobidders
 DROP INDEX CONCURRENTLY IF EXISTS idx_frequent_cobidders_year_month;
 ALTER TABLE frequent_cobidders DROP CONSTRAINT IF EXISTS frequent_cobidders_unique_with_month;
+-- squawk:ignore-next-statement (restoring old constraint on rollback)
 ALTER TABLE frequent_cobidders ADD CONSTRAINT frequent_cobidders_participant_bin_1_participant_bin_2_year_key
     UNIQUE (participant_bin_1, participant_bin_2, year);
 ALTER TABLE frequent_cobidders DROP COLUMN IF EXISTS month;
