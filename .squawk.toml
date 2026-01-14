@@ -18,5 +18,7 @@ excluded_rules = [
     "prefer-robust-stmts",          # Goose migrations are transactional by default
     "require-timeout-settings",     # Timeouts managed at application level
     "require-concurrent-index-deletion", # Down migrations run in transactions
-    "ban-truncate-cascade"          # Intentional truncation during migration resets
+    "ban-truncate-cascade",         # Intentional truncation during migration resets
+    "constraint-missing-not-valid", # Tables are truncated before adding constraints
+    "disallowed-unique-constraint"  # Tables are truncated before adding constraints
 ]
