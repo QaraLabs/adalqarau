@@ -34,7 +34,12 @@ func (i *Implementation) GetTenderCompetitionByYear(
 		)
 	}
 
-	data, err := i.svc.GetTenderCompetitionByYear(ctx, fromYear, toYear)
+	data, err := i.svc.GetTenderCompetitionByYear(
+		ctx,
+		fromYear,
+		toYear,
+		req.GetExcludeDirectProcurement(),
+	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,

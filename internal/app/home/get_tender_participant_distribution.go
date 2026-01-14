@@ -26,7 +26,12 @@ func (i *Implementation) GetTenderParticipantDistribution(
 		maxParticipants = 10
 	}
 
-	data, err := i.svc.GetTenderParticipantDistribution(ctx, year, maxParticipants)
+	data, err := i.svc.GetTenderParticipantDistribution(
+		ctx,
+		year,
+		maxParticipants,
+		req.GetExcludeDirectProcurement(),
+	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,

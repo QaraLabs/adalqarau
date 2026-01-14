@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-2-g0320068
+    version: v1.6.0-10-g744199f
 paths:
     /v1/admin/tables/stats:
         get:
@@ -826,8 +826,8 @@ paths:
             tags:
                 - HomeService
             description: |-
-                GetHighRiskCobiddersByYear returns count of high-risk cobidder pairs (>70% joint) by year.
-                 Used for cobidder trend analysis (Figure 4: cobidder).
+                GetHighRiskCobiddersByYear returns high-risk cobidder pair count
+                 (>70% joint participation) for trend analysis (Figure 4).
             operationId: HomeService_GetHighRiskCobiddersByYear
             parameters:
                 - name: fromYear
@@ -868,8 +868,8 @@ paths:
             tags:
                 - HomeService
             description: |-
-                GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
-                 Used for regional distribution analysis and visualizations (Figure 3).
+                GetIndicatorsByRegion returns aggregated indicator counts
+                 grouped by region for distribution analysis (Figure 3).
             operationId: HomeService_GetIndicatorsByRegion
             parameters:
                 - name: year
@@ -906,6 +906,13 @@ paths:
                   schema:
                     type: integer
                     format: int32
+                - name: includeEarlyYearData
+                  in: query
+                  description: |-
+                    Include early year data: if true and current month is 1-3,
+                     includes Oct-Dec data from previous year for better trend visibility.
+                  schema:
+                    type: boolean
             responses:
                 "200":
                     description: OK
@@ -941,8 +948,8 @@ paths:
             tags:
                 - HomeService
             description: |-
-                GetMarketStatsByYear returns contract counts and unique supplier counts by year.
-                 Used for market growth analysis (Figure 1: market_growth).
+                GetMarketStatsByYear returns contract and supplier counts by year.
+                 Used for market growth analysis (Figure 1).
             operationId: HomeService_GetMarketStatsByYear
             parameters:
                 - name: fromYear
@@ -1013,8 +1020,8 @@ paths:
             tags:
                 - HomeService
             description: |-
-                GetPartnershipByTradeMethod returns partnership intensity indicators grouped by trade method and year.
-                 Analyzes customer-supplier pairs by procurement type.
+                GetPartnershipByTradeMethod returns partnership intensity
+                 grouped by trade method and year for procurement analysis.
             operationId: HomeService_GetPartnershipByTradeMethod
             parameters:
                 - name: fromYear
@@ -1098,8 +1105,8 @@ paths:
             tags:
                 - HomeService
             description: |-
-                GetTenderCompetitionByYear returns average number of participants per tender by year.
-                 Used for competition analysis (Figure 2: competition).
+                GetTenderCompetitionByYear returns average participants per tender.
+                 Used for competition analysis (Figure 2).
             operationId: HomeService_GetTenderCompetitionByYear
             parameters:
                 - name: fromYear
@@ -1114,6 +1121,13 @@ paths:
                   schema:
                     type: integer
                     format: int32
+                - name: excludeDirectProcurement
+                  in: query
+                  description: |-
+                    Exclude direct procurement methods from competition calculation.
+                     Direct methods have only 1 participant by design.
+                  schema:
+                    type: boolean
             responses:
                 "200":
                     description: OK
@@ -1126,8 +1140,8 @@ paths:
             tags:
                 - HomeService
             description: |-
-                GetTenderParticipantDistribution returns distribution of tenders by participant count.
-                 Used for single-bid analysis (Figure 3: single_bid).
+                GetTenderParticipantDistribution returns tender distribution
+                 by participant count for single-bid analysis (Figure 3).
             operationId: HomeService_GetTenderParticipantDistribution
             parameters:
                 - name: year
@@ -1144,6 +1158,13 @@ paths:
                   schema:
                     type: integer
                     format: int32
+                - name: excludeDirectProcurement
+                  in: query
+                  description: |-
+                    Exclude direct procurement methods from distribution.
+                     Direct methods have only 1 participant by design.
+                  schema:
+                    type: boolean
             responses:
                 "200":
                     description: OK

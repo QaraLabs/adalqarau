@@ -333,6 +333,9 @@ message GetIndicatorsByYearRequest {
   int32 from_year = 1 [(google.api.field_behavior) = OPTIONAL];
   // End year for the range (inclusive). Default: current year.
   int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Include early year data: if true and current month is 1-3,
+  // includes Oct-Dec data from previous year for better trend visibility.
+  bool include_early_year_data = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetIndicatorsByRegionRequest {
@@ -426,6 +429,9 @@ message GetTenderCompetitionByYearRequest {
   int32 from_year = 1 [(google.api.field_behavior) = OPTIONAL];
   // End year for the range (inclusive). Default: current year.
   int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Exclude direct procurement methods from competition calculation.
+  // Direct methods have only 1 participant by design.
+  bool exclude_direct_procurement = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetTenderCompetitionByYearResponse {
@@ -450,6 +456,9 @@ message GetTenderParticipantDistributionRequest {
   // Maximum participant count to include (for grouping 10+ into "10+").
   // Default: 10.
   int32 max_participants = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Exclude direct procurement methods from distribution.
+  // Direct methods have only 1 participant by design.
+  bool exclude_direct_procurement = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetTenderParticipantDistributionResponse {

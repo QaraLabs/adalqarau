@@ -17,7 +17,8 @@ const processFrequentCobiddersQuery = `
 		SELECT DISTINCT
 			LEAST(tp1.supplier_bin, tp2.supplier_bin) AS bin1,
 			GREATEST(tp1.supplier_bin, tp2.supplier_bin) AS bin2,
-			c.trd_buy_id, c.region_id, c.fin_year
+			c.trd_buy_id, c.region_id, c.fin_year,
+			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month
 		FROM tender_participants tp1
 		JOIN tender_participants tp2 ON tp1.trd_buy_id = tp2.trd_buy_id
 			AND tp1.supplier_bin < tp2.supplier_bin
@@ -25,28 +26,30 @@ const processFrequentCobiddersQuery = `
 		WHERE c.fin_year >= 2016
 	),
 	supplier_totals AS (
-		SELECT tp.supplier_bin, c.fin_year, COUNT(DISTINCT c.trd_buy_id) AS total_tenders
+		SELECT tp.supplier_bin, c.fin_year,
+			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month,
+			COUNT(DISTINCT c.trd_buy_id) AS total_tenders
 		FROM tender_participants tp
 		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
 		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin, c.fin_year
+		GROUP BY tp.supplier_bin, c.fin_year, COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0)
 	),
 	pair_stats AS (
-		SELECT p.bin1, p.bin2, p.fin_year,
+		SELECT p.bin1, p.bin2, p.fin_year, p.month,
 			MODE() WITHIN GROUP (ORDER BY p.region_id) AS region_id,
 			COUNT(DISTINCT p.trd_buy_id) AS joint_count,
 			st1.total_tenders AS bin1_total, st2.total_tenders AS bin2_total,
 			ROUND((COUNT(DISTINCT p.trd_buy_id)::numeric / st1.total_tenders * 100), 1) AS bin1_pct,
 			ROUND((COUNT(DISTINCT p.trd_buy_id)::numeric / st2.total_tenders * 100), 1) AS bin2_pct
 		FROM tender_pairs p
-		JOIN supplier_totals st1 ON st1.supplier_bin = p.bin1 AND st1.fin_year = p.fin_year
-		JOIN supplier_totals st2 ON st2.supplier_bin = p.bin2 AND st2.fin_year = p.fin_year
-		GROUP BY p.bin1, p.bin2, p.fin_year, st1.total_tenders, st2.total_tenders
+		JOIN supplier_totals st1 ON st1.supplier_bin = p.bin1 AND st1.fin_year = p.fin_year AND st1.month = p.month
+		JOIN supplier_totals st2 ON st2.supplier_bin = p.bin2 AND st2.fin_year = p.fin_year AND st2.month = p.month
+		GROUP BY p.bin1, p.bin2, p.fin_year, p.month, st1.total_tenders, st2.total_tenders
 		HAVING COUNT(DISTINCT p.trd_buy_id) >= 3
 	),
 	filtered_pairs AS (
 		SELECT bin1, bin2, joint_count, bin1_total, bin2_total, bin1_pct, bin2_pct,
-			GREATEST(bin1_pct, bin2_pct) AS max_pct, region_id, fin_year
+			GREATEST(bin1_pct, bin2_pct) AS max_pct, region_id, fin_year, month
 		FROM pair_stats WHERE GREATEST(bin1_pct, bin2_pct) >= $1
 	),
 	hidden_updated AS (
@@ -55,7 +58,7 @@ const processFrequentCobiddersQuery = `
 		WHERE NOT EXISTS (
 			SELECT 1 FROM filtered_pairs fp
 			WHERE fp.bin1 = fc.participant_bin_1
-				AND fp.bin2 = fc.participant_bin_2 AND fp.fin_year = fc.year
+				AND fp.bin2 = fc.participant_bin_2 AND fp.fin_year = fc.year AND fp.month = fc.month
 		) AND hidden = false
 		RETURNING id
 	),
@@ -63,12 +66,12 @@ const processFrequentCobiddersQuery = `
 		INSERT INTO frequent_cobidders (
 			participant_bin_1, participant_bin_2, joint_tender_count,
 			participant_1_total, participant_2_total, participant_1_percentage,
-			participant_2_percentage, max_percentage, region_id, year, status, hidden
+			participant_2_percentage, max_percentage, region_id, year, month, status, hidden
 		)
 		SELECT bin1, bin2, joint_count, bin1_total, bin2_total,
-			bin1_pct, bin2_pct, max_pct, region_id, fin_year, 1, false
+			bin1_pct, bin2_pct, max_pct, region_id, fin_year, month, 1, false
 		FROM filtered_pairs
-		ON CONFLICT (participant_bin_1, participant_bin_2, year) DO UPDATE SET
+		ON CONFLICT (participant_bin_1, participant_bin_2, year, month) DO UPDATE SET
 			joint_tender_count = EXCLUDED.joint_tender_count,
 			participant_1_total = EXCLUDED.participant_1_total,
 			participant_2_total = EXCLUDED.participant_2_total,
@@ -115,7 +118,8 @@ const processFrequentCobidders3Query = `
 			tp1.supplier_bin AS bin1,
 			tp2.supplier_bin AS bin2,
 			tp3.supplier_bin AS bin3,
-			c.trd_buy_id, c.region_id, c.fin_year
+			c.trd_buy_id, c.region_id, c.fin_year,
+			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month
 		FROM tender_participants tp1
 		JOIN tender_participants tp2 ON tp1.trd_buy_id = tp2.trd_buy_id
 			AND tp1.supplier_bin < tp2.supplier_bin
@@ -125,14 +129,16 @@ const processFrequentCobidders3Query = `
 		WHERE c.fin_year >= 2016
 	),
 	supplier_totals AS (
-		SELECT tp.supplier_bin, c.fin_year, COUNT(DISTINCT c.trd_buy_id) AS total_tenders
+		SELECT tp.supplier_bin, c.fin_year,
+			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month,
+			COUNT(DISTINCT c.trd_buy_id) AS total_tenders
 		FROM tender_participants tp
 		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
 		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin, c.fin_year
+		GROUP BY tp.supplier_bin, c.fin_year, COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0)
 	),
 	triple_stats AS (
-		SELECT t.bin1, t.bin2, t.bin3, t.fin_year,
+		SELECT t.bin1, t.bin2, t.bin3, t.fin_year, t.month,
 			MODE() WITHIN GROUP (ORDER BY t.region_id) AS region_id,
 			COUNT(DISTINCT t.trd_buy_id) AS joint_count,
 			st1.total_tenders AS bin1_total, st2.total_tenders AS bin2_total, st3.total_tenders AS bin3_total,
@@ -140,16 +146,16 @@ const processFrequentCobidders3Query = `
 			ROUND((COUNT(DISTINCT t.trd_buy_id)::numeric / st2.total_tenders * 100), 1) AS bin2_pct,
 			ROUND((COUNT(DISTINCT t.trd_buy_id)::numeric / st3.total_tenders * 100), 1) AS bin3_pct
 		FROM tender_triples t
-		JOIN supplier_totals st1 ON st1.supplier_bin = t.bin1 AND st1.fin_year = t.fin_year
-		JOIN supplier_totals st2 ON st2.supplier_bin = t.bin2 AND st2.fin_year = t.fin_year
-		JOIN supplier_totals st3 ON st3.supplier_bin = t.bin3 AND st3.fin_year = t.fin_year
-		GROUP BY t.bin1, t.bin2, t.bin3, t.fin_year, st1.total_tenders, st2.total_tenders, st3.total_tenders
+		JOIN supplier_totals st1 ON st1.supplier_bin = t.bin1 AND st1.fin_year = t.fin_year AND st1.month = t.month
+		JOIN supplier_totals st2 ON st2.supplier_bin = t.bin2 AND st2.fin_year = t.fin_year AND st2.month = t.month
+		JOIN supplier_totals st3 ON st3.supplier_bin = t.bin3 AND st3.fin_year = t.fin_year AND st3.month = t.month
+		GROUP BY t.bin1, t.bin2, t.bin3, t.fin_year, t.month, st1.total_tenders, st2.total_tenders, st3.total_tenders
 		HAVING COUNT(DISTINCT t.trd_buy_id) >= 3
 	),
 	filtered_triples AS (
 		SELECT bin1, bin2, bin3, joint_count, bin1_total, bin2_total, bin3_total,
 			bin1_pct, bin2_pct, bin3_pct,
-			GREATEST(bin1_pct, bin2_pct, bin3_pct) AS max_pct, region_id, fin_year
+			GREATEST(bin1_pct, bin2_pct, bin3_pct) AS max_pct, region_id, fin_year, month
 		FROM triple_stats WHERE GREATEST(bin1_pct, bin2_pct, bin3_pct) >= $1
 	),
 	hidden_updated AS (
@@ -160,7 +166,7 @@ const processFrequentCobidders3Query = `
 			WHERE fp.bin1 = fc.participant_bin_1
 				AND fp.bin2 = fc.participant_bin_2
 				AND fp.bin3 = fc.participant_bin_3
-				AND fp.fin_year = fc.year
+				AND fp.fin_year = fc.year AND fp.month = fc.month
 		) AND hidden = false
 		RETURNING id
 	),
@@ -169,12 +175,12 @@ const processFrequentCobidders3Query = `
 			participant_bin_1, participant_bin_2, participant_bin_3, joint_tender_count,
 			participant_1_total, participant_2_total, participant_3_total,
 			participant_1_percentage, participant_2_percentage, participant_3_percentage,
-			max_percentage, region_id, year, status, hidden
+			max_percentage, region_id, year, month, status, hidden
 		)
 		SELECT bin1, bin2, bin3, joint_count, bin1_total, bin2_total, bin3_total,
-			bin1_pct, bin2_pct, bin3_pct, max_pct, region_id, fin_year, 1, false
+			bin1_pct, bin2_pct, bin3_pct, max_pct, region_id, fin_year, month, 1, false
 		FROM filtered_triples
-		ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, year) DO UPDATE SET
+		ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, year, month) DO UPDATE SET
 			joint_tender_count = EXCLUDED.joint_tender_count,
 			participant_1_total = EXCLUDED.participant_1_total,
 			participant_2_total = EXCLUDED.participant_2_total,
@@ -224,7 +230,8 @@ const processFrequentCobidders4Query = `
 			tp2.supplier_bin AS bin2,
 			tp3.supplier_bin AS bin3,
 			tp4.supplier_bin AS bin4,
-			c.trd_buy_id, c.region_id, c.fin_year
+			c.trd_buy_id, c.region_id, c.fin_year,
+			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month
 		FROM tender_participants tp1
 		JOIN tender_participants tp2 ON tp1.trd_buy_id = tp2.trd_buy_id
 			AND tp1.supplier_bin < tp2.supplier_bin
@@ -236,14 +243,16 @@ const processFrequentCobidders4Query = `
 		WHERE c.fin_year >= 2016
 	),
 	supplier_totals AS (
-		SELECT tp.supplier_bin, c.fin_year, COUNT(DISTINCT c.trd_buy_id) AS total_tenders
+		SELECT tp.supplier_bin, c.fin_year,
+			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month,
+			COUNT(DISTINCT c.trd_buy_id) AS total_tenders
 		FROM tender_participants tp
 		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
 		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin, c.fin_year
+		GROUP BY tp.supplier_bin, c.fin_year, COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0)
 	),
 	quad_stats AS (
-		SELECT q.bin1, q.bin2, q.bin3, q.bin4, q.fin_year,
+		SELECT q.bin1, q.bin2, q.bin3, q.bin4, q.fin_year, q.month,
 			MODE() WITHIN GROUP (ORDER BY q.region_id) AS region_id,
 			COUNT(DISTINCT q.trd_buy_id) AS joint_count,
 			st1.total_tenders AS bin1_total, st2.total_tenders AS bin2_total,
@@ -253,18 +262,18 @@ const processFrequentCobidders4Query = `
 			ROUND((COUNT(DISTINCT q.trd_buy_id)::numeric / st3.total_tenders * 100), 1) AS bin3_pct,
 			ROUND((COUNT(DISTINCT q.trd_buy_id)::numeric / st4.total_tenders * 100), 1) AS bin4_pct
 		FROM tender_quads q
-		JOIN supplier_totals st1 ON st1.supplier_bin = q.bin1 AND st1.fin_year = q.fin_year
-		JOIN supplier_totals st2 ON st2.supplier_bin = q.bin2 AND st2.fin_year = q.fin_year
-		JOIN supplier_totals st3 ON st3.supplier_bin = q.bin3 AND st3.fin_year = q.fin_year
-		JOIN supplier_totals st4 ON st4.supplier_bin = q.bin4 AND st4.fin_year = q.fin_year
-		GROUP BY q.bin1, q.bin2, q.bin3, q.bin4, q.fin_year,
+		JOIN supplier_totals st1 ON st1.supplier_bin = q.bin1 AND st1.fin_year = q.fin_year AND st1.month = q.month
+		JOIN supplier_totals st2 ON st2.supplier_bin = q.bin2 AND st2.fin_year = q.fin_year AND st2.month = q.month
+		JOIN supplier_totals st3 ON st3.supplier_bin = q.bin3 AND st3.fin_year = q.fin_year AND st3.month = q.month
+		JOIN supplier_totals st4 ON st4.supplier_bin = q.bin4 AND st4.fin_year = q.fin_year AND st4.month = q.month
+		GROUP BY q.bin1, q.bin2, q.bin3, q.bin4, q.fin_year, q.month,
 			st1.total_tenders, st2.total_tenders, st3.total_tenders, st4.total_tenders
 		HAVING COUNT(DISTINCT q.trd_buy_id) >= 3
 	),
 	filtered_quads AS (
 		SELECT bin1, bin2, bin3, bin4, joint_count, bin1_total, bin2_total, bin3_total, bin4_total,
 			bin1_pct, bin2_pct, bin3_pct, bin4_pct,
-			GREATEST(bin1_pct, bin2_pct, bin3_pct, bin4_pct) AS max_pct, region_id, fin_year
+			GREATEST(bin1_pct, bin2_pct, bin3_pct, bin4_pct) AS max_pct, region_id, fin_year, month
 		FROM quad_stats WHERE GREATEST(bin1_pct, bin2_pct, bin3_pct, bin4_pct) >= $1
 	),
 	hidden_updated AS (
@@ -276,7 +285,7 @@ const processFrequentCobidders4Query = `
 				AND fp.bin2 = fc.participant_bin_2
 				AND fp.bin3 = fc.participant_bin_3
 				AND fp.bin4 = fc.participant_bin_4
-				AND fp.fin_year = fc.year
+				AND fp.fin_year = fc.year AND fp.month = fc.month
 		) AND hidden = false
 		RETURNING id
 	),
@@ -285,12 +294,12 @@ const processFrequentCobidders4Query = `
 			participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, joint_tender_count,
 			participant_1_total, participant_2_total, participant_3_total, participant_4_total,
 			participant_1_percentage, participant_2_percentage, participant_3_percentage, participant_4_percentage,
-			max_percentage, region_id, year, status, hidden
+			max_percentage, region_id, year, month, status, hidden
 		)
 		SELECT bin1, bin2, bin3, bin4, joint_count, bin1_total, bin2_total, bin3_total, bin4_total,
-			bin1_pct, bin2_pct, bin3_pct, bin4_pct, max_pct, region_id, fin_year, 1, false
+			bin1_pct, bin2_pct, bin3_pct, bin4_pct, max_pct, region_id, fin_year, month, 1, false
 		FROM filtered_quads
-		ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year) DO UPDATE SET
+		ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year, month) DO UPDATE SET
 			joint_tender_count = EXCLUDED.joint_tender_count,
 			participant_1_total = EXCLUDED.participant_1_total,
 			participant_2_total = EXCLUDED.participant_2_total,
