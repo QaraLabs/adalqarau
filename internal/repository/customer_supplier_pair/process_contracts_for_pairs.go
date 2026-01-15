@@ -8,185 +8,127 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
-// processContractsQueryByYear aggregates contract data into customer-supplier pairs by year.
-const processContractsQueryByYear = `
-		WITH base_contracts AS (
-			SELECT customer_bin, supplier_bin, region_id, fin_year
-			FROM contracts
-			WHERE id = root_id
-				AND parent_id = 0
-				AND ref_contract_year_type_id = 1
-				AND ref_contract_type_id = 1
-				AND customer_bin IS NOT NULL
-				AND supplier_bin IS NOT NULL
-				AND fin_year >= 2016
-		),
-		-- Totals per supplier per year
-		supplier_totals AS (
-			SELECT supplier_bin, fin_year, COUNT(*) AS total
-			FROM base_contracts
-			GROUP BY supplier_bin, fin_year
-		),
-		-- Totals per customer per year
-		customer_totals AS (
-			SELECT customer_bin, fin_year, COUNT(*) AS total
-			FROM base_contracts
-			GROUP BY customer_bin, fin_year
-		),
-		-- Get most frequent region per pair per year
-		region_counts AS (
-			SELECT customer_bin, supplier_bin, fin_year, region_id, COUNT(*) AS cnt,
-				ROW_NUMBER() OVER (
-					PARTITION BY customer_bin, supplier_bin, fin_year
-					ORDER BY COUNT(*) DESC, region_id ASC
-				) AS rn
-			FROM base_contracts
-			GROUP BY customer_bin, supplier_bin, fin_year, region_id
-		),
-		pair_data AS (
-			SELECT
-				c.customer_bin,
-				c.supplier_bin,
-				c.fin_year AS year,
-				COUNT(*) AS count,
-				COUNT(*) * 1.0 / NULLIF(st.total, 0) AS supplier_percentage,
-				COUNT(*) * 1.0 / NULLIF(ct.total, 0) AS customer_percentage,
-				rc.region_id
-			FROM base_contracts c
-			JOIN supplier_totals st ON c.supplier_bin = st.supplier_bin AND c.fin_year = st.fin_year
-			JOIN customer_totals ct ON c.customer_bin = ct.customer_bin AND c.fin_year = ct.fin_year
-			JOIN region_counts rc ON rc.customer_bin = c.customer_bin
-				AND rc.supplier_bin = c.supplier_bin AND rc.fin_year = c.fin_year AND rc.rn = 1
-			GROUP BY c.customer_bin, c.supplier_bin, c.fin_year, st.total, ct.total, rc.region_id
-		),
-		-- Hide pairs that no longer meet threshold (only for year > 0)
-		hidden_updated AS (
-			UPDATE customer_supplier_pairs csp
-			SET hidden = true
-			WHERE csp.year > 0 AND NOT EXISTS (
-				SELECT 1 FROM pair_data pd
-				WHERE pd.customer_bin = csp.customer_bin
-					AND pd.supplier_bin = csp.supplier_bin
-					AND pd.year = csp.year
-			) AND hidden = false
-			RETURNING id
-		),
-		inserted AS (
-			INSERT INTO customer_supplier_pairs (
-				customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
-			)
-			SELECT
-				customer_bin,
-				supplier_bin,
-				count,
-				COALESCE(supplier_percentage, 0),
-				COALESCE(customer_percentage, 0),
-				count < $1 OR (COALESCE(supplier_percentage, 0) < $2 AND COALESCE(customer_percentage, 0) < $2),
-				region_id,
-				year,
-				1
-			FROM pair_data
-			ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
-				count = EXCLUDED.count,
-				supplier_percentage = EXCLUDED.supplier_percentage,
-				customer_percentage = EXCLUDED.customer_percentage,
-				hidden = EXCLUDED.hidden,
-				region_id = EXCLUDED.region_id
-			RETURNING customer_bin
-		)
-		SELECT (SELECT COUNT(*) FROM hidden_updated), (SELECT COUNT(*) FROM inserted)
-	`
+// Step 1: Insert base pair data by year (count and region only).
+const insertBasePairDataByYear = `
+	INSERT INTO customer_supplier_pairs (
+		customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
+	)
+	SELECT
+		customer_bin,
+		supplier_bin,
+		COUNT(*),
+		0,
+		0,
+		false,
+		MODE() WITHIN GROUP (ORDER BY region_id),
+		fin_year,
+		1
+	FROM contracts
+	WHERE id = root_id
+		AND parent_id = 0
+		AND ref_contract_year_type_id = 1
+		AND ref_contract_type_id = 1
+		AND customer_bin IS NOT NULL
+		AND supplier_bin IS NOT NULL
+		AND fin_year >= 2016
+	GROUP BY customer_bin, supplier_bin, fin_year
+	ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
+		count = EXCLUDED.count,
+		region_id = EXCLUDED.region_id
+`
 
-// processContractsQueryAllTime aggregates contract data into customer-supplier pairs for all time (year=0).
-const processContractsQueryAllTime = `
-		WITH base_contracts AS (
-			SELECT customer_bin, supplier_bin, region_id
-			FROM contracts
-			WHERE id = root_id
-				AND parent_id = 0
-				AND ref_contract_year_type_id = 1
-				AND ref_contract_type_id = 1
-				AND customer_bin IS NOT NULL
-				AND supplier_bin IS NOT NULL
-				AND fin_year >= 2016
-		),
-		-- Totals per supplier (all time)
-		supplier_totals AS (
-			SELECT supplier_bin, COUNT(*) AS total
-			FROM base_contracts
-			GROUP BY supplier_bin
-		),
-		-- Totals per customer (all time)
-		customer_totals AS (
-			SELECT customer_bin, COUNT(*) AS total
-			FROM base_contracts
-			GROUP BY customer_bin
-		),
-		-- Get most frequent region per pair (all time)
-		region_counts AS (
-			SELECT customer_bin, supplier_bin, region_id, COUNT(*) AS cnt,
-				ROW_NUMBER() OVER (
-					PARTITION BY customer_bin, supplier_bin
-					ORDER BY COUNT(*) DESC, region_id ASC
-				) AS rn
-			FROM base_contracts
-			GROUP BY customer_bin, supplier_bin, region_id
-		),
-		pair_data AS (
-			SELECT
-				c.customer_bin,
-				c.supplier_bin,
-				0 AS year,
-				COUNT(*) AS count,
-				COUNT(*) * 1.0 / NULLIF(st.total, 0) AS supplier_percentage,
-				COUNT(*) * 1.0 / NULLIF(ct.total, 0) AS customer_percentage,
-				rc.region_id
-			FROM base_contracts c
-			JOIN supplier_totals st ON c.supplier_bin = st.supplier_bin
-			JOIN customer_totals ct ON c.customer_bin = ct.customer_bin
-			JOIN region_counts rc ON rc.customer_bin = c.customer_bin
-				AND rc.supplier_bin = c.supplier_bin AND rc.rn = 1
-			GROUP BY c.customer_bin, c.supplier_bin, st.total, ct.total, rc.region_id
-		),
-		-- Hide pairs that no longer meet threshold (only for year = 0)
-		hidden_updated AS (
-			UPDATE customer_supplier_pairs csp
-			SET hidden = true
-			WHERE csp.year = 0 AND NOT EXISTS (
-				SELECT 1 FROM pair_data pd
-				WHERE pd.customer_bin = csp.customer_bin
-					AND pd.supplier_bin = csp.supplier_bin
-			) AND hidden = false
-			RETURNING id
-		),
-		inserted AS (
-			INSERT INTO customer_supplier_pairs (
-				customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
-			)
-			SELECT
-				customer_bin,
-				supplier_bin,
-				count,
-				COALESCE(supplier_percentage, 0),
-				COALESCE(customer_percentage, 0),
-				count < $1 OR (COALESCE(supplier_percentage, 0) < $2 AND COALESCE(customer_percentage, 0) < $2),
-				region_id,
-				year,
-				1
-			FROM pair_data
-			ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
-				count = EXCLUDED.count,
-				supplier_percentage = EXCLUDED.supplier_percentage,
-				customer_percentage = EXCLUDED.customer_percentage,
-				hidden = EXCLUDED.hidden,
-				region_id = EXCLUDED.region_id
-			RETURNING customer_bin
-		)
-		SELECT (SELECT COUNT(*) FROM hidden_updated), (SELECT COUNT(*) FROM inserted)
-	`
+// Step 2: Update supplier_percentage for year > 0.
+const updateSupplierPercentageByYear = `
+	WITH supplier_totals AS (
+		SELECT supplier_bin, year, SUM(count) AS total
+		FROM customer_supplier_pairs
+		WHERE year > 0
+		GROUP BY supplier_bin, year
+	)
+	UPDATE customer_supplier_pairs csp
+	SET supplier_percentage = csp.count * 1.0 / st.total
+	FROM supplier_totals st
+	WHERE csp.supplier_bin = st.supplier_bin AND csp.year = st.year AND csp.year > 0
+`
+
+// Step 3: Update customer_percentage for year > 0.
+const updateCustomerPercentageByYear = `
+	WITH customer_totals AS (
+		SELECT customer_bin, year, SUM(count) AS total
+		FROM customer_supplier_pairs
+		WHERE year > 0
+		GROUP BY customer_bin, year
+	)
+	UPDATE customer_supplier_pairs csp
+	SET customer_percentage = csp.count * 1.0 / ct.total
+	FROM customer_totals ct
+	WHERE csp.customer_bin = ct.customer_bin AND csp.year = ct.year AND csp.year > 0
+`
+
+// Step 4: Update hidden flag for year > 0.
+const updateHiddenByYear = `
+	UPDATE customer_supplier_pairs
+	SET hidden = (count < $1 OR (supplier_percentage < $2 AND customer_percentage < $2))
+	WHERE year > 0
+`
+
+// Step 5: Insert all-time data (year=0) from aggregated per-year data.
+const insertAllTimeData = `
+	INSERT INTO customer_supplier_pairs (
+		customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
+	)
+	SELECT
+		customer_bin,
+		supplier_bin,
+		SUM(count),
+		0,
+		0,
+		false,
+		MODE() WITHIN GROUP (ORDER BY region_id),
+		0,
+		1
+	FROM customer_supplier_pairs
+	WHERE year > 0
+	GROUP BY customer_bin, supplier_bin
+	ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
+		count = EXCLUDED.count,
+		region_id = EXCLUDED.region_id
+`
+
+// Step 6: Update percentages for year=0.
+const updatePercentagesAllTime = `
+	WITH supplier_totals AS (
+		SELECT supplier_bin, SUM(count) AS total
+		FROM customer_supplier_pairs
+		WHERE year = 0
+		GROUP BY supplier_bin
+	),
+	customer_totals AS (
+		SELECT customer_bin, SUM(count) AS total
+		FROM customer_supplier_pairs
+		WHERE year = 0
+		GROUP BY customer_bin
+	)
+	UPDATE customer_supplier_pairs csp
+	SET
+		supplier_percentage = csp.count * 1.0 / st.total,
+		customer_percentage = csp.count * 1.0 / ct.total
+	FROM supplier_totals st, customer_totals ct
+	WHERE csp.supplier_bin = st.supplier_bin
+		AND csp.customer_bin = ct.customer_bin
+		AND csp.year = 0
+`
+
+// Step 7: Update hidden flag for year=0.
+const updateHiddenAllTime = `
+	UPDATE customer_supplier_pairs
+	SET hidden = (count < $1 OR (supplier_percentage < $2 AND customer_percentage < $2))
+	WHERE year = 0
+`
 
 // ProcessContractsForPairs aggregates contract data into customer-supplier pairs.
 // It processes both by-year data and all-time aggregated data (year=0).
+// Uses a multi-step approach for better performance with large datasets.
 func (r *Repository) ProcessContractsForPairs(
 	ctx context.Context,
 	threshold float64,
@@ -194,34 +136,83 @@ func (r *Repository) ProcessContractsForPairs(
 ) error {
 	start := time.Now()
 
-	// Process by year
-	var hiddenCountByYear, upsertedCountByYear int
-	err := r.pool.QueryRow(ctx, processContractsQueryByYear, minCount, threshold).
-		Scan(&hiddenCountByYear, &upsertedCountByYear)
+	// Step 1: Insert base pair data by year
+	_, err := r.pool.Exec(ctx, insertBasePairDataByYear)
 	if err != nil {
-		return fmt.Errorf("failed to process customer supplier pairs by year: %w", err)
+		return fmt.Errorf("failed to insert base pair data by year: %w", err)
 	}
-
-	logger.Info(ctx, "Processed customer supplier pairs by year",
-		"hidden", hiddenCountByYear,
-		"upserted", upsertedCountByYear,
-		"threshold", threshold,
-		"min_count", minCount,
+	logger.Info(ctx, "Inserted base pair data by year",
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 
-	// Process all time (year=0)
-	startAllTime := time.Now()
-	var hiddenCountAllTime, upsertedCountAllTime int
-	err = r.pool.QueryRow(ctx, processContractsQueryAllTime, minCount, threshold).
-		Scan(&hiddenCountAllTime, &upsertedCountAllTime)
+	// Step 2: Update supplier_percentage
+	stepStart := time.Now()
+	_, err = r.pool.Exec(ctx, updateSupplierPercentageByYear)
 	if err != nil {
-		return fmt.Errorf("failed to process customer supplier pairs all time: %w", err)
+		return fmt.Errorf("failed to update supplier percentage: %w", err)
 	}
+	logger.Info(ctx, "Updated supplier percentages",
+		"duration_ms", time.Since(stepStart).Milliseconds(),
+	)
+
+	// Step 3: Update customer_percentage
+	stepStart = time.Now()
+	_, err = r.pool.Exec(ctx, updateCustomerPercentageByYear)
+	if err != nil {
+		return fmt.Errorf("failed to update customer percentage: %w", err)
+	}
+	logger.Info(ctx, "Updated customer percentages",
+		"duration_ms", time.Since(stepStart).Milliseconds(),
+	)
+
+	// Step 4: Update hidden flag for year > 0.
+	stepStart = time.Now()
+	_, err = r.pool.Exec(ctx, updateHiddenByYear, minCount, threshold)
+	if err != nil {
+		return fmt.Errorf("failed to update hidden flag by year: %w", err)
+	}
+	logger.Info(ctx, "Updated hidden flags by year",
+		"duration_ms", time.Since(stepStart).Milliseconds(),
+	)
+
+	byYearDuration := time.Since(start)
+	logger.Info(ctx, "Processed customer supplier pairs by year",
+		"threshold", threshold,
+		"min_count", minCount,
+		"duration_ms", byYearDuration.Milliseconds(),
+	)
+
+	// Step 5: Insert all-time data (year=0)
+	startAllTime := time.Now()
+	_, err = r.pool.Exec(ctx, insertAllTimeData)
+	if err != nil {
+		return fmt.Errorf("failed to insert all-time data: %w", err)
+	}
+	logger.Info(ctx, "Inserted all-time pair data",
+		"duration_ms", time.Since(startAllTime).Milliseconds(),
+	)
+
+	// Step 6: Update percentages for year=0.
+	stepStart = time.Now()
+	_, err = r.pool.Exec(ctx, updatePercentagesAllTime)
+	if err != nil {
+		return fmt.Errorf("failed to update all-time percentages: %w", err)
+	}
+	logger.Info(ctx, "Updated all-time percentages",
+		"duration_ms", time.Since(stepStart).Milliseconds(),
+	)
+
+	// Step 7: Update hidden flag for year=0
+	stepStart = time.Now()
+	_, err = r.pool.Exec(ctx, updateHiddenAllTime, minCount, threshold)
+	if err != nil {
+		return fmt.Errorf("failed to update all-time hidden flag: %w", err)
+	}
+	logger.Info(ctx, "Updated all-time hidden flags",
+		"duration_ms", time.Since(stepStart).Milliseconds(),
+	)
 
 	logger.Info(ctx, "Processed customer supplier pairs all time",
-		"hidden", hiddenCountAllTime,
-		"upserted", upsertedCountAllTime,
 		"threshold", threshold,
 		"min_count", minCount,
 		"duration_ms", time.Since(startAllTime).Milliseconds(),
