@@ -22,8 +22,8 @@ func (i *Implementation) GetMinimalDumpingContracts(
 		op,
 		handlers.GetContractsRequest{
 			// Legacy fields for backward compatibility
-			Page:  req.GetPage(),  //nolint:staticcheck // deprecated until 2025-09-15
-			Limit: req.GetLimit(), //nolint:staticcheck // deprecated until 2025-09-15
+			Page:  req.GetPage(),  //nolint:staticcheck // legacy field  
+			Limit: req.GetLimit(), //nolint:staticcheck // legacy field 
 			// New structured pagination
 			Pagination:      req.GetPagination(),
 			SortCriteria:    req.GetSortCriteria(),
