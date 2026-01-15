@@ -1,5 +1,5 @@
 -- +goose Up
--- +goose StatementBegin
+-- +goose NO TRANSACTION
 
 -- Optimized index for customer_supplier_pairs processing query with month grouping.
 -- This index covers all columns needed for the base_contracts CTE:
@@ -25,11 +25,8 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_customer_supplier_pairs_hidden_looku
 ON customer_supplier_pairs (customer_bin, supplier_bin, year, month, hidden)
 WHERE hidden = false;
 
--- +goose StatementEnd
-
 -- +goose Down
--- +goose StatementBegin
+-- +goose NO TRANSACTION
 DROP INDEX CONCURRENTLY IF EXISTS idx_contracts_pairs_month_optimized;
 DROP INDEX CONCURRENTLY IF EXISTS idx_customer_supplier_pairs_year_month;
 DROP INDEX CONCURRENTLY IF EXISTS idx_customer_supplier_pairs_hidden_lookup;
--- +goose StatementEnd
