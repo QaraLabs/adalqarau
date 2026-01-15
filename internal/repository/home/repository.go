@@ -104,7 +104,9 @@ type indicatorTable struct {
 	MainValColumn string // Column for main value (percentage, etc.)
 }
 
-// getIndicatorTables returns all indicator tables with their metadata.
+// getIndicatorTables returns indicator tables for dashboard summary.
+// Excludes aggregated indicators (customer_supplier_pairs, frequent_cobidders)
+// that don't have meaningful per-year data for dashboard display.
 func getIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
@@ -144,6 +146,22 @@ func getIndicatorTables() []indicatorTable {
 			MainValColumn: "pay_sum",
 		},
 		{
+			TableName:     "anomalous_prices",
+			Indicator:     "ANOMALOUS_PRICES",
+			Label:         "Аномальные цены",
+			Route:         "/indicators/anomalous-prices",
+			JobName:       "anomalous_prices",
+			DescColumn:    "ref_enstru_code",
+			MainValColumn: "enstru_deviation_pct",
+		},
+	}
+}
+
+// getAggregatedIndicatorTables returns aggregated indicator tables
+// that are analyzed over all time periods (year=0).
+func getAggregatedIndicatorTables() []indicatorTable {
+	return []indicatorTable{
+		{
 			TableName:     "customer_supplier_pairs",
 			Indicator:     "CUSTOMER_SUPPLIER_PAIR",
 			Label:         "Анализ интенсивности партнерства",
@@ -161,16 +179,14 @@ func getIndicatorTables() []indicatorTable {
 			DescColumn:    "participant_bin_1",
 			MainValColumn: "max_percentage",
 		},
-		{
-			TableName:     "anomalous_prices",
-			Indicator:     "ANOMALOUS_PRICES",
-			Label:         "Аномальные цены",
-			Route:         "/indicators/anomalous-prices",
-			JobName:       "anomalous_prices",
-			DescColumn:    "ref_enstru_code",
-			MainValColumn: "enstru_deviation_pct",
-		},
 	}
+}
+
+// getAllIndicatorTables returns all indicator tables (both regular and aggregated).
+func getAllIndicatorTables() []indicatorTable {
+	tables := getIndicatorTables()
+	tables = append(tables, getAggregatedIndicatorTables()...)
+	return tables
 }
 
 // GetIndicatorsSummary returns status counts for all indicators.
@@ -281,13 +297,14 @@ func (r *Repository) getLastUpdatedForJob(ctx context.Context, jobName string) (
 }
 
 // GetMyTasks returns tasks in progress assigned to a specific user.
+// Uses all indicator tables (including aggregated ones).
 func (r *Repository) GetMyTasks(
 	ctx context.Context,
 	username string,
 	regions region.Regions,
 	limit int32,
 ) ([]MyTask, int64, error) {
-	tables := getIndicatorTables()
+	tables := getAllIndicatorTables()
 	var allTasks []MyTask
 	var total int64
 
@@ -529,7 +546,7 @@ func (r *Repository) GetAllTasks(
 	assignedTo *string,
 	limit int32,
 ) ([]MyTask, int64, error) {
-	tables := getIndicatorTables()
+	tables := getAllIndicatorTables()
 	var allTasks []MyTask
 	var total int64
 
@@ -824,8 +841,8 @@ func (r *Repository) GetIndicatorsByYear(
 		return result, nil
 	}
 
-	// Fall back to direct query
-	tables := getIndicatorTables()
+	// Fall back to direct query - use all tables including aggregated ones
+	tables := getAllIndicatorTables()
 	results := make([]IndicatorYearData, 0, len(tables))
 
 	for _, table := range tables {
@@ -961,7 +978,7 @@ func (r *Repository) GetIndicatorsByRegion(
 		return nil, err
 	}
 
-	tables := getIndicatorTables()
+	tables := getAllIndicatorTables()
 	results := make([]RegionIndicatorData, 0, len(regions))
 
 	for _, reg := range regions {
@@ -1097,8 +1114,15 @@ func (r *Repository) getRegionCountForTable(
 		Where(sq.Eq{"status": StatusPending}).
 		Where(sq.Eq{"region_id": regionID})
 
+	// For aggregated indicators (customer_supplier_pairs, frequent_cobidders),
+	// year=nil means "all time" which is stored as year=0
+	isAggregated := tableName == "customer_supplier_pairs" || tableName == "frequent_cobidders"
+
 	if year != nil && *year > 0 {
 		query = query.Where(sq.Eq{"year": *year})
+	} else if isAggregated {
+		// For aggregated tables without year filter, use year=0 (all time data)
+		query = query.Where(sq.Eq{"year": 0})
 	}
 
 	sql, args, err := query.ToSql()
