@@ -21,7 +21,11 @@ func (s *Service) SaveDirectContracts(
 		businessCfg = serviceconfig.DefaultBusinessConfig()
 	}
 
-	filteredContracts := s.filterContracts(contracts)
+	filteredContracts, err := s.excludeExistingContracts(ctx, contracts)
+	if err != nil {
+		return err
+	}
+	filteredContracts = s.filterContracts(filteredContracts)
 	enrichedContracts := s.enrichRegionData(ctx, filteredContracts)
 	updatedContracts := s.updateBins(enrichedContracts)
 
@@ -109,6 +113,9 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 
 		var companies []company.Company
 		for _, batch := range contractBatch {
+			if err := s.saveContractDetailsTx(ctx, tx, batch); err != nil {
+				return err
+			}
 			companies = append(companies, batch.Customer, batch.Supplier)
 		}
 
@@ -118,6 +125,68 @@ func (s *Service) saveContractBatch(ctx context.Context, contractBatch []contrac
 
 		return nil
 	})
+}
+
+// saveContractDetailsTx saves contract details within an existing transaction.
+func (s *Service) saveContractDetailsTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contract contract.Contract,
+) error {
+	if err := s.saveContractActsTx(ctx, tx, contract); err != nil {
+		return err
+	}
+
+	if err := s.saveContractPaymentsTx(ctx, tx, contract); err != nil {
+		return err
+	}
+
+	return s.saveContractPlansTx(ctx, tx, contract)
+}
+
+func (s *Service) saveContractActsTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contract contract.Contract,
+) error {
+	for _, act := range contract.Acts {
+		if err := s.repo.InsertActTx(ctx, tx, contract.ID, act); err != nil {
+			return fmt.Errorf("failed to insert act for contract %d: %w", contract.ID, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) saveContractPaymentsTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contract contract.Contract,
+) error {
+	for _, payment := range contract.ContractPayments {
+		if err := s.repo.InsertContractPaymentTx(ctx, tx, contract.ID, payment); err != nil {
+			return fmt.Errorf("failed to insert payment for contract %d: %w", contract.ID, err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) saveContractPlansTx(
+	ctx context.Context,
+	tx pgx.Tx,
+	contract contract.Contract,
+) error {
+	for _, unit := range contract.ContractUnits {
+		if unit.Plans != nil {
+			if err := s.repo.InsertContractPlanTx(ctx, tx, contract.ID, *unit.Plans); err != nil {
+				return fmt.Errorf(
+					"failed to insert contract plan for contract %d: %w",
+					contract.ID,
+					err,
+				)
+			}
+		}
+	}
+	return nil
 }
 
 func (s *Service) enrichRegionData(
@@ -248,4 +317,33 @@ func resolveBIN(bin, binFallback, iin, inn, unp string) string {
 		iin = inn
 	}
 	return iin
+}
+
+func (s *Service) excludeExistingContracts(
+	ctx context.Context,
+	contracts []contract.Contract,
+) ([]contract.Contract, error) {
+	ids := make([]int64, 0, len(contracts))
+	for _, c := range contracts {
+		ids = append(ids, c.ID)
+	}
+
+	existing, err := s.repo.GetExistingContractIDs(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch existing contract IDs: %w", err)
+	}
+
+	if len(existing) == 0 {
+		return contracts, nil
+	}
+
+	filtered := make([]contract.Contract, 0, len(contracts))
+	for _, c := range contracts {
+		if _, found := existing[c.ID]; found {
+			continue
+		}
+		filtered = append(filtered, c)
+	}
+
+	return filtered, nil
 }
