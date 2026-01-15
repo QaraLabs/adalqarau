@@ -19,7 +19,11 @@ const (
 	subjectTypeSupplier = 3
 )
 
-func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDays int) error {
+func (r *Repository) ProcessProblematicContracts(
+	ctx context.Context,
+	paymentDays int,
+	sumThreshold float64,
+) error {
 	start := time.Now()
 
 	const query = `
@@ -51,6 +55,7 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDay
 				AND c.ref_contract_type_id = $3
 				AND c.organizer = false
 				AND c.ref_subject_type_id IN ($4, $5)
+				AND (c.contract_sum >= $7 OR c.fakt_sum >= $7)
 			GROUP BY c.id, c.contract_number_sys, c.crdate, cp.pay_date, cp.pay_sum
 		),
 		deleted AS (
@@ -96,6 +101,7 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDay
 		subjectTypeCustomer,
 		subjectTypeSupplier,
 		paymentDays,
+		sumThreshold,
 	).Scan(&deletedCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process problematic contracts: %w", err)
@@ -105,6 +111,7 @@ func (r *Repository) ProcessProblematicContracts(ctx context.Context, paymentDay
 		"deleted", deletedCount,
 		"upserted", upsertedCount,
 		"payment_days", paymentDays,
+		"sum_threshold", sumThreshold,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 

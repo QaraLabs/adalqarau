@@ -15,7 +15,7 @@ import (
 //go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 type Repository interface {
-	ProcessProblematicContracts(ctx context.Context, paymentDays int) error
+	ProcessProblematicContracts(ctx context.Context, paymentDays int, sumThreshold float64) error
 	GetProblematicContracts(
 		ctx context.Context,
 		filter export.GetIndicatorFilter,

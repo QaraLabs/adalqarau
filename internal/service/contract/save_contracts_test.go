@@ -50,7 +50,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -87,19 +86,18 @@ func TestService_SaveContracts(t *testing.T) {
 			wantErr: assert.NoError,
 		},
 		{
-			name: "filters out contracts below threshold",
+			name: "saves contract with low sum (no threshold filtering)",
 			args: args{
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
 				contracts: []contractmodel.Contract{
 					{
 						ID:          1,
-						ContractSum: 50000.0, // Below threshold
+						ContractSum: 50000.0, // Low sum - still saved, threshold is at indicator level
 						FaktSum:     0,
 						Supplier: company.Company{
 							MarkNationalCompany: 0,
@@ -112,7 +110,11 @@ func TestService_SaveContracts(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				repo.GetAllRegionsMock.Return(nil, nil)
-				// No insert should happen as contract is filtered out
+				repo.WithTxMock.Set(func(_ context.Context, fn func(tx pgx.Tx) error) error {
+					return fn(nil)
+				})
+				repo.InsertContractsTxMock.Return(nil)
+				repo.InsertCompaniesTxMock.Return(nil)
 				return repo
 			},
 			wantErr: assert.NoError,
@@ -123,7 +125,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -153,7 +154,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -183,7 +183,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -213,7 +212,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -248,7 +246,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 2, // Small batch size for testing
 					},
 				},
@@ -300,7 +297,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -330,7 +326,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -363,7 +358,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -414,7 +408,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -452,7 +445,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -487,7 +479,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -529,7 +520,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -566,7 +556,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -604,7 +593,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -641,7 +629,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -678,7 +665,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -720,7 +706,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -754,7 +739,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -791,7 +775,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -828,7 +811,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -865,7 +847,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -903,7 +884,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -940,7 +920,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -980,7 +959,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -1020,7 +998,6 @@ func TestService_SaveContracts(t *testing.T) {
 				ctx: t.Context(),
 				cfg: config.Config{
 					Cron: config.ConfigCron{
-						ContractSumThreshold:   100000.0,
 						SaveContractsBatchSize: 10,
 					},
 				},
@@ -1043,7 +1020,6 @@ func TestService_SaveContracts(t *testing.T) {
 			repo := tt.prepare(mc)
 			configRepo := mocks.NewConfigRepositoryMock(mc)
 			configRepo.GetBusinessConfigMock.Return(serviceconfig.BusinessConfig{
-				ContractSumThreshold:   tt.args.cfg.Cron.ContractSumThreshold,
 				SaveContractsBatchSize: tt.args.cfg.Cron.SaveContractsBatchSize,
 			}, nil)
 			service := contract.NewContractService(repo, configRepo)

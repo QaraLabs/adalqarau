@@ -15,7 +15,7 @@ import (
 //go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 type Repository interface {
-	ProcessDumpingContracts(ctx context.Context, threshold float64) error
+	ProcessDumpingContracts(ctx context.Context, percentageThreshold, sumThreshold float64) error
 	GetDumpingContracts(
 		ctx context.Context,
 		filter export.GetIndicatorFilter,

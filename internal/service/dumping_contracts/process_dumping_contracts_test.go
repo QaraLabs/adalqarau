@@ -25,8 +25,9 @@ func TestService_ProcessDumpingContracts(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				repo.ProcessDumpingContractsMock.Set(
-					func(_ context.Context, threshold float64) error {
-						assert.InDelta(t, 10.0, threshold, 0.0001)
+					func(_ context.Context, percentageThreshold, sumThreshold float64) error {
+						assert.InDelta(t, 10.0, percentageThreshold, 0.0001)
+						assert.InDelta(t, 10000000.0, sumThreshold, 0.0001)
 						return nil
 					},
 				)
@@ -39,8 +40,9 @@ func TestService_ProcessDumpingContracts(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
 				repo := mocks.NewRepositoryMock(mc)
 				repo.ProcessDumpingContractsMock.Set(
-					func(_ context.Context, threshold float64) error {
-						assert.InDelta(t, 10.0, threshold, 0.0001)
+					func(_ context.Context, percentageThreshold, sumThreshold float64) error {
+						assert.InDelta(t, 10.0, percentageThreshold, 0.0001)
+						assert.InDelta(t, 10000000.0, sumThreshold, 0.0001)
 						return errors.New("database error")
 					},
 				)
@@ -61,6 +63,7 @@ func TestService_ProcessDumpingContracts(t *testing.T) {
 			configRepo := mocks.NewConfigRepositoryMock(mc)
 			configRepo.GetBusinessConfigMock.Return(serviceconfig.BusinessConfig{
 				DumpingPercentageThreshold: 10.0,
+				IndicatorSumThreshold:      10000000.0,
 			}, nil)
 			service := dumping_contracts.NewDumpingContractsService(
 				repo,
