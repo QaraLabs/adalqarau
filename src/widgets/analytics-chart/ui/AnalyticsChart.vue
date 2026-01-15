@@ -59,6 +59,7 @@ watch(
   (newVal) => {
     selectedToYear.value = newVal;
   },
+  { immediate: true },
 );
 
 // Generate available years for selector (2016 to current year)
@@ -70,10 +71,15 @@ const availableYears = computed(() => {
   return years;
 });
 
+// Display value for toYear selector (uses effectiveToYear when "Все" is on)
+const displayToYear = computed(() =>
+  showAllYears.value ? props.effectiveToYear : selectedToYear.value,
+);
+
 // Effective year parameters for query
 const yearParams = computed(() => ({
   fromYear: showAllYears.value ? DEFAULT_FROM_YEAR : selectedFromYear.value,
-  toYear: showAllYears.value ? props.effectiveToYear : selectedToYear.value,
+  toYear: displayToYear.value,
 }));
 
 // Analytics data doesn't change frequently - use long cache times
@@ -185,8 +191,10 @@ function resetIsolation() {
         </Select>
         <span class="text-xs text-muted-foreground">—</span>
         <Select
-          v-model="selectedToYear"
+          :key="`to-year-${displayToYear}`"
+          :model-value="displayToYear"
           :disabled="showAllYears"
+          @update:model-value="(v) => (selectedToYear = v as number)"
         >
           <SelectTrigger class="h-7 w-20 text-xs">
             <SelectValue />
