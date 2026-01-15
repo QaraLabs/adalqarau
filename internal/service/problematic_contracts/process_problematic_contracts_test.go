@@ -29,8 +29,9 @@ func TestService_ProcessProblematicContracts(t *testing.T) {
 				configRepo := mocks.NewConfigRepositoryMock(mc)
 				configRepo.GetBusinessConfigMock.Return(defaultConfig, nil)
 				repo.ProcessProblematicContractsMock.Set(
-					func(_ context.Context, paymentDays int) error {
+					func(_ context.Context, paymentDays int, sumThreshold float64) error {
 						assert.Equal(t, defaultConfig.ProblematicContractsPaymentDays, paymentDays)
+						assert.InDelta(t, defaultConfig.IndicatorSumThreshold, sumThreshold, 0.01)
 						return nil
 					},
 				)
@@ -45,8 +46,9 @@ func TestService_ProcessProblematicContracts(t *testing.T) {
 				configRepo := mocks.NewConfigRepositoryMock(mc)
 				configRepo.GetBusinessConfigMock.Return(defaultConfig, nil)
 				repo.ProcessProblematicContractsMock.Set(
-					func(_ context.Context, paymentDays int) error {
+					func(_ context.Context, paymentDays int, sumThreshold float64) error {
 						assert.Equal(t, defaultConfig.ProblematicContractsPaymentDays, paymentDays)
+						assert.InDelta(t, defaultConfig.IndicatorSumThreshold, sumThreshold, 0.01)
 						return errors.New("process error")
 					},
 				)

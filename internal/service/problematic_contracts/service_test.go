@@ -17,7 +17,7 @@ import (
 
 // MockRepository mocks the problematic contracts repository.
 type MockRepository struct {
-	processProblematicContracts       func(ctx context.Context, paymentDays int) error
+	processProblematicContracts       func(ctx context.Context, paymentDays int, sumThreshold float64) error
 	getProblematicContracts           func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ProblematicContract, error)
 	getTotalProblematicContractsCount func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
 	getAvailableYears                 func(ctx context.Context) ([]int32, error)
@@ -25,9 +25,13 @@ type MockRepository struct {
 	updateProblematicContract         func(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
-func (m *MockRepository) ProcessProblematicContracts(ctx context.Context, paymentDays int) error {
+func (m *MockRepository) ProcessProblematicContracts(
+	ctx context.Context,
+	paymentDays int,
+	sumThreshold float64,
+) error {
 	if m.processProblematicContracts != nil {
-		return m.processProblematicContracts(ctx, paymentDays)
+		return m.processProblematicContracts(ctx, paymentDays, sumThreshold)
 	}
 	return errors.New("not implemented")
 }

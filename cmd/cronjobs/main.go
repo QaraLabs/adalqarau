@@ -30,7 +30,6 @@ import (
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/refresh_analytics_cache"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/resync_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_direct_contracts"
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/go-co-op/gocron/v2"
 	"github.com/google/uuid"
@@ -259,13 +258,6 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 			Config: cfg.Cron.Jobs.SyncContracts,
 		},
 		{
-			Name: "sync_direct_contracts",
-			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				sync_direct_contracts.RunSyncDirectContractsCron(ctx, cfg, pool)
-			},
-			Config: cfg.Cron.Jobs.SyncDirectContracts,
-		},
-		{
 			Name: "resync_contracts",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
 				resync_contracts.RunResyncContractsCron(ctx, cfg, pool)
@@ -303,7 +295,11 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 		{
 			Name: "process_minimal_dumping_contracts",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron(ctx, cfg, pool)
+				process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron(
+					ctx,
+					cfg,
+					pool,
+				)
 			},
 			Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
 		},

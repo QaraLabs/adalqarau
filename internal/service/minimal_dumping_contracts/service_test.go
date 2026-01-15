@@ -435,18 +435,19 @@ func prepareProcessMinimalDumpingContracts(
 	configRepo := mocks.NewConfigRepositoryMock(mc)
 	configRepo.GetBusinessConfigMock.Optional().Return(serviceconfig.BusinessConfig{
 		MinimalDumpingPercentageThreshold: threshold,
+		IndicatorSumThreshold:             10000000.0,
 	}, nil)
 
 	switch testCase {
 	case "success":
 		repo.ProcessMinimalDumpingContractsMock.Set(
-			func(_ context.Context, _ float64) error {
+			func(_ context.Context, _, _ float64) error {
 				return nil
 			},
 		)
 	case "repository error":
 		repo.ProcessMinimalDumpingContractsMock.Set(
-			func(_ context.Context, _ float64) error {
+			func(_ context.Context, _, _ float64) error {
 				return errors.New("processing error")
 			},
 		)

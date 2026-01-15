@@ -23,7 +23,7 @@ func (s *Service) SaveContracts(
 		businessCfg = serviceconfig.DefaultBusinessConfig()
 	}
 
-	filteredContracts := s.filterContracts(contracts, businessCfg.ContractSumThreshold)
+	filteredContracts := s.filterContracts(contracts)
 	enrichedContracts := s.enrichRegionData(ctx, filteredContracts)
 	updatedContracts := s.updateBins(enrichedContracts)
 
@@ -40,26 +40,22 @@ func (s *Service) SaveContracts(
 	return nil
 }
 
-func (s *Service) filterContracts(
-	contracts []contract.Contract,
-	threshold float64,
-) []contract.Contract {
+func (s *Service) filterContracts(contracts []contract.Contract) []contract.Contract {
 	var filteredContracts []contract.Contract
 	for _, c := range contracts {
-		if s.shouldIncludeContract(c, threshold) {
+		if s.shouldIncludeContract(c) {
 			filteredContracts = append(filteredContracts, c)
 		}
 	}
 	return filteredContracts
 }
 
-func (s *Service) shouldIncludeContract(contract contract.Contract, threshold float64) bool {
-	meetsThreshold := contract.ContractSum >= threshold || contract.FaktSum >= threshold
-	isValidSupplier := contract.Supplier.MarkNationalCompany == 0 &&
+func (s *Service) shouldIncludeContract(contract contract.Contract) bool {
+	// Only filter by valid supplier (not national company, not qvazi, not organizer).
+	// Sum threshold is now applied at indicator level, not at collection level.
+	return contract.Supplier.MarkNationalCompany == 0 &&
 		contract.Supplier.Qvazi == 0 &&
 		contract.Supplier.Organizer == 0
-
-	return meetsThreshold && isValidSupplier
 }
 
 func (s *Service) saveContractsBatches(

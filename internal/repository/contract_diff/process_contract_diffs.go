@@ -8,7 +8,11 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
-func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64) error {
+func (r *Repository) ProcessContractDiffs(
+	ctx context.Context,
+	percentageThreshold float64,
+	sumThreshold float64,
+) error {
 	start := time.Now()
 
 	const query = `
@@ -35,6 +39,7 @@ func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64
 				AND NOT EXISTS (SELECT 1 FROM contracts ic WHERE ic.parent_id = leaf.id)
 			WHERE root.parent_id = 0
 				AND root.ref_contract_year_type_id = 1
+				AND (root.contract_sum >= $2 OR root.fakt_sum >= $2)
 				AND (
 					CASE WHEN root.contract_sum != 0
 						THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100
@@ -87,7 +92,8 @@ func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64
 	`
 
 	var deletedCount, upsertedCount int
-	err := r.pool.QueryRow(ctx, query, threshold).Scan(&deletedCount, &upsertedCount)
+	err := r.pool.QueryRow(ctx, query, percentageThreshold, sumThreshold).
+		Scan(&deletedCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process contract diffs: %w", err)
 	}
@@ -95,7 +101,8 @@ func (r *Repository) ProcessContractDiffs(ctx context.Context, threshold float64
 	logger.Info(ctx, "Processed contract diffs",
 		"deleted", deletedCount,
 		"upserted", upsertedCount,
-		"threshold", threshold,
+		"percentage_threshold", percentageThreshold,
+		"sum_threshold", sumThreshold,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 

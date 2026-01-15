@@ -12,7 +12,10 @@ import (
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
-	ProcessMinimalDumpingContracts(ctx context.Context, threshold float64) error
+	ProcessMinimalDumpingContracts(
+		ctx context.Context,
+		percentageThreshold, sumThreshold float64,
+	) error
 	GetMinimalDumpingContracts(
 		ctx context.Context,
 		filter export.GetIndicatorFilter,

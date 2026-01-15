@@ -46,7 +46,11 @@ func RunRefreshAnalyticsCacheCron(ctx context.Context, cfg *config.Config, pool 
 				logger.WithError(err))
 			continue
 		}
-		logger.Info(ctx, "Successfully refreshed analytics table", logger.WithString("table", table.name))
+		logger.Info(
+			ctx,
+			"Successfully refreshed analytics table",
+			logger.WithString("table", table.name),
+		)
 	}
 
 	logger.Info(ctx, "Cron job completed: refresh analytics cache")
