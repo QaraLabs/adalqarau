@@ -140,16 +140,6 @@ type ConfigCronJobsSyncContracts struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsSyncDirectContracts struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	RunAtStartup  bool   `yaml:"run_at_startup"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
 type ConfigCronJobsTelegramBot struct {
 	Enabled          bool `yaml:"enabled"`
 	RestartOnFailure bool `yaml:"restart_on_failure"`
@@ -171,7 +161,6 @@ type ConfigCronJobs struct {
 	RefreshAnalyticsCache          ConfigCronJobsRefreshAnalyticsCache          `yaml:"refresh_analytics_cache"`
 	ResyncContracts                ConfigCronJobsResyncContracts                `yaml:"resync_contracts"`
 	SyncContracts                  ConfigCronJobsSyncContracts                  `yaml:"sync_contracts"`
-	SyncDirectContracts            ConfigCronJobsSyncDirectContracts            `yaml:"sync_direct_contracts"`
 	TelegramBot                    ConfigCronJobsTelegramBot                    `yaml:"telegram_bot"`
 }
 
@@ -183,10 +172,11 @@ type ConfigCronScheduler struct {
 }
 
 type ConfigCron struct {
+	AnomalousPriceMinPrice            float64             `yaml:"anomalous_price_min_price"`
 	ContractDiffPercentageThreshold   float64             `yaml:"contract_diff_percentage_threshold"`
-	ContractSumThreshold              float64             `yaml:"contract_sum_threshold"`
 	DumpingPercentageThreshold        float64             `yaml:"dumping_percentage_threshold"`
 	FetchContractsBatchSize           int                 `yaml:"fetch_contracts_batch_size"`
+	IndicatorSumThreshold             float64             `yaml:"indicator_sum_threshold"`
 	Jobs                              ConfigCronJobs      `yaml:"jobs"`
 	MinimalDumpingPercentageThreshold float64             `yaml:"minimal_dumping_percentage_threshold"`
 	SaveContractsBatchSize            int                 `yaml:"save_contracts_batch_size"`
@@ -272,7 +262,6 @@ func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return 
 func (c ConfigCronJobsRefreshAnalyticsCache) IsEnabled() bool          { return c.Enabled }
 func (c ConfigCronJobsResyncContracts) IsEnabled() bool                { return c.Enabled }
 func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
-func (c ConfigCronJobsSyncDirectContracts) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsTelegramBot) IsEnabled() bool                    { return c.Enabled }
 func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }
 

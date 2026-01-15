@@ -22,8 +22,8 @@ func (i *Implementation) GetProblematicContracts(
 		op,
 		handlers.GetContractsRequest{
 			// Legacy fields for backward compatibility
-			Page:  req.GetPage(),  //nolint:staticcheck // legacy field  
-			Limit: req.GetLimit(), //nolint:staticcheck // legacy field 
+			Page:  req.GetPage(),  //nolint:staticcheck // legacy field
+			Limit: req.GetLimit(), //nolint:staticcheck // legacy field
 			// New structured pagination
 			Pagination:      req.GetPagination(),
 			SortCriteria:    req.GetSortCriteria(),

@@ -21,7 +21,7 @@ import (
 type MockRepository struct {
 	getContractDiffs             func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractDiff, error)
 	getTotalContractDiffsCount   func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
-	processContractDiffs         func(ctx context.Context, threshold float64) error
+	processContractDiffs         func(ctx context.Context, percentageThreshold, sumThreshold float64) error
 	getContractDiffByRootID      func(ctx context.Context, rootContractID int64) (*analysis.ContractDiff, error)
 	getContractsByRootID         func(ctx context.Context, rootContractID int64) ([]contract.Contract, error)
 	getAvailableYears            func(ctx context.Context) ([]int32, error)
@@ -49,9 +49,12 @@ func (m *MockRepository) GetTotalContractDiffsCount(
 	return 0, errors.New("not implemented")
 }
 
-func (m *MockRepository) ProcessContractDiffs(ctx context.Context, threshold float64) error {
+func (m *MockRepository) ProcessContractDiffs(
+	ctx context.Context,
+	percentageThreshold, sumThreshold float64,
+) error {
 	if m.processContractDiffs != nil {
-		return m.processContractDiffs(ctx, threshold)
+		return m.processContractDiffs(ctx, percentageThreshold, sumThreshold)
 	}
 	return errors.New("not implemented")
 }

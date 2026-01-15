@@ -7,7 +7,6 @@ import (
 
 // Config keys.
 const (
-	KeyContractSumThreshold              = "contract_sum_threshold"
 	KeyContractDiffPercentageThreshold   = "contract_diff_percentage_threshold"
 	KeyDumpingPercentageThreshold        = "dumping_percentage_threshold"
 	KeyMinimalDumpingPercentageThreshold = "minimal_dumping_percentage_threshold"
@@ -24,6 +23,10 @@ const (
 
 	// Anomalous prices config.
 	KeyAnomalousPricePercentageThreshold = "anomalous_price_percentage_threshold"
+	KeyAnomalousPriceMinPrice            = "anomalous_price_min_price"
+
+	// Indicator sum threshold (for contract_diff, dumping, problematic).
+	KeyIndicatorSumThreshold = "indicator_sum_threshold"
 )
 
 // DataStartYear is the first year of available data in the system.
@@ -32,7 +35,6 @@ const DataStartYear = 2016
 
 // Default configuration values.
 const (
-	DefaultContractSumThreshold              = 10_000_000.0
 	DefaultContractDiffPercentageThreshold   = 15.0
 	DefaultDumpingPercentageThreshold        = 30.0
 	DefaultMinimalDumpingPercentageThreshold = 5.0
@@ -49,6 +51,10 @@ const (
 
 	// Anomalous prices defaults.
 	DefaultAnomalousPricePercentageThreshold = 15.0
+	DefaultAnomalousPriceMinPrice            = 100_000.0
+
+	// Indicator sum threshold (for contract_diff, dumping, problematic).
+	DefaultIndicatorSumThreshold = 10_000_000.0
 )
 
 // Value types.
@@ -128,7 +134,6 @@ func (m ConfigMap) GetBool(key string, defaultVal bool) bool {
 
 // BusinessConfig provides strongly-typed access to business configuration.
 type BusinessConfig struct {
-	ContractSumThreshold              float64
 	ContractDiffPercentageThreshold   float64
 	DumpingPercentageThreshold        float64
 	MinimalDumpingPercentageThreshold float64
@@ -145,12 +150,15 @@ type BusinessConfig struct {
 
 	// Anomalous prices.
 	AnomalousPricePercentageThreshold float64
+	AnomalousPriceMinPrice            float64
+
+	// Indicator sum threshold (for contract_diff, dumping, problematic).
+	IndicatorSumThreshold float64
 }
 
 // DefaultBusinessConfig returns default values for business configuration.
 func DefaultBusinessConfig() BusinessConfig {
 	return BusinessConfig{
-		ContractSumThreshold:              DefaultContractSumThreshold,
 		ContractDiffPercentageThreshold:   DefaultContractDiffPercentageThreshold,
 		DumpingPercentageThreshold:        DefaultDumpingPercentageThreshold,
 		MinimalDumpingPercentageThreshold: DefaultMinimalDumpingPercentageThreshold,
@@ -161,6 +169,8 @@ func DefaultBusinessConfig() BusinessConfig {
 		CustomerSupplierPairsMinCount:     DefaultCustomerSupplierPairsMinCount,
 		ProblematicContractsPaymentDays:   DefaultProblematicContractsPaymentDays,
 		AnomalousPricePercentageThreshold: DefaultAnomalousPricePercentageThreshold,
+		AnomalousPriceMinPrice:            DefaultAnomalousPriceMinPrice,
+		IndicatorSumThreshold:             DefaultIndicatorSumThreshold,
 	}
 }
 
@@ -168,10 +178,6 @@ func DefaultBusinessConfig() BusinessConfig {
 func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
 	defaults := DefaultBusinessConfig()
 	return BusinessConfig{
-		ContractSumThreshold: m.GetFloat(
-			KeyContractSumThreshold,
-			defaults.ContractSumThreshold,
-		),
 		ContractDiffPercentageThreshold: m.GetFloat(
 			KeyContractDiffPercentageThreshold,
 			defaults.ContractDiffPercentageThreshold,
@@ -211,6 +217,14 @@ func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
 		AnomalousPricePercentageThreshold: m.GetFloat(
 			KeyAnomalousPricePercentageThreshold,
 			defaults.AnomalousPricePercentageThreshold,
+		),
+		AnomalousPriceMinPrice: m.GetFloat(
+			KeyAnomalousPriceMinPrice,
+			defaults.AnomalousPriceMinPrice,
+		),
+		IndicatorSumThreshold: m.GetFloat(
+			KeyIndicatorSumThreshold,
+			defaults.IndicatorSumThreshold,
 		),
 	}
 }

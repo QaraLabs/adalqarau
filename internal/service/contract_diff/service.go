@@ -18,7 +18,7 @@ type Repository interface {
 		filter export.GetIndicatorFilter,
 	) ([]analysis.ContractDiff, error)
 	GetTotalContractDiffsCount(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
-	ProcessContractDiffs(ctx context.Context, threshold float64) error
+	ProcessContractDiffs(ctx context.Context, percentageThreshold, sumThreshold float64) error
 	GetContractDiffByRootID(
 		ctx context.Context,
 		rootContractID int64,

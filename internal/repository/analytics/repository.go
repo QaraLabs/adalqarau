@@ -39,7 +39,13 @@ func (r *Repository) logRefreshStart(ctx context.Context, tableName string) time
 }
 
 // logRefreshComplete logs the completion of a table refresh.
-func (r *Repository) logRefreshComplete(ctx context.Context, tableName string, start time.Time, rowsAffected int64, err error) {
+func (r *Repository) logRefreshComplete(
+	ctx context.Context,
+	tableName string,
+	start time.Time,
+	rowsAffected int64,
+	err error,
+) {
 	status := "completed"
 	var errMsg *string
 	if err != nil {
@@ -294,7 +300,11 @@ func (r *Repository) RefreshIndicatorsByYear(ctx context.Context) error {
 	}{
 		{"contract_diffs", "CONTRACT_DIFF", "Увеличение суммы договора"},
 		{"dumping_contracts", "DUMPING_CONTRACT", "Сверх демпинговые договора"},
-		{"minimal_dumping_contracts", "MINIMAL_DUMPING_CONTRACT", "Минимальные демпинговые договора"},
+		{
+			"minimal_dumping_contracts",
+			"MINIMAL_DUMPING_CONTRACT",
+			"Минимальные демпинговые договора",
+		},
 		{"problematic_contracts", "PROBLEMATIC_CONTRACT", "Ускоренное согласование оплаты"},
 		{"customer_supplier_pairs", "CUSTOMER_SUPPLIER_PAIR", "Анализ интенсивности партнерства"},
 		{"frequent_cobidders", "FREQUENT_COBIDDERS", "Частые совместные участники"},
@@ -371,7 +381,11 @@ func (r *Repository) RefreshIndicatorsByRegion(ctx context.Context) error {
 	}{
 		{"contract_diffs", "CONTRACT_DIFF", "Увеличение суммы договора"},
 		{"dumping_contracts", "DUMPING_CONTRACT", "Сверх демпинговые договора"},
-		{"minimal_dumping_contracts", "MINIMAL_DUMPING_CONTRACT", "Минимальные демпинговые договора"},
+		{
+			"minimal_dumping_contracts",
+			"MINIMAL_DUMPING_CONTRACT",
+			"Минимальные демпинговые договора",
+		},
 		{"problematic_contracts", "PROBLEMATIC_CONTRACT", "Ускоренное согласование оплаты"},
 		{"customer_supplier_pairs", "CUSTOMER_SUPPLIER_PAIR", "Анализ интенсивности партнерства"},
 		{"frequent_cobidders", "FREQUENT_COBIDDERS", "Частые совместные участники"},
@@ -400,7 +414,16 @@ func (r *Repository) RefreshIndicatorsByRegion(ctx context.Context) error {
 					total_contracts = EXCLUDED.total_contracts,
 					updated_at = NOW()
 			`
-			_, err = r.pool.Exec(ctx, query, region.ID, region.Name, ind.indicator, ind.label, totalContracts, StatusPending)
+			_, err = r.pool.Exec(
+				ctx,
+				query,
+				region.ID,
+				region.Name,
+				ind.indicator,
+				ind.label,
+				totalContracts,
+				StatusPending,
+			)
 			if err != nil {
 				logger.Error(ctx, "Error refreshing region indicator",
 					logger.WithInt("region_id", int(region.ID)),
