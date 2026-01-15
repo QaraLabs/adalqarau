@@ -1109,14 +1109,19 @@ const directProcurementFilter = `
 	)`
 
 // GetTenderCompetitionByYear returns average participants per tender by year.
-// Uses materialized view for fast queries. Falls back to direct query if MV doesn't exist.
+// First tries cache table, then materialized view, finally direct query.
 // If excludeDirectProcurement is true, excludes direct procurement methods from calculation.
 func (r *Repository) GetTenderCompetitionByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 	excludeDirectProcurement bool,
 ) ([]TenderCompetitionYearStats, error) {
-	// Try materialized view first (fast path) - only if not filtering
+	// Try cache table first (fast path)
+	if stats := r.tryTenderCompetitionFromCache(ctx, fromYear, toYear, excludeDirectProcurement); len(stats) > 0 {
+		return stats, nil
+	}
+
+	// Try materialized view (medium path) - only if not filtering
 	if !excludeDirectProcurement {
 		if stats := r.tryTenderCompetitionFromMV(ctx, fromYear, toYear); len(stats) > 0 {
 			return stats, nil
@@ -1124,6 +1129,37 @@ func (r *Repository) GetTenderCompetitionByYear(
 	}
 
 	return r.getTenderCompetitionDirect(ctx, fromYear, toYear, excludeDirectProcurement)
+}
+
+// tryTenderCompetitionFromCache tries to get competition data from cache table.
+func (r *Repository) tryTenderCompetitionFromCache(
+	ctx context.Context,
+	fromYear, toYear int32,
+	excludeDirectProcurement bool,
+) []TenderCompetitionYearStats {
+	query := `
+		SELECT fin_year, avg_participants, total_tenders
+		FROM analytics_tender_competition
+		WHERE exclude_direct_procurement = $1
+			AND fin_year >= $2 AND fin_year <= $3
+		ORDER BY fin_year ASC
+	`
+
+	rows, err := r.pool.Query(ctx, query, excludeDirectProcurement, fromYear, toYear)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	var stats []TenderCompetitionYearStats
+	for rows.Next() {
+		var s TenderCompetitionYearStats
+		if scanErr := rows.Scan(&s.Year, &s.AvgParticipants, &s.TotalTenders); scanErr != nil {
+			return nil
+		}
+		stats = append(stats, s)
+	}
+	return stats
 }
 
 // tryTenderCompetitionFromMV tries to get competition data from materialized view.
@@ -1222,6 +1258,7 @@ type TenderParticipantDistributionResult struct {
 
 // GetTenderParticipantDistribution returns distribution of tenders by participant count.
 // If excludeDirectProcurement is true, excludes direct procurement methods from distribution.
+// First tries to read from cache table, falls back to direct query if cache is empty.
 func (r *Repository) GetTenderParticipantDistribution(
 	ctx context.Context,
 	year *int32,
@@ -1232,6 +1269,14 @@ func (r *Repository) GetTenderParticipantDistribution(
 		maxParticipants = 10
 	}
 
+	// Try cache first (only for queries without year filter)
+	if year == nil {
+		if result := r.tryParticipantDistributionFromCache(ctx, excludeDirectProcurement); result != nil {
+			return result, nil
+		}
+	}
+
+	// Fall back to direct query
 	query, args := r.buildParticipantDistributionQuery(
 		year,
 		maxParticipants,
@@ -1271,6 +1316,47 @@ func (r *Repository) GetTenderParticipantDistribution(
 		Buckets:      buckets,
 		TotalTenders: totalTenders,
 	}, nil
+}
+
+// tryParticipantDistributionFromCache tries to get distribution from cache table.
+func (r *Repository) tryParticipantDistributionFromCache(
+	ctx context.Context,
+	excludeDirectProcurement bool,
+) *TenderParticipantDistributionResult {
+	query := `
+		SELECT participant_count, tender_count, label, total_tenders
+		FROM analytics_participant_distribution
+		WHERE exclude_direct_procurement = $1
+		ORDER BY participant_count ASC
+	`
+
+	rows, err := r.pool.Query(ctx, query, excludeDirectProcurement)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	var buckets []ParticipantCountBucket
+	var totalTenders int64
+
+	for rows.Next() {
+		var bucket ParticipantCountBucket
+		var total int64
+		if scanErr := rows.Scan(&bucket.ParticipantCount, &bucket.TenderCount, &bucket.Label, &total); scanErr != nil {
+			return nil
+		}
+		buckets = append(buckets, bucket)
+		totalTenders = total
+	}
+
+	if len(buckets) == 0 {
+		return nil
+	}
+
+	return &TenderParticipantDistributionResult{
+		Buckets:      buckets,
+		TotalTenders: totalTenders,
+	}
 }
 
 // buildParticipantDistributionQuery builds query for participant distribution.
