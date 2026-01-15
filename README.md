@@ -169,6 +169,7 @@ daca-api/
 | Job | Schedule | Description |
 |-----|----------|-------------|
 | `sync_contracts` | Every 10 min | Sync procurement data from GosZakup |
+| `sync_direct_contracts` | Every 10 min | Sync direct contracts (<= 3M) for specific trade methods |
 | `resync_contracts` | On startup | Full contract resync |
 | `process_contract_diff` | Every 10 min | Analyze contract modifications |
 | `process_pairs` | Every 10 min | Analyze supplier relationships |

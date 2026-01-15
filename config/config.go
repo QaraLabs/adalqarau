@@ -113,6 +113,16 @@ type ConfigCronJobsProcessUnloadRequests struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsRefreshAnalyticsCache struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsResyncContracts struct {
 	Enabled      bool   `yaml:"enabled"`
 	RunAtStartup bool   `yaml:"run_at_startup"`
@@ -130,14 +140,7 @@ type ConfigCronJobsSyncContracts struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsTelegramBot struct {
-	Enabled          bool `yaml:"enabled"`
-	RestartOnFailure bool `yaml:"restart_on_failure"`
-	RunAtStartup     bool `yaml:"run_at_startup"`
-	Singleton        bool `yaml:"singleton"`
-}
-
-type ConfigCronJobsRefreshAnalyticsCache struct {
+type ConfigCronJobsSyncDirectContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
@@ -145,6 +148,13 @@ type ConfigCronJobsRefreshAnalyticsCache struct {
 	Schedule      string `yaml:"schedule"`
 	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsTelegramBot struct {
+	Enabled          bool `yaml:"enabled"`
+	RestartOnFailure bool `yaml:"restart_on_failure"`
+	RunAtStartup     bool `yaml:"run_at_startup"`
+	Singleton        bool `yaml:"singleton"`
 }
 
 type ConfigCronJobs struct {
@@ -161,6 +171,7 @@ type ConfigCronJobs struct {
 	RefreshAnalyticsCache          ConfigCronJobsRefreshAnalyticsCache          `yaml:"refresh_analytics_cache"`
 	ResyncContracts                ConfigCronJobsResyncContracts                `yaml:"resync_contracts"`
 	SyncContracts                  ConfigCronJobsSyncContracts                  `yaml:"sync_contracts"`
+	SyncDirectContracts            ConfigCronJobsSyncDirectContracts            `yaml:"sync_direct_contracts"`
 	TelegramBot                    ConfigCronJobsTelegramBot                    `yaml:"telegram_bot"`
 }
 
@@ -261,6 +272,7 @@ func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return 
 func (c ConfigCronJobsRefreshAnalyticsCache) IsEnabled() bool          { return c.Enabled }
 func (c ConfigCronJobsResyncContracts) IsEnabled() bool                { return c.Enabled }
 func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
+func (c ConfigCronJobsSyncDirectContracts) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsTelegramBot) IsEnabled() bool                    { return c.Enabled }
 func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }
 
