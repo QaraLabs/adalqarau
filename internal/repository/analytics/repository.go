@@ -213,13 +213,13 @@ func (r *Repository) RefreshParticipantDistribution(ctx context.Context) error {
 			(exclude_direct_procurement, participant_count, tender_count, label, total_tenders, updated_at)
 		SELECT
 			false,
-			bucket,
-			tender_count,
-			CASE WHEN bucket >= $1 THEN $1::text || '+' ELSE bucket::text END,
+			b.bucket,
+			b.tender_count,
+			CASE WHEN b.bucket >= $1 THEN $1::text || '+' ELSE b.bucket::text END,
 			(SELECT total_tenders FROM total),
 			NOW()
-		FROM bucketed
-		ORDER BY bucket
+		FROM bucketed b
+		ORDER BY b.bucket
 	`
 
 	_, err = r.pool.Exec(ctx, queryUnfiltered, maxParticipants)
@@ -262,13 +262,13 @@ func (r *Repository) RefreshParticipantDistribution(ctx context.Context) error {
 			(exclude_direct_procurement, participant_count, tender_count, label, total_tenders, updated_at)
 		SELECT
 			true,
-			bucket,
-			tender_count,
-			CASE WHEN bucket >= $1 THEN $1::text || '+' ELSE bucket::text END,
+			b.bucket,
+			b.tender_count,
+			CASE WHEN b.bucket >= $1 THEN $1::text || '+' ELSE b.bucket::text END,
 			(SELECT total_tenders FROM total),
 			NOW()
-		FROM bucketed
-		ORDER BY bucket
+		FROM bucketed b
+		ORDER BY b.bucket
 	`
 
 	result, err := r.pool.Exec(ctx, queryFiltered, maxParticipants)
