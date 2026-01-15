@@ -14,6 +14,8 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/shared/ui/sheet";
+import { Switch } from "@/shared/ui/switch";
+import { Label } from "@/shared/ui/label";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 
@@ -33,6 +35,20 @@ onMounted(() => {
 
 // Chart sections
 const sections: ChartSection[] = ["indicators", "market", "risks"];
+
+// Early year logic - hide current year data by default in months 1-3
+const currentYear = new Date().getFullYear();
+const currentMonth = new Date().getMonth() + 1; // 1-12
+const isEarlyYear = currentMonth >= 1 && currentMonth <= 3;
+const showCurrentYearData = ref(false);
+
+// Effective toYear for charts - hide current year if early year and toggle is off
+const effectiveToYear = computed(() => {
+  if (isEarlyYear && !showCurrentYearData.value) {
+    return currentYear - 1;
+  }
+  return currentYear;
+});
 
 // JSON Panel state
 const jsonPanelOpen = ref(false);
@@ -83,11 +99,23 @@ const formattedJson = computed(() => {
 <template>
   <div v-if="isAdmin" class="flex flex-col gap-8 p-6">
     <!-- Header -->
-    <div>
-      <h1 class="text-2xl font-semibold tracking-tight">Визуализация</h1>
-      <p class="text-muted-foreground">
-        Аналитические графики рынка государственных закупок
-      </p>
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Визуализация</h1>
+        <p class="text-muted-foreground">
+          Аналитические графики рынка государственных закупок
+        </p>
+      </div>
+      <!-- Early year toggle - only shown in Jan-Mar -->
+      <div v-if="isEarlyYear" class="flex items-center gap-2">
+        <Switch
+          id="show-current-year"
+          v-model:checked="showCurrentYearData"
+        />
+        <Label for="show-current-year" class="text-sm">
+          Показать {{ currentYear }} год
+        </Label>
+      </div>
     </div>
 
     <!-- Chart sections -->
@@ -100,6 +128,7 @@ const formattedJson = computed(() => {
           v-for="chart in getChartsBySection(section)"
           :key="chart.key"
           :config="chart"
+          :effective-to-year="effectiveToYear"
           @show-json="showJson"
         />
       </div>

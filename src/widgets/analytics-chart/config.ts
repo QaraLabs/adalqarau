@@ -31,15 +31,22 @@ type EChartsOption = ComposeOption<
 
 export type ChartSection = "indicators" | "market" | "risks";
 
+export interface YearParams {
+  fromYear: number;
+  toYear: number;
+}
+
 export interface ChartConfig {
   key: string;
   title: string;
   description: string;
   section: ChartSection;
-  queryFn: () => Promise<unknown>;
+  supportsYearFilter: boolean;
+  queryFn: (params: YearParams) => Promise<unknown>;
   transformer: (data: unknown) => EChartsOption;
 }
 
+export const DEFAULT_FROM_YEAR = 2016;
 const currentYear = new Date().getFullYear();
 
 export const ANALYTICS_CHARTS: ChartConfig[] = [
@@ -49,8 +56,9 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Динамика индикаторов",
     description: "Тренды индикаторов по годам",
     section: "indicators",
-    queryFn: () =>
-      api.getIndicatorsByYear({ fromYear: 2016, toYear: currentYear }),
+    supportsYearFilter: true,
+    queryFn: ({ fromYear, toYear }) =>
+      api.getIndicatorsByYear({ fromYear, toYear }),
     transformer: transformIndicatorsByYear as (data: unknown) => EChartsOption,
   },
   {
@@ -58,6 +66,7 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Распределение по регионам",
     description: "Индикаторы в разрезе регионов",
     section: "indicators",
+    supportsYearFilter: false,
     queryFn: () => api.getIndicatorsByRegion({}),
     transformer: transformIndicatorsByRegion as (
       data: unknown,
@@ -70,8 +79,9 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Статистика рынка",
     description: "Контракты, поставщики и заказчики по годам",
     section: "market",
-    queryFn: () =>
-      api.getMarketStatsByYear({ fromYear: 2016, toYear: currentYear }),
+    supportsYearFilter: true,
+    queryFn: ({ fromYear, toYear }) =>
+      api.getMarketStatsByYear({ fromYear, toYear }),
     transformer: transformMarketStats as (data: unknown) => EChartsOption,
   },
   {
@@ -79,8 +89,9 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Конкурентность тендеров",
     description: "Среднее количество участников в тендерах",
     section: "market",
-    queryFn: () =>
-      api.getTenderCompetitionByYear({ fromYear: 2016, toYear: currentYear }),
+    supportsYearFilter: true,
+    queryFn: ({ fromYear, toYear }) =>
+      api.getTenderCompetitionByYear({ fromYear, toYear }),
     transformer: transformTenderCompetition as (data: unknown) => EChartsOption,
   },
   {
@@ -88,10 +99,11 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Конкурентность без прямых закупок",
     description: "Среднее количество участников (исключая закупки из одного источника)",
     section: "market",
-    queryFn: () =>
+    supportsYearFilter: true,
+    queryFn: ({ fromYear, toYear }) =>
       api.getTenderCompetitionByYear({
-        fromYear: 2016,
-        toYear: currentYear,
+        fromYear,
+        toYear,
         excludeDirectProcurement: true,
       }),
     transformer: transformTenderCompetition as (data: unknown) => EChartsOption,
@@ -101,6 +113,7 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Распределение по участникам",
     description: "Доля тендеров по количеству участников",
     section: "market",
+    supportsYearFilter: false,
     queryFn: () => api.getTenderParticipantDistribution({}),
     transformer: transformParticipantDistribution as (
       data: unknown,
@@ -111,6 +124,7 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Распределение без прямых закупок",
     description: "Доля тендеров по участникам (исключая закупки из одного источника)",
     section: "market",
+    supportsYearFilter: false,
     queryFn: () =>
       api.getTenderParticipantDistribution({ excludeDirectProcurement: true }),
     transformer: transformParticipantDistribution as (
@@ -124,8 +138,9 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Высокорисковые со-участники",
     description: "Пары с высокой частотой совместного участия (>70%)",
     section: "risks",
-    queryFn: () =>
-      api.getHighRiskCobiddersByYear({ fromYear: 2016, toYear: currentYear }),
+    supportsYearFilter: true,
+    queryFn: ({ fromYear, toYear }) =>
+      api.getHighRiskCobiddersByYear({ fromYear, toYear }),
     transformer: transformHighRiskCobidders as (data: unknown) => EChartsOption,
   },
   {
@@ -133,8 +148,9 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Партнёрства по методам торговли",
     description: "Интенсивность партнёрств по методам закупок",
     section: "risks",
-    queryFn: () =>
-      api.getPartnershipByTradeMethod({ fromYear: 2016, toYear: currentYear }),
+    supportsYearFilter: true,
+    queryFn: ({ fromYear, toYear }) =>
+      api.getPartnershipByTradeMethod({ fromYear, toYear }),
     transformer: transformPartnershipByTrade as (
       data: unknown,
     ) => EChartsOption,

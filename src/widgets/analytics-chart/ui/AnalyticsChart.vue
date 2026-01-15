@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, type Ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import VChart from "vue-echarts";
 import { use } from "echarts/core";
@@ -14,8 +14,17 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Switch } from "@/shared/ui/switch";
+import { Label } from "@/shared/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 import { Code, X } from "lucide-vue-next";
-import type { ChartConfig } from "../config";
+import { type ChartConfig, DEFAULT_FROM_YEAR } from "../config";
 
 // Register ECharts components
 use([
@@ -31,25 +40,60 @@ use([
 
 const props = defineProps<{
   config: ChartConfig;
+  effectiveToYear: number;
 }>();
 
 const emit = defineEmits<{
   (e: "show-json", data: unknown, title: string): void;
 }>();
 
+// Year filter state
+const currentYear = new Date().getFullYear();
+const selectedFromYear = ref(DEFAULT_FROM_YEAR);
+const selectedToYear = ref(props.effectiveToYear);
+const showAllYears = ref(true);
+
+// Watch for effectiveToYear changes from parent
+watch(
+  () => props.effectiveToYear,
+  (newVal) => {
+    selectedToYear.value = newVal;
+  },
+);
+
+// Generate available years for selector (2016 to current year)
+const availableYears = computed(() => {
+  const years: number[] = [];
+  for (let y = DEFAULT_FROM_YEAR; y <= currentYear; y++) {
+    years.push(y);
+  }
+  return years;
+});
+
+// Effective year parameters for query
+const yearParams = computed(() => ({
+  fromYear: showAllYears.value ? DEFAULT_FROM_YEAR : selectedFromYear.value,
+  toYear: showAllYears.value ? props.effectiveToYear : selectedToYear.value,
+}));
+
 // Analytics data doesn't change frequently - use long cache times
 const ANALYTICS_STALE_TIME = 30 * 60 * 1000; // 30 minutes
 const ANALYTICS_GC_TIME = 60 * 60 * 1000; // 1 hour
 
 const { data, isPending, isError } = useQuery({
-  queryKey: computed(() => ["analytics", props.config.key]),
-  queryFn: props.config.queryFn,
+  queryKey: computed(() => [
+    "analytics",
+    props.config.key,
+    yearParams.value.fromYear,
+    yearParams.value.toYear,
+  ]),
+  queryFn: () => props.config.queryFn(yearParams.value),
   staleTime: ANALYTICS_STALE_TIME,
   gcTime: ANALYTICS_GC_TIME,
 });
 
 // Click isolation - track which series is isolated
-const isolatedSeriesName: Ref<string | null> = ref(null);
+const isolatedSeriesName = ref<string | null>(null);
 
 const baseChartOption = computed(() => {
   if (!data.value) return {};
@@ -86,36 +130,85 @@ function resetIsolation() {
 
 <template>
   <Card>
-    <CardHeader
-      class="flex flex-row items-center justify-between space-y-0 pb-2"
-    >
-      <div>
-        <CardTitle class="text-base font-medium">
-          {{ config.title }}
-        </CardTitle>
-        <p class="text-sm text-muted-foreground">
-          {{ config.description }}
-        </p>
+    <CardHeader class="space-y-2 pb-2">
+      <div class="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle class="text-base font-medium">
+            {{ config.title }}
+          </CardTitle>
+          <p class="text-sm text-muted-foreground">
+            {{ config.description }}
+          </p>
+        </div>
+        <div class="flex items-center gap-1">
+          <Button
+            v-if="isolatedSeriesName"
+            variant="outline"
+            size="sm"
+            class="h-8 gap-1 text-xs"
+            @click="resetIsolation"
+          >
+            <X class="h-3 w-3" />
+            {{ isolatedSeriesName }}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            :disabled="isPending || isError"
+            @click="emit('show-json', data, config.title)"
+          >
+            <Code class="h-4 w-4" />
+          </Button>
+        </div>
       </div>
-      <div class="flex items-center gap-1">
-        <Button
-          v-if="isolatedSeriesName"
-          variant="outline"
-          size="sm"
-          class="h-8 gap-1 text-xs"
-          @click="resetIsolation"
+      <!-- Year filter controls -->
+      <div
+        v-if="config.supportsYearFilter"
+        class="flex items-center gap-2 pt-1"
+      >
+        <Select
+          v-model="selectedFromYear"
+          :disabled="showAllYears"
         >
-          <X class="h-3 w-3" />
-          {{ isolatedSeriesName }}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          :disabled="isPending || isError"
-          @click="emit('show-json', data, config.title)"
+          <SelectTrigger class="h-7 w-20 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="y in availableYears"
+              :key="y"
+              :value="y"
+            >
+              {{ y }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <span class="text-xs text-muted-foreground">—</span>
+        <Select
+          v-model="selectedToYear"
+          :disabled="showAllYears"
         >
-          <Code class="h-4 w-4" />
-        </Button>
+          <SelectTrigger class="h-7 w-20 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="y in availableYears"
+              :key="y"
+              :value="y"
+            >
+              {{ y }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <div class="ml-2 flex items-center gap-1">
+          <Switch
+            id="show-all"
+            v-model:checked="showAllYears"
+            class="scale-75"
+          />
+          <Label for="show-all" class="text-xs">Все</Label>
+        </div>
       </div>
     </CardHeader>
     <CardContent>

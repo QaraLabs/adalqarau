@@ -3,7 +3,9 @@ export {
   ANALYTICS_CHARTS,
   getChartsBySection,
   SECTION_TITLES,
+  DEFAULT_FROM_YEAR,
   type ChartConfig,
   type ChartSection,
+  type YearParams,
 } from "./config";
 export * from "./transformers";
