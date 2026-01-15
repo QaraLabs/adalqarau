@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.4.0](https://github.com/DACA-Project/daca-fe/compare/v4.3.0...v4.4.0) (2026-01-15)
+
+
+### Features
+
+* add normalized charts and improve analytics visualization ([49babe5](https://github.com/DACA-Project/daca-fe/commit/49babe5881778cdfe3cf75e0f3d29cbc55e1a329))
+
+
+### Bug Fixes
+
+* **analytics:** improve toYear selector reactivity ([e151ae1](https://github.com/DACA-Project/daca-fe/commit/e151ae16f056aad1d720626441ce11eeade31caf))
+* **chart:** show exact numbers in partnership chart tooltip ([b3c8a85](https://github.com/DACA-Project/daca-fe/commit/b3c8a850db6a78e9e99aacc0715f0c89403da39c))
+
 ## [4.3.0](https://github.com/DACA-Project/daca-fe/compare/v4.2.0...v4.3.0) (2026-01-15)
 
 
