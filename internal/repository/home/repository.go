@@ -819,6 +819,12 @@ func (r *Repository) GetIndicatorsByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 ) ([]IndicatorYearData, error) {
+	// Try cache table first
+	if result := r.tryIndicatorsByYearFromCache(ctx, fromYear, toYear); result != nil {
+		return result, nil
+	}
+
+	// Fall back to direct query
 	tables := getIndicatorTables()
 	results := make([]IndicatorYearData, 0, len(tables))
 
@@ -836,6 +842,62 @@ func (r *Repository) GetIndicatorsByYear(
 	}
 
 	return results, nil
+}
+
+// tryIndicatorsByYearFromCache tries to get indicator by year data from cache table.
+func (r *Repository) tryIndicatorsByYearFromCache(ctx context.Context, fromYear, toYear int32) []IndicatorYearData {
+	query := `
+		SELECT indicator, label, fin_year, pending_count
+		FROM analytics_indicators_by_year
+		WHERE fin_year >= $1 AND fin_year <= $2
+		ORDER BY indicator, fin_year
+	`
+
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	// Group by indicator
+	indicatorMap := make(map[string]*IndicatorYearData)
+	var indicatorOrder []string
+
+	for rows.Next() {
+		var indicator, label string
+		var finYear int32
+		var pendingCount int64
+
+		if scanErr := rows.Scan(&indicator, &label, &finYear, &pendingCount); scanErr != nil {
+			return nil
+		}
+
+		if _, exists := indicatorMap[indicator]; !exists {
+			indicatorMap[indicator] = &IndicatorYearData{
+				Indicator: indicator,
+				Label:     label,
+				Years:     make([]YearCount, 0),
+			}
+			indicatorOrder = append(indicatorOrder, indicator)
+		}
+
+		indicatorMap[indicator].Years = append(indicatorMap[indicator].Years, YearCount{
+			Year:  finYear,
+			Count: pendingCount,
+		})
+	}
+
+	if len(indicatorMap) == 0 {
+		return nil
+	}
+
+	// Build result in order
+	results := make([]IndicatorYearData, 0, len(indicatorOrder))
+	for _, ind := range indicatorOrder {
+		results = append(results, *indicatorMap[ind])
+	}
+
+	return results
 }
 
 // getYearCountsForTable returns counts by year for a specific indicator table.
@@ -882,6 +944,14 @@ func (r *Repository) GetIndicatorsByRegion(
 	ctx context.Context,
 	year *int32,
 ) ([]RegionIndicatorData, error) {
+	// Try cache table first (only for queries without year filter)
+	if year == nil {
+		if result := r.tryIndicatorsByRegionFromCache(ctx); result != nil {
+			return result, nil
+		}
+	}
+
+	// Fall back to direct query
 	// First, get all regions from the regions table
 	regions, err := r.getAllRegions(ctx)
 	if err != nil {
@@ -920,6 +990,63 @@ func (r *Repository) GetIndicatorsByRegion(
 	}
 
 	return results, nil
+}
+
+// tryIndicatorsByRegionFromCache tries to get indicator by region data from cache table.
+func (r *Repository) tryIndicatorsByRegionFromCache(ctx context.Context) []RegionIndicatorData {
+	query := `
+		SELECT region_id, region_name, indicator, label, pending_count, total_contracts
+		FROM analytics_indicators_by_region
+		ORDER BY region_id, indicator
+	`
+
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	// Group by region
+	regionMap := make(map[int32]*RegionIndicatorData)
+	var regionOrder []int32
+
+	for rows.Next() {
+		var regionID int32
+		var regionName, indicator, label string
+		var pendingCount, totalContracts int64
+
+		if scanErr := rows.Scan(&regionID, &regionName, &indicator, &label, &pendingCount, &totalContracts); scanErr != nil {
+			return nil
+		}
+
+		if _, exists := regionMap[regionID]; !exists {
+			regionMap[regionID] = &RegionIndicatorData{
+				RegionID:       regionID,
+				RegionName:     regionName,
+				Indicators:     make([]IndicatorCount, 0),
+				TotalContracts: totalContracts,
+			}
+			regionOrder = append(regionOrder, regionID)
+		}
+
+		regionMap[regionID].Indicators = append(regionMap[regionID].Indicators, IndicatorCount{
+			Indicator: indicator,
+			Label:     label,
+			Count:     pendingCount,
+		})
+	}
+
+	if len(regionMap) == 0 {
+		return nil
+	}
+
+	// Build result in order
+	results := make([]RegionIndicatorData, 0, len(regionOrder))
+	for _, regionID := range regionOrder {
+		results = append(results, *regionMap[regionID])
+	}
+
+	return results
 }
 
 // regionInfo holds region ID and name.
@@ -1036,7 +1163,12 @@ func (r *Repository) GetMarketStatsByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 ) (*MarketStatsResult, error) {
-	// Query for per-year stats
+	// Try cache table first
+	if result := r.tryMarketStatsFromCache(ctx, fromYear, toYear); result != nil {
+		return result, nil
+	}
+
+	// Fall back to direct query
 	query := `
 		SELECT
 			fin_year,
@@ -1087,6 +1219,47 @@ func (r *Repository) GetMarketStatsByYear(
 		TotalCustomers: totalCustomers,
 		TotalSuppliers: totalSuppliers,
 	}, nil
+}
+
+// tryMarketStatsFromCache tries to get market stats from cache table.
+func (r *Repository) tryMarketStatsFromCache(ctx context.Context, fromYear, toYear int32) *MarketStatsResult {
+	query := `
+		SELECT fin_year, contract_count, unique_suppliers, unique_customers
+		FROM analytics_market_stats
+		WHERE fin_year >= $1 AND fin_year <= $2
+		ORDER BY fin_year ASC
+	`
+
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	var years []MarketYearStats
+	var totalContracts, totalSuppliers, totalCustomers int64
+
+	for rows.Next() {
+		var ys MarketYearStats
+		if scanErr := rows.Scan(&ys.Year, &ys.ContractCount, &ys.UniqueSuppliers, &ys.UniqueCustomers); scanErr != nil {
+			return nil
+		}
+		years = append(years, ys)
+		totalContracts += ys.ContractCount
+		totalSuppliers += ys.UniqueSuppliers
+		totalCustomers += ys.UniqueCustomers
+	}
+
+	if len(years) == 0 {
+		return nil
+	}
+
+	return &MarketStatsResult{
+		Years:          years,
+		TotalContracts: totalContracts,
+		TotalCustomers: totalCustomers,
+		TotalSuppliers: totalSuppliers,
+	}
 }
 
 // === Tender Competition ===
