@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { Frame, PieChart, SquareTerminal, ChevronRight } from "lucide-vue-next";
+import {
+  Frame,
+  PieChart,
+  SquareTerminal,
+  ChevronRight,
+  HelpCircle,
+} from "lucide-vue-next";
 import {
   Collapsible,
   CollapsibleContent,
@@ -88,15 +94,35 @@ const indicators = objectEntries(INDICATOR_LABEL)
 
       <SidebarSeparator />
 
-      <!-- Unloads -->
-      <SidebarMenuItem>
-        <SidebarMenuButton as-child tooltip="Выгрузки">
-          <Link :to="{ name: RouteName.Unloads }">
-            <Frame />
-            <span>Выгрузки</span>
-          </Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
+      <!-- Unloads with FAQ sub-menu -->
+      <Collapsible as-child default-open>
+        <SidebarMenuItem>
+          <SidebarMenuButton as-child tooltip="Выгрузки">
+            <Link :to="{ name: RouteName.Unloads }">
+              <Frame />
+              <span>Выгрузки</span>
+            </Link>
+          </SidebarMenuButton>
+          <CollapsibleTrigger as-child>
+            <SidebarMenuAction class="data-[state=open]:rotate-90">
+              <ChevronRight />
+              <span class="sr-only">Toggle</span>
+            </SidebarMenuAction>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <SidebarMenuSub>
+              <SidebarMenuSubItem>
+                <SidebarMenuSubButton as-child>
+                  <Link :to="{ name: RouteName.Faq }">
+                    <HelpCircle class="h-4 w-4" />
+                    <span>Справочник индикаторов</span>
+                  </Link>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            </SidebarMenuSub>
+          </CollapsibleContent>
+        </SidebarMenuItem>
+      </Collapsible>
     </SidebarMenu>
   </SidebarGroup>
 </template>
