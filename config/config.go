@@ -113,6 +113,16 @@ type ConfigCronJobsProcessUnloadRequests struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsRefreshAnalyticsCache struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsResyncContracts struct {
 	Enabled      bool   `yaml:"enabled"`
 	RunAtStartup bool   `yaml:"run_at_startup"`
@@ -135,16 +145,6 @@ type ConfigCronJobsTelegramBot struct {
 	RestartOnFailure bool `yaml:"restart_on_failure"`
 	RunAtStartup     bool `yaml:"run_at_startup"`
 	Singleton        bool `yaml:"singleton"`
-}
-
-type ConfigCronJobsRefreshAnalyticsCache struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	RunAtStartup  bool   `yaml:"run_at_startup"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
 }
 
 type ConfigCronJobs struct {
@@ -172,10 +172,11 @@ type ConfigCronScheduler struct {
 }
 
 type ConfigCron struct {
+	AnomalousPriceMinPrice            float64             `yaml:"anomalous_price_min_price"`
 	ContractDiffPercentageThreshold   float64             `yaml:"contract_diff_percentage_threshold"`
-	ContractSumThreshold              float64             `yaml:"contract_sum_threshold"`
 	DumpingPercentageThreshold        float64             `yaml:"dumping_percentage_threshold"`
 	FetchContractsBatchSize           int                 `yaml:"fetch_contracts_batch_size"`
+	IndicatorSumThreshold             float64             `yaml:"indicator_sum_threshold"`
 	Jobs                              ConfigCronJobs      `yaml:"jobs"`
 	MinimalDumpingPercentageThreshold float64             `yaml:"minimal_dumping_percentage_threshold"`
 	SaveContractsBatchSize            int                 `yaml:"save_contracts_batch_size"`

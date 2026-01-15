@@ -32,6 +32,7 @@ func (s *Service) ProcessProblematicContracts(ctx context.Context) error {
 		return s.repo.ProcessProblematicContracts(
 			ctx,
 			cfg.ProblematicContractsPaymentDays,
+			cfg.IndicatorSumThreshold,
 		)
 	}); processErr != nil {
 		return fmt.Errorf("process problematic contracts: %w", processErr)

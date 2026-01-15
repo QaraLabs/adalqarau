@@ -66,7 +66,7 @@ const processAnomalousPricesQuery = `
 		INNER JOIN unit_mapping um ON um.code = cp.ref_units_code
 		WHERE cp.ref_enstru_code IS NOT NULL
 			AND cp.ref_units_code IS NOT NULL
-			AND cp.price > 0
+			AND cp.price >= $2
 			AND c.id = c.root_id
 	),
 	price_comparison AS (
@@ -157,11 +157,15 @@ func NewRepository(pool database.DBPool) *Repository {
 	return &Repository{pool: pool}
 }
 
-func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float64) error {
+func (r *Repository) ProcessAnomalousPrices(
+	ctx context.Context,
+	threshold float64,
+	minPrice float64,
+) error {
 	start := time.Now()
 
 	var deletedCount, upsertedCount int
-	err := r.pool.QueryRow(ctx, processAnomalousPricesQuery, threshold).
+	err := r.pool.QueryRow(ctx, processAnomalousPricesQuery, threshold, minPrice).
 		Scan(&deletedCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process anomalous prices: %w", err)
@@ -171,6 +175,7 @@ func (r *Repository) ProcessAnomalousPrices(ctx context.Context, threshold float
 		"deleted", deletedCount,
 		"upserted", upsertedCount,
 		"threshold", threshold,
+		"min_price", minPrice,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 

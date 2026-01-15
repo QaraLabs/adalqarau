@@ -8,7 +8,11 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
-func (r *Repository) ProcessMinimalDumpingContracts(ctx context.Context, threshold float64) error {
+func (r *Repository) ProcessMinimalDumpingContracts(
+	ctx context.Context,
+	percentageThreshold float64,
+	sumThreshold float64,
+) error {
 	start := time.Now()
 
 	const query = `
@@ -31,6 +35,7 @@ func (r *Repository) ProcessMinimalDumpingContracts(ctx context.Context, thresho
 				GROUP BY contract_id
 			) p ON p.contract_id = c.id
 			WHERE c.id = c.root_id
+				AND (c.contract_sum >= $2 OR c.fakt_sum >= $2)
 				AND c.contract_sum > 0
 				AND p.total_planned > c.contract_sum
 				AND c.contract_sum >= (p.total_planned * (100.0 - $1) / 100.0)
@@ -67,7 +72,8 @@ func (r *Repository) ProcessMinimalDumpingContracts(ctx context.Context, thresho
 	`
 
 	var deletedCount, upsertedCount int
-	err := r.pool.QueryRow(ctx, query, threshold).Scan(&deletedCount, &upsertedCount)
+	err := r.pool.QueryRow(ctx, query, percentageThreshold, sumThreshold).
+		Scan(&deletedCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process minimal dumping contracts: %w", err)
 	}
@@ -75,7 +81,8 @@ func (r *Repository) ProcessMinimalDumpingContracts(ctx context.Context, thresho
 	logger.Info(ctx, "Processed minimal dumping contracts",
 		"deleted", deletedCount,
 		"upserted", upsertedCount,
-		"threshold", threshold,
+		"percentage_threshold", percentageThreshold,
+		"sum_threshold", sumThreshold,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 

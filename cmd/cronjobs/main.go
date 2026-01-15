@@ -247,6 +247,7 @@ func initializeApp() (context.Context, context.CancelFunc, *config.Config, *data
 	return ctx, cancel, cfg, pool, scheduler
 }
 
+//nolint:funlen // Centralized list of job definitions.
 func defineJobs(cfg *config.Config) []JobDefinition {
 	return []JobDefinition{
 		{
@@ -294,7 +295,11 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 		{
 			Name: "process_minimal_dumping_contracts",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
-				process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron(ctx, cfg, pool)
+				process_minimal_dumping_contracts.RunProcessMinimalDumpingContractsCron(
+					ctx,
+					cfg,
+					pool,
+				)
 			},
 			Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
 		},

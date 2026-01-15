@@ -845,7 +845,10 @@ func (r *Repository) GetIndicatorsByYear(
 }
 
 // tryIndicatorsByYearFromCache tries to get indicator by year data from cache table.
-func (r *Repository) tryIndicatorsByYearFromCache(ctx context.Context, fromYear, toYear int32) []IndicatorYearData {
+func (r *Repository) tryIndicatorsByYearFromCache(
+	ctx context.Context,
+	fromYear, toYear int32,
+) []IndicatorYearData {
 	query := `
 		SELECT indicator, label, fin_year, pending_count
 		FROM analytics_indicators_by_year
@@ -1222,7 +1225,10 @@ func (r *Repository) GetMarketStatsByYear(
 }
 
 // tryMarketStatsFromCache tries to get market stats from cache table.
-func (r *Repository) tryMarketStatsFromCache(ctx context.Context, fromYear, toYear int32) *MarketStatsResult {
+func (r *Repository) tryMarketStatsFromCache(
+	ctx context.Context,
+	fromYear, toYear int32,
+) *MarketStatsResult {
 	query := `
 		SELECT fin_year, contract_count, unique_suppliers, unique_customers
 		FROM analytics_market_stats
@@ -1290,7 +1296,9 @@ func (r *Repository) GetTenderCompetitionByYear(
 	excludeDirectProcurement bool,
 ) ([]TenderCompetitionYearStats, error) {
 	// Try cache table first (fast path)
-	if stats := r.tryTenderCompetitionFromCache(ctx, fromYear, toYear, excludeDirectProcurement); len(stats) > 0 {
+	if stats := r.tryTenderCompetitionFromCache(ctx, fromYear, toYear, excludeDirectProcurement); len(
+		stats,
+	) > 0 {
 		return stats, nil
 	}
 

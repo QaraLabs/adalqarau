@@ -17,7 +17,7 @@ import (
 
 // MockRepository mocks the dumping contracts repository.
 type MockRepository struct {
-	processDumpingContracts       func(ctx context.Context, threshold float64) error
+	processDumpingContracts       func(ctx context.Context, percentageThreshold, sumThreshold float64) error
 	getDumpingContracts           func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.DumpingContract, error)
 	getTotalDumpingContractsCount func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
 	getAvailableYears             func(ctx context.Context) ([]int32, error)
@@ -25,9 +25,12 @@ type MockRepository struct {
 	updateDumpingContract         func(ctx context.Context, updateRequest common.UpdateRequest) error
 }
 
-func (m *MockRepository) ProcessDumpingContracts(ctx context.Context, threshold float64) error {
+func (m *MockRepository) ProcessDumpingContracts(
+	ctx context.Context,
+	percentageThreshold, sumThreshold float64,
+) error {
 	if m.processDumpingContracts != nil {
-		return m.processDumpingContracts(ctx, threshold)
+		return m.processDumpingContracts(ctx, percentageThreshold, sumThreshold)
 	}
 	return errors.New("not implemented")
 }
