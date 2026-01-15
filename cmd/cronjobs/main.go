@@ -248,6 +248,7 @@ func initializeApp() (context.Context, context.CancelFunc, *config.Config, *data
 	return ctx, cancel, cfg, pool, scheduler
 }
 
+//nolint:funlen // Centralized list of job definitions.
 func defineJobs(cfg *config.Config) []JobDefinition {
 	return []JobDefinition{
 		{
