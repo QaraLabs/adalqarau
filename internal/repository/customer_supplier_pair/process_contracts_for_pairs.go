@@ -86,7 +86,7 @@ const processContractsQueryByYear = `
 				year,
 				1
 			FROM pair_data
-			ON CONFLICT (customer_bin, supplier_bin, year, month) DO UPDATE SET
+			ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
 				count = EXCLUDED.count,
 				supplier_percentage = EXCLUDED.supplier_percentage,
 				customer_percentage = EXCLUDED.customer_percentage,
@@ -174,7 +174,7 @@ const processContractsQueryAllTime = `
 				year,
 				1
 			FROM pair_data
-			ON CONFLICT (customer_bin, supplier_bin, year, month) DO UPDATE SET
+			ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
 				count = EXCLUDED.count,
 				supplier_percentage = EXCLUDED.supplier_percentage,
 				customer_percentage = EXCLUDED.customer_percentage,
