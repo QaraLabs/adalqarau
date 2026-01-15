@@ -26,18 +26,16 @@ func NewRepository(pool database.DBPool) *Repository {
 }
 
 // logRefreshStart logs the start of a table refresh and returns the start time.
-func (r *Repository) logRefreshStart(ctx context.Context, tableName string) (int64, time.Time) {
+func (r *Repository) logRefreshStart(ctx context.Context, tableName string) time.Time {
 	start := time.Now()
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO analytics_refresh_log (table_name, started_at, status)
 		VALUES ($1, $2, 'running')
-		RETURNING id
 	`, tableName, start)
 	if err != nil {
 		logger.Error(ctx, "Failed to log refresh start", logger.WithError(err))
-		return 0, start
 	}
-	return 0, start
+	return start
 }
 
 // logRefreshComplete logs the completion of a table refresh.
@@ -63,7 +61,7 @@ func (r *Repository) logRefreshComplete(ctx context.Context, tableName string, s
 // RefreshMarketStats refreshes the market statistics cache table.
 func (r *Repository) RefreshMarketStats(ctx context.Context) error {
 	const tableName = "analytics_market_stats"
-	_, start := r.logRefreshStart(ctx, tableName)
+	start := r.logRefreshStart(ctx, tableName)
 
 	query := `
 		WITH stats AS (
@@ -94,7 +92,7 @@ func (r *Repository) RefreshMarketStats(ctx context.Context) error {
 // RefreshTenderCompetition refreshes tender competition cache for both filtered and unfiltered variants.
 func (r *Repository) RefreshTenderCompetition(ctx context.Context) error {
 	const tableName = "analytics_tender_competition"
-	_, start := r.logRefreshStart(ctx, tableName)
+	start := r.logRefreshStart(ctx, tableName)
 
 	// First, refresh unfiltered data
 	queryUnfiltered := `
@@ -178,7 +176,7 @@ func (r *Repository) RefreshTenderCompetition(ctx context.Context) error {
 func (r *Repository) RefreshParticipantDistribution(ctx context.Context) error {
 	const tableName = "analytics_participant_distribution"
 	const maxParticipants = 10
-	_, start := r.logRefreshStart(ctx, tableName)
+	start := r.logRefreshStart(ctx, tableName)
 
 	// Clear existing data
 	_, err := r.pool.Exec(ctx, "DELETE FROM analytics_participant_distribution")
@@ -279,7 +277,7 @@ func (r *Repository) RefreshParticipantDistribution(ctx context.Context) error {
 // RefreshIndicatorsByYear refreshes indicators by year cache.
 func (r *Repository) RefreshIndicatorsByYear(ctx context.Context) error {
 	const tableName = "analytics_indicators_by_year"
-	_, start := r.logRefreshStart(ctx, tableName)
+	start := r.logRefreshStart(ctx, tableName)
 
 	// Clear existing data
 	_, err := r.pool.Exec(ctx, "DELETE FROM analytics_indicators_by_year")
@@ -329,7 +327,7 @@ func (r *Repository) RefreshIndicatorsByYear(ctx context.Context) error {
 // RefreshIndicatorsByRegion refreshes indicators by region cache.
 func (r *Repository) RefreshIndicatorsByRegion(ctx context.Context) error {
 	const tableName = "analytics_indicators_by_region"
-	_, start := r.logRefreshStart(ctx, tableName)
+	start := r.logRefreshStart(ctx, tableName)
 
 	// Clear existing data
 	_, err := r.pool.Exec(ctx, "DELETE FROM analytics_indicators_by_region")
@@ -358,11 +356,11 @@ func (r *Repository) RefreshIndicatorsByRegion(ctx context.Context) error {
 	}
 	var regions []regionInfo
 	for rows.Next() {
-		var r regionInfo
-		if err := rows.Scan(&r.ID, &r.Name); err != nil {
+		var reg regionInfo
+		if scanErr := rows.Scan(&reg.ID, &reg.Name); scanErr != nil {
 			continue
 		}
-		regions = append(regions, r)
+		regions = append(regions, reg)
 	}
 
 	// Define indicator tables
@@ -420,7 +418,7 @@ func (r *Repository) RefreshIndicatorsByRegion(ctx context.Context) error {
 func (r *Repository) RefreshHighRiskCobidders(ctx context.Context) error {
 	const tableName = "analytics_high_risk_cobidders"
 	const threshold = 70.0
-	_, start := r.logRefreshStart(ctx, tableName)
+	start := r.logRefreshStart(ctx, tableName)
 
 	// Clear existing data
 	_, err := r.pool.Exec(ctx, "DELETE FROM analytics_high_risk_cobidders")
@@ -473,7 +471,7 @@ func (r *Repository) RefreshHighRiskCobidders(ctx context.Context) error {
 // RefreshPartnershipByTradeMethod refreshes partnership by trade method cache.
 func (r *Repository) RefreshPartnershipByTradeMethod(ctx context.Context) error {
 	const tableName = "analytics_partnership_by_trade_method"
-	_, start := r.logRefreshStart(ctx, tableName)
+	start := r.logRefreshStart(ctx, tableName)
 
 	// Clear existing data
 	_, err := r.pool.Exec(ctx, "DELETE FROM analytics_partnership_by_trade_method")
