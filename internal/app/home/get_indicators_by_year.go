@@ -38,7 +38,7 @@ func (i *Implementation) GetIndicatorsByYear(
 		)
 	}
 
-	data, err := i.svc.GetIndicatorsByYear(ctx, fromYear, toYear)
+	data, err := i.svc.GetIndicatorsByYear(ctx, fromYear, toYear, req.GetIncludeEarlyYearData())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,
