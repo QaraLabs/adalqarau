@@ -8,11 +8,10 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
-// processContractsQuery aggregates contract data into customer-supplier pairs by year and month.
+// processContractsQuery aggregates contract data into customer-supplier pairs by year.
 const processContractsQuery = `
 		WITH base_contracts AS (
-			SELECT customer_bin, supplier_bin, region_id, fin_year,
-				COALESCE(EXTRACT(MONTH FROM crdate)::INTEGER, 0) AS month
+			SELECT customer_bin, supplier_bin, region_id, fin_year
 			FROM contracts
 			WHERE id = root_id
 				AND parent_id = 0
@@ -22,44 +21,43 @@ const processContractsQuery = `
 				AND supplier_bin IS NOT NULL
 				AND fin_year >= 2016
 		),
-		-- Totals per supplier per year and month
+		-- Totals per supplier per year
 		supplier_totals AS (
-			SELECT supplier_bin, fin_year, month, COUNT(*) AS total
+			SELECT supplier_bin, fin_year, COUNT(*) AS total
 			FROM base_contracts
-			GROUP BY supplier_bin, fin_year, month
+			GROUP BY supplier_bin, fin_year
 		),
-		-- Totals per customer per year and month
+		-- Totals per customer per year
 		customer_totals AS (
-			SELECT customer_bin, fin_year, month, COUNT(*) AS total
+			SELECT customer_bin, fin_year, COUNT(*) AS total
 			FROM base_contracts
-			GROUP BY customer_bin, fin_year, month
+			GROUP BY customer_bin, fin_year
 		),
-		-- Get most frequent region per pair per year and month
+		-- Get most frequent region per pair per year
 		region_counts AS (
-			SELECT customer_bin, supplier_bin, fin_year, month, region_id, COUNT(*) AS cnt,
+			SELECT customer_bin, supplier_bin, fin_year, region_id, COUNT(*) AS cnt,
 				ROW_NUMBER() OVER (
-					PARTITION BY customer_bin, supplier_bin, fin_year, month
+					PARTITION BY customer_bin, supplier_bin, fin_year
 					ORDER BY COUNT(*) DESC, region_id ASC
 				) AS rn
 			FROM base_contracts
-			GROUP BY customer_bin, supplier_bin, fin_year, month, region_id
+			GROUP BY customer_bin, supplier_bin, fin_year, region_id
 		),
 		pair_data AS (
 			SELECT
 				c.customer_bin,
 				c.supplier_bin,
 				c.fin_year AS year,
-				c.month,
 				COUNT(*) AS count,
 				COUNT(*) * 1.0 / NULLIF(st.total, 0) AS supplier_percentage,
 				COUNT(*) * 1.0 / NULLIF(ct.total, 0) AS customer_percentage,
 				rc.region_id
 			FROM base_contracts c
-			JOIN supplier_totals st ON c.supplier_bin = st.supplier_bin AND c.fin_year = st.fin_year AND c.month = st.month
-			JOIN customer_totals ct ON c.customer_bin = ct.customer_bin AND c.fin_year = ct.fin_year AND c.month = ct.month
+			JOIN supplier_totals st ON c.supplier_bin = st.supplier_bin AND c.fin_year = st.fin_year
+			JOIN customer_totals ct ON c.customer_bin = ct.customer_bin AND c.fin_year = ct.fin_year
 			JOIN region_counts rc ON rc.customer_bin = c.customer_bin
-				AND rc.supplier_bin = c.supplier_bin AND rc.fin_year = c.fin_year AND rc.month = c.month AND rc.rn = 1
-			GROUP BY c.customer_bin, c.supplier_bin, c.fin_year, c.month, st.total, ct.total, rc.region_id
+				AND rc.supplier_bin = c.supplier_bin AND rc.fin_year = c.fin_year AND rc.rn = 1
+			GROUP BY c.customer_bin, c.supplier_bin, c.fin_year, st.total, ct.total, rc.region_id
 		),
 		-- Hide pairs that no longer meet threshold
 		hidden_updated AS (
@@ -70,13 +68,12 @@ const processContractsQuery = `
 				WHERE pd.customer_bin = csp.customer_bin
 					AND pd.supplier_bin = csp.supplier_bin
 					AND pd.year = csp.year
-					AND pd.month = csp.month
 			) AND hidden = false
 			RETURNING id
 		),
 		inserted AS (
 			INSERT INTO customer_supplier_pairs (
-				customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, month, status
+				customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
 			)
 			SELECT
 				customer_bin,
@@ -87,10 +84,9 @@ const processContractsQuery = `
 				count < $1 OR (COALESCE(supplier_percentage, 0) < $2 AND COALESCE(customer_percentage, 0) < $2),
 				region_id,
 				year,
-				month,
 				1
 			FROM pair_data
-			ON CONFLICT (customer_bin, supplier_bin, year, month) DO UPDATE SET
+			ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
 				count = EXCLUDED.count,
 				supplier_percentage = EXCLUDED.supplier_percentage,
 				customer_percentage = EXCLUDED.customer_percentage,
