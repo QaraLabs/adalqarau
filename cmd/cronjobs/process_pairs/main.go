@@ -13,7 +13,7 @@ import (
 )
 
 func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.ProcessPairsCronTimeout)
+	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
 	defer cancel()
 
 	pairRepo := pairrepo.NewCustomerSupplierPairRepository(pool)

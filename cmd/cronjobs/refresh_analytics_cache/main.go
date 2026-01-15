@@ -12,7 +12,7 @@ import (
 // RunRefreshAnalyticsCacheCron refreshes all analytics cache tables.
 // This should be run periodically (e.g., every 4 hours) to keep visualizations up-to-date.
 func RunRefreshAnalyticsCacheCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
+	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
 	defer cancel()
 
 	if !cfg.Cron.Jobs.RefreshAnalyticsCache.Enabled {

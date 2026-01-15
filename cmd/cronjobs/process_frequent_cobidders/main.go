@@ -16,7 +16,7 @@ func RunProcessFrequentCobiddersCron(
 	cfg *config.Config,
 	pool database.DBPool,
 ) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.FrequentCobiddersCronTimeout)
+	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
 	defer cancel()
 
 	frequentCobiddersRepo := frequentcobiddersrepo.NewRepository(pool)
