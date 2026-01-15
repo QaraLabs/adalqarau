@@ -362,16 +362,6 @@ class APIClient {
   }
 
   // Home Service
-  getIndicatorsSummary(
-    params?: paths["/v1/home/indicators-summary"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/indicators-summary", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
   getMyTasks(
     params?: paths["/v1/home/my-tasks"]["get"]["parameters"]["query"],
   ) {
@@ -397,26 +387,6 @@ class APIClient {
   ) {
     return this.request(
       this.client.GET("/v1/home/recent-decisions", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
-  getAllTasks(
-    params?: paths["/v1/home/all-tasks"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/all-tasks", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
-  getTeamActivity(
-    params?: paths["/v1/home/team-activity"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/team-activity", {
         params: { query: params || {} },
       }),
     );
@@ -455,10 +425,6 @@ class APIClient {
     return this.request(
       this.client.POST("/v1/anomalous_prices/update", { body }),
     );
-  }
-
-  getAnomalousPricesYears() {
-    return this.request(this.client.GET("/v1/anomalous_prices/years"));
   }
 
   // === Унифицированный метод для получения годов индикаторов ===
@@ -529,11 +495,6 @@ class APIClient {
         params: { query: params || {} },
       }),
     );
-  }
-
-  // === Unload All (Admin) ===
-  getUnloadsAll() {
-    return this.request(this.client.GET("/v1/unload/all"));
   }
 }
 
