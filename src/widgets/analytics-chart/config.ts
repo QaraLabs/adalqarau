@@ -12,11 +12,15 @@ import type {
 import { api } from "@/shared/api";
 import {
   transformIndicatorsByYear,
+  transformIndicatorsByYearNormalized,
   transformIndicatorsByRegion,
+  transformIndicatorsByRegionNormalized,
   transformMarketStats,
+  transformMarketStatsNormalized,
   transformTenderCompetition,
   transformParticipantDistribution,
   transformHighRiskCobidders,
+  transformHighRiskCobiddersNormalized,
   transformPartnershipByTrade,
 } from "./transformers";
 
@@ -44,6 +48,10 @@ export interface ChartConfig {
   supportsYearFilter: boolean;
   queryFn: (params: YearParams) => Promise<unknown>;
   transformer: (data: unknown) => EChartsOption;
+  /** Key of the paired normalized chart (for correlation analysis) */
+  pairedWith?: string;
+  /** If true, this is a normalized variant (shows % scale) */
+  isNormalized?: boolean;
 }
 
 export const DEFAULT_FROM_YEAR = 2016;
@@ -60,6 +68,18 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     queryFn: ({ fromYear, toYear }) =>
       api.getIndicatorsByYear({ fromYear, toYear }),
     transformer: transformIndicatorsByYear as (data: unknown) => EChartsOption,
+    pairedWith: "indicators-by-year-normalized",
+  },
+  {
+    key: "indicators-by-year-normalized",
+    title: "Динамика (нормализованная)",
+    description: "Все индикаторы приведены к шкале 0-100% для анализа корреляций",
+    section: "indicators",
+    supportsYearFilter: true,
+    isNormalized: true,
+    queryFn: ({ fromYear, toYear }) =>
+      api.getIndicatorsByYear({ fromYear, toYear }),
+    transformer: transformIndicatorsByYearNormalized as (data: unknown) => EChartsOption,
   },
   {
     key: "indicators-by-region",
@@ -69,6 +89,19 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     supportsYearFilter: false,
     queryFn: () => api.getIndicatorsByRegion({}),
     transformer: transformIndicatorsByRegion as (
+      data: unknown,
+    ) => EChartsOption,
+    pairedWith: "indicators-by-region-normalized",
+  },
+  {
+    key: "indicators-by-region-normalized",
+    title: "Регионы (на 1000 договоров)",
+    description: "Нормализованные индикаторы на 1000 договоров по регионам",
+    section: "indicators",
+    supportsYearFilter: false,
+    isNormalized: true,
+    queryFn: () => api.getIndicatorsByRegion({}),
+    transformer: transformIndicatorsByRegionNormalized as (
       data: unknown,
     ) => EChartsOption,
   },
@@ -83,6 +116,18 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     queryFn: ({ fromYear, toYear }) =>
       api.getMarketStatsByYear({ fromYear, toYear }),
     transformer: transformMarketStats as (data: unknown) => EChartsOption,
+    pairedWith: "market-stats-normalized",
+  },
+  {
+    key: "market-stats-normalized",
+    title: "Рост рынка (YoY %)",
+    description: "Годовой темп роста контрактов, поставщиков и заказчиков",
+    section: "market",
+    supportsYearFilter: true,
+    isNormalized: true,
+    queryFn: ({ fromYear, toYear }) =>
+      api.getMarketStatsByYear({ fromYear, toYear }),
+    transformer: transformMarketStatsNormalized as (data: unknown) => EChartsOption,
   },
   {
     key: "tender-competition",
@@ -142,6 +187,18 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     queryFn: ({ fromYear, toYear }) =>
       api.getHighRiskCobiddersByYear({ fromYear, toYear }),
     transformer: transformHighRiskCobidders as (data: unknown) => EChartsOption,
+    pairedWith: "high-risk-cobidders-normalized",
+  },
+  {
+    key: "high-risk-cobidders-normalized",
+    title: "Со-участники (нормализованный)",
+    description: "Нормализованный индекс высокорисковых пар (0-100%)",
+    section: "risks",
+    supportsYearFilter: true,
+    isNormalized: true,
+    queryFn: ({ fromYear, toYear }) =>
+      api.getHighRiskCobiddersByYear({ fromYear, toYear }),
+    transformer: transformHighRiskCobiddersNormalized as (data: unknown) => EChartsOption,
   },
   {
     key: "partnership-by-trade",

@@ -5,7 +5,9 @@ import {
   AnalyticsChart,
   getChartsBySection,
   SECTION_TITLES,
+  ANALYTICS_CHARTS,
   type ChartSection,
+  type ChartConfig,
 } from "@/widgets/analytics-chart";
 import {
   Sheet,
@@ -94,6 +96,17 @@ const formattedJson = computed(() => {
     return "Ошибка форматирования JSON";
   }
 });
+
+// Get primary charts for a section (excluding normalized variants that are shown alongside their pairs)
+function getPrimaryChartsForSection(section: ChartSection): ChartConfig[] {
+  return getChartsBySection(section).filter((chart) => !chart.isNormalized);
+}
+
+// Get the paired normalized chart for a given chart
+function getPairedChart(chart: ChartConfig): ChartConfig | undefined {
+  if (!chart.pairedWith) return undefined;
+  return ANALYTICS_CHARTS.find((c) => c.key === chart.pairedWith);
+}
 </script>
 
 <template>
@@ -124,13 +137,31 @@ const formattedJson = computed(() => {
         {{ SECTION_TITLES[section] }}
       </h2>
       <div class="grid gap-6 lg:grid-cols-2">
-        <AnalyticsChart
-          v-for="chart in getChartsBySection(section)"
+        <template
+          v-for="chart in getPrimaryChartsForSection(section)"
           :key="chart.key"
-          :config="chart"
-          :effective-to-year="effectiveToYear"
-          @show-json="showJson"
-        />
+        >
+          <!-- Paired charts: show side by side with full row width -->
+          <template v-if="getPairedChart(chart)">
+            <AnalyticsChart
+              :config="chart"
+              :effective-to-year="effectiveToYear"
+              @show-json="showJson"
+            />
+            <AnalyticsChart
+              :config="getPairedChart(chart)!"
+              :effective-to-year="effectiveToYear"
+              @show-json="showJson"
+            />
+          </template>
+          <!-- Single chart: just render normally -->
+          <AnalyticsChart
+            v-else
+            :config="chart"
+            :effective-to-year="effectiveToYear"
+            @show-json="showJson"
+          />
+        </template>
       </div>
     </section>
 
