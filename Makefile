@@ -96,14 +96,7 @@ test-race: ## Run tests with race detector
 	if [ -n "$$PKGS" ]; then go test -race -count=1 $$PKGS; fi
 
 .PHONY: lint
-lint: ## Run linters (changed files only)
-	$(GOLANGCI_LINT) run --new-from-rev=origin/$(MAIN_BRANCH) --config=.golangci.pipeline.yaml ./...
-	$(SQUAWK) $(if $(wildcard .squawk.toml),--config=.squawk.toml,--exclude=ban-drop-table) ./migrations/*.sql
-	$(BUF) lint $(PROTO_DIR)
-	$(PROTOLINT) lint $(PROTO_DIR)
-
-.PHONY: lint-all
-lint-all: ## Run linters on all files
+lint: ## Run linters on all files
 	$(GOLANGCI_LINT) run --config=.golangci.pipeline.yaml ./...
 	$(SQUAWK) $(if $(wildcard .squawk.toml),--config=.squawk.toml,--exclude=ban-drop-table) ./migrations/*.sql
 	$(BUF) lint $(PROTO_DIR)
