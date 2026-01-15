@@ -52,7 +52,6 @@ export interface ChartConfig {
 }
 
 export const DEFAULT_FROM_YEAR = 2016;
-const currentYear = new Date().getFullYear();
 
 export const ANALYTICS_CHARTS: ChartConfig[] = [
   // === Секция: Динамика индикаторов ===
