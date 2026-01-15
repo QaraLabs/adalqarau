@@ -161,24 +161,25 @@ const processFrequentCobiddersQueryAllTime = `
 	SELECT (SELECT COUNT(*) FROM hidden_updated), (SELECT COUNT(*) FROM inserted)
 `
 
-// ProcessFrequentCobidders identifies pairs of suppliers that frequently bid together.
-// Data is processed from 2016 (dataStartYear) onwards.
-// It processes both by-year data and all-time aggregated data (year=0).
-func (r *Repository) ProcessFrequentCobidders(
+// processFrequentCobiddersWithQueries is a helper that processes frequent cobidders
+// using the provided queries for by-year and all-time processing.
+func (r *Repository) processFrequentCobiddersWithQueries(
 	ctx context.Context,
 	threshold float64,
+	byYearQuery, allTimeQuery string,
+	groupType string,
 ) error {
 	start := time.Now()
 
 	// Process by year
 	var hiddenCountByYear, upsertedCountByYear int
-	err := r.pool.QueryRow(ctx, processFrequentCobiddersQueryByYear, threshold).
+	err := r.pool.QueryRow(ctx, byYearQuery, threshold).
 		Scan(&hiddenCountByYear, &upsertedCountByYear)
 	if err != nil {
-		return fmt.Errorf("failed to process frequent cobidders by year: %w", err)
+		return fmt.Errorf("failed to process frequent cobidders %s by year: %w", groupType, err)
 	}
 
-	logger.Info(ctx, "Processed frequent cobidders by year",
+	logger.Info(ctx, "Processed frequent cobidders "+groupType+" by year",
 		"hidden", hiddenCountByYear,
 		"upserted", upsertedCountByYear,
 		"threshold", threshold,
@@ -189,13 +190,13 @@ func (r *Repository) ProcessFrequentCobidders(
 	// Process all time (year=0)
 	startAllTime := time.Now()
 	var hiddenCountAllTime, upsertedCountAllTime int
-	err = r.pool.QueryRow(ctx, processFrequentCobiddersQueryAllTime, threshold).
+	err = r.pool.QueryRow(ctx, allTimeQuery, threshold).
 		Scan(&hiddenCountAllTime, &upsertedCountAllTime)
 	if err != nil {
-		return fmt.Errorf("failed to process frequent cobidders all time: %w", err)
+		return fmt.Errorf("failed to process frequent cobidders %s all time: %w", groupType, err)
 	}
 
-	logger.Info(ctx, "Processed frequent cobidders all time",
+	logger.Info(ctx, "Processed frequent cobidders "+groupType+" all time",
 		"hidden", hiddenCountAllTime,
 		"upserted", upsertedCountAllTime,
 		"threshold", threshold,
@@ -203,6 +204,21 @@ func (r *Repository) ProcessFrequentCobidders(
 	)
 
 	return nil
+}
+
+// ProcessFrequentCobidders identifies pairs of suppliers that frequently bid together.
+// Data is processed from 2016 (dataStartYear) onwards.
+// It processes both by-year data and all-time aggregated data (year=0).
+func (r *Repository) ProcessFrequentCobidders(
+	ctx context.Context,
+	threshold float64,
+) error {
+	return r.processFrequentCobiddersWithQueries(
+		ctx, threshold,
+		processFrequentCobiddersQueryByYear,
+		processFrequentCobiddersQueryAllTime,
+		"pairs",
+	)
 }
 
 // processFrequentCobidders3QueryByYear processes frequent cobidders triples by year.
@@ -382,41 +398,12 @@ func (r *Repository) ProcessFrequentCobidders3(
 	ctx context.Context,
 	threshold float64,
 ) error {
-	start := time.Now()
-
-	// Process by year
-	var hiddenCountByYear, upsertedCountByYear int
-	err := r.pool.QueryRow(ctx, processFrequentCobidders3QueryByYear, threshold).
-		Scan(&hiddenCountByYear, &upsertedCountByYear)
-	if err != nil {
-		return fmt.Errorf("failed to process frequent cobidders triples by year: %w", err)
-	}
-
-	logger.Info(ctx, "Processed frequent cobidders triples by year",
-		"hidden", hiddenCountByYear,
-		"upserted", upsertedCountByYear,
-		"threshold", threshold,
-		"start_year", dataStartYear,
-		"duration_ms", time.Since(start).Milliseconds(),
+	return r.processFrequentCobiddersWithQueries(
+		ctx, threshold,
+		processFrequentCobidders3QueryByYear,
+		processFrequentCobidders3QueryAllTime,
+		"triples",
 	)
-
-	// Process all time (year=0)
-	startAllTime := time.Now()
-	var hiddenCountAllTime, upsertedCountAllTime int
-	err = r.pool.QueryRow(ctx, processFrequentCobidders3QueryAllTime, threshold).
-		Scan(&hiddenCountAllTime, &upsertedCountAllTime)
-	if err != nil {
-		return fmt.Errorf("failed to process frequent cobidders triples all time: %w", err)
-	}
-
-	logger.Info(ctx, "Processed frequent cobidders triples all time",
-		"hidden", hiddenCountAllTime,
-		"upserted", upsertedCountAllTime,
-		"threshold", threshold,
-		"duration_ms", time.Since(startAllTime).Milliseconds(),
-	)
-
-	return nil
 }
 
 // processFrequentCobidders4QueryByYear processes frequent cobidders quadruples by year.
@@ -616,39 +603,10 @@ func (r *Repository) ProcessFrequentCobidders4(
 	ctx context.Context,
 	threshold float64,
 ) error {
-	start := time.Now()
-
-	// Process by year
-	var hiddenCountByYear, upsertedCountByYear int
-	err := r.pool.QueryRow(ctx, processFrequentCobidders4QueryByYear, threshold).
-		Scan(&hiddenCountByYear, &upsertedCountByYear)
-	if err != nil {
-		return fmt.Errorf("failed to process frequent cobidders quadruples by year: %w", err)
-	}
-
-	logger.Info(ctx, "Processed frequent cobidders quadruples by year",
-		"hidden", hiddenCountByYear,
-		"upserted", upsertedCountByYear,
-		"threshold", threshold,
-		"start_year", dataStartYear,
-		"duration_ms", time.Since(start).Milliseconds(),
+	return r.processFrequentCobiddersWithQueries(
+		ctx, threshold,
+		processFrequentCobidders4QueryByYear,
+		processFrequentCobidders4QueryAllTime,
+		"quadruples",
 	)
-
-	// Process all time (year=0)
-	startAllTime := time.Now()
-	var hiddenCountAllTime, upsertedCountAllTime int
-	err = r.pool.QueryRow(ctx, processFrequentCobidders4QueryAllTime, threshold).
-		Scan(&hiddenCountAllTime, &upsertedCountAllTime)
-	if err != nil {
-		return fmt.Errorf("failed to process frequent cobidders quadruples all time: %w", err)
-	}
-
-	logger.Info(ctx, "Processed frequent cobidders quadruples all time",
-		"hidden", hiddenCountAllTime,
-		"upserted", upsertedCountAllTime,
-		"threshold", threshold,
-		"duration_ms", time.Since(startAllTime).Milliseconds(),
-	)
-
-	return nil
 }
