@@ -94,35 +94,25 @@ const indicators = objectEntries(INDICATOR_LABEL)
 
       <SidebarSeparator />
 
-      <!-- Unloads with FAQ sub-menu -->
-      <Collapsible as-child default-open>
-        <SidebarMenuItem>
-          <SidebarMenuButton as-child tooltip="Выгрузки">
-            <Link :to="{ name: RouteName.Unloads }">
-              <Frame />
-              <span>Выгрузки</span>
-            </Link>
-          </SidebarMenuButton>
-          <CollapsibleTrigger as-child>
-            <SidebarMenuAction class="data-[state=open]:rotate-90">
-              <ChevronRight />
-              <span class="sr-only">Toggle</span>
-            </SidebarMenuAction>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <SidebarMenuSub>
-              <SidebarMenuSubItem>
-                <SidebarMenuSubButton as-child>
-                  <Link :to="{ name: RouteName.Faq }">
-                    <HelpCircle class="h-4 w-4" />
-                    <span>Справочник индикаторов</span>
-                  </Link>
-                </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
-            </SidebarMenuSub>
-          </CollapsibleContent>
-        </SidebarMenuItem>
-      </Collapsible>
+      <!-- Unloads -->
+      <SidebarMenuItem>
+        <SidebarMenuButton as-child tooltip="Выгрузки">
+          <Link :to="{ name: RouteName.Unloads }">
+            <Frame />
+            <span>Выгрузки</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+
+      <!-- FAQ -->
+      <SidebarMenuItem>
+        <SidebarMenuButton as-child tooltip="Справка">
+          <Link :to="{ name: RouteName.Faq }">
+            <HelpCircle />
+            <span>Справка</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
     </SidebarMenu>
   </SidebarGroup>
 </template>
