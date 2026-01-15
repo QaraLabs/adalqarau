@@ -510,10 +510,22 @@ type IndicatorCount struct {
 }
 
 // GetIndicatorsByYear returns aggregated indicator counts grouped by year.
+// If includeEarlyYearData is true and current month is 1-3 (Jan-Mar),
+// the fromYear is adjusted to include the previous year's data.
 func (s *Service) GetIndicatorsByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
+	includeEarlyYearData bool,
 ) ([]IndicatorYearData, error) {
+	// Early year logic: if in months 1-3 and flag is set, include previous year
+	if includeEarlyYearData {
+		currentMonth := time.Now().Month()
+		if currentMonth >= time.January && currentMonth <= time.March {
+			// Include previous year's data
+			fromYear = toYear - 1
+		}
+	}
+
 	data, err := s.repo.GetIndicatorsByYear(ctx, fromYear, toYear)
 	if err != nil {
 		return nil, err
