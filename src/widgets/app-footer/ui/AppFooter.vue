@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Newspaper, HelpCircle, Send } from "lucide-vue-next";
+import { Newspaper, HelpCircle, Send, BookOpen } from "lucide-vue-next";
 import { ThemeSwitcher } from "@/features/theme-switcher";
 import { NEWS_URL, SUPPORT_URL, TELEGRAM_BOT_URL } from "@/shared/config";
 import { Link } from "@/shared/ui/link";
+import { RouteName } from "@/shared/router/pages";
 import ClientVersion from "./ClientVersion.vue";
 </script>
 
@@ -11,6 +12,13 @@ import ClientVersion from "./ClientVersion.vue";
     <div class="container flex flex-wrap items-center justify-between gap-4">
       <!-- Links -->
       <nav class="flex flex-wrap items-center gap-1">
+        <Link
+          :to="{ name: RouteName.Faq }"
+          class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        >
+          <BookOpen class="h-4 w-4" />
+          <span>Справка</span>
+        </Link>
         <Link
           :to="NEWS_URL"
           class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"

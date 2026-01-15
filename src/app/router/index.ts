@@ -14,6 +14,7 @@ import UnloadsPage from "@/pages/unloads/Page.vue";
 import AccountPage from "@/pages/account/Page.vue";
 import AdminPage from "@/pages/admin/Page.vue";
 import MaintenancePage from "@/pages/maintenance/Page.vue";
+import FaqPage from "@/pages/faq/Page.vue";
 import DashboardLayout from "../layouts/DashboardLayout.vue";
 
 /**
@@ -70,6 +71,7 @@ const routes: RouteRecordRaw[] = [
       { path: "unloads", name: RouteName.Unloads, component: UnloadsPage },
       { path: "account", name: RouteName.Account, component: AccountPage },
       { path: "admin", name: RouteName.Admin, component: AdminPage },
+      { path: "faq", name: RouteName.Faq, component: FaqPage },
     ],
   },
   {

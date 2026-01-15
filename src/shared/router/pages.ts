@@ -9,4 +9,5 @@ export enum RouteName {
   Account = "account",
   Admin = "admin",
   Maintenance = "maintenance",
+  Faq = "faq",
 }
