@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.0](https://github.com/DACA-Project/daca-fe/compare/v4.2.0...v4.3.0) (2026-01-15)
+
+
+### Features
+
+* add direct procurement filtering and chart enhancements ([f23d292](https://github.com/DACA-Project/daca-fe/commit/f23d292beeda1e7cc83acab440377b209e292ad2))
+* **analytics:** add year range selectors and early year toggle ([adfa231](https://github.com/DACA-Project/daca-fe/commit/adfa23173422b832840fb97f05401527c6c0cf21))
+
 ## [4.2.0](https://github.com/DACA-Project/daca-fe/compare/v4.1.0...v4.2.0) (2026-01-14)
 
 
