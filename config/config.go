@@ -137,6 +137,16 @@ type ConfigCronJobsTelegramBot struct {
 	Singleton        bool `yaml:"singleton"`
 }
 
+type ConfigCronJobsRefreshAnalyticsCache struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobs struct {
 	CollectEnstruPrices            ConfigCronJobsCollectEnstruPrices            `yaml:"collect_enstru_prices"`
 	FillEnstruPriceGaps            ConfigCronJobsFillEnstruPriceGaps            `yaml:"fill_enstru_price_gaps"`
@@ -148,6 +158,7 @@ type ConfigCronJobs struct {
 	ProcessPairs                   ConfigCronJobsProcessPairs                   `yaml:"process_pairs"`
 	ProcessProblematicContracts    ConfigCronJobsProcessProblematicContracts    `yaml:"process_problematic_contracts"`
 	ProcessUnloadRequests          ConfigCronJobsProcessUnloadRequests          `yaml:"process_unload_requests"`
+	RefreshAnalyticsCache          ConfigCronJobsRefreshAnalyticsCache          `yaml:"refresh_analytics_cache"`
 	ResyncContracts                ConfigCronJobsResyncContracts                `yaml:"resync_contracts"`
 	SyncContracts                  ConfigCronJobsSyncContracts                  `yaml:"sync_contracts"`
 	TelegramBot                    ConfigCronJobsTelegramBot                    `yaml:"telegram_bot"`
@@ -247,6 +258,7 @@ func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool { return 
 func (c ConfigCronJobsProcessPairs) IsEnabled() bool                   { return c.Enabled }
 func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool    { return c.Enabled }
 func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return c.Enabled }
+func (c ConfigCronJobsRefreshAnalyticsCache) IsEnabled() bool          { return c.Enabled }
 func (c ConfigCronJobsResyncContracts) IsEnabled() bool                { return c.Enabled }
 func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
 func (c ConfigCronJobsTelegramBot) IsEnabled() bool                    { return c.Enabled }
