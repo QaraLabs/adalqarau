@@ -16,7 +16,7 @@ func RunProcessDumpingContractsCron(
 	cfg *config.Config,
 	pool database.DBPool,
 ) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
+	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
 	defer cancel()
 
 	dumpingRepo := dumpingrepo.NewDumpingContractsRepository(pool)

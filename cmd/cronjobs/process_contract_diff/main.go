@@ -12,7 +12,7 @@ import (
 )
 
 func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.DefaultCronTimeout)
+	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
 	defer cancel()
 
 	contractDiffRepo := contractdiffrepo.NewContractDiffRepository(pool)

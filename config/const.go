@@ -3,9 +3,9 @@ package config
 import "time"
 
 const (
-	DefaultCronTimeout           = 10 * time.Minute
-	FrequentCobiddersCronTimeout = 60 * time.Minute // Heavy SQL for triples/quadruples
-	ProcessPairsCronTimeout      = 15 * time.Minute // Heavy SQL for customer-supplier pairs aggregation
+	// MaxCronJobTimeout is the maximum time any cron job is allowed to run.
+	// Jobs have expected run times of 10-15 minutes, but can run up to 1 hour.
+	MaxCronJobTimeout = 60 * time.Minute
 )
 
 const (
