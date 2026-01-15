@@ -49,6 +49,8 @@ export interface ChartConfig {
   pairedWith?: string;
   /** If true, this is a normalized variant (shows % scale) */
   isNormalized?: boolean;
+  /** If true, use single year selector instead of year range (for regional charts) */
+  singleYearFilter?: boolean;
 }
 
 export const DEFAULT_FROM_YEAR = 2016;
@@ -70,8 +72,10 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Распределение по регионам",
     description: "Индикаторы в разрезе регионов",
     section: "indicators",
-    supportsYearFilter: false,
-    queryFn: () => api.getIndicatorsByRegion({}),
+    supportsYearFilter: true,
+    singleYearFilter: true,
+    queryFn: ({ toYear }) =>
+      api.getIndicatorsByRegion(toYear ? { year: toYear } : {}),
     transformer: transformIndicatorsByRegion as (
       data: unknown,
     ) => EChartsOption,
@@ -82,9 +86,11 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
     title: "Регионы (на 1000 договоров)",
     description: "Нормализованные индикаторы на 1000 договоров по регионам",
     section: "indicators",
-    supportsYearFilter: false,
+    supportsYearFilter: true,
+    singleYearFilter: true,
     isNormalized: true,
-    queryFn: () => api.getIndicatorsByRegion({}),
+    queryFn: ({ toYear }) =>
+      api.getIndicatorsByRegion(toYear ? { year: toYear } : {}),
     transformer: transformIndicatorsByRegionNormalized as (
       data: unknown,
     ) => EChartsOption,

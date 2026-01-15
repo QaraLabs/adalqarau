@@ -52,6 +52,9 @@ const currentYear = new Date().getFullYear();
 const selectedFromYear = ref(DEFAULT_FROM_YEAR);
 const selectedToYear = ref(props.effectiveToYear);
 const showAllYears = ref(true);
+// For single year filter mode: whether to show all time data
+const showAllTime = ref(true);
+const selectedSingleYear = ref(currentYear);
 
 // Watch for effectiveToYear changes from parent
 watch(
@@ -77,10 +80,20 @@ const displayToYear = computed(() =>
 );
 
 // Effective year parameters for query
-const yearParams = computed(() => ({
-  fromYear: showAllYears.value ? DEFAULT_FROM_YEAR : selectedFromYear.value,
-  toYear: displayToYear.value,
-}));
+const yearParams = computed(() => {
+  // For single year filter (regional charts): use 0 for all time, or selected year
+  if (props.config.singleYearFilter) {
+    return {
+      fromYear: DEFAULT_FROM_YEAR,
+      toYear: showAllTime.value ? 0 : selectedSingleYear.value,
+    };
+  }
+  // For range year filter (trend charts): use from-to range
+  return {
+    fromYear: showAllYears.value ? DEFAULT_FROM_YEAR : selectedFromYear.value,
+    toYear: displayToYear.value,
+  };
+});
 
 // Analytics data doesn't change frequently - use long cache times
 const ANALYTICS_STALE_TIME = 30 * 60 * 1000; // 30 minutes
@@ -167,9 +180,40 @@ function resetIsolation() {
           </Button>
         </div>
       </div>
-      <!-- Year filter controls -->
+      <!-- Year filter controls - Single year mode (for regional charts) -->
       <div
-        v-if="config.supportsYearFilter"
+        v-if="config.supportsYearFilter && config.singleYearFilter"
+        class="flex items-center gap-2 pt-1"
+      >
+        <div class="flex items-center gap-1">
+          <Switch
+            :id="`all-time-${config.key}`"
+            v-model:checked="showAllTime"
+            class="scale-75"
+          />
+          <Label :for="`all-time-${config.key}`" class="text-xs">Все время</Label>
+        </div>
+        <Select
+          v-model="selectedSingleYear"
+          :disabled="showAllTime"
+        >
+          <SelectTrigger class="h-7 w-20 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="y in availableYears"
+              :key="y"
+              :value="y"
+            >
+              {{ y }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <!-- Year filter controls - Range mode (for trend charts) -->
+      <div
+        v-else-if="config.supportsYearFilter"
         class="flex items-center gap-2 pt-1"
       >
         <Select
