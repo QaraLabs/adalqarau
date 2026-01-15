@@ -431,7 +431,7 @@ export function transformPartnershipByTrade(
         let result = `<b>${p[0].axisValue}</b><br/>`;
         // Filter out entries with value 0
         p.filter((item) => item.value > 0).forEach((item) => {
-          result += `<span style="display:inline-block;margin-right:4px;border-radius:10px;width:10px;height:10px;background-color:${item.color};"></span>${item.seriesName}: <b>${formatNumber(item.value)}</b><br/>`;
+          result += `<span style="display:inline-block;margin-right:4px;border-radius:10px;width:10px;height:10px;background-color:${item.color};"></span>${item.seriesName}: <b>${item.value.toLocaleString('ru-RU')}</b><br/>`;
         });
         return result;
       },
