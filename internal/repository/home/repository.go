@@ -110,7 +110,7 @@ type indicatorTable struct {
 func getIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
-			TableName:     "contract_diffs",
+			TableName:     "indicators.contract_sum_increase",
 			Indicator:     "CONTRACT_DIFF",
 			Label:         "Увеличение суммы договора",
 			Route:         "/indicators/contract-diff",
@@ -119,7 +119,7 @@ func getIndicatorTables() []indicatorTable {
 			MainValColumn: "contract_sum_diff_percent",
 		},
 		{
-			TableName:     "dumping_contracts",
+			TableName:     "indicators.super_dumping",
 			Indicator:     "DUMPING_CONTRACT",
 			Label:         "Сверх демпинговые договора",
 			Route:         "/indicators/dumping-contracts",
@@ -128,7 +128,7 @@ func getIndicatorTables() []indicatorTable {
 			MainValColumn: "dumping_percentage",
 		},
 		{
-			TableName:     "minimal_dumping_contracts",
+			TableName:     "indicators.minimal_dumping",
 			Indicator:     "MINIMAL_DUMPING_CONTRACT",
 			Label:         "Минимальные демпинговые договора",
 			Route:         "/indicators/minimal-dumping-contracts",
@@ -137,7 +137,7 @@ func getIndicatorTables() []indicatorTable {
 			MainValColumn: "dumping_percentage",
 		},
 		{
-			TableName:     "problematic_contracts",
+			TableName:     "indicators.accelerated_payments",
 			Indicator:     "PROBLEMATIC_CONTRACT",
 			Label:         "Ускоренное согласование оплаты",
 			Route:         "/indicators/problematic-contracts",
@@ -146,7 +146,7 @@ func getIndicatorTables() []indicatorTable {
 			MainValColumn: "pay_sum",
 		},
 		{
-			TableName:     "anomalous_prices",
+			TableName:     "indicators.anomalous_prices",
 			Indicator:     "ANOMALOUS_PRICES",
 			Label:         "Аномальные цены",
 			Route:         "/indicators/anomalous-prices",
@@ -158,11 +158,11 @@ func getIndicatorTables() []indicatorTable {
 }
 
 // getAggregatedIndicatorTables returns aggregated indicator tables
-// that are analyzed over all time periods (year=0).
+// that are analyzed over all time periods (no year column).
 func getAggregatedIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
-			TableName:     "customer_supplier_pairs",
+			TableName:     "partnerships.partnership_intensity",
 			Indicator:     "CUSTOMER_SUPPLIER_PAIR",
 			Label:         "Анализ интенсивности партнерства",
 			Route:         "/indicators/customer-supplier-pair",
@@ -171,7 +171,7 @@ func getAggregatedIndicatorTables() []indicatorTable {
 			MainValColumn: "count",
 		},
 		{
-			TableName:     "frequent_cobidders",
+			TableName:     "partnerships.joint_bidders_2",
 			Indicator:     "FREQUENT_COBIDDERS",
 			Label:         "Частые совместные участники",
 			Route:         "/indicators/frequent-cobidders",
@@ -717,7 +717,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	sql, args, err := psql.Select("DISTINCT year").
-		From("contract_diffs").
+		From("indicators.contract_sum_increase").
 		Where(sq.Gt{"year": 0}).
 		OrderBy("year DESC").
 		ToSql()
@@ -1114,15 +1114,8 @@ func (r *Repository) getRegionCountForTable(
 		Where(sq.Eq{"status": StatusPending}).
 		Where(sq.Eq{"region_id": regionID})
 
-	// For aggregated indicators (customer_supplier_pairs, frequent_cobidders),
-	// year=nil means "all time" which is stored as year=0
-	isAggregated := tableName == "customer_supplier_pairs" || tableName == "frequent_cobidders"
-
 	if year != nil && *year > 0 {
 		query = query.Where(sq.Eq{"year": *year})
-	} else if isAggregated {
-		// For aggregated tables without year filter, use year=0 (all time data)
-		query = query.Where(sq.Eq{"year": 0})
 	}
 
 	sql, args, err := query.ToSql()
@@ -1681,13 +1674,13 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 		threshold = 70
 	}
 
-	// Select the appropriate table based on participant count
-	tableName := "frequent_cobidders"
+	// Select the appropriate _years table based on participant count
+	tableName := "partnerships.joint_bidders_2_years"
 	switch participantCount {
 	case common.ParticipantCountTriples:
-		tableName = "frequent_cobidders_3"
+		tableName = "partnerships.joint_bidders_3_years"
 	case common.ParticipantCountQuadruples:
-		tableName = "frequent_cobidders_4"
+		tableName = "partnerships.joint_bidders_4_years"
 	}
 
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
@@ -1864,11 +1857,11 @@ func (r *Repository) getPartnershipCounts(
 ) (map[string][]PartnershipYearData, error) {
 	const query = `
 		WITH pair_contracts AS (
-			SELECT DISTINCT csp.id as pair_id, csp.year, c.fakt_trade_name
-			FROM customer_supplier_pairs csp
-			JOIN contracts c ON c.customer_bin = csp.customer_bin
-				AND c.supplier_bin = csp.supplier_bin AND c.fin_year = csp.year
-			WHERE csp.status = 1 AND csp.year >= $1 AND csp.year <= $2 AND c.fakt_trade_name != ''
+			SELECT DISTINCT pi.id as pair_id, pi.year, c.fakt_trade_name
+			FROM partnerships.partnership_intensity_years pi
+			JOIN contracts c ON c.customer_bin = pi.customer_bin
+				AND c.supplier_bin = pi.supplier_bin AND c.fin_year = pi.year
+			WHERE pi.year >= $1 AND pi.year <= $2 AND c.fakt_trade_name != ''
 		)
 		SELECT fakt_trade_name, year, COUNT(DISTINCT pair_id) as pair_count
 		FROM pair_contracts GROUP BY fakt_trade_name, year ORDER BY fakt_trade_name, year`

@@ -42,12 +42,12 @@ func (r *Repository) ProcessMinimalDumpingContracts(
 				AND ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned < $1
 		),
 		deleted AS (
-			DELETE FROM minimal_dumping_contracts mdc
+			DELETE FROM indicators.minimal_dumping mdc
 			WHERE NOT EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = mdc.id)
 			RETURNING mdc.id
 		),
 		inserted AS (
-			INSERT INTO minimal_dumping_contracts (
+			INSERT INTO indicators.minimal_dumping (
 				id, dumping_percentage, total_planned_sum, total_contract_sum,
 				fakt_trade_name, customer_bin, supplier_bin, region_id, year
 			)

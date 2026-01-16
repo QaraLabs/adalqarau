@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-32-g8bda2f4
+    version: v1.6.0-42-g9fc807d
 paths:
     /v1/admin/tables/stats:
         get:
@@ -821,105 +821,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/home.v1.GetAllTasksResponse'
-    /v1/home/high-risk-cobidders-by-year:
-        get:
-            tags:
-                - HomeService
-            description: |-
-                GetHighRiskCobiddersByYear returns high-risk cobidder pair count
-                 (>70% joint participation) for trend analysis (Figure 4).
-            operationId: HomeService_GetHighRiskCobiddersByYear
-            parameters:
-                - name: fromYear
-                  in: query
-                  description: 'Start year for the range (inclusive). Default: 2016.'
-                  schema:
-                    type: integer
-                    format: int32
-                - name: toYear
-                  in: query
-                  description: 'End year for the range (inclusive). Default: current year.'
-                  schema:
-                    type: integer
-                    format: int32
-                - name: threshold
-                  in: query
-                  description: 'Minimum percentage threshold for high-risk pairs. Default: 70.'
-                  schema:
-                    type: number
-                    format: double
-                - name: participantCount
-                  in: query
-                  description: |-
-                    Number of participants (2, 3, or 4). Determines which table to query.
-                     Default: 2 (pairs).
-                  schema:
-                    type: integer
-                    format: int32
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/home.v1.GetHighRiskCobiddersByYearResponse'
-    /v1/home/indicators-by-region:
-        get:
-            tags:
-                - HomeService
-            description: |-
-                GetIndicatorsByRegion returns aggregated indicator counts
-                 grouped by region for distribution analysis (Figure 3).
-            operationId: HomeService_GetIndicatorsByRegion
-            parameters:
-                - name: year
-                  in: query
-                  description: Filter by financial year. If not set, returns totals across all years.
-                  schema:
-                    type: integer
-                    format: int32
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/home.v1.GetIndicatorsByRegionResponse'
-    /v1/home/indicators-by-year:
-        get:
-            tags:
-                - HomeService
-            description: |-
-                GetIndicatorsByYear returns aggregated indicator counts grouped by year.
-                 Used for temporal trend analysis and visualizations (Figure 2).
-            operationId: HomeService_GetIndicatorsByYear
-            parameters:
-                - name: fromYear
-                  in: query
-                  description: 'Start year for the range (inclusive). Default: 2016.'
-                  schema:
-                    type: integer
-                    format: int32
-                - name: toYear
-                  in: query
-                  description: 'End year for the range (inclusive). Default: current year.'
-                  schema:
-                    type: integer
-                    format: int32
-                - name: includeEarlyYearData
-                  in: query
-                  description: |-
-                    Include early year data: if true and current month is 1-3,
-                     includes Oct-Dec data from previous year for better trend visibility.
-                  schema:
-                    type: boolean
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/home.v1.GetIndicatorsByYearResponse'
     /v1/home/indicators-summary:
         get:
             tags:
@@ -943,34 +844,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/home.v1.GetIndicatorsSummaryResponse'
-    /v1/home/market-stats-by-year:
-        get:
-            tags:
-                - HomeService
-            description: |-
-                GetMarketStatsByYear returns contract and supplier counts by year.
-                 Used for market growth analysis (Figure 1).
-            operationId: HomeService_GetMarketStatsByYear
-            parameters:
-                - name: fromYear
-                  in: query
-                  description: 'Start year for the range (inclusive). Default: 2016.'
-                  schema:
-                    type: integer
-                    format: int32
-                - name: toYear
-                  in: query
-                  description: 'End year for the range (inclusive). Default: current year.'
-                  schema:
-                    type: integer
-                    format: int32
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/home.v1.GetMarketStatsByYearResponse'
     /v1/home/my-activity:
         get:
             tags:
@@ -1015,34 +888,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/home.v1.GetMyTasksResponse'
-    /v1/home/partnership-by-trade-method:
-        get:
-            tags:
-                - HomeService
-            description: |-
-                GetPartnershipByTradeMethod returns partnership intensity
-                 grouped by trade method and year for procurement analysis.
-            operationId: HomeService_GetPartnershipByTradeMethod
-            parameters:
-                - name: fromYear
-                  in: query
-                  description: 'Start year for the range (inclusive). Default: 2016.'
-                  schema:
-                    type: integer
-                    format: int32
-                - name: toYear
-                  in: query
-                  description: 'End year for the range (inclusive). Default: current year.'
-                  schema:
-                    type: integer
-                    format: int32
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/home.v1.GetPartnershipByTradeMethodResponse'
     /v1/home/recent-decisions:
         get:
             tags:
@@ -1100,78 +945,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/home.v1.GetTeamActivityResponse'
-    /v1/home/tender-competition-by-year:
-        get:
-            tags:
-                - HomeService
-            description: |-
-                GetTenderCompetitionByYear returns average participants per tender.
-                 Used for competition analysis (Figure 2).
-            operationId: HomeService_GetTenderCompetitionByYear
-            parameters:
-                - name: fromYear
-                  in: query
-                  description: 'Start year for the range (inclusive). Default: 2016.'
-                  schema:
-                    type: integer
-                    format: int32
-                - name: toYear
-                  in: query
-                  description: 'End year for the range (inclusive). Default: current year.'
-                  schema:
-                    type: integer
-                    format: int32
-                - name: excludeDirectProcurement
-                  in: query
-                  description: |-
-                    Exclude direct procurement methods from competition calculation.
-                     Direct methods have only 1 participant by design.
-                  schema:
-                    type: boolean
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/home.v1.GetTenderCompetitionByYearResponse'
-    /v1/home/tender-participant-distribution:
-        get:
-            tags:
-                - HomeService
-            description: |-
-                GetTenderParticipantDistribution returns tender distribution
-                 by participant count for single-bid analysis (Figure 3).
-            operationId: HomeService_GetTenderParticipantDistribution
-            parameters:
-                - name: year
-                  in: query
-                  description: Filter by financial year. If not set, returns totals across all years.
-                  schema:
-                    type: integer
-                    format: int32
-                - name: maxParticipants
-                  in: query
-                  description: |-
-                    Maximum participant count to include (for grouping 10+ into "10+").
-                     Default: 10.
-                  schema:
-                    type: integer
-                    format: int32
-                - name: excludeDirectProcurement
-                  in: query
-                  description: |-
-                    Exclude direct procurement methods from distribution.
-                     Direct methods have only 1 participant by design.
-                  schema:
-                    type: boolean
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/home.v1.GetTenderParticipantDistributionResponse'
     /v1/minimal_dumping_contract/fakt_trade_methods:
         get:
             tags:
@@ -3266,34 +3039,6 @@ components:
                 total:
                     type: string
                     description: Total count of tasks (may exceed returned limit).
-        home.v1.GetHighRiskCobiddersByYearResponse:
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.HighRiskCobiddersYearStats'
-                    description: High-risk cobidder counts per year.
-                threshold:
-                    type: number
-                    description: Threshold percentage used for filtering.
-                    format: double
-        home.v1.GetIndicatorsByRegionResponse:
-            type: object
-            properties:
-                regions:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.RegionIndicatorData'
-                    description: Data for each region.
-        home.v1.GetIndicatorsByYearResponse:
-            type: object
-            properties:
-                indicators:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.IndicatorYearData'
-                    description: Indicator data grouped by year.
         home.v1.GetIndicatorsSummaryResponse:
             type: object
             properties:
@@ -3308,23 +3053,6 @@ components:
                         type: integer
                         format: int32
                     description: Available financial years for filtering.
-        home.v1.GetMarketStatsByYearResponse:
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.MarketYearStats'
-                    description: Market statistics per year.
-                totalContracts:
-                    type: string
-                    description: Total contracts across all years.
-                totalCustomers:
-                    type: string
-                    description: Total unique customers across all years.
-                totalSuppliers:
-                    type: string
-                    description: Total unique suppliers across all years.
         home.v1.GetMyActivityResponse:
             type: object
             properties:
@@ -3344,19 +3072,6 @@ components:
                 total:
                     type: string
                     description: Total count of user's tasks (may exceed returned limit).
-        home.v1.GetPartnershipByTradeMethodResponse:
-            type: object
-            properties:
-                tradeMethods:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.TradeMethodPartnershipData'
-                    description: Partnership data grouped by trade method.
-                availableTradeMethods:
-                    type: array
-                    items:
-                        type: string
-                    description: Available trade methods for filtering.
         home.v1.GetRecentDecisionsResponse:
             type: object
             properties:
@@ -3373,47 +3088,6 @@ components:
                     items:
                         $ref: '#/components/schemas/home.v1.TeamActivityItem'
                     description: List of team activity items.
-        home.v1.GetTenderCompetitionByYearResponse:
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.TenderCompetitionYearStats'
-                    description: Competition statistics per year.
-        home.v1.GetTenderParticipantDistributionResponse:
-            type: object
-            properties:
-                buckets:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.ParticipantCountBucket'
-                    description: Distribution of tenders by participant count.
-                totalTenders:
-                    type: string
-                    description: Total number of tenders.
-        home.v1.HighRiskCobiddersYearStats:
-            type: object
-            properties:
-                year:
-                    type: integer
-                    description: Financial year.
-                    format: int32
-                pairCount:
-                    type: string
-                    description: Number of high-risk cobidder pairs.
-        home.v1.IndicatorCount:
-            type: object
-            properties:
-                indicator:
-                    type: string
-                    description: Indicator type identifier.
-                label:
-                    type: string
-                    description: Human-readable label.
-                count:
-                    type: string
-                    description: Number of records with status=1 (IN_REVIEW/pending).
         home.v1.IndicatorSummary:
             type: object
             properties:
@@ -3442,36 +3116,6 @@ components:
                 route:
                     type: string
                     description: Route path for navigation to indicator page.
-        home.v1.IndicatorYearData:
-            type: object
-            properties:
-                indicator:
-                    type: string
-                    description: Indicator type identifier (e.g., "CONTRACT_DIFF").
-                label:
-                    type: string
-                    description: Human-readable label in Russian.
-                years:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.YearCount'
-                    description: Counts per year.
-        home.v1.MarketYearStats:
-            type: object
-            properties:
-                year:
-                    type: integer
-                    description: Financial year.
-                    format: int32
-                contractCount:
-                    type: string
-                    description: Number of contracts in this year.
-                uniqueSuppliers:
-                    type: string
-                    description: Number of unique suppliers in this year.
-                uniqueCustomers:
-                    type: string
-                    description: Number of unique customers in this year.
         home.v1.MyTask:
             type: object
             properties:
@@ -3494,47 +3138,6 @@ components:
                 regionName:
                     type: string
                     description: Region name for this record.
-        home.v1.ParticipantCountBucket:
-            type: object
-            properties:
-                participantCount:
-                    type: integer
-                    description: Number of participants (e.g., 1, 2, 3, ..., 10 for "10+").
-                    format: int32
-                tenderCount:
-                    type: string
-                    description: Number of tenders with this participant count.
-                label:
-                    type: string
-                    description: Label for display (e.g., "1", "2", "10+").
-        home.v1.PartnershipYearData:
-            type: object
-            properties:
-                year:
-                    type: integer
-                    description: Financial year.
-                    format: int32
-                count:
-                    type: string
-                    description: Count of customer-supplier pair (partnership intensity) indicators.
-        home.v1.RegionIndicatorData:
-            type: object
-            properties:
-                regionId:
-                    type: integer
-                    description: Region ID.
-                    format: int32
-                regionName:
-                    type: string
-                    description: Region name in Russian.
-                indicators:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.IndicatorCount'
-                    description: Indicator counts for this region.
-                totalContracts:
-                    type: string
-                    description: Total contracts count in this region.
         home.v1.TeamActivityItem:
             type: object
             properties:
@@ -3600,41 +3203,6 @@ components:
                     type: string
                     description: When the user took this task.
                     format: date-time
-        home.v1.TenderCompetitionYearStats:
-            type: object
-            properties:
-                year:
-                    type: integer
-                    description: Financial year.
-                    format: int32
-                avgParticipants:
-                    type: number
-                    description: Average number of participants per tender.
-                    format: double
-                totalTenders:
-                    type: string
-                    description: Total number of tenders.
-        home.v1.TradeMethodPartnershipData:
-            type: object
-            properties:
-                tradeMethod:
-                    type: string
-                    description: Trade method name (e.g., "Из одного источника", "Конкурс").
-                years:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/home.v1.PartnershipYearData'
-                    description: Partnership indicators per year.
-        home.v1.YearCount:
-            type: object
-            properties:
-                year:
-                    type: integer
-                    description: Financial year.
-                    format: int32
-                count:
-                    type: string
-                    description: Number of records with status=1 (IN_REVIEW/pending) for that year.
         minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
             type: object
             properties:

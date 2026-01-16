@@ -79,7 +79,7 @@ func (r *Repository) buildBaseQuery() sq.SelectBuilder {
 		"ap.goszakup_median_price", "ap.goszakup_deviation_pct",
 		"ap.customer_bin", "ap.supplier_bin", "ap.region_id", "ap.year",
 		"ap.status", "ap.reason", "ap.assigned_to", "u.name AS assigned_to_name",
-	).From("anomalous_prices ap").
+	).From("indicators.anomalous_prices ap").
 		LeftJoin("users u ON ap.assigned_to = u.username")
 }
 
@@ -251,7 +251,7 @@ func (r *Repository) UpdateStatus(
 	)
 	const indicatorAnomalousPrices = 8
 
-	builder := sq.Update("anomalous_prices").
+	builder := sq.Update("indicators.anomalous_prices").
 		Set("status", status).
 		Where(sq.Eq{"id": id})
 
@@ -299,7 +299,7 @@ func (r *Repository) UpdateStatus(
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	query := `SELECT DISTINCT year FROM anomalous_prices ORDER BY year DESC`
+	query := `SELECT DISTINCT year FROM indicators.anomalous_prices ORDER BY year DESC`
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("query years: %w", err)

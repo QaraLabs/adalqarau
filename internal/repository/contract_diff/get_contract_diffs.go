@@ -35,7 +35,7 @@ func (r *Repository) GetContractDiffs(
 		"cd.assigned_to",
 		"u.name AS assigned_to_name",
 		"c_last.crdate::text AS last_contract_date",
-	).From("contract_diffs AS cd").
+	).From("indicators.contract_sum_increase AS cd").
 		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
 		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
 		LeftJoin("users AS u ON cd.assigned_to = u.username")
@@ -173,7 +173,7 @@ func (r *Repository) GetContractDiffByRootID(
 
 	logger.Debugf(
 		ctx,
-		"%s: START - Querying contract_diffs for first_id=%d with status=in_review",
+		"%s: START - Querying indicators.contract_sum_increase for first_id=%d with status=in_review",
 		op,
 		rootContractID,
 	)
@@ -187,7 +187,7 @@ func (r *Repository) GetContractDiffByRootID(
 		"cd.customer_bin",
 		"cd.supplier_bin",
 		"cd.contract_count",
-	).From("contract_diffs AS cd").
+	).From("indicators.contract_sum_increase AS cd").
 		Where(squirrel.Eq{"cd.first_id": rootContractID, "cd.status": common.InReview}).
 		Limit(1)
 
@@ -371,7 +371,7 @@ func (r *Repository) GetContractsByRootID(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	const query = "SELECT DISTINCT year FROM contract_diffs ORDER BY year ASC"
+	const query = "SELECT DISTINCT year FROM indicators.contract_sum_increase ORDER BY year ASC"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -399,7 +399,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	const query = "SELECT DISTINCT fakt_trade_name FROM contract_diffs WHERE fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
+	const query = "SELECT DISTINCT fakt_trade_name FROM indicators.contract_sum_increase WHERE fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -428,7 +428,7 @@ func (r *Repository) GetTotalContractDiffsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := squirrel.Select("COUNT(*)").From("contract_diffs AS cd")
+	queryBuilder := squirrel.Select("COUNT(*)").From("indicators.contract_sum_increase AS cd")
 	queryBuilder = r.applyFilters(queryBuilder, filter, "cd.")
 
 	searchConditions := r.buildSearchConditions(filter.SearchText, "cd.")

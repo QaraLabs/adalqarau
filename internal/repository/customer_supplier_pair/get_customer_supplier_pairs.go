@@ -29,7 +29,7 @@ func (r *Repository) GetCustomerSupplierPairs(
 		"u.name AS assigned_to_name",
 		"csp.hidden",
 	).
-		From("customer_supplier_pairs AS csp").
+		From("partnerships.partnership_intensity_years AS csp").
 		LeftJoin("users AS u ON csp.assigned_to = u.username")
 
 	queryBuilder = r.applyFilters(queryBuilder, filter, "csp.")
@@ -142,7 +142,7 @@ func (r *Repository) GetTotalCustomerSupplierPairsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := r.sb.Select("COUNT(*)").From("customer_supplier_pairs")
+	queryBuilder := r.sb.Select("COUNT(*)").From("partnerships.partnership_intensity_years")
 	queryBuilder = r.applyFilters(queryBuilder, filter, "")
 
 	searchConditions := r.buildSearchConditions(filter.SearchText, "")

@@ -10,7 +10,7 @@ import (
 
 // Step 1: Insert base pair data by year (count and region only).
 const insertBasePairDataByYear = `
-	INSERT INTO customer_supplier_pairs (
+	INSERT INTO partnerships.partnership_intensity_years (
 		customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
 	)
 	SELECT
@@ -41,11 +41,11 @@ const insertBasePairDataByYear = `
 const updateSupplierPercentageByYear = `
 	WITH supplier_totals AS (
 		SELECT supplier_bin, year, SUM(count) AS total
-		FROM customer_supplier_pairs
+		FROM partnerships.partnership_intensity_years
 		WHERE year > 0
 		GROUP BY supplier_bin, year
 	)
-	UPDATE customer_supplier_pairs csp
+	UPDATE partnerships.partnership_intensity_years csp
 	SET supplier_percentage = csp.count * 1.0 / st.total
 	FROM supplier_totals st
 	WHERE csp.supplier_bin = st.supplier_bin AND csp.year = st.year AND csp.year > 0
@@ -55,11 +55,11 @@ const updateSupplierPercentageByYear = `
 const updateCustomerPercentageByYear = `
 	WITH customer_totals AS (
 		SELECT customer_bin, year, SUM(count) AS total
-		FROM customer_supplier_pairs
+		FROM partnerships.partnership_intensity_years
 		WHERE year > 0
 		GROUP BY customer_bin, year
 	)
-	UPDATE customer_supplier_pairs csp
+	UPDATE partnerships.partnership_intensity_years csp
 	SET customer_percentage = csp.count * 1.0 / ct.total
 	FROM customer_totals ct
 	WHERE csp.customer_bin = ct.customer_bin AND csp.year = ct.year AND csp.year > 0
@@ -67,14 +67,14 @@ const updateCustomerPercentageByYear = `
 
 // Step 4: Update hidden flag for year > 0.
 const updateHiddenByYear = `
-	UPDATE customer_supplier_pairs
+	UPDATE partnerships.partnership_intensity_years
 	SET hidden = (count < $1 OR (supplier_percentage < $2 AND customer_percentage < $2))
 	WHERE year > 0
 `
 
 // Step 5: Insert all-time data (year=0) from aggregated per-year data.
 const insertAllTimeData = `
-	INSERT INTO customer_supplier_pairs (
+	INSERT INTO partnerships.partnership_intensity_years (
 		customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
 	)
 	SELECT
@@ -87,7 +87,7 @@ const insertAllTimeData = `
 		MODE() WITHIN GROUP (ORDER BY region_id),
 		0,
 		1
-	FROM customer_supplier_pairs
+	FROM partnerships.partnership_intensity_years
 	WHERE year > 0
 	GROUP BY customer_bin, supplier_bin
 	ON CONFLICT (customer_bin, supplier_bin, year) DO UPDATE SET
@@ -99,17 +99,17 @@ const insertAllTimeData = `
 const updatePercentagesAllTime = `
 	WITH supplier_totals AS (
 		SELECT supplier_bin, SUM(count) AS total
-		FROM customer_supplier_pairs
+		FROM partnerships.partnership_intensity_years
 		WHERE year = 0
 		GROUP BY supplier_bin
 	),
 	customer_totals AS (
 		SELECT customer_bin, SUM(count) AS total
-		FROM customer_supplier_pairs
+		FROM partnerships.partnership_intensity_years
 		WHERE year = 0
 		GROUP BY customer_bin
 	)
-	UPDATE customer_supplier_pairs csp
+	UPDATE partnerships.partnership_intensity_years csp
 	SET
 		supplier_percentage = csp.count * 1.0 / st.total,
 		customer_percentage = csp.count * 1.0 / ct.total
@@ -121,7 +121,7 @@ const updatePercentagesAllTime = `
 
 // Step 7: Update hidden flag for year=0.
 const updateHiddenAllTime = `
-	UPDATE customer_supplier_pairs
+	UPDATE partnerships.partnership_intensity_years
 	SET hidden = (count < $1 OR (supplier_percentage < $2 AND customer_percentage < $2))
 	WHERE year = 0
 `

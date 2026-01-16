@@ -59,7 +59,7 @@ func (r *Repository) ProcessProblematicContracts(
 			GROUP BY c.id, c.contract_number_sys, c.crdate, cp.pay_date, cp.pay_sum
 		),
 		deleted AS (
-			DELETE FROM problematic_contracts pc
+			DELETE FROM indicators.accelerated_payments pc
 			WHERE NOT EXISTS (
 				SELECT 1 FROM valid_contracts vc
 				WHERE vc.contract_number_sys = pc.contract_number_sys
@@ -67,7 +67,7 @@ func (r *Repository) ProcessProblematicContracts(
 			RETURNING pc.id
 		),
 		inserted AS (
-			INSERT INTO problematic_contracts (
+			INSERT INTO indicators.accelerated_payments (
 				id, contract_number_sys, crdate, pay_date, act_types, pay_sum,
 				customer_bin, supplier_bin, year, region_id, fakt_trade_name
 			)

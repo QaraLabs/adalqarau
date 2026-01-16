@@ -13,7 +13,7 @@ func (r *Repository) UpdateContractDiff(
 ) error {
 	query := `
 		WITH updated AS (
-			UPDATE contract_diffs
+			UPDATE indicators.contract_sum_increase
 			SET status = $1::integer,
 				assigned_to = CASE
 					WHEN $1::integer = $8::integer THEN COALESCE($9, $5)

@@ -13,7 +13,7 @@ func (r *Repository) UpdateCustomerSupplierPair(
 ) error {
 	query := `
 		WITH updated AS (
-			UPDATE customer_supplier_pairs
+			UPDATE partnerships.partnership_intensity_years
 			SET status = $1::integer,
 				assigned_to = CASE
 					WHEN $1::integer = $8::integer THEN COALESCE($9, $5)

@@ -47,7 +47,7 @@ func (r *Repository) GetFrequentCobidders(
 	}
 }
 
-// getFrequentCobidders2 retrieves pairs from frequent_cobidders table.
+// getFrequentCobidders2 retrieves pairs from partnerships.joint_bidders_2_years table.
 func (r *Repository) getFrequentCobidders2(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
@@ -70,7 +70,7 @@ func (r *Repository) getFrequentCobidders2(
 	return r.scanCobidders(rows, op)
 }
 
-// getFrequentCobidders3 retrieves triples from frequent_cobidders_3 table.
+// getFrequentCobidders3 retrieves triples from partnerships.joint_bidders_3_years table.
 func (r *Repository) getFrequentCobidders3(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
@@ -93,7 +93,7 @@ func (r *Repository) getFrequentCobidders3(
 	return r.scanCobidders3(rows, op)
 }
 
-// getFrequentCobidders4 retrieves quadruples from frequent_cobidders_4 table.
+// getFrequentCobidders4 retrieves quadruples from partnerships.joint_bidders_4_years table.
 func (r *Repository) getFrequentCobidders4(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
@@ -123,7 +123,7 @@ func (r *Repository) buildSelectQuery(filter export.GetIndicatorFilter) squirrel
 		"fc.participant_2_percentage", "fc.max_percentage", "fc.region_id", "fc.year",
 		"fc.status", "COALESCE(fc.reason, '')", "fc.assigned_to", "u.name AS assigned_to_name",
 		"fc.hidden",
-	).From("frequent_cobidders fc").
+	).From("partnerships.joint_bidders_2_years fc").
 		LeftJoin("users u ON fc.assigned_to = u.username")
 
 	queryBuilder = r.applyFilters(queryBuilder, filter, true)
@@ -267,11 +267,11 @@ func (r *Repository) GetTotalCount(
 	var tableName string
 	switch participantCount {
 	case participantCountTriple:
-		tableName = "frequent_cobidders_3"
+		tableName = "partnerships.joint_bidders_3_years"
 	case participantCountQuad:
-		tableName = "frequent_cobidders_4"
+		tableName = "partnerships.joint_bidders_4_years"
 	default:
-		tableName = "frequent_cobidders"
+		tableName = "partnerships.joint_bidders_2_years"
 	}
 
 	queryBuilder := r.sb.Select("COUNT(*)").From(tableName)
@@ -483,7 +483,7 @@ func (r *Repository) GetMultiBINTotalCount(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	const query = "SELECT DISTINCT year FROM frequent_cobidders ORDER BY year DESC"
+	const query = "SELECT DISTINCT year FROM partnerships.joint_bidders_2_years ORDER BY year DESC"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -507,7 +507,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	return years, nil
 }
 
-// buildSelectQuery3 builds select query for triples (frequent_cobidders_3).
+// buildSelectQuery3 builds select query for triples (partnerships.joint_bidders_3_years).
 func (r *Repository) buildSelectQuery3(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
 	queryBuilder := r.sb.Select(
 		"fc.id", "fc.participant_bin_1", "fc.participant_bin_2", "fc.participant_bin_3",
@@ -517,7 +517,7 @@ func (r *Repository) buildSelectQuery3(filter export.GetIndicatorFilter) squirre
 		"fc.max_percentage", "fc.region_id", "fc.year",
 		"fc.status", "COALESCE(fc.reason, '')", "fc.assigned_to", "u.name AS assigned_to_name",
 		"fc.hidden",
-	).From("frequent_cobidders_3 fc").
+	).From("partnerships.joint_bidders_3_years fc").
 		LeftJoin("users u ON fc.assigned_to = u.username")
 
 	queryBuilder = r.applyFiltersForTable(queryBuilder, filter, true, participantCountTriple)
@@ -526,7 +526,7 @@ func (r *Repository) buildSelectQuery3(filter export.GetIndicatorFilter) squirre
 	return queryBuilder
 }
 
-// buildSelectQuery4 builds select query for quadruples (frequent_cobidders_4).
+// buildSelectQuery4 builds select query for quadruples (partnerships.joint_bidders_4_years).
 func (r *Repository) buildSelectQuery4(filter export.GetIndicatorFilter) squirrel.SelectBuilder {
 	queryBuilder := r.sb.Select(
 		"fc.id",
@@ -551,7 +551,7 @@ func (r *Repository) buildSelectQuery4(filter export.GetIndicatorFilter) squirre
 		"fc.assigned_to",
 		"u.name AS assigned_to_name",
 		"fc.hidden",
-	).From("frequent_cobidders_4 fc").
+	).From("partnerships.joint_bidders_4_years fc").
 		LeftJoin("users u ON fc.assigned_to = u.username")
 
 	queryBuilder = r.applyFiltersForTable(queryBuilder, filter, true, participantCountQuad)
@@ -643,7 +643,7 @@ func (r *Repository) buildSearchConditionsForTable(
 	return conditions
 }
 
-// scanCobidders3 scans rows from frequent_cobidders_3 table.
+// scanCobidders3 scans rows from partnerships.joint_bidders_3_years table.
 func (r *Repository) scanCobidders3(
 	rows pgx.Rows,
 	op string,
@@ -681,7 +681,7 @@ func (r *Repository) scanCobidders3(
 	return cobidders, nil
 }
 
-// scanCobidders4 scans rows from frequent_cobidders_4 table.
+// scanCobidders4 scans rows from partnerships.joint_bidders_4_years table.
 func (r *Repository) scanCobidders4(
 	rows pgx.Rows,
 	op string,
