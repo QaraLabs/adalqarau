@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping/v1"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/super_dumping/v1"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -49,6 +49,6 @@ func TestDumpingContract_ToProtoSlice_Empty(t *testing.T) {
 	t.Parallel()
 	var contracts []analysis.DumpingContract
 	got := (&analysis.DumpingContract{}).ToProtoSlice(contracts)
-	var expected []*pb.DumpingContract
+	var expected []*pb.SuperDumpingContract
 	assert.Equal(t, expected, got)
 }

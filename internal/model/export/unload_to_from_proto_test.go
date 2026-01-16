@@ -45,7 +45,7 @@ func TestUnload_FromProto(t *testing.T) {
 	req := &pb.CreateUnloadRequest{
 		Author:    "bob",
 		Priority:  pb.Priority_PRIORITY_LOW,
-		Indicator: pb.Indicator_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+		Indicator: pb.Indicator_INDICATOR_MINIMAL_DUMPING,
 	}
 	var u export.Unload
 	filter := export.GetIndicatorFilter{Page: 9}

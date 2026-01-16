@@ -2,20 +2,20 @@
 package analysis
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/super_dumping/v1"
 )
 
 type DumpingContract struct {
 	DumpingContractBase
 }
 
-func (d *DumpingContract) ToProto() *pb.DumpingContract {
+func (d *DumpingContract) ToProto() *pb.SuperDumpingContract {
 	var reason *string
 	if d.Reason != "" {
 		reason = &d.Reason
 	}
-	return &pb.DumpingContract{
+	return &pb.SuperDumpingContract{
 		Id:                d.ID,
 		DumpingPercentage: d.DumpingPercentage,
 		TotalPlannedSum:   d.TotalPlannedSum,
@@ -30,8 +30,8 @@ func (d *DumpingContract) ToProto() *pb.DumpingContract {
 	}
 }
 
-func (d *DumpingContract) ToProtoSlice(contracts []DumpingContract) []*pb.DumpingContract {
-	var pbContracts []*pb.DumpingContract
+func (d *DumpingContract) ToProtoSlice(contracts []DumpingContract) []*pb.SuperDumpingContract {
+	var pbContracts []*pb.SuperDumpingContract
 	for _, contract := range contracts {
 		pbContracts = append(pbContracts, contract.ToProto())
 	}

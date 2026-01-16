@@ -5,14 +5,14 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	serviceproblematic "github.com/DACA-Project/daca-api/internal/service/accelerated_payments"
 	serviceanomalousprices "github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
-	servicecontractdiff "github.com/DACA-Project/daca-api/internal/service/contract_diff"
-	servicepair "github.com/DACA-Project/daca-api/internal/service/customer_supplier_pair"
-	servicedumping "github.com/DACA-Project/daca-api/internal/service/dumping_contracts"
-	servicefrequentcobidders "github.com/DACA-Project/daca-api/internal/service/frequent_cobidders"
-	serviceminimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping_contracts"
-	serviceproblematic "github.com/DACA-Project/daca-api/internal/service/problematic_contracts"
+	servicecontractdiff "github.com/DACA-Project/daca-api/internal/service/contract_sum_increase"
+	servicefrequentcobidders "github.com/DACA-Project/daca-api/internal/service/joint_bidders"
+	serviceminimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping"
+	servicepair "github.com/DACA-Project/daca-api/internal/service/partnership_intensity"
+	servicedumping "github.com/DACA-Project/daca-api/internal/service/super_dumping"
 )
 
 type Service struct {

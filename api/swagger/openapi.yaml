@@ -5,8 +5,80 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-42-g9fc807d
+    version: v1.6.0-48-g96226d4
 paths:
+    /v1/accelerated_payments:
+        post:
+            tags:
+                - AcceleratedPaymentsService
+            description: |-
+                GetAcceleratedPayments retrieves a paginated list of accelerated payments
+                 based on filter criteria.
+            operationId: AcceleratedPaymentsService_GetAcceleratedPayments
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/accelerated_payments.v1.GetAcceleratedPaymentsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/accelerated_payments.v1.GetAcceleratedPaymentsResponse'
+    /v1/accelerated_payments/fakt_trade_methods:
+        get:
+            tags:
+                - AcceleratedPaymentsService
+            description: |-
+                GetAcceleratedPaymentsFaktTradeMethods retrieves the available fakt
+                 trade methods for accelerated payments.
+            operationId: AcceleratedPaymentsService_GetAcceleratedPaymentsFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse'
+    /v1/accelerated_payments/update:
+        post:
+            tags:
+                - AcceleratedPaymentsService
+            description: |-
+                UpdateAcceleratedPayment updates the status and reason for a specific
+                 accelerated payment.
+            operationId: AcceleratedPaymentsService_UpdateAcceleratedPayment
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/accelerated_payments.v1.UpdateAcceleratedPaymentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/accelerated_payments.v1.UpdateAcceleratedPaymentResponse'
+    /v1/accelerated_payments/years:
+        get:
+            tags:
+                - AcceleratedPaymentsService
+            description: |-
+                GetAcceleratedPaymentsYears retrieves the available years for
+                 accelerated payments.
+            operationId: AcceleratedPaymentsService_GetAcceleratedPaymentsYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse'
     /v1/admin/tables/stats:
         get:
             tags:
@@ -511,36 +583,60 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/company_indicators.v1.GetCompanyIndicatorsSummaryResponse'
-    /v1/contract_diff/fakt_trade_methods:
-        get:
+    /v1/contract_sum_increase:
+        post:
             tags:
-                - ContractDiffService
+                - ContractSumIncreaseService
             description: |-
-                GetContractDiffFaktTradeMethods lists procurement methods used in
-                 modified contracts.
-                 Shows actual trade methods employed versus original contract
-                 specifications.
-                 Helps identify patterns in procurement method changes that may indicate
-                 irregularities.
-            operationId: ContractDiffService_GetContractDiffFaktTradeMethods
+                GetContractSumIncreases analyzes contract modifications and amendments.
+                 Identifies suspicious changes in contract amounts, terms, and execution
+                 methods.
+                 Returns paginated results with fraud risk scoring and detailed change
+                 analysis.
+            operationId: ContractSumIncreaseService_GetContractSumIncreases
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/contract_sum_increase.v1.GetContractSumIncreasesRequest'
+                required: true
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffFaktTradeMethodsResponse'
-    /v1/contract_diff/root_contract_ids:
+                                $ref: '#/components/schemas/contract_sum_increase.v1.GetContractSumIncreasesResponse'
+    /v1/contract_sum_increase/fakt_trade_methods:
         get:
             tags:
-                - ContractDiffService
+                - ContractSumIncreaseService
             description: |-
-                GetContractDiffsByRootContractIds performs bulk analysis for specific
-                 contracts.
+                GetContractSumIncreaseFaktTradeMethods lists procurement methods used in
+                 modified contracts.
+                 Shows actual trade methods employed versus original contract
+                 specifications.
+                 Helps identify patterns in procurement method changes that may indicate
+                 irregularities.
+            operationId: ContractSumIncreaseService_GetContractSumIncreaseFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse'
+    /v1/contract_sum_increase/root_contract_ids:
+        get:
+            tags:
+                - ContractSumIncreaseService
+            description: |-
+                GetContractSumIncreasesByRootContractIds performs bulk analysis for
+                 specific contracts.
                  Analyzes complete contract chains from root to final amendments.
                  Useful for investigating specific procurement cases or following up on
                  alerts.
-            operationId: ContractDiffService_GetContractDiffsByRootContractIds
+            operationId: ContractSumIncreaseService_GetContractSumIncreasesByRootContractIds
             parameters:
                 - name: rootContractIds
                   in: query
@@ -554,20 +650,20 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsByRootContractIdsResponse'
-    /v1/contract_diff/update:
+                                $ref: '#/components/schemas/contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsResponse'
+    /v1/contract_sum_increase/update:
         post:
             tags:
-                - ContractDiffService
+                - ContractSumIncreaseService
             description: |-
-                UpdateContractDiff updates the status and reason for a specific contract
-                 difference.
-            operationId: ContractDiffService_UpdateContractDiff
+                UpdateContractSumIncrease updates the status and reason for a
+                 specific contract difference.
+            operationId: ContractSumIncreaseService_UpdateContractSumIncrease
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/contract_diff.v1.UpdateContractDiffRequest'
+                            $ref: '#/components/schemas/contract_sum_increase.v1.UpdateContractSumIncreaseRequest'
                 required: true
             responses:
                 "200":
@@ -575,217 +671,24 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.UpdateContractDiffResponse'
-    /v1/contract_diff/years:
+                                $ref: '#/components/schemas/contract_sum_increase.v1.UpdateContractSumIncreaseResponse'
+    /v1/contract_sum_increase/years:
         get:
             tags:
-                - ContractDiffService
+                - ContractSumIncreaseService
             description: |-
-                GetContractDiffYears provides available time periods for difference
+                GetContractSumIncreaseYears provides available time periods for difference
                  analysis.
                  Returns financial years with contract modification data.
                  Used for temporal filtering and trend analysis of contract changes.
-            operationId: ContractDiffService_GetContractDiffYears
+            operationId: ContractSumIncreaseService_GetContractSumIncreaseYears
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffYearsResponse'
-    /v1/contract_diffs:
-        post:
-            tags:
-                - ContractDiffService
-            description: |-
-                GetContractDiffs analyzes contract modifications and amendments.
-                 Identifies suspicious changes in contract amounts, terms, and execution
-                 methods.
-                 Returns paginated results with fraud risk scoring and detailed change
-                 analysis.
-            operationId: ContractDiffService_GetContractDiffs
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/contract_diff.v1.GetContractDiffsResponse'
-    /v1/customer_supplier_pair/update:
-        post:
-            tags:
-                - CustomerSupplierPairService
-            description: |-
-                UpdateCustomerSupplierPair updates the status and reason for a specific
-                 customer-supplier pair.
-            operationId: CustomerSupplierPairService_UpdateCustomerSupplierPair
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse'
-    /v1/customer_supplier_pairs:
-        post:
-            tags:
-                - CustomerSupplierPairService
-            description: |-
-                GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
-                 pairs based on filter criteria.
-            operationId: CustomerSupplierPairService_GetCustomerSupplierPairs
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/customer_supplier_pair.v1.GetCustomerSupplierPairsResponse'
-    /v1/dumping_contract/fakt_trade_methods:
-        get:
-            tags:
-                - DumpingContractsService
-            description: |-
-                GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
-                 methods for dumping contracts.
-            operationId: DumpingContractsService_GetDumpingContractsFaktTradeMethods
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse'
-    /v1/dumping_contract/update:
-        post:
-            tags:
-                - DumpingContractsService
-            description: |-
-                UpdateDumpingContract updates the status and reason for a specific
-                 dumping contract.
-            operationId: DumpingContractsService_UpdateDumpingContract
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/dumping_contracts.v1.UpdateDumpingContractRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/dumping_contracts.v1.UpdateDumpingContractResponse'
-    /v1/dumping_contract/years:
-        get:
-            tags:
-                - DumpingContractsService
-            description: |-
-                GetDumpingContractsYears retrieves the available years for dumping
-                 contracts.
-            operationId: DumpingContractsService_GetDumpingContractsYears
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsYearsResponse'
-    /v1/dumping_contracts:
-        post:
-            tags:
-                - DumpingContractsService
-            description: |-
-                GetDumpingContracts retrieves a paginated list of dumping contracts based
-                 on filter criteria.
-            operationId: DumpingContractsService_GetDumpingContracts
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/dumping_contracts.v1.GetDumpingContractsResponse'
-    /v1/frequent_cobidders:
-        post:
-            tags:
-                - FrequentCobiddersService
-            description: |-
-                GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs
-                 based on filter criteria.
-            operationId: FrequentCobiddersService_GetFrequentCobidders
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/frequent_cobidders.v1.GetFrequentCobiddersRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/frequent_cobidders.v1.GetFrequentCobiddersResponse'
-    /v1/frequent_cobidders/update:
-        post:
-            tags:
-                - FrequentCobiddersService
-            description: |-
-                UpdateFrequentCobidder updates the status and reason for a specific
-                 frequent co-bidder pair.
-            operationId: FrequentCobiddersService_UpdateFrequentCobidder
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            $ref: '#/components/schemas/frequent_cobidders.v1.UpdateFrequentCobidderRequest'
-                required: true
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/frequent_cobidders.v1.UpdateFrequentCobidderResponse'
-    /v1/frequent_cobidders/years:
-        get:
-            tags:
-                - FrequentCobiddersService
-            description: GetAvailableYears returns the list of years with available data.
-            operationId: FrequentCobiddersService_GetAvailableYears
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/frequent_cobidders.v1.GetAvailableYearsResponse'
+                                $ref: '#/components/schemas/contract_sum_increase.v1.GetContractSumIncreaseYearsResponse'
     /v1/home/all-tasks:
         get:
             tags:
@@ -945,34 +848,19 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/home.v1.GetTeamActivityResponse'
-    /v1/minimal_dumping_contract/fakt_trade_methods:
-        get:
-            tags:
-                - MinimalDumpingContractsService
-            description: |-
-                GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
-                 trade methods for minimal dumping contracts.
-            operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse'
-    /v1/minimal_dumping_contract/update:
+    /v1/joint_bidders:
         post:
             tags:
-                - MinimalDumpingContractsService
+                - JointBiddersService
             description: |-
-                UpdateMinimalDumpingContract updates the status and reason for a specific
-                 minimal dumping contract.
-            operationId: MinimalDumpingContractsService_UpdateMinimalDumpingContract
+                GetJointBidders retrieves a paginated list of joint bidder pairs
+                 based on filter criteria.
+            operationId: JointBiddersService_GetJointBidders
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest'
+                            $ref: '#/components/schemas/joint_bidders.v1.GetJointBiddersRequest'
                 required: true
             responses:
                 "200":
@@ -980,35 +868,54 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse'
-    /v1/minimal_dumping_contract/years:
-        get:
+                                $ref: '#/components/schemas/joint_bidders.v1.GetJointBiddersResponse'
+    /v1/joint_bidders/update:
+        post:
             tags:
-                - MinimalDumpingContractsService
+                - JointBiddersService
             description: |-
-                GetMinimalDumpingContractsYears retrieves the available years for minimal
-                 dumping contracts.
-            operationId: MinimalDumpingContractsService_GetMinimalDumpingContractsYears
+                UpdateJointBidder updates the status and reason for a specific
+                 joint bidder pair.
+            operationId: JointBiddersService_UpdateJointBidder
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/joint_bidders.v1.UpdateJointBidderRequest'
+                required: true
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse'
-    /v1/minimal_dumping_contracts:
+                                $ref: '#/components/schemas/joint_bidders.v1.UpdateJointBidderResponse'
+    /v1/joint_bidders/years:
+        get:
+            tags:
+                - JointBiddersService
+            description: GetAvailableYears returns the list of years with available data.
+            operationId: JointBiddersService_GetAvailableYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/joint_bidders.v1.GetAvailableYearsResponse'
+    /v1/minimal_dumping:
         post:
             tags:
-                - MinimalDumpingContractsService
+                - MinimalDumpingService
             description: |-
                 GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
                  contracts (less than 5% dumping).
-            operationId: MinimalDumpingContractsService_GetMinimalDumpingContracts
+            operationId: MinimalDumpingService_GetMinimalDumpingContracts
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest'
+                            $ref: '#/components/schemas/minimal_dumping.v1.GetMinimalDumpingContractsRequest'
                 required: true
             responses:
                 "200":
@@ -1016,35 +923,35 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse'
-    /v1/problematic_contract/fakt_trade_methods:
+                                $ref: '#/components/schemas/minimal_dumping.v1.GetMinimalDumpingContractsResponse'
+    /v1/minimal_dumping/fakt_trade_methods:
         get:
             tags:
-                - ProblematicContractsService
+                - MinimalDumpingService
             description: |-
-                GetProblematicContractsFaktTradeMethods retrieves the available fakt
-                 trade methods for problematic contracts.
-            operationId: ProblematicContractsService_GetProblematicContractsFaktTradeMethods
+                GetMinimalDumpingFaktTradeMethods retrieves the available fakt
+                 trade methods for minimal dumping contracts.
+            operationId: MinimalDumpingService_GetMinimalDumpingFaktTradeMethods
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse'
-    /v1/problematic_contract/update:
+                                $ref: '#/components/schemas/minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse'
+    /v1/minimal_dumping/update:
         post:
             tags:
-                - ProblematicContractsService
+                - MinimalDumpingService
             description: |-
-                UpdateProblematicContract updates the status and reason for a specific
-                 problematic contract.
-            operationId: ProblematicContractsService_UpdateProblematicContract
+                UpdateMinimalDumping updates the status and reason for a specific
+                 minimal dumping contract.
+            operationId: MinimalDumpingService_UpdateMinimalDumping
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/problematic_contracts.v1.UpdateProblematicContractRequest'
+                            $ref: '#/components/schemas/minimal_dumping.v1.UpdateMinimalDumpingRequest'
                 required: true
             responses:
                 "200":
@@ -1052,35 +959,35 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/problematic_contracts.v1.UpdateProblematicContractResponse'
-    /v1/problematic_contract/years:
+                                $ref: '#/components/schemas/minimal_dumping.v1.UpdateMinimalDumpingResponse'
+    /v1/minimal_dumping/years:
         get:
             tags:
-                - ProblematicContractsService
+                - MinimalDumpingService
             description: |-
-                GetProblematicContractsYears retrieves the available years for
-                 problematic contracts.
-            operationId: ProblematicContractsService_GetProblematicContractsYears
+                GetMinimalDumpingYears retrieves the available years for minimal
+                 dumping contracts.
+            operationId: MinimalDumpingService_GetMinimalDumpingYears
             responses:
                 "200":
                     description: OK
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsYearsResponse'
-    /v1/problematic_contracts:
+                                $ref: '#/components/schemas/minimal_dumping.v1.GetMinimalDumpingYearsResponse'
+    /v1/partnership_intensity:
         post:
             tags:
-                - ProblematicContractsService
+                - PartnershipIntensityService
             description: |-
-                GetProblematicContracts retrieves a paginated list of problematic
-                 contracts based on filter criteria.
-            operationId: ProblematicContractsService_GetProblematicContracts
+                GetPartnershipIntensities retrieves a paginated list of partnership
+                 intensities based on filter criteria.
+            operationId: PartnershipIntensityService_GetPartnershipIntensities
             requestBody:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsRequest'
+                            $ref: '#/components/schemas/partnership_intensity.v1.GetPartnershipIntensitiesRequest'
                 required: true
             responses:
                 "200":
@@ -1088,7 +995,100 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/problematic_contracts.v1.GetProblematicContractsResponse'
+                                $ref: '#/components/schemas/partnership_intensity.v1.GetPartnershipIntensitiesResponse'
+    /v1/partnership_intensity/update:
+        post:
+            tags:
+                - PartnershipIntensityService
+            description: |-
+                UpdatePartnershipIntensity updates the status and reason for a specific
+                 partnership intensity.
+            operationId: PartnershipIntensityService_UpdatePartnershipIntensity
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/partnership_intensity.v1.UpdatePartnershipIntensityRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/partnership_intensity.v1.UpdatePartnershipIntensityResponse'
+    /v1/super_dumping:
+        post:
+            tags:
+                - SuperDumpingService
+            description: |-
+                GetSuperDumpingContracts retrieves a paginated list of super
+                 dumping contracts based on filter criteria.
+            operationId: SuperDumpingService_GetSuperDumpingContracts
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/super_dumping.v1.GetSuperDumpingContractsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/super_dumping.v1.GetSuperDumpingContractsResponse'
+    /v1/super_dumping/fakt_trade_methods:
+        get:
+            tags:
+                - SuperDumpingService
+            description: |-
+                GetSuperDumpingFaktTradeMethods retrieves the available fakt trade
+                 methods for super dumping contracts.
+            operationId: SuperDumpingService_GetSuperDumpingFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse'
+    /v1/super_dumping/update:
+        post:
+            tags:
+                - SuperDumpingService
+            description: |-
+                UpdateSuperDumping updates the status and reason for a specific
+                 super dumping contract.
+            operationId: SuperDumpingService_UpdateSuperDumping
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/super_dumping.v1.UpdateSuperDumpingRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/super_dumping.v1.UpdateSuperDumpingResponse'
+    /v1/super_dumping/years:
+        get:
+            tags:
+                - SuperDumpingService
+            description: |-
+                GetSuperDumpingYears retrieves the available years for super dumping
+                 contracts.
+            operationId: SuperDumpingService_GetSuperDumpingYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/super_dumping.v1.GetSuperDumpingYearsResponse'
     /v1/telegram/auth/connect:
         post:
             tags:
@@ -1226,6 +1226,157 @@ paths:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
 components:
     schemas:
+        accelerated_payments.v1.AcceleratedPayment:
+            required:
+                - id
+                - contractNumberSys
+                - crdate
+                - payDate
+                - actTypes
+                - paySum
+                - customer
+                - supplier
+                - regionId
+                - faktTradeMethod
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                contractNumberSys:
+                    type: string
+                crdate:
+                    type: string
+                payDate:
+                    type: string
+                actTypes:
+                    type: array
+                    items:
+                        type: string
+                paySum:
+                    type: number
+                    format: double
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+                regionId:
+                    type: integer
+                    format: int32
+                faktTradeMethod:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
+        accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        accelerated_payments.v1.GetAcceleratedPaymentsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    format: int32
+                limit:
+                    type: integer
+                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    format: int32
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                faktTradeMethod:
+                    type: string
+                    description: Filter by actual trade method.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
+        accelerated_payments.v1.GetAcceleratedPaymentsResponse:
+            required:
+                - payments
+                - page
+            type: object
+            properties:
+                payments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/accelerated_payments.v1.AcceleratedPayment'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        accelerated_payments.v1.UpdateAcceleratedPaymentRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
+        accelerated_payments.v1.UpdateAcceleratedPaymentResponse:
+            type: object
+            properties: {}
         admin.v1.GetRecentUserActionsResponse:
             required:
                 - actions
@@ -2308,7 +2459,7 @@ components:
                 faktTradeMethod:
                     type: string
                     description: Actual trade method.
-        contract_diff.v1.ContractDiff:
+        contract_sum_increase.v1.ContractSumIncrease:
             required:
                 - id
                 - lastId
@@ -2368,31 +2519,31 @@ components:
                 assignedToName:
                     type: string
                     description: Display name of assigned user.
-        contract_diff.v1.ContractDiffsByRootContractIdResponse:
+        contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse:
             required:
                 - rootContractId
-                - contractDiffs
+                - contractSumIncreases
                 - contracts
             type: object
             properties:
                 rootContractId:
                     type: string
-                contractDiffs:
+                contractSumIncreases:
                     type: array
                     items:
-                        $ref: '#/components/schemas/contract_diff.v1.ContractDiff'
+                        $ref: '#/components/schemas/contract_sum_increase.v1.ContractSumIncrease'
                 contracts:
                     type: array
                     items:
                         $ref: '#/components/schemas/shared.v1.Contract'
-        contract_diff.v1.GetContractDiffFaktTradeMethodsResponse:
+        contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse:
             type: object
             properties:
                 faktTradeMethods:
                     type: array
                     items:
                         type: string
-        contract_diff.v1.GetContractDiffYearsResponse:
+        contract_sum_increase.v1.GetContractSumIncreaseYearsResponse:
             type: object
             properties:
                 years:
@@ -2400,7 +2551,7 @@ components:
                     items:
                         type: integer
                         format: int32
-        contract_diff.v1.GetContractDiffsByRootContractIdsResponse:
+        contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsResponse:
             required:
                 - contracts
             type: object
@@ -2408,8 +2559,8 @@ components:
                 contracts:
                     type: array
                     items:
-                        $ref: '#/components/schemas/contract_diff.v1.ContractDiffsByRootContractIdResponse'
-        contract_diff.v1.GetContractDiffsRequest:
+                        $ref: '#/components/schemas/contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse'
+        contract_sum_increase.v1.GetContractSumIncreasesRequest:
             type: object
             properties:
                 page:
@@ -2450,19 +2601,19 @@ components:
                     type: string
                     description: Filter by indicator status. If not set, shows only IN_REVIEW items.
                     format: enum
-        contract_diff.v1.GetContractDiffsResponse:
+        contract_sum_increase.v1.GetContractSumIncreasesResponse:
             required:
-                - contractDiffs
+                - contractSumIncreases
                 - page
             type: object
             properties:
-                contractDiffs:
+                contractSumIncreases:
                     type: array
                     items:
-                        $ref: '#/components/schemas/contract_diff.v1.ContractDiff'
+                        $ref: '#/components/schemas/contract_sum_increase.v1.ContractSumIncrease'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
-        contract_diff.v1.UpdateContractDiffRequest:
+        contract_sum_increase.v1.UpdateContractSumIncreaseRequest:
             required:
                 - id
                 - status
@@ -2484,492 +2635,7 @@ components:
                 assignedTo:
                     type: string
                     description: Login of user to assign this indicator to (for IN_PROGRESS status).
-        contract_diff.v1.UpdateContractDiffResponse:
-            type: object
-            properties: {}
-        customer_supplier_pair.v1.CustomerSupplierPair:
-            required:
-                - id
-                - customerBin
-                - supplierBin
-                - count
-                - customerPercentage
-                - supplierPercentage
-                - customer
-                - supplier
-                - status
-            type: object
-            properties:
-                id:
-                    type: string
-                customerBin:
-                    type: string
-                supplierBin:
-                    type: string
-                count:
-                    type: integer
-                    format: int32
-                customerPercentage:
-                    type: number
-                    format: double
-                supplierPercentage:
-                    type: number
-                    format: double
-                customer:
-                    $ref: '#/components/schemas/shared.v1.Customer'
-                supplier:
-                    $ref: '#/components/schemas/shared.v1.Supplier'
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    description: Indicator processing status.
-                    format: enum
-                reason:
-                    type: string
-                    description: Reason for status change (required for DONE/CANCELLED).
-                assignedTo:
-                    type: string
-                    description: Login of user who took this indicator in progress.
-                assignedToName:
-                    type: string
-                    description: Display name of assigned user.
-        customer_supplier_pair.v1.GetCustomerSupplierPairsRequest:
-            type: object
-            properties:
-                page:
-                    type: integer
-                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
-                    format: int32
-                limit:
-                    type: integer
-                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
-                    format: int32
-                searchText:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
-                    description: Search filters for customers, suppliers, and IDs.
-                year:
-                    type: integer
-                    description: Filter by financial year (e.g., 2023, 2024).
-                    format: int32
-                sortCriteria:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
-                    description: Sorting criteria for result ordering.
-                pagination:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
-                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
-                    format: enum
-        customer_supplier_pair.v1.GetCustomerSupplierPairsResponse:
-            required:
-                - pairs
-                - page
-            type: object
-            properties:
-                pairs:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/customer_supplier_pair.v1.CustomerSupplierPair'
-                page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
-        customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest:
-            required:
-                - id
-                - status
-            type: object
-            properties:
-                id:
-                    type: string
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    format: enum
-                reason:
-                    type: string
-                assignedTo:
-                    type: string
-                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
-        customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse:
-            type: object
-            properties: {}
-        dumping_contracts.v1.DumpingContract:
-            required:
-                - id
-                - dumpingPercentage
-                - totalPlannedSum
-                - totalContractSum
-                - faktTradeMethod
-                - customer
-                - supplier
-                - status
-            type: object
-            properties:
-                id:
-                    type: string
-                dumpingPercentage:
-                    type: number
-                    format: double
-                totalPlannedSum:
-                    type: number
-                    format: double
-                totalContractSum:
-                    type: number
-                    format: double
-                faktTradeMethod:
-                    type: string
-                customer:
-                    $ref: '#/components/schemas/shared.v1.Customer'
-                supplier:
-                    $ref: '#/components/schemas/shared.v1.Supplier'
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    description: Indicator processing status.
-                    format: enum
-                reason:
-                    type: string
-                    description: Reason for status change (required for DONE/CANCELLED).
-                assignedTo:
-                    type: string
-                    description: Login of user who took this indicator in progress.
-                assignedToName:
-                    type: string
-                    description: Display name of assigned user.
-        dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse:
-            type: object
-            properties:
-                faktTradeMethods:
-                    type: array
-                    items:
-                        type: string
-        dumping_contracts.v1.GetDumpingContractsRequest:
-            type: object
-            properties:
-                page:
-                    type: integer
-                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
-                    format: int32
-                limit:
-                    type: integer
-                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
-                    format: int32
-                searchText:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
-                    description: Search filters for customers, suppliers, and IDs.
-                year:
-                    type: integer
-                    description: Filter by financial year (e.g., 2023, 2024).
-                    format: int32
-                sortCriteria:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
-                    description: Sorting criteria for result ordering.
-                faktTradeMethod:
-                    type: string
-                    description: Filter by actual trade method.
-                pagination:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
-                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
-                    format: enum
-        dumping_contracts.v1.GetDumpingContractsResponse:
-            required:
-                - contracts
-                - page
-            type: object
-            properties:
-                contracts:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/dumping_contracts.v1.DumpingContract'
-                page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
-        dumping_contracts.v1.GetDumpingContractsYearsResponse:
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-        dumping_contracts.v1.UpdateDumpingContractRequest:
-            required:
-                - id
-                - status
-            type: object
-            properties:
-                id:
-                    type: string
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    format: enum
-                reason:
-                    type: string
-                assignedTo:
-                    type: string
-                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
-        dumping_contracts.v1.UpdateDumpingContractResponse:
-            type: object
-            properties: {}
-        frequent_cobidders.v1.FrequentCobidder:
-            required:
-                - id
-                - participantBin1
-                - participantBin2
-                - jointTenderCount
-                - participant1Total
-                - participant2Total
-                - participant1Percentage
-                - participant2Percentage
-                - maxPercentage
-                - regionId
-                - year
-                - participant1
-                - participant2
-                - status
-            type: object
-            properties:
-                id:
-                    type: string
-                participantBin1:
-                    type: string
-                    description: First participant (alphabetically sorted BIN).
-                participantBin2:
-                    type: string
-                    description: Second participant (alphabetically sorted BIN).
-                jointTenderCount:
-                    type: integer
-                    description: Number of tenders where both participants appeared together.
-                    format: int32
-                participant1Total:
-                    type: integer
-                    description: Total tenders where participant 1 appeared.
-                    format: int32
-                participant2Total:
-                    type: integer
-                    description: Total tenders where participant 2 appeared.
-                    format: int32
-                participant1Percentage:
-                    type: number
-                    description: Percentage of participant 1's tenders that include participant 2.
-                    format: double
-                participant2Percentage:
-                    type: number
-                    description: Percentage of participant 2's tenders that include participant 1.
-                    format: double
-                maxPercentage:
-                    type: number
-                    description: Maximum percentage between the two (used for filtering).
-                    format: double
-                regionId:
-                    type: integer
-                    description: Region ID.
-                    format: int32
-                year:
-                    type: integer
-                    description: Year of analysis.
-                    format: int32
-                participant1:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.Supplier'
-                    description: Enriched company data for participant 1.
-                participant2:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.Supplier'
-                    description: Enriched company data for participant 2.
-                participantBin3:
-                    type: string
-                    description: Optional third participant BIN (for 3-4 BIN filter).
-                participantBin4:
-                    type: string
-                    description: Optional fourth participant BIN (for 4 BIN filter).
-                participant3:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.Supplier'
-                    description: Enriched company data for participant 3.
-                participant4:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.Supplier'
-                    description: Enriched company data for participant 4.
-                participant3Total:
-                    type: integer
-                    description: Total tenders where participant 3 appeared.
-                    format: int32
-                participant4Total:
-                    type: integer
-                    description: Total tenders where participant 4 appeared.
-                    format: int32
-                participant3Percentage:
-                    type: number
-                    description: Percentage of participant 3's tenders that are joint.
-                    format: double
-                participant4Percentage:
-                    type: number
-                    description: Percentage of participant 4's tenders that are joint.
-                    format: double
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    description: Indicator status.
-                    format: enum
-                reason:
-                    type: string
-                    description: Reason for closing the indicator (if closed).
-                assignedTo:
-                    type: string
-                    description: Login of user who took this indicator in progress.
-                assignedToName:
-                    type: string
-                    description: Display name of assigned user.
-            description: FrequentCobidder represents a pair of companies that frequently bid together.
-        frequent_cobidders.v1.GetAvailableYearsResponse:
-            required:
-                - years
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-        frequent_cobidders.v1.GetFrequentCobiddersRequest:
-            type: object
-            properties:
-                pagination:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
-                    description: Pagination parameters.
-                searchText:
-                    allOf:
-                        - $ref: '#/components/schemas/shared.v1.SortOptions'
-                    description: Search filters for participant BINs and names.
-                year:
-                    type: integer
-                    description: Filter by financial year (e.g., 2023, 2024).
-                    format: int32
-                regions:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-                    description: Filter by region IDs.
-                sortCriteria:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/shared.v1.SortCriteria'
-                    description: Sorting criteria for result ordering.
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    description: Filter by indicator status.
-                    format: enum
-                filterBins:
-                    type: array
-                    items:
-                        type: string
-                    description: |-
-                        Filter by specific participant BINs (1-4 BINs).
-                         When provided, returns only pairs containing these BINs.
-                participantCount:
-                    type: integer
-                    description: |-
-                        Number of participants (2, 3, or 4). Determines which table to query.
-                         Default: 2 (pairs).
-                    format: int32
-        frequent_cobidders.v1.GetFrequentCobiddersResponse:
-            required:
-                - cobidders
-                - page
-            type: object
-            properties:
-                cobidders:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/frequent_cobidders.v1.FrequentCobidder'
-                page:
-                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
-        frequent_cobidders.v1.UpdateFrequentCobidderRequest:
-            required:
-                - id
-                - status
-            type: object
-            properties:
-                id:
-                    type: string
-                status:
-                    enum:
-                        - INDICATOR_STATUS_UNSPECIFIED
-                        - INDICATOR_STATUS_IN_REVIEW
-                        - INDICATOR_STATUS_IN_PROGRESS
-                        - INDICATOR_STATUS_DONE
-                        - INDICATOR_STATUS_CANCELLED
-                    type: string
-                    format: enum
-                reason:
-                    type: string
-                assignedTo:
-                    type: string
-                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
-                participantCount:
-                    type: integer
-                    description: |-
-                        Number of participants (2, 3, or 4). Determines which table to update.
-                         Default: 2 (pairs).
-                    format: int32
-        frequent_cobidders.v1.UpdateFrequentCobidderResponse:
+        contract_sum_increase.v1.UpdateContractSumIncreaseResponse:
             type: object
             properties: {}
         home.v1.ActivityItem:
@@ -3203,14 +2869,225 @@ components:
                     type: string
                     description: When the user took this task.
                     format: date-time
-        minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse:
+        joint_bidders.v1.GetAvailableYearsResponse:
+            required:
+                - years
             type: object
             properties:
-                faktTradeMethods:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        joint_bidders.v1.GetJointBiddersRequest:
+            type: object
+            properties:
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters.
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for participant BINs and names.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                regions:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: Filter by region IDs.
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status.
+                    format: enum
+                filterBins:
                     type: array
                     items:
                         type: string
-        minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest:
+                    description: |-
+                        Filter by specific participant BINs (1-4 BINs).
+                         When provided, returns only pairs containing these BINs.
+                participantCount:
+                    type: integer
+                    description: |-
+                        Number of participants (2, 3, or 4). Determines which table to query.
+                         Default: 2 (pairs).
+                    format: int32
+        joint_bidders.v1.GetJointBiddersResponse:
+            required:
+                - jointBidders
+                - page
+            type: object
+            properties:
+                jointBidders:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/joint_bidders.v1.JointBidder'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        joint_bidders.v1.JointBidder:
+            required:
+                - id
+                - participantBin1
+                - participantBin2
+                - jointTenderCount
+                - participant1Total
+                - participant2Total
+                - participant1Percentage
+                - participant2Percentage
+                - maxPercentage
+                - regionId
+                - year
+                - participant1
+                - participant2
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                participantBin1:
+                    type: string
+                    description: First participant (alphabetically sorted BIN).
+                participantBin2:
+                    type: string
+                    description: Second participant (alphabetically sorted BIN).
+                jointTenderCount:
+                    type: integer
+                    description: Number of tenders where both participants appeared together.
+                    format: int32
+                participant1Total:
+                    type: integer
+                    description: Total tenders where participant 1 appeared.
+                    format: int32
+                participant2Total:
+                    type: integer
+                    description: Total tenders where participant 2 appeared.
+                    format: int32
+                participant1Percentage:
+                    type: number
+                    description: Percentage of participant 1's tenders that include participant 2.
+                    format: double
+                participant2Percentage:
+                    type: number
+                    description: Percentage of participant 2's tenders that include participant 1.
+                    format: double
+                maxPercentage:
+                    type: number
+                    description: Maximum percentage between the two (used for filtering).
+                    format: double
+                regionId:
+                    type: integer
+                    description: Region ID.
+                    format: int32
+                year:
+                    type: integer
+                    description: Year of analysis.
+                    format: int32
+                participant1:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Enriched company data for participant 1.
+                participant2:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Enriched company data for participant 2.
+                participantBin3:
+                    type: string
+                    description: Optional third participant BIN (for 3-4 BIN filter).
+                participantBin4:
+                    type: string
+                    description: Optional fourth participant BIN (for 4 BIN filter).
+                participant3:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Enriched company data for participant 3.
+                participant4:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.Supplier'
+                    description: Enriched company data for participant 4.
+                participant3Total:
+                    type: integer
+                    description: Total tenders where participant 3 appeared.
+                    format: int32
+                participant4Total:
+                    type: integer
+                    description: Total tenders where participant 4 appeared.
+                    format: int32
+                participant3Percentage:
+                    type: number
+                    description: Percentage of participant 3's tenders that are joint.
+                    format: double
+                participant4Percentage:
+                    type: number
+                    description: Percentage of participant 4's tenders that are joint.
+                    format: double
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for closing the indicator (if closed).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
+            description: JointBidder represents a pair of companies that frequently bid together.
+        joint_bidders.v1.UpdateJointBidderRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
+                participantCount:
+                    type: integer
+                    description: |-
+                        Number of participants (2, 3, or 4). Determines which table to update.
+                         Default: 2 (pairs).
+                    format: int32
+        joint_bidders.v1.UpdateJointBidderResponse:
+            type: object
+            properties: {}
+        minimal_dumping.v1.GetMinimalDumpingContractsRequest:
             type: object
             properties:
                 page:
@@ -3251,7 +3128,7 @@ components:
                     type: string
                     description: Filter by indicator status. If not set, shows only IN_REVIEW items.
                     format: enum
-        minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse:
+        minimal_dumping.v1.GetMinimalDumpingContractsResponse:
             required:
                 - contracts
                 - page
@@ -3260,10 +3137,17 @@ components:
                 contracts:
                     type: array
                     items:
-                        $ref: '#/components/schemas/minimal_dumping_contracts.v1.MinimalDumpingContract'
+                        $ref: '#/components/schemas/minimal_dumping.v1.MinimalDumpingContract'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
-        minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse:
+        minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        minimal_dumping.v1.GetMinimalDumpingYearsResponse:
             type: object
             properties:
                 years:
@@ -3271,7 +3155,7 @@ components:
                     items:
                         type: integer
                         format: int32
-        minimal_dumping_contracts.v1.MinimalDumpingContract:
+        minimal_dumping.v1.MinimalDumpingContract:
             required:
                 - id
                 - dumpingPercentage
@@ -3320,7 +3204,7 @@ components:
                 assignedToName:
                     type: string
                     description: Display name of assigned user.
-        minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest:
+        minimal_dumping.v1.UpdateMinimalDumpingRequest:
             required:
                 - id
                 - status
@@ -3342,17 +3226,10 @@ components:
                 assignedTo:
                     type: string
                     description: Login of user to assign this indicator to (for IN_PROGRESS status).
-        minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse:
+        minimal_dumping.v1.UpdateMinimalDumpingResponse:
             type: object
             properties: {}
-        problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse:
-            type: object
-            properties:
-                faktTradeMethods:
-                    type: array
-                    items:
-                        type: string
-        problematic_contracts.v1.GetProblematicContractsRequest:
+        partnership_intensity.v1.GetPartnershipIntensitiesRequest:
             type: object
             properties:
                 page:
@@ -3376,9 +3253,6 @@ components:
                     items:
                         $ref: '#/components/schemas/shared.v1.SortCriteria'
                     description: Sorting criteria for result ordering.
-                faktTradeMethod:
-                    type: string
-                    description: Filter by actual trade method.
                 pagination:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PaginationRequest'
@@ -3393,65 +3267,50 @@ components:
                     type: string
                     description: Filter by indicator status. If not set, shows only IN_REVIEW items.
                     format: enum
-        problematic_contracts.v1.GetProblematicContractsResponse:
+        partnership_intensity.v1.GetPartnershipIntensitiesResponse:
             required:
-                - contracts
+                - pairs
                 - page
             type: object
             properties:
-                contracts:
+                pairs:
                     type: array
                     items:
-                        $ref: '#/components/schemas/problematic_contracts.v1.ProblematicContract'
+                        $ref: '#/components/schemas/partnership_intensity.v1.PartnershipIntensity'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
-        problematic_contracts.v1.GetProblematicContractsYearsResponse:
-            type: object
-            properties:
-                years:
-                    type: array
-                    items:
-                        type: integer
-                        format: int32
-        problematic_contracts.v1.ProblematicContract:
+        partnership_intensity.v1.PartnershipIntensity:
             required:
                 - id
-                - contractNumberSys
-                - crdate
-                - payDate
-                - actTypes
-                - paySum
+                - customerBin
+                - supplierBin
+                - count
+                - customerPercentage
+                - supplierPercentage
                 - customer
                 - supplier
-                - regionId
-                - faktTradeMethod
                 - status
             type: object
             properties:
                 id:
                     type: string
-                contractNumberSys:
+                customerBin:
                     type: string
-                crdate:
+                supplierBin:
                     type: string
-                payDate:
-                    type: string
-                actTypes:
-                    type: array
-                    items:
-                        type: string
-                paySum:
+                count:
+                    type: integer
+                    format: int32
+                customerPercentage:
+                    type: number
+                    format: double
+                supplierPercentage:
                     type: number
                     format: double
                 customer:
                     $ref: '#/components/schemas/shared.v1.Customer'
                 supplier:
                     $ref: '#/components/schemas/shared.v1.Supplier'
-                regionId:
-                    type: integer
-                    format: int32
-                faktTradeMethod:
-                    type: string
                 status:
                     enum:
                         - INDICATOR_STATUS_UNSPECIFIED
@@ -3471,7 +3330,7 @@ components:
                 assignedToName:
                     type: string
                     description: Display name of assigned user.
-        problematic_contracts.v1.UpdateProblematicContractRequest:
+        partnership_intensity.v1.UpdatePartnershipIntensityRequest:
             required:
                 - id
                 - status
@@ -3493,7 +3352,7 @@ components:
                 assignedTo:
                     type: string
                     description: Login of user to assign this indicator to (for IN_PROGRESS status).
-        problematic_contracts.v1.UpdateProblematicContractResponse:
+        partnership_intensity.v1.UpdatePartnershipIntensityResponse:
             type: object
             properties: {}
         shared.v1.Contract:
@@ -3687,6 +3546,147 @@ components:
                     type: string
                     description: Full legal name of the supplier.
             description: Supplier represents a contract supplier entity.
+        super_dumping.v1.GetSuperDumpingContractsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    format: int32
+                limit:
+                    type: integer
+                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    format: int32
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                faktTradeMethod:
+                    type: string
+                    description: Filter by actual trade method.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
+        super_dumping.v1.GetSuperDumpingContractsResponse:
+            required:
+                - contracts
+                - page
+            type: object
+            properties:
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/super_dumping.v1.SuperDumpingContract'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        super_dumping.v1.GetSuperDumpingYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        super_dumping.v1.SuperDumpingContract:
+            required:
+                - id
+                - dumpingPercentage
+                - totalPlannedSum
+                - totalContractSum
+                - faktTradeMethod
+                - customer
+                - supplier
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                dumpingPercentage:
+                    type: number
+                    format: double
+                totalPlannedSum:
+                    type: number
+                    format: double
+                totalContractSum:
+                    type: number
+                    format: double
+                faktTradeMethod:
+                    type: string
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
+        super_dumping.v1.UpdateSuperDumpingRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
+        super_dumping.v1.UpdateSuperDumpingResponse:
+            type: object
+            properties: {}
         telegram.v1.ConnectRequest:
             required:
                 - code
@@ -3751,13 +3751,13 @@ components:
                 indicator:
                     enum:
                         - INDICATOR_UNSPECIFIED
-                        - INDICATOR_CONTRACT_DIFF
-                        - INDICATOR_CUSTOMER_SUPPLIER_PAIR
-                        - INDICATOR_PROBLEMATIC_CONTRACT
+                        - INDICATOR_CONTRACT_SUM_INCREASE
+                        - INDICATOR_PARTNERSHIP_INTENSITY
+                        - INDICATOR_ACCELERATED_PAYMENTS
                         - INDICATOR_ALL
-                        - INDICATOR_DUMPING_CONTRACT
-                        - INDICATOR_MINIMAL_DUMPING_CONTRACT
-                        - INDICATOR_FREQUENT_COBIDDERS
+                        - INDICATOR_SUPER_DUMPING
+                        - INDICATOR_MINIMAL_DUMPING
+                        - INDICATOR_JOINT_BIDDERS
                         - INDICATOR_ANOMALOUS_PRICES
                     type: string
                     description: Type of analysis data to export (contracts, indicators, etc.).
@@ -3884,19 +3884,20 @@ components:
                 indicator:
                     enum:
                         - INDICATOR_UNSPECIFIED
-                        - INDICATOR_CONTRACT_DIFF
-                        - INDICATOR_CUSTOMER_SUPPLIER_PAIR
-                        - INDICATOR_PROBLEMATIC_CONTRACT
+                        - INDICATOR_CONTRACT_SUM_INCREASE
+                        - INDICATOR_PARTNERSHIP_INTENSITY
+                        - INDICATOR_ACCELERATED_PAYMENTS
                         - INDICATOR_ALL
-                        - INDICATOR_DUMPING_CONTRACT
-                        - INDICATOR_MINIMAL_DUMPING_CONTRACT
-                        - INDICATOR_FREQUENT_COBIDDERS
+                        - INDICATOR_SUPER_DUMPING
+                        - INDICATOR_MINIMAL_DUMPING
+                        - INDICATOR_JOINT_BIDDERS
                         - INDICATOR_ANOMALOUS_PRICES
                     type: string
                     description: Type of analysis data being exported.
                     format: enum
             description: UnloadInfo contains comprehensive details about an export request.
 tags:
+    - name: AcceleratedPaymentsService
     - name: AdminService
     - name: AnomalousPricesService
     - name: AuthService
@@ -3905,20 +3906,19 @@ tags:
         CompanyIndicatorsService provides information about a company's appearances
          across all corruption risk indicators. This service allows tracking where
          and how often a specific company (by BIN) appears in various risk indicators.
-    - name: ContractDiffService
-    - name: CustomerSupplierPairService
-    - name: DumpingContractsService
-    - name: FrequentCobiddersService
-      description: |-
-        FrequentCobiddersService provides endpoints for managing frequent co-bidders.
-         This indicator identifies pairs of companies that frequently appear together
-         in tenders, which may indicate potential collusion.
+    - name: ContractSumIncreaseService
     - name: HomeService
       description: |-
         HomeService provides the main dashboard/workbench functionality.
          Returns aggregated statistics, user tasks, activity history,
          and recent decisions for the analyst workbench interface.
-    - name: MinimalDumpingContractsService
-    - name: ProblematicContractsService
+    - name: JointBiddersService
+      description: |-
+        JointBiddersService provides endpoints for managing joint bidders.
+         This indicator identifies pairs of companies that frequently appear together
+         in tenders, which may indicate potential collusion.
+    - name: MinimalDumpingService
+    - name: PartnershipIntensityService
+    - name: SuperDumpingService
     - name: TelegramService
     - name: UnloadExcelService

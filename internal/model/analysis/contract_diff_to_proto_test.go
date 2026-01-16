@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -62,6 +62,6 @@ func TestContractDiff_ToProto_Empty(t *testing.T) {
 	t.Parallel()
 	var diffs []analysis.ContractDiff
 	got := (&analysis.ContractDiff{}).ToProtoSlice(diffs)
-	var expected []*pb.ContractDiff
+	var expected []*pb.ContractSumIncrease
 	assert.Equal(t, expected, got)
 }

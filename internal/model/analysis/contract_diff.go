@@ -3,7 +3,7 @@ package analysis
 import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/samber/lo"
 )
@@ -31,8 +31,8 @@ type ContractDiff struct {
 	LastContractDate       *string                `json:"last_contract_date,omitempty"`
 }
 
-func (d *ContractDiff) ToProto() *pb.ContractDiff {
-	return &pb.ContractDiff{
+func (d *ContractDiff) ToProto() *pb.ContractSumIncrease {
+	return &pb.ContractSumIncrease{
 		Id:                     d.ID,
 		LastId:                 d.LastID,
 		FirstId:                d.FirstID,
@@ -50,8 +50,8 @@ func (d *ContractDiff) ToProto() *pb.ContractDiff {
 	}
 }
 
-func (d *ContractDiff) ToProtoSlice(contractDiffs []ContractDiff) []*pb.ContractDiff {
-	var pbContractDiffs []*pb.ContractDiff
+func (d *ContractDiff) ToProtoSlice(contractDiffs []ContractDiff) []*pb.ContractSumIncrease {
+	var pbContractDiffs []*pb.ContractSumIncrease
 	for _, diff := range contractDiffs {
 		pbContractDiffs = append(pbContractDiffs, diff.ToProto())
 	}
