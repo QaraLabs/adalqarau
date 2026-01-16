@@ -189,6 +189,34 @@ func getAllIndicatorTables() []indicatorTable {
 	return tables
 }
 
+// getIndicatorTablesWithYear returns indicator tables that have a year column.
+// This includes regular indicator tables and _years versions of aggregated tables.
+func getIndicatorTablesWithYear() []indicatorTable {
+	tables := getIndicatorTables()
+	// Add _years versions of aggregated tables
+	tables = append(tables, []indicatorTable{
+		{
+			TableName:     "partnerships.partnership_intensity_years",
+			Indicator:     "CUSTOMER_SUPPLIER_PAIR",
+			Label:         "Анализ интенсивности партнерства",
+			Route:         "/indicators/customer-supplier-pair",
+			JobName:       "customer_supplier_pair",
+			DescColumn:    "supplier_bin",
+			MainValColumn: "count",
+		},
+		{
+			TableName:     "partnerships.joint_bidders_2_years",
+			Indicator:     "FREQUENT_COBIDDERS",
+			Label:         "Частые совместные участники",
+			Route:         "/indicators/frequent-cobidders",
+			JobName:       "frequent_cobidders",
+			DescColumn:    "participant_bin_1",
+			MainValColumn: "max_percentage",
+		},
+	}...)
+	return tables
+}
+
 // GetIndicatorsSummary returns status counts for all indicators.
 func (r *Repository) GetIndicatorsSummary(
 	ctx context.Context,
@@ -841,8 +869,8 @@ func (r *Repository) GetIndicatorsByYear(
 		return result, nil
 	}
 
-	// Fall back to direct query - use all tables including aggregated ones
-	tables := getAllIndicatorTables()
+	// Fall back to direct query - use tables that have year column
+	tables := getIndicatorTablesWithYear()
 	results := make([]IndicatorYearData, 0, len(tables))
 
 	for _, table := range tables {
@@ -1920,7 +1948,7 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 	regionID int32,
 	fromYear, toYear int32,
 ) (*RegionalTrendsResult, error) {
-	tables := getAllIndicatorTables()
+	tables := getIndicatorTablesWithYear()
 	indicators := make([]IndicatorYearData, 0, len(tables))
 
 	for _, table := range tables {
