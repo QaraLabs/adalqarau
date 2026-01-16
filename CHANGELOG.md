@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.5.0](https://github.com/DACA-Project/daca-fe/compare/v4.4.0...v4.5.0) (2026-01-16)
+
+
+### Features
+
+* improve visualization with year hiding and pair switcher ([9388e26](https://github.com/DACA-Project/daca-fe/commit/9388e26613e552fa5c235f00b67a1f2a8b012781))
+
+
+### Bug Fixes
+
+* move FAQ as separate menu item and rename to Справка ([cb33805](https://github.com/DACA-Project/daca-fe/commit/cb338059ad1e2555c641e3f2560a9908371e82fa))
+* use correct frontend indicator names in FAQ page ([cef74e2](https://github.com/DACA-Project/daca-fe/commit/cef74e20f6759f71cf0d5c5fc3994141accf5e08))
+
 ## [4.4.0](https://github.com/DACA-Project/daca-fe/compare/v4.3.0...v4.4.0) (2026-01-15)
 
 
