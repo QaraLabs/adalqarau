@@ -45,6 +45,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			DumpingContractsCount:               summary.DumpingContractsCount,
 			MinimalDumpingContractsCount:        summary.MinimalDumpingContractsCount,
 			ContractDiffCount:                   summary.ContractDiffCount,
+			ContractFragmentationCount:          summary.ContractFragmentationCount,
 			CustomerSupplierPairCount:           summary.CustomerSupplierPairCount,
 			ProblematicContractsCount:           summary.ProblematicContractsCount,
 			FrequentCobiddersCount:              summary.FrequentCobiddersCount,

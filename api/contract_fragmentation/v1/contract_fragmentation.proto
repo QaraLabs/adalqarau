@@ -4,6 +4,7 @@ package contract_fragmentation.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
 
 import "shared/v1/shared.proto";
 
@@ -105,6 +106,9 @@ message ContractFragmentation {
   optional string assigned_to = 19 [(google.api.field_behavior) = OPTIONAL];
   // Display name of assigned user.
   optional string assigned_to_name = 20
+      [(google.api.field_behavior) = OPTIONAL];
+  // Timestamp when the indicator was taken in progress.
+  google.protobuf.Timestamp assigned_at = 21
       [(google.api.field_behavior) = OPTIONAL];
 }
 

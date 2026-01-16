@@ -20,6 +20,7 @@ service CompanyIndicatorsService {
   // - Dumping contracts
   // - Minimal dumping contracts
   // - Contract differences
+  // - Contract fragmentation
   // - Customer-supplier pairs
   // - Problematic contracts
   rpc GetCompanyIndicators(GetCompanyIndicatorsRequest) returns (
@@ -142,6 +143,9 @@ message IndicatorSummary {
       [(google.api.field_behavior) = REQUIRED];
   int32 frequent_cobidders_triples_yearly_count = 13
       [(google.api.field_behavior) = REQUIRED];
+  // Count in contract fragmentation indicator.
+  int32 contract_fragmentation_count = 14
+      [(google.api.field_behavior) = REQUIRED];
 }
 
 // CompanyRole defines the role of the company in an indicator.
@@ -170,6 +174,8 @@ message IndicatorDetails {
   optional DumpingContractDetails dumping_contract = 1;
   // For contract differences.
   optional ContractDiffDetails contract_diff = 2;
+  // For contract fragmentation.
+  optional ContractFragmentationDetails contract_fragmentation = 7;
   // For customer-supplier pairs.
   optional CustomerSupplierPairDetails customer_supplier_pair = 3;
   // For problematic contracts.
@@ -201,6 +207,25 @@ message ContractDiffDetails {
   int32 contract_count = 3 [(google.api.field_behavior) = REQUIRED];
   // Actual trade method.
   string fakt_trade_method = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ContractFragmentationDetails {
+  // TRU code (goods/works/services code).
+  string ref_enstru_code = 1 [(google.api.field_behavior) = REQUIRED];
+  // Actual trade method.
+  string fakt_trade_method = 2 [(google.api.field_behavior) = REQUIRED];
+  // Month range start (1-12).
+  int32 month_start = 3 [(google.api.field_behavior) = REQUIRED];
+  // Month range end (1-12).
+  int32 month_end = 4 [(google.api.field_behavior) = REQUIRED];
+  // Total sum across the range.
+  double total_sum = 5 [(google.api.field_behavior) = REQUIRED];
+  // Average monthly sum across the range.
+  double avg_month_sum = 6 [(google.api.field_behavior) = REQUIRED];
+  // Number of months in range.
+  int32 months_count = 7 [(google.api.field_behavior) = REQUIRED];
+  // Count of contracts in the group.
+  int32 contract_count = 8 [(google.api.field_behavior) = REQUIRED];
 }
 
 message CustomerSupplierPairDetails {

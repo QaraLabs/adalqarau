@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-56-g3da437e
+    version: v1.6.0-57-g65f4b7f
 paths:
     /v1/accelerated_payments:
         post:
@@ -498,6 +498,7 @@ paths:
                  - Dumping contracts
                  - Minimal dumping contracts
                  - Contract differences
+                 - Contract fragmentation
                  - Customer-supplier pairs
                  - Problematic contracts
             operationId: CompanyIndicatorsService_GetCompanyIndicators
@@ -2256,6 +2257,48 @@ components:
                 faktTradeMethod:
                     type: string
                     description: Actual trade method.
+        company_indicators.v1.ContractFragmentationDetails:
+            required:
+                - refEnstruCode
+                - faktTradeMethod
+                - monthStart
+                - monthEnd
+                - totalSum
+                - avgMonthSum
+                - monthsCount
+                - contractCount
+            type: object
+            properties:
+                refEnstruCode:
+                    type: string
+                    description: TRU code (goods/works/services code).
+                faktTradeMethod:
+                    type: string
+                    description: Actual trade method.
+                monthStart:
+                    type: integer
+                    description: Month range start (1-12).
+                    format: int32
+                monthEnd:
+                    type: integer
+                    description: Month range end (1-12).
+                    format: int32
+                totalSum:
+                    type: number
+                    description: Total sum across the range.
+                    format: double
+                avgMonthSum:
+                    type: number
+                    description: Average monthly sum across the range.
+                    format: double
+                monthsCount:
+                    type: integer
+                    description: Number of months in range.
+                    format: int32
+                contractCount:
+                    type: integer
+                    description: Count of contracts in the group.
+                    format: int32
         company_indicators.v1.Counterparty:
             required:
                 - bin
@@ -2441,6 +2484,10 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/company_indicators.v1.ContractDiffDetails'
                     description: For contract differences.
+                contractFragmentation:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.ContractFragmentationDetails'
+                    description: For contract fragmentation.
                 customerSupplierPair:
                     allOf:
                         - $ref: '#/components/schemas/company_indicators.v1.CustomerSupplierPairDetails'
@@ -2473,6 +2520,7 @@ components:
                 - frequentCobiddersTriplesCount
                 - frequentCobiddersPairsYearlyCount
                 - frequentCobiddersTriplesYearlyCount
+                - contractFragmentationCount
             type: object
             properties:
                 totalCount:
@@ -2524,6 +2572,10 @@ components:
                     format: int32
                 frequentCobiddersTriplesYearlyCount:
                     type: integer
+                    format: int32
+                contractFragmentationCount:
+                    type: integer
+                    description: Count in contract fragmentation indicator.
                     format: int32
             description: IndicatorSummary provides count statistics by indicator type.
         company_indicators.v1.ProblematicContractDetails:
@@ -2640,6 +2692,10 @@ components:
                 assignedToName:
                     type: string
                     description: Display name of assigned user.
+                assignedAt:
+                    type: string
+                    description: Timestamp when the indicator was taken in progress.
+                    format: date-time
         contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse:
             type: object
             properties:

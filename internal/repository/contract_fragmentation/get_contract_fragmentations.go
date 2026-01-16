@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/common"
@@ -38,6 +39,7 @@ func (r *Repository) GetContractFragmentations(
 		"cf.status",
 		"cf.reason",
 		"cf.assigned_to",
+		"cf.assigned_at",
 		"u.name AS assigned_to_name",
 	).From("indicators.contract_fragmentation AS cf").
 		LeftJoin("users AS u ON cf.assigned_to = u.username")
@@ -65,6 +67,7 @@ func (r *Repository) GetContractFragmentations(
 		var status int
 		var reason *string
 		var assignedTo *string
+		var assignedAt *time.Time
 		var assignedToName *string
 		var monthSumsRaw []byte
 		var monthsCount int32
@@ -88,6 +91,7 @@ func (r *Repository) GetContractFragmentations(
 			&status,
 			&reason,
 			&assignedTo,
+			&assignedAt,
 			&assignedToName,
 		)
 		if scanErr != nil {
@@ -99,6 +103,7 @@ func (r *Repository) GetContractFragmentations(
 		item.Status = common.IndicatorStatus(status)
 		item.Reason = reason
 		item.AssignedTo = assignedTo
+		item.AssignedAt = assignedAt
 		item.AssignedToName = assignedToName
 
 		item.MonthSums = parseMonthSums(monthSumsRaw)

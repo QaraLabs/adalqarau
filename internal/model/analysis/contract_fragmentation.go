@@ -1,10 +1,13 @@
 package analysis
 
 import (
+	"time"
+
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type ContractFragmentation struct {
@@ -28,9 +31,15 @@ type ContractFragmentation struct {
 	Reason         *string
 	AssignedTo     *string
 	AssignedToName *string
+	AssignedAt     *time.Time
 }
 
 func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
+	var assignedAt *timestamppb.Timestamp
+	if c.AssignedAt != nil {
+		assignedAt = timestamppb.New(*c.AssignedAt)
+	}
+
 	return &pb.ContractFragmentation{
 		Id:              c.ID,
 		CustomerBin:     c.CustomerBIN,
@@ -52,6 +61,7 @@ func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
 		Reason:          c.Reason,
 		AssignedTo:      c.AssignedTo,
 		AssignedToName:  c.AssignedToName,
+		AssignedAt:      assignedAt,
 	}
 }
 
