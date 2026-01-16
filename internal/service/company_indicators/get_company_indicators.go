@@ -178,6 +178,17 @@ func (s *Service) buildIndicatorDetails(
 			ContractCount:          d.ContractCount,
 			FaktTradeMethod:        d.FaktTradeMethod,
 		}
+	case company_indicators.ContractFragmentationAppearance:
+		details.ContractFragmentation = &pb.ContractFragmentationDetails{
+			RefEnstruCode:   d.RefEnstruCode,
+			FaktTradeMethod: d.FaktTradeMethod,
+			MonthStart:      d.MonthStart,
+			MonthEnd:        d.MonthEnd,
+			TotalSum:        d.TotalSum,
+			AvgMonthSum:     d.AvgMonthSum,
+			MonthsCount:     d.MonthsCount,
+			ContractCount:   d.ContractCount,
+		}
 	case company_indicators.CustomerSupplierPairAppearance:
 		details.CustomerSupplierPair = &pb.CustomerSupplierPairDetails{
 			Count:              d.Count,
@@ -230,6 +241,8 @@ func (s *Service) calculateTotalCount(
 		return summary.MinimalDumpingContractsCount
 	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
 		return summary.ContractDiffCount
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+		return summary.ContractFragmentationCount
 	case pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
 		return summary.CustomerSupplierPairCount
 	case pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:

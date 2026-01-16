@@ -45,6 +45,13 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	}
 	summary.ContractDiffCount = contractDiffCount
 
+	// Get contract fragmentation count
+	contractFragmentationCount, err := r.getIndicatorCount(ctx, "indicators.contract_fragmentation", bin, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: contract fragmentation: %w", op, err)
+	}
+	summary.ContractFragmentationCount = contractFragmentationCount
+
 	// Get partnership intensity count (all-time from partnership_intensity table)
 	pairCount, err := r.getPartnershipIntensityCount(ctx, bin, false, 0)
 	if err != nil {
@@ -88,6 +95,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	summary.TotalCount = summary.DumpingContractsCount +
 		summary.MinimalDumpingContractsCount +
 		summary.ContractDiffCount +
+		summary.ContractFragmentationCount +
 		summary.CustomerSupplierPairCount +
 		summary.ProblematicContractsCount +
 		summary.FrequentCobiddersCount +

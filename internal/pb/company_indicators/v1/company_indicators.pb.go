@@ -524,8 +524,10 @@ type IndicatorSummary struct {
 	// Breakdown of frequent co-bidders by group size (yearly).
 	FrequentCobiddersPairsYearlyCount   int32 `protobuf:"varint,12,opt,name=frequent_cobidders_pairs_yearly_count,json=frequentCobiddersPairsYearlyCount,proto3" json:"frequent_cobidders_pairs_yearly_count,omitempty"`
 	FrequentCobiddersTriplesYearlyCount int32 `protobuf:"varint,13,opt,name=frequent_cobidders_triples_yearly_count,json=frequentCobiddersTriplesYearlyCount,proto3" json:"frequent_cobidders_triples_yearly_count,omitempty"`
-	unknownFields                       protoimpl.UnknownFields
-	sizeCache                           protoimpl.SizeCache
+	// Count in contract fragmentation indicator.
+	ContractFragmentationCount int32 `protobuf:"varint,14,opt,name=contract_fragmentation_count,json=contractFragmentationCount,proto3" json:"contract_fragmentation_count,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *IndicatorSummary) Reset() {
@@ -649,6 +651,13 @@ func (x *IndicatorSummary) GetFrequentCobiddersTriplesYearlyCount() int32 {
 	return 0
 }
 
+func (x *IndicatorSummary) GetContractFragmentationCount() int32 {
+	if x != nil {
+		return x.ContractFragmentationCount
+	}
+	return 0
+}
+
 // Counterparty represents the other party in a transaction.
 type Counterparty struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -711,6 +720,8 @@ type IndicatorDetails struct {
 	DumpingContract *DumpingContractDetails `protobuf:"bytes,1,opt,name=dumping_contract,json=dumpingContract,proto3,oneof" json:"dumping_contract,omitempty"`
 	// For contract differences.
 	ContractDiff *ContractDiffDetails `protobuf:"bytes,2,opt,name=contract_diff,json=contractDiff,proto3,oneof" json:"contract_diff,omitempty"`
+	// For contract fragmentation.
+	ContractFragmentation *ContractFragmentationDetails `protobuf:"bytes,7,opt,name=contract_fragmentation,json=contractFragmentation,proto3,oneof" json:"contract_fragmentation,omitempty"`
 	// For customer-supplier pairs.
 	CustomerSupplierPair *CustomerSupplierPairDetails `protobuf:"bytes,3,opt,name=customer_supplier_pair,json=customerSupplierPair,proto3,oneof" json:"customer_supplier_pair,omitempty"`
 	// For problematic contracts.
@@ -763,6 +774,13 @@ func (x *IndicatorDetails) GetDumpingContract() *DumpingContractDetails {
 func (x *IndicatorDetails) GetContractDiff() *ContractDiffDetails {
 	if x != nil {
 		return x.ContractDiff
+	}
+	return nil
+}
+
+func (x *IndicatorDetails) GetContractFragmentation() *ContractFragmentationDetails {
+	if x != nil {
+		return x.ContractFragmentation
 	}
 	return nil
 }
@@ -930,6 +948,114 @@ func (x *ContractDiffDetails) GetFaktTradeMethod() string {
 	return ""
 }
 
+type ContractFragmentationDetails struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// TRU code (goods/works/services code).
+	RefEnstruCode string `protobuf:"bytes,1,opt,name=ref_enstru_code,json=refEnstruCode,proto3" json:"ref_enstru_code,omitempty"`
+	// Actual trade method.
+	FaktTradeMethod string `protobuf:"bytes,2,opt,name=fakt_trade_method,json=faktTradeMethod,proto3" json:"fakt_trade_method,omitempty"`
+	// Month range start (1-12).
+	MonthStart int32 `protobuf:"varint,3,opt,name=month_start,json=monthStart,proto3" json:"month_start,omitempty"`
+	// Month range end (1-12).
+	MonthEnd int32 `protobuf:"varint,4,opt,name=month_end,json=monthEnd,proto3" json:"month_end,omitempty"`
+	// Total sum across the range.
+	TotalSum float64 `protobuf:"fixed64,5,opt,name=total_sum,json=totalSum,proto3" json:"total_sum,omitempty"`
+	// Average monthly sum across the range.
+	AvgMonthSum float64 `protobuf:"fixed64,6,opt,name=avg_month_sum,json=avgMonthSum,proto3" json:"avg_month_sum,omitempty"`
+	// Number of months in range.
+	MonthsCount int32 `protobuf:"varint,7,opt,name=months_count,json=monthsCount,proto3" json:"months_count,omitempty"`
+	// Count of contracts in the group.
+	ContractCount int32 `protobuf:"varint,8,opt,name=contract_count,json=contractCount,proto3" json:"contract_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContractFragmentationDetails) Reset() {
+	*x = ContractFragmentationDetails{}
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContractFragmentationDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContractFragmentationDetails) ProtoMessage() {}
+
+func (x *ContractFragmentationDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContractFragmentationDetails.ProtoReflect.Descriptor instead.
+func (*ContractFragmentationDetails) Descriptor() ([]byte, []int) {
+	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ContractFragmentationDetails) GetRefEnstruCode() string {
+	if x != nil {
+		return x.RefEnstruCode
+	}
+	return ""
+}
+
+func (x *ContractFragmentationDetails) GetFaktTradeMethod() string {
+	if x != nil {
+		return x.FaktTradeMethod
+	}
+	return ""
+}
+
+func (x *ContractFragmentationDetails) GetMonthStart() int32 {
+	if x != nil {
+		return x.MonthStart
+	}
+	return 0
+}
+
+func (x *ContractFragmentationDetails) GetMonthEnd() int32 {
+	if x != nil {
+		return x.MonthEnd
+	}
+	return 0
+}
+
+func (x *ContractFragmentationDetails) GetTotalSum() float64 {
+	if x != nil {
+		return x.TotalSum
+	}
+	return 0
+}
+
+func (x *ContractFragmentationDetails) GetAvgMonthSum() float64 {
+	if x != nil {
+		return x.AvgMonthSum
+	}
+	return 0
+}
+
+func (x *ContractFragmentationDetails) GetMonthsCount() int32 {
+	if x != nil {
+		return x.MonthsCount
+	}
+	return 0
+}
+
+func (x *ContractFragmentationDetails) GetContractCount() int32 {
+	if x != nil {
+		return x.ContractCount
+	}
+	return 0
+}
+
 type CustomerSupplierPairDetails struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Number of contracts between the pair.
@@ -944,7 +1070,7 @@ type CustomerSupplierPairDetails struct {
 
 func (x *CustomerSupplierPairDetails) Reset() {
 	*x = CustomerSupplierPairDetails{}
-	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[11]
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +1082,7 @@ func (x *CustomerSupplierPairDetails) String() string {
 func (*CustomerSupplierPairDetails) ProtoMessage() {}
 
 func (x *CustomerSupplierPairDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[11]
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -969,7 +1095,7 @@ func (x *CustomerSupplierPairDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CustomerSupplierPairDetails.ProtoReflect.Descriptor instead.
 func (*CustomerSupplierPairDetails) Descriptor() ([]byte, []int) {
-	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{11}
+	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CustomerSupplierPairDetails) GetCount() int32 {
@@ -1013,7 +1139,7 @@ type ProblematicContractDetails struct {
 
 func (x *ProblematicContractDetails) Reset() {
 	*x = ProblematicContractDetails{}
-	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[12]
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1025,7 +1151,7 @@ func (x *ProblematicContractDetails) String() string {
 func (*ProblematicContractDetails) ProtoMessage() {}
 
 func (x *ProblematicContractDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[12]
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1038,7 +1164,7 @@ func (x *ProblematicContractDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProblematicContractDetails.ProtoReflect.Descriptor instead.
 func (*ProblematicContractDetails) Descriptor() ([]byte, []int) {
-	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{12}
+	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ProblematicContractDetails) GetContractNumberSys() string {
@@ -1101,7 +1227,7 @@ type FrequentCobiddersDetails struct {
 
 func (x *FrequentCobiddersDetails) Reset() {
 	*x = FrequentCobiddersDetails{}
-	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[13]
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1113,7 +1239,7 @@ func (x *FrequentCobiddersDetails) String() string {
 func (*FrequentCobiddersDetails) ProtoMessage() {}
 
 func (x *FrequentCobiddersDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[13]
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1126,7 +1252,7 @@ func (x *FrequentCobiddersDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FrequentCobiddersDetails.ProtoReflect.Descriptor instead.
 func (*FrequentCobiddersDetails) Descriptor() ([]byte, []int) {
-	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{13}
+	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *FrequentCobiddersDetails) GetJointTenderCount() int32 {
@@ -1182,7 +1308,7 @@ type AnomalousPricesDetails struct {
 
 func (x *AnomalousPricesDetails) Reset() {
 	*x = AnomalousPricesDetails{}
-	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[14]
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1194,7 +1320,7 @@ func (x *AnomalousPricesDetails) String() string {
 func (*AnomalousPricesDetails) ProtoMessage() {}
 
 func (x *AnomalousPricesDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[14]
+	mi := &file_company_indicators_v1_company_indicators_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1207,7 +1333,7 @@ func (x *AnomalousPricesDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnomalousPricesDetails.ProtoReflect.Descriptor instead.
 func (*AnomalousPricesDetails) Descriptor() ([]byte, []int) {
-	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{14}
+	return file_company_indicators_v1_company_indicators_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *AnomalousPricesDetails) GetContractId() int64 {
@@ -1283,7 +1409,7 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	"\x04year\x18\x05 \x01(\x05B\x03\xe0A\x02R\x04year\x12F\n" +
 	"\adetails\x18\x06 \x01(\v2'.company_indicators.v1.IndicatorDetailsB\x03\xe0A\x02R\adetails\x12\"\n" +
 	"\n" +
-	"created_at\x18\a \x01(\tB\x03\xe0A\x02R\tcreatedAt\"\x98\a\n" +
+	"created_at\x18\a \x01(\tB\x03\xe0A\x02R\tcreatedAt\"\xdf\a\n" +
 	"\x10IndicatorSummary\x12$\n" +
 	"\vtotal_count\x18\x01 \x01(\x05B\x03\xe0A\x02R\n" +
 	"totalCount\x12;\n" +
@@ -1299,19 +1425,22 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	" \x01(\x05B\x03\xe0A\x02R\x1bfrequentCobiddersPairsCount\x12L\n" +
 	" frequent_cobidders_triples_count\x18\v \x01(\x05B\x03\xe0A\x02R\x1dfrequentCobiddersTriplesCount\x12U\n" +
 	"%frequent_cobidders_pairs_yearly_count\x18\f \x01(\x05B\x03\xe0A\x02R!frequentCobiddersPairsYearlyCount\x12Y\n" +
-	"'frequent_cobidders_triples_yearly_count\x18\r \x01(\x05B\x03\xe0A\x02R#frequentCobiddersTriplesYearlyCount\">\n" +
+	"'frequent_cobidders_triples_yearly_count\x18\r \x01(\x05B\x03\xe0A\x02R#frequentCobiddersTriplesYearlyCount\x12E\n" +
+	"\x1ccontract_fragmentation_count\x18\x0e \x01(\x05B\x03\xe0A\x02R\x1acontractFragmentationCount\">\n" +
 	"\fCounterparty\x12\x15\n" +
 	"\x03bin\x18\x01 \x01(\tB\x03\xe0A\x02R\x03bin\x12\x17\n" +
-	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\"\xec\x05\n" +
+	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\"\xf8\x06\n" +
 	"\x10IndicatorDetails\x12]\n" +
 	"\x10dumping_contract\x18\x01 \x01(\v2-.company_indicators.v1.DumpingContractDetailsH\x00R\x0fdumpingContract\x88\x01\x01\x12T\n" +
-	"\rcontract_diff\x18\x02 \x01(\v2*.company_indicators.v1.ContractDiffDetailsH\x01R\fcontractDiff\x88\x01\x01\x12m\n" +
-	"\x16customer_supplier_pair\x18\x03 \x01(\v22.company_indicators.v1.CustomerSupplierPairDetailsH\x02R\x14customerSupplierPair\x88\x01\x01\x12i\n" +
-	"\x14problematic_contract\x18\x04 \x01(\v21.company_indicators.v1.ProblematicContractDetailsH\x03R\x13problematicContract\x88\x01\x01\x12c\n" +
-	"\x12frequent_cobidders\x18\x05 \x01(\v2/.company_indicators.v1.FrequentCobiddersDetailsH\x04R\x11frequentCobidders\x88\x01\x01\x12]\n" +
-	"\x10anomalous_prices\x18\x06 \x01(\v2-.company_indicators.v1.AnomalousPricesDetailsH\x05R\x0fanomalousPrices\x88\x01\x01B\x13\n" +
+	"\rcontract_diff\x18\x02 \x01(\v2*.company_indicators.v1.ContractDiffDetailsH\x01R\fcontractDiff\x88\x01\x01\x12o\n" +
+	"\x16contract_fragmentation\x18\a \x01(\v23.company_indicators.v1.ContractFragmentationDetailsH\x02R\x15contractFragmentation\x88\x01\x01\x12m\n" +
+	"\x16customer_supplier_pair\x18\x03 \x01(\v22.company_indicators.v1.CustomerSupplierPairDetailsH\x03R\x14customerSupplierPair\x88\x01\x01\x12i\n" +
+	"\x14problematic_contract\x18\x04 \x01(\v21.company_indicators.v1.ProblematicContractDetailsH\x04R\x13problematicContract\x88\x01\x01\x12c\n" +
+	"\x12frequent_cobidders\x18\x05 \x01(\v2/.company_indicators.v1.FrequentCobiddersDetailsH\x05R\x11frequentCobidders\x88\x01\x01\x12]\n" +
+	"\x10anomalous_prices\x18\x06 \x01(\v2-.company_indicators.v1.AnomalousPricesDetailsH\x06R\x0fanomalousPrices\x88\x01\x01B\x13\n" +
 	"\x11_dumping_contractB\x10\n" +
 	"\x0e_contract_diffB\x19\n" +
+	"\x17_contract_fragmentationB\x19\n" +
 	"\x17_customer_supplier_pairB\x17\n" +
 	"\x15_problematic_contractB\x15\n" +
 	"\x13_frequent_cobiddersB\x13\n" +
@@ -1324,7 +1453,17 @@ const file_company_indicators_v1_company_indicators_proto_rawDesc = "" +
 	"\x13ContractDiffDetails\x12>\n" +
 	"\x19contract_sum_diff_percent\x18\x01 \x01(\x01B\x03\xe0A\x02R\x16contractSumDiffPercent\x12*\n" +
 	"\x0econtract_count\x18\x03 \x01(\x05B\x03\xe0A\x02R\rcontractCount\x12/\n" +
-	"\x11fakt_trade_method\x18\x04 \x01(\tB\x03\xe0A\x02R\x0ffaktTradeMethodJ\x04\b\x02\x10\x03R\x15fakt_sum_diff_percent\"\xa4\x01\n" +
+	"\x11fakt_trade_method\x18\x04 \x01(\tB\x03\xe0A\x02R\x0ffaktTradeMethodJ\x04\b\x02\x10\x03R\x15fakt_sum_diff_percent\"\xe3\x02\n" +
+	"\x1cContractFragmentationDetails\x12+\n" +
+	"\x0fref_enstru_code\x18\x01 \x01(\tB\x03\xe0A\x02R\rrefEnstruCode\x12/\n" +
+	"\x11fakt_trade_method\x18\x02 \x01(\tB\x03\xe0A\x02R\x0ffaktTradeMethod\x12$\n" +
+	"\vmonth_start\x18\x03 \x01(\x05B\x03\xe0A\x02R\n" +
+	"monthStart\x12 \n" +
+	"\tmonth_end\x18\x04 \x01(\x05B\x03\xe0A\x02R\bmonthEnd\x12 \n" +
+	"\ttotal_sum\x18\x05 \x01(\x01B\x03\xe0A\x02R\btotalSum\x12'\n" +
+	"\ravg_month_sum\x18\x06 \x01(\x01B\x03\xe0A\x02R\vavgMonthSum\x12&\n" +
+	"\fmonths_count\x18\a \x01(\x05B\x03\xe0A\x02R\vmonthsCount\x12*\n" +
+	"\x0econtract_count\x18\b \x01(\x05B\x03\xe0A\x02R\rcontractCount\"\xa4\x01\n" +
 	"\x1bCustomerSupplierPairDetails\x12\x19\n" +
 	"\x05count\x18\x01 \x01(\x05B\x03\xe0A\x02R\x05count\x124\n" +
 	"\x13customer_percentage\x18\x02 \x01(\x01B\x03\xe0A\x02R\x12customerPercentage\x124\n" +
@@ -1374,7 +1513,7 @@ func file_company_indicators_v1_company_indicators_proto_rawDescGZIP() []byte {
 }
 
 var file_company_indicators_v1_company_indicators_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_company_indicators_v1_company_indicators_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_company_indicators_v1_company_indicators_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_company_indicators_v1_company_indicators_proto_goTypes = []any{
 	(CompanyRole)(0),                            // 0: company_indicators.v1.CompanyRole
 	(*GetCompanyIndicatorsRequest)(nil),         // 1: company_indicators.v1.GetCompanyIndicatorsRequest
@@ -1388,41 +1527,43 @@ var file_company_indicators_v1_company_indicators_proto_goTypes = []any{
 	(*IndicatorDetails)(nil),                    // 9: company_indicators.v1.IndicatorDetails
 	(*DumpingContractDetails)(nil),              // 10: company_indicators.v1.DumpingContractDetails
 	(*ContractDiffDetails)(nil),                 // 11: company_indicators.v1.ContractDiffDetails
-	(*CustomerSupplierPairDetails)(nil),         // 12: company_indicators.v1.CustomerSupplierPairDetails
-	(*ProblematicContractDetails)(nil),          // 13: company_indicators.v1.ProblematicContractDetails
-	(*FrequentCobiddersDetails)(nil),            // 14: company_indicators.v1.FrequentCobiddersDetails
-	(*AnomalousPricesDetails)(nil),              // 15: company_indicators.v1.AnomalousPricesDetails
-	(*v1.PaginationRequest)(nil),                // 16: shared.v1.PaginationRequest
-	(v1.SortIndicator)(0),                       // 17: shared.v1.SortIndicator
-	(*v1.PageDescriptor)(nil),                   // 18: shared.v1.PageDescriptor
+	(*ContractFragmentationDetails)(nil),        // 12: company_indicators.v1.ContractFragmentationDetails
+	(*CustomerSupplierPairDetails)(nil),         // 13: company_indicators.v1.CustomerSupplierPairDetails
+	(*ProblematicContractDetails)(nil),          // 14: company_indicators.v1.ProblematicContractDetails
+	(*FrequentCobiddersDetails)(nil),            // 15: company_indicators.v1.FrequentCobiddersDetails
+	(*AnomalousPricesDetails)(nil),              // 16: company_indicators.v1.AnomalousPricesDetails
+	(*v1.PaginationRequest)(nil),                // 17: shared.v1.PaginationRequest
+	(v1.SortIndicator)(0),                       // 18: shared.v1.SortIndicator
+	(*v1.PageDescriptor)(nil),                   // 19: shared.v1.PageDescriptor
 }
 var file_company_indicators_v1_company_indicators_proto_depIdxs = []int32{
-	16, // 0: company_indicators.v1.GetCompanyIndicatorsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	17, // 1: company_indicators.v1.GetCompanyIndicatorsRequest.indicator_type:type_name -> shared.v1.SortIndicator
+	17, // 0: company_indicators.v1.GetCompanyIndicatorsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	18, // 1: company_indicators.v1.GetCompanyIndicatorsRequest.indicator_type:type_name -> shared.v1.SortIndicator
 	5,  // 2: company_indicators.v1.GetCompanyIndicatorsResponse.company:type_name -> company_indicators.v1.CompanyInfo
 	6,  // 3: company_indicators.v1.GetCompanyIndicatorsResponse.appearances:type_name -> company_indicators.v1.IndicatorAppearance
-	18, // 4: company_indicators.v1.GetCompanyIndicatorsResponse.page:type_name -> shared.v1.PageDescriptor
+	19, // 4: company_indicators.v1.GetCompanyIndicatorsResponse.page:type_name -> shared.v1.PageDescriptor
 	5,  // 5: company_indicators.v1.GetCompanyIndicatorsSummaryResponse.company:type_name -> company_indicators.v1.CompanyInfo
 	7,  // 6: company_indicators.v1.GetCompanyIndicatorsSummaryResponse.summary:type_name -> company_indicators.v1.IndicatorSummary
-	17, // 7: company_indicators.v1.IndicatorAppearance.indicator_type:type_name -> shared.v1.SortIndicator
+	18, // 7: company_indicators.v1.IndicatorAppearance.indicator_type:type_name -> shared.v1.SortIndicator
 	0,  // 8: company_indicators.v1.IndicatorAppearance.role:type_name -> company_indicators.v1.CompanyRole
 	8,  // 9: company_indicators.v1.IndicatorAppearance.counterparty:type_name -> company_indicators.v1.Counterparty
 	9,  // 10: company_indicators.v1.IndicatorAppearance.details:type_name -> company_indicators.v1.IndicatorDetails
 	10, // 11: company_indicators.v1.IndicatorDetails.dumping_contract:type_name -> company_indicators.v1.DumpingContractDetails
 	11, // 12: company_indicators.v1.IndicatorDetails.contract_diff:type_name -> company_indicators.v1.ContractDiffDetails
-	12, // 13: company_indicators.v1.IndicatorDetails.customer_supplier_pair:type_name -> company_indicators.v1.CustomerSupplierPairDetails
-	13, // 14: company_indicators.v1.IndicatorDetails.problematic_contract:type_name -> company_indicators.v1.ProblematicContractDetails
-	14, // 15: company_indicators.v1.IndicatorDetails.frequent_cobidders:type_name -> company_indicators.v1.FrequentCobiddersDetails
-	15, // 16: company_indicators.v1.IndicatorDetails.anomalous_prices:type_name -> company_indicators.v1.AnomalousPricesDetails
-	1,  // 17: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators:input_type -> company_indicators.v1.GetCompanyIndicatorsRequest
-	3,  // 18: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary:input_type -> company_indicators.v1.GetCompanyIndicatorsSummaryRequest
-	2,  // 19: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators:output_type -> company_indicators.v1.GetCompanyIndicatorsResponse
-	4,  // 20: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary:output_type -> company_indicators.v1.GetCompanyIndicatorsSummaryResponse
-	19, // [19:21] is the sub-list for method output_type
-	17, // [17:19] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	12, // 13: company_indicators.v1.IndicatorDetails.contract_fragmentation:type_name -> company_indicators.v1.ContractFragmentationDetails
+	13, // 14: company_indicators.v1.IndicatorDetails.customer_supplier_pair:type_name -> company_indicators.v1.CustomerSupplierPairDetails
+	14, // 15: company_indicators.v1.IndicatorDetails.problematic_contract:type_name -> company_indicators.v1.ProblematicContractDetails
+	15, // 16: company_indicators.v1.IndicatorDetails.frequent_cobidders:type_name -> company_indicators.v1.FrequentCobiddersDetails
+	16, // 17: company_indicators.v1.IndicatorDetails.anomalous_prices:type_name -> company_indicators.v1.AnomalousPricesDetails
+	1,  // 18: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators:input_type -> company_indicators.v1.GetCompanyIndicatorsRequest
+	3,  // 19: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary:input_type -> company_indicators.v1.GetCompanyIndicatorsSummaryRequest
+	2,  // 20: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators:output_type -> company_indicators.v1.GetCompanyIndicatorsResponse
+	4,  // 21: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary:output_type -> company_indicators.v1.GetCompanyIndicatorsSummaryResponse
+	20, // [20:22] is the sub-list for method output_type
+	18, // [18:20] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_company_indicators_v1_company_indicators_proto_init() }
@@ -1433,14 +1574,14 @@ func file_company_indicators_v1_company_indicators_proto_init() {
 	file_company_indicators_v1_company_indicators_proto_msgTypes[0].OneofWrappers = []any{}
 	file_company_indicators_v1_company_indicators_proto_msgTypes[2].OneofWrappers = []any{}
 	file_company_indicators_v1_company_indicators_proto_msgTypes[8].OneofWrappers = []any{}
-	file_company_indicators_v1_company_indicators_proto_msgTypes[14].OneofWrappers = []any{}
+	file_company_indicators_v1_company_indicators_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_company_indicators_v1_company_indicators_proto_rawDesc), len(file_company_indicators_v1_company_indicators_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   15,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

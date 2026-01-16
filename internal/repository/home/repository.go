@@ -155,6 +155,15 @@ func getIndicatorTables() []indicatorTable {
 			DescColumn:    "ref_enstru_code",
 			MainValColumn: "enstru_deviation_pct",
 		},
+		{
+			TableName:     "indicators.contract_fragmentation",
+			Indicator:     "CONTRACT_FRAGMENTATION",
+			Label:         "Фрагментация договора",
+			Route:         "/indicators/contract-fragmentation",
+			JobName:       "contract_fragmentation",
+			DescColumn:    "ref_enstru_code",
+			MainValColumn: "total_sum",
+		},
 	}
 }
 
@@ -784,6 +793,8 @@ func formatMainValue(val float64, indicator string) string {
 		"FREQUENT_COBIDDERS":
 		return formatPercent(val)
 	case "PROBLEMATIC_CONTRACT":
+		return formatMoney(val)
+	case "CONTRACT_FRAGMENTATION":
 		return formatMoney(val)
 	case "CUSTOMER_SUPPLIER_PAIR":
 		return formatCount(int(val))

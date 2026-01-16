@@ -1,0 +1,211 @@
+package contract_fragmentation_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/samber/lo"
+
+	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+	contract_fragmentation "github.com/DACA-Project/daca-api/internal/service/contract_fragmentation"
+	"github.com/stretchr/testify/assert"
+)
+
+type repositoryMock struct {
+	updateFunc func(ctx context.Context, updateRequest common.UpdateRequest) error
+}
+
+func (m *repositoryMock) GetContractFragmentations(
+	context.Context,
+	export.GetIndicatorFilter,
+) ([]analysis.ContractFragmentation, error) {
+	return nil, nil
+}
+
+func (m *repositoryMock) GetTotalContractFragmentationsCount(
+	context.Context,
+	export.GetIndicatorFilter,
+) (int64, error) {
+	return 0, nil
+}
+
+func (m *repositoryMock) ProcessContractFragmentations(
+	context.Context,
+	int,
+	float64,
+	float64,
+) error {
+	return nil
+}
+
+func (m *repositoryMock) GetAvailableYears(context.Context) ([]int32, error) {
+	return nil, nil
+}
+
+func (m *repositoryMock) GetAvailableFaktTradeMethods(context.Context) ([]string, error) {
+	return nil, nil
+}
+
+func (m *repositoryMock) UpdateContractFragmentation(
+	ctx context.Context,
+	updateRequest common.UpdateRequest,
+) error {
+	if m.updateFunc == nil {
+		return nil
+	}
+	return m.updateFunc(ctx, updateRequest)
+}
+
+func (m *repositoryMock) GetLastProcessedID(context.Context, string) (int64, error) {
+	return 0, nil
+}
+
+func (m *repositoryMock) UpdateLastProcessedID(context.Context, string, int64) error {
+	return nil
+}
+
+func (m *repositoryMock) GetMaxContractID(context.Context) (int64, error) {
+	return 0, nil
+}
+
+type customerSupplierRepositoryMock struct{}
+
+func (m *customerSupplierRepositoryMock) GetCompanyByBIN(context.Context, string) (*company.Company, error) {
+	return nil, nil
+}
+
+func (m *customerSupplierRepositoryMock) GetCompaniesByBINs(
+	context.Context,
+	[]string,
+) (map[string]*company.Company, error) {
+	return nil, nil
+}
+
+type telegramServiceMock struct {
+	notifyFunc func(ctx context.Context, updateReq common.UpdateRequest) error
+}
+
+func (m *telegramServiceMock) NotifyCloseIndicator(
+	ctx context.Context,
+	updateReq common.UpdateRequest,
+) error {
+	if m.notifyFunc == nil {
+		return nil
+	}
+	return m.notifyFunc(ctx, updateReq)
+}
+
+type configRepositoryMock struct{}
+
+func (m *configRepositoryMock) GetBusinessConfig(context.Context) (serviceconfig.BusinessConfig, error) {
+	return serviceconfig.DefaultBusinessConfig(), nil
+}
+
+func TestService_UpdateContractFragmentation(t *testing.T) {
+	t.Parallel()
+
+	type args struct {
+		ctx           context.Context
+		updateRequest common.UpdateRequest
+	}
+
+	tests := []struct {
+		name    string
+		args    args
+		prepare func() (*repositoryMock, *telegramServiceMock)
+		wantErr assert.ErrorAssertionFunc
+	}{
+		{
+			name: "successful update",
+			args: args{
+				ctx: t.Context(),
+				updateRequest: common.UpdateRequest{
+					IndicatorID: 123,
+					Status:      common.Done,
+					Reason:      lo.ToPtr("Resolved issue"),
+				},
+			},
+			prepare: func() (*repositoryMock, *telegramServiceMock) {
+				repo := &repositoryMock{
+					updateFunc: func(context.Context, common.UpdateRequest) error {
+						return nil
+					},
+				}
+				telegramService := &telegramServiceMock{
+					notifyFunc: func(context.Context, common.UpdateRequest) error {
+						return nil
+					},
+				}
+				return repo, telegramService
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name: "repository error",
+			args: args{
+				ctx: t.Context(),
+				updateRequest: common.UpdateRequest{
+					IndicatorID: 321,
+					Status:      common.Done,
+					Reason:      lo.ToPtr("Test"),
+				},
+			},
+			prepare: func() (*repositoryMock, *telegramServiceMock) {
+				repo := &repositoryMock{
+					updateFunc: func(context.Context, common.UpdateRequest) error {
+						return errors.New("database error")
+					},
+				}
+				return repo, &telegramServiceMock{}
+			},
+			wantErr: assert.Error,
+		},
+		{
+			name: "telegram error",
+			args: args{
+				ctx: t.Context(),
+				updateRequest: common.UpdateRequest{
+					IndicatorID: 555,
+					Status:      common.Done,
+					Reason:      lo.ToPtr("Test"),
+				},
+			},
+			prepare: func() (*repositoryMock, *telegramServiceMock) {
+				repo := &repositoryMock{
+					updateFunc: func(context.Context, common.UpdateRequest) error {
+						return nil
+					},
+				}
+				telegramService := &telegramServiceMock{
+					notifyFunc: func(context.Context, common.UpdateRequest) error {
+						return errors.New("telegram error")
+					},
+				}
+				return repo, telegramService
+			},
+			wantErr: assert.Error,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo, telegramService := tt.prepare()
+			service := contract_fragmentation.NewContractFragmentationService(
+				repo,
+				&customerSupplierRepositoryMock{},
+				&configRepositoryMock{},
+				telegramService,
+			)
+
+			err := service.UpdateContractFragmentation(tt.args.ctx, tt.args.updateRequest)
+			tt.wantErr(t, err)
+		})
+	}
+}

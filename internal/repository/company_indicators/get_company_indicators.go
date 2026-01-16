@@ -52,6 +52,12 @@ func (r *Repository) GetCompanyIndicators(
 				return nil, fmt.Errorf("%s: %w", op, err)
 			}
 			appearances = append(appearances, apps...)
+		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+			apps, err := r.getContractFragmentationAppearances(ctx, bin, year, limit, offset)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			appearances = append(appearances, apps...)
 		case pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
 			apps, err := r.getCustomerSupplierPairAppearances(ctx, bin, year, limit, offset)
 			if err != nil {
@@ -100,29 +106,35 @@ func (r *Repository) GetCompanyIndicators(
 		}
 		appearances = append(appearances, apps3...)
 
-		apps4, err := r.getCustomerSupplierPairAppearances(ctx, bin, year, 0, 0)
+		apps4, err := r.getContractFragmentationAppearances(ctx, bin, year, 0, 0)
 		if err != nil {
-			return nil, fmt.Errorf("%s: customer supplier pairs: %w", op, err)
+			return nil, fmt.Errorf("%s: contract fragmentation: %w", op, err)
 		}
 		appearances = append(appearances, apps4...)
 
-		apps5, err := r.getProblematicContractAppearances(ctx, bin, year, 0, 0)
+		apps5, err := r.getCustomerSupplierPairAppearances(ctx, bin, year, 0, 0)
 		if err != nil {
-			return nil, fmt.Errorf("%s: problematic contracts: %w", op, err)
+			return nil, fmt.Errorf("%s: customer supplier pairs: %w", op, err)
 		}
 		appearances = append(appearances, apps5...)
 
-		apps6, err := r.getFrequentCobiddersAppearances(ctx, bin, year, 0, 0)
+		apps6, err := r.getProblematicContractAppearances(ctx, bin, year, 0, 0)
 		if err != nil {
-			return nil, fmt.Errorf("%s: frequent cobidders: %w", op, err)
+			return nil, fmt.Errorf("%s: problematic contracts: %w", op, err)
 		}
 		appearances = append(appearances, apps6...)
 
-		apps7, err := r.getAnomalousPricesAppearances(ctx, bin, year, 0, 0)
+		apps7, err := r.getFrequentCobiddersAppearances(ctx, bin, year, 0, 0)
+		if err != nil {
+			return nil, fmt.Errorf("%s: frequent cobidders: %w", op, err)
+		}
+		appearances = append(appearances, apps7...)
+
+		apps8, err := r.getAnomalousPricesAppearances(ctx, bin, year, 0, 0)
 		if err != nil {
 			return nil, fmt.Errorf("%s: anomalous prices: %w", op, err)
 		}
-		appearances = append(appearances, apps7...)
+		appearances = append(appearances, apps8...)
 
 		// Apply pagination to combined results
 		if limit > 0 {
@@ -470,6 +482,133 @@ func (r *Repository) getContractDiffAppearances(
 	return appearances, nil
 }
 
+//nolint:funlen // Similar structure but different table schemas and columns
+func (r *Repository) getContractFragmentationAppearances(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.getContractFragmentationAppearances"
+
+	queryBuilder := squirrel.Select(
+		"cf.id",
+		"cf.ref_enstru_code",
+		"cf.fakt_trade_name",
+		"cf.month_start",
+		"cf.month_end",
+		"cf.total_sum",
+		"cf.avg_month_sum",
+		"cf.months_count",
+		"cf.contract_count",
+		"cf.customer_bin",
+		"cf.supplier_bin",
+		"cf.year",
+		"COALESCE(cf.calculated_at::text, '')",
+	).From("indicators.contract_fragmentation cf").
+		Where(squirrel.Eq{"cf.status": common.InReview}).
+		Where(squirrel.Or{
+			squirrel.Eq{"cf.customer_bin": bin},
+			squirrel.Eq{"cf.supplier_bin": bin},
+		})
+
+	if year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"cf.year": year})
+	}
+
+	if limit > 0 {
+		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var appearances []company_indicators.IndicatorAppearance
+	for rows.Next() {
+		var (
+			id            int64
+			refEnstruCode string
+			faktTradeName string
+			monthStart    int32
+			monthEnd      int32
+			totalSum      float64
+			avgMonthSum   float64
+			monthsCount   int32
+			contractCount int32
+			customerBin   string
+			supplierBin   string
+			yearVal       int32
+			calculatedAt  string
+		)
+
+		err = rows.Scan(
+			&id,
+			&refEnstruCode,
+			&faktTradeName,
+			&monthStart,
+			&monthEnd,
+			&totalSum,
+			&avgMonthSum,
+			&monthsCount,
+			&contractCount,
+			&customerBin,
+			&supplierBin,
+			&yearVal,
+			&calculatedAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
+		}
+
+		role := pb.CompanyRole_COMPANY_ROLE_CUSTOMER
+		counterpartyBin := supplierBin
+		if bin == supplierBin {
+			role = pb.CompanyRole_COMPANY_ROLE_SUPPLIER
+			counterpartyBin = customerBin
+		}
+
+		appearance := company_indicators.IndicatorAppearance{
+			ID:              id,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			Role:            role,
+			CounterpartyBIN: counterpartyBin,
+			Year:            yearVal,
+			CreatedAt:       calculatedAt,
+			Details: company_indicators.ContractFragmentationAppearance{
+				ID:              id,
+				RefEnstruCode:   refEnstruCode,
+				FaktTradeMethod: faktTradeName,
+				MonthStart:      monthStart,
+				MonthEnd:        monthEnd,
+				TotalSum:        totalSum,
+				AvgMonthSum:     avgMonthSum,
+				MonthsCount:     monthsCount,
+				ContractCount:   contractCount,
+				CounterpartyBIN: counterpartyBin,
+				Year:            yearVal,
+				CreatedAt:       calculatedAt,
+			},
+		}
+
+		appearances = append(appearances, appearance)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return appearances, nil
+}
+
+//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getCustomerSupplierPairAppearances(
 	ctx context.Context,
 	bin string,

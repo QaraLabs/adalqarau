@@ -11,6 +11,7 @@ import (
 	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -215,8 +216,10 @@ type ContractFragmentation struct {
 	AssignedTo *string `protobuf:"bytes,19,opt,name=assigned_to,json=assignedTo,proto3,oneof" json:"assigned_to,omitempty"`
 	// Display name of assigned user.
 	AssignedToName *string `protobuf:"bytes,20,opt,name=assigned_to_name,json=assignedToName,proto3,oneof" json:"assigned_to_name,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Timestamp when the indicator was taken in progress.
+	AssignedAt    *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=assigned_at,json=assignedAt,proto3" json:"assigned_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ContractFragmentation) Reset() {
@@ -387,6 +390,13 @@ func (x *ContractFragmentation) GetAssignedToName() string {
 		return *x.AssignedToName
 	}
 	return ""
+}
+
+func (x *ContractFragmentation) GetAssignedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AssignedAt
+	}
+	return nil
 }
 
 type UpdateContractFragmentationRequest struct {
@@ -658,7 +668,7 @@ var File_contract_fragmentation_v1_contract_fragmentation_proto protoreflect.Fil
 
 const file_contract_fragmentation_v1_contract_fragmentation_proto_rawDesc = "" +
 	"\n" +
-	"6contract_fragmentation/v1/contract_fragmentation.proto\x12\x19contract_fragmentation.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x16shared/v1/shared.proto\"\xa1\x03\n" +
+	"6contract_fragmentation/v1/contract_fragmentation.proto\x12\x19contract_fragmentation.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16shared/v1/shared.proto\"\xa1\x03\n" +
 	" GetContractFragmentationsRequest\x12\x19\n" +
 	"\x04page\x18\x01 \x01(\x05B\x05\xe0A\x01\x18\x01R\x04page\x12\x1b\n" +
 	"\x05limit\x18\x02 \x01(\x05B\x05\xe0A\x01\x18\x01R\x05limit\x12<\n" +
@@ -673,7 +683,7 @@ const file_contract_fragmentation_v1_contract_fragmentation_proto_rawDesc = "" +
 	"\x06status\x18\b \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x01R\x06status\"\xc7\x01\n" +
 	"!GetContractFragmentationsResponse\x12n\n" +
 	"\x17contract_fragmentations\x18\x01 \x03(\v20.contract_fragmentation.v1.ContractFragmentationB\x03\xe0A\x02R\x16contractFragmentations\x122\n" +
-	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"\xf5\a\n" +
+	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"\xb7\b\n" +
 	"\x15ContractFragmentation\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12&\n" +
 	"\fcustomer_bin\x18\x02 \x01(\tB\x03\xe0A\x02R\vcustomerBin\x12&\n" +
@@ -698,7 +708,9 @@ const file_contract_fragmentation_v1_contract_fragmentation_proto_rawDesc = "" +
 	"\x06reason\x18\x12 \x01(\tB\x03\xe0A\x01H\x00R\x06reason\x88\x01\x01\x12)\n" +
 	"\vassigned_to\x18\x13 \x01(\tB\x03\xe0A\x01H\x01R\n" +
 	"assignedTo\x88\x01\x01\x122\n" +
-	"\x10assigned_to_name\x18\x14 \x01(\tB\x03\xe0A\x01H\x02R\x0eassignedToName\x88\x01\x01\x1a<\n" +
+	"\x10assigned_to_name\x18\x14 \x01(\tB\x03\xe0A\x01H\x02R\x0eassignedToName\x88\x01\x01\x12@\n" +
+	"\vassigned_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x01R\n" +
+	"assignedAt\x1a<\n" +
 	"\x0eMonthSumsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01B\t\n" +
@@ -750,14 +762,15 @@ var file_contract_fragmentation_v1_contract_fragmentation_proto_goTypes = []any{
 	(*GetContractFragmentationFaktTradeMethodsRequest)(nil),  // 6: contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest
 	(*GetContractFragmentationFaktTradeMethodsResponse)(nil), // 7: contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse
 	(*UpdateContractFragmentationResponse)(nil),              // 8: contract_fragmentation.v1.UpdateContractFragmentationResponse
-	nil,                          // 9: contract_fragmentation.v1.ContractFragmentation.MonthSumsEntry
-	(*v1.SortOptions)(nil),       // 10: shared.v1.SortOptions
-	(*v1.SortCriteria)(nil),      // 11: shared.v1.SortCriteria
-	(*v1.PaginationRequest)(nil), // 12: shared.v1.PaginationRequest
-	(v1.IndicatorStatus)(0),      // 13: shared.v1.IndicatorStatus
-	(*v1.PageDescriptor)(nil),    // 14: shared.v1.PageDescriptor
-	(*v1.Customer)(nil),          // 15: shared.v1.Customer
-	(*v1.Supplier)(nil),          // 16: shared.v1.Supplier
+	nil,                           // 9: contract_fragmentation.v1.ContractFragmentation.MonthSumsEntry
+	(*v1.SortOptions)(nil),        // 10: shared.v1.SortOptions
+	(*v1.SortCriteria)(nil),       // 11: shared.v1.SortCriteria
+	(*v1.PaginationRequest)(nil),  // 12: shared.v1.PaginationRequest
+	(v1.IndicatorStatus)(0),       // 13: shared.v1.IndicatorStatus
+	(*v1.PageDescriptor)(nil),     // 14: shared.v1.PageDescriptor
+	(*v1.Customer)(nil),           // 15: shared.v1.Customer
+	(*v1.Supplier)(nil),           // 16: shared.v1.Supplier
+	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
 }
 var file_contract_fragmentation_v1_contract_fragmentation_proto_depIdxs = []int32{
 	10, // 0: contract_fragmentation.v1.GetContractFragmentationsRequest.search_text:type_name -> shared.v1.SortOptions
@@ -770,20 +783,21 @@ var file_contract_fragmentation_v1_contract_fragmentation_proto_depIdxs = []int3
 	16, // 7: contract_fragmentation.v1.ContractFragmentation.supplier:type_name -> shared.v1.Supplier
 	9,  // 8: contract_fragmentation.v1.ContractFragmentation.month_sums:type_name -> contract_fragmentation.v1.ContractFragmentation.MonthSumsEntry
 	13, // 9: contract_fragmentation.v1.ContractFragmentation.status:type_name -> shared.v1.IndicatorStatus
-	13, // 10: contract_fragmentation.v1.UpdateContractFragmentationRequest.status:type_name -> shared.v1.IndicatorStatus
-	0,  // 11: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations:input_type -> contract_fragmentation.v1.GetContractFragmentationsRequest
-	4,  // 12: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears:input_type -> contract_fragmentation.v1.GetContractFragmentationYearsRequest
-	6,  // 13: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods:input_type -> contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest
-	3,  // 14: contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation:input_type -> contract_fragmentation.v1.UpdateContractFragmentationRequest
-	1,  // 15: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations:output_type -> contract_fragmentation.v1.GetContractFragmentationsResponse
-	5,  // 16: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears:output_type -> contract_fragmentation.v1.GetContractFragmentationYearsResponse
-	7,  // 17: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods:output_type -> contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse
-	8,  // 18: contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation:output_type -> contract_fragmentation.v1.UpdateContractFragmentationResponse
-	15, // [15:19] is the sub-list for method output_type
-	11, // [11:15] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	17, // 10: contract_fragmentation.v1.ContractFragmentation.assigned_at:type_name -> google.protobuf.Timestamp
+	13, // 11: contract_fragmentation.v1.UpdateContractFragmentationRequest.status:type_name -> shared.v1.IndicatorStatus
+	0,  // 12: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations:input_type -> contract_fragmentation.v1.GetContractFragmentationsRequest
+	4,  // 13: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears:input_type -> contract_fragmentation.v1.GetContractFragmentationYearsRequest
+	6,  // 14: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods:input_type -> contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest
+	3,  // 15: contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation:input_type -> contract_fragmentation.v1.UpdateContractFragmentationRequest
+	1,  // 16: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations:output_type -> contract_fragmentation.v1.GetContractFragmentationsResponse
+	5,  // 17: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears:output_type -> contract_fragmentation.v1.GetContractFragmentationYearsResponse
+	7,  // 18: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods:output_type -> contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse
+	8,  // 19: contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation:output_type -> contract_fragmentation.v1.UpdateContractFragmentationResponse
+	16, // [16:20] is the sub-list for method output_type
+	12, // [12:16] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_contract_fragmentation_v1_contract_fragmentation_proto_init() }

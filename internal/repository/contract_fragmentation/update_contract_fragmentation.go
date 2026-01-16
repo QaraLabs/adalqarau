@@ -20,6 +20,11 @@ func (r *Repository) UpdateContractFragmentation(
 					WHEN $1::integer = $10::integer THEN NULL
 					ELSE assigned_to
 				END,
+				assigned_at = CASE
+					WHEN $1::integer = $8::integer THEN NOW()
+					WHEN $1::integer = $10::integer THEN NULL
+					ELSE assigned_at
+				END,
 				reason = CASE WHEN $1::integer = $10::integer THEN NULL ELSE COALESCE($7, reason) END
 			WHERE id = $2
 			RETURNING id
