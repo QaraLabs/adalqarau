@@ -392,26 +392,6 @@ class APIClient {
     );
   }
 
-  getIndicatorsByYear(
-    params?: paths["/v1/home/indicators-by-year"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/indicators-by-year", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
-  getIndicatorsByRegion(
-    params?: paths["/v1/home/indicators-by-region"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/indicators-by-region", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
   // Anomalous Prices
   getAnomalousPrices(
     body: paths["/v1/anomalous_prices"]["post"]["requestBody"]["content"]["application/json"],
@@ -446,56 +426,6 @@ class APIClient {
     return this.request(this.client.GET(paths[indicator]));
   }
 
-  // === Home Service Analytics ===
-  getMarketStatsByYear(
-    params?: paths["/v1/home/market-stats-by-year"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/market-stats-by-year", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
-  getTenderCompetitionByYear(
-    params?: paths["/v1/home/tender-competition-by-year"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/tender-competition-by-year", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
-  getTenderParticipantDistribution(
-    params?: paths["/v1/home/tender-participant-distribution"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/tender-participant-distribution", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
-  getHighRiskCobiddersByYear(
-    params?: paths["/v1/home/high-risk-cobidders-by-year"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/high-risk-cobidders-by-year", {
-        params: { query: params || {} },
-      }),
-    );
-  }
-
-  getPartnershipByTradeMethod(
-    params?: paths["/v1/home/partnership-by-trade-method"]["get"]["parameters"]["query"],
-  ) {
-    return this.request(
-      this.client.GET("/v1/home/partnership-by-trade-method", {
-        params: { query: params || {} },
-      }),
-    );
-  }
 }
 
 export const api = new APIClient();

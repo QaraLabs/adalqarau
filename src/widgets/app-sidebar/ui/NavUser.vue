@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import {
   BadgeCheck,
-  BarChart3,
   ChevronsUpDown,
   LogOut,
   Shield,
@@ -95,12 +94,6 @@ const isAdmin = computed(() =>
               <Link :to="{ name: RouteName.Account }">
                 <BadgeCheck />
                 Аккаунт
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem v-if="isAdmin" as-child>
-              <Link :to="{ name: RouteName.Analytics }">
-                <BarChart3 />
-                Визуализация
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem v-if="isAdmin" as-child>
