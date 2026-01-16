@@ -72,6 +72,6 @@ func (i *Implementation) GetRegionalTrends(
 		RegionId:        result.RegionID,
 		RegionName:      result.RegionName,
 		Indicators:      indicators,
-		ContractsByYear: contractsByYear,
+		ContractsByYears: contractsByYear,
 	}, nil
 }

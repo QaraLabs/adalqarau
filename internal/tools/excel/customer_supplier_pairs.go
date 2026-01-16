@@ -47,7 +47,7 @@ func GenerateCustomerSupplierPairsMultiSheetExcelStream(
 	return CreatePipeAndWrite(f)
 }
 
-// createNamedSheetCustomerSupplierPairs creates a named sheet with customer supplier pairs data.
+//nolint:gocognit,nestif // Complex Excel generation logic
 func createNamedSheetCustomerSupplierPairs(
 	ctx context.Context,
 	f *excelize.File,
@@ -66,15 +66,15 @@ func createNamedSheetCustomerSupplierPairs(
 	// Create the sheet
 	if isFirst {
 		// Rename Sheet1 if it's the first sheet
-		if err := f.SetSheetName("Sheet1", sheetName); err != nil {
+		if renameErr := f.SetSheetName("Sheet1", sheetName); renameErr != nil {
 			// If Sheet1 doesn't exist, create new sheet
-			if _, err := f.NewSheet(sheetName); err != nil {
-				return fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
+			if _, createErr := f.NewSheet(sheetName); createErr != nil {
+				return fmt.Errorf("failed to create sheet %s: %w", sheetName, createErr)
 			}
 		}
 	} else {
-		if _, err := f.NewSheet(sheetName); err != nil {
-			return fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
+		if _, createErr := f.NewSheet(sheetName); createErr != nil {
+			return fmt.Errorf("failed to create sheet %s: %w", sheetName, createErr)
 		}
 	}
 

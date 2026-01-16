@@ -286,53 +286,6 @@ func (r *Repository) getJointBiddersCountForYearsTable(
 	return count, nil
 }
 
-// getJointBiddersCountForTable gets count from a specific joint_bidders table (DEPRECATED).
-// For all-time tables (no _years suffix), year parameter is ignored.
-// For yearly tables (_years suffix), year=0 means all years.
-func (r *Repository) getJointBiddersCountForTable(
-	ctx context.Context,
-	tableName string,
-	bin string,
-	year int32,
-	participantCount int32,
-) (int32, error) {
-	// Build OR condition for all participant BIN columns
-	binConditions := squirrel.Or{
-		squirrel.Eq{"participant_bin_1": bin},
-		squirrel.Eq{"participant_bin_2": bin},
-	}
-	if participantCount >= common.ParticipantCountTriples {
-		binConditions = append(binConditions, squirrel.Eq{"participant_bin_3": bin})
-	}
-	if participantCount >= common.ParticipantCountQuadruples {
-		binConditions = append(binConditions, squirrel.Eq{"participant_bin_4": bin})
-	}
-
-	queryBuilder := squirrel.Select("COUNT(*)").
-		From(tableName).
-		Where(squirrel.Eq{"status": common.InReview}).
-		Where(squirrel.Eq{"hidden": false}).
-		Where(binConditions)
-
-	// Only add year filter for yearly tables (they have _years suffix)
-	isYearlyTable := len(tableName) > 6 && tableName[len(tableName)-6:] == "_years"
-	if isYearlyTable && year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
-	}
-
-	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
-	if err != nil {
-		return 0, err
-	}
-
-	var count int32
-	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
-	if err != nil {
-		return 0, err
-	}
-
-	return count, nil
-}
 
 // getAnomalousPricesCount is a helper function to get count from anomalous_prices table.
 func (r *Repository) getAnomalousPricesCount(

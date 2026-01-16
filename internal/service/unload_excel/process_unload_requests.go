@@ -231,6 +231,7 @@ func (s *Service) handleContractDiff(
 	return reader, fileName, nil
 }
 
+//nolint:nestif // Multi-sheet export requires conditional logic
 func (s *Service) handleCustomerSupplierPairs(
 	ctx context.Context,
 	unload export.Unload,
@@ -246,17 +247,17 @@ func (s *Service) handleCustomerSupplierPairs(
 		// Fetch all-time data (year=0 in DB)
 		allTimeRequest := baseRequest
 		allTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		allTimePairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, allTimeRequest)
-		if err != nil {
-			return nil, "", fmt.Errorf("failed to get all-time pairs: %w", err)
+		allTimePairs, _, allTimeErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, allTimeRequest)
+		if allTimeErr != nil {
+			return nil, "", fmt.Errorf("failed to get all-time pairs: %w", allTimeErr)
 		}
 
 		// Fetch yearly data (year>0 in DB)
 		yearlyRequest := baseRequest
 		yearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		yearlyPairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, yearlyRequest)
-		if err != nil {
-			return nil, "", fmt.Errorf("failed to get yearly pairs: %w", err)
+		yearlyPairs, _, yearlyErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, yearlyRequest)
+		if yearlyErr != nil {
+			return nil, "", fmt.Errorf("failed to get yearly pairs: %w", yearlyErr)
 		}
 
 		reader, err = excel.GenerateCustomerSupplierPairsMultiSheetExcelStream(
@@ -269,9 +270,9 @@ func (s *Service) handleCustomerSupplierPairs(
 		}
 	} else {
 		// Single year export - use original behavior
-		pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, baseRequest)
-		if err != nil {
-			return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
+		pairs, _, pairsErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, baseRequest)
+		if pairsErr != nil {
+			return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", pairsErr)
 		}
 
 		reader, err = excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
@@ -456,6 +457,7 @@ func (s *Service) handleMinimalDumpingContracts(
 	return reader, fileName, nil
 }
 
+//nolint:nestif // Multi-sheet export requires conditional logic
 func (s *Service) handleFrequentCobidders(
 	ctx context.Context,
 	unload export.Unload,
@@ -472,39 +474,39 @@ func (s *Service) handleFrequentCobidders(
 		pairsAllTimeRequest := baseRequest
 		pairsAllTimeRequest.ParticipantCount = 2
 		pairsAllTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		pairsAllTime, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, pairsAllTimeRequest)
-		if err != nil {
-			return nil, "", fmt.Errorf("failed to get pairs all-time: %w", err)
+		pairsAllTime, _, pairsAllTimeErr := s.frequentCobidders.GetFrequentCobidders(ctx, pairsAllTimeRequest)
+		if pairsAllTimeErr != nil {
+			return nil, "", fmt.Errorf("failed to get pairs all-time: %w", pairsAllTimeErr)
 		}
 
 		// Fetch triples all-time (participantCount=3, year=0)
 		triplesAllTimeRequest := baseRequest
 		triplesAllTimeRequest.ParticipantCount = 3
 		triplesAllTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		triplesAllTime, _, err := s.frequentCobidders.GetFrequentCobidders(
+		triplesAllTime, _, triplesAllTimeErr := s.frequentCobidders.GetFrequentCobidders(
 			ctx,
 			triplesAllTimeRequest,
 		)
-		if err != nil {
-			return nil, "", fmt.Errorf("failed to get triples all-time: %w", err)
+		if triplesAllTimeErr != nil {
+			return nil, "", fmt.Errorf("failed to get triples all-time: %w", triplesAllTimeErr)
 		}
 
 		// Fetch pairs yearly (participantCount=2, year>0)
 		pairsYearlyRequest := baseRequest
 		pairsYearlyRequest.ParticipantCount = 2
 		pairsYearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		pairsYearly, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, pairsYearlyRequest)
-		if err != nil {
-			return nil, "", fmt.Errorf("failed to get pairs yearly: %w", err)
+		pairsYearly, _, pairsYearlyErr := s.frequentCobidders.GetFrequentCobidders(ctx, pairsYearlyRequest)
+		if pairsYearlyErr != nil {
+			return nil, "", fmt.Errorf("failed to get pairs yearly: %w", pairsYearlyErr)
 		}
 
 		// Fetch triples yearly (participantCount=3, year>0)
 		triplesYearlyRequest := baseRequest
 		triplesYearlyRequest.ParticipantCount = 3
 		triplesYearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		triplesYearly, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, triplesYearlyRequest)
-		if err != nil {
-			return nil, "", fmt.Errorf("failed to get triples yearly: %w", err)
+		triplesYearly, _, triplesYearlyErr := s.frequentCobidders.GetFrequentCobidders(ctx, triplesYearlyRequest)
+		if triplesYearlyErr != nil {
+			return nil, "", fmt.Errorf("failed to get triples yearly: %w", triplesYearlyErr)
 		}
 
 		data := excel.FrequentCobiddersMultiSheetData{
@@ -523,9 +525,9 @@ func (s *Service) handleFrequentCobidders(
 		}
 	} else {
 		// Single year export - use original behavior
-		frequentCobidders, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, baseRequest)
-		if err != nil {
-			return nil, "", fmt.Errorf("failed to get frequent cobidders: %w", err)
+		cobidders, _, cobiddersErr := s.frequentCobidders.GetFrequentCobidders(ctx, baseRequest)
+		if cobiddersErr != nil {
+			return nil, "", fmt.Errorf("failed to get frequent cobidders: %w", cobiddersErr)
 		}
 
 		// Default to 2 participants if not specified
@@ -533,7 +535,7 @@ func (s *Service) handleFrequentCobidders(
 		if participantCount == 0 {
 			participantCount = 2
 		}
-		reader, err = excel.GenerateFrequentCobiddersExcelStream(ctx, frequentCobidders, participantCount)
+		reader, err = excel.GenerateFrequentCobiddersExcelStream(ctx, cobidders, participantCount)
 		if err != nil {
 			return nil, "", fmt.Errorf("failed to generate Excel for frequent cobidders: %w", err)
 		}

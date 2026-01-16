@@ -8,14 +8,13 @@ import (
 	context "context"
 	binary "encoding/binary"
 	fmt "fmt"
-	io "io"
-	math "math"
-
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	io "io"
+	math "math"
 )
 
 const (
@@ -34,32 +33,23 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type VisualizationServiceClient interface {
-	// GetMarketStats returns contract, supplier, and customer counts by year.
-	// Used for market growth charts showing new entities per year and cumulative growth.
+	// GetMarketStats returns contract, supplier, customer counts by year.
 	GetMarketStats(ctx context.Context, in *GetMarketStatsRequest, opts ...grpc.CallOption) (*GetMarketStatsResponse, error)
-	// GetTenderCompetition returns average participants per tender by year.
-	// Supports filtering to exclude direct procurement methods.
+	// GetTenderCompetition returns avg participants per tender by year.
 	GetTenderCompetition(ctx context.Context, in *GetTenderCompetitionRequest, opts ...grpc.CallOption) (*GetTenderCompetitionResponse, error)
-	// GetTenderDistribution returns distribution of tenders by participant count.
-	// Shows how many tenders have 1, 2, 3, ... N participants.
+	// GetTenderDistribution returns tenders by participant count.
 	GetTenderDistribution(ctx context.Context, in *GetTenderDistributionRequest, opts ...grpc.CallOption) (*GetTenderDistributionResponse, error)
 	// GetIndicatorsByRegion returns indicator counts grouped by region.
-	// Includes total contracts per region for normalization calculations.
 	GetIndicatorsByRegion(ctx context.Context, in *GetIndicatorsByRegionRequest, opts ...grpc.CallOption) (*GetIndicatorsByRegionResponse, error)
 	// GetIndicatorsByYear returns indicator counts grouped by year.
-	// Used for trend analysis charts showing indicator evolution over time.
 	GetIndicatorsByYear(ctx context.Context, in *GetIndicatorsByYearRequest, opts ...grpc.CallOption) (*GetIndicatorsByYearResponse, error)
-	// GetRegionalTrends returns indicator counts by year for a specific region.
-	// Allows drilling down into regional patterns over time.
+	// GetRegionalTrends returns indicators by year for a specific region.
 	GetRegionalTrends(ctx context.Context, in *GetRegionalTrendsRequest, opts ...grpc.CallOption) (*GetRegionalTrendsResponse, error)
-	// GetProcurementByTradeMethod returns contract distribution by procurement method.
-	// Shows how partnerships are distributed across different procurement types.
+	// GetProcurementByTradeMethod returns contracts by procurement method.
 	GetProcurementByTradeMethod(ctx context.Context, in *GetProcurementByTradeMethodRequest, opts ...grpc.CallOption) (*GetProcurementByTradeMethodResponse, error)
-	// GetHighRiskCobidders returns count of high-risk cobidder groups by year.
-	// Tracks evolution of collusion patterns over time.
+	// GetHighRiskCobidders returns high-risk cobidder groups by year.
 	GetHighRiskCobidders(ctx context.Context, in *GetHighRiskCobiddersRequest, opts ...grpc.CallOption) (*GetHighRiskCobiddersResponse, error)
-	// GetIndicatorStatusDistribution returns status breakdown across all indicators.
-	// Shows pending, in_progress, resolved, rejected counts for pie chart.
+	// GetIndicatorStatusDistribution returns status breakdown.
 	GetIndicatorStatusDistribution(ctx context.Context, in *GetIndicatorStatusDistributionRequest, opts ...grpc.CallOption) (*GetIndicatorStatusDistributionResponse, error)
 }
 
@@ -156,32 +146,23 @@ func (c *visualizationServiceClient) GetIndicatorStatusDistribution(ctx context.
 // All implementations must embed UnimplementedVisualizationServiceServer
 // for forward compatibility
 type VisualizationServiceServer interface {
-	// GetMarketStats returns contract, supplier, and customer counts by year.
-	// Used for market growth charts showing new entities per year and cumulative growth.
+	// GetMarketStats returns contract, supplier, customer counts by year.
 	GetMarketStats(context.Context, *GetMarketStatsRequest) (*GetMarketStatsResponse, error)
-	// GetTenderCompetition returns average participants per tender by year.
-	// Supports filtering to exclude direct procurement methods.
+	// GetTenderCompetition returns avg participants per tender by year.
 	GetTenderCompetition(context.Context, *GetTenderCompetitionRequest) (*GetTenderCompetitionResponse, error)
-	// GetTenderDistribution returns distribution of tenders by participant count.
-	// Shows how many tenders have 1, 2, 3, ... N participants.
+	// GetTenderDistribution returns tenders by participant count.
 	GetTenderDistribution(context.Context, *GetTenderDistributionRequest) (*GetTenderDistributionResponse, error)
 	// GetIndicatorsByRegion returns indicator counts grouped by region.
-	// Includes total contracts per region for normalization calculations.
 	GetIndicatorsByRegion(context.Context, *GetIndicatorsByRegionRequest) (*GetIndicatorsByRegionResponse, error)
 	// GetIndicatorsByYear returns indicator counts grouped by year.
-	// Used for trend analysis charts showing indicator evolution over time.
 	GetIndicatorsByYear(context.Context, *GetIndicatorsByYearRequest) (*GetIndicatorsByYearResponse, error)
-	// GetRegionalTrends returns indicator counts by year for a specific region.
-	// Allows drilling down into regional patterns over time.
+	// GetRegionalTrends returns indicators by year for a specific region.
 	GetRegionalTrends(context.Context, *GetRegionalTrendsRequest) (*GetRegionalTrendsResponse, error)
-	// GetProcurementByTradeMethod returns contract distribution by procurement method.
-	// Shows how partnerships are distributed across different procurement types.
+	// GetProcurementByTradeMethod returns contracts by procurement method.
 	GetProcurementByTradeMethod(context.Context, *GetProcurementByTradeMethodRequest) (*GetProcurementByTradeMethodResponse, error)
-	// GetHighRiskCobidders returns count of high-risk cobidder groups by year.
-	// Tracks evolution of collusion patterns over time.
+	// GetHighRiskCobidders returns high-risk cobidder groups by year.
 	GetHighRiskCobidders(context.Context, *GetHighRiskCobiddersRequest) (*GetHighRiskCobiddersResponse, error)
-	// GetIndicatorStatusDistribution returns status breakdown across all indicators.
-	// Shows pending, in_progress, resolved, rejected counts for pie chart.
+	// GetIndicatorStatusDistribution returns status breakdown.
 	GetIndicatorStatusDistribution(context.Context, *GetIndicatorStatusDistributionRequest) (*GetIndicatorStatusDistributionResponse, error)
 	mustEmbedUnimplementedVisualizationServiceServer()
 }
@@ -1361,9 +1342,9 @@ func (m *GetRegionalTrendsResponse) MarshalToSizedBufferVT(dAtA []byte) (int, er
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if len(m.ContractsByYear) > 0 {
-		for iNdEx := len(m.ContractsByYear) - 1; iNdEx >= 0; iNdEx-- {
-			size, err := m.ContractsByYear[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
+	if len(m.ContractsByYears) > 0 {
+		for iNdEx := len(m.ContractsByYears) - 1; iNdEx >= 0; iNdEx-- {
+			size, err := m.ContractsByYears[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
 			if err != nil {
 				return 0, err
 			}
@@ -1770,9 +1751,9 @@ func (m *GetIndicatorStatusDistributionResponse) MarshalToSizedBufferVT(dAtA []b
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if len(m.ByIndicator) > 0 {
-		for iNdEx := len(m.ByIndicator) - 1; iNdEx >= 0; iNdEx-- {
-			size, err := m.ByIndicator[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
+	if len(m.ByIndicators) > 0 {
+		for iNdEx := len(m.ByIndicators) - 1; iNdEx >= 0; iNdEx-- {
+			size, err := m.ByIndicators[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
 			if err != nil {
 				return 0, err
 			}
@@ -2233,8 +2214,8 @@ func (m *GetRegionalTrendsResponse) SizeVT() (n int) {
 			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 		}
 	}
-	if len(m.ContractsByYear) > 0 {
-		for _, e := range m.ContractsByYear {
+	if len(m.ContractsByYears) > 0 {
+		for _, e := range m.ContractsByYears {
 			l = e.SizeVT()
 			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 		}
@@ -2392,8 +2373,8 @@ func (m *GetIndicatorStatusDistributionResponse) SizeVT() (n int) {
 	if m.Rejected != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.Rejected))
 	}
-	if len(m.ByIndicator) > 0 {
-		for _, e := range m.ByIndicator {
+	if len(m.ByIndicators) > 0 {
+		for _, e := range m.ByIndicators {
 			l = e.SizeVT()
 			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 		}
@@ -4500,7 +4481,7 @@ func (m *GetRegionalTrendsResponse) UnmarshalVT(dAtA []byte) error {
 			iNdEx = postIndex
 		case 4:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ContractsByYear", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field ContractsByYears", wireType)
 			}
 			var msglen int
 			for shift := uint(0); ; shift += 7 {
@@ -4527,8 +4508,8 @@ func (m *GetRegionalTrendsResponse) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.ContractsByYear = append(m.ContractsByYear, &YearCount{})
-			if err := m.ContractsByYear[len(m.ContractsByYear)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+			m.ContractsByYears = append(m.ContractsByYears, &YearCount{})
+			if err := m.ContractsByYears[len(m.ContractsByYears)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
@@ -5378,7 +5359,7 @@ func (m *GetIndicatorStatusDistributionResponse) UnmarshalVT(dAtA []byte) error 
 			}
 		case 5:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ByIndicator", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field ByIndicators", wireType)
 			}
 			var msglen int
 			for shift := uint(0); ; shift += 7 {
@@ -5405,8 +5386,8 @@ func (m *GetIndicatorStatusDistributionResponse) UnmarshalVT(dAtA []byte) error 
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.ByIndicator = append(m.ByIndicator, &IndicatorStatusCounts{})
-			if err := m.ByIndicator[len(m.ByIndicator)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+			m.ByIndicators = append(m.ByIndicators, &IndicatorStatusCounts{})
+			if err := m.ByIndicators[len(m.ByIndicators)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

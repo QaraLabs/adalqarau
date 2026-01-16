@@ -5,78 +5,79 @@ package visualization.v1;
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/visualization/v1";
+option go_package =
+    "github.com/DACA-Project/daca-api/internal/pb/visualization/v1";
 
 // VisualizationService provides analytics data for dashboard charts.
-// All endpoints are admin-only and return aggregated data for visualization.
+// All endpoints are admin-only and return aggregated data.
 service VisualizationService {
-  // GetMarketStats returns contract, supplier, and customer counts by year.
-  // Used for market growth charts showing new entities per year and cumulative growth.
-  rpc GetMarketStats(GetMarketStatsRequest) returns (GetMarketStatsResponse) {
+  // GetMarketStats returns contract, supplier, customer counts by year.
+  rpc GetMarketStats(GetMarketStatsRequest)
+      returns (GetMarketStatsResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/market-stats"
     };
   }
 
-  // GetTenderCompetition returns average participants per tender by year.
-  // Supports filtering to exclude direct procurement methods.
-  rpc GetTenderCompetition(GetTenderCompetitionRequest) returns (GetTenderCompetitionResponse) {
+  // GetTenderCompetition returns avg participants per tender by year.
+  rpc GetTenderCompetition(GetTenderCompetitionRequest)
+      returns (GetTenderCompetitionResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/tender-competition"
     };
   }
 
-  // GetTenderDistribution returns distribution of tenders by participant count.
-  // Shows how many tenders have 1, 2, 3, ... N participants.
-  rpc GetTenderDistribution(GetTenderDistributionRequest) returns (GetTenderDistributionResponse) {
+  // GetTenderDistribution returns tenders by participant count.
+  rpc GetTenderDistribution(GetTenderDistributionRequest)
+      returns (GetTenderDistributionResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/tender-distribution"
     };
   }
 
   // GetIndicatorsByRegion returns indicator counts grouped by region.
-  // Includes total contracts per region for normalization calculations.
-  rpc GetIndicatorsByRegion(GetIndicatorsByRegionRequest) returns (GetIndicatorsByRegionResponse) {
+  rpc GetIndicatorsByRegion(GetIndicatorsByRegionRequest)
+      returns (GetIndicatorsByRegionResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/indicators-by-region"
     };
   }
 
   // GetIndicatorsByYear returns indicator counts grouped by year.
-  // Used for trend analysis charts showing indicator evolution over time.
-  rpc GetIndicatorsByYear(GetIndicatorsByYearRequest) returns (GetIndicatorsByYearResponse) {
+  rpc GetIndicatorsByYear(GetIndicatorsByYearRequest)
+      returns (GetIndicatorsByYearResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/indicators-by-year"
     };
   }
 
-  // GetRegionalTrends returns indicator counts by year for a specific region.
-  // Allows drilling down into regional patterns over time.
-  rpc GetRegionalTrends(GetRegionalTrendsRequest) returns (GetRegionalTrendsResponse) {
+  // GetRegionalTrends returns indicators by year for a specific region.
+  rpc GetRegionalTrends(GetRegionalTrendsRequest)
+      returns (GetRegionalTrendsResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/regional-trends"
     };
   }
 
-  // GetProcurementByTradeMethod returns contract distribution by procurement method.
-  // Shows how partnerships are distributed across different procurement types.
-  rpc GetProcurementByTradeMethod(GetProcurementByTradeMethodRequest) returns (GetProcurementByTradeMethodResponse) {
+  // GetProcurementByTradeMethod returns contracts by procurement method.
+  rpc GetProcurementByTradeMethod(GetProcurementByTradeMethodRequest)
+      returns (GetProcurementByTradeMethodResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/procurement-by-trade-method"
     };
   }
 
-  // GetHighRiskCobidders returns count of high-risk cobidder groups by year.
-  // Tracks evolution of collusion patterns over time.
-  rpc GetHighRiskCobidders(GetHighRiskCobiddersRequest) returns (GetHighRiskCobiddersResponse) {
+  // GetHighRiskCobidders returns high-risk cobidder groups by year.
+  rpc GetHighRiskCobidders(GetHighRiskCobiddersRequest)
+      returns (GetHighRiskCobiddersResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/high-risk-cobidders"
     };
   }
 
-  // GetIndicatorStatusDistribution returns status breakdown across all indicators.
-  // Shows pending, in_progress, resolved, rejected counts for pie chart.
-  rpc GetIndicatorStatusDistribution(GetIndicatorStatusDistributionRequest) returns (GetIndicatorStatusDistributionResponse) {
+  // GetIndicatorStatusDistribution returns status breakdown.
+  rpc GetIndicatorStatusDistribution(GetIndicatorStatusDistributionRequest)
+      returns (GetIndicatorStatusDistributionResponse) {
     option (google.api.http) = {
       get: "/v1/visualization/indicator-status-distribution"
     };
@@ -121,8 +122,10 @@ message GetTenderCompetitionRequest {
   int32 from_year = 1 [(google.api.field_behavior) = OPTIONAL];
   // End year for data range. Default: current year.
   int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
-  // If true, excludes direct procurement methods from calculation.
-  bool exclude_direct_procurement = 3 [(google.api.field_behavior) = OPTIONAL];
+  // If true, excludes direct procurement methods.
+  bool exclude_direct_procurement = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
 }
 
 message GetTenderCompetitionResponse {
@@ -142,13 +145,14 @@ message TenderCompetitionYearStats {
 // === Tender Distribution ===
 
 message GetTenderDistributionRequest {
-  // Filter by specific year. If not set, returns all-time distribution.
+  // Filter by specific year. If not set, returns all-time.
   optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
-  // Maximum participant count bucket. Tenders with more participants
-  // are grouped into "N+" bucket. Default: 10.
+  // Maximum participant count bucket. Default: 10.
   int32 max_participants = 2 [(google.api.field_behavior) = OPTIONAL];
-  // If true, excludes direct procurement methods from distribution.
-  bool exclude_direct_procurement = 3 [(google.api.field_behavior) = OPTIONAL];
+  // If true, excludes direct procurement methods.
+  bool exclude_direct_procurement = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
 }
 
 message GetTenderDistributionResponse {
@@ -248,7 +252,7 @@ message GetRegionalTrendsResponse {
   // Indicator trends for this region.
   repeated IndicatorYearData indicators = 3;
   // Contract counts by year for normalization.
-  repeated YearCount contracts_by_year = 4;
+  repeated YearCount contracts_by_years = 4;
 }
 
 // === Procurement by Trade Method ===
@@ -283,7 +287,7 @@ message GetHighRiskCobiddersRequest {
   int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
   // Minimum percentage threshold for "high-risk". Default: 70.
   double threshold = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Participant count: 2 for pairs, 3 for triples, 4 for quadruples. Default: 2.
+  // Participant count: 2=pairs, 3=triples, 4=quads. Default: 2.
   int32 participant_count = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -306,7 +310,7 @@ message HighRiskYearStats {
 // === Indicator Status Distribution ===
 
 message GetIndicatorStatusDistributionRequest {
-  // Filter by specific year. If not set, returns all-time distribution.
+  // Filter by specific year. If not set, returns all-time.
   optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -320,7 +324,7 @@ message GetIndicatorStatusDistributionResponse {
   // Total count of rejected records.
   int64 rejected = 4;
   // Breakdown by indicator type.
-  repeated IndicatorStatusCounts by_indicator = 5;
+  repeated IndicatorStatusCounts by_indicators = 5;
 }
 
 message IndicatorStatusCounts {

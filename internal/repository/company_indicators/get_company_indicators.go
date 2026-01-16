@@ -470,7 +470,6 @@ func (r *Repository) getContractDiffAppearances(
 	return appearances, nil
 }
 
-//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getCustomerSupplierPairAppearances(
 	ctx context.Context,
 	bin string,

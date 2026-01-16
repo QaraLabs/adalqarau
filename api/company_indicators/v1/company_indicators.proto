@@ -129,7 +129,7 @@ message IndicatorSummary {
   int32 frequent_cobidders_count = 7 [(google.api.field_behavior) = REQUIRED];
   // Count in anomalous prices indicator.
   int32 anomalous_prices_count = 8 [(google.api.field_behavior) = REQUIRED];
-  // Yearly count for customer-supplier pairs (from partnership_intensity_years).
+  // Yearly customer-supplier pairs count (partnership_intensity_years).
   int32 customer_supplier_pair_yearly_count = 9
       [(google.api.field_behavior) = REQUIRED];
   // Breakdown of frequent co-bidders by group size (all-time).

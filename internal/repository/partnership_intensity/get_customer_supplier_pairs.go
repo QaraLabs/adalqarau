@@ -99,7 +99,7 @@ func (r *Repository) applyFilters(
 	case export.YearFilterModeYearlyOnly:
 		// Query only yearly records (year>0 in DB)
 		qb = qb.Where(squirrel.Gt{prefix + "year": 0})
-	default:
+	case export.YearFilterModeDefault:
 		// Default behavior: Year=0 means no filter, Year>0 filters specific year
 		if filter.Year != 0 {
 			qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})

@@ -55,6 +55,6 @@ func (i *Implementation) GetIndicatorStatusDistribution(
 		InProgress:  totalInProgress,
 		Resolved:    totalResolved,
 		Rejected:    totalRejected,
-		ByIndicator: byIndicator,
+		ByIndicators: byIndicator,
 	}, nil
 }
