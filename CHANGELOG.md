@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.1](https://github.com/DACA-Project/daca-fe/compare/v4.5.0...v4.5.1) (2026-01-16)
+
+
+### Bug Fixes
+
+* **CompanyIndicatorsTable:** fix indicator labels and add yearly counts ([0f36b2b](https://github.com/DACA-Project/daca-fe/commit/0f36b2b74f14457f0e6ff45decff218e9f579758))
+
 ## [4.5.0](https://github.com/DACA-Project/daca-fe/compare/v4.4.0...v4.5.0) (2026-01-16)
 
 
