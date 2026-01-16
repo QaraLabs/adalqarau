@@ -20,35 +20,35 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	summary := &company_indicators.IndicatorSummary{}
 
 	// Get dumping contracts count
-	dumpingCount, err := r.getIndicatorCount(ctx, "dumping_contracts", bin, year)
+	dumpingCount, err := r.getIndicatorCount(ctx, "indicators.super_dumping", bin, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: dumping contracts: %w", op, err)
 	}
 	summary.DumpingContractsCount = dumpingCount
 
 	// Get minimal dumping contracts count
-	minimalDumpingCount, err := r.getIndicatorCount(ctx, "minimal_dumping_contracts", bin, year)
+	minimalDumpingCount, err := r.getIndicatorCount(ctx, "indicators.minimal_dumping", bin, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: minimal dumping contracts: %w", op, err)
 	}
 	summary.MinimalDumpingContractsCount = minimalDumpingCount
 
 	// Get contract diffs count
-	contractDiffCount, err := r.getIndicatorCount(ctx, "contract_diffs", bin, year)
+	contractDiffCount, err := r.getIndicatorCount(ctx, "indicators.contract_sum_increase", bin, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: contract diffs: %w", op, err)
 	}
 	summary.ContractDiffCount = contractDiffCount
 
 	// Get customer supplier pairs count
-	pairCount, err := r.getIndicatorCount(ctx, "customer_supplier_pairs", bin, year)
+	pairCount, err := r.getIndicatorCount(ctx, "partnerships.partnership_intensity", bin, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: customer supplier pairs: %w", op, err)
 	}
 	summary.CustomerSupplierPairCount = pairCount
 
 	// Get problematic contracts count
-	problematicCount, err := r.getIndicatorCount(ctx, "problematic_contracts", bin, year)
+	problematicCount, err := r.getIndicatorCount(ctx, "indicators.accelerated_payments", bin, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: problematic contracts: %w", op, err)
 	}
@@ -98,7 +98,7 @@ func (r *Repository) getIndicatorCount(
 		})
 
 	// Add hidden=false filter for tables that have this column
-	if tableName == "customer_supplier_pairs" {
+	if tableName == "partnerships.partnership_intensity" {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
 	}
 
@@ -134,7 +134,7 @@ func (r *Repository) getFrequentCobiddersCount(
 	// Query pairs table (participant_bin_1, participant_bin_2)
 	count1, err := r.getFrequentCobiddersCountForTable(
 		ctx,
-		"frequent_cobidders",
+		"partnerships.joint_bidders_2",
 		bin,
 		year,
 		common.ParticipantCountPairs,
@@ -147,7 +147,7 @@ func (r *Repository) getFrequentCobiddersCount(
 	// Query triples table (participant_bin_1, participant_bin_2, participant_bin_3)
 	count2, err := r.getFrequentCobiddersCountForTable(
 		ctx,
-		"frequent_cobidders_3",
+		"partnerships.joint_bidders_3",
 		bin,
 		year,
 		common.ParticipantCountTriples,
@@ -160,7 +160,7 @@ func (r *Repository) getFrequentCobiddersCount(
 	// Query quadruples table (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4)
 	count3, err := r.getFrequentCobiddersCountForTable(
 		ctx,
-		"frequent_cobidders_4",
+		"partnerships.joint_bidders_4",
 		bin,
 		year,
 		common.ParticipantCountQuadruples,
@@ -226,7 +226,7 @@ func (r *Repository) getAnomalousPricesCount(
 	const op = "Repository.getAnomalousPricesCount"
 
 	queryBuilder := squirrel.Select("COUNT(*)").
-		From("anomalous_prices").
+		From("indicators.anomalous_prices").
 		Where(squirrel.Eq{"status": common.InReview}).
 		Where(squirrel.Or{
 			squirrel.Eq{"customer_bin": bin},
