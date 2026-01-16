@@ -160,7 +160,7 @@ func (r *Repository) getDumpingContractAppearances(
 		"dc.supplier_bin",
 		"dc.year",
 		"COALESCE(c.crdate::text, '')",
-	).From("dumping_contracts dc").
+	).From("indicators.super_dumping dc").
 		LeftJoin("contracts c ON dc.id = c.id").
 		Where(squirrel.Eq{"dc.status": common.InReview}).
 		Where(squirrel.Or{
@@ -271,7 +271,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 		"mdc.supplier_bin",
 		"mdc.year",
 		"COALESCE(c.crdate::text, '')",
-	).From("minimal_dumping_contracts mdc").
+	).From("indicators.minimal_dumping mdc").
 		LeftJoin("contracts c ON mdc.id = c.id").
 		Where(squirrel.Eq{"mdc.status": common.InReview}).
 		Where(squirrel.Or{
@@ -381,7 +381,7 @@ func (r *Repository) getContractDiffAppearances(
 		"cd.supplier_bin",
 		"cd.year",
 		"COALESCE(c.crdate::text, '')",
-	).From("contract_diffs cd").
+	).From("indicators.contract_sum_increase cd").
 		LeftJoin("contracts c ON cd.id = c.id").
 		Where(squirrel.Eq{"cd.status": common.InReview}).
 		Where(squirrel.Or{
@@ -487,8 +487,8 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 		"csp.customer_bin",
 		"csp.supplier_bin",
 		"csp.year",
-		"''", // customer_supplier_pairs table doesn't have created_at column
-	).From("customer_supplier_pairs csp").
+		"''", // partnership_intensity table doesn't have created_at column
+	).From("partnerships.partnership_intensity csp").
 		Where(squirrel.Eq{"csp.status": common.InReview}).
 		Where(squirrel.Eq{"csp.hidden": false}).
 		Where(squirrel.Or{
@@ -597,8 +597,8 @@ func (r *Repository) getProblematicContractAppearances(
 		"pc.customer_bin",
 		"pc.supplier_bin",
 		"pc.year",
-		"''", // problematic_contracts table doesn't have created_at column
-	).From("problematic_contracts pc").
+		"''", // accelerated_payments table doesn't have created_at column
+	).From("indicators.accelerated_payments pc").
 		Where(squirrel.Eq{"pc.status": common.InReview}).
 		Where(squirrel.Or{
 			squirrel.Eq{"pc.customer_bin": bin},
@@ -708,7 +708,7 @@ func (r *Repository) getFrequentCobiddersAppearances(
 	// Query pairs table
 	apps1, err := r.getFrequentCobiddersAppearancesForTable(
 		ctx,
-		"frequent_cobidders",
+		"partnerships.joint_bidders_2",
 		bin,
 		year,
 		common.ParticipantCountPairs,
@@ -723,7 +723,7 @@ func (r *Repository) getFrequentCobiddersAppearances(
 	// Query triples table
 	apps2, err := r.getFrequentCobiddersAppearancesForTable(
 		ctx,
-		"frequent_cobidders_3",
+		"partnerships.joint_bidders_3",
 		bin,
 		year,
 		common.ParticipantCountTriples,
@@ -738,7 +738,7 @@ func (r *Repository) getFrequentCobiddersAppearances(
 	// Query quadruples table
 	apps3, err := r.getFrequentCobiddersAppearancesForTable(
 		ctx,
-		"frequent_cobidders_4",
+		"partnerships.joint_bidders_4",
 		bin,
 		year,
 		common.ParticipantCountQuadruples,
@@ -995,7 +995,7 @@ func (r *Repository) getAnomalousPricesAppearances(
 		"ap.supplier_bin",
 		"ap.year",
 		"''", // anomalous_prices table doesn't have created_at column
-	).From("anomalous_prices ap").
+	).From("indicators.anomalous_prices ap").
 		Where(squirrel.Eq{"ap.status": common.InReview}).
 		Where(squirrel.Or{
 			squirrel.Eq{"ap.customer_bin": bin},
