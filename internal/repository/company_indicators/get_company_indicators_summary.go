@@ -129,9 +129,11 @@ func (r *Repository) getIndicatorCount(
 	return count, nil
 }
 
-// getPartnershipIntensityCount gets count from partnership_intensity tables.
-// If yearly=false, queries partnership_intensity (all-time, no year column).
-// If yearly=true, queries partnership_intensity_years (has year column).
+// getPartnershipIntensityCount gets count from partnership_intensity_years table.
+// All data (including all-time with year=0) is stored in partnership_intensity_years.
+// If yearly=false, counts records with year=0 (all-time aggregated records).
+// If yearly=true and year=0, counts all records with year>0 (all yearly records).
+// If yearly=true and year>0, counts records with that specific year.
 func (r *Repository) getPartnershipIntensityCount(
 	ctx context.Context,
 	bin string,
@@ -140,13 +142,10 @@ func (r *Repository) getPartnershipIntensityCount(
 ) (int32, error) {
 	const op = "Repository.getPartnershipIntensityCount"
 
-	tableName := "partnerships.partnership_intensity"
-	if yearly {
-		tableName = "partnerships.partnership_intensity_years"
-	}
-
+	// All data is in partnership_intensity_years table
+	// year=0 means all-time aggregated, year>0 means yearly data
 	queryBuilder := squirrel.Select("COUNT(*)").
-		From(tableName).
+		From("partnerships.partnership_intensity_years").
 		Where(squirrel.Eq{"status": common.InReview}).
 		Where(squirrel.Eq{"hidden": false}).
 		Where(squirrel.Or{
@@ -154,9 +153,16 @@ func (r *Repository) getPartnershipIntensityCount(
 			squirrel.Eq{"supplier_bin": bin},
 		})
 
-	// Only add year filter for yearly table
-	if yearly && year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
+	if yearly {
+		// Yearly count: either specific year or all years > 0
+		if year != 0 {
+			queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
+		} else {
+			queryBuilder = queryBuilder.Where(squirrel.Gt{"year": 0})
+		}
+	} else {
+		// All-time count: year = 0
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": 0})
 	}
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
