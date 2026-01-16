@@ -21,6 +21,7 @@ type CustomerSupplierPair struct {
 	AssignedTo         *string                `json:"assigned_to,omitempty"`
 	AssignedToName     *string                `json:"assigned_to_name,omitempty"`
 	Hidden             bool                   `json:"hidden"                     db:"hidden"`
+	Year               int32                  `json:"year"                       db:"year"`
 }
 
 func (p *CustomerSupplierPair) ToProto() *pb.PartnershipIntensity {

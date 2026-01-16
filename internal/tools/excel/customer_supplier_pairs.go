@@ -21,6 +21,114 @@ func GenerateCustomerSupplierPairsExcelStream(
 	return CreatePipeAndWrite(f)
 }
 
+// GenerateCustomerSupplierPairsMultiSheetExcelStream generates Excel with 2 sheets:
+// - "За все время" (all-time data)
+// - "По годам" (yearly data).
+func GenerateCustomerSupplierPairsMultiSheetExcelStream(
+	ctx context.Context,
+	allTimePairs []analysis.CustomerSupplierPair,
+	yearlyPairs []analysis.CustomerSupplierPair,
+) (*io.PipeReader, error) {
+	f := excelize.NewFile()
+
+	// Create all-time sheet
+	if err := createNamedSheetCustomerSupplierPairs(ctx, f, "За все время", allTimePairs, true); err != nil {
+		return nil, fmt.Errorf("failed to create all-time sheet: %w", err)
+	}
+
+	// Create yearly sheet
+	if err := createNamedSheetCustomerSupplierPairs(ctx, f, "По годам", yearlyPairs, false); err != nil {
+		return nil, fmt.Errorf("failed to create yearly sheet: %w", err)
+	}
+
+	// Delete default Sheet1 if it exists
+	_ = f.DeleteSheet("Sheet1")
+
+	return CreatePipeAndWrite(f)
+}
+
+// createNamedSheetCustomerSupplierPairs creates a named sheet with customer supplier pairs data.
+func createNamedSheetCustomerSupplierPairs(
+	ctx context.Context,
+	f *excelize.File,
+	sheetName string,
+	pairs []analysis.CustomerSupplierPair,
+	isFirst bool,
+) error {
+	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
+
+	headers := []string{
+		"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок",
+		"Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %",
+		"Скрытые записи (менее 70% или менее 5 сделок)", "Год",
+	}
+
+	// Create the sheet
+	if isFirst {
+		// Rename Sheet1 if it's the first sheet
+		if err := f.SetSheetName("Sheet1", sheetName); err != nil {
+			// If Sheet1 doesn't exist, create new sheet
+			if _, err := f.NewSheet(sheetName); err != nil {
+				return fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
+			}
+		}
+	} else {
+		if _, err := f.NewSheet(sheetName); err != nil {
+			return fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
+		}
+	}
+
+	total := len(pairs)
+	if total == 0 {
+		// Write headers even for empty sheet
+		if err := f.SetSheetRow(sheetName, "A1", &headers); err != nil {
+			return fmt.Errorf("failed to set headers: %w", err)
+		}
+		SetColumnWidths(ctx, f, sheetName, headers)
+		return nil
+	}
+
+	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
+
+	for sheetIndex := range numSheets {
+		start := sheetIndex * maxRowsPerSheet
+		end := min(start+maxRowsPerSheet, total)
+
+		currentSheetName := sheetName
+		if sheetIndex > 0 {
+			currentSheetName = fmt.Sprintf("%s_%d", sheetName, sheetIndex+1)
+			if _, err := f.NewSheet(currentSheetName); err != nil {
+				return fmt.Errorf("failed to create sheet: %w", err)
+			}
+		}
+
+		if err := f.SetSheetRow(currentSheetName, "A1", &headers); err != nil {
+			return fmt.Errorf("failed to set headers: %w", err)
+		}
+
+		styles, err := createCustomerSupplierPairStyles(f)
+		if err != nil {
+			return err
+		}
+
+		for i, pair := range pairs[start:end] {
+			rowIndex := i + headerRowOffset
+			row := buildCustomerSupplierPairRowWithYear(pair)
+			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
+			if err = f.SetSheetRow(currentSheetName, cell, &row); err != nil {
+				return err
+			}
+
+			if err = applyCustomerSupplierPairCellStylesWithYear(f, currentSheetName, rowIndex, styles); err != nil {
+				return err
+			}
+		}
+
+		SetColumnWidths(ctx, f, currentSheetName, headers)
+	}
+	return nil
+}
+
 func createSheetCustomerSupplierPairs(
 	ctx context.Context,
 	f *excelize.File,
@@ -138,6 +246,19 @@ func buildCustomerSupplierPairRow(pair analysis.CustomerSupplierPair) []interfac
 	}
 }
 
+func buildCustomerSupplierPairRowWithYear(pair analysis.CustomerSupplierPair) []interface{} {
+	return []interface{}{
+		pair.ID,
+		pair.CustomerBIN,
+		pair.SupplierBIN,
+		pair.Count,
+		fmt.Sprintf("%.2f", pair.CustomerPercentage),
+		fmt.Sprintf("%.2f", pair.SupplierPercentage),
+		pair.Hidden,
+		pair.Year,
+	}
+}
+
 func applyCustomerSupplierPairCellStyles(
 	f *excelize.File,
 	sheet string,
@@ -152,6 +273,26 @@ func applyCustomerSupplierPairCellStyles(
 		{fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.floatStyle},
 		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), styles.floatStyle},
 		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), styles.textStyle},
+	}
+
+	return ApplyCellStyles(f, sheet, styleRanges)
+}
+
+func applyCustomerSupplierPairCellStylesWithYear(
+	f *excelize.File,
+	sheet string,
+	rowIndex int,
+	styles *customerSupplierPairStyles,
+) error {
+	styleRanges := []StyleRange{
+		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("A%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("B%d", rowIndex), fmt.Sprintf("B%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("C%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("D%d", rowIndex), styles.numberStyle},
+		{fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.floatStyle},
+		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), styles.floatStyle},
+		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("H%d", rowIndex), fmt.Sprintf("H%d", rowIndex), styles.numberStyle},
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)

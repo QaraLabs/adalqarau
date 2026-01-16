@@ -27,7 +27,24 @@ type GetIndicatorFilter struct {
 	// ParticipantCount determines the number of participants (2, 3, or 4) for FrequentCobidders.
 	// Default: 2 (pairs).
 	ParticipantCount int32 `json:"participantCount,omitempty"`
+	// YearFilterMode controls how the Year field is interpreted for queries.
+	// 0 (default): Year=0 means no filter (all years), Year>0 filters by specific year.
+	// YearFilterModeAllTimeOnly: Query only year=0 records (all-time aggregated).
+	// YearFilterModeYearlyOnly: Query only year>0 records (all yearly data).
+	YearFilterMode YearFilterMode `json:"yearFilterMode,omitempty"`
 }
+
+// YearFilterMode defines how to interpret the Year filter.
+type YearFilterMode int32
+
+const (
+	// YearFilterModeDefault uses standard behavior: Year=0 means no filter, Year>0 filters specific year.
+	YearFilterModeDefault YearFilterMode = iota
+	// YearFilterModeAllTimeOnly queries only records with year=0 (all-time aggregated).
+	YearFilterModeAllTimeOnly
+	// YearFilterModeYearlyOnly queries only records with year>0 (all yearly data).
+	YearFilterModeYearlyOnly
+)
 
 func (f *GetIndicatorFilter) ToProto() *pb.Request {
 	return &pb.Request{
