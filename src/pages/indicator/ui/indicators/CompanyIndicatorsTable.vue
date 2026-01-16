@@ -25,6 +25,12 @@ import {
 import { Card, CardContent } from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Badge } from "@/shared/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/shared/ui/tooltip";
 import { api, type SortIndicator } from "@/shared/api";
 import { SORT_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
@@ -199,89 +205,109 @@ function formatCountWithYearly(allTime: number, yearly: number): string {
   return `${allTime} (${yearly})`;
 }
 
-// Format joint bidders with breakdown (pairs and triples only)
+// Format joint bidders with breakdown: X/Y (A,B)
+// X = pairs all-time, Y = triples all-time, A = pairs yearly, B = triples yearly
 function formatJointBidders(
   pairs: number,
   triples: number,
   pairsYearly: number,
   triplesYearly: number,
 ): string {
-  const total = pairs + triples;
-  const totalYearly = pairsYearly + triplesYearly;
-  return `${total} (${totalYearly})`;
+  return `${pairs}/${triples} (${pairsYearly},${triplesYearly})`;
 }
 
 // Summary cards config
-const summaryCards = computed(() => [
-  {
-    key: "contract_diff",
-    label: "Увеличение суммы",
-    count: summaryData.value?.summary.contractDiffCount || 0,
-    displayCount: String(summaryData.value?.summary.contractDiffCount || 0),
-    icon: ArrowDownUp,
-    color: "text-blue-500",
-    bgColor: "bg-blue-500/10",
-    ringColor: "ring-blue-500",
-  },
-  {
-    key: "problematic",
-    label: "Ускор. согласование",
-    count: summaryData.value?.summary.problematicContractsCount || 0,
-    displayCount: String(summaryData.value?.summary.problematicContractsCount || 0),
-    icon: AlertTriangle,
-    color: "text-amber-500",
-    bgColor: "bg-amber-500/10",
-    ringColor: "ring-amber-500",
-  },
-  {
-    key: "customer_supplier",
-    label: "Интенс. партнерства",
-    count: summaryData.value?.summary.customerSupplierPairCount || 0,
-    displayCount: formatCountWithYearly(
-      summaryData.value?.summary.customerSupplierPairCount || 0,
-      summaryData.value?.summary.customerSupplierPairYearlyCount || 0,
-    ),
-    icon: Users,
-    color: "text-purple-500",
-    bgColor: "bg-purple-500/10",
-    ringColor: "ring-purple-500",
-  },
-  {
-    key: "dumping",
-    label: "Сверх демпинг",
-    count: summaryData.value?.summary.dumpingContractsCount || 0,
-    displayCount: String(summaryData.value?.summary.dumpingContractsCount || 0),
-    icon: TrendingDown,
-    color: "text-red-500",
-    bgColor: "bg-red-500/10",
-    ringColor: "ring-red-500",
-  },
-  {
-    key: "minimal_dumping",
-    label: "Мин. демпинг",
-    count: summaryData.value?.summary.minimalDumpingContractsCount || 0,
-    displayCount: String(summaryData.value?.summary.minimalDumpingContractsCount || 0),
-    icon: FileWarning,
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
-    ringColor: "ring-orange-500",
-  },
-  {
-    key: "frequent_cobidders",
-    label: "Совм. участие",
-    count: summaryData.value?.summary.frequentCobiddersCount || 0,
-    displayCount: formatJointBidders(
-      summaryData.value?.summary.frequentCobiddersPairsCount || 0,
-      summaryData.value?.summary.frequentCobiddersTriplesCount || 0,
-      summaryData.value?.summary.frequentCobiddersPairsYearlyCount || 0,
-      summaryData.value?.summary.frequentCobiddersTriplesYearlyCount || 0,
-    ),
-    icon: UserCheck,
-    color: "text-green-500",
-    bgColor: "bg-green-500/10",
-    ringColor: "ring-green-500",
-  },
-]);
+const summaryCards = computed(() => {
+  const summary = summaryData.value?.summary;
+
+  // Build tooltip for Partnership Intensity: X (Y) -> "За все время: X, По годам: Y"
+  const partnershipTooltip = summary
+    ? `За все время: ${summary.customerSupplierPairCount}\nПо годам (сумма): ${summary.customerSupplierPairYearlyCount}`
+    : null;
+
+  // Build tooltip for Joint Bidders: X/Y (A,B)
+  // "За все время: X пар, Y троек\nПо годам: A пар, B троек"
+  const jointBiddersTooltip = summary
+    ? `За все время: ${summary.frequentCobiddersPairsCount} пар, ${summary.frequentCobiddersTriplesCount} троек\nПо годам (сумма): ${summary.frequentCobiddersPairsYearlyCount} пар, ${summary.frequentCobiddersTriplesYearlyCount} троек`
+    : null;
+
+  return [
+    {
+      key: "contract_diff",
+      label: "Увеличение суммы",
+      count: summary?.contractDiffCount || 0,
+      displayCount: String(summary?.contractDiffCount || 0),
+      tooltip: null,
+      icon: ArrowDownUp,
+      color: "text-blue-500",
+      bgColor: "bg-blue-500/10",
+      ringColor: "ring-blue-500",
+    },
+    {
+      key: "problematic",
+      label: "Ускор. согласование",
+      count: summary?.problematicContractsCount || 0,
+      displayCount: String(summary?.problematicContractsCount || 0),
+      tooltip: null,
+      icon: AlertTriangle,
+      color: "text-amber-500",
+      bgColor: "bg-amber-500/10",
+      ringColor: "ring-amber-500",
+    },
+    {
+      key: "customer_supplier",
+      label: "Интенс. партнерства",
+      count: summary?.customerSupplierPairCount || 0,
+      displayCount: formatCountWithYearly(
+        summary?.customerSupplierPairCount || 0,
+        summary?.customerSupplierPairYearlyCount || 0,
+      ),
+      tooltip: partnershipTooltip,
+      icon: Users,
+      color: "text-purple-500",
+      bgColor: "bg-purple-500/10",
+      ringColor: "ring-purple-500",
+    },
+    {
+      key: "dumping",
+      label: "Сверх демпинг",
+      count: summary?.dumpingContractsCount || 0,
+      displayCount: String(summary?.dumpingContractsCount || 0),
+      tooltip: null,
+      icon: TrendingDown,
+      color: "text-red-500",
+      bgColor: "bg-red-500/10",
+      ringColor: "ring-red-500",
+    },
+    {
+      key: "minimal_dumping",
+      label: "Мин. демпинг",
+      count: summary?.minimalDumpingContractsCount || 0,
+      displayCount: String(summary?.minimalDumpingContractsCount || 0),
+      tooltip: null,
+      icon: FileWarning,
+      color: "text-orange-500",
+      bgColor: "bg-orange-500/10",
+      ringColor: "ring-orange-500",
+    },
+    {
+      key: "frequent_cobidders",
+      label: "Совм. участие",
+      count: summary?.frequentCobiddersCount || 0,
+      displayCount: formatJointBidders(
+        summary?.frequentCobiddersPairsCount || 0,
+        summary?.frequentCobiddersTriplesCount || 0,
+        summary?.frequentCobiddersPairsYearlyCount || 0,
+        summary?.frequentCobiddersTriplesYearlyCount || 0,
+      ),
+      tooltip: jointBiddersTooltip,
+      icon: UserCheck,
+      color: "text-green-500",
+      bgColor: "bg-green-500/10",
+      ringColor: "ring-green-500",
+    },
+  ];
+});
 
 // Get selected card label for badge
 const selectedCardLabel = computed(() => {
@@ -330,44 +356,51 @@ const selectedCardLabel = computed(() => {
     </Card>
 
     <!-- Summary Cards -->
-    <div
-      v-if="queryEnabled && (summaryData || isSummaryPending)"
-      class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
-    >
-      <template v-if="isSummaryPending">
-        <Card v-for="i in 6" :key="i" class="animate-pulse">
-          <CardContent class="p-4">
-            <Skeleton class="mb-2 h-8 w-8 rounded-lg" />
-            <Skeleton class="mb-1 h-6 w-10" />
-            <Skeleton class="h-3 w-20" />
-          </CardContent>
-        </Card>
-      </template>
-      <template v-else>
-        <Card
-          v-for="card in summaryCards"
-          :key="card.key"
-          :class="[
-            'cursor-pointer transition-all hover:bg-secondary/50',
-            selectedIndicatorKey === card.key && 'ring-2 ' + card.ringColor,
-          ]"
-          @click="toggleIndicatorFilter(card.key)"
-        >
-          <CardContent class="p-4">
-            <div
-              :class="[
-                'mb-2 flex h-8 w-8 items-center justify-center rounded-lg',
-                card.bgColor,
-              ]"
-            >
-              <component :is="card.icon" :class="['h-4 w-4', card.color]" />
-            </div>
-            <div class="text-2xl font-bold">{{ card.displayCount }}</div>
-            <div class="text-xs text-muted-foreground">{{ card.label }}</div>
-          </CardContent>
-        </Card>
-      </template>
-    </div>
+    <TooltipProvider>
+      <div
+        v-if="queryEnabled && (summaryData || isSummaryPending)"
+        class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+      >
+        <template v-if="isSummaryPending">
+          <Card v-for="i in 6" :key="i" class="animate-pulse">
+            <CardContent class="p-4">
+              <Skeleton class="mb-2 h-8 w-8 rounded-lg" />
+              <Skeleton class="mb-1 h-6 w-10" />
+              <Skeleton class="h-3 w-20" />
+            </CardContent>
+          </Card>
+        </template>
+        <template v-else>
+          <Tooltip v-for="card in summaryCards" :key="card.key">
+            <TooltipTrigger as-child>
+              <Card
+                :class="[
+                  'cursor-pointer transition-all hover:bg-secondary/50',
+                  selectedIndicatorKey === card.key && 'ring-2 ' + card.ringColor,
+                ]"
+                @click="toggleIndicatorFilter(card.key)"
+              >
+                <CardContent class="p-4">
+                  <div
+                    :class="[
+                      'mb-2 flex h-8 w-8 items-center justify-center rounded-lg',
+                      card.bgColor,
+                    ]"
+                  >
+                    <component :is="card.icon" :class="['h-4 w-4', card.color]" />
+                  </div>
+                  <div class="text-2xl font-bold">{{ card.displayCount }}</div>
+                  <div class="text-xs text-muted-foreground">{{ card.label }}</div>
+                </CardContent>
+              </Card>
+            </TooltipTrigger>
+            <TooltipContent v-if="card.tooltip" class="whitespace-pre-line">
+              {{ card.tooltip }}
+            </TooltipContent>
+          </Tooltip>
+        </template>
+      </div>
+    </TooltipProvider>
 
     <!-- Table -->
     <TableWrapper :is-pending="queryEnabled ? isPending : false">
