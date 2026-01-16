@@ -194,31 +194,31 @@ func (r *Repository) getFrequentCobiddersCountsDetailed(
 
 	counts := &frequentCobiddersCounts{}
 
-	// All-time counts (from tables without year column)
-	pairsAllTime, err := r.getJointBiddersCountForTable(
-		ctx, "partnerships.joint_bidders_2", bin, 0, common.ParticipantCountPairs)
+	// All-time counts (from _years tables with year=0)
+	pairsAllTime, err := r.getJointBiddersCountForYearsTable(
+		ctx, "partnerships.joint_bidders_2_years", bin, false, 0, common.ParticipantCountPairs)
 	if err != nil {
 		return nil, fmt.Errorf("%s: pairs all-time: %w", op, err)
 	}
 	counts.PairsAllTime = pairsAllTime
 
-	triplesAllTime, err := r.getJointBiddersCountForTable(
-		ctx, "partnerships.joint_bidders_3", bin, 0, common.ParticipantCountTriples)
+	triplesAllTime, err := r.getJointBiddersCountForYearsTable(
+		ctx, "partnerships.joint_bidders_3_years", bin, false, 0, common.ParticipantCountTriples)
 	if err != nil {
 		return nil, fmt.Errorf("%s: triples all-time: %w", op, err)
 	}
 	counts.TriplesAllTime = triplesAllTime
 
-	// Yearly counts (from tables with year column)
-	pairsYearly, err := r.getJointBiddersCountForTable(
-		ctx, "partnerships.joint_bidders_2_years", bin, year, common.ParticipantCountPairs)
+	// Yearly counts (from _years tables with year>0)
+	pairsYearly, err := r.getJointBiddersCountForYearsTable(
+		ctx, "partnerships.joint_bidders_2_years", bin, true, year, common.ParticipantCountPairs)
 	if err != nil {
 		return nil, fmt.Errorf("%s: pairs yearly: %w", op, err)
 	}
 	counts.PairsYearly = pairsYearly
 
-	triplesYearly, err := r.getJointBiddersCountForTable(
-		ctx, "partnerships.joint_bidders_3_years", bin, year, common.ParticipantCountTriples)
+	triplesYearly, err := r.getJointBiddersCountForYearsTable(
+		ctx, "partnerships.joint_bidders_3_years", bin, true, year, common.ParticipantCountTriples)
 	if err != nil {
 		return nil, fmt.Errorf("%s: triples yearly: %w", op, err)
 	}
@@ -227,7 +227,61 @@ func (r *Repository) getFrequentCobiddersCountsDetailed(
 	return counts, nil
 }
 
-// getJointBiddersCountForTable gets count from a specific joint_bidders table.
+// getJointBiddersCountForYearsTable gets count from joint_bidders _years tables.
+// All data (including all-time with year=0) is stored in _years tables.
+// If yearly=false, counts records with year=0 (all-time aggregated records).
+// If yearly=true and year=0, counts all records with year>0 (all yearly records).
+// If yearly=true and year>0, counts records with that specific year.
+func (r *Repository) getJointBiddersCountForYearsTable(
+	ctx context.Context,
+	tableName string,
+	bin string,
+	yearly bool,
+	year int32,
+	participantCount int32,
+) (int32, error) {
+	// Build OR condition for all participant BIN columns
+	binConditions := squirrel.Or{
+		squirrel.Eq{"participant_bin_1": bin},
+		squirrel.Eq{"participant_bin_2": bin},
+	}
+	if participantCount >= common.ParticipantCountTriples {
+		binConditions = append(binConditions, squirrel.Eq{"participant_bin_3": bin})
+	}
+
+	queryBuilder := squirrel.Select("COUNT(*)").
+		From(tableName).
+		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"hidden": false}).
+		Where(binConditions)
+
+	if yearly {
+		// Yearly count: either specific year or all years > 0
+		if year != 0 {
+			queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
+		} else {
+			queryBuilder = queryBuilder.Where(squirrel.Gt{"year": 0})
+		}
+	} else {
+		// All-time count: year = 0
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": 0})
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return 0, err
+	}
+
+	var count int32
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+// getJointBiddersCountForTable gets count from a specific joint_bidders table (DEPRECATED).
 // For all-time tables (no _years suffix), year parameter is ignored.
 // For yearly tables (_years suffix), year=0 means all years.
 func (r *Repository) getJointBiddersCountForTable(
