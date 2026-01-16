@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.7.0](https://github.com/DACA-Project/daca-fe/compare/v4.6.0...v4.7.0) (2026-01-16)
+
+
+### Features
+
+* **visualization:** add visualization dashboard with ECharts ([0870dcc](https://github.com/DACA-Project/daca-fe/commit/0870dccbda46777d3043b7cc07993a9ffdb80a43))
+
 ## [4.6.0](https://github.com/DACA-Project/daca-fe/compare/v4.5.1...v4.6.0) (2026-01-16)
 
 
