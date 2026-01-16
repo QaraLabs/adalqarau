@@ -1,5 +1,5 @@
 -- +goose Up
--- +goose StatementBegin
+-- +goose NO TRANSACTION
 
 -- This index optimizes the customer_supplier_pairs query by including
 -- the exact WHERE condition used: id = root_id (not just root_id IS NOT NULL)
@@ -16,9 +16,6 @@ WHERE id = root_id
   AND supplier_bin IS NOT NULL
   AND fin_year >= 2016;
 
--- +goose StatementEnd
-
 -- +goose Down
--- +goose StatementBegin
+-- +goose NO TRANSACTION
 DROP INDEX CONCURRENTLY IF EXISTS idx_contracts_pairs_root;
--- +goose StatementEnd
