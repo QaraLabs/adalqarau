@@ -88,6 +88,7 @@ CREATE TABLE partnerships.joint_bidders_2_years (
     participant_bin_1 TEXT NOT NULL,
     participant_bin_2 TEXT NOT NULL,
     year INTEGER NOT NULL,
+    month INTEGER NOT NULL DEFAULT 0,
     joint_tender_count INTEGER NOT NULL DEFAULT 0,
     participant_1_total INTEGER NOT NULL DEFAULT 0,
     participant_2_total INTEGER NOT NULL DEFAULT 0,
@@ -98,7 +99,7 @@ CREATE TABLE partnerships.joint_bidders_2_years (
     hidden BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (participant_bin_1, participant_bin_2, year)
+    UNIQUE (participant_bin_1, participant_bin_2, year, month)
 );
 
 CREATE INDEX idx_jb2_years_year ON partnerships.joint_bidders_2_years(year);
@@ -145,6 +146,7 @@ CREATE TABLE partnerships.joint_bidders_3_years (
     participant_bin_2 TEXT NOT NULL,
     participant_bin_3 TEXT NOT NULL,
     year INTEGER NOT NULL,
+    month INTEGER NOT NULL DEFAULT 0,
     joint_tender_count INTEGER NOT NULL DEFAULT 0,
     participant_1_total INTEGER NOT NULL DEFAULT 0,
     participant_2_total INTEGER NOT NULL DEFAULT 0,
@@ -157,7 +159,7 @@ CREATE TABLE partnerships.joint_bidders_3_years (
     hidden BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (participant_bin_1, participant_bin_2, participant_bin_3, year)
+    UNIQUE (participant_bin_1, participant_bin_2, participant_bin_3, year, month)
 );
 
 CREATE INDEX idx_jb3_years_year ON partnerships.joint_bidders_3_years(year);
@@ -208,6 +210,7 @@ CREATE TABLE partnerships.joint_bidders_4_years (
     participant_bin_3 TEXT NOT NULL,
     participant_bin_4 TEXT NOT NULL,
     year INTEGER NOT NULL,
+    month INTEGER NOT NULL DEFAULT 0,
     joint_tender_count INTEGER NOT NULL DEFAULT 0,
     participant_1_total INTEGER NOT NULL DEFAULT 0,
     participant_2_total INTEGER NOT NULL DEFAULT 0,
@@ -222,7 +225,7 @@ CREATE TABLE partnerships.joint_bidders_4_years (
     hidden BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year)
+    UNIQUE (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year, month)
 );
 
 CREATE INDEX idx_jb4_years_year ON partnerships.joint_bidders_4_years(year);
