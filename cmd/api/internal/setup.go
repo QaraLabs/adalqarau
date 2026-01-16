@@ -30,6 +30,7 @@ import (
 	dumpingimpl "github.com/DACA-Project/daca-api/internal/app/super_dumping"
 	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
 	unloadexcelimpl "github.com/DACA-Project/daca-api/internal/app/unload_excel"
+	visualizationimpl "github.com/DACA-Project/daca-api/internal/app/visualization"
 	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/accelerated_payments"
 	adminrepo "github.com/DACA-Project/daca-api/internal/repository/admin"
 	anomalouspricesrepo "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
@@ -149,6 +150,7 @@ type Servers struct {
 	Home              *homeimpl.Implementation
 	Telegram          *telegramimpl.Service
 	CompanyIndicators *companyindicatorsimpl.Implementation
+	Visualization     *visualizationimpl.Implementation
 }
 
 func InitializeApp() *config.Config {
@@ -446,5 +448,6 @@ func setupServiceServers(services *Services) *Servers {
 		CompanyIndicators: companyindicatorsimpl.NewCompanyIndicatorsServiceServer(
 			services.CompanyIndicators,
 		),
+		Visualization: visualizationimpl.NewVisualizationServiceServer(services.Home),
 	}
 }

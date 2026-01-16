@@ -259,7 +259,11 @@ func (s *Service) handleCustomerSupplierPairs(
 			return nil, "", fmt.Errorf("failed to get yearly pairs: %w", err)
 		}
 
-		reader, err = excel.GenerateCustomerSupplierPairsMultiSheetExcelStream(ctx, allTimePairs, yearlyPairs)
+		reader, err = excel.GenerateCustomerSupplierPairsMultiSheetExcelStream(
+			ctx,
+			allTimePairs,
+			yearlyPairs,
+		)
 		if err != nil {
 			return nil, "", fmt.Errorf("failed to generate multi-sheet Excel for pairs: %w", err)
 		}
@@ -477,7 +481,10 @@ func (s *Service) handleFrequentCobidders(
 		triplesAllTimeRequest := baseRequest
 		triplesAllTimeRequest.ParticipantCount = 3
 		triplesAllTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		triplesAllTime, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, triplesAllTimeRequest)
+		triplesAllTime, _, err := s.frequentCobidders.GetFrequentCobidders(
+			ctx,
+			triplesAllTimeRequest,
+		)
 		if err != nil {
 			return nil, "", fmt.Errorf("failed to get triples all-time: %w", err)
 		}
@@ -509,7 +516,10 @@ func (s *Service) handleFrequentCobidders(
 
 		reader, err = excel.GenerateFrequentCobiddersMultiSheetExcelStream(ctx, data)
 		if err != nil {
-			return nil, "", fmt.Errorf("failed to generate multi-sheet Excel for cobidders: %w", err)
+			return nil, "", fmt.Errorf(
+				"failed to generate multi-sheet Excel for cobidders: %w",
+				err,
+			)
 		}
 	} else {
 		// Single year export - use original behavior

@@ -488,7 +488,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 		"COALESCE(csp.supplier_percentage, 0)",
 		"csp.customer_bin",
 		"csp.supplier_bin",
-		"0", // all-time table has no year column
+		"0",  // all-time table has no year column
 		"''", // partnership_intensity table doesn't have created_at column
 	).From("partnerships.partnership_intensity csp").
 		Where(squirrel.Eq{"csp.status": common.InReview}).

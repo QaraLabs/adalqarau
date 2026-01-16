@@ -84,6 +84,11 @@ type Repository interface {
 		ctx context.Context,
 		fromYear, toYear int32,
 	) (*homerepo.PartnershipByTradeMethodResult, error)
+	GetIndicatorsByYearAndRegion(
+		ctx context.Context,
+		regionID int32,
+		fromYear, toYear int32,
+	) (*homerepo.RegionalTrendsResult, error)
 }
 
 // Service provides business logic for home/dashboard functionality.
@@ -811,5 +816,58 @@ func (s *Service) GetPartnershipByTradeMethod(
 	return &PartnershipByTradeMethodResult{
 		TradeMethods:          tradeMethods,
 		AvailableTradeMethods: data.AvailableTradeMethods,
+	}, nil
+}
+
+// === Regional Trends ===
+
+// RegionalTrendsResult holds indicator trends for a specific region.
+type RegionalTrendsResult struct {
+	RegionID        int32
+	RegionName      string
+	Indicators      []IndicatorYearData
+	ContractsByYear []YearCount
+}
+
+// GetIndicatorsByYearAndRegion returns indicator trends for a specific region.
+func (s *Service) GetIndicatorsByYearAndRegion(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) (*RegionalTrendsResult, error) {
+	data, err := s.repo.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	indicators := make([]IndicatorYearData, 0, len(data.Indicators))
+	for _, ind := range data.Indicators {
+		years := make([]YearCount, 0, len(ind.Years))
+		for _, y := range ind.Years {
+			years = append(years, YearCount{
+				Year:  y.Year,
+				Count: y.Count,
+			})
+		}
+		indicators = append(indicators, IndicatorYearData{
+			Indicator: ind.Indicator,
+			Label:     ind.Label,
+			Years:     years,
+		})
+	}
+
+	contractsByYear := make([]YearCount, 0, len(data.ContractsByYear))
+	for _, c := range data.ContractsByYear {
+		contractsByYear = append(contractsByYear, YearCount{
+			Year:  c.Year,
+			Count: c.Count,
+		})
+	}
+
+	return &RegionalTrendsResult{
+		RegionID:        data.RegionID,
+		RegionName:      data.RegionName,
+		Indicators:      indicators,
+		ContractsByYear: contractsByYear,
 	}, nil
 }

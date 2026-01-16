@@ -25,6 +25,7 @@ import (
 	pbdumping "github.com/DACA-Project/daca-api/internal/pb/super_dumping/v1"
 	pbtelegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	pbunloadexcel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	pbvisualization "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -161,6 +162,19 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		logger.Error(
 			ctx,
 			"Failed to register Home gRPC Gateway handler",
+			logger.WithError(err),
+		)
+		os.Exit(1)
+	}
+
+	if err := pbvisualization.RegisterVisualizationServiceHandlerServer(
+		ctx,
+		mux,
+		servers.Visualization,
+	); err != nil {
+		logger.Error(
+			ctx,
+			"Failed to register Visualization gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)
