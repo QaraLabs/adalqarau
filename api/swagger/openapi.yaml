@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-48-g96226d4
+    version: v1.6.0-51-g1eb11d3
 paths:
     /v1/accelerated_payments:
         post:
@@ -2393,6 +2393,13 @@ components:
                 - problematicContractsCount
                 - frequentCobiddersCount
                 - anomalousPricesCount
+                - customerSupplierPairYearlyCount
+                - frequentCobiddersPairsCount
+                - frequentCobiddersTriplesCount
+                - frequentCobiddersQuadruplesCount
+                - frequentCobiddersPairsYearlyCount
+                - frequentCobiddersTriplesYearlyCount
+                - frequentCobiddersQuadruplesYearlyCount
             type: object
             properties:
                 totalCount:
@@ -2413,7 +2420,7 @@ components:
                     format: int32
                 customerSupplierPairCount:
                     type: integer
-                    description: Count in customer-supplier pairs indicator.
+                    description: Count in customer-supplier pairs indicator (all-time total).
                     format: int32
                 problematicContractsCount:
                     type: integer
@@ -2421,11 +2428,35 @@ components:
                     format: int32
                 frequentCobiddersCount:
                     type: integer
-                    description: Count in frequent co-bidders indicator.
+                    description: Count in frequent co-bidders indicator (sum of pairs+triples+quadruples).
                     format: int32
                 anomalousPricesCount:
                     type: integer
                     description: Count in anomalous prices indicator.
+                    format: int32
+                customerSupplierPairYearlyCount:
+                    type: integer
+                    description: Yearly count for customer-supplier pairs (from partnership_intensity_years).
+                    format: int32
+                frequentCobiddersPairsCount:
+                    type: integer
+                    description: Breakdown of frequent co-bidders by group size (all-time).
+                    format: int32
+                frequentCobiddersTriplesCount:
+                    type: integer
+                    format: int32
+                frequentCobiddersQuadruplesCount:
+                    type: integer
+                    format: int32
+                frequentCobiddersPairsYearlyCount:
+                    type: integer
+                    description: Breakdown of frequent co-bidders by group size (yearly).
+                    format: int32
+                frequentCobiddersTriplesYearlyCount:
+                    type: integer
+                    format: int32
+                frequentCobiddersQuadruplesYearlyCount:
+                    type: integer
                     format: int32
             description: IndicatorSummary provides count statistics by indicator type.
         company_indicators.v1.ProblematicContractDetails:

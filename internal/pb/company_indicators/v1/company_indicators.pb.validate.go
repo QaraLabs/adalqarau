@@ -965,6 +965,20 @@ func (m *IndicatorSummary) validate(all bool) error {
 
 	// no validation rules for AnomalousPricesCount
 
+	// no validation rules for CustomerSupplierPairYearlyCount
+
+	// no validation rules for FrequentCobiddersPairsCount
+
+	// no validation rules for FrequentCobiddersTriplesCount
+
+	// no validation rules for FrequentCobiddersQuadruplesCount
+
+	// no validation rules for FrequentCobiddersPairsYearlyCount
+
+	// no validation rules for FrequentCobiddersTriplesYearlyCount
+
+	// no validation rules for FrequentCobiddersQuadruplesYearlyCount
+
 	if len(errors) > 0 {
 		return IndicatorSummaryMultiError(errors)
 	}

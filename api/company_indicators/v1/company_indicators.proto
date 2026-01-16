@@ -119,16 +119,33 @@ message IndicatorSummary {
       (google.api.field_behavior) = REQUIRED];
   // Count in contract differences indicator.
   int32 contract_diff_count = 4 [(google.api.field_behavior) = REQUIRED];
-  // Count in customer-supplier pairs indicator.
+  // Count in customer-supplier pairs indicator (all-time total).
   int32 customer_supplier_pair_count = 5 [
       (google.api.field_behavior) = REQUIRED];
   // Count in problematic contracts indicator.
   int32 problematic_contracts_count = 6 [
       (google.api.field_behavior) = REQUIRED];
-  // Count in frequent co-bidders indicator.
+  // Count in frequent co-bidders indicator (sum of pairs+triples+quadruples).
   int32 frequent_cobidders_count = 7 [(google.api.field_behavior) = REQUIRED];
   // Count in anomalous prices indicator.
   int32 anomalous_prices_count = 8 [(google.api.field_behavior) = REQUIRED];
+  // Yearly count for customer-supplier pairs (from partnership_intensity_years).
+  int32 customer_supplier_pair_yearly_count = 9
+      [(google.api.field_behavior) = REQUIRED];
+  // Breakdown of frequent co-bidders by group size (all-time).
+  int32 frequent_cobidders_pairs_count = 10
+      [(google.api.field_behavior) = REQUIRED];
+  int32 frequent_cobidders_triples_count = 11
+      [(google.api.field_behavior) = REQUIRED];
+  int32 frequent_cobidders_quadruples_count = 12
+      [(google.api.field_behavior) = REQUIRED];
+  // Breakdown of frequent co-bidders by group size (yearly).
+  int32 frequent_cobidders_pairs_yearly_count = 13
+      [(google.api.field_behavior) = REQUIRED];
+  int32 frequent_cobidders_triples_yearly_count = 14
+      [(google.api.field_behavior) = REQUIRED];
+  int32 frequent_cobidders_quadruples_yearly_count = 15
+      [(google.api.field_behavior) = REQUIRED];
 }
 
 // CompanyRole defines the role of the company in an indicator.

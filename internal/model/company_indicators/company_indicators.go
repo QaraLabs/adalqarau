@@ -79,6 +79,16 @@ type IndicatorSummary struct {
 	ProblematicContractsCount    int32
 	FrequentCobiddersCount       int32
 	AnomalousPricesCount         int32
+	// Yearly count for partnership intensity.
+	CustomerSupplierPairYearlyCount int32
+	// Breakdown by group size (all-time).
+	FrequentCobiddersPairsCount     int32
+	FrequentCobiddersTriplesCount   int32
+	FrequentCobiddersQuadruplesCount int32
+	// Breakdown by group size (yearly).
+	FrequentCobiddersPairsYearlyCount     int32
+	FrequentCobiddersTriplesYearlyCount   int32
+	FrequentCobiddersQuadruplesYearlyCount int32
 }
 
 // FrequentCobiddersAppearance represents frequent co-bidders details.
