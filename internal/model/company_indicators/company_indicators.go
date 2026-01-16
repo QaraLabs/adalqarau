@@ -82,13 +82,11 @@ type IndicatorSummary struct {
 	// Yearly count for partnership intensity.
 	CustomerSupplierPairYearlyCount int32
 	// Breakdown by group size (all-time).
-	FrequentCobiddersPairsCount     int32
-	FrequentCobiddersTriplesCount   int32
-	FrequentCobiddersQuadruplesCount int32
+	FrequentCobiddersPairsCount   int32
+	FrequentCobiddersTriplesCount int32
 	// Breakdown by group size (yearly).
-	FrequentCobiddersPairsYearlyCount     int32
-	FrequentCobiddersTriplesYearlyCount   int32
-	FrequentCobiddersQuadruplesYearlyCount int32
+	FrequentCobiddersPairsYearlyCount   int32
+	FrequentCobiddersTriplesYearlyCount int32
 }
 
 // FrequentCobiddersAppearance represents frequent co-bidders details.

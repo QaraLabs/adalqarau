@@ -52,10 +52,8 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			CustomerSupplierPairYearlyCount:     summary.CustomerSupplierPairYearlyCount,
 			FrequentCobiddersPairsCount:         summary.FrequentCobiddersPairsCount,
 			FrequentCobiddersTriplesCount:       summary.FrequentCobiddersTriplesCount,
-			FrequentCobiddersQuadruplesCount:    summary.FrequentCobiddersQuadruplesCount,
 			FrequentCobiddersPairsYearlyCount:   summary.FrequentCobiddersPairsYearlyCount,
 			FrequentCobiddersTriplesYearlyCount: summary.FrequentCobiddersTriplesYearlyCount,
-			FrequentCobiddersQuadruplesYearlyCount: summary.FrequentCobiddersQuadruplesYearlyCount,
 		},
 	}, nil
 }

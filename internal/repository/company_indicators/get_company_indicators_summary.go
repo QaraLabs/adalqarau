@@ -68,12 +68,9 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	}
 	summary.FrequentCobiddersPairsCount = cobiddersCounts.PairsAllTime
 	summary.FrequentCobiddersTriplesCount = cobiddersCounts.TriplesAllTime
-	summary.FrequentCobiddersQuadruplesCount = cobiddersCounts.QuadruplesAllTime
 	summary.FrequentCobiddersPairsYearlyCount = cobiddersCounts.PairsYearly
 	summary.FrequentCobiddersTriplesYearlyCount = cobiddersCounts.TriplesYearly
-	summary.FrequentCobiddersQuadruplesYearlyCount = cobiddersCounts.QuadruplesYearly
-	summary.FrequentCobiddersCount = cobiddersCounts.PairsAllTime +
-		cobiddersCounts.TriplesAllTime + cobiddersCounts.QuadruplesAllTime
+	summary.FrequentCobiddersCount = cobiddersCounts.PairsAllTime + cobiddersCounts.TriplesAllTime
 
 	// Get anomalous prices count
 	anomalousPricesCount, err := r.getAnomalousPricesCount(ctx, bin, year)
@@ -179,14 +176,12 @@ func (r *Repository) getPartnershipIntensityCount(
 	return count, nil
 }
 
-// frequentCobiddersCounts holds detailed counts for joint bidders.
+// frequentCobiddersCounts holds detailed counts for joint bidders (pairs and triples only).
 type frequentCobiddersCounts struct {
-	PairsAllTime     int32
-	TriplesAllTime   int32
-	QuadruplesAllTime int32
-	PairsYearly      int32
-	TriplesYearly    int32
-	QuadruplesYearly int32
+	PairsAllTime   int32
+	TriplesAllTime int32
+	PairsYearly    int32
+	TriplesYearly  int32
 }
 
 // getFrequentCobiddersCountsDetailed returns all joint bidders counts.
@@ -214,13 +209,6 @@ func (r *Repository) getFrequentCobiddersCountsDetailed(
 	}
 	counts.TriplesAllTime = triplesAllTime
 
-	quadruplesAllTime, err := r.getJointBiddersCountForTable(
-		ctx, "partnerships.joint_bidders_4", bin, 0, common.ParticipantCountQuadruples)
-	if err != nil {
-		return nil, fmt.Errorf("%s: quadruples all-time: %w", op, err)
-	}
-	counts.QuadruplesAllTime = quadruplesAllTime
-
 	// Yearly counts (from tables with year column)
 	pairsYearly, err := r.getJointBiddersCountForTable(
 		ctx, "partnerships.joint_bidders_2_years", bin, year, common.ParticipantCountPairs)
@@ -235,13 +223,6 @@ func (r *Repository) getFrequentCobiddersCountsDetailed(
 		return nil, fmt.Errorf("%s: triples yearly: %w", op, err)
 	}
 	counts.TriplesYearly = triplesYearly
-
-	quadruplesYearly, err := r.getJointBiddersCountForTable(
-		ctx, "partnerships.joint_bidders_4_years", bin, year, common.ParticipantCountQuadruples)
-	if err != nil {
-		return nil, fmt.Errorf("%s: quadruples yearly: %w", op, err)
-	}
-	counts.QuadruplesYearly = quadruplesYearly
 
 	return counts, nil
 }
