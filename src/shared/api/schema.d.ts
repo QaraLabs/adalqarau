@@ -1610,7 +1610,7 @@ export interface components {
             contractDiffCount: number;
             /**
              * Format: int32
-             * @description Count in customer-supplier pairs indicator.
+             * @description Count in customer-supplier pairs indicator (all-time total).
              */
             customerSupplierPairCount: number;
             /**
@@ -1620,7 +1620,7 @@ export interface components {
             problematicContractsCount: number;
             /**
              * Format: int32
-             * @description Count in frequent co-bidders indicator.
+             * @description Count in frequent co-bidders indicator (sum of pairs+triples).
              */
             frequentCobiddersCount: number;
             /**
@@ -1628,6 +1628,25 @@ export interface components {
              * @description Count in anomalous prices indicator.
              */
             anomalousPricesCount: number;
+            /**
+             * Format: int32
+             * @description Yearly count for customer-supplier pairs (from partnership_intensity_years).
+             */
+            customerSupplierPairYearlyCount: number;
+            /**
+             * Format: int32
+             * @description Breakdown of frequent co-bidders by group size (all-time).
+             */
+            frequentCobiddersPairsCount: number;
+            /** Format: int32 */
+            frequentCobiddersTriplesCount: number;
+            /**
+             * Format: int32
+             * @description Breakdown of frequent co-bidders by group size (yearly).
+             */
+            frequentCobiddersPairsYearlyCount: number;
+            /** Format: int32 */
+            frequentCobiddersTriplesYearlyCount: number;
         };
         "company_indicators.v1.ProblematicContractDetails": {
             /** @description Contract number in the system. */

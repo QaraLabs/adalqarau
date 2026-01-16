@@ -26,7 +26,7 @@ import { Card, CardContent } from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Badge } from "@/shared/ui/badge";
 import { api, type SortIndicator } from "@/shared/api";
-import { INDICATOR_LABEL } from "@/shared/lib/bindings";
+import { SORT_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
 import {
   TablePagination,
@@ -80,8 +80,7 @@ const CARD_KEY_TO_INDICATOR: Record<string, SortIndicator> = {
 };
 
 function getIndicatorLabel(indicatorType: string): string {
-  const key = indicatorType.replace(/^SORT_INDICATOR_/, "");
-  return INDICATOR_LABEL[key as keyof typeof INDICATOR_LABEL] || indicatorType;
+  return SORT_INDICATOR_LABEL[indicatorType as keyof typeof SORT_INDICATOR_LABEL] || indicatorType;
 }
 
 function buildIndicatorRoute(indicatorType: string, id: number | string) {
@@ -195,12 +194,30 @@ const { data: summaryData, isPending: isSummaryPending } = useQuery({
     ),
 });
 
+// Format count with yearly in parentheses
+function formatCountWithYearly(allTime: number, yearly: number): string {
+  return `${allTime} (${yearly})`;
+}
+
+// Format joint bidders with breakdown (pairs and triples only)
+function formatJointBidders(
+  pairs: number,
+  triples: number,
+  pairsYearly: number,
+  triplesYearly: number,
+): string {
+  const total = pairs + triples;
+  const totalYearly = pairsYearly + triplesYearly;
+  return `${total} (${totalYearly})`;
+}
+
 // Summary cards config
 const summaryCards = computed(() => [
   {
     key: "contract_diff",
     label: "Увеличение суммы",
     count: summaryData.value?.summary.contractDiffCount || 0,
+    displayCount: String(summaryData.value?.summary.contractDiffCount || 0),
     icon: ArrowDownUp,
     color: "text-blue-500",
     bgColor: "bg-blue-500/10",
@@ -210,6 +227,7 @@ const summaryCards = computed(() => [
     key: "problematic",
     label: "Ускор. согласование",
     count: summaryData.value?.summary.problematicContractsCount || 0,
+    displayCount: String(summaryData.value?.summary.problematicContractsCount || 0),
     icon: AlertTriangle,
     color: "text-amber-500",
     bgColor: "bg-amber-500/10",
@@ -219,6 +237,10 @@ const summaryCards = computed(() => [
     key: "customer_supplier",
     label: "Интенс. партнерства",
     count: summaryData.value?.summary.customerSupplierPairCount || 0,
+    displayCount: formatCountWithYearly(
+      summaryData.value?.summary.customerSupplierPairCount || 0,
+      summaryData.value?.summary.customerSupplierPairYearlyCount || 0,
+    ),
     icon: Users,
     color: "text-purple-500",
     bgColor: "bg-purple-500/10",
@@ -228,6 +250,7 @@ const summaryCards = computed(() => [
     key: "dumping",
     label: "Сверх демпинг",
     count: summaryData.value?.summary.dumpingContractsCount || 0,
+    displayCount: String(summaryData.value?.summary.dumpingContractsCount || 0),
     icon: TrendingDown,
     color: "text-red-500",
     bgColor: "bg-red-500/10",
@@ -237,6 +260,7 @@ const summaryCards = computed(() => [
     key: "minimal_dumping",
     label: "Мин. демпинг",
     count: summaryData.value?.summary.minimalDumpingContractsCount || 0,
+    displayCount: String(summaryData.value?.summary.minimalDumpingContractsCount || 0),
     icon: FileWarning,
     color: "text-orange-500",
     bgColor: "bg-orange-500/10",
@@ -246,6 +270,12 @@ const summaryCards = computed(() => [
     key: "frequent_cobidders",
     label: "Совм. участие",
     count: summaryData.value?.summary.frequentCobiddersCount || 0,
+    displayCount: formatJointBidders(
+      summaryData.value?.summary.frequentCobiddersPairsCount || 0,
+      summaryData.value?.summary.frequentCobiddersTriplesCount || 0,
+      summaryData.value?.summary.frequentCobiddersPairsYearlyCount || 0,
+      summaryData.value?.summary.frequentCobiddersTriplesYearlyCount || 0,
+    ),
     icon: UserCheck,
     color: "text-green-500",
     bgColor: "bg-green-500/10",
@@ -332,7 +362,7 @@ const selectedCardLabel = computed(() => {
             >
               <component :is="card.icon" :class="['h-4 w-4', card.color]" />
             </div>
-            <div class="text-2xl font-bold">{{ card.count }}</div>
+            <div class="text-2xl font-bold">{{ card.displayCount }}</div>
             <div class="text-xs text-muted-foreground">{{ card.label }}</div>
           </CardContent>
         </Card>
