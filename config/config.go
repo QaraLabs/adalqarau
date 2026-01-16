@@ -54,6 +54,16 @@ type ConfigCronJobsProcessContractDiff struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsProcessContractFragmentation struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsProcessDumpingContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -152,6 +162,7 @@ type ConfigCronJobs struct {
 	FillEnstruPriceGaps            ConfigCronJobsFillEnstruPriceGaps            `yaml:"fill_enstru_price_gaps"`
 	ProcessAnomalousPrices         ConfigCronJobsProcessAnomalousPrices         `yaml:"process_anomalous_prices"`
 	ProcessContractDiff            ConfigCronJobsProcessContractDiff            `yaml:"process_contract_diff"`
+	ProcessContractFragmentation   ConfigCronJobsProcessContractFragmentation   `yaml:"process_contract_fragmentation"`
 	ProcessDumpingContracts        ConfigCronJobsProcessDumpingContracts        `yaml:"process_dumping_contracts"`
 	ProcessFrequentCobidders       ConfigCronJobsProcessFrequentCobidders       `yaml:"process_frequent_cobidders"`
 	ProcessMinimalDumpingContracts ConfigCronJobsProcessMinimalDumpingContracts `yaml:"process_minimal_dumping_contracts"`
@@ -253,6 +264,7 @@ func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool            { return 
 func (c ConfigCronJobsFillEnstruPriceGaps) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsProcessAnomalousPrices) IsEnabled() bool         { return c.Enabled }
 func (c ConfigCronJobsProcessContractDiff) IsEnabled() bool            { return c.Enabled }
+func (c ConfigCronJobsProcessContractFragmentation) IsEnabled() bool   { return c.Enabled }
 func (c ConfigCronJobsProcessDumpingContracts) IsEnabled() bool        { return c.Enabled }
 func (c ConfigCronJobsProcessFrequentCobidders) IsEnabled() bool       { return c.Enabled }
 func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool { return c.Enabled }

@@ -21,6 +21,7 @@ import (
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/fill_enstru_price_gaps"
 	process_problematic_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_accelerated_payments"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_anomalous_prices"
+	process_contract_fragmentation "github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_fragmentation"
 	process_contract_diff "github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_sum_increase"
 	process_frequent_cobidders "github.com/DACA-Project/daca-api/cmd/cronjobs/process_joint_bidders"
 	process_minimal_dumping_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_minimal_dumping"
@@ -268,6 +269,13 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 				process_contract_diff.RunContractDiffCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ProcessContractDiff,
+		},
+		{
+			Name: "process_contract_fragmentation",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				process_contract_fragmentation.RunContractFragmentationCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.ProcessContractFragmentation,
 		},
 		{
 			Name: "process_pairs",

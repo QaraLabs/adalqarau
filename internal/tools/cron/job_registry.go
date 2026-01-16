@@ -200,6 +200,8 @@ func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 		return c.Schedule
 	case config.ConfigCronJobsProcessContractDiff:
 		return c.Schedule
+	case config.ConfigCronJobsProcessContractFragmentation:
+		return c.Schedule
 	case config.ConfigCronJobsProcessDumpingContracts:
 		return c.Schedule
 	case config.ConfigCronJobsProcessFrequentCobidders:
@@ -231,6 +233,8 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 	case config.ConfigCronJobsProcessAnomalousPrices:
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessContractDiff:
+		timeoutStr = c.Timeout
+	case config.ConfigCronJobsProcessContractFragmentation:
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessDumpingContracts:
 		timeoutStr = c.Timeout
@@ -277,6 +281,8 @@ func (jr *JobRegistry) GetRunAtStartup(jobConfig config.JobConfig) bool {
 	case config.ConfigCronJobsProcessAnomalousPrices:
 		return c.RunAtStartup
 	case config.ConfigCronJobsProcessContractDiff:
+		return c.RunAtStartup
+	case config.ConfigCronJobsProcessContractFragmentation:
 		return c.RunAtStartup
 	case config.ConfigCronJobsProcessDumpingContracts:
 		return c.RunAtStartup

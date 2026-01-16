@@ -17,6 +17,7 @@ import (
 	pbanomalousprices "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
 	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
+	pbcontractfragmentation "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
 	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	pbhome "github.com/DACA-Project/daca-api/internal/pb/home/v1"
 	pbfrequentcobidders "github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1"
@@ -67,6 +68,19 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		logger.Error(
 			ctx,
 			"Failed to register AnomalousPrices gRPC Gateway handler",
+			logger.WithError(err),
+		)
+		os.Exit(1)
+	}
+
+	if err := pbcontractfragmentation.RegisterContractFragmentationServiceHandlerServer(
+		ctx,
+		mux,
+		servers.ContractFragmentation,
+	); err != nil {
+		logger.Error(
+			ctx,
+			"Failed to register ContractFragmentation gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)

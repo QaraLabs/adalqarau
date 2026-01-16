@@ -202,6 +202,19 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 			},
 		}
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+		return []export.SortCriteria{
+			{
+				SortField: "CASE WHEN cf.customer_bin IS NULL OR TRIM(cf.customer_bin) = '' OR cf.supplier_bin IS NULL OR TRIM(cf.supplier_bin) = '' THEN 1 ELSE 0 END",
+				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			},
+			{
+				SortField: "cf.total_sum",
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			},
+		}
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return []export.SortCriteria{}
