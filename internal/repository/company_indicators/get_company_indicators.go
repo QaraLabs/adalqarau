@@ -479,6 +479,8 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "Repository.getCustomerSupplierPairAppearances"
 
+	// partnership_intensity is an all-time aggregated table (no year column)
+	// We select 0 as year placeholder since the model expects a year field
 	queryBuilder := squirrel.Select(
 		"csp.id",
 		"COALESCE(csp.count, 0)",
@@ -486,7 +488,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 		"COALESCE(csp.supplier_percentage, 0)",
 		"csp.customer_bin",
 		"csp.supplier_bin",
-		"csp.year",
+		"0", // all-time table has no year column
 		"''", // partnership_intensity table doesn't have created_at column
 	).From("partnerships.partnership_intensity csp").
 		Where(squirrel.Eq{"csp.status": common.InReview}).
@@ -496,9 +498,8 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 			squirrel.Eq{"csp.supplier_bin": bin},
 		})
 
-	if year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.year": year})
-	}
+	// Note: year filtering is ignored for partnership_intensity since it's all-time data
+	_ = year
 
 	if limit > 0 {
 		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
