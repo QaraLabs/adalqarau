@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { BarChart3 } from "lucide-vue-next";
+import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
+import { useUserStore } from "@/shared/stores/user";
+import MarketGrowthSection from "./ui/MarketGrowthSection.vue";
+import TenderCompetitionSection from "./ui/TenderCompetitionSection.vue";
+import IndicatorTrendsSection from "./ui/IndicatorTrendsSection.vue";
+import RegionalAnalysisSection from "./ui/RegionalAnalysisSection.vue";
+import ProcurementTypesSection from "./ui/ProcurementTypesSection.vue";
+
+const userStore = useUserStore();
+const isAdmin = computed(() =>
+  userStore.user?.roles.includes("USER_ROLE_ADMIN"),
+);
+</script>
+
+<template>
+  <Page v-if="isAdmin">
+    <PageHeader>
+      <div class="flex items-center gap-3">
+        <div
+          class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+        >
+          <BarChart3 class="h-5 w-5 text-primary" />
+        </div>
+        <div>
+          <PageTitle class="mb-0">Визуализация</PageTitle>
+          <p class="text-sm text-muted-foreground">
+            Аналитика и графики по данным системы
+          </p>
+        </div>
+      </div>
+    </PageHeader>
+
+    <PageContent class="space-y-8">
+      <!-- Market Growth Section -->
+      <MarketGrowthSection />
+
+      <!-- Tender Competition Section -->
+      <TenderCompetitionSection />
+
+      <!-- Indicator Trends Section -->
+      <IndicatorTrendsSection />
+
+      <!-- Regional Analysis Section -->
+      <RegionalAnalysisSection />
+
+      <!-- Procurement Types Section -->
+      <ProcurementTypesSection />
+    </PageContent>
+  </Page>
+
+  <!-- Access Denied -->
+  <Page v-else>
+    <PageContent>
+      <div class="flex flex-col items-center justify-center py-16">
+        <BarChart3 class="h-16 w-16 text-muted-foreground/50" />
+        <h2 class="mt-4 text-xl font-semibold">Доступ ограничен</h2>
+        <p class="text-muted-foreground">
+          Эта страница доступна только администраторам
+        </p>
+      </div>
+    </PageContent>
+  </Page>
+</template>

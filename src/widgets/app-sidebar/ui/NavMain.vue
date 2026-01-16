@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import {
   Frame,
   PieChart,
   SquareTerminal,
   ChevronRight,
   HelpCircle,
+  BarChart3,
 } from "lucide-vue-next";
 import {
   Collapsible,
@@ -27,6 +29,12 @@ import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/router/pages";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { objectEntries } from "@/shared/lib/utils";
+import { useUserStore } from "@/shared/stores/user";
+
+const userStore = useUserStore();
+const isAdmin = computed(() =>
+  userStore.user?.roles.includes("USER_ROLE_ADMIN"),
+);
 
 const indicators = objectEntries(INDICATOR_LABEL)
   .filter(([key]) => key !== "COMPANY_INDICATORS")
@@ -100,6 +108,16 @@ const indicators = objectEntries(INDICATOR_LABEL)
           <Link :to="{ name: RouteName.Unloads }">
             <Frame />
             <span>Выгрузки</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+
+      <!-- Visualization (Admin only) -->
+      <SidebarMenuItem v-if="isAdmin">
+        <SidebarMenuButton as-child tooltip="Визуализация">
+          <Link :to="{ name: RouteName.Visualization }">
+            <BarChart3 />
+            <span>Визуализация</span>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>

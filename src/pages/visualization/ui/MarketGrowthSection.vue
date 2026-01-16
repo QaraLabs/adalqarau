@@ -1,0 +1,256 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { useQuery } from "@tanstack/vue-query";
+import { TrendingUp } from "lucide-vue-next";
+import type { EChartsOption } from "echarts";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "@/shared/ui/card";
+import { BaseChart } from "@/shared/ui/chart";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { api } from "@/shared/api";
+
+const { data, isPending } = useQuery({
+  queryKey: ["visualization", "market-stats"],
+  queryFn: () => api.getMarketStats({}),
+});
+
+const yearlyChartOption = computed<EChartsOption>(() => {
+  if (!data.value?.years) return {};
+
+  const years = data.value.years.map((y) => y.year).filter((y): y is number => y !== undefined);
+  const contracts = data.value.years.map((y) => Number(y.contractCount || 0));
+  const suppliers = data.value.years.map((y) => Number(y.uniqueSuppliers || 0));
+  const customers = data.value.years.map((y) => Number(y.uniqueCustomers || 0));
+
+  return {
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+    },
+    legend: {
+      data: ["Контракты", "Поставщики", "Заказчики"],
+      bottom: 0,
+    },
+    grid: {
+      left: "3%",
+      right: "4%",
+      bottom: "15%",
+      containLabel: true,
+    },
+    xAxis: {
+      type: "category",
+      data: years,
+    },
+    yAxis: {
+      type: "value",
+      axisLabel: {
+        formatter: (value: number) => {
+          if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
+          if (value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+          return String(value);
+        },
+      },
+    },
+    series: [
+      {
+        name: "Контракты",
+        type: "bar",
+        data: contracts,
+        itemStyle: { color: "#3b82f6" },
+      },
+      {
+        name: "Поставщики",
+        type: "bar",
+        data: suppliers,
+        itemStyle: { color: "#10b981" },
+      },
+      {
+        name: "Заказчики",
+        type: "bar",
+        data: customers,
+        itemStyle: { color: "#f59e0b" },
+      },
+    ],
+  };
+});
+
+const cumulativeChartOption = computed<EChartsOption>(() => {
+  if (!data.value?.years) return {};
+
+  const years = data.value.years.map((y) => y.year).filter((y): y is number => y !== undefined);
+
+  // Calculate cumulative values
+  let cumContracts = 0;
+  let cumSuppliers = 0;
+  let cumCustomers = 0;
+
+  const contractsCum = data.value.years.map((y) => {
+    cumContracts += Number(y.contractCount || 0);
+    return cumContracts;
+  });
+  const suppliersCum = data.value.years.map((y) => {
+    cumSuppliers += Number(y.uniqueSuppliers || 0);
+    return cumSuppliers;
+  });
+  const customersCum = data.value.years.map((y) => {
+    cumCustomers += Number(y.uniqueCustomers || 0);
+    return cumCustomers;
+  });
+
+  return {
+    tooltip: {
+      trigger: "axis",
+    },
+    legend: {
+      data: ["Контракты (накопл.)", "Поставщики (накопл.)", "Заказчики (накопл.)"],
+      bottom: 0,
+    },
+    grid: {
+      left: "3%",
+      right: "4%",
+      bottom: "15%",
+      containLabel: true,
+    },
+    xAxis: {
+      type: "category",
+      data: years,
+      boundaryGap: false,
+    },
+    yAxis: {
+      type: "value",
+      axisLabel: {
+        formatter: (value: number) => {
+          if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
+          if (value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+          return String(value);
+        },
+      },
+    },
+    series: [
+      {
+        name: "Контракты (накопл.)",
+        type: "line",
+        data: contractsCum,
+        smooth: true,
+        itemStyle: { color: "#3b82f6" },
+        areaStyle: { opacity: 0.1 },
+      },
+      {
+        name: "Поставщики (накопл.)",
+        type: "line",
+        data: suppliersCum,
+        smooth: true,
+        itemStyle: { color: "#10b981" },
+        areaStyle: { opacity: 0.1 },
+      },
+      {
+        name: "Заказчики (накопл.)",
+        type: "line",
+        data: customersCum,
+        smooth: true,
+        itemStyle: { color: "#f59e0b" },
+        areaStyle: { opacity: 0.1 },
+      },
+    ],
+  };
+});
+
+const formatNumber = (n: number | string | undefined) => {
+  const num = Number(n || 0);
+  return num.toLocaleString("ru-RU");
+};
+</script>
+
+<template>
+  <section>
+    <div class="mb-4 flex items-center gap-2">
+      <TrendingUp class="h-5 w-5 text-primary" />
+      <h2 class="text-lg font-semibold">Рост рынка</h2>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="mb-6 grid gap-4 md:grid-cols-3">
+      <Card>
+        <CardContent class="pt-6">
+          <div class="text-2xl font-bold text-blue-500">
+            <template v-if="isPending">
+              <Skeleton class="h-8 w-24" />
+            </template>
+            <template v-else>
+              {{ formatNumber(data?.totalContracts) }}
+            </template>
+          </div>
+          <p class="text-sm text-muted-foreground">Всего контрактов</p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent class="pt-6">
+          <div class="text-2xl font-bold text-green-500">
+            <template v-if="isPending">
+              <Skeleton class="h-8 w-24" />
+            </template>
+            <template v-else>
+              {{ formatNumber(data?.totalSuppliers) }}
+            </template>
+          </div>
+          <p class="text-sm text-muted-foreground">Всего поставщиков</p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent class="pt-6">
+          <div class="text-2xl font-bold text-amber-500">
+            <template v-if="isPending">
+              <Skeleton class="h-8 w-24" />
+            </template>
+            <template v-else>
+              {{ formatNumber(data?.totalCustomers) }}
+            </template>
+          </div>
+          <p class="text-sm text-muted-foreground">Всего заказчиков</p>
+        </CardContent>
+      </Card>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Новые контракты, поставщики, заказчики по годам</CardTitle>
+          <CardDescription>
+            Количество новых записей за каждый год
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <template v-if="isPending">
+            <Skeleton class="h-[400px] w-full" />
+          </template>
+          <template v-else>
+            <BaseChart :option="yearlyChartOption" height="400px" />
+          </template>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Накопительный рост</CardTitle>
+          <CardDescription>
+            Общее количество с начала периода
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <template v-if="isPending">
+            <Skeleton class="h-[400px] w-full" />
+          </template>
+          <template v-else>
+            <BaseChart :option="cumulativeChartOption" height="400px" />
+          </template>
+        </CardContent>
+      </Card>
+    </div>
+  </section>
+</template>

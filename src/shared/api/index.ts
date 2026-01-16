@@ -428,6 +428,96 @@ class APIClient {
     return this.request(this.client.GET(paths[indicator]));
   }
 
+  // === Visualization API ===
+  getMarketStats(
+    params?: paths["/v1/visualization/market-stats"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/market-stats", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getTenderCompetition(
+    params?: paths["/v1/visualization/tender-competition"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/tender-competition", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getTenderDistribution(
+    params?: paths["/v1/visualization/tender-distribution"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/tender-distribution", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getIndicatorsByRegion(
+    params?: paths["/v1/visualization/indicators-by-region"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/indicators-by-region", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getIndicatorsByYear(
+    params?: paths["/v1/visualization/indicators-by-year"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/indicators-by-year", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getRegionalTrends(
+    params: paths["/v1/visualization/regional-trends"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/regional-trends", {
+        params: { query: params },
+      }),
+    );
+  }
+
+  getProcurementByTradeMethod(
+    params?: paths["/v1/visualization/procurement-by-trade-method"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/procurement-by-trade-method", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getHighRiskCobidders(
+    params?: paths["/v1/visualization/high-risk-cobidders"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/high-risk-cobidders", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getIndicatorStatusDistribution(
+    params?: paths["/v1/visualization/indicator-status-distribution"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/visualization/indicator-status-distribution", {
+        params: { query: params || {} },
+      }),
+    );
+  }
 }
 
 export const api = new APIClient();

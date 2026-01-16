@@ -993,6 +993,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/visualization/high-risk-cobidders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetHighRiskCobidders returns count of high-risk cobidder groups by year.
+         *      Tracks evolution of collusion patterns over time. */
+        get: operations["VisualizationService_GetHighRiskCobidders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/visualization/indicator-status-distribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetIndicatorStatusDistribution returns status breakdown across all indicators.
+         *      Shows pending, in_progress, resolved, rejected counts for pie chart. */
+        get: operations["VisualizationService_GetIndicatorStatusDistribution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/visualization/indicators-by-region": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetIndicatorsByRegion returns indicator counts grouped by region.
+         *      Includes total contracts per region for normalization calculations. */
+        get: operations["VisualizationService_GetIndicatorsByRegion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/visualization/indicators-by-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetIndicatorsByYear returns indicator counts grouped by year.
+         *      Used for trend analysis charts showing indicator evolution over time. */
+        get: operations["VisualizationService_GetIndicatorsByYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/visualization/market-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetMarketStats returns contract, supplier, and customer counts by year.
+         *      Used for market growth charts showing new entities per year and cumulative growth. */
+        get: operations["VisualizationService_GetMarketStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/visualization/procurement-by-trade-method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetProcurementByTradeMethod returns contract distribution by procurement method.
+         *      Shows how partnerships are distributed across different procurement types. */
+        get: operations["VisualizationService_GetProcurementByTradeMethod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/visualization/regional-trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetRegionalTrends returns indicator counts by year for a specific region.
+         *      Allows drilling down into regional patterns over time. */
+        get: operations["VisualizationService_GetRegionalTrends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/visualization/tender-competition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetTenderCompetition returns average participants per tender by year.
+         *      Supports filtering to exclude direct procurement methods. */
+        get: operations["VisualizationService_GetTenderCompetition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/visualization/tender-distribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetTenderDistribution returns distribution of tenders by participant count.
+         *      Shows how many tenders have 1, 2, 3, ... N participants. */
+        get: operations["VisualizationService_GetTenderDistribution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2535,6 +2697,184 @@ export interface components {
              */
             indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
         };
+        "visualization.v1.GetHighRiskCobiddersResponse": {
+            /** @description Counts broken down by year. */
+            years?: components["schemas"]["visualization.v1.HighRiskYearStats"][];
+            /**
+             * Format: int32
+             * @description Participant count used in query.
+             */
+            participantCount?: number;
+            /**
+             * Format: double
+             * @description Threshold used in query.
+             */
+            threshold?: number;
+        };
+        "visualization.v1.GetIndicatorStatusDistributionResponse": {
+            /** @description Total count of pending records. */
+            pending?: string;
+            /** @description Total count of in_progress records. */
+            inProgress?: string;
+            /** @description Total count of resolved records. */
+            resolved?: string;
+            /** @description Total count of rejected records. */
+            rejected?: string;
+            /** @description Breakdown by indicator type. */
+            byIndicator?: components["schemas"]["visualization.v1.IndicatorStatusCounts"][];
+        };
+        "visualization.v1.GetIndicatorsByRegionResponse": {
+            /** @description Data for each region. */
+            regions?: components["schemas"]["visualization.v1.RegionIndicatorData"][];
+        };
+        "visualization.v1.GetIndicatorsByYearResponse": {
+            /** @description Data for each indicator type. */
+            indicators?: components["schemas"]["visualization.v1.IndicatorYearData"][];
+        };
+        "visualization.v1.GetMarketStatsResponse": {
+            /** @description Statistics broken down by year. */
+            years?: components["schemas"]["visualization.v1.MarketYearStats"][];
+            /** @description Total contracts across all years in range. */
+            totalContracts?: string;
+            /** @description Total unique customers across all years. */
+            totalCustomers?: string;
+            /** @description Total unique suppliers across all years. */
+            totalSuppliers?: string;
+        };
+        "visualization.v1.GetProcurementByTradeMethodResponse": {
+            /** @description Data for each trade method. */
+            tradeMethods?: components["schemas"]["visualization.v1.TradeMethodData"][];
+            /** @description List of all available trade method names. */
+            availableTradeMethods?: string[];
+        };
+        "visualization.v1.GetRegionalTrendsResponse": {
+            /**
+             * Format: int32
+             * @description Region ID.
+             */
+            regionId?: number;
+            /** @description Region name in Russian. */
+            regionName?: string;
+            /** @description Indicator trends for this region. */
+            indicators?: components["schemas"]["visualization.v1.IndicatorYearData"][];
+            /** @description Contract counts by year for normalization. */
+            contractsByYear?: components["schemas"]["visualization.v1.YearCount"][];
+        };
+        "visualization.v1.GetTenderCompetitionResponse": {
+            /** @description Competition stats broken down by year. */
+            years?: components["schemas"]["visualization.v1.TenderCompetitionYearStats"][];
+        };
+        "visualization.v1.GetTenderDistributionResponse": {
+            /** @description Distribution buckets. */
+            buckets?: components["schemas"]["visualization.v1.ParticipantCountBucket"][];
+            /** @description Total tenders in distribution. */
+            totalTenders?: string;
+        };
+        "visualization.v1.HighRiskYearStats": {
+            /**
+             * Format: int32
+             * @description Financial year.
+             */
+            year?: number;
+            /** @description Number of high-risk groups in this year. */
+            pairCount?: string;
+        };
+        "visualization.v1.IndicatorCount": {
+            /** @description Indicator type identifier (e.g., "CONTRACT_DIFF"). */
+            indicator?: string;
+            /** @description Human-readable label in Russian. */
+            label?: string;
+            /** @description Count of records with PENDING status. */
+            count?: string;
+        };
+        "visualization.v1.IndicatorStatusCounts": {
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Human-readable label in Russian. */
+            label?: string;
+            /** @description Count of pending records. */
+            pending?: string;
+            /** @description Count of in_progress records. */
+            inProgress?: string;
+            /** @description Count of resolved records. */
+            resolved?: string;
+            /** @description Count of rejected records. */
+            rejected?: string;
+        };
+        "visualization.v1.IndicatorYearData": {
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Human-readable label in Russian. */
+            label?: string;
+            /** @description Counts broken down by year. */
+            years?: components["schemas"]["visualization.v1.YearCount"][];
+        };
+        "visualization.v1.MarketYearStats": {
+            /**
+             * Format: int32
+             * @description Financial year.
+             */
+            year?: number;
+            /** @description Number of contracts in this year. */
+            contractCount?: string;
+            /** @description Number of unique suppliers in this year. */
+            uniqueSuppliers?: string;
+            /** @description Number of unique customers in this year. */
+            uniqueCustomers?: string;
+        };
+        "visualization.v1.ParticipantCountBucket": {
+            /**
+             * Format: int32
+             * @description Number of participants (or max value for "N+" bucket).
+             */
+            participantCount?: number;
+            /** @description Number of tenders with this participant count. */
+            tenderCount?: string;
+            /** @description Display label (e.g., "1", "2", "10+"). */
+            label?: string;
+        };
+        "visualization.v1.RegionIndicatorData": {
+            /**
+             * Format: int32
+             * @description Region ID.
+             */
+            regionId?: number;
+            /** @description Region name in Russian. */
+            regionName?: string;
+            /** @description Indicator counts for this region. */
+            indicators?: components["schemas"]["visualization.v1.IndicatorCount"][];
+            /** @description Total contracts in this region (for normalization). */
+            totalContracts?: string;
+        };
+        "visualization.v1.TenderCompetitionYearStats": {
+            /**
+             * Format: int32
+             * @description Financial year.
+             */
+            year?: number;
+            /**
+             * Format: double
+             * @description Average number of participants per tender.
+             */
+            avgParticipants?: number;
+            /** @description Total number of tenders in this year. */
+            totalTenders?: string;
+        };
+        "visualization.v1.TradeMethodData": {
+            /** @description Trade method name in Russian. */
+            tradeMethod?: string;
+            /** @description Counts broken down by year. */
+            years?: components["schemas"]["visualization.v1.YearCount"][];
+        };
+        "visualization.v1.YearCount": {
+            /**
+             * Format: int32
+             * @description Financial year.
+             */
+            year?: number;
+            /** @description Count of records in this year. */
+            count?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3794,6 +4134,238 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["unload_excel.v1.CancelUnloadResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetHighRiskCobidders: {
+        parameters: {
+            query?: {
+                /** @description Start year for data range. Default: 2016. */
+                fromYear?: number;
+                /** @description End year for data range. Default: current year. */
+                toYear?: number;
+                /** @description Minimum percentage threshold for "high-risk". Default: 70. */
+                threshold?: number;
+                /** @description Participant count: 2 for pairs, 3 for triples, 4 for quadruples. Default: 2. */
+                participantCount?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetHighRiskCobiddersResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetIndicatorStatusDistribution: {
+        parameters: {
+            query?: {
+                /** @description Filter by specific year. If not set, returns all-time distribution. */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetIndicatorStatusDistributionResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetIndicatorsByRegion: {
+        parameters: {
+            query?: {
+                /** @description Filter by specific year. If not set, returns all-time data. */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetIndicatorsByRegionResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetIndicatorsByYear: {
+        parameters: {
+            query?: {
+                /** @description Start year for data range. Default: 2016. */
+                fromYear?: number;
+                /** @description End year for data range. Default: current year. */
+                toYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetIndicatorsByYearResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetMarketStats: {
+        parameters: {
+            query?: {
+                /** @description Start year for data range. Default: 2016. */
+                fromYear?: number;
+                /** @description End year for data range. Default: current year. */
+                toYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetMarketStatsResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetProcurementByTradeMethod: {
+        parameters: {
+            query?: {
+                /** @description Start year for data range. Default: 2016. */
+                fromYear?: number;
+                /** @description End year for data range. Default: current year. */
+                toYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetProcurementByTradeMethodResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetRegionalTrends: {
+        parameters: {
+            query?: {
+                /** @description Region ID to get trends for. Required. */
+                regionId?: number;
+                /** @description Start year for data range. Default: 2016. */
+                fromYear?: number;
+                /** @description End year for data range. Default: current year. */
+                toYear?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetRegionalTrendsResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetTenderCompetition: {
+        parameters: {
+            query?: {
+                /** @description Start year for data range. Default: 2016. */
+                fromYear?: number;
+                /** @description End year for data range. Default: current year. */
+                toYear?: number;
+                /** @description If true, excludes direct procurement methods from calculation. */
+                excludeDirectProcurement?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetTenderCompetitionResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetTenderDistribution: {
+        parameters: {
+            query?: {
+                /** @description Filter by specific year. If not set, returns all-time distribution. */
+                year?: number;
+                /** @description Maximum participant count bucket. Tenders with more participants
+                 *      are grouped into "N+" bucket. Default: 10. */
+                maxParticipants?: number;
+                /** @description If true, excludes direct procurement methods from distribution. */
+                excludeDirectProcurement?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetTenderDistributionResponse"];
                 };
             };
         };
