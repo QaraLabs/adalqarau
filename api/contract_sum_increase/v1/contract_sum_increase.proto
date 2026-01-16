@@ -1,0 +1,184 @@
+syntax = "proto3";
+
+package contract_sum_increase.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1";
+
+// ContractSumIncreaseService analyzes differences between original
+// contracts and their amendments.
+// Identifies potential fraud indicators through contract modification
+// patterns and suspicious changes.
+// Supports filtering, sorting, and bulk analysis for comprehensive fraud
+// detection.
+
+service ContractSumIncreaseService {
+  // GetContractSumIncreases analyzes contract modifications and amendments.
+  // Identifies suspicious changes in contract amounts, terms, and execution
+  // methods.
+  // Returns paginated results with fraud risk scoring and detailed change
+  // analysis.
+  rpc GetContractSumIncreases (GetContractSumIncreasesRequest) returns (
+    GetContractSumIncreasesResponse) {
+    option (google.api.http) = {
+      post: "/v1/contract_sum_increase"
+      body: "*"
+    };
+  }
+
+  // GetContractSumIncreasesByRootContractIds performs bulk analysis for
+  // specific contracts.
+  // Analyzes complete contract chains from root to final amendments.
+  // Useful for investigating specific procurement cases or following up on
+  // alerts.
+  rpc GetContractSumIncreasesByRootContractIds (
+    GetContractSumIncreasesByRootContractIdsRequest) returns (
+    GetContractSumIncreasesByRootContractIdsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_sum_increase/root_contract_ids"
+    };
+  }
+
+  // GetContractSumIncreaseYears provides available time periods for difference
+  // analysis.
+  // Returns financial years with contract modification data.
+  // Used for temporal filtering and trend analysis of contract changes.
+  rpc GetContractSumIncreaseYears (GetContractSumIncreaseYearsRequest) returns (
+      GetContractSumIncreaseYearsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_sum_increase/years"
+    };
+  }
+
+  // GetContractSumIncreaseFaktTradeMethods lists procurement methods used in
+  // modified contracts.
+  // Shows actual trade methods employed versus original contract
+  // specifications.
+  // Helps identify patterns in procurement method changes that may indicate
+  // irregularities.
+  rpc GetContractSumIncreaseFaktTradeMethods (
+    GetContractSumIncreaseFaktTradeMethodsRequest)
+    returns (GetContractSumIncreaseFaktTradeMethodsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_sum_increase/fakt_trade_methods"
+    };
+  }
+
+  // UpdateContractSumIncrease updates the status and reason for a
+  // specific contract difference.
+  rpc UpdateContractSumIncrease(UpdateContractSumIncreaseRequest) returns (
+      UpdateContractSumIncreaseResponse) {
+    option (google.api.http) = {
+      post: "/v1/contract_sum_increase/update"
+      body: "*"
+    };
+  }
+}
+
+message GetContractSumIncreasesRequest {
+  // Deprecated: Use pagination.page instead. Will be removed in v2.
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL, deprecated = true];
+  // Deprecated: Use pagination.limit instead. Will be removed in v2.
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL, deprecated = true];
+  // Search filters for customers, suppliers, and IDs.
+  shared.v1.SortOptions search_text = 3 [
+      (google.api.field_behavior) = OPTIONAL];
+  // Filter by financial year (e.g., 2023, 2024).
+  int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Sorting criteria for result ordering.
+  repeated shared.v1.SortCriteria sort_criteria = 5 [
+      (google.api.field_behavior) = OPTIONAL];
+  // Filter by actual trade method.
+  string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Pagination parameters (page and limit). Preferred over deprecated fields.
+  shared.v1.PaginationRequest pagination = 7
+  [(google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status. If not set, shows only IN_REVIEW items.
+  shared.v1.IndicatorStatus status = 8 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetContractSumIncreasesResponse {
+  repeated ContractSumIncrease contract_sum_increases = 1 [
+      (google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetContractSumIncreaseResponse {
+  ContractSumIncrease contract_sum_increase = 1 [
+      (google.api.field_behavior) = REQUIRED];
+}
+
+message ContractSumIncrease {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 last_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 first_id = 3 [(google.api.field_behavior) = REQUIRED];
+  double contract_sum_diff_percent = 4 [(google.api.field_behavior) = REQUIRED];
+  // Field 5 was fakt_sum_diff_percent, removed.
+  reserved 5;
+  reserved "fakt_sum_diff_percent";
+  string customer_bin = 6 [(google.api.field_behavior) = REQUIRED];
+  string supplier_bin = 7 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 8 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 contract_count = 10 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 11 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 12 [(google.api.field_behavior) = REQUIRED];
+  // Indicator processing status.
+  shared.v1.IndicatorStatus status = 13
+      [(google.api.field_behavior) = REQUIRED];
+  // Reason for status change (required for DONE/CANCELLED).
+  optional string reason = 14
+      [(google.api.field_behavior) = OPTIONAL];
+  // Login of user who took this indicator in progress.
+  optional string assigned_to = 15 [(google.api.field_behavior) = OPTIONAL];
+  // Display name of assigned user.
+  optional string assigned_to_name = 16
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetContractSumIncreasesByRootContractIdsRequest {
+  repeated int64 root_contract_ids = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetContractSumIncreasesByRootContractIdsResponse {
+  repeated ContractSumIncreasesByRootContractIdResponse contracts = 1 [
+      (google.api.field_behavior) = REQUIRED];
+}
+
+message ContractSumIncreasesByRootContractIdResponse {
+  int64 root_contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated ContractSumIncrease contract_sum_increases = 2 [
+      (google.api.field_behavior) = REQUIRED];
+  repeated shared.v1.Contract contracts = 3 [
+      (google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateContractSumIncreaseRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Login of user to assign this indicator to (for IN_PROGRESS status).
+  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetContractSumIncreaseYearsRequest {
+}
+
+message GetContractSumIncreaseYearsResponse {
+  repeated int32 years = 1;
+}
+
+message GetContractSumIncreaseFaktTradeMethodsRequest {
+}
+
+message GetContractSumIncreaseFaktTradeMethodsResponse {
+  repeated string fakt_trade_methods = 1;
+}
+
+message UpdateContractSumIncreaseResponse {
+}

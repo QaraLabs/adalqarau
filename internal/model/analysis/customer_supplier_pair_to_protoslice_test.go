@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/partnership_intensity/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +17,7 @@ func TestCustomerSupplierPair_ToProtoSlice_Empty(t *testing.T) {
 	got := (&analysis.CustomerSupplierPair{}).ToProtoSlice(pairs)
 
 	assert.Empty(t, got)
-	var expected []*pb.CustomerSupplierPair
+	var expected []*pb.PartnershipIntensity
 	assert.Equal(t, expected, got)
 }
 

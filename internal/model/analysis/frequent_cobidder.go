@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/frequent_cobidders/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
@@ -49,8 +49,8 @@ type FrequentCobidder struct {
 type FrequentCobidders []FrequentCobidder
 
 // ToProto converts FrequentCobidder to protobuf message.
-func (f *FrequentCobidder) ToProto() *pb.FrequentCobidder {
-	result := &pb.FrequentCobidder{
+func (f *FrequentCobidder) ToProto() *pb.JointBidder {
+	result := &pb.JointBidder{
 		Id:                      f.ID,
 		ParticipantBin_1:        f.ParticipantBIN1,
 		ParticipantBin_2:        f.ParticipantBIN2,
@@ -95,8 +95,8 @@ func (f *FrequentCobidder) ToProto() *pb.FrequentCobidder {
 }
 
 // ToProtoSlice converts a slice of FrequentCobidder to protobuf messages.
-func (f *FrequentCobidder) ToProtoSlice(cobidders []FrequentCobidder) []*pb.FrequentCobidder {
-	var pbCobidders []*pb.FrequentCobidder
+func (f *FrequentCobidder) ToProtoSlice(cobidders []FrequentCobidder) []*pb.JointBidder {
+	var pbCobidders []*pb.JointBidder
 	for _, c := range cobidders {
 		pbCobidders = append(pbCobidders, c.ToProto())
 	}

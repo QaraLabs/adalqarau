@@ -12,17 +12,17 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/middleware"
+	pbproblematiccontract "github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1"
 	pbadmin "github.com/DACA-Project/daca-api/internal/pb/admin/v1"
 	pbanomalousprices "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
 	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
-	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
-	pbpair "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
-	pbdumping "github.com/DACA-Project/daca-api/internal/pb/dumping_contracts/v1"
-	pbfrequentcobidders "github.com/DACA-Project/daca-api/internal/pb/frequent_cobidders/v1"
+	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	pbhome "github.com/DACA-Project/daca-api/internal/pb/home/v1"
-	pbminimaldumping "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
-	pbproblematiccontract "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	pbfrequentcobidders "github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1"
+	pbminimaldumping "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping/v1"
+	pbpair "github.com/DACA-Project/daca-api/internal/pb/partnership_intensity/v1"
+	pbdumping "github.com/DACA-Project/daca-api/internal/pb/super_dumping/v1"
 	pbtelegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	pbunloadexcel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
@@ -71,28 +71,28 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		os.Exit(1)
 	}
 
-	if err := pbcontract.RegisterContractDiffServiceHandlerServer(ctx, mux, servers.ContractDiff); err != nil {
+	if err := pbcontract.RegisterContractSumIncreaseServiceHandlerServer(ctx, mux, servers.ContractDiff); err != nil {
 		logger.Error(
 			ctx,
-			"Failed to register ContractDiff gRPC Gateway handler",
+			"Failed to register ContractSumIncrease gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)
 	}
 
-	if err := pbpair.RegisterCustomerSupplierPairServiceHandlerServer(ctx, mux, servers.Pair); err != nil {
+	if err := pbpair.RegisterPartnershipIntensityServiceHandlerServer(ctx, mux, servers.Pair); err != nil {
 		logger.Error(
 			ctx,
-			"Failed to register CustomerSupplierPair gRPC Gateway handler",
+			"Failed to register PartnershipIntensity gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)
 	}
 
-	if err := pbproblematiccontract.RegisterProblematicContractsServiceHandlerServer(ctx, mux, servers.Problematic); err != nil {
+	if err := pbproblematiccontract.RegisterAcceleratedPaymentsServiceHandlerServer(ctx, mux, servers.Problematic); err != nil {
 		logger.Error(
 			ctx,
-			"Failed to register ProblematicContracts gRPC Gateway handler",
+			"Failed to register AcceleratedPayments gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)
@@ -112,28 +112,28 @@ func registerHTTPServices(ctx context.Context, mux *runtime.ServeMux, servers *S
 		os.Exit(1)
 	}
 
-	if err := pbdumping.RegisterDumpingContractsServiceHandlerServer(ctx, mux, servers.Dumping); err != nil {
+	if err := pbdumping.RegisterSuperDumpingServiceHandlerServer(ctx, mux, servers.Dumping); err != nil {
 		logger.Error(
 			ctx,
-			"Failed to register DumpingContracts gRPC Gateway handler",
+			"Failed to register SuperDumping gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)
 	}
 
-	if err := pbminimaldumping.RegisterMinimalDumpingContractsServiceHandlerServer(ctx, mux, servers.MinimalDumping); err != nil {
+	if err := pbminimaldumping.RegisterMinimalDumpingServiceHandlerServer(ctx, mux, servers.MinimalDumping); err != nil {
 		logger.Error(
 			ctx,
-			"Failed to register MinimalDumpingContracts gRPC Gateway handler",
+			"Failed to register MinimalDumping gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)
 	}
 
-	if err := pbfrequentcobidders.RegisterFrequentCobiddersServiceHandlerServer(ctx, mux, servers.FrequentCobidders); err != nil {
+	if err := pbfrequentcobidders.RegisterJointBiddersServiceHandlerServer(ctx, mux, servers.FrequentCobidders); err != nil {
 		logger.Error(
 			ctx,
-			"Failed to register FrequentCobidders gRPC Gateway handler",
+			"Failed to register JointBidders gRPC Gateway handler",
 			logger.WithError(err),
 		)
 		os.Exit(1)

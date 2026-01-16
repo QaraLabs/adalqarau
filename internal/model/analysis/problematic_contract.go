@@ -3,7 +3,7 @@ package analysis
 import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
@@ -28,8 +28,8 @@ type ProblematicContract struct {
 	LastContractDate  *string                `json:"last_contract_date,omitempty"`
 }
 
-func (p *ProblematicContract) ToProto() *pb.ProblematicContract {
-	return &pb.ProblematicContract{
+func (p *ProblematicContract) ToProto() *pb.AcceleratedPayment {
+	return &pb.AcceleratedPayment{
 		Id:                p.ID,
 		ContractNumberSys: p.ContractNumberSys,
 		Crdate:            p.CrDate,
@@ -49,8 +49,8 @@ func (p *ProblematicContract) ToProto() *pb.ProblematicContract {
 
 func (p *ProblematicContract) ToProtoSlice(
 	contracts []ProblematicContract,
-) []*pb.ProblematicContract {
-	var pbContracts []*pb.ProblematicContract
+) []*pb.AcceleratedPayment {
+	var pbContracts []*pb.AcceleratedPayment
 	for _, contract := range contracts {
 		pbContracts = append(pbContracts, contract.ToProto())
 	}

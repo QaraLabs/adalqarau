@@ -3,7 +3,7 @@ package analysis
 import (
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/customer_supplier_pair/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/partnership_intensity/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
@@ -23,8 +23,8 @@ type CustomerSupplierPair struct {
 	Hidden             bool                   `json:"hidden"                     db:"hidden"`
 }
 
-func (p *CustomerSupplierPair) ToProto() *pb.CustomerSupplierPair {
-	return &pb.CustomerSupplierPair{
+func (p *CustomerSupplierPair) ToProto() *pb.PartnershipIntensity {
+	return &pb.PartnershipIntensity{
 		Id:                 p.ID,
 		CustomerBin:        p.CustomerBIN,
 		SupplierBin:        p.SupplierBIN,
@@ -42,8 +42,8 @@ func (p *CustomerSupplierPair) ToProto() *pb.CustomerSupplierPair {
 
 func (p *CustomerSupplierPair) ToProtoSlice(
 	pairs []CustomerSupplierPair,
-) []*pb.CustomerSupplierPair {
-	var pbPairs []*pb.CustomerSupplierPair
+) []*pb.PartnershipIntensity {
+	var pbPairs []*pb.PartnershipIntensity
 	for _, pair := range pairs {
 		pbPairs = append(pbPairs, pair.ToProto())
 	}

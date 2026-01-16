@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/problematic_contracts/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -51,6 +51,6 @@ func TestProblematicContract_ToProtoSlice_Empty(t *testing.T) {
 	t.Parallel()
 	var contracts []analysis.ProblematicContract
 	got := (&analysis.ProblematicContract{}).ToProtoSlice(contracts)
-	var expected []*pb.ProblematicContract
+	var expected []*pb.AcceleratedPayment
 	assert.Equal(t, expected, got)
 }

@@ -200,20 +200,20 @@ enum Priority {
 enum Indicator {
   // Default value, should not be used.
   INDICATOR_UNSPECIFIED = 0;
-  // Export contract difference analysis data.
-  INDICATOR_CONTRACT_DIFF = 1;
-  // Export customer-supplier relationship analysis.
-  INDICATOR_CUSTOMER_SUPPLIER_PAIR = 2;
-  // Export problematic contract indicators.
-  INDICATOR_PROBLEMATIC_CONTRACT = 3;
+  // Export contract sum increase analysis data.
+  INDICATOR_CONTRACT_SUM_INCREASE = 1;
+  // Export partnership intensity analysis.
+  INDICATOR_PARTNERSHIP_INTENSITY = 2;
+  // Export accelerated payments indicators.
+  INDICATOR_ACCELERATED_PAYMENTS = 3;
   // Export all available analysis indicators combined.
   INDICATOR_ALL = 4;
-  // Export anti-dumping contract analysis.
-  INDICATOR_DUMPING_CONTRACT = 5;
+  // Export super dumping contract analysis.
+  INDICATOR_SUPER_DUMPING = 5;
   // Export minimal dumping contract subset.
-  INDICATOR_MINIMAL_DUMPING_CONTRACT = 6;
-  // Export frequent co-bidders analysis.
-  INDICATOR_FREQUENT_COBIDDERS = 7;
+  INDICATOR_MINIMAL_DUMPING = 6;
+  // Export joint bidders analysis.
+  INDICATOR_JOINT_BIDDERS = 7;
   // Export anomalous prices analysis.
   INDICATOR_ANOMALOUS_PRICES = 8;
 }

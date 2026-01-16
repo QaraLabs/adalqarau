@@ -5,7 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_diff/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,7 +22,7 @@ func TestContractDiff_ToProtoSlice_Empty(t *testing.T) {
 	// Should return a zero-length slice
 	assert.Empty(t, got)
 	// And be equal to a nil slice (implementation currently returns nil)
-	var expected []*pb.ContractDiff
+	var expected []*pb.ContractSumIncrease
 	assert.Equal(t, expected, got)
 }
 

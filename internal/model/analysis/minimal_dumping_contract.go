@@ -2,7 +2,7 @@
 package analysis
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping_contracts/v1"
+	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
