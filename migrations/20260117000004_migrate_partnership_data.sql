@@ -81,6 +81,7 @@ ON CONFLICT (participant_bin_1, participant_bin_2, year) DO NOTHING;
 -- =============================================
 
 -- Migrate all-time data (year=0) to main table
+-- Note: frequent_cobidders_3 does not have assigned_at column
 INSERT INTO partnerships.joint_bidders_3 (
     participant_bin_1, participant_bin_2, participant_bin_3,
     joint_tender_count, participant_1_total, participant_2_total, participant_3_total,
@@ -91,7 +92,7 @@ SELECT
     participant_bin_1, participant_bin_2, participant_bin_3,
     joint_tender_count, participant_1_total, participant_2_total, participant_3_total,
     participant_1_percentage, participant_2_percentage, participant_3_percentage, max_percentage,
-    region_id, status, reason, hidden, assigned_to, assigned_at,
+    region_id, status, reason, hidden, assigned_to, NULL,
     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.frequent_cobidders_3
 WHERE year = 0
@@ -127,6 +128,7 @@ ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, year) DO N
 -- =============================================
 
 -- Migrate all-time data (year=0) to main table
+-- Note: frequent_cobidders_4 does not have assigned_at column
 INSERT INTO partnerships.joint_bidders_4 (
     participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4,
     joint_tender_count, participant_1_total, participant_2_total, participant_3_total, participant_4_total,
@@ -137,7 +139,7 @@ SELECT
     participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4,
     joint_tender_count, participant_1_total, participant_2_total, participant_3_total, participant_4_total,
     participant_1_percentage, participant_2_percentage, participant_3_percentage, participant_4_percentage, max_percentage,
-    region_id, status, reason, hidden, assigned_to, assigned_at,
+    region_id, status, reason, hidden, assigned_to, NULL,
     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.frequent_cobidders_4
 WHERE year = 0
