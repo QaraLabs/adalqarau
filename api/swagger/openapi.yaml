@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-51-g1eb11d3
+    version: v1.6.0-54-g868d156
 paths:
     /v1/accelerated_payments:
         post:
@@ -2396,10 +2396,8 @@ components:
                 - customerSupplierPairYearlyCount
                 - frequentCobiddersPairsCount
                 - frequentCobiddersTriplesCount
-                - frequentCobiddersQuadruplesCount
                 - frequentCobiddersPairsYearlyCount
                 - frequentCobiddersTriplesYearlyCount
-                - frequentCobiddersQuadruplesYearlyCount
             type: object
             properties:
                 totalCount:
@@ -2428,7 +2426,7 @@ components:
                     format: int32
                 frequentCobiddersCount:
                     type: integer
-                    description: Count in frequent co-bidders indicator (sum of pairs+triples+quadruples).
+                    description: Count in frequent co-bidders indicator (sum of pairs+triples).
                     format: int32
                 anomalousPricesCount:
                     type: integer
@@ -2445,17 +2443,11 @@ components:
                 frequentCobiddersTriplesCount:
                     type: integer
                     format: int32
-                frequentCobiddersQuadruplesCount:
-                    type: integer
-                    format: int32
                 frequentCobiddersPairsYearlyCount:
                     type: integer
                     description: Breakdown of frequent co-bidders by group size (yearly).
                     format: int32
                 frequentCobiddersTriplesYearlyCount:
-                    type: integer
-                    format: int32
-                frequentCobiddersQuadruplesYearlyCount:
                     type: integer
                     format: int32
             description: IndicatorSummary provides count statistics by indicator type.

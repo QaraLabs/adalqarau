@@ -590,23 +590,13 @@ func (m *IndicatorSummary) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.FrequentCobiddersQuadruplesYearlyCount != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.FrequentCobiddersQuadruplesYearlyCount))
-		i--
-		dAtA[i] = 0x78
-	}
 	if m.FrequentCobiddersTriplesYearlyCount != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.FrequentCobiddersTriplesYearlyCount))
 		i--
-		dAtA[i] = 0x70
+		dAtA[i] = 0x68
 	}
 	if m.FrequentCobiddersPairsYearlyCount != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.FrequentCobiddersPairsYearlyCount))
-		i--
-		dAtA[i] = 0x68
-	}
-	if m.FrequentCobiddersQuadruplesCount != 0 {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.FrequentCobiddersQuadruplesCount))
 		i--
 		dAtA[i] = 0x60
 	}
@@ -1360,17 +1350,11 @@ func (m *IndicatorSummary) SizeVT() (n int) {
 	if m.FrequentCobiddersTriplesCount != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.FrequentCobiddersTriplesCount))
 	}
-	if m.FrequentCobiddersQuadruplesCount != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.FrequentCobiddersQuadruplesCount))
-	}
 	if m.FrequentCobiddersPairsYearlyCount != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.FrequentCobiddersPairsYearlyCount))
 	}
 	if m.FrequentCobiddersTriplesYearlyCount != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.FrequentCobiddersTriplesYearlyCount))
-	}
-	if m.FrequentCobiddersQuadruplesYearlyCount != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.FrequentCobiddersQuadruplesYearlyCount))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -2771,25 +2755,6 @@ func (m *IndicatorSummary) UnmarshalVT(dAtA []byte) error {
 			}
 		case 12:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field FrequentCobiddersQuadruplesCount", wireType)
-			}
-			m.FrequentCobiddersQuadruplesCount = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.FrequentCobiddersQuadruplesCount |= int32(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 13:
-			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field FrequentCobiddersPairsYearlyCount", wireType)
 			}
 			m.FrequentCobiddersPairsYearlyCount = 0
@@ -2807,7 +2772,7 @@ func (m *IndicatorSummary) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 14:
+		case 13:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field FrequentCobiddersTriplesYearlyCount", wireType)
 			}
@@ -2822,25 +2787,6 @@ func (m *IndicatorSummary) UnmarshalVT(dAtA []byte) error {
 				b := dAtA[iNdEx]
 				iNdEx++
 				m.FrequentCobiddersTriplesYearlyCount |= int32(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 15:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field FrequentCobiddersQuadruplesYearlyCount", wireType)
-			}
-			m.FrequentCobiddersQuadruplesYearlyCount = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.FrequentCobiddersQuadruplesYearlyCount |= int32(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
