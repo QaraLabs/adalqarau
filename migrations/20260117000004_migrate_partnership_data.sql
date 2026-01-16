@@ -13,7 +13,7 @@ INSERT INTO partnerships.partnership_intensity (
 SELECT
     customer_bin, supplier_bin, count, supplier_percentage, customer_percentage,
     region_id, status, reason, hidden, assigned_to, assigned_at,
-    COALESCE(created_at, CURRENT_TIMESTAMP), COALESCE(updated_at, CURRENT_TIMESTAMP)
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.customer_supplier_pairs
 WHERE year = 0
 ON CONFLICT (customer_bin, supplier_bin) DO NOTHING;
@@ -26,7 +26,7 @@ INSERT INTO partnerships.partnership_intensity_years (
 SELECT
     customer_bin, supplier_bin, year, count, supplier_percentage, customer_percentage,
     region_id, hidden,
-    COALESCE(created_at, CURRENT_TIMESTAMP), COALESCE(updated_at, CURRENT_TIMESTAMP)
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.customer_supplier_pairs
 WHERE year > 0
 ON CONFLICT (customer_bin, supplier_bin, year) DO NOTHING;
@@ -47,7 +47,7 @@ SELECT
     joint_tender_count, participant_1_total, participant_2_total,
     participant_1_percentage, participant_2_percentage, max_percentage,
     region_id, status, reason, hidden, assigned_to, assigned_at,
-    COALESCE(created_at, CURRENT_TIMESTAMP), COALESCE(updated_at, CURRENT_TIMESTAMP)
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.frequent_cobidders
 WHERE year = 0
 ON CONFLICT (participant_bin_1, participant_bin_2) DO NOTHING;
@@ -70,7 +70,7 @@ SELECT
     MAX(max_percentage),
     MODE() WITHIN GROUP (ORDER BY region_id),
     BOOL_OR(hidden),
-    MIN(created_at), MAX(updated_at)
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.frequent_cobidders
 WHERE year > 0
 GROUP BY participant_bin_1, participant_bin_2, year
@@ -92,7 +92,7 @@ SELECT
     joint_tender_count, participant_1_total, participant_2_total, participant_3_total,
     participant_1_percentage, participant_2_percentage, participant_3_percentage, max_percentage,
     region_id, status, reason, hidden, assigned_to, assigned_at,
-    COALESCE(created_at, CURRENT_TIMESTAMP), COALESCE(updated_at, CURRENT_TIMESTAMP)
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.frequent_cobidders_3
 WHERE year = 0
 ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3) DO NOTHING;
@@ -116,7 +116,7 @@ SELECT
     MAX(max_percentage),
     MODE() WITHIN GROUP (ORDER BY region_id),
     BOOL_OR(hidden),
-    MIN(created_at), MAX(updated_at)
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.frequent_cobidders_3
 WHERE year > 0
 GROUP BY participant_bin_1, participant_bin_2, participant_bin_3, year
@@ -138,7 +138,7 @@ SELECT
     joint_tender_count, participant_1_total, participant_2_total, participant_3_total, participant_4_total,
     participant_1_percentage, participant_2_percentage, participant_3_percentage, participant_4_percentage, max_percentage,
     region_id, status, reason, hidden, assigned_to, assigned_at,
-    COALESCE(created_at, CURRENT_TIMESTAMP), COALESCE(updated_at, CURRENT_TIMESTAMP)
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.frequent_cobidders_4
 WHERE year = 0
 ON CONFLICT (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4) DO NOTHING;
@@ -164,7 +164,7 @@ SELECT
     MAX(max_percentage),
     MODE() WITHIN GROUP (ORDER BY region_id),
     BOOL_OR(hidden),
-    MIN(created_at), MAX(updated_at)
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM public.frequent_cobidders_4
 WHERE year > 0
 GROUP BY participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4, year
