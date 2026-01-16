@@ -21,6 +21,7 @@ import (
 	pbdumping "github.com/DACA-Project/daca-api/internal/pb/super_dumping/v1"
 	pbtelegram "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
 	pbunloadexcel "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	pbvisualization "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
@@ -85,4 +86,5 @@ func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
 		grpcServer,
 		servers.CompanyIndicators,
 	)
+	pbvisualization.RegisterVisualizationServiceServer(grpcServer, servers.Visualization)
 }

@@ -1,0 +1,68 @@
+package visualization
+
+import (
+	"context"
+	"time"
+
+	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+)
+
+const defaultThreshold = 70.0
+
+func (i *Implementation) GetHighRiskCobidders(
+	ctx context.Context,
+	req *pb.GetHighRiskCobiddersRequest,
+) (*pb.GetHighRiskCobiddersResponse, error) {
+	const op = "GetHighRiskCobidders"
+
+	fromYear := req.GetFromYear()
+	if fromYear == 0 {
+		fromYear = defaultFromYear
+	}
+
+	toYear := req.GetToYear()
+	if toYear == 0 {
+		toYear = int32(time.Now().Year())
+	}
+
+	threshold := req.GetThreshold()
+	if threshold == 0 {
+		threshold = defaultThreshold
+	}
+
+	participantCount := req.GetParticipantCount()
+	if participantCount == 0 {
+		participantCount = 2
+	}
+
+	result, err := i.svc.GetHighRiskCobiddersByYear(
+		ctx,
+		fromYear,
+		toYear,
+		threshold,
+		participantCount,
+	)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить данные о высокорисковых совместных участниках",
+			human_error.Internal,
+		)
+	}
+
+	years := make([]*pb.HighRiskYearStats, 0, len(result.Years))
+	for _, y := range result.Years {
+		years = append(years, &pb.HighRiskYearStats{
+			Year:      y.Year,
+			PairCount: y.PairCount,
+		})
+	}
+
+	return &pb.GetHighRiskCobiddersResponse{
+		Years:            years,
+		ParticipantCount: participantCount,
+		Threshold:        result.Threshold,
+	}, nil
+}

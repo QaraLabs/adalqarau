@@ -1905,3 +1905,159 @@ func (r *Repository) RefreshAnalyticsMaterializedViews(ctx context.Context) erro
 
 	return nil
 }
+
+// RegionalTrendsResult holds indicator trends and contract counts for a specific region.
+type RegionalTrendsResult struct {
+	RegionID        int32
+	RegionName      string
+	Indicators      []IndicatorYearData
+	ContractsByYear []YearCount
+}
+
+// GetIndicatorsByYearAndRegion returns aggregated indicator counts by year for a specific region.
+func (r *Repository) GetIndicatorsByYearAndRegion(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) (*RegionalTrendsResult, error) {
+	tables := getAllIndicatorTables()
+	indicators := make([]IndicatorYearData, 0, len(tables))
+
+	for _, table := range tables {
+		yearCounts, err := r.getYearCountsForTableByRegion(
+			ctx,
+			table.TableName,
+			regionID,
+			fromYear,
+			toYear,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		indicators = append(indicators, IndicatorYearData{
+			Indicator: table.Indicator,
+			Label:     table.Label,
+			Years:     yearCounts,
+		})
+	}
+
+	// Get contracts by year for this region
+	contractsByYear, err := r.getContractsByYearForRegion(ctx, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get region name
+	regionName := r.getRegionName(regionID)
+
+	return &RegionalTrendsResult{
+		RegionID:        regionID,
+		RegionName:      regionName,
+		Indicators:      indicators,
+		ContractsByYear: contractsByYear,
+	}, nil
+}
+
+// getYearCountsForTableByRegion returns counts by year for a specific indicator table and region.
+func (r *Repository) getYearCountsForTableByRegion(
+	ctx context.Context,
+	tableName string,
+	regionID int32,
+	fromYear, toYear int32,
+) ([]YearCount, error) {
+	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+
+	query := psql.Select("year", "COUNT(*) as count").
+		From(tableName).
+		Where(sq.Eq{"status": StatusPending}).
+		Where(sq.Eq{"region_id": regionID}).
+		Where(sq.GtOrEq{"year": fromYear}).
+		Where(sq.LtOrEq{"year": toYear}).
+		GroupBy("year").
+		OrderBy("year ASC")
+
+	sql, args, err := query.ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.pool.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var counts []YearCount
+	for rows.Next() {
+		var yc YearCount
+		if scanErr := rows.Scan(&yc.Year, &yc.Count); scanErr != nil {
+			return nil, scanErr
+		}
+		counts = append(counts, yc)
+	}
+
+	return counts, nil
+}
+
+// getContractsByYearForRegion returns contract counts by year for a specific region.
+func (r *Repository) getContractsByYearForRegion(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) ([]YearCount, error) {
+	query := `
+		SELECT fin_year, COUNT(*) as count
+		FROM contracts
+		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
+		GROUP BY fin_year
+		ORDER BY fin_year ASC
+	`
+
+	rows, err := r.pool.Query(ctx, query, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var counts []YearCount
+	for rows.Next() {
+		var yc YearCount
+		if scanErr := rows.Scan(&yc.Year, &yc.Count); scanErr != nil {
+			return nil, scanErr
+		}
+		counts = append(counts, yc)
+	}
+
+	return counts, nil
+}
+
+// getRegionName returns the Russian name for a region ID.
+func (r *Repository) getRegionName(regionID int32) string {
+	names := map[int32]string{
+		1:  "г. Астана",
+		2:  "г. Алматы",
+		3:  "г. Шымкент",
+		4:  "Область Абай",
+		5:  "Акмолинская обл.",
+		6:  "Актюбинская обл.",
+		7:  "Алматинская обл.",
+		8:  "Атырауская обл.",
+		9:  "ВКО",
+		10: "Жамбылская обл.",
+		11: "Жетісу",
+		12: "ЗКО",
+		13: "Карагандинская обл.",
+		14: "Костанайская обл.",
+		15: "Кызылординская обл.",
+		16: "Мангистауская обл.",
+		17: "Павлодарская обл.",
+		18: "СКО",
+		19: "Туркестанская обл.",
+		20: "Ұлытау",
+	}
+	if name, ok := names[regionID]; ok {
+		return name
+	}
+	return ""
+}

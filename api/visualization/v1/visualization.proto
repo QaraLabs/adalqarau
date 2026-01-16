@@ -1,0 +1,339 @@
+syntax = "proto3";
+
+package visualization.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/DACA-Project/daca-api/internal/pb/visualization/v1";
+
+// VisualizationService provides analytics data for dashboard charts.
+// All endpoints are admin-only and return aggregated data for visualization.
+service VisualizationService {
+  // GetMarketStats returns contract, supplier, and customer counts by year.
+  // Used for market growth charts showing new entities per year and cumulative growth.
+  rpc GetMarketStats(GetMarketStatsRequest) returns (GetMarketStatsResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/market-stats"
+    };
+  }
+
+  // GetTenderCompetition returns average participants per tender by year.
+  // Supports filtering to exclude direct procurement methods.
+  rpc GetTenderCompetition(GetTenderCompetitionRequest) returns (GetTenderCompetitionResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/tender-competition"
+    };
+  }
+
+  // GetTenderDistribution returns distribution of tenders by participant count.
+  // Shows how many tenders have 1, 2, 3, ... N participants.
+  rpc GetTenderDistribution(GetTenderDistributionRequest) returns (GetTenderDistributionResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/tender-distribution"
+    };
+  }
+
+  // GetIndicatorsByRegion returns indicator counts grouped by region.
+  // Includes total contracts per region for normalization calculations.
+  rpc GetIndicatorsByRegion(GetIndicatorsByRegionRequest) returns (GetIndicatorsByRegionResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/indicators-by-region"
+    };
+  }
+
+  // GetIndicatorsByYear returns indicator counts grouped by year.
+  // Used for trend analysis charts showing indicator evolution over time.
+  rpc GetIndicatorsByYear(GetIndicatorsByYearRequest) returns (GetIndicatorsByYearResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/indicators-by-year"
+    };
+  }
+
+  // GetRegionalTrends returns indicator counts by year for a specific region.
+  // Allows drilling down into regional patterns over time.
+  rpc GetRegionalTrends(GetRegionalTrendsRequest) returns (GetRegionalTrendsResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/regional-trends"
+    };
+  }
+
+  // GetProcurementByTradeMethod returns contract distribution by procurement method.
+  // Shows how partnerships are distributed across different procurement types.
+  rpc GetProcurementByTradeMethod(GetProcurementByTradeMethodRequest) returns (GetProcurementByTradeMethodResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/procurement-by-trade-method"
+    };
+  }
+
+  // GetHighRiskCobidders returns count of high-risk cobidder groups by year.
+  // Tracks evolution of collusion patterns over time.
+  rpc GetHighRiskCobidders(GetHighRiskCobiddersRequest) returns (GetHighRiskCobiddersResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/high-risk-cobidders"
+    };
+  }
+
+  // GetIndicatorStatusDistribution returns status breakdown across all indicators.
+  // Shows pending, in_progress, resolved, rejected counts for pie chart.
+  rpc GetIndicatorStatusDistribution(GetIndicatorStatusDistributionRequest) returns (GetIndicatorStatusDistributionResponse) {
+    option (google.api.http) = {
+      get: "/v1/visualization/indicator-status-distribution"
+    };
+  }
+}
+
+// === Market Stats ===
+
+message GetMarketStatsRequest {
+  // Start year for data range. Default: 2016.
+  int32 from_year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // End year for data range. Default: current year.
+  int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetMarketStatsResponse {
+  // Statistics broken down by year.
+  repeated MarketYearStats years = 1;
+  // Total contracts across all years in range.
+  int64 total_contracts = 2;
+  // Total unique customers across all years.
+  int64 total_customers = 3;
+  // Total unique suppliers across all years.
+  int64 total_suppliers = 4;
+}
+
+message MarketYearStats {
+  // Financial year.
+  int32 year = 1;
+  // Number of contracts in this year.
+  int64 contract_count = 2;
+  // Number of unique suppliers in this year.
+  int64 unique_suppliers = 3;
+  // Number of unique customers in this year.
+  int64 unique_customers = 4;
+}
+
+// === Tender Competition ===
+
+message GetTenderCompetitionRequest {
+  // Start year for data range. Default: 2016.
+  int32 from_year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // End year for data range. Default: current year.
+  int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // If true, excludes direct procurement methods from calculation.
+  bool exclude_direct_procurement = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetTenderCompetitionResponse {
+  // Competition stats broken down by year.
+  repeated TenderCompetitionYearStats years = 1;
+}
+
+message TenderCompetitionYearStats {
+  // Financial year.
+  int32 year = 1;
+  // Average number of participants per tender.
+  double avg_participants = 2;
+  // Total number of tenders in this year.
+  int64 total_tenders = 3;
+}
+
+// === Tender Distribution ===
+
+message GetTenderDistributionRequest {
+  // Filter by specific year. If not set, returns all-time distribution.
+  optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Maximum participant count bucket. Tenders with more participants
+  // are grouped into "N+" bucket. Default: 10.
+  int32 max_participants = 2 [(google.api.field_behavior) = OPTIONAL];
+  // If true, excludes direct procurement methods from distribution.
+  bool exclude_direct_procurement = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetTenderDistributionResponse {
+  // Distribution buckets.
+  repeated ParticipantCountBucket buckets = 1;
+  // Total tenders in distribution.
+  int64 total_tenders = 2;
+}
+
+message ParticipantCountBucket {
+  // Number of participants (or max value for "N+" bucket).
+  int32 participant_count = 1;
+  // Number of tenders with this participant count.
+  int64 tender_count = 2;
+  // Display label (e.g., "1", "2", "10+").
+  string label = 3;
+}
+
+// === Indicators by Region ===
+
+message GetIndicatorsByRegionRequest {
+  // Filter by specific year. If not set, returns all-time data.
+  optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetIndicatorsByRegionResponse {
+  // Data for each region.
+  repeated RegionIndicatorData regions = 1;
+}
+
+message RegionIndicatorData {
+  // Region ID.
+  int32 region_id = 1;
+  // Region name in Russian.
+  string region_name = 2;
+  // Indicator counts for this region.
+  repeated IndicatorCount indicators = 3;
+  // Total contracts in this region (for normalization).
+  int64 total_contracts = 4;
+}
+
+message IndicatorCount {
+  // Indicator type identifier (e.g., "CONTRACT_DIFF").
+  string indicator = 1;
+  // Human-readable label in Russian.
+  string label = 2;
+  // Count of records with PENDING status.
+  int64 count = 3;
+}
+
+// === Indicators by Year ===
+
+message GetIndicatorsByYearRequest {
+  // Start year for data range. Default: 2016.
+  int32 from_year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // End year for data range. Default: current year.
+  int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetIndicatorsByYearResponse {
+  // Data for each indicator type.
+  repeated IndicatorYearData indicators = 1;
+}
+
+message IndicatorYearData {
+  // Indicator type identifier.
+  string indicator = 1;
+  // Human-readable label in Russian.
+  string label = 2;
+  // Counts broken down by year.
+  repeated YearCount years = 3;
+}
+
+message YearCount {
+  // Financial year.
+  int32 year = 1;
+  // Count of records in this year.
+  int64 count = 2;
+}
+
+// === Regional Trends ===
+
+message GetRegionalTrendsRequest {
+  // Region ID to get trends for. Required.
+  int32 region_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Start year for data range. Default: 2016.
+  int32 from_year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // End year for data range. Default: current year.
+  int32 to_year = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetRegionalTrendsResponse {
+  // Region ID.
+  int32 region_id = 1;
+  // Region name in Russian.
+  string region_name = 2;
+  // Indicator trends for this region.
+  repeated IndicatorYearData indicators = 3;
+  // Contract counts by year for normalization.
+  repeated YearCount contracts_by_year = 4;
+}
+
+// === Procurement by Trade Method ===
+
+message GetProcurementByTradeMethodRequest {
+  // Start year for data range. Default: 2016.
+  int32 from_year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // End year for data range. Default: current year.
+  int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetProcurementByTradeMethodResponse {
+  // Data for each trade method.
+  repeated TradeMethodData trade_methods = 1;
+  // List of all available trade method names.
+  repeated string available_trade_methods = 2;
+}
+
+message TradeMethodData {
+  // Trade method name in Russian.
+  string trade_method = 1;
+  // Counts broken down by year.
+  repeated YearCount years = 2;
+}
+
+// === High-Risk Cobidders ===
+
+message GetHighRiskCobiddersRequest {
+  // Start year for data range. Default: 2016.
+  int32 from_year = 1 [(google.api.field_behavior) = OPTIONAL];
+  // End year for data range. Default: current year.
+  int32 to_year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum percentage threshold for "high-risk". Default: 70.
+  double threshold = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Participant count: 2 for pairs, 3 for triples, 4 for quadruples. Default: 2.
+  int32 participant_count = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetHighRiskCobiddersResponse {
+  // Counts broken down by year.
+  repeated HighRiskYearStats years = 1;
+  // Participant count used in query.
+  int32 participant_count = 2;
+  // Threshold used in query.
+  double threshold = 3;
+}
+
+message HighRiskYearStats {
+  // Financial year.
+  int32 year = 1;
+  // Number of high-risk groups in this year.
+  int64 pair_count = 2;
+}
+
+// === Indicator Status Distribution ===
+
+message GetIndicatorStatusDistributionRequest {
+  // Filter by specific year. If not set, returns all-time distribution.
+  optional int32 year = 1 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetIndicatorStatusDistributionResponse {
+  // Total count of pending records.
+  int64 pending = 1;
+  // Total count of in_progress records.
+  int64 in_progress = 2;
+  // Total count of resolved records.
+  int64 resolved = 3;
+  // Total count of rejected records.
+  int64 rejected = 4;
+  // Breakdown by indicator type.
+  repeated IndicatorStatusCounts by_indicator = 5;
+}
+
+message IndicatorStatusCounts {
+  // Indicator type identifier.
+  string indicator = 1;
+  // Human-readable label in Russian.
+  string label = 2;
+  // Count of pending records.
+  int64 pending = 3;
+  // Count of in_progress records.
+  int64 in_progress = 4;
+  // Count of resolved records.
+  int64 resolved = 5;
+  // Count of rejected records.
+  int64 rejected = 6;
+}

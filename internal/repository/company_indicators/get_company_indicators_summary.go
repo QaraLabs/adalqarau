@@ -34,7 +34,12 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	summary.MinimalDumpingContractsCount = minimalDumpingCount
 
 	// Get contract diffs count
-	contractDiffCount, err := r.getIndicatorCount(ctx, "indicators.contract_sum_increase", bin, year)
+	contractDiffCount, err := r.getIndicatorCount(
+		ctx,
+		"indicators.contract_sum_increase",
+		bin,
+		year,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: contract diffs: %w", op, err)
 	}
