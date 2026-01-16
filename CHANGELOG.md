@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.6.0](https://github.com/DACA-Project/daca-fe/compare/v4.5.1...v4.6.0) (2026-01-16)
+
+
+### Features
+
+* **company_indicators:** show joint bidders as X/Y (A,B) with tooltips ([0a1d109](https://github.com/DACA-Project/daca-fe/commit/0a1d10966a9825a2eb2f482fcffb71824501325e))
+
 ## [4.5.1](https://github.com/DACA-Project/daca-fe/compare/v4.5.0...v4.5.1) (2026-01-16)
 
 
