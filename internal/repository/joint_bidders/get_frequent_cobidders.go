@@ -151,8 +151,20 @@ func (r *Repository) applyFilters(
 	if len(filter.Regions) > 0 {
 		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
 	}
-	if filter.Year != 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+
+	// Apply year filter based on YearFilterMode
+	switch filter.YearFilterMode {
+	case export.YearFilterModeAllTimeOnly:
+		// Query only all-time records (year=0 in DB)
+		qb = qb.Where(squirrel.Eq{prefix + "year": 0})
+	case export.YearFilterModeYearlyOnly:
+		// Query only yearly records (year>0 in DB)
+		qb = qb.Where(squirrel.Gt{prefix + "year": 0})
+	default:
+		// Default behavior: Year=0 means no filter, Year>0 filters specific year
+		if filter.Year != 0 {
+			qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+		}
 	}
 
 	// Apply BIN filter based on number of BINs provided
@@ -581,8 +593,20 @@ func (r *Repository) applyFiltersForTable(
 	if len(filter.Regions) > 0 {
 		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
 	}
-	if filter.Year != 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+
+	// Apply year filter based on YearFilterMode
+	switch filter.YearFilterMode {
+	case export.YearFilterModeAllTimeOnly:
+		// Query only all-time records (year=0 in DB)
+		qb = qb.Where(squirrel.Eq{prefix + "year": 0})
+	case export.YearFilterModeYearlyOnly:
+		// Query only yearly records (year>0 in DB)
+		qb = qb.Where(squirrel.Gt{prefix + "year": 0})
+	default:
+		// Default behavior: Year=0 means no filter, Year>0 filters specific year
+		if filter.Year != 0 {
+			qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+		}
 	}
 
 	searchConditions := r.buildSearchConditionsForTable(filter.SearchText, prefix, participantCount)

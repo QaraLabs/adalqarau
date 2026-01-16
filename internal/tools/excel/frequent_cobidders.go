@@ -24,6 +24,130 @@ func GenerateFrequentCobiddersExcelStream(
 	return CreatePipeAndWrite(f)
 }
 
+// FrequentCobiddersMultiSheetData holds data for multi-sheet export.
+type FrequentCobiddersMultiSheetData struct {
+	PairsAllTime   []analysis.FrequentCobidder
+	TriplesAllTime []analysis.FrequentCobidder
+	PairsYearly    []analysis.FrequentCobidder
+	TriplesYearly  []analysis.FrequentCobidder
+}
+
+// GenerateFrequentCobiddersMultiSheetExcelStream generates Excel with 4 sheets:
+// - "Пары (за все время)" (pairs all-time)
+// - "Тройки (за все время)" (triples all-time)
+// - "Пары (по годам)" (pairs yearly)
+// - "Тройки (по годам)" (triples yearly).
+func GenerateFrequentCobiddersMultiSheetExcelStream(
+	ctx context.Context,
+	data FrequentCobiddersMultiSheetData,
+) (*io.PipeReader, error) {
+	f := excelize.NewFile()
+
+	// Sheet 1: Pairs all-time
+	if err := createNamedSheetFrequentCobidders(ctx, f, "Пары (за все время)", data.PairsAllTime, common.ParticipantCountPairs, true); err != nil {
+		return nil, fmt.Errorf("failed to create pairs all-time sheet: %w", err)
+	}
+
+	// Sheet 2: Triples all-time
+	if err := createNamedSheetFrequentCobidders(ctx, f, "Тройки (за все время)", data.TriplesAllTime, common.ParticipantCountTriples, false); err != nil {
+		return nil, fmt.Errorf("failed to create triples all-time sheet: %w", err)
+	}
+
+	// Sheet 3: Pairs yearly
+	if err := createNamedSheetFrequentCobidders(ctx, f, "Пары (по годам)", data.PairsYearly, common.ParticipantCountPairs, false); err != nil {
+		return nil, fmt.Errorf("failed to create pairs yearly sheet: %w", err)
+	}
+
+	// Sheet 4: Triples yearly
+	if err := createNamedSheetFrequentCobidders(ctx, f, "Тройки (по годам)", data.TriplesYearly, common.ParticipantCountTriples, false); err != nil {
+		return nil, fmt.Errorf("failed to create triples yearly sheet: %w", err)
+	}
+
+	// Delete default Sheet1 if it exists
+	_ = f.DeleteSheet("Sheet1")
+
+	return CreatePipeAndWrite(f)
+}
+
+// createNamedSheetFrequentCobidders creates a named sheet with frequent cobidders data.
+func createNamedSheetFrequentCobidders(
+	ctx context.Context,
+	f *excelize.File,
+	sheetName string,
+	cobidders []analysis.FrequentCobidder,
+	participantCount int32,
+	isFirst bool,
+) error {
+	const maxRowsPerSheet = 1048575 // Excel max rows - 1 for header
+
+	headers := buildFrequentCobiddersHeaders(participantCount)
+
+	// Create the sheet
+	if isFirst {
+		// Rename Sheet1 if it's the first sheet
+		if err := f.SetSheetName("Sheet1", sheetName); err != nil {
+			// If Sheet1 doesn't exist, create new sheet
+			if _, err := f.NewSheet(sheetName); err != nil {
+				return fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
+			}
+		}
+	} else {
+		if _, err := f.NewSheet(sheetName); err != nil {
+			return fmt.Errorf("failed to create sheet %s: %w", sheetName, err)
+		}
+	}
+
+	total := len(cobidders)
+	if total == 0 {
+		// Write headers even for empty sheet
+		if err := f.SetSheetRow(sheetName, "A1", &headers); err != nil {
+			return fmt.Errorf("failed to set headers: %w", err)
+		}
+		SetColumnWidths(ctx, f, sheetName, headers)
+		return nil
+	}
+
+	numSheets := (total + maxRowsPerSheet - 1) / maxRowsPerSheet
+
+	for sheetIndex := range numSheets {
+		start := sheetIndex * maxRowsPerSheet
+		end := min(start+maxRowsPerSheet, total)
+
+		currentSheetName := sheetName
+		if sheetIndex > 0 {
+			currentSheetName = fmt.Sprintf("%s_%d", sheetName, sheetIndex+1)
+			if _, err := f.NewSheet(currentSheetName); err != nil {
+				return fmt.Errorf("failed to create sheet: %w", err)
+			}
+		}
+
+		if err := f.SetSheetRow(currentSheetName, "A1", &headers); err != nil {
+			return fmt.Errorf("failed to set headers: %w", err)
+		}
+
+		styles, err := createFrequentCobiddersStyles(f)
+		if err != nil {
+			return err
+		}
+
+		for i, cobidder := range cobidders[start:end] {
+			rowIndex := i + headerRowOffset
+			row := buildFrequentCobidderRow(cobidder, participantCount)
+			cell, _ := excelize.CoordinatesToCellName(1, rowIndex)
+			if err = f.SetSheetRow(currentSheetName, cell, &row); err != nil {
+				return err
+			}
+
+			if err = applyFrequentCobidderCellStyles(f, currentSheetName, rowIndex, styles, participantCount); err != nil {
+				return err
+			}
+		}
+
+		SetColumnWidths(ctx, f, currentSheetName, headers)
+	}
+	return nil
+}
+
 func createSheetFrequentCobidders(
 	ctx context.Context,
 	f *excelize.File,

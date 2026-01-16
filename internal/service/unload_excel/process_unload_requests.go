@@ -235,20 +235,45 @@ func (s *Service) handleCustomerSupplierPairs(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	customerSupplierPairRequest := unload.Request
-	customerSupplierPairRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+	baseRequest := unload.Request
+	baseRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(
-		ctx,
-		customerSupplierPairRequest,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
-	}
+	var reader *io.PipeReader
+	var err error
 
-	reader, err := excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to generate Excel for pairs: %w", err)
+	// If Year=0 (all-time export), create 2 sheets: all-time and yearly
+	if baseRequest.Year == 0 {
+		// Fetch all-time data (year=0 in DB)
+		allTimeRequest := baseRequest
+		allTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
+		allTimePairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, allTimeRequest)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to get all-time pairs: %w", err)
+		}
+
+		// Fetch yearly data (year>0 in DB)
+		yearlyRequest := baseRequest
+		yearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
+		yearlyPairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, yearlyRequest)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to get yearly pairs: %w", err)
+		}
+
+		reader, err = excel.GenerateCustomerSupplierPairsMultiSheetExcelStream(ctx, allTimePairs, yearlyPairs)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to generate multi-sheet Excel for pairs: %w", err)
+		}
+	} else {
+		// Single year export - use original behavior
+		pairs, _, err := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, baseRequest)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to get customer supplier pairs: %w", err)
+		}
+
+		reader, err = excel.GenerateCustomerSupplierPairsExcelStream(ctx, pairs)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to generate Excel for pairs: %w", err)
+		}
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
@@ -431,32 +456,77 @@ func (s *Service) handleFrequentCobidders(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	frequentCobiddersRequest := unload.Request
-	frequentCobiddersRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
+	baseRequest := unload.Request
+	baseRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
 
-	frequentCobidders, _, err := s.frequentCobidders.GetFrequentCobidders(
-		ctx,
-		frequentCobiddersRequest,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("failed to get frequent cobidders: %w", err)
-	}
+	var reader *io.PipeReader
+	var err error
 
-	// Default to 2 participants if not specified
-	participantCount := frequentCobiddersRequest.ParticipantCount
-	if participantCount == 0 {
-		participantCount = 2
-	}
-	reader, err := excel.GenerateFrequentCobiddersExcelStream(
-		ctx,
-		frequentCobidders,
-		participantCount,
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf(
-			"failed to generate Excel for frequent cobidders: %w",
-			err,
-		)
+	// If Year=0 (all-time export), create 4 sheets: pairs/triples all-time and yearly
+	if baseRequest.Year == 0 {
+		// Fetch pairs all-time (participantCount=2, year=0)
+		pairsAllTimeRequest := baseRequest
+		pairsAllTimeRequest.ParticipantCount = 2
+		pairsAllTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
+		pairsAllTime, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, pairsAllTimeRequest)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to get pairs all-time: %w", err)
+		}
+
+		// Fetch triples all-time (participantCount=3, year=0)
+		triplesAllTimeRequest := baseRequest
+		triplesAllTimeRequest.ParticipantCount = 3
+		triplesAllTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
+		triplesAllTime, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, triplesAllTimeRequest)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to get triples all-time: %w", err)
+		}
+
+		// Fetch pairs yearly (participantCount=2, year>0)
+		pairsYearlyRequest := baseRequest
+		pairsYearlyRequest.ParticipantCount = 2
+		pairsYearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
+		pairsYearly, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, pairsYearlyRequest)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to get pairs yearly: %w", err)
+		}
+
+		// Fetch triples yearly (participantCount=3, year>0)
+		triplesYearlyRequest := baseRequest
+		triplesYearlyRequest.ParticipantCount = 3
+		triplesYearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
+		triplesYearly, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, triplesYearlyRequest)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to get triples yearly: %w", err)
+		}
+
+		data := excel.FrequentCobiddersMultiSheetData{
+			PairsAllTime:   pairsAllTime,
+			TriplesAllTime: triplesAllTime,
+			PairsYearly:    pairsYearly,
+			TriplesYearly:  triplesYearly,
+		}
+
+		reader, err = excel.GenerateFrequentCobiddersMultiSheetExcelStream(ctx, data)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to generate multi-sheet Excel for cobidders: %w", err)
+		}
+	} else {
+		// Single year export - use original behavior
+		frequentCobidders, _, err := s.frequentCobidders.GetFrequentCobidders(ctx, baseRequest)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to get frequent cobidders: %w", err)
+		}
+
+		// Default to 2 participants if not specified
+		participantCount := baseRequest.ParticipantCount
+		if participantCount == 0 {
+			participantCount = 2
+		}
+		reader, err = excel.GenerateFrequentCobiddersExcelStream(ctx, frequentCobidders, participantCount)
+		if err != nil {
+			return nil, "", fmt.Errorf("failed to generate Excel for frequent cobidders: %w", err)
+		}
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)

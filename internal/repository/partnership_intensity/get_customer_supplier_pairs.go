@@ -28,6 +28,7 @@ func (r *Repository) GetCustomerSupplierPairs(
 		"csp.assigned_to",
 		"u.name AS assigned_to_name",
 		"csp.hidden",
+		"csp.year",
 	).
 		From("partnerships.partnership_intensity_years AS csp").
 		LeftJoin("users AS u ON csp.assigned_to = u.username")
@@ -61,6 +62,7 @@ func (r *Repository) GetCustomerSupplierPairs(
 			&pair.AssignedTo,
 			&pair.AssignedToName,
 			&pair.Hidden,
+			&pair.Year,
 		); err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
@@ -88,8 +90,20 @@ func (r *Repository) applyFilters(
 	if len(filter.Regions) > 0 {
 		qb = qb.Where(squirrel.Eq{prefix + "region_id": filter.Regions})
 	}
-	if filter.Year != 0 {
-		qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+
+	// Apply year filter based on YearFilterMode
+	switch filter.YearFilterMode {
+	case export.YearFilterModeAllTimeOnly:
+		// Query only all-time records (year=0 in DB)
+		qb = qb.Where(squirrel.Eq{prefix + "year": 0})
+	case export.YearFilterModeYearlyOnly:
+		// Query only yearly records (year>0 in DB)
+		qb = qb.Where(squirrel.Gt{prefix + "year": 0})
+	default:
+		// Default behavior: Year=0 means no filter, Year>0 filters specific year
+		if filter.Year != 0 {
+			qb = qb.Where(squirrel.Eq{prefix + "year": filter.Year})
+		}
 	}
 	return qb
 }
