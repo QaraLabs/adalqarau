@@ -27,6 +27,11 @@ const (
 
 	// Indicator sum threshold (for contract_diff, dumping, problematic).
 	KeyIndicatorSumThreshold = "indicator_sum_threshold"
+
+	// Contract fragmentation config.
+	KeyContractFragmentationMinSum     = "contract_fragmentation_min_sum"
+	KeyContractFragmentationMaxSum     = "contract_fragmentation_max_sum"
+	KeyContractFragmentationMonthRange = "contract_fragmentation_month_range"
 )
 
 // DataStartYear is the first year of available data in the system.
@@ -55,6 +60,11 @@ const (
 
 	// Indicator sum threshold (for contract_diff, dumping, problematic).
 	DefaultIndicatorSumThreshold = 10_000_000.0
+
+	// Contract fragmentation defaults.
+	DefaultContractFragmentationMinSum     = 0.0
+	DefaultContractFragmentationMaxSum     = 3_000_000.0
+	DefaultContractFragmentationMonthRange = 3
 )
 
 // Value types.
@@ -154,6 +164,11 @@ type BusinessConfig struct {
 
 	// Indicator sum threshold (for contract_diff, dumping, problematic).
 	IndicatorSumThreshold float64
+
+	// Contract fragmentation.
+	ContractFragmentationMinSum     float64
+	ContractFragmentationMaxSum     float64
+	ContractFragmentationMonthRange int
 }
 
 // DefaultBusinessConfig returns default values for business configuration.
@@ -171,6 +186,9 @@ func DefaultBusinessConfig() BusinessConfig {
 		AnomalousPricePercentageThreshold: DefaultAnomalousPricePercentageThreshold,
 		AnomalousPriceMinPrice:            DefaultAnomalousPriceMinPrice,
 		IndicatorSumThreshold:             DefaultIndicatorSumThreshold,
+		ContractFragmentationMinSum:       DefaultContractFragmentationMinSum,
+		ContractFragmentationMaxSum:       DefaultContractFragmentationMaxSum,
+		ContractFragmentationMonthRange:   DefaultContractFragmentationMonthRange,
 	}
 }
 
@@ -225,6 +243,18 @@ func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
 		IndicatorSumThreshold: m.GetFloat(
 			KeyIndicatorSumThreshold,
 			defaults.IndicatorSumThreshold,
+		),
+		ContractFragmentationMinSum: m.GetFloat(
+			KeyContractFragmentationMinSum,
+			defaults.ContractFragmentationMinSum,
+		),
+		ContractFragmentationMaxSum: m.GetFloat(
+			KeyContractFragmentationMaxSum,
+			defaults.ContractFragmentationMaxSum,
+		),
+		ContractFragmentationMonthRange: m.GetInt(
+			KeyContractFragmentationMonthRange,
+			defaults.ContractFragmentationMonthRange,
 		),
 	}
 }

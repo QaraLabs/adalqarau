@@ -9,24 +9,24 @@ plugins:
   - name: go
     out: internal/pb
     opt: paths=source_relative
-    path: /run/current-system/sw/bin/protoc-gen-go
+    path: /home/amadeomartell/projects/daca-api/bin/protoc-gen-go
     strategy: directory
   - name: grpc-gateway
     out: internal/pb
     opt: [logtostderr=true, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-grpc-gateway
+    path: /home/amadeomartell/projects/daca-api/bin/protoc-gen-grpc-gateway
     strategy: directory
   - name: gen-validate
     out: internal/pb
     opt: [lang=go, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-validate
+    path: /home/amadeomartell/projects/daca-api/bin/protoc-gen-validate
     strategy: directory
   - name: openapi
     out: api/swagger
-    path: /run/current-system/sw/bin/protoc-gen-openapi
+    path: /home/amadeomartell/projects/daca-api/bin/protoc-gen-openapi
     strategy: all
     opt:
-      - version=v1.6.0-58-gfb161f7
+      - version=v1.6.0-56-g3da437e
       - title=DACA API
       - description=Digital Anti-Corruption Analysis API
       - naming=json
@@ -37,5 +37,5 @@ plugins:
   - name: go-vtproto
     out: internal/pb
     opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]
-    path: /run/current-system/sw/bin/protoc-gen-go-vtproto
+    path: /home/amadeomartell/projects/daca-api/bin/protoc-gen-go-vtproto
     strategy: directory
