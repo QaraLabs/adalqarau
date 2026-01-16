@@ -849,10 +849,12 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 	if participantCount >= common.ParticipantCountQuadruples {
 		selectCols = append(selectCols, "fc.participant_4_percentage")
 	}
+	// joint_bidders_2/3/4 are all-time tables without year column
+	// Select 0 as placeholder since model expects year field
 	selectCols = append(
 		selectCols,
 		"fc.max_percentage",
-		"fc.year",
+		"0", // all-time tables have no year column
 		"COALESCE(fc.created_at::text, '')",
 	)
 
@@ -874,9 +876,8 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 		Where(squirrel.Eq{"fc.hidden": false}).
 		Where(binConditions)
 
-	if year != 0 {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"fc.year": year})
-	}
+	// Note: year filtering is ignored for joint_bidders tables since they're all-time
+	_ = year
 
 	if limit > 0 {
 		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
