@@ -2249,7 +2249,7 @@ func (m *GetRegionalTrendsResponse) validate(all bool) error {
 
 	}
 
-	for idx, item := range m.GetContractsByYear() {
+	for idx, item := range m.GetContractsByYears() {
 		_, _ = idx, item
 
 		if all {
@@ -2257,7 +2257,7 @@ func (m *GetRegionalTrendsResponse) validate(all bool) error {
 			case interface{ ValidateAll() error }:
 				if err := v.ValidateAll(); err != nil {
 					errors = append(errors, GetRegionalTrendsResponseValidationError{
-						field:  fmt.Sprintf("ContractsByYear[%v]", idx),
+						field:  fmt.Sprintf("ContractsByYears[%v]", idx),
 						reason: "embedded message failed validation",
 						cause:  err,
 					})
@@ -2265,7 +2265,7 @@ func (m *GetRegionalTrendsResponse) validate(all bool) error {
 			case interface{ Validate() error }:
 				if err := v.Validate(); err != nil {
 					errors = append(errors, GetRegionalTrendsResponseValidationError{
-						field:  fmt.Sprintf("ContractsByYear[%v]", idx),
+						field:  fmt.Sprintf("ContractsByYears[%v]", idx),
 						reason: "embedded message failed validation",
 						cause:  err,
 					})
@@ -2274,7 +2274,7 @@ func (m *GetRegionalTrendsResponse) validate(all bool) error {
 		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
 			if err := v.Validate(); err != nil {
 				return GetRegionalTrendsResponseValidationError{
-					field:  fmt.Sprintf("ContractsByYear[%v]", idx),
+					field:  fmt.Sprintf("ContractsByYears[%v]", idx),
 					reason: "embedded message failed validation",
 					cause:  err,
 				}
@@ -3246,7 +3246,7 @@ func (m *GetIndicatorStatusDistributionResponse) validate(all bool) error {
 
 	// no validation rules for Rejected
 
-	for idx, item := range m.GetByIndicator() {
+	for idx, item := range m.GetByIndicators() {
 		_, _ = idx, item
 
 		if all {
@@ -3254,7 +3254,7 @@ func (m *GetIndicatorStatusDistributionResponse) validate(all bool) error {
 			case interface{ ValidateAll() error }:
 				if err := v.ValidateAll(); err != nil {
 					errors = append(errors, GetIndicatorStatusDistributionResponseValidationError{
-						field:  fmt.Sprintf("ByIndicator[%v]", idx),
+						field:  fmt.Sprintf("ByIndicators[%v]", idx),
 						reason: "embedded message failed validation",
 						cause:  err,
 					})
@@ -3262,7 +3262,7 @@ func (m *GetIndicatorStatusDistributionResponse) validate(all bool) error {
 			case interface{ Validate() error }:
 				if err := v.Validate(); err != nil {
 					errors = append(errors, GetIndicatorStatusDistributionResponseValidationError{
-						field:  fmt.Sprintf("ByIndicator[%v]", idx),
+						field:  fmt.Sprintf("ByIndicators[%v]", idx),
 						reason: "embedded message failed validation",
 						cause:  err,
 					})
@@ -3271,7 +3271,7 @@ func (m *GetIndicatorStatusDistributionResponse) validate(all bool) error {
 		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
 			if err := v.Validate(); err != nil {
 				return GetIndicatorStatusDistributionResponseValidationError{
-					field:  fmt.Sprintf("ByIndicator[%v]", idx),
+					field:  fmt.Sprintf("ByIndicators[%v]", idx),
 					reason: "embedded message failed validation",
 					cause:  err,
 				}
