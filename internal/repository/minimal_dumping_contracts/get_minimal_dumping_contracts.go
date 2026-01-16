@@ -38,7 +38,7 @@ func (r *Repository) GetMinimalDumpingContracts(
 		"c.crdate::text AS last_contract_date",
 		"COALESCE(customer.name_ru, '') AS customer_name",
 		"COALESCE(supplier.name_ru, '') AS supplier_name",
-	).From("minimal_dumping_contracts mdc").
+	).From("indicators.minimal_dumping mdc").
 		LeftJoin("contracts c ON c.id = mdc.id").
 		LeftJoin("company customer ON customer.bin = mdc.customer_bin").
 		LeftJoin("company supplier ON supplier.bin = mdc.supplier_bin").
@@ -213,7 +213,7 @@ func (r *Repository) GetTotalMinimalDumpingContractsCount(
 ) (int64, error) {
 	const op = "Repository.GetTotalMinimalDumpingContractsCount"
 
-	queryBuilder := r.sb.Select("COUNT(*)").From("minimal_dumping_contracts mdc")
+	queryBuilder := r.sb.Select("COUNT(*)").From("indicators.minimal_dumping mdc")
 	queryBuilder = r.applyFilters(queryBuilder, filter, "mdc.")
 
 	searchConditions := r.buildSearchConditions(filter.SearchText, "mdc.")
@@ -277,11 +277,11 @@ func queryDistinctValues[T any](
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	query := "SELECT DISTINCT year FROM minimal_dumping_contracts ORDER BY year DESC"
+	query := "SELECT DISTINCT year FROM indicators.minimal_dumping ORDER BY year DESC"
 	return queryDistinctValues[int32](ctx, r, query, "get available years")
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	query := "SELECT DISTINCT fakt_trade_name FROM minimal_dumping_contracts ORDER BY fakt_trade_name"
+	query := "SELECT DISTINCT fakt_trade_name FROM indicators.minimal_dumping ORDER BY fakt_trade_name"
 	return queryDistinctValues[string](ctx, r, query, "get available fakt trade methods")
 }

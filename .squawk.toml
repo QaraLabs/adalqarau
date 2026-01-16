@@ -12,6 +12,7 @@ excluded_rules = [
     "prefer-timestamptz",
     "prefer-identity",
     # Schema evolution rules - intentional breaking changes for migration
+    "renaming-table",               # Table renames are intentional
     "renaming-column",              # Column renames are intentional
     "ban-drop-not-null",            # Dropping NOT NULL is intentional
     "adding-not-nullable-field",    # Adding NOT NULL in down migrations

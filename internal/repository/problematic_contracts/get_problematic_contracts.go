@@ -33,7 +33,7 @@ func (r *Repository) GetProblematicContracts(
 		"u.name AS assigned_to_name",
 		"c.crdate::text AS last_contract_date",
 	).
-		From("problematic_contracts pc").
+		From("indicators.accelerated_payments pc").
 		LeftJoin("contracts c ON pc.id = c.id").
 		LeftJoin("users u ON pc.assigned_to = u.username")
 
@@ -173,7 +173,7 @@ func (r *Repository) fetchProblematicContracts(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	const query = "SELECT DISTINCT year FROM problematic_contracts"
+	const query = "SELECT DISTINCT year FROM indicators.accelerated_payments"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -200,7 +200,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	const query = "SELECT DISTINCT fakt_trade_name FROM problematic_contracts WHERE fakt_trade_name != ''"
+	const query = "SELECT DISTINCT fakt_trade_name FROM indicators.accelerated_payments WHERE fakt_trade_name != ''"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -228,7 +228,7 @@ func (r *Repository) GetTotalProblematicContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := squirrel.Select("COUNT(*)").From("problematic_contracts AS pc")
+	queryBuilder := squirrel.Select("COUNT(*)").From("indicators.accelerated_payments AS pc")
 	queryBuilder = r.applyFilters(queryBuilder, filter, "pc.")
 
 	searchConditions := r.buildSearchConditions(filter.SearchText, "pc.")

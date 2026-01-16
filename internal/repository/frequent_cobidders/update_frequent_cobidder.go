@@ -16,11 +16,11 @@ func (r *Repository) UpdateFrequentCobidder(
 	const op = "Repository.UpdateFrequentCobidder"
 
 	// Select table based on participant count
-	tableName := "frequent_cobidders"
+	tableName := "partnerships.joint_bidders_2_years"
 	if updateRequest.ParticipantCount == common.ParticipantCountTriples {
-		tableName = "frequent_cobidders_3"
+		tableName = "partnerships.joint_bidders_3_years"
 	} else if updateRequest.ParticipantCount == common.ParticipantCountQuadruples {
-		tableName = "frequent_cobidders_4"
+		tableName = "partnerships.joint_bidders_4_years"
 	}
 
 	query := fmt.Sprintf(`

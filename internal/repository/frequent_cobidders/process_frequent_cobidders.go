@@ -54,7 +54,7 @@ const processFrequentCobiddersQueryByYear = `
 		FROM pair_stats WHERE GREATEST(bin1_pct, bin2_pct) >= $1
 	),
 	hidden_updated AS (
-		UPDATE frequent_cobidders fc
+		UPDATE partnerships.joint_bidders_2_years fc
 		SET hidden = true, updated_at = CURRENT_TIMESTAMP
 		WHERE NOT EXISTS (
 			SELECT 1 FROM filtered_pairs fp
@@ -64,7 +64,7 @@ const processFrequentCobiddersQueryByYear = `
 		RETURNING id
 	),
 	inserted AS (
-		INSERT INTO frequent_cobidders (
+		INSERT INTO partnerships.joint_bidders_2_years (
 			participant_bin_1, participant_bin_2, joint_tender_count,
 			participant_1_total, participant_2_total, participant_1_percentage,
 			participant_2_percentage, max_percentage, region_id, year, month, status, hidden
@@ -128,7 +128,7 @@ const processFrequentCobiddersQueryAllTime = `
 		FROM pair_stats WHERE GREATEST(bin1_pct, bin2_pct) >= $1
 	),
 	hidden_updated AS (
-		UPDATE frequent_cobidders fc
+		UPDATE partnerships.joint_bidders_2_years fc
 		SET hidden = true, updated_at = CURRENT_TIMESTAMP
 		WHERE fc.year = 0 AND fc.month = 0 AND NOT EXISTS (
 			SELECT 1 FROM filtered_pairs fp
@@ -138,7 +138,7 @@ const processFrequentCobiddersQueryAllTime = `
 		RETURNING id
 	),
 	inserted AS (
-		INSERT INTO frequent_cobidders (
+		INSERT INTO partnerships.joint_bidders_2_years (
 			participant_bin_1, participant_bin_2, joint_tender_count,
 			participant_1_total, participant_2_total, participant_1_percentage,
 			participant_2_percentage, max_percentage, region_id, year, month, status, hidden
@@ -221,13 +221,13 @@ func (r *Repository) ProcessFrequentCobidders(
 	)
 }
 
-// Multi-step queries for frequent_cobidders_3 (triples) processing.
+// Multi-step queries for partnerships.joint_bidders_3_years (triples) processing.
 // Breaking complex CTE into separate steps for better performance.
 
 // Step 1: Insert base triple data by year (3 BINs, joint_count, region only).
 // JOIN conditions ensure tp1 < tp2 < tp3 ordering.
 const insertBaseTripleDataByYear = `
-	INSERT INTO frequent_cobidders_3 (
+	INSERT INTO partnerships.joint_bidders_3_years (
 		participant_bin_1, participant_bin_2, participant_bin_3,
 		joint_tender_count, participant_1_total, participant_2_total, participant_3_total,
 		participant_1_percentage, participant_2_percentage, participant_3_percentage,
@@ -263,7 +263,7 @@ const insertBaseTripleDataByYear = `
 
 // Step 2: Update participant totals and percentages for by-year data.
 const updateTripleTotalsAndPercentagesByYear = `
-	UPDATE frequent_cobidders_3 fc
+	UPDATE partnerships.joint_bidders_3_years fc
 	SET
 		participant_1_total = COALESCE(st1.total, 0),
 		participant_2_total = COALESCE(st2.total, 0),
@@ -310,7 +310,7 @@ const updateTripleTotalsAndPercentagesByYear = `
 
 // Step 3: Update max_percentage for by-year data.
 const updateTripleMaxPercentageByYear = `
-	UPDATE frequent_cobidders_3
+	UPDATE partnerships.joint_bidders_3_years
 	SET max_percentage = GREATEST(
 		participant_1_percentage, participant_2_percentage, participant_3_percentage
 	),
@@ -320,7 +320,7 @@ const updateTripleMaxPercentageByYear = `
 
 // Step 4: Update hidden flag for by-year data based on threshold.
 const updateTripleHiddenByYear = `
-	UPDATE frequent_cobidders_3
+	UPDATE partnerships.joint_bidders_3_years
 	SET hidden = (joint_tender_count < 3 OR max_percentage < $1),
 		updated_at = CURRENT_TIMESTAMP
 	WHERE year > 0
@@ -329,7 +329,7 @@ const updateTripleHiddenByYear = `
 // Step 5: Insert base triple data for all-time (year=0).
 // JOIN conditions ensure tp1 < tp2 < tp3 ordering.
 const insertBaseTripleDataAllTime = `
-	INSERT INTO frequent_cobidders_3 (
+	INSERT INTO partnerships.joint_bidders_3_years (
 		participant_bin_1, participant_bin_2, participant_bin_3,
 		joint_tender_count, participant_1_total, participant_2_total, participant_3_total,
 		participant_1_percentage, participant_2_percentage, participant_3_percentage,
@@ -364,7 +364,7 @@ const insertBaseTripleDataAllTime = `
 
 // Step 6: Update participant totals and percentages for all-time data.
 const updateTripleTotalsAndPercentagesAllTime = `
-	UPDATE frequent_cobidders_3 fc
+	UPDATE partnerships.joint_bidders_3_years fc
 	SET
 		participant_1_total = COALESCE(st1.total, 0),
 		participant_2_total = COALESCE(st2.total, 0),
@@ -405,7 +405,7 @@ const updateTripleTotalsAndPercentagesAllTime = `
 
 // Step 7: Update max_percentage for all-time data.
 const updateTripleMaxPercentageAllTime = `
-	UPDATE frequent_cobidders_3
+	UPDATE partnerships.joint_bidders_3_years
 	SET max_percentage = GREATEST(
 		participant_1_percentage, participant_2_percentage, participant_3_percentage
 	),
@@ -415,7 +415,7 @@ const updateTripleMaxPercentageAllTime = `
 
 // Step 8: Update hidden flag for all-time data based on threshold.
 const updateTripleHiddenAllTime = `
-	UPDATE frequent_cobidders_3
+	UPDATE partnerships.joint_bidders_3_years
 	SET hidden = (joint_tender_count < 3 OR max_percentage < $1),
 		updated_at = CURRENT_TIMESTAMP
 	WHERE year = 0
@@ -425,6 +425,8 @@ const updateTripleHiddenAllTime = `
 // Uses multi-step approach for better performance (avoids complex CTE timeouts).
 // Data is processed from 2016 (dataStartYear) onwards.
 // It processes both by-year data and all-time aggregated data (year=0).
+//
+//nolint:dupl // Similar structure to ProcessFrequentCobidders4, but uses different SQL queries.
 func (r *Repository) ProcessFrequentCobidders3(
 	ctx context.Context,
 	threshold float64,
@@ -502,13 +504,13 @@ func (r *Repository) ProcessFrequentCobidders3(
 	return nil
 }
 
-// Multi-step queries for frequent_cobidders_4 (quadruples) processing.
+// Multi-step queries for partnerships.joint_bidders_4_years (quadruples) processing.
 // Breaking complex CTE into separate steps for better performance.
 
 // Step 1: Insert base quad data by year (4 BINs, joint_count, region only).
 // JOIN conditions ensure tp1 < tp2 < tp3 < tp4 ordering.
 const insertBaseQuadDataByYear = `
-	INSERT INTO frequent_cobidders_4 (
+	INSERT INTO partnerships.joint_bidders_4_years (
 		participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4,
 		joint_tender_count, participant_1_total, participant_2_total, participant_3_total, participant_4_total,
 		participant_1_percentage, participant_2_percentage, participant_3_percentage, participant_4_percentage,
@@ -546,7 +548,7 @@ const insertBaseQuadDataByYear = `
 
 // Step 2: Update participant totals and percentages for by-year data.
 const updateQuadTotalsAndPercentagesByYear = `
-	UPDATE frequent_cobidders_4 fc
+	UPDATE partnerships.joint_bidders_4_years fc
 	SET
 		participant_1_total = COALESCE(st1.total, 0),
 		participant_2_total = COALESCE(st2.total, 0),
@@ -606,7 +608,7 @@ const updateQuadTotalsAndPercentagesByYear = `
 
 // Step 3: Update max_percentage for by-year data.
 const updateQuadMaxPercentageByYear = `
-	UPDATE frequent_cobidders_4
+	UPDATE partnerships.joint_bidders_4_years
 	SET max_percentage = GREATEST(
 		participant_1_percentage, participant_2_percentage,
 		participant_3_percentage, participant_4_percentage
@@ -617,7 +619,7 @@ const updateQuadMaxPercentageByYear = `
 
 // Step 4: Update hidden flag for by-year data based on threshold.
 const updateQuadHiddenByYear = `
-	UPDATE frequent_cobidders_4
+	UPDATE partnerships.joint_bidders_4_years
 	SET hidden = (joint_tender_count < 3 OR max_percentage < $1),
 		updated_at = CURRENT_TIMESTAMP
 	WHERE year > 0
@@ -626,7 +628,7 @@ const updateQuadHiddenByYear = `
 // Step 5: Insert base quad data for all-time (year=0).
 // JOIN conditions ensure tp1 < tp2 < tp3 < tp4 ordering.
 const insertBaseQuadDataAllTime = `
-	INSERT INTO frequent_cobidders_4 (
+	INSERT INTO partnerships.joint_bidders_4_years (
 		participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4,
 		joint_tender_count, participant_1_total, participant_2_total, participant_3_total, participant_4_total,
 		participant_1_percentage, participant_2_percentage, participant_3_percentage, participant_4_percentage,
@@ -663,7 +665,7 @@ const insertBaseQuadDataAllTime = `
 
 // Step 6: Update participant totals and percentages for all-time data.
 const updateQuadTotalsAndPercentagesAllTime = `
-	UPDATE frequent_cobidders_4 fc
+	UPDATE partnerships.joint_bidders_4_years fc
 	SET
 		participant_1_total = COALESCE(st1.total, 0),
 		participant_2_total = COALESCE(st2.total, 0),
@@ -715,7 +717,7 @@ const updateQuadTotalsAndPercentagesAllTime = `
 
 // Step 7: Update max_percentage for all-time data.
 const updateQuadMaxPercentageAllTime = `
-	UPDATE frequent_cobidders_4
+	UPDATE partnerships.joint_bidders_4_years
 	SET max_percentage = GREATEST(
 		participant_1_percentage, participant_2_percentage,
 		participant_3_percentage, participant_4_percentage
@@ -726,7 +728,7 @@ const updateQuadMaxPercentageAllTime = `
 
 // Step 8: Update hidden flag for all-time data based on threshold.
 const updateQuadHiddenAllTime = `
-	UPDATE frequent_cobidders_4
+	UPDATE partnerships.joint_bidders_4_years
 	SET hidden = (joint_tender_count < 3 OR max_percentage < $1),
 		updated_at = CURRENT_TIMESTAMP
 	WHERE year = 0
@@ -736,6 +738,8 @@ const updateQuadHiddenAllTime = `
 // Uses multi-step approach for better performance (avoids complex CTE timeouts).
 // Data is processed from 2016 (dataStartYear) onwards.
 // It processes both by-year data and all-time aggregated data (year=0).
+//
+//nolint:dupl // Similar structure to ProcessFrequentCobidders3, but uses different SQL queries.
 func (r *Repository) ProcessFrequentCobidders4(
 	ctx context.Context,
 	threshold float64,

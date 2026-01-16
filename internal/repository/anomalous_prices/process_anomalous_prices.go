@@ -109,7 +109,7 @@ const processAnomalousPricesQuery = `
 			)
 	),
 	deleted AS (
-		DELETE FROM anomalous_prices ap
+		DELETE FROM indicators.anomalous_prices ap
 		WHERE NOT EXISTS (
 			SELECT 1 FROM price_comparison pc
 			WHERE pc.contract_id = ap.contract_id
@@ -118,7 +118,7 @@ const processAnomalousPricesQuery = `
 		RETURNING ap.id
 	),
 	inserted AS (
-		INSERT INTO anomalous_prices (
+		INSERT INTO indicators.anomalous_prices (
 			contract_id, contract_plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
 			actual_price, enstru_median_price, enstru_deviation_pct,
 			goszakup_median_price, goszakup_deviation_pct,

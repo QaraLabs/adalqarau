@@ -41,12 +41,12 @@ func (r *Repository) ProcessDumpingContracts(
 				AND ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned >= $1
 		),
 		deleted AS (
-			DELETE FROM dumping_contracts dc
+			DELETE FROM indicators.super_dumping dc
 			WHERE NOT EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = dc.id)
 			RETURNING dc.id
 		),
 		inserted AS (
-			INSERT INTO dumping_contracts (
+			INSERT INTO indicators.super_dumping (
 				id, dumping_percentage, total_planned_sum, total_contract_sum,
 				fakt_trade_name, customer_bin, supplier_bin, region_id, year
 			)

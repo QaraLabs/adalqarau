@@ -13,7 +13,7 @@ func (r *Repository) UpdateProblematicContract(
 ) error {
 	query := `
 		WITH updated AS (
-			UPDATE problematic_contracts
+			UPDATE indicators.accelerated_payments
 			SET status = $1::integer,
 				assigned_to = CASE
 					WHEN $1::integer = $8::integer THEN COALESCE($9, $5)

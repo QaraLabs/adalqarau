@@ -53,7 +53,7 @@ func (r *Repository) ProcessContractDiffs(
 				)
 		),
 		deleted AS (
-			DELETE FROM contract_diffs cd
+			DELETE FROM indicators.contract_sum_increase cd
 			WHERE NOT EXISTS (
 				SELECT 1 FROM valid_diffs vd
 				WHERE vd.last_id = cd.last_id AND vd.first_id = cd.first_id
@@ -61,7 +61,7 @@ func (r *Repository) ProcessContractDiffs(
 			RETURNING cd.last_id
 		),
 		inserted AS (
-			INSERT INTO contract_diffs (
+			INSERT INTO indicators.contract_sum_increase (
 				last_id, first_id, contract_sum_diff_percent, fakt_sum_diff_percent,
 				calculated_at, customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count
 			)
@@ -78,12 +78,12 @@ func (r *Repository) ProcessContractDiffs(
 				fakt_trade_name = EXCLUDED.fakt_trade_name,
 				contract_count = EXCLUDED.contract_count
 			WHERE
-				contract_diffs.contract_sum_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_diff_percent OR
-				contract_diffs.fakt_sum_diff_percent IS DISTINCT FROM EXCLUDED.fakt_sum_diff_percent OR
-				contract_diffs.region_id IS DISTINCT FROM EXCLUDED.region_id OR
-				contract_diffs.year IS DISTINCT FROM EXCLUDED.year OR
-				contract_diffs.fakt_trade_name IS DISTINCT FROM EXCLUDED.fakt_trade_name OR
-				contract_diffs.contract_count IS DISTINCT FROM EXCLUDED.contract_count
+				indicators.contract_sum_increase.contract_sum_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_diff_percent OR
+				indicators.contract_sum_increase.fakt_sum_diff_percent IS DISTINCT FROM EXCLUDED.fakt_sum_diff_percent OR
+				indicators.contract_sum_increase.region_id IS DISTINCT FROM EXCLUDED.region_id OR
+				indicators.contract_sum_increase.year IS DISTINCT FROM EXCLUDED.year OR
+				indicators.contract_sum_increase.fakt_trade_name IS DISTINCT FROM EXCLUDED.fakt_trade_name OR
+				indicators.contract_sum_increase.contract_count IS DISTINCT FROM EXCLUDED.contract_count
 			RETURNING last_id
 		)
 		SELECT

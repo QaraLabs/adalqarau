@@ -31,7 +31,7 @@ func (r *Repository) GetDumpingContracts(
 		"dc.assigned_to",
 		"u.name AS assigned_to_name",
 		"c.crdate::text AS last_contract_date",
-	).From("dumping_contracts dc").
+	).From("indicators.super_dumping dc").
 		LeftJoin("contracts c ON dc.id = c.id").
 		LeftJoin("users u ON dc.assigned_to = u.username")
 
@@ -168,7 +168,7 @@ func (r *Repository) fetchDumpingContracts(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	const query = "SELECT DISTINCT year FROM dumping_contracts ORDER BY year ASC"
+	const query = "SELECT DISTINCT year FROM indicators.super_dumping ORDER BY year ASC"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -196,7 +196,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	const query = "SELECT DISTINCT fakt_trade_name FROM dumping_contracts WHERE fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
+	const query = "SELECT DISTINCT fakt_trade_name FROM indicators.super_dumping WHERE fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -225,7 +225,7 @@ func (r *Repository) GetTotalDumpingContractsCount(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) (int64, error) {
-	queryBuilder := squirrel.Select("COUNT(*)").From("dumping_contracts AS dc")
+	queryBuilder := squirrel.Select("COUNT(*)").From("indicators.super_dumping AS dc")
 	queryBuilder = r.applyFilters(queryBuilder, filter, "dc.")
 
 	searchConditions := r.buildSearchConditions(filter.SearchText, "dc.")

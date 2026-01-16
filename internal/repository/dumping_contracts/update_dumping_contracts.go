@@ -13,7 +13,7 @@ func (r *Repository) UpdateDumpingContract(
 ) error {
 	query := `
 		WITH updated AS (
-			UPDATE dumping_contracts
+			UPDATE indicators.super_dumping
 			SET status = $1::integer,
 				assigned_to = CASE
 					WHEN $1::integer = $8::integer THEN COALESCE($9, $5)
@@ -51,7 +51,7 @@ func (r *Repository) UpdateDumpingContract(
 		common.InReview,
 	)
 	if err != nil {
-		return fmt.Errorf("failed to update dumping_contracts and insert indicator_event: %w", err)
+		return fmt.Errorf("failed to update indicators.super_dumping and insert indicator_event: %w", err)
 	}
 
 	return nil
