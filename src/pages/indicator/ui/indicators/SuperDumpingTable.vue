@@ -27,7 +27,7 @@ import {
 } from "@/shared/api";
 
 const indicator: SortIndicator = "SORT_INDICATOR_DUMPING_CONTRACT";
-const unloadIndicator: UnloadIndicator = "INDICATOR_DUMPING_CONTRACT";
+const unloadIndicator: UnloadIndicator = "INDICATOR_SUPER_DUMPING";
 
 const {
   page,
@@ -45,8 +45,8 @@ const {
 });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "dumping_contracts", queryParams],
-  queryFn: () => api.getDumpingContracts(queryParams.value),
+  queryKey: ["private", "super_dumping", queryParams],
+  queryFn: () => api.getSuperDumpingContracts(queryParams.value),
 });
 
 const { mutate: updateStatus } = useMutation({
@@ -55,18 +55,18 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return api.updateDumpingContract(event);
+    return api.updateSuperDumping(event);
   },
   onSuccess: () => {
     refetch();
   },
 });
 
-type DumpingContract = NonNullable<
-  Awaited<ReturnType<typeof api.getDumpingContracts>>
+type SuperDumpingContract = NonNullable<
+  Awaited<ReturnType<typeof api.getSuperDumpingContracts>>
 >["contracts"][number];
 
-const columns = computed<ColumnDef<DumpingContract>[]>(() => [
+const columns = computed<ColumnDef<SuperDumpingContract>[]>(() => [
   {
     accessorKey: "id",
     size: 120,

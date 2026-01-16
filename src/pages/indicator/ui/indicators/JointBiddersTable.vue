@@ -28,7 +28,7 @@ import {
 } from "@/shared/api";
 
 const indicator: SortIndicator = "SORT_INDICATOR_FREQUENT_COBIDDERS";
-const unloadIndicator: UnloadIndicator = "INDICATOR_FREQUENT_COBIDDERS";
+const unloadIndicator: UnloadIndicator = "INDICATOR_JOINT_BIDDERS";
 
 const {
   page,
@@ -89,8 +89,8 @@ const clear = () => {
 };
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "frequent_cobidders", queryParams],
-  queryFn: () => api.getFrequentCobidders(queryParams.value),
+  queryKey: ["private", "joint_bidders", queryParams],
+  queryFn: () => api.getJointBidders(queryParams.value),
 });
 
 const { mutate: updateStatus } = useMutation({
@@ -99,7 +99,7 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return api.updateFrequentCobidder({
+    return api.updateJointBidder({
       ...event,
       participantCount: participantCount.value,
     });
@@ -109,9 +109,9 @@ const { mutate: updateStatus } = useMutation({
   },
 });
 
-type FrequentCobidder = NonNullable<
-  Awaited<ReturnType<typeof api.getFrequentCobidders>>
->["cobidders"][number];
+type JointBidder = NonNullable<
+  Awaited<ReturnType<typeof api.getJointBidders>>
+>["jointBidders"][number];
 
 // Create participant column header with +/- buttons
 const createParticipantHeader = (
@@ -171,8 +171,8 @@ const createParticipantHeader = (
     ]);
 };
 
-const columns = computed<ColumnDef<FrequentCobidder>[]>(() => {
-  const cols: ColumnDef<FrequentCobidder>[] = [
+const columns = computed<ColumnDef<JointBidder>[]>(() => {
+  const cols: ColumnDef<JointBidder>[] = [
     {
       accessorKey: "id",
       size: 80,
@@ -368,7 +368,7 @@ const columns = computed<ColumnDef<FrequentCobidder>[]>(() => {
   return cols;
 });
 
-const tableData = computed(() => data.value?.cobidders ?? []);
+const tableData = computed(() => data.value?.jointBidders ?? []);
 </script>
 
 <template>

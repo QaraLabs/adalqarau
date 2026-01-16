@@ -15,10 +15,9 @@ import {
   IndicatorActionMenu,
 } from "@/entities/indicator";
 import { CreateUnloadButton } from "@/features/create-unload";
-import { ContractDiffLabel } from "@/entities/contract";
 import { Link } from "@/shared/ui/link";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
-import { formatPercent } from "@/shared/lib/formatters";
+import { formatDate, formatCurrency } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   api,
@@ -27,8 +26,8 @@ import {
   type IndicatorStatus,
 } from "@/shared/api";
 
-const indicator: SortIndicator = "SORT_INDICATOR_CONTRACT_DIFF";
-const unloadIndicator: UnloadIndicator = "INDICATOR_CONTRACT_DIFF";
+const indicator: SortIndicator = "SORT_INDICATOR_PROBLEMATIC_CONTRACT";
+const unloadIndicator: UnloadIndicator = "INDICATOR_ACCELERATED_PAYMENTS";
 
 const {
   page,
@@ -46,8 +45,8 @@ const {
 });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "contract_diffs", queryParams],
-  queryFn: () => api.getContractDiffs(queryParams.value),
+  queryKey: ["private", "accelerated_payments", queryParams],
+  queryFn: () => api.getAcceleratedPayments(queryParams.value),
 });
 
 const { mutate: updateStatus } = useMutation({
@@ -56,18 +55,18 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return api.updateContractDiff(event);
+    return api.updateAcceleratedPayment(event);
   },
   onSuccess: () => {
     refetch();
   },
 });
 
-type ContractDiff = NonNullable<
-  Awaited<ReturnType<typeof api.getContractDiffs>>
->["contractDiffs"][number];
+type AcceleratedPayment = NonNullable<
+  Awaited<ReturnType<typeof api.getAcceleratedPayments>>
+>["payments"][number];
 
-const columns = computed<ColumnDef<ContractDiff>[]>(() => [
+const columns = computed<ColumnDef<AcceleratedPayment>[]>(() => [
   {
     accessorKey: "id",
     size: 80,
@@ -84,71 +83,77 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
     cell: ({ row }) => row.original.id,
   },
   {
-    accessorKey: "firstId",
-    size: 120,
+    accessorKey: "contractNumberSys",
+    size: 200,
     header: () =>
       h(
         DataTableColumnHeader,
         {
-          field: "FIRST_ID",
+          field: "CONTRACT_NUMBER_SYS",
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-        () => "Основ. договор",
+        () => "Номер контракта",
       ),
     cell: ({ row }) =>
       h(
         Link,
         {
-          to: createContractURL(row.original.firstId),
+          to: createContractURL(row.original.id),
           hover: true,
           multiline: true,
         },
-        () => row.original.firstId,
+        () => row.original.contractNumberSys,
       ),
   },
   {
-    accessorKey: "lastId",
-    size: 120,
+    accessorKey: "crdate",
+    size: 110,
     header: () =>
       h(
         DataTableColumnHeader,
         {
-          field: "LAST_ID",
+          field: "CRDATE",
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-        () => "Доп. договор",
+        () => "Дата создания",
       ),
-    cell: ({ row }) =>
-      h(
-        Link,
-        {
-          to: createContractURL(row.original.lastId),
-          hover: true,
-          multiline: true,
-        },
-        () => row.original.lastId,
-      ),
+    cell: ({ row }) => formatDate(row.original.crdate, "shortDate"),
   },
   {
-    accessorKey: "contractSumDiffPercent",
-    size: 140,
+    accessorKey: "payDate",
+    size: 110,
     header: () =>
       h(
         DataTableColumnHeader,
         {
-          field: "CONTRACT_SUM_DIFF_PERCENT",
+          field: "PAY_DATE",
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-        () => "Сумма договора (%)",
+        () => "Дата оплаты",
       ),
-    cell: ({ row }) => formatPercent(row.original.contractSumDiffPercent),
+    cell: ({ row }) => formatDate(row.original.payDate, "shortDate"),
+  },
+  {
+    accessorKey: "paySum",
+    size: 130,
+    header: () =>
+      h(
+        DataTableColumnHeader,
+        {
+          field: "PAY_SUM",
+          modelValue: sort.value,
+          "onUpdate:modelValue": (v: string) => (sort.value = v),
+        },
+        () => "Сумма оплаты",
+      ),
+    cell: ({ row }) => formatCurrency(row.original.paySum),
   },
   {
     accessorKey: "faktTradeMethod",
-    size: 180,
+    size: 160,
     header: () =>
       h(
         DataTableColumnHeader,
@@ -163,17 +168,15 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
   },
   {
     id: "customer",
-    size: 140,
+    size: 160,
     header: () => "БИН Заказчика",
     cell: ({ row }) => h(BinLabel, { item: row.original.customer }),
   },
   {
     id: "supplier",
-    size: 140,
-    header: () =>
-      h("span", { class: "flex w-full justify-end" }, "БИН Исполнителя"),
+    size: 160,
+    header: () => "БИН Исполнителя",
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
-    meta: { headerClass: "text-right", cellClass: "text-right" },
   },
   {
     id: "status",
@@ -188,21 +191,18 @@ const columns = computed<ColumnDef<ContractDiff>[]>(() => [
   },
   {
     id: "actions",
-    size: 100,
+    size: 50,
     header: () => null,
     cell: ({ row }) =>
-      h("div", { class: "flex items-center justify-end gap-2" }, [
-        h(ContractDiffLabel, { id: row.original.firstId }),
-        h(IndicatorActionMenu, {
-          currentStatus: row.original.status,
-          onUpdate: (event: { status: IndicatorStatus; reason?: string }) =>
-            updateStatus({ id: row.original.id, ...event }),
-        }),
-      ]),
+      h(IndicatorActionMenu, {
+        currentStatus: row.original.status,
+        onUpdate: (event: { status: IndicatorStatus; reason?: string }) =>
+          updateStatus({ id: row.original.id, ...event }),
+      }),
   },
 ]);
 
-const tableData = computed(() => data.value?.contractDiffs ?? []);
+const tableData = computed(() => data.value?.payments ?? []);
 </script>
 
 <template>

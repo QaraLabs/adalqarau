@@ -24,7 +24,7 @@ import {
 } from "@/shared/api";
 
 const indicator: SortIndicator = "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR";
-const unloadIndicator: UnloadIndicator = "INDICATOR_CUSTOMER_SUPPLIER_PAIR";
+const unloadIndicator: UnloadIndicator = "INDICATOR_PARTNERSHIP_INTENSITY";
 
 const { page, search, searchVariant, status, queryParams, sort, year, clear } =
   useTable({
@@ -33,8 +33,8 @@ const { page, search, searchVariant, status, queryParams, sort, year, clear } =
   });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "customer_supplier_pairs", queryParams],
-  queryFn: () => api.getCustomerSupplierPairs(queryParams.value),
+  queryKey: ["private", "partnership_intensity", queryParams],
+  queryFn: () => api.getPartnershipIntensities(queryParams.value),
 });
 
 const { mutate: updateStatus } = useMutation({
@@ -43,18 +43,18 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return api.updateCustomerSupplierPair(event);
+    return api.updatePartnershipIntensity(event);
   },
   onSuccess: () => {
     refetch();
   },
 });
 
-type CustomerSupplierPair = NonNullable<
-  Awaited<ReturnType<typeof api.getCustomerSupplierPairs>>
+type PartnershipIntensity = NonNullable<
+  Awaited<ReturnType<typeof api.getPartnershipIntensities>>
 >["pairs"][number];
 
-const columns = computed<ColumnDef<CustomerSupplierPair>[]>(() => [
+const columns = computed<ColumnDef<PartnershipIntensity>[]>(() => [
   {
     accessorKey: "id",
     size: 80,

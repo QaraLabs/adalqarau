@@ -2,15 +2,16 @@
 import { computed } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { api } from "@/shared/api";
-import ContractDiffCard from "./ContractDiffCard.vue";
+import ContractSumIncreaseCard from "./ContractSumIncreaseCard.vue";
 
 const props = defineProps<{
   id: string;
 }>();
 
 const { data, isPending, error } = useQuery({
-  queryKey: ["private", "contract_diff", props.id],
-  queryFn: () => api.getContractDiffByRootIds({ rootContractIds: [props.id] }),
+  queryKey: ["private", "contract_sum_increase", props.id],
+  queryFn: () =>
+    api.getContractSumIncreaseByRootIds({ rootContractIds: [props.id] }),
   select: (data) => data.contracts[0],
 });
 
@@ -31,7 +32,7 @@ const contracts = computed(() => {
     </div>
     <template v-else>
       <div class="space-y-6">
-        <ContractDiffCard
+        <ContractSumIncreaseCard
           v-for="(contract, index) in contracts"
           :key="contract.id"
           :contract="contract"

@@ -9,7 +9,7 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
-import ContractDiffContent from "./ContractDiffContent.vue";
+import ContractSumIncreaseContent from "./ContractSumIncreaseContent.vue";
 
 defineProps<{
   id: string;
@@ -32,7 +32,7 @@ defineProps<{
       </DialogHeader>
       <div class="grid gap-4 overflow-y-auto px-6 py-4">
         <div class="h-full">
-          <ContractDiffContent :id />
+          <ContractSumIncreaseContent :id />
         </div>
       </div>
     </DialogContent>

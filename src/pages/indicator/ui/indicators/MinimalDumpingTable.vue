@@ -27,7 +27,7 @@ import {
 } from "@/shared/api";
 
 const indicator: SortIndicator = "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT";
-const unloadIndicator: UnloadIndicator = "INDICATOR_MINIMAL_DUMPING_CONTRACT";
+const unloadIndicator: UnloadIndicator = "INDICATOR_MINIMAL_DUMPING";
 
 const {
   page,
@@ -45,7 +45,7 @@ const {
 });
 
 const { data, isFetching, isPending, refetch } = useQuery({
-  queryKey: ["private", "minimal_dumping_contracts", queryParams],
+  queryKey: ["private", "minimal_dumping", queryParams],
   queryFn: () => api.getMinimalDumpingContracts(queryParams.value),
 });
 
@@ -55,7 +55,7 @@ const { mutate: updateStatus } = useMutation({
     status: IndicatorStatus;
     reason?: string;
   }) => {
-    return api.updateMinimalDumpingContract(event);
+    return api.updateMinimalDumping(event);
   },
   onSuccess: () => {
     refetch();

@@ -3,7 +3,7 @@ import type { Contract } from "@/shared/api";
 import { Link } from "@/shared/ui/link";
 import { formatDate, formatCurrency } from "@/shared/lib/formatters";
 import { createContractURL } from "@/shared/lib/goszakup";
-import ContractDiffCardDelta from "./ContractDiffCardDelta.vue";
+import ContractSumIncreaseCardDelta from "./ContractSumIncreaseCardDelta.vue";
 
 defineProps<{
   contract: Contract;
@@ -29,7 +29,7 @@ defineProps<{
           <span class="font-mono tabular-nums">
             {{ formatCurrency(contract.contractSum) }}
           </span>
-          <ContractDiffCardDelta
+          <ContractSumIncreaseCardDelta
             v-if="previousContract"
             :current="contract.contractSum"
             :previous="previousContract.contractSum"
@@ -42,7 +42,7 @@ defineProps<{
           <span class="font-mono tabular-nums">
             {{ formatCurrency(contract.faktSum) }}
           </span>
-          <ContractDiffCardDelta
+          <ContractSumIncreaseCardDelta
             v-if="previousContract"
             :current="contract.faktSum"
             :previous="previousContract.faktSum"

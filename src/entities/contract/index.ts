@@ -1,2 +1,2 @@
-export { default as ContractDiffContent } from "./ui/ContractDiffContent.vue";
-export { default as ContractDiffLabel } from "./ui/ContractDiffLabel.vue";
+export { default as ContractSumIncreaseContent } from "./ui/ContractSumIncreaseContent.vue";
+export { default as ContractSumIncreaseLabel } from "./ui/ContractSumIncreaseLabel.vue";

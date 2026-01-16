@@ -119,23 +119,25 @@ class APIClient {
     );
   }
 
-  getContractDiffs(
-    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  getContractSumIncreases(
+    body: paths["/v1/contract_sum_increase"]["post"]["requestBody"]["content"]["application/json"],
   ) {
-    return this.request(this.client.POST("/v1/contract_diffs", { body }));
+    return this.request(this.client.POST("/v1/contract_sum_increase", { body }));
   }
 
-  updateContractDiff(
-    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
-  ) {
-    return this.request(this.client.POST("/v1/contract_diff/update", { body }));
-  }
-
-  getContractDiffByRootIds(
-    params: paths["/v1/contract_diff/root_contract_ids"]["get"]["parameters"]["query"],
+  updateContractSumIncrease(
+    body: components["schemas"]["contract_sum_increase.v1.UpdateContractSumIncreaseRequest"],
   ) {
     return this.request(
-      this.client.GET("/v1/contract_diff/root_contract_ids", {
+      this.client.POST("/v1/contract_sum_increase/update", { body }),
+    );
+  }
+
+  getContractSumIncreaseByRootIds(
+    params: paths["/v1/contract_sum_increase/root_contract_ids"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/contract_sum_increase/root_contract_ids", {
         params: { query: params },
       }),
     );
@@ -143,7 +145,7 @@ class APIClient {
 
   getFaktTradeMethods() {
     return this.request(
-      this.client.GET("/v1/contract_diff/fakt_trade_methods"),
+      this.client.GET("/v1/contract_sum_increase/fakt_trade_methods"),
     );
   }
 
@@ -178,65 +180,65 @@ class APIClient {
     );
   }
 
-  getDumpingContracts(
-    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  getSuperDumpingContracts(
+    body: paths["/v1/super_dumping"]["post"]["requestBody"]["content"]["application/json"],
   ) {
-    return this.request(this.client.POST("/v1/dumping_contracts", { body }));
+    return this.request(this.client.POST("/v1/super_dumping", { body }));
   }
 
-  updateDumpingContract(
-    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  updateSuperDumping(
+    body: components["schemas"]["super_dumping.v1.UpdateSuperDumpingRequest"],
   ) {
     return this.request(
-      this.client.POST("/v1/dumping_contract/update", { body }),
+      this.client.POST("/v1/super_dumping/update", { body }),
     );
   }
 
   getMinimalDumpingContracts(
-    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+    body: paths["/v1/minimal_dumping"]["post"]["requestBody"]["content"]["application/json"],
   ) {
     return this.request(
-      this.client.POST("/v1/minimal_dumping_contracts", { body }),
+      this.client.POST("/v1/minimal_dumping", { body }),
     );
   }
 
-  updateMinimalDumpingContract(
-    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  updateMinimalDumping(
+    body: components["schemas"]["minimal_dumping.v1.UpdateMinimalDumpingRequest"],
   ) {
     return this.request(
-      this.client.POST("/v1/minimal_dumping_contract/update", { body }),
+      this.client.POST("/v1/minimal_dumping/update", { body }),
     );
   }
 
-  getProblematicContracts(
-    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  getAcceleratedPayments(
+    body: paths["/v1/accelerated_payments"]["post"]["requestBody"]["content"]["application/json"],
   ) {
     return this.request(
-      this.client.POST("/v1/problematic_contracts", { body }),
+      this.client.POST("/v1/accelerated_payments", { body }),
     );
   }
 
-  updateProblematicContract(
-    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  updateAcceleratedPayment(
+    body: components["schemas"]["accelerated_payments.v1.UpdateAcceleratedPaymentRequest"],
   ) {
     return this.request(
-      this.client.POST("/v1/problematic_contract/update", { body }),
+      this.client.POST("/v1/accelerated_payments/update", { body }),
     );
   }
 
-  getCustomerSupplierPairs(
-    body: paths["/v1/contract_diffs"]["post"]["requestBody"]["content"]["application/json"],
+  getPartnershipIntensities(
+    body: paths["/v1/partnership_intensity"]["post"]["requestBody"]["content"]["application/json"],
   ) {
     return this.request(
-      this.client.POST("/v1/customer_supplier_pairs", { body }),
+      this.client.POST("/v1/partnership_intensity", { body }),
     );
   }
 
-  updateCustomerSupplierPair(
-    body: components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"],
+  updatePartnershipIntensity(
+    body: components["schemas"]["partnership_intensity.v1.UpdatePartnershipIntensityRequest"],
   ) {
     return this.request(
-      this.client.POST("/v1/customer_supplier_pair/update", { body }),
+      this.client.POST("/v1/partnership_intensity/update", { body }),
     );
   }
 
@@ -268,17 +270,17 @@ class APIClient {
     );
   }
 
-  getFrequentCobidders(
-    body: paths["/v1/frequent_cobidders"]["post"]["requestBody"]["content"]["application/json"],
+  getJointBidders(
+    body: paths["/v1/joint_bidders"]["post"]["requestBody"]["content"]["application/json"],
   ) {
-    return this.request(this.client.POST("/v1/frequent_cobidders", { body }));
+    return this.request(this.client.POST("/v1/joint_bidders", { body }));
   }
 
-  updateFrequentCobidder(
-    body: components["schemas"]["frequent_cobidders.v1.UpdateFrequentCobidderRequest"],
+  updateJointBidder(
+    body: components["schemas"]["joint_bidders.v1.UpdateJointBidderRequest"],
   ) {
     return this.request(
-      this.client.POST("/v1/frequent_cobidders/update", { body }),
+      this.client.POST("/v1/joint_bidders/update", { body }),
     );
   }
 
@@ -410,18 +412,18 @@ class APIClient {
   // === Унифицированный метод для получения годов индикаторов ===
   getIndicatorYears(
     indicator:
-      | "CONTRACT_DIFF"
-      | "DUMPING_CONTRACT"
-      | "MINIMAL_DUMPING_CONTRACT"
-      | "PROBLEMATIC_CONTRACT"
-      | "FREQUENT_COBIDDERS",
+      | "CONTRACT_SUM_INCREASE"
+      | "SUPER_DUMPING"
+      | "MINIMAL_DUMPING"
+      | "ACCELERATED_PAYMENTS"
+      | "JOINT_BIDDERS",
   ) {
     const paths = {
-      CONTRACT_DIFF: "/v1/contract_diff/years",
-      DUMPING_CONTRACT: "/v1/dumping_contract/years",
-      MINIMAL_DUMPING_CONTRACT: "/v1/minimal_dumping_contract/years",
-      PROBLEMATIC_CONTRACT: "/v1/problematic_contract/years",
-      FREQUENT_COBIDDERS: "/v1/frequent_cobidders/years",
+      CONTRACT_SUM_INCREASE: "/v1/contract_sum_increase/years",
+      SUPER_DUMPING: "/v1/super_dumping/years",
+      MINIMAL_DUMPING: "/v1/minimal_dumping/years",
+      ACCELERATED_PAYMENTS: "/v1/accelerated_payments/years",
+      JOINT_BIDDERS: "/v1/joint_bidders/years",
     } as const;
     return this.request(this.client.GET(paths[indicator]));
   }

@@ -16,15 +16,15 @@ export type Company =
 export type Contract = components["schemas"]["shared.v1.Contract"];
 
 export type IndicatorStatus =
-  components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"]["status"];
+  components["schemas"]["contract_sum_increase.v1.UpdateContractSumIncreaseRequest"]["status"];
 
 export type Indicator =
-  | "CONTRACT_DIFF"
-  | "CUSTOMER_SUPPLIER_PAIR"
-  | "PROBLEMATIC_CONTRACT"
-  | "DUMPING_CONTRACT"
-  | "MINIMAL_DUMPING_CONTRACT"
-  | "FREQUENT_COBIDDERS"
+  | "CONTRACT_SUM_INCREASE"
+  | "PARTNERSHIP_INTENSITY"
+  | "ACCELERATED_PAYMENTS"
+  | "SUPER_DUMPING"
+  | "MINIMAL_DUMPING"
+  | "JOINT_BIDDERS"
   | "COMPANY_INDICATORS"
   | "ANOMALOUS_PRICES";
 

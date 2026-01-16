@@ -4,6 +4,78 @@
  */
 
 export interface paths {
+    "/v1/accelerated_payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GetAcceleratedPayments retrieves a paginated list of accelerated payments
+         *      based on filter criteria. */
+        post: operations["AcceleratedPaymentsService_GetAcceleratedPayments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accelerated_payments/fakt_trade_methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetAcceleratedPaymentsFaktTradeMethods retrieves the available fakt
+         *      trade methods for accelerated payments. */
+        get: operations["AcceleratedPaymentsService_GetAcceleratedPaymentsFaktTradeMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accelerated_payments/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description UpdateAcceleratedPayment updates the status and reason for a specific
+         *      accelerated payment. */
+        post: operations["AcceleratedPaymentsService_UpdateAcceleratedPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accelerated_payments/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetAcceleratedPaymentsYears retrieves the available years for
+         *      accelerated payments. */
+        get: operations["AcceleratedPaymentsService_GetAcceleratedPaymentsYears"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/tables/stats": {
         parameters: {
             query?: never;
@@ -363,20 +435,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/contract_diff/fakt_trade_methods": {
+    "/v1/contract_sum_increase": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffFaktTradeMethods lists procurement methods used in
+        get?: never;
+        put?: never;
+        /** @description GetContractSumIncreases analyzes contract modifications and amendments.
+         *      Identifies suspicious changes in contract amounts, terms, and execution
+         *      methods.
+         *      Returns paginated results with fraud risk scoring and detailed change
+         *      analysis. */
+        post: operations["ContractSumIncreaseService_GetContractSumIncreases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contract_sum_increase/fakt_trade_methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetContractSumIncreaseFaktTradeMethods lists procurement methods used in
          *      modified contracts.
          *      Shows actual trade methods employed versus original contract
          *      specifications.
          *      Helps identify patterns in procurement method changes that may indicate
          *      irregularities. */
-        get: operations["ContractDiffService_GetContractDiffFaktTradeMethods"];
+        get: operations["ContractSumIncreaseService_GetContractSumIncreaseFaktTradeMethods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -385,19 +478,19 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/contract_diff/root_contract_ids": {
+    "/v1/contract_sum_increase/root_contract_ids": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffsByRootContractIds performs bulk analysis for specific
-         *      contracts.
+        /** @description GetContractSumIncreasesByRootContractIds performs bulk analysis for
+         *      specific contracts.
          *      Analyzes complete contract chains from root to final amendments.
          *      Useful for investigating specific procurement cases or following up on
          *      alerts. */
-        get: operations["ContractDiffService_GetContractDiffsByRootContractIds"];
+        get: operations["ContractSumIncreaseService_GetContractSumIncreasesByRootContractIds"];
         put?: never;
         post?: never;
         delete?: never;
@@ -406,7 +499,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/contract_diff/update": {
+    "/v1/contract_sum_increase/update": {
         parameters: {
             query?: never;
             header?: never;
@@ -415,209 +508,27 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateContractDiff updates the status and reason for a specific contract
-         *      difference. */
-        post: operations["ContractDiffService_UpdateContractDiff"];
+        /** @description UpdateContractSumIncrease updates the status and reason for a
+         *      specific contract difference. */
+        post: operations["ContractSumIncreaseService_UpdateContractSumIncrease"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/contract_diff/years": {
+    "/v1/contract_sum_increase/years": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description GetContractDiffYears provides available time periods for difference
+        /** @description GetContractSumIncreaseYears provides available time periods for difference
          *      analysis.
          *      Returns financial years with contract modification data.
          *      Used for temporal filtering and trend analysis of contract changes. */
-        get: operations["ContractDiffService_GetContractDiffYears"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/contract_diffs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description GetContractDiffs analyzes contract modifications and amendments.
-         *      Identifies suspicious changes in contract amounts, terms, and execution
-         *      methods.
-         *      Returns paginated results with fraud risk scoring and detailed change
-         *      analysis. */
-        post: operations["ContractDiffService_GetContractDiffs"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/customer_supplier_pair/update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description UpdateCustomerSupplierPair updates the status and reason for a specific
-         *      customer-supplier pair. */
-        post: operations["CustomerSupplierPairService_UpdateCustomerSupplierPair"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/customer_supplier_pairs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description GetCustomerSupplierPairs retrieves a paginated list of customer-supplier
-         *      pairs based on filter criteria. */
-        post: operations["CustomerSupplierPairService_GetCustomerSupplierPairs"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/dumping_contract/fakt_trade_methods": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetDumpingContractsFaktTradeMethods retrieves the available fakt trade
-         *      methods for dumping contracts. */
-        get: operations["DumpingContractsService_GetDumpingContractsFaktTradeMethods"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/dumping_contract/update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description UpdateDumpingContract updates the status and reason for a specific
-         *      dumping contract. */
-        post: operations["DumpingContractsService_UpdateDumpingContract"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/dumping_contract/years": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetDumpingContractsYears retrieves the available years for dumping
-         *      contracts. */
-        get: operations["DumpingContractsService_GetDumpingContractsYears"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/dumping_contracts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description GetDumpingContracts retrieves a paginated list of dumping contracts based
-         *      on filter criteria. */
-        post: operations["DumpingContractsService_GetDumpingContracts"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/frequent_cobidders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description GetFrequentCobidders retrieves a paginated list of frequent co-bidder pairs
-         *      based on filter criteria. */
-        post: operations["FrequentCobiddersService_GetFrequentCobidders"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/frequent_cobidders/update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description UpdateFrequentCobidder updates the status and reason for a specific
-         *      frequent co-bidder pair. */
-        post: operations["FrequentCobiddersService_UpdateFrequentCobidder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/frequent_cobidders/years": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetAvailableYears returns the list of years with available data. */
-        get: operations["FrequentCobiddersService_GetAvailableYears"];
+        get: operations["ContractSumIncreaseService_GetContractSumIncreaseYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -644,60 +555,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/home/high-risk-cobidders-by-year": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetHighRiskCobiddersByYear returns high-risk cobidder pair count
-         *      (>70% joint participation) for trend analysis (Figure 4). */
-        get: operations["HomeService_GetHighRiskCobiddersByYear"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/home/indicators-by-region": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetIndicatorsByRegion returns aggregated indicator counts
-         *      grouped by region for distribution analysis (Figure 3). */
-        get: operations["HomeService_GetIndicatorsByRegion"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/home/indicators-by-year": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetIndicatorsByYear returns aggregated indicator counts grouped by year.
-         *      Used for temporal trend analysis and visualizations (Figure 2). */
-        get: operations["HomeService_GetIndicatorsByYear"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/home/indicators-summary": {
         parameters: {
             query?: never;
@@ -709,24 +566,6 @@ export interface paths {
          *      Provides counts by status (pending, in_progress, resolved, rejected)
          *      for each indicator type. Respects user's region access. */
         get: operations["HomeService_GetIndicatorsSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/home/market-stats-by-year": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetMarketStatsByYear returns contract and supplier counts by year.
-         *      Used for market growth analysis (Figure 1). */
-        get: operations["HomeService_GetMarketStatsByYear"];
         put?: never;
         post?: never;
         delete?: never;
@@ -771,24 +610,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/home/partnership-by-trade-method": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetPartnershipByTradeMethod returns partnership intensity
-         *      grouped by trade method and year for procurement analysis. */
-        get: operations["HomeService_GetPartnershipByTradeMethod"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/home/recent-decisions": {
         parameters: {
             query?: never;
@@ -825,61 +646,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/home/tender-competition-by-year": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetTenderCompetitionByYear returns average participants per tender.
-         *      Used for competition analysis (Figure 2). */
-        get: operations["HomeService_GetTenderCompetitionByYear"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/home/tender-participant-distribution": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetTenderParticipantDistribution returns tender distribution
-         *      by participant count for single-bid analysis (Figure 3). */
-        get: operations["HomeService_GetTenderParticipantDistribution"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/minimal_dumping_contract/fakt_trade_methods": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description GetMinimalDumpingContractsFaktTradeMethods retrieves the available fakt
-         *      trade methods for minimal dumping contracts. */
-        get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/minimal_dumping_contract/update": {
+    "/v1/joint_bidders": {
         parameters: {
             query?: never;
             header?: never;
@@ -888,25 +655,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateMinimalDumpingContract updates the status and reason for a specific
-         *      minimal dumping contract. */
-        post: operations["MinimalDumpingContractsService_UpdateMinimalDumpingContract"];
+        /** @description GetJointBidders retrieves a paginated list of joint bidder pairs
+         *      based on filter criteria. */
+        post: operations["JointBiddersService_GetJointBidders"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/minimal_dumping_contract/years": {
+    "/v1/joint_bidders/update": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description GetMinimalDumpingContractsYears retrieves the available years for minimal
-         *      dumping contracts. */
-        get: operations["MinimalDumpingContractsService_GetMinimalDumpingContractsYears"];
+        get?: never;
+        put?: never;
+        /** @description UpdateJointBidder updates the status and reason for a specific
+         *      joint bidder pair. */
+        post: operations["JointBiddersService_UpdateJointBidder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/joint_bidders/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetAvailableYears returns the list of years with available data. */
+        get: operations["JointBiddersService_GetAvailableYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -915,7 +699,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/minimal_dumping_contracts": {
+    "/v1/minimal_dumping": {
         parameters: {
             query?: never;
             header?: never;
@@ -926,23 +710,23 @@ export interface paths {
         put?: never;
         /** @description GetMinimalDumpingContracts retrieves a paginated list of minimal dumping
          *      contracts (less than 5% dumping). */
-        post: operations["MinimalDumpingContractsService_GetMinimalDumpingContracts"];
+        post: operations["MinimalDumpingService_GetMinimalDumpingContracts"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/problematic_contract/fakt_trade_methods": {
+    "/v1/minimal_dumping/fakt_trade_methods": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description GetProblematicContractsFaktTradeMethods retrieves the available fakt
-         *      trade methods for problematic contracts. */
-        get: operations["ProblematicContractsService_GetProblematicContractsFaktTradeMethods"];
+        /** @description GetMinimalDumpingFaktTradeMethods retrieves the available fakt
+         *      trade methods for minimal dumping contracts. */
+        get: operations["MinimalDumpingService_GetMinimalDumpingFaktTradeMethods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -951,7 +735,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/problematic_contract/update": {
+    "/v1/minimal_dumping/update": {
         parameters: {
             query?: never;
             header?: never;
@@ -960,25 +744,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description UpdateProblematicContract updates the status and reason for a specific
-         *      problematic contract. */
-        post: operations["ProblematicContractsService_UpdateProblematicContract"];
+        /** @description UpdateMinimalDumping updates the status and reason for a specific
+         *      minimal dumping contract. */
+        post: operations["MinimalDumpingService_UpdateMinimalDumping"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/problematic_contract/years": {
+    "/v1/minimal_dumping/years": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description GetProblematicContractsYears retrieves the available years for
-         *      problematic contracts. */
-        get: operations["ProblematicContractsService_GetProblematicContractsYears"];
+        /** @description GetMinimalDumpingYears retrieves the available years for minimal
+         *      dumping contracts. */
+        get: operations["MinimalDumpingService_GetMinimalDumpingYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -987,7 +771,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/problematic_contracts": {
+    "/v1/partnership_intensity": {
         parameters: {
             query?: never;
             header?: never;
@@ -996,9 +780,99 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description GetProblematicContracts retrieves a paginated list of problematic
-         *      contracts based on filter criteria. */
-        post: operations["ProblematicContractsService_GetProblematicContracts"];
+        /** @description GetPartnershipIntensities retrieves a paginated list of partnership
+         *      intensities based on filter criteria. */
+        post: operations["PartnershipIntensityService_GetPartnershipIntensities"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/partnership_intensity/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description UpdatePartnershipIntensity updates the status and reason for a specific
+         *      partnership intensity. */
+        post: operations["PartnershipIntensityService_UpdatePartnershipIntensity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/super_dumping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GetSuperDumpingContracts retrieves a paginated list of super
+         *      dumping contracts based on filter criteria. */
+        post: operations["SuperDumpingService_GetSuperDumpingContracts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/super_dumping/fakt_trade_methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetSuperDumpingFaktTradeMethods retrieves the available fakt trade
+         *      methods for super dumping contracts. */
+        get: operations["SuperDumpingService_GetSuperDumpingFaktTradeMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/super_dumping/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description UpdateSuperDumping updates the status and reason for a specific
+         *      super dumping contract. */
+        post: operations["SuperDumpingService_UpdateSuperDumping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/super_dumping/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetSuperDumpingYears retrieves the available years for super dumping
+         *      contracts. */
+        get: operations["SuperDumpingService_GetSuperDumpingYears"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1123,6 +997,85 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        "accelerated_payments.v1.AcceleratedPayment": {
+            id: string;
+            contractNumberSys: string;
+            crdate: string;
+            payDate: string;
+            actTypes: string[];
+            /** Format: double */
+            paySum: number;
+            customer: components["schemas"]["shared.v1.Customer"];
+            supplier: components["schemas"]["shared.v1.Supplier"];
+            /** Format: int32 */
+            regionId: number;
+            faktTradeMethod: string;
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
+        };
+        "accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse": {
+            faktTradeMethods?: string[];
+        };
+        "accelerated_payments.v1.GetAcceleratedPaymentsRequest": {
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             */
+            page?: number;
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             */
+            limit?: number;
+            /** @description Search filters for customers, suppliers, and IDs. */
+            searchText?: components["schemas"]["shared.v1.SortOptions"];
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
+            year?: number;
+            /** @description Sorting criteria for result ordering. */
+            sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Filter by actual trade method. */
+            faktTradeMethod?: string;
+            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+        };
+        "accelerated_payments.v1.GetAcceleratedPaymentsResponse": {
+            payments: components["schemas"]["accelerated_payments.v1.AcceleratedPayment"][];
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
+        "accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse": {
+            years?: number[];
+        };
+        "accelerated_payments.v1.UpdateAcceleratedPaymentRequest": {
+            id: string;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
+        };
+        "accelerated_payments.v1.UpdateAcceleratedPaymentResponse": Record<string, never>;
         /** @description GetRecentUserActionsResponse contains the list of recent user actions. */
         "admin.v1.GetRecentUserActionsResponse": {
             /** @description List of user actions. */
@@ -1693,7 +1646,7 @@ export interface components {
             /** @description Actual trade method. */
             faktTradeMethod: string;
         };
-        "contract_diff.v1.ContractDiff": {
+        "contract_sum_increase.v1.ContractSumIncrease": {
             id: string;
             lastId: string;
             firstId: string;
@@ -1721,21 +1674,21 @@ export interface components {
             /** @description Display name of assigned user. */
             assignedToName?: string;
         };
-        "contract_diff.v1.ContractDiffsByRootContractIdResponse": {
+        "contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse": {
             rootContractId: string;
-            contractDiffs: components["schemas"]["contract_diff.v1.ContractDiff"][];
+            contractSumIncreases: components["schemas"]["contract_sum_increase.v1.ContractSumIncrease"][];
             contracts: components["schemas"]["shared.v1.Contract"][];
         };
-        "contract_diff.v1.GetContractDiffFaktTradeMethodsResponse": {
+        "contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
         };
-        "contract_diff.v1.GetContractDiffYearsResponse": {
+        "contract_sum_increase.v1.GetContractSumIncreaseYearsResponse": {
             years?: number[];
         };
-        "contract_diff.v1.GetContractDiffsByRootContractIdsResponse": {
-            contracts: components["schemas"]["contract_diff.v1.ContractDiffsByRootContractIdResponse"][];
+        "contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsResponse": {
+            contracts: components["schemas"]["contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse"][];
         };
-        "contract_diff.v1.GetContractDiffsRequest": {
+        "contract_sum_increase.v1.GetContractSumIncreasesRequest": {
             /**
              * Format: int32
              * @description Deprecated: Use pagination.page instead. Will be removed in v2.
@@ -1766,11 +1719,11 @@ export interface components {
              */
             status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
-        "contract_diff.v1.GetContractDiffsResponse": {
-            contractDiffs: components["schemas"]["contract_diff.v1.ContractDiff"][];
+        "contract_sum_increase.v1.GetContractSumIncreasesResponse": {
+            contractSumIncreases: components["schemas"]["contract_sum_increase.v1.ContractSumIncrease"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
-        "contract_diff.v1.UpdateContractDiffRequest": {
+        "contract_sum_increase.v1.UpdateContractSumIncreaseRequest": {
             id: string;
             /**
              * Format: enum
@@ -1781,156 +1734,204 @@ export interface components {
             /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
             assignedTo?: string;
         };
-        "contract_diff.v1.UpdateContractDiffResponse": Record<string, never>;
-        "customer_supplier_pair.v1.CustomerSupplierPair": {
-            id: string;
-            customerBin: string;
-            supplierBin: string;
-            /** Format: int32 */
-            count: number;
-            /** Format: double */
-            customerPercentage: number;
-            /** Format: double */
-            supplierPercentage: number;
-            customer: components["schemas"]["shared.v1.Customer"];
-            supplier: components["schemas"]["shared.v1.Supplier"];
+        "contract_sum_increase.v1.UpdateContractSumIncreaseResponse": Record<string, never>;
+        "home.v1.ActivityItem": {
+            /** @description Unique activity record ID. */
+            id?: string;
             /**
-             * Format: enum
-             * @description Indicator processing status.
-             * @enum {string}
+             * Format: date-time
+             * @description When the action occurred.
              */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
+            timestamp?: string;
+            /** @description Action type: "resolved", "rejected", "took_in_progress", "exported". */
+            action?: string;
+            /** @description Human-readable action label: "Решил", "Отклонил", "Взял в работу". */
+            actionLabel?: string;
+            /** @description Indicator type (empty for non-indicator actions like exports). */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Formatted entity label: "Contract Diff #12345". */
+            entityLabel?: string;
+            /** @description Comment provided with the action (for resolved/rejected). */
+            comment?: string;
+        };
+        "home.v1.DecisionItem": {
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Human-readable indicator label. */
+            indicatorLabel?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Status: "RESOLVED" or "REJECTED". */
+            status?: string;
+            /** @description Login of user who made the decision. */
+            resolvedBy?: string;
+            /**
+             * Format: date-time
+             * @description When the decision was made.
+             */
+            resolvedAt?: string;
+            /** @description Comment explaining the decision. */
+            comment?: string;
+            /** @description Region name (shown for admins viewing all regions). */
+            regionName?: string;
+        };
+        "home.v1.GetAllTasksResponse": {
+            /** @description List of all in-progress tasks across team. */
+            tasks?: components["schemas"]["home.v1.TeamTask"][];
+            /** @description Total count of tasks (may exceed returned limit). */
+            total?: string;
+        };
+        "home.v1.GetIndicatorsSummaryResponse": {
+            /** @description Summary statistics for each indicator type. */
+            indicators?: components["schemas"]["home.v1.IndicatorSummary"][];
+            /** @description Available financial years for filtering. */
+            availableYears?: number[];
+        };
+        "home.v1.GetMyActivityResponse": {
+            /** @description List of user's activity items. */
+            items?: components["schemas"]["home.v1.ActivityItem"][];
+        };
+        "home.v1.GetMyTasksResponse": {
+            /** @description List of tasks currently in progress by user. */
+            tasks?: components["schemas"]["home.v1.MyTask"][];
+            /** @description Total count of user's tasks (may exceed returned limit). */
+            total?: string;
+        };
+        "home.v1.GetRecentDecisionsResponse": {
+            /** @description List of recent resolved/rejected decisions. */
+            items?: components["schemas"]["home.v1.DecisionItem"][];
+        };
+        "home.v1.GetTeamActivityResponse": {
+            /** @description List of team activity items. */
+            items?: components["schemas"]["home.v1.TeamActivityItem"][];
+        };
+        "home.v1.IndicatorSummary": {
+            /** @description Indicator type identifier (e.g., "CONTRACT_DIFF"). */
+            indicator?: string;
+            /** @description Human-readable label in Russian. */
+            label?: string;
+            /** @description Count of records with PENDING status (awaiting review). */
+            pending?: string;
+            /** @description Count of records with IN_PROGRESS status (being worked on). */
+            inProgress?: string;
+            /** @description Count of records with RESOLVED status (confirmed). */
+            resolved?: string;
+            /** @description Count of records with REJECTED status (false positive). */
+            rejected?: string;
+            /**
+             * Format: date-time
+             * @description Timestamp of last data update from job_telemetry.
+             */
+            lastUpdated?: string;
+            /** @description Route path for navigation to indicator page. */
+            route?: string;
+        };
+        "home.v1.MyTask": {
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Short description (e.g., company name, product name). */
+            description?: string;
+            /** @description Key metric value (e.g., "+45.2%", "-78.3%"). */
+            mainValue?: string;
+            /**
+             * Format: date-time
+             * @description When the user took this task in progress.
+             */
+            assignedAt?: string;
+            /** @description Region name for this record. */
+            regionName?: string;
+        };
+        "home.v1.TeamActivityItem": {
+            /** @description Unique activity record ID. */
+            id?: string;
+            /**
+             * Format: date-time
+             * @description When the action occurred.
+             */
+            timestamp?: string;
+            /** @description Login of user who performed the action. */
+            username?: string;
+            /** @description Display name of the user. */
+            userDisplayName?: string;
+            /** @description Action type. */
+            action?: string;
+            /** @description Human-readable action label. */
+            actionLabel?: string;
+            /** @description Indicator type. */
+            indicator?: string;
+            /** @description Record ID. */
+            entityId?: string;
+            /** @description Formatted entity label. */
+            entityLabel?: string;
+            /** @description Comment (for resolved/rejected). */
+            comment?: string;
+            /** @description Region name. */
+            regionName?: string;
+        };
+        "home.v1.TeamTask": {
+            /** @description Login of user assigned to this task. */
             assignedTo?: string;
             /** @description Display name of assigned user. */
             assignedToName?: string;
+            /** @description Indicator type identifier. */
+            indicator?: string;
+            /** @description Record ID within the indicator. */
+            entityId?: string;
+            /** @description Short description. */
+            description?: string;
+            /** @description Key metric value. */
+            mainValue?: string;
+            /** @description Region name for this record. */
+            regionName?: string;
+            /**
+             * Format: date-time
+             * @description When the user took this task.
+             */
+            assignedAt?: string;
         };
-        "customer_supplier_pair.v1.GetCustomerSupplierPairsRequest": {
-            /**
-             * Format: int32
-             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
-             */
-            page?: number;
-            /**
-             * Format: int32
-             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
-             */
-            limit?: number;
-            /** @description Search filters for customers, suppliers, and IDs. */
+        "joint_bidders.v1.GetAvailableYearsResponse": {
+            years: number[];
+        };
+        "joint_bidders.v1.GetJointBiddersRequest": {
+            /** @description Pagination parameters. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /** @description Search filters for participant BINs and names. */
             searchText?: components["schemas"]["shared.v1.SortOptions"];
             /**
              * Format: int32
              * @description Filter by financial year (e.g., 2023, 2024).
              */
             year?: number;
+            /** @description Filter by region IDs. */
+            regions?: number[];
             /** @description Sorting criteria for result ordering. */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
-            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
              * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @description Filter by indicator status.
              * @enum {string}
              */
             status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Filter by specific participant BINs (1-4 BINs).
+             *      When provided, returns only pairs containing these BINs. */
+            filterBins?: string[];
+            /**
+             * Format: int32
+             * @description Number of participants (2, 3, or 4). Determines which table to query.
+             *      Default: 2 (pairs).
+             */
+            participantCount?: number;
         };
-        "customer_supplier_pair.v1.GetCustomerSupplierPairsResponse": {
-            pairs: components["schemas"]["customer_supplier_pair.v1.CustomerSupplierPair"][];
+        "joint_bidders.v1.GetJointBiddersResponse": {
+            jointBidders: components["schemas"]["joint_bidders.v1.JointBidder"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
-        "customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest": {
-            id: string;
-            /**
-             * Format: enum
-             * @enum {string}
-             */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
-        };
-        "customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse": Record<string, never>;
-        "dumping_contracts.v1.DumpingContract": {
-            id: string;
-            /** Format: double */
-            dumpingPercentage: number;
-            /** Format: double */
-            totalPlannedSum: number;
-            /** Format: double */
-            totalContractSum: number;
-            faktTradeMethod: string;
-            customer: components["schemas"]["shared.v1.Customer"];
-            supplier: components["schemas"]["shared.v1.Supplier"];
-            /**
-             * Format: enum
-             * @description Indicator processing status.
-             * @enum {string}
-             */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Reason for status change (required for DONE/CANCELLED). */
-            reason?: string;
-            /** @description Login of user who took this indicator in progress. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
-        };
-        "dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse": {
-            faktTradeMethods?: string[];
-        };
-        "dumping_contracts.v1.GetDumpingContractsRequest": {
-            /**
-             * Format: int32
-             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
-             */
-            page?: number;
-            /**
-             * Format: int32
-             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
-             */
-            limit?: number;
-            /** @description Search filters for customers, suppliers, and IDs. */
-            searchText?: components["schemas"]["shared.v1.SortOptions"];
-            /**
-             * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
-             */
-            year?: number;
-            /** @description Sorting criteria for result ordering. */
-            sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Filter by actual trade method. */
-            faktTradeMethod?: string;
-            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
-            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
-            /**
-             * Format: enum
-             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
-             * @enum {string}
-             */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-        };
-        "dumping_contracts.v1.GetDumpingContractsResponse": {
-            contracts: components["schemas"]["dumping_contracts.v1.DumpingContract"][];
-            page: components["schemas"]["shared.v1.PageDescriptor"];
-        };
-        "dumping_contracts.v1.GetDumpingContractsYearsResponse": {
-            years?: number[];
-        };
-        "dumping_contracts.v1.UpdateDumpingContractRequest": {
-            id: string;
-            /**
-             * Format: enum
-             * @enum {string}
-             */
-            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            reason?: string;
-            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
-            assignedTo?: string;
-        };
-        "dumping_contracts.v1.UpdateDumpingContractResponse": Record<string, never>;
-        /** @description FrequentCobidder represents a pair of companies that frequently bid together. */
-        "frequent_cobidders.v1.FrequentCobidder": {
+        /** @description JointBidder represents a pair of companies that frequently bid together. */
+        "joint_bidders.v1.JointBidder": {
             id: string;
             /** @description First participant (alphabetically sorted BIN). */
             participantBin1: string;
@@ -2021,44 +2022,7 @@ export interface components {
             /** @description Display name of assigned user. */
             assignedToName?: string;
         };
-        "frequent_cobidders.v1.GetAvailableYearsResponse": {
-            years: number[];
-        };
-        "frequent_cobidders.v1.GetFrequentCobiddersRequest": {
-            /** @description Pagination parameters. */
-            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
-            /** @description Search filters for participant BINs and names. */
-            searchText?: components["schemas"]["shared.v1.SortOptions"];
-            /**
-             * Format: int32
-             * @description Filter by financial year (e.g., 2023, 2024).
-             */
-            year?: number;
-            /** @description Filter by region IDs. */
-            regions?: number[];
-            /** @description Sorting criteria for result ordering. */
-            sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /**
-             * Format: enum
-             * @description Filter by indicator status.
-             * @enum {string}
-             */
-            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
-            /** @description Filter by specific participant BINs (1-4 BINs).
-             *      When provided, returns only pairs containing these BINs. */
-            filterBins?: string[];
-            /**
-             * Format: int32
-             * @description Number of participants (2, 3, or 4). Determines which table to query.
-             *      Default: 2 (pairs).
-             */
-            participantCount?: number;
-        };
-        "frequent_cobidders.v1.GetFrequentCobiddersResponse": {
-            cobidders: components["schemas"]["frequent_cobidders.v1.FrequentCobidder"][];
-            page: components["schemas"]["shared.v1.PageDescriptor"];
-        };
-        "frequent_cobidders.v1.UpdateFrequentCobidderRequest": {
+        "joint_bidders.v1.UpdateJointBidderRequest": {
             id: string;
             /**
              * Format: enum
@@ -2075,312 +2039,8 @@ export interface components {
              */
             participantCount?: number;
         };
-        "frequent_cobidders.v1.UpdateFrequentCobidderResponse": Record<string, never>;
-        "home.v1.ActivityItem": {
-            /** @description Unique activity record ID. */
-            id?: string;
-            /**
-             * Format: date-time
-             * @description When the action occurred.
-             */
-            timestamp?: string;
-            /** @description Action type: "resolved", "rejected", "took_in_progress", "exported". */
-            action?: string;
-            /** @description Human-readable action label: "Решил", "Отклонил", "Взял в работу". */
-            actionLabel?: string;
-            /** @description Indicator type (empty for non-indicator actions like exports). */
-            indicator?: string;
-            /** @description Record ID within the indicator. */
-            entityId?: string;
-            /** @description Formatted entity label: "Contract Diff #12345". */
-            entityLabel?: string;
-            /** @description Comment provided with the action (for resolved/rejected). */
-            comment?: string;
-        };
-        "home.v1.DecisionItem": {
-            /** @description Indicator type identifier. */
-            indicator?: string;
-            /** @description Human-readable indicator label. */
-            indicatorLabel?: string;
-            /** @description Record ID within the indicator. */
-            entityId?: string;
-            /** @description Status: "RESOLVED" or "REJECTED". */
-            status?: string;
-            /** @description Login of user who made the decision. */
-            resolvedBy?: string;
-            /**
-             * Format: date-time
-             * @description When the decision was made.
-             */
-            resolvedAt?: string;
-            /** @description Comment explaining the decision. */
-            comment?: string;
-            /** @description Region name (shown for admins viewing all regions). */
-            regionName?: string;
-        };
-        "home.v1.GetAllTasksResponse": {
-            /** @description List of all in-progress tasks across team. */
-            tasks?: components["schemas"]["home.v1.TeamTask"][];
-            /** @description Total count of tasks (may exceed returned limit). */
-            total?: string;
-        };
-        "home.v1.GetHighRiskCobiddersByYearResponse": {
-            /** @description High-risk cobidder counts per year. */
-            years?: components["schemas"]["home.v1.HighRiskCobiddersYearStats"][];
-            /**
-             * Format: double
-             * @description Threshold percentage used for filtering.
-             */
-            threshold?: number;
-        };
-        "home.v1.GetIndicatorsByRegionResponse": {
-            /** @description Data for each region. */
-            regions?: components["schemas"]["home.v1.RegionIndicatorData"][];
-        };
-        "home.v1.GetIndicatorsByYearResponse": {
-            /** @description Indicator data grouped by year. */
-            indicators?: components["schemas"]["home.v1.IndicatorYearData"][];
-        };
-        "home.v1.GetIndicatorsSummaryResponse": {
-            /** @description Summary statistics for each indicator type. */
-            indicators?: components["schemas"]["home.v1.IndicatorSummary"][];
-            /** @description Available financial years for filtering. */
-            availableYears?: number[];
-        };
-        "home.v1.GetMarketStatsByYearResponse": {
-            /** @description Market statistics per year. */
-            years?: components["schemas"]["home.v1.MarketYearStats"][];
-            /** @description Total contracts across all years. */
-            totalContracts?: string;
-            /** @description Total unique customers across all years. */
-            totalCustomers?: string;
-            /** @description Total unique suppliers across all years. */
-            totalSuppliers?: string;
-        };
-        "home.v1.GetMyActivityResponse": {
-            /** @description List of user's activity items. */
-            items?: components["schemas"]["home.v1.ActivityItem"][];
-        };
-        "home.v1.GetMyTasksResponse": {
-            /** @description List of tasks currently in progress by user. */
-            tasks?: components["schemas"]["home.v1.MyTask"][];
-            /** @description Total count of user's tasks (may exceed returned limit). */
-            total?: string;
-        };
-        "home.v1.GetPartnershipByTradeMethodResponse": {
-            /** @description Partnership data grouped by trade method. */
-            tradeMethods?: components["schemas"]["home.v1.TradeMethodPartnershipData"][];
-            /** @description Available trade methods for filtering. */
-            availableTradeMethods?: string[];
-        };
-        "home.v1.GetRecentDecisionsResponse": {
-            /** @description List of recent resolved/rejected decisions. */
-            items?: components["schemas"]["home.v1.DecisionItem"][];
-        };
-        "home.v1.GetTeamActivityResponse": {
-            /** @description List of team activity items. */
-            items?: components["schemas"]["home.v1.TeamActivityItem"][];
-        };
-        "home.v1.GetTenderCompetitionByYearResponse": {
-            /** @description Competition statistics per year. */
-            years?: components["schemas"]["home.v1.TenderCompetitionYearStats"][];
-        };
-        "home.v1.GetTenderParticipantDistributionResponse": {
-            /** @description Distribution of tenders by participant count. */
-            buckets?: components["schemas"]["home.v1.ParticipantCountBucket"][];
-            /** @description Total number of tenders. */
-            totalTenders?: string;
-        };
-        "home.v1.HighRiskCobiddersYearStats": {
-            /**
-             * Format: int32
-             * @description Financial year.
-             */
-            year?: number;
-            /** @description Number of high-risk cobidder pairs. */
-            pairCount?: string;
-        };
-        "home.v1.IndicatorCount": {
-            /** @description Indicator type identifier. */
-            indicator?: string;
-            /** @description Human-readable label. */
-            label?: string;
-            /** @description Number of records with status=1 (IN_REVIEW/pending). */
-            count?: string;
-        };
-        "home.v1.IndicatorSummary": {
-            /** @description Indicator type identifier (e.g., "CONTRACT_DIFF"). */
-            indicator?: string;
-            /** @description Human-readable label in Russian. */
-            label?: string;
-            /** @description Count of records with PENDING status (awaiting review). */
-            pending?: string;
-            /** @description Count of records with IN_PROGRESS status (being worked on). */
-            inProgress?: string;
-            /** @description Count of records with RESOLVED status (confirmed). */
-            resolved?: string;
-            /** @description Count of records with REJECTED status (false positive). */
-            rejected?: string;
-            /**
-             * Format: date-time
-             * @description Timestamp of last data update from job_telemetry.
-             */
-            lastUpdated?: string;
-            /** @description Route path for navigation to indicator page. */
-            route?: string;
-        };
-        "home.v1.IndicatorYearData": {
-            /** @description Indicator type identifier (e.g., "CONTRACT_DIFF"). */
-            indicator?: string;
-            /** @description Human-readable label in Russian. */
-            label?: string;
-            /** @description Counts per year. */
-            years?: components["schemas"]["home.v1.YearCount"][];
-        };
-        "home.v1.MarketYearStats": {
-            /**
-             * Format: int32
-             * @description Financial year.
-             */
-            year?: number;
-            /** @description Number of contracts in this year. */
-            contractCount?: string;
-            /** @description Number of unique suppliers in this year. */
-            uniqueSuppliers?: string;
-            /** @description Number of unique customers in this year. */
-            uniqueCustomers?: string;
-        };
-        "home.v1.MyTask": {
-            /** @description Indicator type identifier. */
-            indicator?: string;
-            /** @description Record ID within the indicator. */
-            entityId?: string;
-            /** @description Short description (e.g., company name, product name). */
-            description?: string;
-            /** @description Key metric value (e.g., "+45.2%", "-78.3%"). */
-            mainValue?: string;
-            /**
-             * Format: date-time
-             * @description When the user took this task in progress.
-             */
-            assignedAt?: string;
-            /** @description Region name for this record. */
-            regionName?: string;
-        };
-        "home.v1.ParticipantCountBucket": {
-            /**
-             * Format: int32
-             * @description Number of participants (e.g., 1, 2, 3, ..., 10 for "10+").
-             */
-            participantCount?: number;
-            /** @description Number of tenders with this participant count. */
-            tenderCount?: string;
-            /** @description Label for display (e.g., "1", "2", "10+"). */
-            label?: string;
-        };
-        "home.v1.PartnershipYearData": {
-            /**
-             * Format: int32
-             * @description Financial year.
-             */
-            year?: number;
-            /** @description Count of customer-supplier pair (partnership intensity) indicators. */
-            count?: string;
-        };
-        "home.v1.RegionIndicatorData": {
-            /**
-             * Format: int32
-             * @description Region ID.
-             */
-            regionId?: number;
-            /** @description Region name in Russian. */
-            regionName?: string;
-            /** @description Indicator counts for this region. */
-            indicators?: components["schemas"]["home.v1.IndicatorCount"][];
-            /** @description Total contracts count in this region. */
-            totalContracts?: string;
-        };
-        "home.v1.TeamActivityItem": {
-            /** @description Unique activity record ID. */
-            id?: string;
-            /**
-             * Format: date-time
-             * @description When the action occurred.
-             */
-            timestamp?: string;
-            /** @description Login of user who performed the action. */
-            username?: string;
-            /** @description Display name of the user. */
-            userDisplayName?: string;
-            /** @description Action type. */
-            action?: string;
-            /** @description Human-readable action label. */
-            actionLabel?: string;
-            /** @description Indicator type. */
-            indicator?: string;
-            /** @description Record ID. */
-            entityId?: string;
-            /** @description Formatted entity label. */
-            entityLabel?: string;
-            /** @description Comment (for resolved/rejected). */
-            comment?: string;
-            /** @description Region name. */
-            regionName?: string;
-        };
-        "home.v1.TeamTask": {
-            /** @description Login of user assigned to this task. */
-            assignedTo?: string;
-            /** @description Display name of assigned user. */
-            assignedToName?: string;
-            /** @description Indicator type identifier. */
-            indicator?: string;
-            /** @description Record ID within the indicator. */
-            entityId?: string;
-            /** @description Short description. */
-            description?: string;
-            /** @description Key metric value. */
-            mainValue?: string;
-            /** @description Region name for this record. */
-            regionName?: string;
-            /**
-             * Format: date-time
-             * @description When the user took this task.
-             */
-            assignedAt?: string;
-        };
-        "home.v1.TenderCompetitionYearStats": {
-            /**
-             * Format: int32
-             * @description Financial year.
-             */
-            year?: number;
-            /**
-             * Format: double
-             * @description Average number of participants per tender.
-             */
-            avgParticipants?: number;
-            /** @description Total number of tenders. */
-            totalTenders?: string;
-        };
-        "home.v1.TradeMethodPartnershipData": {
-            /** @description Trade method name (e.g., "Из одного источника", "Конкурс"). */
-            tradeMethod?: string;
-            /** @description Partnership indicators per year. */
-            years?: components["schemas"]["home.v1.PartnershipYearData"][];
-        };
-        "home.v1.YearCount": {
-            /**
-             * Format: int32
-             * @description Financial year.
-             */
-            year?: number;
-            /** @description Number of records with status=1 (IN_REVIEW/pending) for that year. */
-            count?: string;
-        };
-        "minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse": {
-            faktTradeMethods?: string[];
-        };
-        "minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest": {
+        "joint_bidders.v1.UpdateJointBidderResponse": Record<string, never>;
+        "minimal_dumping.v1.GetMinimalDumpingContractsRequest": {
             /**
              * Format: int32
              * @description Deprecated: Use pagination.page instead. Will be removed in v2.
@@ -2411,14 +2071,17 @@ export interface components {
              */
             status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
-        "minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse": {
-            contracts: components["schemas"]["minimal_dumping_contracts.v1.MinimalDumpingContract"][];
+        "minimal_dumping.v1.GetMinimalDumpingContractsResponse": {
+            contracts: components["schemas"]["minimal_dumping.v1.MinimalDumpingContract"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
-        "minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse": {
+        "minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse": {
+            faktTradeMethods?: string[];
+        };
+        "minimal_dumping.v1.GetMinimalDumpingYearsResponse": {
             years?: number[];
         };
-        "minimal_dumping_contracts.v1.MinimalDumpingContract": {
+        "minimal_dumping.v1.MinimalDumpingContract": {
             id: string;
             /**
              * Format: double
@@ -2445,7 +2108,7 @@ export interface components {
             /** @description Display name of assigned user. */
             assignedToName?: string;
         };
-        "minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest": {
+        "minimal_dumping.v1.UpdateMinimalDumpingRequest": {
             id: string;
             /**
              * Format: enum
@@ -2456,11 +2119,8 @@ export interface components {
             /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
             assignedTo?: string;
         };
-        "minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse": Record<string, never>;
-        "problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse": {
-            faktTradeMethods?: string[];
-        };
-        "problematic_contracts.v1.GetProblematicContractsRequest": {
+        "minimal_dumping.v1.UpdateMinimalDumpingResponse": Record<string, never>;
+        "partnership_intensity.v1.GetPartnershipIntensitiesRequest": {
             /**
              * Format: int32
              * @description Deprecated: Use pagination.page instead. Will be removed in v2.
@@ -2480,8 +2140,6 @@ export interface components {
             year?: number;
             /** @description Sorting criteria for result ordering. */
             sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
-            /** @description Filter by actual trade method. */
-            faktTradeMethod?: string;
             /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
             pagination?: components["schemas"]["shared.v1.PaginationRequest"];
             /**
@@ -2491,26 +2149,22 @@ export interface components {
              */
             status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
         };
-        "problematic_contracts.v1.GetProblematicContractsResponse": {
-            contracts: components["schemas"]["problematic_contracts.v1.ProblematicContract"][];
+        "partnership_intensity.v1.GetPartnershipIntensitiesResponse": {
+            pairs: components["schemas"]["partnership_intensity.v1.PartnershipIntensity"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
-        "problematic_contracts.v1.GetProblematicContractsYearsResponse": {
-            years?: number[];
-        };
-        "problematic_contracts.v1.ProblematicContract": {
+        "partnership_intensity.v1.PartnershipIntensity": {
             id: string;
-            contractNumberSys: string;
-            crdate: string;
-            payDate: string;
-            actTypes: string[];
+            customerBin: string;
+            supplierBin: string;
+            /** Format: int32 */
+            count: number;
             /** Format: double */
-            paySum: number;
+            customerPercentage: number;
+            /** Format: double */
+            supplierPercentage: number;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
-            /** Format: int32 */
-            regionId: number;
-            faktTradeMethod: string;
             /**
              * Format: enum
              * @description Indicator processing status.
@@ -2524,7 +2178,7 @@ export interface components {
             /** @description Display name of assigned user. */
             assignedToName?: string;
         };
-        "problematic_contracts.v1.UpdateProblematicContractRequest": {
+        "partnership_intensity.v1.UpdatePartnershipIntensityRequest": {
             id: string;
             /**
              * Format: enum
@@ -2535,7 +2189,7 @@ export interface components {
             /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
             assignedTo?: string;
         };
-        "problematic_contracts.v1.UpdateProblematicContractResponse": Record<string, never>;
+        "partnership_intensity.v1.UpdatePartnershipIntensityResponse": Record<string, never>;
         /** @description Contract represents a procurement contract in the system. */
         "shared.v1.Contract": {
             /** @description Unique contract identifier. */
@@ -2665,6 +2319,83 @@ export interface components {
             /** @description Full legal name of the supplier. */
             fullName: string;
         };
+        "super_dumping.v1.GetSuperDumpingContractsRequest": {
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             */
+            page?: number;
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             */
+            limit?: number;
+            /** @description Search filters for customers, suppliers, and IDs. */
+            searchText?: components["schemas"]["shared.v1.SortOptions"];
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
+            year?: number;
+            /** @description Sorting criteria for result ordering. */
+            sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Filter by actual trade method. */
+            faktTradeMethod?: string;
+            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+        };
+        "super_dumping.v1.GetSuperDumpingContractsResponse": {
+            contracts: components["schemas"]["super_dumping.v1.SuperDumpingContract"][];
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
+        "super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse": {
+            faktTradeMethods?: string[];
+        };
+        "super_dumping.v1.GetSuperDumpingYearsResponse": {
+            years?: number[];
+        };
+        "super_dumping.v1.SuperDumpingContract": {
+            id: string;
+            /** Format: double */
+            dumpingPercentage: number;
+            /** Format: double */
+            totalPlannedSum: number;
+            /** Format: double */
+            totalContractSum: number;
+            faktTradeMethod: string;
+            customer: components["schemas"]["shared.v1.Customer"];
+            supplier: components["schemas"]["shared.v1.Supplier"];
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
+        };
+        "super_dumping.v1.UpdateSuperDumpingRequest": {
+            id: string;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
+        };
+        "super_dumping.v1.UpdateSuperDumpingResponse": Record<string, never>;
         /** @description ConnectRequest contains the temporary code for Telegram account linking. */
         "telegram.v1.ConnectRequest": {
             /** @description 6-digit verification code obtained from Telegram bot (expires in 5
@@ -2702,7 +2433,7 @@ export interface components {
              * @description Type of analysis data to export (contracts, indicators, etc.).
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT" | "INDICATOR_FREQUENT_COBIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
         };
         /** @description CreateUnloadResponse contains the unique identifier for the export request. */
         "unload_excel.v1.CreateUnloadResponse": {
@@ -2783,7 +2514,7 @@ export interface components {
              * @description Type of analysis data being exported.
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_DIFF" | "INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "INDICATOR_PROBLEMATIC_CONTRACT" | "INDICATOR_ALL" | "INDICATOR_DUMPING_CONTRACT" | "INDICATOR_MINIMAL_DUMPING_CONTRACT" | "INDICATOR_FREQUENT_COBIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
         };
     };
     responses: never;
@@ -2794,6 +2525,94 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AcceleratedPaymentsService_GetAcceleratedPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["accelerated_payments.v1.GetAcceleratedPaymentsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accelerated_payments.v1.GetAcceleratedPaymentsResponse"];
+                };
+            };
+        };
+    };
+    AcceleratedPaymentsService_GetAcceleratedPaymentsFaktTradeMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse"];
+                };
+            };
+        };
+    };
+    AcceleratedPaymentsService_UpdateAcceleratedPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["accelerated_payments.v1.UpdateAcceleratedPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accelerated_payments.v1.UpdateAcceleratedPaymentResponse"];
+                };
+            };
+        };
+    };
+    AcceleratedPaymentsService_GetAcceleratedPaymentsYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse"];
+                };
+            };
+        };
+    };
     AdminService_GetTableStats: {
         parameters: {
             query?: never;
@@ -3271,7 +3090,31 @@ export interface operations {
             };
         };
     };
-    ContractDiffService_GetContractDiffFaktTradeMethods: {
+    ContractSumIncreaseService_GetContractSumIncreases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["contract_sum_increase.v1.GetContractSumIncreasesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["contract_sum_increase.v1.GetContractSumIncreasesResponse"];
+                };
+            };
+        };
+    };
+    ContractSumIncreaseService_GetContractSumIncreaseFaktTradeMethods: {
         parameters: {
             query?: never;
             header?: never;
@@ -3286,12 +3129,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["contract_diff.v1.GetContractDiffFaktTradeMethodsResponse"];
+                    "application/json": components["schemas"]["contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse"];
                 };
             };
         };
     };
-    ContractDiffService_GetContractDiffsByRootContractIds: {
+    ContractSumIncreaseService_GetContractSumIncreasesByRootContractIds: {
         parameters: {
             query?: {
                 rootContractIds?: string[];
@@ -3308,12 +3151,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["contract_diff.v1.GetContractDiffsByRootContractIdsResponse"];
+                    "application/json": components["schemas"]["contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsResponse"];
                 };
             };
         };
     };
-    ContractDiffService_UpdateContractDiff: {
+    ContractSumIncreaseService_UpdateContractSumIncrease: {
         parameters: {
             query?: never;
             header?: never;
@@ -3322,7 +3165,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["contract_diff.v1.UpdateContractDiffRequest"];
+                "application/json": components["schemas"]["contract_sum_increase.v1.UpdateContractSumIncreaseRequest"];
             };
         };
         responses: {
@@ -3332,12 +3175,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["contract_diff.v1.UpdateContractDiffResponse"];
+                    "application/json": components["schemas"]["contract_sum_increase.v1.UpdateContractSumIncreaseResponse"];
                 };
             };
         };
     };
-    ContractDiffService_GetContractDiffYears: {
+    ContractSumIncreaseService_GetContractSumIncreaseYears: {
         parameters: {
             query?: never;
             header?: never;
@@ -3352,235 +3195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["contract_diff.v1.GetContractDiffYearsResponse"];
-                };
-            };
-        };
-    };
-    ContractDiffService_GetContractDiffs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["contract_diff.v1.GetContractDiffsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["contract_diff.v1.GetContractDiffsResponse"];
-                };
-            };
-        };
-    };
-    CustomerSupplierPairService_UpdateCustomerSupplierPair: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["customer_supplier_pair.v1.UpdateCustomerSupplierPairRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["customer_supplier_pair.v1.UpdateCustomerSupplierPairResponse"];
-                };
-            };
-        };
-    };
-    CustomerSupplierPairService_GetCustomerSupplierPairs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["customer_supplier_pair.v1.GetCustomerSupplierPairsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["customer_supplier_pair.v1.GetCustomerSupplierPairsResponse"];
-                };
-            };
-        };
-    };
-    DumpingContractsService_GetDumpingContractsFaktTradeMethods: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsFaktTradeMethodsResponse"];
-                };
-            };
-        };
-    };
-    DumpingContractsService_UpdateDumpingContract: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["dumping_contracts.v1.UpdateDumpingContractRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["dumping_contracts.v1.UpdateDumpingContractResponse"];
-                };
-            };
-        };
-    };
-    DumpingContractsService_GetDumpingContractsYears: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsYearsResponse"];
-                };
-            };
-        };
-    };
-    DumpingContractsService_GetDumpingContracts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["dumping_contracts.v1.GetDumpingContractsResponse"];
-                };
-            };
-        };
-    };
-    FrequentCobiddersService_GetFrequentCobidders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["frequent_cobidders.v1.GetFrequentCobiddersRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["frequent_cobidders.v1.GetFrequentCobiddersResponse"];
-                };
-            };
-        };
-    };
-    FrequentCobiddersService_UpdateFrequentCobidder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["frequent_cobidders.v1.UpdateFrequentCobidderRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["frequent_cobidders.v1.UpdateFrequentCobidderResponse"];
-                };
-            };
-        };
-    };
-    FrequentCobiddersService_GetAvailableYears: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["frequent_cobidders.v1.GetAvailableYearsResponse"];
+                    "application/json": components["schemas"]["contract_sum_increase.v1.GetContractSumIncreaseYearsResponse"];
                 };
             };
         };
@@ -3612,87 +3227,6 @@ export interface operations {
             };
         };
     };
-    HomeService_GetHighRiskCobiddersByYear: {
-        parameters: {
-            query?: {
-                /** @description Start year for the range (inclusive). Default: 2016. */
-                fromYear?: number;
-                /** @description End year for the range (inclusive). Default: current year. */
-                toYear?: number;
-                /** @description Minimum percentage threshold for high-risk pairs. Default: 70. */
-                threshold?: number;
-                /** @description Number of participants (2, 3, or 4). Determines which table to query.
-                 *      Default: 2 (pairs). */
-                participantCount?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["home.v1.GetHighRiskCobiddersByYearResponse"];
-                };
-            };
-        };
-    };
-    HomeService_GetIndicatorsByRegion: {
-        parameters: {
-            query?: {
-                /** @description Filter by financial year. If not set, returns totals across all years. */
-                year?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["home.v1.GetIndicatorsByRegionResponse"];
-                };
-            };
-        };
-    };
-    HomeService_GetIndicatorsByYear: {
-        parameters: {
-            query?: {
-                /** @description Start year for the range (inclusive). Default: 2016. */
-                fromYear?: number;
-                /** @description End year for the range (inclusive). Default: current year. */
-                toYear?: number;
-                /** @description Include early year data: if true and current month is 1-3,
-                 *      includes Oct-Dec data from previous year for better trend visibility. */
-                includeEarlyYearData?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["home.v1.GetIndicatorsByYearResponse"];
-                };
-            };
-        };
-    };
     HomeService_GetIndicatorsSummary: {
         parameters: {
             query?: {
@@ -3712,31 +3246,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["home.v1.GetIndicatorsSummaryResponse"];
-                };
-            };
-        };
-    };
-    HomeService_GetMarketStatsByYear: {
-        parameters: {
-            query?: {
-                /** @description Start year for the range (inclusive). Default: 2016. */
-                fromYear?: number;
-                /** @description End year for the range (inclusive). Default: current year. */
-                toYear?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["home.v1.GetMarketStatsByYearResponse"];
                 };
             };
         };
@@ -3783,31 +3292,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["home.v1.GetMyTasksResponse"];
-                };
-            };
-        };
-    };
-    HomeService_GetPartnershipByTradeMethod: {
-        parameters: {
-            query?: {
-                /** @description Start year for the range (inclusive). Default: 2016. */
-                fromYear?: number;
-                /** @description End year for the range (inclusive). Default: current year. */
-                toYear?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["home.v1.GetPartnershipByTradeMethodResponse"];
                 };
             };
         };
@@ -3862,84 +3346,7 @@ export interface operations {
             };
         };
     };
-    HomeService_GetTenderCompetitionByYear: {
-        parameters: {
-            query?: {
-                /** @description Start year for the range (inclusive). Default: 2016. */
-                fromYear?: number;
-                /** @description End year for the range (inclusive). Default: current year. */
-                toYear?: number;
-                /** @description Exclude direct procurement methods from competition calculation.
-                 *      Direct methods have only 1 participant by design. */
-                excludeDirectProcurement?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["home.v1.GetTenderCompetitionByYearResponse"];
-                };
-            };
-        };
-    };
-    HomeService_GetTenderParticipantDistribution: {
-        parameters: {
-            query?: {
-                /** @description Filter by financial year. If not set, returns totals across all years. */
-                year?: number;
-                /** @description Maximum participant count to include (for grouping 10+ into "10+").
-                 *      Default: 10. */
-                maxParticipants?: number;
-                /** @description Exclude direct procurement methods from distribution.
-                 *      Direct methods have only 1 participant by design. */
-                excludeDirectProcurement?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["home.v1.GetTenderParticipantDistributionResponse"];
-                };
-            };
-        };
-    };
-    MinimalDumpingContractsService_GetMinimalDumpingContractsFaktTradeMethods: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsFaktTradeMethodsResponse"];
-                };
-            };
-        };
-    };
-    MinimalDumpingContractsService_UpdateMinimalDumpingContract: {
+    JointBiddersService_GetJointBidders: {
         parameters: {
             query?: never;
             header?: never;
@@ -3948,7 +3355,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["minimal_dumping_contracts.v1.UpdateMinimalDumpingContractRequest"];
+                "application/json": components["schemas"]["joint_bidders.v1.GetJointBiddersRequest"];
             };
         };
         responses: {
@@ -3958,12 +3365,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["minimal_dumping_contracts.v1.UpdateMinimalDumpingContractResponse"];
+                    "application/json": components["schemas"]["joint_bidders.v1.GetJointBiddersResponse"];
                 };
             };
         };
     };
-    MinimalDumpingContractsService_GetMinimalDumpingContractsYears: {
+    JointBiddersService_UpdateJointBidder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["joint_bidders.v1.UpdateJointBidderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["joint_bidders.v1.UpdateJointBidderResponse"];
+                };
+            };
+        };
+    };
+    JointBiddersService_GetAvailableYears: {
         parameters: {
             query?: never;
             header?: never;
@@ -3978,12 +3409,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsYearsResponse"];
+                    "application/json": components["schemas"]["joint_bidders.v1.GetAvailableYearsResponse"];
                 };
             };
         };
     };
-    MinimalDumpingContractsService_GetMinimalDumpingContracts: {
+    MinimalDumpingService_GetMinimalDumpingContracts: {
         parameters: {
             query?: never;
             header?: never;
@@ -3992,7 +3423,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsRequest"];
+                "application/json": components["schemas"]["minimal_dumping.v1.GetMinimalDumpingContractsRequest"];
             };
         };
         responses: {
@@ -4002,12 +3433,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["minimal_dumping_contracts.v1.GetMinimalDumpingContractsResponse"];
+                    "application/json": components["schemas"]["minimal_dumping.v1.GetMinimalDumpingContractsResponse"];
                 };
             };
         };
     };
-    ProblematicContractsService_GetProblematicContractsFaktTradeMethods: {
+    MinimalDumpingService_GetMinimalDumpingFaktTradeMethods: {
         parameters: {
             query?: never;
             header?: never;
@@ -4022,12 +3453,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["problematic_contracts.v1.GetProblematicContractsFaktTradeMethodsResponse"];
+                    "application/json": components["schemas"]["minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse"];
                 };
             };
         };
     };
-    ProblematicContractsService_UpdateProblematicContract: {
+    MinimalDumpingService_UpdateMinimalDumping: {
         parameters: {
             query?: never;
             header?: never;
@@ -4036,7 +3467,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["problematic_contracts.v1.UpdateProblematicContractRequest"];
+                "application/json": components["schemas"]["minimal_dumping.v1.UpdateMinimalDumpingRequest"];
             };
         };
         responses: {
@@ -4046,12 +3477,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["problematic_contracts.v1.UpdateProblematicContractResponse"];
+                    "application/json": components["schemas"]["minimal_dumping.v1.UpdateMinimalDumpingResponse"];
                 };
             };
         };
     };
-    ProblematicContractsService_GetProblematicContractsYears: {
+    MinimalDumpingService_GetMinimalDumpingYears: {
         parameters: {
             query?: never;
             header?: never;
@@ -4066,12 +3497,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["problematic_contracts.v1.GetProblematicContractsYearsResponse"];
+                    "application/json": components["schemas"]["minimal_dumping.v1.GetMinimalDumpingYearsResponse"];
                 };
             };
         };
     };
-    ProblematicContractsService_GetProblematicContracts: {
+    PartnershipIntensityService_GetPartnershipIntensities: {
         parameters: {
             query?: never;
             header?: never;
@@ -4080,7 +3511,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["problematic_contracts.v1.GetProblematicContractsRequest"];
+                "application/json": components["schemas"]["partnership_intensity.v1.GetPartnershipIntensitiesRequest"];
             };
         };
         responses: {
@@ -4090,7 +3521,119 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["problematic_contracts.v1.GetProblematicContractsResponse"];
+                    "application/json": components["schemas"]["partnership_intensity.v1.GetPartnershipIntensitiesResponse"];
+                };
+            };
+        };
+    };
+    PartnershipIntensityService_UpdatePartnershipIntensity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["partnership_intensity.v1.UpdatePartnershipIntensityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["partnership_intensity.v1.UpdatePartnershipIntensityResponse"];
+                };
+            };
+        };
+    };
+    SuperDumpingService_GetSuperDumpingContracts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["super_dumping.v1.GetSuperDumpingContractsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["super_dumping.v1.GetSuperDumpingContractsResponse"];
+                };
+            };
+        };
+    };
+    SuperDumpingService_GetSuperDumpingFaktTradeMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse"];
+                };
+            };
+        };
+    };
+    SuperDumpingService_UpdateSuperDumping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["super_dumping.v1.UpdateSuperDumpingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["super_dumping.v1.UpdateSuperDumpingResponse"];
+                };
+            };
+        };
+    };
+    SuperDumpingService_GetSuperDumpingYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["super_dumping.v1.GetSuperDumpingYearsResponse"];
                 };
             };
         };

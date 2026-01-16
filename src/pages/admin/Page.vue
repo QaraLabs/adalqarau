@@ -572,17 +572,17 @@ const openStatusChangeDialog = (action: UserAction) => {
 const getUpdateFunction = (indicator: string) => {
   switch (indicator) {
     case "SORT_INDICATOR_CONTRACT_DIFF":
-      return api.updateContractDiff.bind(api);
+      return api.updateContractSumIncrease.bind(api);
     case "SORT_INDICATOR_DUMPING_CONTRACT":
-      return api.updateDumpingContract.bind(api);
+      return api.updateSuperDumping.bind(api);
     case "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT":
-      return api.updateMinimalDumpingContract.bind(api);
+      return api.updateMinimalDumping.bind(api);
     case "SORT_INDICATOR_PROBLEMATIC_CONTRACT":
-      return api.updateProblematicContract.bind(api);
+      return api.updateAcceleratedPayment.bind(api);
     case "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR":
-      return api.updateCustomerSupplierPair.bind(api);
+      return api.updatePartnershipIntensity.bind(api);
     case "SORT_INDICATOR_FREQUENT_COBIDDERS":
-      return api.updateFrequentCobidder.bind(api);
+      return api.updateJointBidder.bind(api);
     default:
       return null;
   }

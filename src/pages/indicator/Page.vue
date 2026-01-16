@@ -4,35 +4,35 @@ import { useRoute } from "vue-router";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import type { Indicator } from "@/shared/api";
-import ContractDiffTable from "./ui/indicators/ContractDiffTable.vue";
-import CustomerSupplierPairTable from "./ui/indicators/CustomerSupplierPairTable.vue";
-import ProblematicContractTable from "./ui/indicators/ProblematicContractTable.vue";
-import DumpingContractTable from "./ui/indicators/DumpingContractTable.vue";
-import MinimalDumpingContractTable from "./ui/indicators/MinimalDumpingContractTable.vue";
-import FrequentCobiddersTable from "./ui/indicators/FrequentCobiddersTable.vue";
+import ContractSumIncreaseTable from "./ui/indicators/ContractSumIncreaseTable.vue";
+import PartnershipIntensityTable from "./ui/indicators/PartnershipIntensityTable.vue";
+import AcceleratedPaymentsTable from "./ui/indicators/AcceleratedPaymentsTable.vue";
+import SuperDumpingTable from "./ui/indicators/SuperDumpingTable.vue";
+import MinimalDumpingTable from "./ui/indicators/MinimalDumpingTable.vue";
+import JointBiddersTable from "./ui/indicators/JointBiddersTable.vue";
 import CompanyIndicatorsTable from "./ui/indicators/CompanyIndicatorsTable.vue";
 import AnomalousPricesTable from "./ui/indicators/AnomalousPricesTable.vue";
 
 export type UiIndicator = Exclude<Indicator, never>;
 
 const INDICATORS = {
-  CONTRACT_DIFF: {
-    component: ContractDiffTable,
+  CONTRACT_SUM_INCREASE: {
+    component: ContractSumIncreaseTable,
   },
-  CUSTOMER_SUPPLIER_PAIR: {
-    component: CustomerSupplierPairTable,
+  PARTNERSHIP_INTENSITY: {
+    component: PartnershipIntensityTable,
   },
-  PROBLEMATIC_CONTRACT: {
-    component: ProblematicContractTable,
+  ACCELERATED_PAYMENTS: {
+    component: AcceleratedPaymentsTable,
   },
-  DUMPING_CONTRACT: {
-    component: DumpingContractTable,
+  SUPER_DUMPING: {
+    component: SuperDumpingTable,
   },
-  MINIMAL_DUMPING_CONTRACT: {
-    component: MinimalDumpingContractTable,
+  MINIMAL_DUMPING: {
+    component: MinimalDumpingTable,
   },
-  FREQUENT_COBIDDERS: {
-    component: FrequentCobiddersTable,
+  JOINT_BIDDERS: {
+    component: JointBiddersTable,
   },
   COMPANY_INDICATORS: {
     component: CompanyIndicatorsTable,
