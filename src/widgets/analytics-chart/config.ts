@@ -35,6 +35,7 @@ export type ChartSection = "indicators" | "market" | "risks";
 export interface YearParams {
   fromYear: number;
   toYear: number;
+  participantCount?: number;
 }
 
 export interface ChartConfig {
@@ -51,6 +52,8 @@ export interface ChartConfig {
   isNormalized?: boolean;
   /** If true, use single year selector instead of year range (for regional charts) */
   singleYearFilter?: boolean;
+  /** If true, show participant count selector (2/3/4 for cobidders) */
+  supportsParticipantCount?: boolean;
 }
 
 export const DEFAULT_FROM_YEAR = 2016;
@@ -158,12 +161,13 @@ export const ANALYTICS_CHARTS: ChartConfig[] = [
   // === Секция: Анализ рисков ===
   {
     key: "high-risk-cobidders",
-    title: "Высокорисковые со-участники",
-    description: "Пары с высокой частотой совместного участия (>70%)",
+    title: "Частые совместные участия в тендерах",
+    description: "Группы с высокой частотой совместного участия (>70%)",
     section: "risks",
     supportsYearFilter: true,
-    queryFn: ({ fromYear, toYear }) =>
-      api.getHighRiskCobiddersByYear({ fromYear, toYear }),
+    supportsParticipantCount: true,
+    queryFn: ({ fromYear, toYear, participantCount }) =>
+      api.getHighRiskCobiddersByYear({ fromYear, toYear, participantCount }),
     transformer: transformHighRiskCobidders as (data: unknown) => EChartsOption,
   },
   {

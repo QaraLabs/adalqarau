@@ -49,34 +49,39 @@ const emit = defineEmits<{
 
 // Year filter state
 const currentYear = new Date().getFullYear();
+// Show up to previous year (e.g., if 2026, show up to 2025)
+const maxDisplayYear = currentYear - 1;
 const selectedFromYear = ref(DEFAULT_FROM_YEAR);
-const selectedToYear = ref(props.effectiveToYear);
+const selectedToYear = ref(maxDisplayYear);
 const showAllYears = ref(true);
 // For single year filter mode: whether to show all time data
-const showAllTime = ref(true);
-const selectedSingleYear = ref(currentYear);
+const showAllTime = ref(false); // Default to showing specific year, not all time
+const selectedSingleYear = ref(maxDisplayYear); // Default to previous year
+// Participant count for cobidders (2=pairs, 3=triples, 4=quadruples)
+const selectedParticipantCount = ref(2);
 
 // Watch for effectiveToYear changes from parent
 watch(
   () => props.effectiveToYear,
   (newVal) => {
-    selectedToYear.value = newVal;
+    // Cap at maxDisplayYear
+    selectedToYear.value = Math.min(newVal, maxDisplayYear);
   },
   { immediate: true },
 );
 
-// Generate available years for selector (2016 to current year)
+// Generate available years for selector (2016 to previous year)
 const availableYears = computed(() => {
   const years: number[] = [];
-  for (let y = DEFAULT_FROM_YEAR; y <= currentYear; y++) {
+  for (let y = DEFAULT_FROM_YEAR; y <= maxDisplayYear; y++) {
     years.push(y);
   }
   return years;
 });
 
-// Display value for toYear selector (uses effectiveToYear when "Все" is on)
+// Display value for toYear selector (uses maxDisplayYear when "Все" is on)
 const displayToYear = computed(() =>
-  showAllYears.value ? props.effectiveToYear : selectedToYear.value,
+  showAllYears.value ? maxDisplayYear : selectedToYear.value,
 );
 
 // Effective year parameters for query
@@ -86,12 +91,18 @@ const yearParams = computed(() => {
     return {
       fromYear: DEFAULT_FROM_YEAR,
       toYear: showAllTime.value ? 0 : selectedSingleYear.value,
+      participantCount: props.config.supportsParticipantCount
+        ? selectedParticipantCount.value
+        : undefined,
     };
   }
   // For range year filter (trend charts): use from-to range
   return {
     fromYear: showAllYears.value ? DEFAULT_FROM_YEAR : selectedFromYear.value,
     toYear: displayToYear.value,
+    participantCount: props.config.supportsParticipantCount
+      ? selectedParticipantCount.value
+      : undefined,
   };
 });
 
@@ -105,6 +116,7 @@ const { data, isPending, isError } = useQuery({
     props.config.key,
     yearParams.value.fromYear,
     yearParams.value.toYear,
+    yearParams.value.participantCount,
   ]),
   queryFn: () => props.config.queryFn(yearParams.value),
   staleTime: ANALYTICS_STALE_TIME,
@@ -191,7 +203,7 @@ function resetIsolation() {
             v-model:checked="showAllTime"
             class="scale-75"
           />
-          <Label :for="`all-time-${config.key}`" class="text-xs">Все время</Label>
+          <Label :for="`all-time-${config.key}`" class="text-xs">Все</Label>
         </div>
         <Select
           v-model="selectedSingleYear"
@@ -210,6 +222,20 @@ function resetIsolation() {
             </SelectItem>
           </SelectContent>
         </Select>
+        <!-- Participant count selector for cobidders -->
+        <template v-if="config.supportsParticipantCount">
+          <span class="text-xs text-muted-foreground">|</span>
+          <Select v-model="selectedParticipantCount">
+            <SelectTrigger class="h-7 w-24 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="2">2 пары</SelectItem>
+              <SelectItem :value="3">3 пары</SelectItem>
+              <SelectItem :value="4">4 пары</SelectItem>
+            </SelectContent>
+          </Select>
+        </template>
       </div>
       <!-- Year filter controls - Range mode (for trend charts) -->
       <div
@@ -255,12 +281,26 @@ function resetIsolation() {
         </Select>
         <div class="ml-2 flex items-center gap-1">
           <Switch
-            id="show-all"
+            :id="`show-all-${config.key}`"
             v-model:checked="showAllYears"
             class="scale-75"
           />
-          <Label for="show-all" class="text-xs">Все</Label>
+          <Label :for="`show-all-${config.key}`" class="text-xs">Все</Label>
         </div>
+        <!-- Participant count selector for cobidders -->
+        <template v-if="config.supportsParticipantCount">
+          <span class="text-xs text-muted-foreground">|</span>
+          <Select v-model="selectedParticipantCount">
+            <SelectTrigger class="h-7 w-24 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="2">2 пары</SelectItem>
+              <SelectItem :value="3">3 пары</SelectItem>
+              <SelectItem :value="4">4 пары</SelectItem>
+            </SelectContent>
+          </Select>
+        </template>
       </div>
     </CardHeader>
     <CardContent>
