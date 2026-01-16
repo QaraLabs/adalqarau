@@ -40,12 +40,19 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	}
 	summary.ContractDiffCount = contractDiffCount
 
-	// Get customer supplier pairs count
-	pairCount, err := r.getIndicatorCount(ctx, "partnerships.partnership_intensity", bin, year)
+	// Get partnership intensity count (all-time from partnership_intensity table)
+	pairCount, err := r.getPartnershipIntensityCount(ctx, bin, false, 0)
 	if err != nil {
-		return nil, fmt.Errorf("%s: customer supplier pairs: %w", op, err)
+		return nil, fmt.Errorf("%s: partnership intensity all-time: %w", op, err)
 	}
 	summary.CustomerSupplierPairCount = pairCount
+
+	// Get partnership intensity yearly count (from partnership_intensity_years table)
+	pairYearlyCount, err := r.getPartnershipIntensityCount(ctx, bin, true, year)
+	if err != nil {
+		return nil, fmt.Errorf("%s: partnership intensity yearly: %w", op, err)
+	}
+	summary.CustomerSupplierPairYearlyCount = pairYearlyCount
 
 	// Get problematic contracts count
 	problematicCount, err := r.getIndicatorCount(ctx, "indicators.accelerated_payments", bin, year)
@@ -54,12 +61,19 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	}
 	summary.ProblematicContractsCount = problematicCount
 
-	// Get frequent cobidders count
-	frequentCobiddersCount, err := r.getFrequentCobiddersCount(ctx, bin, year)
+	// Get frequent cobidders counts (all-time and yearly, broken down by group size)
+	cobiddersCounts, err := r.getFrequentCobiddersCountsDetailed(ctx, bin, year)
 	if err != nil {
 		return nil, fmt.Errorf("%s: frequent cobidders: %w", op, err)
 	}
-	summary.FrequentCobiddersCount = frequentCobiddersCount
+	summary.FrequentCobiddersPairsCount = cobiddersCounts.PairsAllTime
+	summary.FrequentCobiddersTriplesCount = cobiddersCounts.TriplesAllTime
+	summary.FrequentCobiddersQuadruplesCount = cobiddersCounts.QuadruplesAllTime
+	summary.FrequentCobiddersPairsYearlyCount = cobiddersCounts.PairsYearly
+	summary.FrequentCobiddersTriplesYearlyCount = cobiddersCounts.TriplesYearly
+	summary.FrequentCobiddersQuadruplesYearlyCount = cobiddersCounts.QuadruplesYearly
+	summary.FrequentCobiddersCount = cobiddersCounts.PairsAllTime +
+		cobiddersCounts.TriplesAllTime + cobiddersCounts.QuadruplesAllTime
 
 	// Get anomalous prices count
 	anomalousPricesCount, err := r.getAnomalousPricesCount(ctx, bin, year)
@@ -68,7 +82,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	}
 	summary.AnomalousPricesCount = anomalousPricesCount
 
-	// Calculate total
+	// Calculate total (using all-time values for partnership and joint bidders)
 	summary.TotalCount = summary.DumpingContractsCount +
 		summary.MinimalDumpingContractsCount +
 		summary.ContractDiffCount +
@@ -97,11 +111,6 @@ func (r *Repository) getIndicatorCount(
 			squirrel.Eq{"supplier_bin": bin},
 		})
 
-	// Add hidden=false filter for tables that have this column
-	if tableName == "partnerships.partnership_intensity" {
-		queryBuilder = queryBuilder.Where(squirrel.Eq{"hidden": false})
-	}
-
 	if year != 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
 	}
@@ -120,61 +129,121 @@ func (r *Repository) getIndicatorCount(
 	return count, nil
 }
 
-// getFrequentCobiddersCount is a helper function to get count from all frequent_cobidders tables.
-// Returns combined count from pairs, triples, and quadruples tables.
-func (r *Repository) getFrequentCobiddersCount(
+// getPartnershipIntensityCount gets count from partnership_intensity tables.
+// If yearly=false, queries partnership_intensity (all-time, no year column).
+// If yearly=true, queries partnership_intensity_years (has year column).
+func (r *Repository) getPartnershipIntensityCount(
+	ctx context.Context,
+	bin string,
+	yearly bool,
+	year int32,
+) (int32, error) {
+	const op = "Repository.getPartnershipIntensityCount"
+
+	tableName := "partnerships.partnership_intensity"
+	if yearly {
+		tableName = "partnerships.partnership_intensity_years"
+	}
+
+	queryBuilder := squirrel.Select("COUNT(*)").
+		From(tableName).
+		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"hidden": false}).
+		Where(squirrel.Or{
+			squirrel.Eq{"customer_bin": bin},
+			squirrel.Eq{"supplier_bin": bin},
+		})
+
+	// Only add year filter for yearly table
+	if yearly && year != 0 {
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
+	}
+
+	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	var count int32
+	err = r.pool.QueryRow(ctx, query, args...).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return count, nil
+}
+
+// frequentCobiddersCounts holds detailed counts for joint bidders.
+type frequentCobiddersCounts struct {
+	PairsAllTime     int32
+	TriplesAllTime   int32
+	QuadruplesAllTime int32
+	PairsYearly      int32
+	TriplesYearly    int32
+	QuadruplesYearly int32
+}
+
+// getFrequentCobiddersCountsDetailed returns all joint bidders counts.
+func (r *Repository) getFrequentCobiddersCountsDetailed(
 	ctx context.Context,
 	bin string,
 	year int32,
-) (int32, error) {
-	const op = "Repository.getFrequentCobiddersCount"
+) (*frequentCobiddersCounts, error) {
+	const op = "Repository.getFrequentCobiddersCountsDetailed"
 
-	var totalCount int32
+	counts := &frequentCobiddersCounts{}
 
-	// Query pairs table (participant_bin_1, participant_bin_2)
-	count1, err := r.getFrequentCobiddersCountForTable(
-		ctx,
-		"partnerships.joint_bidders_2",
-		bin,
-		year,
-		common.ParticipantCountPairs,
-	)
+	// All-time counts (from tables without year column)
+	pairsAllTime, err := r.getJointBiddersCountForTable(
+		ctx, "partnerships.joint_bidders_2", bin, 0, common.ParticipantCountPairs)
 	if err != nil {
-		return 0, fmt.Errorf("%s: pairs: %w", op, err)
+		return nil, fmt.Errorf("%s: pairs all-time: %w", op, err)
 	}
-	totalCount += count1
+	counts.PairsAllTime = pairsAllTime
 
-	// Query triples table (participant_bin_1, participant_bin_2, participant_bin_3)
-	count2, err := r.getFrequentCobiddersCountForTable(
-		ctx,
-		"partnerships.joint_bidders_3",
-		bin,
-		year,
-		common.ParticipantCountTriples,
-	)
+	triplesAllTime, err := r.getJointBiddersCountForTable(
+		ctx, "partnerships.joint_bidders_3", bin, 0, common.ParticipantCountTriples)
 	if err != nil {
-		return 0, fmt.Errorf("%s: triples: %w", op, err)
+		return nil, fmt.Errorf("%s: triples all-time: %w", op, err)
 	}
-	totalCount += count2
+	counts.TriplesAllTime = triplesAllTime
 
-	// Query quadruples table (participant_bin_1, participant_bin_2, participant_bin_3, participant_bin_4)
-	count3, err := r.getFrequentCobiddersCountForTable(
-		ctx,
-		"partnerships.joint_bidders_4",
-		bin,
-		year,
-		common.ParticipantCountQuadruples,
-	)
+	quadruplesAllTime, err := r.getJointBiddersCountForTable(
+		ctx, "partnerships.joint_bidders_4", bin, 0, common.ParticipantCountQuadruples)
 	if err != nil {
-		return 0, fmt.Errorf("%s: quadruples: %w", op, err)
+		return nil, fmt.Errorf("%s: quadruples all-time: %w", op, err)
 	}
-	totalCount += count3
+	counts.QuadruplesAllTime = quadruplesAllTime
 
-	return totalCount, nil
+	// Yearly counts (from tables with year column)
+	pairsYearly, err := r.getJointBiddersCountForTable(
+		ctx, "partnerships.joint_bidders_2_years", bin, year, common.ParticipantCountPairs)
+	if err != nil {
+		return nil, fmt.Errorf("%s: pairs yearly: %w", op, err)
+	}
+	counts.PairsYearly = pairsYearly
+
+	triplesYearly, err := r.getJointBiddersCountForTable(
+		ctx, "partnerships.joint_bidders_3_years", bin, year, common.ParticipantCountTriples)
+	if err != nil {
+		return nil, fmt.Errorf("%s: triples yearly: %w", op, err)
+	}
+	counts.TriplesYearly = triplesYearly
+
+	quadruplesYearly, err := r.getJointBiddersCountForTable(
+		ctx, "partnerships.joint_bidders_4_years", bin, year, common.ParticipantCountQuadruples)
+	if err != nil {
+		return nil, fmt.Errorf("%s: quadruples yearly: %w", op, err)
+	}
+	counts.QuadruplesYearly = quadruplesYearly
+
+	return counts, nil
 }
 
-// getFrequentCobiddersCountForTable gets count from a specific frequent_cobidders table.
-func (r *Repository) getFrequentCobiddersCountForTable(
+// getJointBiddersCountForTable gets count from a specific joint_bidders table.
+// For all-time tables (no _years suffix), year parameter is ignored.
+// For yearly tables (_years suffix), year=0 means all years.
+func (r *Repository) getJointBiddersCountForTable(
 	ctx context.Context,
 	tableName string,
 	bin string,
@@ -199,7 +268,9 @@ func (r *Repository) getFrequentCobiddersCountForTable(
 		Where(squirrel.Eq{"hidden": false}).
 		Where(binConditions)
 
-	if year != 0 {
+	// Only add year filter for yearly tables (they have _years suffix)
+	isYearlyTable := len(tableName) > 6 && tableName[len(tableName)-6:] == "_years"
+	if isYearlyTable && year != 0 {
 		queryBuilder = queryBuilder.Where(squirrel.Eq{"year": year})
 	}
 
