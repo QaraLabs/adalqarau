@@ -52,7 +52,11 @@ SELECT
     COALESCE(AVG(tp.participant_count), 1) as avg_participants,
     COUNT(DISTINCT c.trd_buy_number_anno) as total_tenders
 FROM contracts c
-LEFT JOIN tender_participants tp ON c.trd_buy_number_anno = tp.trd_buy_number_anno
+LEFT JOIN (
+    SELECT trd_buy_id, COUNT(*) as participant_count
+    FROM tender_participants
+    GROUP BY trd_buy_id
+) tp ON c.trd_buy_id = tp.trd_buy_id
 WHERE c.fin_year >= 2016 AND c.fin_year <= 2026
 GROUP BY c.fin_year
 ORDER BY c.fin_year
@@ -69,7 +73,11 @@ SELECT
     COALESCE(AVG(tp.participant_count), 1) as avg_participants,
     COUNT(DISTINCT c.trd_buy_number_anno) as total_tenders
 FROM contracts c
-LEFT JOIN tender_participants tp ON c.trd_buy_number_anno = tp.trd_buy_number_anno
+LEFT JOIN (
+    SELECT trd_buy_id, COUNT(*) as participant_count
+    FROM tender_participants
+    GROUP BY trd_buy_id
+) tp ON c.trd_buy_id = tp.trd_buy_id
 WHERE c.fin_year >= 2016 AND c.fin_year <= 2026
 AND c.fakt_trade_name NOT IN (
     'Из одного источника по несостоявшимся закупкам',
