@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.1](https://github.com/DACA-Project/daca-fe/compare/v4.8.0...v4.8.1) (2026-01-17)
+
+
+### Bug Fixes
+
+* **visualization:** fix normalized toggle not updating chart ([187ac1d](https://github.com/DACA-Project/daca-fe/commit/187ac1d942e9d5bde3db76024982195dafe1a523))
+
 ## [4.8.0](https://github.com/DACA-Project/daca-fe/compare/v4.7.0...v4.8.0) (2026-01-17)
 
 
