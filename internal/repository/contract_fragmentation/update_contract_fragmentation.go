@@ -56,7 +56,10 @@ func (r *Repository) UpdateContractFragmentation(
 		common.InReview,
 	)
 	if err != nil {
-		return fmt.Errorf("failed to update contract_fragmentation and insert indicator_event: %w", err)
+		return fmt.Errorf(
+			"failed to update contract_fragmentation and insert indicator_event: %w",
+			err,
+		)
 	}
 
 	return nil

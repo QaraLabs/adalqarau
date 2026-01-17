@@ -12,6 +12,7 @@ import (
 	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/accelerated_payments"
 	anomalouspricesrepo "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	contractrepo "github.com/DACA-Project/daca-api/internal/repository/contract"
+	contractfragmentationrepo "github.com/DACA-Project/daca-api/internal/repository/contract_fragmentation"
 	contractdiffrepo "github.com/DACA-Project/daca-api/internal/repository/contract_sum_increase"
 	customersupplierrepo "github.com/DACA-Project/daca-api/internal/repository/customer_supplier"
 	frequentcobiddersrepo "github.com/DACA-Project/daca-api/internal/repository/joint_bidders"
@@ -24,6 +25,7 @@ import (
 	problematicservice "github.com/DACA-Project/daca-api/internal/service/accelerated_payments"
 	anomalouspricesservice "github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
+	contractfragmentationservice "github.com/DACA-Project/daca-api/internal/service/contract_fragmentation"
 	contract_diff "github.com/DACA-Project/daca-api/internal/service/contract_sum_increase"
 	frequentcobiddersservice "github.com/DACA-Project/daca-api/internal/service/joint_bidders"
 	minimaldumpingservice "github.com/DACA-Project/daca-api/internal/service/minimal_dumping"
@@ -127,6 +129,14 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		nil,
 	)
 
+	contractFragmentationRepo := contractfragmentationrepo.NewRepository(pool)
+	contractFragmentationService := contractfragmentationservice.NewContractFragmentationService(
+		contractFragmentationRepo,
+		customerSupplierRepo,
+		configRepo,
+		nil,
+	)
+
 	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
 	if err != nil {
 		logger.Error(ctx, "Error creating minio client", logger.WithError(err))
@@ -163,6 +173,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		minimalDumpingService,
 		frequentCobiddersService,
 		anomalousPricesService,
+		contractFragmentationService,
 		contractService,
 		s3,
 		cfg.Minio,

@@ -117,7 +117,7 @@ func (s *Service) generateExcelFile(
 	case export.IndicatorAnomalousPrices:
 		reader, fileName, err = s.handleAnomalousPrices(ctx, unload)
 	case export.IndicatorContractFragmentation:
-		return nil, "", fmt.Errorf("unsupported indicator: %v", unload.Indicator)
+		reader, fileName, err = s.handleContractFragmentation(ctx, unload)
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -608,6 +608,30 @@ func (s *Service) handleAnomalousPrices(
 	reader, err := excel.GenerateAnomalousPricesExcelStream(ctx, prices)
 	if err != nil {
 		return nil, "", fmt.Errorf("failed to generate Excel for anomalous prices: %w", err)
+	}
+
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate filename: %w", err)
+	}
+	return reader, fileName, nil
+}
+
+func (s *Service) handleContractFragmentation(
+	ctx context.Context,
+	unload export.Unload,
+) (*io.PipeReader, string, error) {
+	request := unload.Request
+	request.SortCriteria = []string{}
+
+	items, _, err := s.contractFragmentation.GetContractFragmentations(ctx, request)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to get contract fragmentations: %w", err)
+	}
+
+	reader, err := excel.GenerateContractFragmentationExcelStream(ctx, items)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to generate Excel for contract fragmentations: %w", err)
 	}
 
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)

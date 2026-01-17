@@ -414,6 +414,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		minimalDumpingSvc,
 		frequentCobiddersSvc,
 		anomalousPricesSvc,
+		contractFragmentationSvc,
 		contractSvc,
 		s3,
 		cfg.Minio,

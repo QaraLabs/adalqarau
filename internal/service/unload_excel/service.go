@@ -8,6 +8,7 @@ import (
 	serviceproblematic "github.com/DACA-Project/daca-api/internal/service/accelerated_payments"
 	serviceanomalousprices "github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
+	servicecontractfragmentation "github.com/DACA-Project/daca-api/internal/service/contract_fragmentation"
 	servicecontractdiff "github.com/DACA-Project/daca-api/internal/service/contract_sum_increase"
 	servicefrequentcobidders "github.com/DACA-Project/daca-api/internal/service/joint_bidders"
 	serviceminimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping"
@@ -24,6 +25,7 @@ type Service struct {
 	minimalDumpingContracts *serviceminimaldumping.Service
 	frequentCobidders       *servicefrequentcobidders.Service
 	anomalousPrices         *serviceanomalousprices.Service
+	contractFragmentation   *servicecontractfragmentation.Service
 	contract                *contract.Service
 	s3                      S3
 	minio                   config.Minio
@@ -74,6 +76,7 @@ func NewUnloadExcelService(
 	minimalDumpingContracts *serviceminimaldumping.Service,
 	frequentCobidders *servicefrequentcobidders.Service,
 	anomalousPrices *serviceanomalousprices.Service,
+	contractFragmentation *servicecontractfragmentation.Service,
 	contract *contract.Service,
 	s3 S3,
 	minio config.Minio,
@@ -89,6 +92,7 @@ func NewUnloadExcelService(
 		minimalDumpingContracts: minimalDumpingContracts,
 		frequentCobidders:       frequentCobidders,
 		anomalousPrices:         anomalousPrices,
+		contractFragmentation:   contractFragmentation,
 		contract:                contract,
 		s3:                      s3,
 		minio:                   minio,

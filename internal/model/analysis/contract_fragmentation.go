@@ -83,7 +83,9 @@ func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
 	}
 }
 
-func (c *ContractFragmentation) ToProtoSlice(items []ContractFragmentation) []*pb.ContractFragmentation {
+func (c *ContractFragmentation) ToProtoSlice(
+	items []ContractFragmentation,
+) []*pb.ContractFragmentation {
 	result := make([]*pb.ContractFragmentation, 0, len(items))
 	for _, item := range items {
 		result = append(result, item.ToProto())

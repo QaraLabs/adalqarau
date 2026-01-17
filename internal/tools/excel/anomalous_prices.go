@@ -25,6 +25,7 @@ func GenerateAnomalousPricesExcelStream(
 	return CreatePipeAndWrite(f)
 }
 
+//nolint:dupl // Excel generation follows a common pattern across indicators
 func createSheetAnomalousPrices(
 	ctx context.Context,
 	f *excelize.File,
@@ -192,6 +193,7 @@ func buildAnomalousPriceRow(price anomalous_prices.AnomalousPrice) []any {
 	}
 }
 
+//nolint:dupl // Excel generation follows a common pattern across indicators
 func applyAnomalousPriceCellStyles(
 	f *excelize.File,
 	sheet string,
