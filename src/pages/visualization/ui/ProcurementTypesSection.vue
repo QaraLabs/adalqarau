@@ -14,6 +14,11 @@ import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 
+const props = defineProps<{
+  showCurrentYear: boolean;
+  currentYear: number;
+}>();
+
 const { data, isPending } = useQuery({
   queryKey: ["visualization", "procurement-by-trade-method"],
   queryFn: () => api.getProcurementByTradeMethod({}),
@@ -43,7 +48,12 @@ const stackedBarChartOption = computed<EChartsOption>(() => {
       if (y.year) allYears.add(y.year);
     });
   });
-  const years = Array.from(allYears).sort((a, b) => a - b);
+
+  // Filter years based on showCurrentYear toggle
+  let years = Array.from(allYears).sort((a, b) => a - b);
+  if (!props.showCurrentYear) {
+    years = years.filter((y) => y !== props.currentYear);
+  }
 
   const series = data.value.tradeMethods.map((tm, i) => {
     const yearMap = new Map(tm.years?.map((y) => [y.year, y.count]) || []);
@@ -63,6 +73,22 @@ const stackedBarChartOption = computed<EChartsOption>(() => {
     tooltip: {
       trigger: "axis",
       axisPointer: { type: "shadow" },
+      formatter: (params) => {
+        if (!Array.isArray(params)) return "";
+        const items = params as unknown as Array<{
+          marker: string;
+          seriesName: string;
+          value: number;
+          axisValue: string;
+        }>;
+        const year = items[0]?.axisValue || "";
+        let html = `<strong>${year}</strong><br/>`;
+        // Filter out items with zero values
+        items.filter((item) => item.value > 0).forEach((item) => {
+          html += `${item.marker} ${item.seriesName}: ${item.value}<br/>`;
+        });
+        return html;
+      },
     },
     legend: {
       bottom: 0,
@@ -101,7 +127,12 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
       if (y.year) allYears.add(y.year);
     });
   });
-  const years = Array.from(allYears).sort((a, b) => a - b);
+
+  // Filter years based on showCurrentYear toggle
+  let years = Array.from(allYears).sort((a, b) => a - b);
+  if (!props.showCurrentYear) {
+    years = years.filter((y) => y !== props.currentYear);
+  }
 
   // Calculate totals per year for percentage
   const yearTotals = new Map<number, number>();
@@ -147,7 +178,8 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
         }>;
         const year = items[0]?.axisValue || "";
         let html = `<strong>${year}</strong><br/>`;
-        items.forEach((item) => {
+        // Filter out items with zero percentage
+        items.filter((item) => item.value > 0).forEach((item) => {
           html += `${item.marker} ${item.seriesName}: ${item.value}%<br/>`;
         });
         return html;

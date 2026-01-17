@@ -14,6 +14,11 @@ import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 
+const props = defineProps<{
+  showCurrentYear: boolean;
+  currentYear: number;
+}>();
+
 // Fetch both with and without direct procurement
 const { data: allData, isPending: allPending } = useQuery({
   queryKey: ["visualization", "tender-competition", "all"],
@@ -43,14 +48,27 @@ const isPending = computed(
     distExcludePending.value,
 );
 
-const competitionChartOption = computed<EChartsOption>(() => {
-  if (!allData.value?.years || !excludeData.value?.years) return {};
+// Filter years based on toggle
+const filteredAllYears = computed(() => {
+  if (!allData.value?.years) return [];
+  if (props.showCurrentYear) return allData.value.years;
+  return allData.value.years.filter((y) => y.year !== props.currentYear);
+});
 
-  const years = allData.value.years.map((y) => y.year).filter((y): y is number => y !== undefined);
-  const allParticipants = allData.value.years.map((y) =>
+const filteredExcludeYears = computed(() => {
+  if (!excludeData.value?.years) return [];
+  if (props.showCurrentYear) return excludeData.value.years;
+  return excludeData.value.years.filter((y) => y.year !== props.currentYear);
+});
+
+const competitionChartOption = computed<EChartsOption>(() => {
+  if (!filteredAllYears.value.length || !filteredExcludeYears.value.length) return {};
+
+  const years = filteredAllYears.value.map((y) => y.year).filter((y): y is number => y !== undefined);
+  const allParticipants = filteredAllYears.value.map((y) =>
     Number(y.avgParticipants?.toFixed(2) || 0),
   );
-  const excludeParticipants = excludeData.value.years.map((y) =>
+  const excludeParticipants = filteredExcludeYears.value.map((y) =>
     Number(y.avgParticipants?.toFixed(2) || 0),
   );
 

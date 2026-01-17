@@ -12,6 +12,8 @@ import {
 } from "@/shared/ui/card";
 import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Switch } from "@/shared/ui/switch";
+import { Label } from "@/shared/ui/label";
 import {
   Select,
   SelectContent,
@@ -21,7 +23,14 @@ import {
 } from "@/shared/ui/select";
 import { api } from "@/shared/api";
 
+const props = defineProps<{
+  showCurrentYear: boolean;
+  currentYear: number;
+}>();
+
 const selectedRegionId = ref<string | undefined>(undefined);
+// Toggle for normalized view (indicators per 1000 contracts)
+const showNormalized = ref(false);
 
 const { data: regionsData, isPending: regionsPending } = useQuery({
   queryKey: ["visualization", "indicators-by-region"],
@@ -60,6 +69,7 @@ const indicatorColors: Record<string, string> = {
   CUSTOMER_SUPPLIER_PAIR: "#10b981",
 };
 
+// Unified chart that supports both normal and normalized views
 const regionBarChartOption = computed<EChartsOption>(() => {
   if (!regionsData.value?.regions) return {};
 
@@ -72,92 +82,25 @@ const regionBarChartOption = computed<EChartsOption>(() => {
   });
 
   const indicators = Array.from(allIndicators);
-  const regions = regionsData.value.regions.map((r) => r.regionName || "");
+
+  // For normalized view, filter regions with zero contracts
+  const filteredRegions = showNormalized.value
+    ? regionsData.value.regions.filter((r) => Number(r.totalContracts || 0) > 0)
+    : regionsData.value.regions;
+
+  const regions = filteredRegions.map((r) => r.regionName || "");
 
   const series = indicators.map((indicator) => {
-    const data = regionsData.value?.regions?.map((r) => {
+    const data = filteredRegions.map((r) => {
       const ind = r.indicators?.find((i) => i.indicator === indicator);
-      return Number(ind?.count || 0);
-    }) || [];
+      const count = Number(ind?.count || 0);
 
-    const label =
-      regionsData.value?.regions?.[0]?.indicators?.find(
-        (i) => i.indicator === indicator,
-      )?.label || indicator;
-
-    return {
-      name: label,
-      type: "bar" as const,
-      stack: "total",
-      emphasis: { focus: "series" as const },
-      data,
-      itemStyle: { color: indicatorColors[indicator] || "#94a3b8" },
-    };
-  });
-
-  return {
-    tooltip: {
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-    },
-    legend: {
-      bottom: 0,
-      type: "scroll",
-    },
-    grid: {
-      left: "3%",
-      right: "4%",
-      bottom: "15%",
-      containLabel: true,
-    },
-    xAxis: {
-      type: "category",
-      data: regions,
-      axisLabel: {
-        rotate: 45,
-        interval: 0,
-      },
-    },
-    yAxis: {
-      type: "value",
-      axisLabel: {
-        formatter: (value: number) => {
-          if (value >= 1000) return `${(value / 1000).toFixed(0)}K`;
-          return String(value);
-        },
-      },
-    },
-    series,
-  };
-});
-
-const normalizedBarChartOption = computed<EChartsOption>(() => {
-  if (!regionsData.value?.regions) return {};
-
-  // Get all unique indicators
-  const allIndicators = new Set<string>();
-  regionsData.value.regions.forEach((r) => {
-    r.indicators?.forEach((ind) => {
-      if (ind.indicator) allIndicators.add(ind.indicator);
+      if (showNormalized.value) {
+        const total = Number(r.totalContracts || 1);
+        return Number(((count / total) * 1000).toFixed(2));
+      }
+      return count;
     });
-  });
-
-  const indicators = Array.from(allIndicators);
-  const regions = regionsData.value.regions
-    .filter((r) => Number(r.totalContracts || 0) > 0)
-    .map((r) => r.regionName || "");
-
-  const series = indicators.map((indicator) => {
-    const data =
-      regionsData.value?.regions
-        ?.filter((r) => Number(r.totalContracts || 0) > 0)
-        .map((r) => {
-          const ind = r.indicators?.find((i) => i.indicator === indicator);
-          const count = Number(ind?.count || 0);
-          const total = Number(r.totalContracts || 1);
-          // Per 1000 contracts
-          return Number(((count / total) * 1000).toFixed(2));
-        }) || [];
 
     const label =
       regionsData.value?.regions?.[0]?.indicators?.find(
@@ -178,21 +121,23 @@ const normalizedBarChartOption = computed<EChartsOption>(() => {
     tooltip: {
       trigger: "axis",
       axisPointer: { type: "shadow" },
-      formatter: (params) => {
-        if (!Array.isArray(params)) return "";
-        const items = params as unknown as Array<{
-          marker: string;
-          seriesName: string;
-          value: number;
-          axisValue: string;
-        }>;
-        const region = items[0]?.axisValue || "";
-        let html = `<strong>${region}</strong><br/>`;
-        items.forEach((item) => {
-          html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 контрактов<br/>`;
-        });
-        return html;
-      },
+      formatter: showNormalized.value
+        ? (params) => {
+            if (!Array.isArray(params)) return "";
+            const items = params as unknown as Array<{
+              marker: string;
+              seriesName: string;
+              value: number;
+              axisValue: string;
+            }>;
+            const region = items[0]?.axisValue || "";
+            let html = `<strong>${region}</strong><br/>`;
+            items.forEach((item) => {
+              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 контрактов<br/>`;
+            });
+            return html;
+          }
+        : undefined,
     },
     legend: {
       bottom: 0,
@@ -214,9 +159,15 @@ const normalizedBarChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
-      name: "На 1000 контрактов",
+      name: showNormalized.value ? "На 1000 контрактов" : undefined,
       nameLocation: "middle",
       nameGap: 50,
+      axisLabel: {
+        formatter: (value: number) => {
+          if (!showNormalized.value && value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+          return String(value);
+        },
+      },
     },
     series,
   };
@@ -231,7 +182,12 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
       if (y.year) allYears.add(y.year);
     });
   });
-  const years = Array.from(allYears).sort((a, b) => a - b);
+
+  // Filter years based on showCurrentYear toggle
+  let years = Array.from(allYears).sort((a, b) => a - b);
+  if (!props.showCurrentYear) {
+    years = years.filter((y) => y !== props.currentYear);
+  }
 
   const series = trendsData.value.indicators.map((ind) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
@@ -285,13 +241,24 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
     </div>
 
     <div class="grid gap-6">
-      <!-- Indicators by Region -->
+      <!-- Indicators by Region (with normalized toggle) -->
       <Card>
-        <CardHeader>
-          <CardTitle>Индикаторы по регионам</CardTitle>
-          <CardDescription>
-            Общее количество индикаторов в каждом регионе
-          </CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Индикаторы по регионам</CardTitle>
+            <CardDescription>
+              {{ showNormalized ? "Нормализованное распределение для сравнения регионов" : "Общее количество индикаторов в каждом регионе" }}
+            </CardDescription>
+          </div>
+          <div class="flex items-center gap-2">
+            <Switch
+              id="normalized-regions"
+              v-model:checked="showNormalized"
+            />
+            <Label for="normalized-regions" class="cursor-pointer text-sm">
+              На 1000 контрактов
+            </Label>
+          </div>
         </CardHeader>
         <CardContent>
           <template v-if="regionsPending">
@@ -299,24 +266,6 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
           </template>
           <template v-else>
             <BaseChart :option="regionBarChartOption" height="450px" />
-          </template>
-        </CardContent>
-      </Card>
-
-      <!-- Normalized by Region -->
-      <Card>
-        <CardHeader>
-          <CardTitle>Индикаторы на 1000 контрактов</CardTitle>
-          <CardDescription>
-            Нормализованное распределение для сравнения регионов
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <template v-if="regionsPending">
-            <Skeleton class="h-[450px] w-full" />
-          </template>
-          <template v-else>
-            <BaseChart :option="normalizedBarChartOption" height="450px" />
           </template>
         </CardContent>
       </Card>

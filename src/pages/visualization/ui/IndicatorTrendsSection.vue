@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { AlertTriangle } from "lucide-vue-next";
 import type { EChartsOption } from "echarts";
@@ -12,11 +12,27 @@ import {
 } from "@/shared/ui/card";
 import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Switch } from "@/shared/ui/switch";
+import { Label } from "@/shared/ui/label";
 import { api } from "@/shared/api";
+
+const props = defineProps<{
+  showCurrentYear: boolean;
+  currentYear: number;
+}>();
+
+// Normalized toggle for indicator trends
+const showNormalized = ref(false);
 
 const { data: indicatorsData, isPending: indicatorsPending } = useQuery({
   queryKey: ["visualization", "indicators-by-year"],
   queryFn: () => api.getIndicatorsByYear({}),
+});
+
+// Fetch market stats to get contracts count for normalization
+const { data: marketData } = useQuery({
+  queryKey: ["visualization", "market-stats"],
+  queryFn: () => api.getMarketStats({}),
 });
 
 const { data: statusData, isPending: statusPending } = useQuery({
@@ -45,6 +61,15 @@ const indicatorColors = [
   "#84cc16", // lime
 ];
 
+// Create contracts map for normalization
+const contractsByYear = computed(() => {
+  const map = new Map<number, number>();
+  marketData.value?.years?.forEach((y) => {
+    if (y.year) map.set(y.year, Number(y.contractCount || 0));
+  });
+  return map;
+});
+
 const indicatorTrendsChartOption = computed<EChartsOption>(() => {
   if (!indicatorsData.value?.indicators) return {};
 
@@ -54,11 +79,23 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
       if (y.year) allYears.add(y.year);
     });
   });
-  const years = Array.from(allYears).sort((a, b) => a - b);
+
+  // Filter years based on showCurrentYear toggle
+  let years = Array.from(allYears).sort((a, b) => a - b);
+  if (!props.showCurrentYear) {
+    years = years.filter((y) => y !== props.currentYear);
+  }
 
   const series = indicatorsData.value.indicators.map((ind, i) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
-    const data = years.map((y) => Number(yearMap.get(y) || 0));
+    const data = years.map((y) => {
+      const count = Number(yearMap.get(y) || 0);
+      if (showNormalized.value) {
+        const contracts = contractsByYear.value.get(y) || 1;
+        return Number(((count / contracts) * 1000).toFixed(2));
+      }
+      return count;
+    });
 
     return {
       name: ind.label || ind.indicator || `Indicator ${i + 1}`,
@@ -74,6 +111,23 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
   return {
     tooltip: {
       trigger: "axis",
+      formatter: showNormalized.value
+        ? (params) => {
+            if (!Array.isArray(params)) return "";
+            const items = params as unknown as Array<{
+              marker: string;
+              seriesName: string;
+              value: number;
+              axisValue: string;
+            }>;
+            const year = items[0]?.axisValue || "";
+            let html = `<strong>${year}</strong><br/>`;
+            items.forEach((item) => {
+              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 контрактов<br/>`;
+            });
+            return html;
+          }
+        : undefined,
     },
     legend: {
       data: indicatorsData.value.indicators.map(
@@ -95,9 +149,12 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
+      name: showNormalized.value ? "На 1000 контрактов" : undefined,
+      nameLocation: "middle",
+      nameGap: 50,
       axisLabel: {
         formatter: (value: number) => {
-          if (value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+          if (!showNormalized.value && value >= 1000) return `${(value / 1000).toFixed(0)}K`;
           return String(value);
         },
       },
@@ -173,8 +230,13 @@ const statusDistributionChartOption = computed<EChartsOption>(() => {
 const cobiddersChartOption = computed<EChartsOption>(() => {
   if (!cobiddersData.value?.years) return {};
 
-  const years = cobiddersData.value.years.map((y) => y.year).filter((y): y is number => y !== undefined);
-  const counts = cobiddersData.value.years.map((y) => Number(y.pairCount || 0));
+  // Filter years based on showCurrentYear toggle
+  const filteredYears = props.showCurrentYear
+    ? cobiddersData.value.years
+    : cobiddersData.value.years.filter((y) => y.year !== props.currentYear);
+
+  const years = filteredYears.map((y) => y.year).filter((y): y is number => y !== undefined);
+  const counts = filteredYears.map((y) => Number(y.pairCount || 0));
 
   return {
     tooltip: {
@@ -223,11 +285,22 @@ const cobiddersChartOption = computed<EChartsOption>(() => {
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- Indicator Trends -->
       <Card class="lg:col-span-2">
-        <CardHeader>
-          <CardTitle>Количество индикаторов по годам</CardTitle>
-          <CardDescription>
-            Динамика выявленных индикаторов риска
-          </CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Количество индикаторов по годам</CardTitle>
+            <CardDescription>
+              Динамика выявленных индикаторов риска
+            </CardDescription>
+          </div>
+          <div class="flex items-center gap-2">
+            <Switch
+              id="normalized-indicators"
+              v-model:checked="showNormalized"
+            />
+            <Label for="normalized-indicators" class="cursor-pointer text-sm">
+              На 1000 контрактов
+            </Label>
+          </div>
         </CardHeader>
         <CardContent>
           <template v-if="isPending">

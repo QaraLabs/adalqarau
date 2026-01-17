@@ -14,18 +14,30 @@ import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 
+const props = defineProps<{
+  showCurrentYear: boolean;
+  currentYear: number;
+}>();
+
 const { data, isPending } = useQuery({
   queryKey: ["visualization", "market-stats"],
   queryFn: () => api.getMarketStats({}),
 });
 
-const yearlyChartOption = computed<EChartsOption>(() => {
-  if (!data.value?.years) return {};
+// Filter years based on showCurrentYear toggle
+const filteredYears = computed(() => {
+  if (!data.value?.years) return [];
+  if (props.showCurrentYear) return data.value.years;
+  return data.value.years.filter((y) => y.year !== props.currentYear);
+});
 
-  const years = data.value.years.map((y) => y.year).filter((y): y is number => y !== undefined);
-  const contracts = data.value.years.map((y) => Number(y.contractCount || 0));
-  const suppliers = data.value.years.map((y) => Number(y.uniqueSuppliers || 0));
-  const customers = data.value.years.map((y) => Number(y.uniqueCustomers || 0));
+const yearlyChartOption = computed<EChartsOption>(() => {
+  if (!filteredYears.value.length) return {};
+
+  const years = filteredYears.value.map((y) => y.year).filter((y): y is number => y !== undefined);
+  const contracts = filteredYears.value.map((y) => Number(y.contractCount || 0));
+  const suppliers = filteredYears.value.map((y) => Number(y.uniqueSuppliers || 0));
+  const customers = filteredYears.value.map((y) => Number(y.uniqueCustomers || 0));
 
   return {
     tooltip: {
@@ -80,24 +92,24 @@ const yearlyChartOption = computed<EChartsOption>(() => {
 });
 
 const cumulativeChartOption = computed<EChartsOption>(() => {
-  if (!data.value?.years) return {};
+  if (!filteredYears.value.length) return {};
 
-  const years = data.value.years.map((y) => y.year).filter((y): y is number => y !== undefined);
+  const years = filteredYears.value.map((y) => y.year).filter((y): y is number => y !== undefined);
 
   // Calculate cumulative values
   let cumContracts = 0;
   let cumSuppliers = 0;
   let cumCustomers = 0;
 
-  const contractsCum = data.value.years.map((y) => {
+  const contractsCum = filteredYears.value.map((y) => {
     cumContracts += Number(y.contractCount || 0);
     return cumContracts;
   });
-  const suppliersCum = data.value.years.map((y) => {
+  const suppliersCum = filteredYears.value.map((y) => {
     cumSuppliers += Number(y.uniqueSuppliers || 0);
     return cumSuppliers;
   });
-  const customersCum = data.value.years.map((y) => {
+  const customersCum = filteredYears.value.map((y) => {
     cumCustomers += Number(y.uniqueCustomers || 0);
     return cumCustomers;
   });

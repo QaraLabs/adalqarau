@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { BarChart3 } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
+import { Switch } from "@/shared/ui/switch";
+import { Label } from "@/shared/ui/label";
 import { useUserStore } from "@/shared/stores/user";
 import MarketGrowthSection from "./ui/MarketGrowthSection.vue";
 import TenderCompetitionSection from "./ui/TenderCompetitionSection.vue";
@@ -13,41 +15,71 @@ const userStore = useUserStore();
 const isAdmin = computed(() =>
   userStore.user?.roles.includes("USER_ROLE_ADMIN"),
 );
+
+// Current year toggle - by default OFF (hide current year)
+const currentYear = new Date().getFullYear();
+const showCurrentYear = ref(false);
 </script>
 
 <template>
   <Page v-if="isAdmin">
     <PageHeader>
-      <div class="flex items-center gap-3">
-        <div
-          class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
-        >
-          <BarChart3 class="h-5 w-5 text-primary" />
+      <div class="flex w-full items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div
+            class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"
+          >
+            <BarChart3 class="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <PageTitle class="mb-0">Визуализация</PageTitle>
+            <p class="text-sm text-muted-foreground">
+              Аналитика и графики по данным системы
+            </p>
+          </div>
         </div>
-        <div>
-          <PageTitle class="mb-0">Визуализация</PageTitle>
-          <p class="text-sm text-muted-foreground">
-            Аналитика и графики по данным системы
-          </p>
+        <div class="flex items-center gap-2">
+          <Switch
+            id="show-current-year"
+            v-model:checked="showCurrentYear"
+          />
+          <Label for="show-current-year" class="cursor-pointer">
+            Показать {{ currentYear }} год
+          </Label>
         </div>
       </div>
     </PageHeader>
 
     <PageContent class="space-y-8">
       <!-- Market Growth Section -->
-      <MarketGrowthSection />
+      <MarketGrowthSection
+        :show-current-year="showCurrentYear"
+        :current-year="currentYear"
+      />
 
       <!-- Tender Competition Section -->
-      <TenderCompetitionSection />
+      <TenderCompetitionSection
+        :show-current-year="showCurrentYear"
+        :current-year="currentYear"
+      />
 
       <!-- Indicator Trends Section -->
-      <IndicatorTrendsSection />
+      <IndicatorTrendsSection
+        :show-current-year="showCurrentYear"
+        :current-year="currentYear"
+      />
 
       <!-- Regional Analysis Section -->
-      <RegionalAnalysisSection />
+      <RegionalAnalysisSection
+        :show-current-year="showCurrentYear"
+        :current-year="currentYear"
+      />
 
       <!-- Procurement Types Section -->
-      <ProcurementTypesSection />
+      <ProcurementTypesSection
+        :show-current-year="showCurrentYear"
+        :current-year="currentYear"
+      />
     </PageContent>
   </Page>
 
