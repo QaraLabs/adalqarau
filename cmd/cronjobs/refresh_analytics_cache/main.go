@@ -361,7 +361,7 @@ type regionInfo struct {
 }
 
 func getRegions(ctx context.Context, pool database.DBPool) ([]regionInfo, error) {
-	rows, err := pool.Query(ctx, "SELECT region_id, values[1] FROM regions ORDER BY region_id")
+	rows, err := pool.Query(ctx, "SELECT region_id, COALESCE(values[1], 'Unknown') FROM regions WHERE cardinality(values) > 0 ORDER BY region_id")
 	if err != nil {
 		return nil, err
 	}
