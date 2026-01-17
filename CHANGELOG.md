@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.10.0](https://github.com/DACA-Project/daca-fe/compare/v4.9.0...v4.10.0) (2026-01-17)
+
+
+### Features
+
+* **visualization:** improve regional analysis sorting and add trends normalization ([3c159e9](https://github.com/DACA-Project/daca-fe/commit/3c159e9e34ad595f3d21bd7f06cfc24b9407348e))
+
+
+### Bug Fixes
+
+* **company-indicators:** fix display format and add caching ([1b1df06](https://github.com/DACA-Project/daca-fe/commit/1b1df06f7bbbe92ca96655e45a58222901b9cd61))
+
+
+### Performance Improvements
+
+* **visualization:** add query caching to prevent refetching ([a19bf1b](https://github.com/DACA-Project/daca-fe/commit/a19bf1bbf042977a3b21c86ee6f62b10ccb10d13))
+
 ## [4.9.0](https://github.com/DACA-Project/daca-fe/compare/v4.8.1...v4.9.0) (2026-01-17)
 
 
