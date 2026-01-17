@@ -1143,12 +1143,11 @@ func (r *Repository) getRegionCountForTable(
 	query := psql.Select("COUNT(*)").
 		From(table.TableName).
 		Where(sq.Eq{"status": StatusPending}).
-		Where(sq.Eq{"region_id": regionID}).
-		Where(sq.Eq{"hidden": false})
+		Where(sq.Eq{"region_id": regionID})
 
-	// For aggregated tables, use year=0 for all-time data
+	// For aggregated tables, use year=0 for all-time data and filter hidden
 	if table.IsAggregated {
-		query = query.Where(sq.Eq{"year": 0})
+		query = query.Where(sq.Eq{"year": 0}).Where(sq.Eq{"hidden": false})
 	} else if year != nil && *year > 0 {
 		query = query.Where(sq.Eq{"year": *year})
 	}
