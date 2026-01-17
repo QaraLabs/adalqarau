@@ -120,9 +120,10 @@ func RepackGetIndicatorFilter(
 
 // SelectDefaultSortCriteria returns default sort criteria for different indicators.
 func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCriteria {
-	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
-		return []export.SortCriteria{
+	criteriaByIndicator := map[pbshared.SortIndicator][]export.SortCriteria{
+		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED: {},
+		pbshared.SortIndicator_SORT_INDICATOR_ALL:         {},
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF: {
 			{
 				SortField: "CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
@@ -133,9 +134,8 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
 			},
-		}
-	case pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
-		return []export.SortCriteria{
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR: {
 			{
 				SortField: "CASE WHEN customer_bin IS NULL OR TRIM(customer_bin) = '' OR supplier_bin IS NULL OR TRIM(supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
@@ -146,9 +146,8 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
 			},
-		}
-	case pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
-		return []export.SortCriteria{
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT: {
 			{
 				SortField: "CASE WHEN pc.customer_bin IS NULL OR TRIM(pc.customer_bin) = '' OR pc.supplier_bin IS NULL OR TRIM(pc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
@@ -159,9 +158,8 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
 			},
-		}
-	case pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
-		return []export.SortCriteria{
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT: {
 			{
 				SortField: "CASE WHEN dc.customer_bin IS NULL OR TRIM(dc.customer_bin) = '' OR dc.supplier_bin IS NULL OR TRIM(dc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
@@ -172,9 +170,8 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
 			},
-		}
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
-		return []export.SortCriteria{
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT: {
 			{
 				SortField: "CASE WHEN mdc.customer_bin IS NULL OR TRIM(mdc.customer_bin) = '' OR mdc.supplier_bin IS NULL OR TRIM(mdc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
@@ -185,26 +182,37 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
 			},
-		}
-	case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
-		return []export.SortCriteria{
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS: {
 			{
 				SortField: "max_percentage",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
 			},
-		}
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-		return []export.SortCriteria{
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES: {
 			{
 				SortField: "ap.enstru_deviation_pct",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 			},
-		}
-	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-		pbshared.SortIndicator_SORT_INDICATOR_ALL:
-		return []export.SortCriteria{}
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION: {
+			{
+				SortField: "CASE WHEN cf.customer_bin IS NULL OR TRIM(cf.customer_bin) = '' OR cf.supplier_bin IS NULL OR TRIM(cf.supplier_bin) = '' THEN 1 ELSE 0 END",
+				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			},
+			{
+				SortField: "cf.total_sum",
+				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			},
+		},
+	}
+
+	if criteria, ok := criteriaByIndicator[indicator]; ok {
+		return criteria
 	}
 	return []export.SortCriteria{}
 }

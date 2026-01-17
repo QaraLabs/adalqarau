@@ -1,0 +1,161 @@
+syntax = "proto3";
+
+package contract_fragmentation.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1";
+
+service ContractFragmentationService {
+  // GetContractFragmentations retrieves a paginated list of contract
+  // fragmentation indicators.
+  rpc GetContractFragmentations(GetContractFragmentationsRequest) returns (
+      GetContractFragmentationsResponse) {
+    option (google.api.http) = {
+      post: "/v1/contract_fragmentation"
+      body: "*"
+    };
+  }
+
+  // GetContractFragmentationYears retrieves the available years for contract
+  // fragmentation.
+  rpc GetContractFragmentationYears(GetContractFragmentationYearsRequest)
+  returns (GetContractFragmentationYearsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_fragmentation/years"
+    };
+  }
+
+  // GetContractFragmentationFaktTradeMethods retrieves the available fakt
+  // trade methods for contract fragmentation.
+  rpc GetContractFragmentationFaktTradeMethods(
+      GetContractFragmentationFaktTradeMethodsRequest)
+  returns (GetContractFragmentationFaktTradeMethodsResponse) {
+    option (google.api.http) = {
+      get: "/v1/contract_fragmentation/fakt_trade_methods"
+    };
+  }
+
+  // UpdateContractFragmentation updates the status and reason for a specific
+  // contract fragmentation indicator.
+  rpc UpdateContractFragmentation(UpdateContractFragmentationRequest)
+  returns (UpdateContractFragmentationResponse) {
+    option (google.api.http) = {
+      post: "/v1/contract_fragmentation/update"
+      body: "*"
+    };
+  }
+}
+
+message GetContractFragmentationsRequest {
+  // Deprecated: Use pagination.page instead. Will be removed in v2.
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL, deprecated = true];
+  // Deprecated: Use pagination.limit instead. Will be removed in v2.
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL, deprecated = true];
+  // Search filters for customers, suppliers, and IDs.
+  shared.v1.SortOptions search_text = 3 [
+      (google.api.field_behavior) = OPTIONAL];
+  // Filter by financial year (e.g., 2023, 2024).
+  int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Sorting criteria for result ordering.
+  repeated shared.v1.SortCriteria sort_criteria = 5 [
+      (google.api.field_behavior) = OPTIONAL];
+  // Filter by actual trade method.
+  string fakt_trade_method = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Pagination parameters (page and limit). Preferred over deprecated fields.
+  shared.v1.PaginationRequest pagination = 7 [
+    (google.api.field_behavior) = OPTIONAL];
+  // Filter by indicator status. If not set, shows only IN_REVIEW items.
+  shared.v1.IndicatorStatus status = 8 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetContractFragmentationsResponse {
+  repeated ContractFragmentation contract_fragmentations = 1 [
+      (google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ContractFragmentation {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string customer_bin = 2 [(google.api.field_behavior) = REQUIRED];
+  string supplier_bin = 3 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 4 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 5 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 6 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 7 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 8 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 month_start = 10 [(google.api.field_behavior) = REQUIRED];
+  int32 month_end = 11 [(google.api.field_behavior) = REQUIRED];
+  double total_sum = 12 [(google.api.field_behavior) = REQUIRED];
+  double avg_month_sum = 13 [(google.api.field_behavior) = REQUIRED];
+  int32 months_count = 14 [(google.api.field_behavior) = REQUIRED];
+  int32 contract_count = 15 [(google.api.field_behavior) = REQUIRED];
+  map<int32, double> month_sums = 16 [(google.api.field_behavior) = REQUIRED];
+  // Indicator processing status.
+  shared.v1.IndicatorStatus status = 17
+      [(google.api.field_behavior) = REQUIRED];
+  // Reason for status change (required for DONE/CANCELLED).
+  optional string reason = 18 [(google.api.field_behavior) = OPTIONAL];
+  // Login of user who took this indicator in progress.
+  optional string assigned_to = 19 [(google.api.field_behavior) = OPTIONAL];
+  // Display name of assigned user.
+  optional string assigned_to_name = 20
+      [(google.api.field_behavior) = OPTIONAL];
+  // Timestamp when the indicator was taken in progress.
+  google.protobuf.Timestamp assigned_at = 21
+      [(google.api.field_behavior) = OPTIONAL];
+  // List of contracts included in this fragmentation record.
+  repeated ContractFragmentationContract contracts = 22
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ContractFragmentationContract {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string contract_number_sys = 2 [(google.api.field_behavior) = REQUIRED];
+  string contract_date = 3 [(google.api.field_behavior) = REQUIRED];
+  double contract_sum = 4 [(google.api.field_behavior) = REQUIRED];
+  double fakt_sum = 5 [(google.api.field_behavior) = REQUIRED];
+  double pay_sum = 6 [(google.api.field_behavior) = REQUIRED];
+  string pay_date = 7 [(google.api.field_behavior) = REQUIRED];
+  repeated ContractFragmentationPayment payments = 8
+      [(google.api.field_behavior) = REQUIRED];
+}
+
+message ContractFragmentationPayment {
+  string pay_date = 1 [(google.api.field_behavior) = REQUIRED];
+  double pay_sum = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateContractFragmentationRequest {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
+  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Login of user to assign this indicator to (for IN_PROGRESS status).
+  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetContractFragmentationYearsRequest {
+
+}
+
+message GetContractFragmentationYearsResponse {
+  repeated int32 years = 1;
+}
+
+message GetContractFragmentationFaktTradeMethodsRequest {
+
+}
+
+message GetContractFragmentationFaktTradeMethodsResponse {
+  repeated string fakt_trade_methods = 1;
+}
+
+message UpdateContractFragmentationResponse {
+
+}

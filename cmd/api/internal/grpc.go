@@ -14,6 +14,7 @@ import (
 	pbanomalousprices "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
 	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
+	pbcontractfragmentation "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
 	pbcontract "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	pbfrequentcobidders "github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1"
 	pbminimaldumping "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping/v1"
@@ -64,6 +65,10 @@ func SetupGRPCServer(ctx context.Context, deps *Dependencies) *grpc.Server {
 func registerGRPCServices(grpcServer *grpc.Server, servers *Servers) {
 	pbadmin.RegisterAdminServiceServer(grpcServer, servers.Admin)
 	pbanomalousprices.RegisterAnomalousPricesServiceServer(grpcServer, servers.AnomalousPrices)
+	pbcontractfragmentation.RegisterContractFragmentationServiceServer(
+		grpcServer,
+		servers.ContractFragmentation,
+	)
 	pbcontract.RegisterContractSumIncreaseServiceServer(grpcServer, servers.ContractDiff)
 	pbpair.RegisterPartnershipIntensityServiceServer(grpcServer, servers.Pair)
 	pbproblematiccontract.RegisterAcceleratedPaymentsServiceServer(

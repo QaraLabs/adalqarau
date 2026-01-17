@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-62-g97daea9
+    version: v1.6.0-69-g4e77cdd
 paths:
     /v1/accelerated_payments:
         post:
@@ -498,6 +498,7 @@ paths:
                  - Dumping contracts
                  - Minimal dumping contracts
                  - Contract differences
+                 - Contract fragmentation
                  - Customer-supplier pairs
                  - Problematic contracts
             operationId: CompanyIndicatorsService_GetCompanyIndicators
@@ -545,6 +546,7 @@ paths:
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
                         - SORT_INDICATOR_ANOMALOUS_PRICES
+                        - SORT_INDICATOR_CONTRACT_FRAGMENTATION
                         - SORT_INDICATOR_ALL
                     type: string
                     format: enum
@@ -583,6 +585,78 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/company_indicators.v1.GetCompanyIndicatorsSummaryResponse'
+    /v1/contract_fragmentation:
+        post:
+            tags:
+                - ContractFragmentationService
+            description: |-
+                GetContractFragmentations retrieves a paginated list of contract
+                 fragmentation indicators.
+            operationId: ContractFragmentationService_GetContractFragmentations
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/contract_fragmentation.v1.GetContractFragmentationsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_fragmentation.v1.GetContractFragmentationsResponse'
+    /v1/contract_fragmentation/fakt_trade_methods:
+        get:
+            tags:
+                - ContractFragmentationService
+            description: |-
+                GetContractFragmentationFaktTradeMethods retrieves the available fakt
+                 trade methods for contract fragmentation.
+            operationId: ContractFragmentationService_GetContractFragmentationFaktTradeMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse'
+    /v1/contract_fragmentation/update:
+        post:
+            tags:
+                - ContractFragmentationService
+            description: |-
+                UpdateContractFragmentation updates the status and reason for a specific
+                 contract fragmentation indicator.
+            operationId: ContractFragmentationService_UpdateContractFragmentation
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/contract_fragmentation.v1.UpdateContractFragmentationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_fragmentation.v1.UpdateContractFragmentationResponse'
+    /v1/contract_fragmentation/years:
+        get:
+            tags:
+                - ContractFragmentationService
+            description: |-
+                GetContractFragmentationYears retrieves the available years for contract
+                 fragmentation.
+            operationId: ContractFragmentationService_GetContractFragmentationYears
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/contract_fragmentation.v1.GetContractFragmentationYearsResponse'
     /v1/contract_sum_increase:
         post:
             tags:
@@ -1698,6 +1772,7 @@ components:
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
                         - SORT_INDICATOR_ANOMALOUS_PRICES
+                        - SORT_INDICATOR_CONTRACT_FRAGMENTATION
                         - SORT_INDICATOR_ALL
                     type: string
                     description: Type of indicator the action was performed on.
@@ -2432,6 +2507,48 @@ components:
                 faktTradeMethod:
                     type: string
                     description: Actual trade method.
+        company_indicators.v1.ContractFragmentationDetails:
+            required:
+                - refEnstruCode
+                - faktTradeMethod
+                - monthStart
+                - monthEnd
+                - totalSum
+                - avgMonthSum
+                - monthsCount
+                - contractCount
+            type: object
+            properties:
+                refEnstruCode:
+                    type: string
+                    description: TRU code (goods/works/services code).
+                faktTradeMethod:
+                    type: string
+                    description: Actual trade method.
+                monthStart:
+                    type: integer
+                    description: Month range start (1-12).
+                    format: int32
+                monthEnd:
+                    type: integer
+                    description: Month range end (1-12).
+                    format: int32
+                totalSum:
+                    type: number
+                    description: Total sum across the range.
+                    format: double
+                avgMonthSum:
+                    type: number
+                    description: Average monthly sum across the range.
+                    format: double
+                monthsCount:
+                    type: integer
+                    description: Number of months in range.
+                    format: int32
+                contractCount:
+                    type: integer
+                    description: Count of contracts in the group.
+                    format: int32
         company_indicators.v1.Counterparty:
             required:
                 - bin
@@ -2574,6 +2691,7 @@ components:
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
                         - SORT_INDICATOR_ANOMALOUS_PRICES
+                        - SORT_INDICATOR_CONTRACT_FRAGMENTATION
                         - SORT_INDICATOR_ALL
                     type: string
                     description: Type of indicator.
@@ -2616,6 +2734,10 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/company_indicators.v1.ContractDiffDetails'
                     description: For contract differences.
+                contractFragmentation:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.ContractFragmentationDetails'
+                    description: For contract fragmentation.
                 customerSupplierPair:
                     allOf:
                         - $ref: '#/components/schemas/company_indicators.v1.CustomerSupplierPairDetails'
@@ -2648,6 +2770,7 @@ components:
                 - frequentCobiddersTriplesCount
                 - frequentCobiddersPairsYearlyCount
                 - frequentCobiddersTriplesYearlyCount
+                - contractFragmentationCount
             type: object
             properties:
                 totalCount:
@@ -2700,6 +2823,10 @@ components:
                 frequentCobiddersTriplesYearlyCount:
                     type: integer
                     format: int32
+                contractFragmentationCount:
+                    type: integer
+                    description: Count in contract fragmentation indicator.
+                    format: int32
             description: IndicatorSummary provides count statistics by indicator type.
         company_indicators.v1.ProblematicContractDetails:
             required:
@@ -2732,6 +2859,235 @@ components:
                 faktTradeMethod:
                     type: string
                     description: Actual trade method.
+        contract_fragmentation.v1.ContractFragmentation:
+            required:
+                - id
+                - customerBin
+                - supplierBin
+                - customer
+                - supplier
+                - refEnstruCode
+                - faktTradeMethod
+                - regionId
+                - year
+                - monthStart
+                - monthEnd
+                - totalSum
+                - avgMonthSum
+                - monthsCount
+                - contractCount
+                - monthSums
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                customerBin:
+                    type: string
+                supplierBin:
+                    type: string
+                customer:
+                    $ref: '#/components/schemas/shared.v1.Customer'
+                supplier:
+                    $ref: '#/components/schemas/shared.v1.Supplier'
+                refEnstruCode:
+                    type: string
+                faktTradeMethod:
+                    type: string
+                regionId:
+                    type: integer
+                    format: int32
+                year:
+                    type: integer
+                    format: int32
+                monthStart:
+                    type: integer
+                    format: int32
+                monthEnd:
+                    type: integer
+                    format: int32
+                totalSum:
+                    type: number
+                    format: double
+                avgMonthSum:
+                    type: number
+                    format: double
+                monthsCount:
+                    type: integer
+                    format: int32
+                contractCount:
+                    type: integer
+                    format: int32
+                monthSums:
+                    type: object
+                    additionalProperties:
+                        type: number
+                        format: double
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Indicator processing status.
+                    format: enum
+                reason:
+                    type: string
+                    description: Reason for status change (required for DONE/CANCELLED).
+                assignedTo:
+                    type: string
+                    description: Login of user who took this indicator in progress.
+                assignedToName:
+                    type: string
+                    description: Display name of assigned user.
+                assignedAt:
+                    type: string
+                    description: Timestamp when the indicator was taken in progress.
+                    format: date-time
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/contract_fragmentation.v1.ContractFragmentationContract'
+                    description: List of contracts included in this fragmentation record.
+        contract_fragmentation.v1.ContractFragmentationContract:
+            required:
+                - id
+                - contractNumberSys
+                - contractDate
+                - contractSum
+                - faktSum
+                - paySum
+                - payDate
+                - payments
+            type: object
+            properties:
+                id:
+                    type: string
+                contractNumberSys:
+                    type: string
+                contractDate:
+                    type: string
+                contractSum:
+                    type: number
+                    format: double
+                faktSum:
+                    type: number
+                    format: double
+                paySum:
+                    type: number
+                    format: double
+                payDate:
+                    type: string
+                payments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/contract_fragmentation.v1.ContractFragmentationPayment'
+        contract_fragmentation.v1.ContractFragmentationPayment:
+            required:
+                - payDate
+                - paySum
+            type: object
+            properties:
+                payDate:
+                    type: string
+                paySum:
+                    type: number
+                    format: double
+        contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse:
+            type: object
+            properties:
+                faktTradeMethods:
+                    type: array
+                    items:
+                        type: string
+        contract_fragmentation.v1.GetContractFragmentationYearsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+        contract_fragmentation.v1.GetContractFragmentationsRequest:
+            type: object
+            properties:
+                page:
+                    type: integer
+                    description: 'Deprecated: Use pagination.page instead. Will be removed in v2.'
+                    format: int32
+                limit:
+                    type: integer
+                    description: 'Deprecated: Use pagination.limit instead. Will be removed in v2.'
+                    format: int32
+                searchText:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.SortOptions'
+                    description: Search filters for customers, suppliers, and IDs.
+                year:
+                    type: integer
+                    description: Filter by financial year (e.g., 2023, 2024).
+                    format: int32
+                sortCriteria:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/shared.v1.SortCriteria'
+                    description: Sorting criteria for result ordering.
+                faktTradeMethod:
+                    type: string
+                    description: Filter by actual trade method.
+                pagination:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PaginationRequest'
+                    description: Pagination parameters (page and limit). Preferred over deprecated fields.
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    description: Filter by indicator status. If not set, shows only IN_REVIEW items.
+                    format: enum
+        contract_fragmentation.v1.GetContractFragmentationsResponse:
+            required:
+                - contractFragmentations
+                - page
+            type: object
+            properties:
+                contractFragmentations:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/contract_fragmentation.v1.ContractFragmentation'
+                page:
+                    $ref: '#/components/schemas/shared.v1.PageDescriptor'
+        contract_fragmentation.v1.UpdateContractFragmentationRequest:
+            required:
+                - id
+                - status
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    enum:
+                        - INDICATOR_STATUS_UNSPECIFIED
+                        - INDICATOR_STATUS_IN_REVIEW
+                        - INDICATOR_STATUS_IN_PROGRESS
+                        - INDICATOR_STATUS_DONE
+                        - INDICATOR_STATUS_CANCELLED
+                    type: string
+                    format: enum
+                reason:
+                    type: string
+                assignedTo:
+                    type: string
+                    description: Login of user to assign this indicator to (for IN_PROGRESS status).
+        contract_fragmentation.v1.UpdateContractFragmentationResponse:
+            type: object
+            properties: {}
         contract_sum_increase.v1.ContractSumIncrease:
             required:
                 - id
@@ -3772,6 +4128,7 @@ components:
                         - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
                         - SORT_INDICATOR_FREQUENT_COBIDDERS
                         - SORT_INDICATOR_ANOMALOUS_PRICES
+                        - SORT_INDICATOR_CONTRACT_FRAGMENTATION
                         - SORT_INDICATOR_ALL
                     type: string
                     description: The analysis indicator this sort applies to.
@@ -4439,6 +4796,7 @@ tags:
         CompanyIndicatorsService provides information about a company's appearances
          across all corruption risk indicators. This service allows tracking where
          and how often a specific company (by BIN) appears in various risk indicators.
+    - name: ContractFragmentationService
     - name: ContractSumIncreaseService
     - name: HomeService
       description: |-

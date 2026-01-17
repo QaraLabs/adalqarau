@@ -116,6 +116,8 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handleFrequentCobidders(ctx, unload)
 	case export.IndicatorAnomalousPrices:
 		reader, fileName, err = s.handleAnomalousPrices(ctx, unload)
+	case export.IndicatorContractFragmentation:
+		return nil, "", fmt.Errorf("unsupported indicator: %v", unload.Indicator)
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:

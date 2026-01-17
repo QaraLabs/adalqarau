@@ -75,6 +75,7 @@ type IndicatorSummary struct {
 	DumpingContractsCount        int32
 	MinimalDumpingContractsCount int32
 	ContractDiffCount            int32
+	ContractFragmentationCount   int32
 	CustomerSupplierPairCount    int32
 	ProblematicContractsCount    int32
 	FrequentCobiddersCount       int32
@@ -115,4 +116,21 @@ type AnomalousPricesAppearance struct {
 	CounterpartyName     string
 	Year                 int32
 	CreatedAt            string
+}
+
+// ContractFragmentationAppearance represents contract fragmentation details.
+type ContractFragmentationAppearance struct {
+	ID               int64
+	RefEnstruCode    string
+	FaktTradeMethod  string
+	MonthStart       int32
+	MonthEnd         int32
+	TotalSum         float64
+	AvgMonthSum      float64
+	MonthsCount      int32
+	ContractCount    int32
+	CounterpartyBIN  string
+	CounterpartyName string
+	Year             int32
+	CreatedAt        string
 }
