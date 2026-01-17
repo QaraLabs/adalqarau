@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.0](https://github.com/DACA-Project/daca-fe/compare/v4.7.0...v4.8.0) (2026-01-17)
+
+
+### Features
+
+* **visualization:** add year toggle and normalized views ([33aac72](https://github.com/DACA-Project/daca-fe/commit/33aac72229503afa69a78dca3db435016f8abdf8))
+
 ## [4.7.0](https://github.com/DACA-Project/daca-fe/compare/v4.6.0...v4.7.0) (2026-01-16)
 
 
