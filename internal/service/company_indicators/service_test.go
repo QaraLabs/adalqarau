@@ -453,6 +453,7 @@ func TestService_GetCompanyIndicatorsSummary_Success(t *testing.T) {
 		DumpingContractsCount:        25,
 		MinimalDumpingContractsCount: 15,
 		ContractDiffCount:            20,
+		ContractFragmentationCount:   12,
 		CustomerSupplierPairCount:    30,
 		ProblematicContractsCount:    10,
 	}
@@ -492,6 +493,11 @@ func TestService_GetCompanyIndicatorsSummary_Success(t *testing.T) {
 		result.GetSummary().GetMinimalDumpingContractsCount(),
 	)
 	assert.Equal(t, summary.ContractDiffCount, result.GetSummary().GetContractDiffCount())
+	assert.Equal(
+		t,
+		summary.ContractFragmentationCount,
+		result.GetSummary().GetContractFragmentationCount(),
+	)
 	assert.Equal(
 		t,
 		summary.CustomerSupplierPairCount,
