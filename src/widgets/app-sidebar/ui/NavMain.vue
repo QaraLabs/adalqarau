@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import {
   Frame,
   PieChart,
@@ -29,12 +28,6 @@ import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/router/pages";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { objectEntries } from "@/shared/lib/utils";
-import { useUserStore } from "@/shared/stores/user";
-
-const userStore = useUserStore();
-const isAdmin = computed(() =>
-  userStore.user?.roles.includes("USER_ROLE_ADMIN"),
-);
 
 const indicators = objectEntries(INDICATOR_LABEL)
   .filter(([key]) => key !== "COMPANY_INDICATORS")
@@ -112,8 +105,8 @@ const indicators = objectEntries(INDICATOR_LABEL)
         </SidebarMenuButton>
       </SidebarMenuItem>
 
-      <!-- Visualization (Admin only) -->
-      <SidebarMenuItem v-if="isAdmin">
+      <!-- Visualization -->
+      <SidebarMenuItem>
         <SidebarMenuButton as-child tooltip="Визуализация">
           <Link :to="{ name: RouteName.Visualization }">
             <BarChart3 />

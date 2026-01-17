@@ -74,7 +74,7 @@ const yearlyChartOption = computed<EChartsOption>(() => {
       axisPointer: { type: "shadow" },
     },
     legend: {
-      data: ["Контракты", "Поставщики", "Заказчики"],
+      data: ["Договоры", "Поставщики", "Заказчики"],
       bottom: 0,
     },
     grid: {
@@ -99,7 +99,7 @@ const yearlyChartOption = computed<EChartsOption>(() => {
     },
     series: [
       {
-        name: "Контракты",
+        name: "Договоры",
         type: "bar",
         data: contracts,
         itemStyle: { color: "#3b82f6" },
@@ -148,7 +148,7 @@ const cumulativeChartOption = computed<EChartsOption>(() => {
       trigger: "axis",
     },
     legend: {
-      data: ["Контракты (накопл.)", "Поставщики (накопл.)", "Заказчики (накопл.)"],
+      data: ["Договоры (накопл.)", "Поставщики (накопл.)", "Заказчики (накопл.)"],
       bottom: 0,
     },
     grid: {
@@ -174,7 +174,7 @@ const cumulativeChartOption = computed<EChartsOption>(() => {
     },
     series: [
       {
-        name: "Контракты (накопл.)",
+        name: "Договоры (накопл.)",
         type: "line",
         data: contractsCum,
         smooth: true,
@@ -226,7 +226,7 @@ const formatNumber = (n: number | string | undefined) => {
               {{ formatNumber(data?.totalContracts) }}
             </template>
           </div>
-          <p class="text-sm text-muted-foreground">Всего контрактов</p>
+          <p class="text-sm text-muted-foreground">Всего договоров</p>
         </CardContent>
       </Card>
       <Card>
@@ -262,7 +262,7 @@ const formatNumber = (n: number | string | undefined) => {
       <Card>
         <CardHeader class="flex-row items-center justify-between space-y-0">
           <div>
-            <CardTitle>Новые контракты, поставщики, заказчики по годам</CardTitle>
+            <CardTitle>Новые договоры, поставщики, заказчики по годам</CardTitle>
             <CardDescription>
               Количество новых записей за каждый год
             </CardDescription>

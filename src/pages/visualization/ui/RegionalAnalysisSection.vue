@@ -200,7 +200,7 @@ const regionBarChartOption = computed<EChartsOption>(() => {
             const region = items[0]?.axisValue || "";
             let html = `<strong>${region}</strong><br/>`;
             items.forEach((item) => {
-              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 контрактов<br/>`;
+              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 договоров<br/>`;
             });
             return html;
           }
@@ -226,7 +226,7 @@ const regionBarChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
-      name: showNormalized.value ? "На 1000 контрактов" : undefined,
+      name: showNormalized.value ? "На 1000 договоров" : undefined,
       nameLocation: "middle",
       nameGap: 50,
       axisLabel: {
@@ -307,7 +307,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
             const year = items[0]?.axisValue || "";
             let html = `<strong>${year}</strong><br/>`;
             items.forEach((item) => {
-              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 контрактов<br/>`;
+              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 договоров<br/>`;
             });
             return html;
           }
@@ -330,7 +330,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
-      name: canNormalize ? "На 1000 контрактов" : undefined,
+      name: canNormalize ? "На 1000 договоров" : undefined,
       nameLocation: "middle",
       nameGap: 50,
     },
@@ -372,7 +372,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
                 v-model="showNormalized"
               />
               <Label for="normalized-regions" class="cursor-pointer text-sm">
-                На 1000 контрактов
+                На 1000 договоров
               </Label>
             </div>
           </div>
@@ -417,7 +417,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
                 v-model="showTrendsNormalized"
               />
               <Label for="normalized-trends" class="cursor-pointer text-sm">
-                На 1000 контрактов
+                На 1000 договоров
               </Label>
             </div>
             <Select v-model="selectedRegionId">

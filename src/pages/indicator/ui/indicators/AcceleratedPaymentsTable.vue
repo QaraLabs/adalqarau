@@ -93,7 +93,7 @@ const columns = computed<ColumnDef<AcceleratedPayment>[]>(() => [
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-        () => "Номер контракта",
+        () => "Номер договора",
       ),
     cell: ({ row }) =>
       h(

@@ -138,7 +138,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
             const year = items[0]?.axisValue || "";
             let html = `<strong>${year}</strong><br/>`;
             items.forEach((item) => {
-              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 контрактов<br/>`;
+              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 договоров<br/>`;
             });
             return html;
           }
@@ -164,7 +164,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
-      name: canNormalize ? "На 1000 контрактов" : undefined,
+      name: canNormalize ? "На 1000 договоров" : undefined,
       nameLocation: "middle",
       nameGap: 50,
       axisLabel: {
@@ -211,7 +211,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
               v-model="showNormalized"
             />
             <Label for="normalized-indicators" class="cursor-pointer text-sm">
-              На 1000 контрактов
+              На 1000 договоров
             </Label>
           </div>
         </div>

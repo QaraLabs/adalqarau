@@ -541,7 +541,7 @@ const selectedCardLabel = computed(() => {
                         </span>
                       </div>
                       <div class="flex items-center justify-between">
-                        <span class="text-muted-foreground">Контракт:</span>
+                        <span class="text-muted-foreground">Договор:</span>
                         <span class="font-medium">
                           {{
                             formatCurrency(
@@ -585,7 +585,7 @@ const selectedCardLabel = computed(() => {
                   <template v-else-if="appearance.details.customerSupplierPair">
                     <div class="space-y-1.5 rounded-md bg-purple-500/5 p-2.5">
                       <div class="flex items-center justify-between">
-                        <span class="text-muted-foreground">Контрактов:</span>
+                        <span class="text-muted-foreground">Договоров:</span>
                         <span class="font-semibold text-purple-600">
                           {{ appearance.details.customerSupplierPair.count }}
                         </span>
@@ -619,7 +619,7 @@ const selectedCardLabel = computed(() => {
                   <template v-else-if="appearance.details.problematicContract">
                     <div class="space-y-1.5 rounded-md bg-amber-500/5 p-2.5">
                       <div class="flex items-center justify-between">
-                        <span class="text-muted-foreground">№ контракта:</span>
+                        <span class="text-muted-foreground">№ договора:</span>
                         <span class="text-xs font-medium">
                           {{
                             appearance.details.problematicContract
