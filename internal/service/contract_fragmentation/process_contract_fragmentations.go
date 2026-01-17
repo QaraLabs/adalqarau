@@ -77,12 +77,22 @@ func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
 		return fmt.Errorf("process contract fragmentation: %w", processErr)
 	}
 
-	if err := s.repo.UpdateLastProcessedID(ctx, cronEntityTypeContractFragmentation, maxID); err != nil {
-		return fmt.Errorf("update last processed id: %w", err)
+	updateErr := s.repo.UpdateLastProcessedID(
+		ctx,
+		cronEntityTypeContractFragmentation,
+		maxID,
+	)
+	if updateErr != nil {
+		return fmt.Errorf("update last processed id: %w", updateErr)
 	}
 	if fullRun {
-		if err := s.repo.UpdateLastProcessedID(ctx, cronEntityTypeContractFragmentationFull, todayInt); err != nil {
-			return fmt.Errorf("update last full run date: %w", err)
+		fullUpdateErr := s.repo.UpdateLastProcessedID(
+			ctx,
+			cronEntityTypeContractFragmentationFull,
+			todayInt,
+		)
+		if fullUpdateErr != nil {
+			return fmt.Errorf("update last full run date: %w", fullUpdateErr)
 		}
 	}
 

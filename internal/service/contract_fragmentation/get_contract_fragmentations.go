@@ -49,14 +49,14 @@ func (s *Service) GetContractFragmentations(
 			ids = append(ids, item.ID)
 		}
 
-		contractsByID, err := s.repo.GetContractFragmentationContracts(
+		contractsByID, contractsErr := s.repo.GetContractFragmentationContracts(
 			ctx,
 			ids,
 			cfg.ContractFragmentationMinSum,
 			cfg.ContractFragmentationMaxSum,
 		)
-		if err != nil {
-			return nil, 0, fmt.Errorf("%s: %w", op, err)
+		if contractsErr != nil {
+			return nil, 0, fmt.Errorf("%s: %w", op, contractsErr)
 		}
 
 		for i := range items {

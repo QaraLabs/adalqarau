@@ -15,9 +15,20 @@ import (
 // percentageMultiplier is used to convert fractions (0-1) to percentages (0-100).
 const percentageMultiplier = 100
 
+type indicatorFetchFunc func(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error)
+
+type indicatorFetcher struct {
+	indicator pbshared.SortIndicator
+	label     string
+	fetch     indicatorFetchFunc
+}
+
 // GetCompanyIndicators retrieves all appearances of a company across all indicators.
-//
-//nolint:gocognit,nestif,funlen // Complexity is acceptable for orchestrating multiple indicator queries
 func (r *Repository) GetCompanyIndicators(
 	ctx context.Context,
 	bin string,
@@ -25,129 +36,110 @@ func (r *Repository) GetCompanyIndicators(
 	indicatorType *pbshared.SortIndicator,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
-	const op = "Repository.GetCompanyIndicators"
-
-	var appearances []company_indicators.IndicatorAppearance
-
-	// If specific indicator is requested, fetch only from that indicator
 	if indicatorType != nil &&
 		*indicatorType != pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED &&
 		*indicatorType != pbshared.SortIndicator_SORT_INDICATOR_ALL {
-		switch *indicatorType {
-		case pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
-			apps, err := r.getDumpingContractAppearances(ctx, bin, year, limit, offset)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
-			}
-			appearances = append(appearances, apps...)
-		case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
-			apps, err := r.getMinimalDumpingContractAppearances(ctx, bin, year, limit, offset)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
-			}
-			appearances = append(appearances, apps...)
-		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
-			apps, err := r.getContractDiffAppearances(ctx, bin, year, limit, offset)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
-			}
-			appearances = append(appearances, apps...)
-		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
-			apps, err := r.getContractFragmentationAppearances(ctx, bin, year, limit, offset)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
-			}
-			appearances = append(appearances, apps...)
-		case pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
-			apps, err := r.getCustomerSupplierPairAppearances(ctx, bin, year, limit, offset)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
-			}
-			appearances = append(appearances, apps...)
-		case pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
-			apps, err := r.getProblematicContractAppearances(ctx, bin, year, limit, offset)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
-			}
-			appearances = append(appearances, apps...)
-		case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
-			apps, err := r.getFrequentCobiddersAppearances(ctx, bin, year, limit, offset)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
-			}
-			appearances = append(appearances, apps...)
-		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-			apps, err := r.getAnomalousPricesAppearances(ctx, bin, year, limit, offset)
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
-			}
-			appearances = append(appearances, apps...)
-		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-			pbshared.SortIndicator_SORT_INDICATOR_ALL:
-			// Handled in else block below
-		}
-	} else {
-		// Fetch from all indicators
-		apps1, err := r.getDumpingContractAppearances(ctx, bin, year, 0, 0)
-		if err != nil {
-			return nil, fmt.Errorf("%s: dumping contracts: %w", op, err)
-		}
-		appearances = append(appearances, apps1...)
+		return r.getCompanyIndicatorsByType(ctx, bin, year, *indicatorType, limit, offset)
+	}
 
-		apps2, err := r.getMinimalDumpingContractAppearances(ctx, bin, year, 0, 0)
-		if err != nil {
-			return nil, fmt.Errorf("%s: minimal dumping contracts: %w", op, err)
-		}
-		appearances = append(appearances, apps2...)
+	return r.getCompanyIndicatorsAll(ctx, bin, year, limit, offset)
+}
 
-		apps3, err := r.getContractDiffAppearances(ctx, bin, year, 0, 0)
-		if err != nil {
-			return nil, fmt.Errorf("%s: contract diffs: %w", op, err)
-		}
-		appearances = append(appearances, apps3...)
+func (r *Repository) indicatorFetchers() []indicatorFetcher {
+	return []indicatorFetcher{
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			label:     "dumping contracts",
+			fetch:     r.getDumpingContractAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+			label:     "minimal dumping contracts",
+			fetch:     r.getMinimalDumpingContractAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			label:     "contract diffs",
+			fetch:     r.getContractDiffAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			label:     "contract fragmentation",
+			fetch:     r.getContractFragmentationAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+			label:     "customer supplier pairs",
+			fetch:     r.getCustomerSupplierPairAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+			label:     "problematic contracts",
+			fetch:     r.getProblematicContractAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
+			label:     "frequent cobidders",
+			fetch:     r.getFrequentCobiddersAppearances,
+		},
+		{
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			label:     "anomalous prices",
+			fetch:     r.getAnomalousPricesAppearances,
+		},
+	}
+}
 
-		apps4, err := r.getContractFragmentationAppearances(ctx, bin, year, 0, 0)
-		if err != nil {
-			return nil, fmt.Errorf("%s: contract fragmentation: %w", op, err)
-		}
-		appearances = append(appearances, apps4...)
+func (r *Repository) getCompanyIndicatorsByType(
+	ctx context.Context,
+	bin string,
+	year int32,
+	indicatorType pbshared.SortIndicator,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.GetCompanyIndicators"
 
-		apps5, err := r.getCustomerSupplierPairAppearances(ctx, bin, year, 0, 0)
+	for _, fetcher := range r.indicatorFetchers() {
+		if fetcher.indicator != indicatorType {
+			continue
+		}
+		appearances, err := fetcher.fetch(ctx, bin, year, limit, offset)
 		if err != nil {
-			return nil, fmt.Errorf("%s: customer supplier pairs: %w", op, err)
+			return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, err)
 		}
-		appearances = append(appearances, apps5...)
+		return appearances, nil
+	}
 
-		apps6, err := r.getProblematicContractAppearances(ctx, bin, year, 0, 0)
+	return []company_indicators.IndicatorAppearance{}, nil
+}
+
+func (r *Repository) getCompanyIndicatorsAll(
+	ctx context.Context,
+	bin string,
+	year int32,
+	limit, offset uint64,
+) ([]company_indicators.IndicatorAppearance, error) {
+	const op = "Repository.GetCompanyIndicators"
+
+	var appearances []company_indicators.IndicatorAppearance
+	for _, fetcher := range r.indicatorFetchers() {
+		apps, err := fetcher.fetch(ctx, bin, year, 0, 0)
 		if err != nil {
-			return nil, fmt.Errorf("%s: problematic contracts: %w", op, err)
+			return nil, fmt.Errorf("%s: %s: %w", op, fetcher.label, err)
 		}
-		appearances = append(appearances, apps6...)
+		appearances = append(appearances, apps...)
+	}
 
-		apps7, err := r.getFrequentCobiddersAppearances(ctx, bin, year, 0, 0)
-		if err != nil {
-			return nil, fmt.Errorf("%s: frequent cobidders: %w", op, err)
+	if limit > 0 {
+		start := offset
+		end := offset + limit
+		if start > uint64(len(appearances)) {
+			return []company_indicators.IndicatorAppearance{}, nil
 		}
-		appearances = append(appearances, apps7...)
-
-		apps8, err := r.getAnomalousPricesAppearances(ctx, bin, year, 0, 0)
-		if err != nil {
-			return nil, fmt.Errorf("%s: anomalous prices: %w", op, err)
+		if end > uint64(len(appearances)) {
+			end = uint64(len(appearances))
 		}
-		appearances = append(appearances, apps8...)
-
-		// Apply pagination to combined results
-		if limit > 0 {
-			start := offset
-			end := offset + limit
-			if start > uint64(len(appearances)) {
-				return []company_indicators.IndicatorAppearance{}, nil
-			}
-			if end > uint64(len(appearances)) {
-				end = uint64(len(appearances))
-			}
-			appearances = appearances[start:end]
-		}
+		appearances = appearances[start:end]
 	}
 
 	return appearances, nil
@@ -608,7 +600,6 @@ func (r *Repository) getContractFragmentationAppearances(
 	return appearances, nil
 }
 
-//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getCustomerSupplierPairAppearances(
 	ctx context.Context,
 	bin string,

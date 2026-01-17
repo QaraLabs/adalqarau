@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-58-gc2a436d
+    version: v1.6.0-65-gf2d12a5
 paths:
     /v1/accelerated_payments:
         post:
@@ -1298,6 +1298,256 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
+    /v1/visualization/high-risk-cobidders:
+        get:
+            tags:
+                - VisualizationService
+            description: GetHighRiskCobidders returns high-risk cobidder groups by year.
+            operationId: VisualizationService_GetHighRiskCobidders
+            parameters:
+                - name: fromYear
+                  in: query
+                  description: 'Start year for data range. Default: 2016.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: toYear
+                  in: query
+                  description: 'End year for data range. Default: current year.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: threshold
+                  in: query
+                  description: 'Minimum percentage threshold for "high-risk". Default: 70.'
+                  schema:
+                    type: number
+                    format: double
+                - name: participantCount
+                  in: query
+                  description: 'Participant count: 2=pairs, 3=triples, 4=quads. Default: 2.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetHighRiskCobiddersResponse'
+    /v1/visualization/indicator-status-distribution:
+        get:
+            tags:
+                - VisualizationService
+            description: GetIndicatorStatusDistribution returns status breakdown.
+            operationId: VisualizationService_GetIndicatorStatusDistribution
+            parameters:
+                - name: year
+                  in: query
+                  description: Filter by specific year. If not set, returns all-time.
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetIndicatorStatusDistributionResponse'
+    /v1/visualization/indicators-by-region:
+        get:
+            tags:
+                - VisualizationService
+            description: GetIndicatorsByRegion returns indicator counts grouped by region.
+            operationId: VisualizationService_GetIndicatorsByRegion
+            parameters:
+                - name: year
+                  in: query
+                  description: Filter by specific year. If not set, returns all-time data.
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetIndicatorsByRegionResponse'
+    /v1/visualization/indicators-by-year:
+        get:
+            tags:
+                - VisualizationService
+            description: GetIndicatorsByYear returns indicator counts grouped by year.
+            operationId: VisualizationService_GetIndicatorsByYear
+            parameters:
+                - name: fromYear
+                  in: query
+                  description: 'Start year for data range. Default: 2016.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: toYear
+                  in: query
+                  description: 'End year for data range. Default: current year.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetIndicatorsByYearResponse'
+    /v1/visualization/market-stats:
+        get:
+            tags:
+                - VisualizationService
+            description: GetMarketStats returns contract, supplier, customer counts by year.
+            operationId: VisualizationService_GetMarketStats
+            parameters:
+                - name: fromYear
+                  in: query
+                  description: 'Start year for data range. Default: 2016.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: toYear
+                  in: query
+                  description: 'End year for data range. Default: current year.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetMarketStatsResponse'
+    /v1/visualization/procurement-by-trade-method:
+        get:
+            tags:
+                - VisualizationService
+            description: GetProcurementByTradeMethod returns contracts by procurement method.
+            operationId: VisualizationService_GetProcurementByTradeMethod
+            parameters:
+                - name: fromYear
+                  in: query
+                  description: 'Start year for data range. Default: 2016.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: toYear
+                  in: query
+                  description: 'End year for data range. Default: current year.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetProcurementByTradeMethodResponse'
+    /v1/visualization/regional-trends:
+        get:
+            tags:
+                - VisualizationService
+            description: GetRegionalTrends returns indicators by year for a specific region.
+            operationId: VisualizationService_GetRegionalTrends
+            parameters:
+                - name: regionId
+                  in: query
+                  description: Region ID to get trends for. Required.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: fromYear
+                  in: query
+                  description: 'Start year for data range. Default: 2016.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: toYear
+                  in: query
+                  description: 'End year for data range. Default: current year.'
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetRegionalTrendsResponse'
+    /v1/visualization/tender-competition:
+        get:
+            tags:
+                - VisualizationService
+            description: GetTenderCompetition returns avg participants per tender by year.
+            operationId: VisualizationService_GetTenderCompetition
+            parameters:
+                - name: fromYear
+                  in: query
+                  description: 'Start year for data range. Default: 2016.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: toYear
+                  in: query
+                  description: 'End year for data range. Default: current year.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: excludeDirectProcurement
+                  in: query
+                  description: If true, excludes direct procurement methods.
+                  schema:
+                    type: boolean
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetTenderCompetitionResponse'
+    /v1/visualization/tender-distribution:
+        get:
+            tags:
+                - VisualizationService
+            description: GetTenderDistribution returns tenders by participant count.
+            operationId: VisualizationService_GetTenderDistribution
+            parameters:
+                - name: year
+                  in: query
+                  description: Filter by specific year. If not set, returns all-time.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: maxParticipants
+                  in: query
+                  description: 'Maximum participant count bucket. Default: 10.'
+                  schema:
+                    type: integer
+                    format: int32
+                - name: excludeDirectProcurement
+                  in: query
+                  description: If true, excludes direct procurement methods.
+                  schema:
+                    type: boolean
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetTenderDistributionResponse'
 components:
     schemas:
         accelerated_payments.v1.AcceleratedPayment:
@@ -2557,7 +2807,7 @@ components:
                     format: int32
                 customerSupplierPairYearlyCount:
                     type: integer
-                    description: Yearly count for customer-supplier pairs (from partnership_intensity_years).
+                    description: Yearly customer-supplier pairs count (partnership_intensity_years).
                     format: int32
                 frequentCobiddersPairsCount:
                     type: integer
@@ -4276,6 +4526,266 @@ components:
                     description: Type of analysis data being exported.
                     format: enum
             description: UnloadInfo contains comprehensive details about an export request.
+        visualization.v1.GetHighRiskCobiddersResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.HighRiskYearStats'
+                    description: Counts broken down by year.
+                participantCount:
+                    type: integer
+                    description: Participant count used in query.
+                    format: int32
+                threshold:
+                    type: number
+                    description: Threshold used in query.
+                    format: double
+        visualization.v1.GetIndicatorStatusDistributionResponse:
+            type: object
+            properties:
+                pending:
+                    type: string
+                    description: Total count of pending records.
+                inProgress:
+                    type: string
+                    description: Total count of in_progress records.
+                resolved:
+                    type: string
+                    description: Total count of resolved records.
+                rejected:
+                    type: string
+                    description: Total count of rejected records.
+                byIndicators:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.IndicatorStatusCounts'
+                    description: Breakdown by indicator type.
+        visualization.v1.GetIndicatorsByRegionResponse:
+            type: object
+            properties:
+                regions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.RegionIndicatorData'
+                    description: Data for each region.
+        visualization.v1.GetIndicatorsByYearResponse:
+            type: object
+            properties:
+                indicators:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.IndicatorYearData'
+                    description: Data for each indicator type.
+        visualization.v1.GetMarketStatsResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.MarketYearStats'
+                    description: Statistics broken down by year.
+                totalContracts:
+                    type: string
+                    description: Total contracts across all years in range.
+                totalCustomers:
+                    type: string
+                    description: Total unique customers across all years.
+                totalSuppliers:
+                    type: string
+                    description: Total unique suppliers across all years.
+        visualization.v1.GetProcurementByTradeMethodResponse:
+            type: object
+            properties:
+                tradeMethods:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.TradeMethodData'
+                    description: Data for each trade method.
+                availableTradeMethods:
+                    type: array
+                    items:
+                        type: string
+                    description: List of all available trade method names.
+        visualization.v1.GetRegionalTrendsResponse:
+            type: object
+            properties:
+                regionId:
+                    type: integer
+                    description: Region ID.
+                    format: int32
+                regionName:
+                    type: string
+                    description: Region name in Russian.
+                indicators:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.IndicatorYearData'
+                    description: Indicator trends for this region.
+                contractsByYears:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.YearCount'
+                    description: Contract counts by year for normalization.
+        visualization.v1.GetTenderCompetitionResponse:
+            type: object
+            properties:
+                years:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.TenderCompetitionYearStats'
+                    description: Competition stats broken down by year.
+        visualization.v1.GetTenderDistributionResponse:
+            type: object
+            properties:
+                buckets:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.ParticipantCountBucket'
+                    description: Distribution buckets.
+                totalTenders:
+                    type: string
+                    description: Total tenders in distribution.
+        visualization.v1.HighRiskYearStats:
+            type: object
+            properties:
+                year:
+                    type: integer
+                    description: Financial year.
+                    format: int32
+                pairCount:
+                    type: string
+                    description: Number of high-risk groups in this year.
+        visualization.v1.IndicatorCount:
+            type: object
+            properties:
+                indicator:
+                    type: string
+                    description: Indicator type identifier (e.g., "CONTRACT_DIFF").
+                label:
+                    type: string
+                    description: Human-readable label in Russian.
+                count:
+                    type: string
+                    description: Count of records with PENDING status.
+        visualization.v1.IndicatorStatusCounts:
+            type: object
+            properties:
+                indicator:
+                    type: string
+                    description: Indicator type identifier.
+                label:
+                    type: string
+                    description: Human-readable label in Russian.
+                pending:
+                    type: string
+                    description: Count of pending records.
+                inProgress:
+                    type: string
+                    description: Count of in_progress records.
+                resolved:
+                    type: string
+                    description: Count of resolved records.
+                rejected:
+                    type: string
+                    description: Count of rejected records.
+        visualization.v1.IndicatorYearData:
+            type: object
+            properties:
+                indicator:
+                    type: string
+                    description: Indicator type identifier.
+                label:
+                    type: string
+                    description: Human-readable label in Russian.
+                years:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.YearCount'
+                    description: Counts broken down by year.
+        visualization.v1.MarketYearStats:
+            type: object
+            properties:
+                year:
+                    type: integer
+                    description: Financial year.
+                    format: int32
+                contractCount:
+                    type: string
+                    description: Number of contracts in this year.
+                uniqueSuppliers:
+                    type: string
+                    description: Number of unique suppliers in this year.
+                uniqueCustomers:
+                    type: string
+                    description: Number of unique customers in this year.
+        visualization.v1.ParticipantCountBucket:
+            type: object
+            properties:
+                participantCount:
+                    type: integer
+                    description: Number of participants (or max value for "N+" bucket).
+                    format: int32
+                tenderCount:
+                    type: string
+                    description: Number of tenders with this participant count.
+                label:
+                    type: string
+                    description: Display label (e.g., "1", "2", "10+").
+        visualization.v1.RegionIndicatorData:
+            type: object
+            properties:
+                regionId:
+                    type: integer
+                    description: Region ID.
+                    format: int32
+                regionName:
+                    type: string
+                    description: Region name in Russian.
+                indicators:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.IndicatorCount'
+                    description: Indicator counts for this region.
+                totalContracts:
+                    type: string
+                    description: Total contracts in this region (for normalization).
+        visualization.v1.TenderCompetitionYearStats:
+            type: object
+            properties:
+                year:
+                    type: integer
+                    description: Financial year.
+                    format: int32
+                avgParticipants:
+                    type: number
+                    description: Average number of participants per tender.
+                    format: double
+                totalTenders:
+                    type: string
+                    description: Total number of tenders in this year.
+        visualization.v1.TradeMethodData:
+            type: object
+            properties:
+                tradeMethod:
+                    type: string
+                    description: Trade method name in Russian.
+                years:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.YearCount'
+                    description: Counts broken down by year.
+        visualization.v1.YearCount:
+            type: object
+            properties:
+                year:
+                    type: integer
+                    description: Financial year.
+                    format: int32
+                count:
+                    type: string
+                    description: Count of records in this year.
 tags:
     - name: AcceleratedPaymentsService
     - name: AdminService
@@ -4303,3 +4813,7 @@ tags:
     - name: SuperDumpingService
     - name: TelegramService
     - name: UnloadExcelService
+    - name: VisualizationService
+      description: |-
+        VisualizationService provides analytics data for dashboard charts.
+         All endpoints are admin-only and return aggregated data.
