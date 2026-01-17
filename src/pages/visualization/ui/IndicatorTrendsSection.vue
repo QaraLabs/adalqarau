@@ -30,7 +30,7 @@ const { data: indicatorsData, isPending: indicatorsPending } = useQuery({
 });
 
 // Fetch market stats to get contracts count for normalization
-const { data: marketData } = useQuery({
+const { data: marketData, isPending: marketPending } = useQuery({
   queryKey: ["visualization", "market-stats"],
   queryFn: () => api.getMarketStats({}),
 });
@@ -86,11 +86,14 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     years = years.filter((y) => y !== props.currentYear);
   }
 
+  // Check if we can normalize (market data must be loaded)
+  const canNormalize = showNormalized.value && contractsByYear.value.size > 0;
+
   const series = indicatorsData.value.indicators.map((ind, i) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
     const data = years.map((y) => {
       const count = Number(yearMap.get(y) || 0);
-      if (showNormalized.value) {
+      if (canNormalize) {
         const contracts = contractsByYear.value.get(y) || 1;
         return Number(((count / contracts) * 1000).toFixed(2));
       }
@@ -111,7 +114,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
   return {
     tooltip: {
       trigger: "axis",
-      formatter: showNormalized.value
+      formatter: canNormalize
         ? (params) => {
             if (!Array.isArray(params)) return "";
             const items = params as unknown as Array<{
@@ -149,12 +152,12 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
-      name: showNormalized.value ? "На 1000 контрактов" : undefined,
+      name: canNormalize ? "На 1000 контрактов" : undefined,
       nameLocation: "middle",
       nameGap: 50,
       axisLabel: {
         formatter: (value: number) => {
-          if (!showNormalized.value && value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+          if (!canNormalize && value >= 1000) return `${(value / 1000).toFixed(0)}K`;
           return String(value);
         },
       },
