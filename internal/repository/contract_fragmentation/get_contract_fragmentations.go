@@ -15,6 +15,7 @@ import (
 	"github.com/Masterminds/squirrel"
 )
 
+//nolint:funlen // Query building with subselect makes function longer
 func (r *Repository) GetContractFragmentations(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
@@ -26,6 +27,11 @@ func (r *Repository) GetContractFragmentations(
 		"cf.customer_bin",
 		"cf.supplier_bin",
 		"cf.ref_enstru_code",
+		`(SELECT TRIM(COALESCE(cp.desc_ru, '') || ' ' || COALESCE(cp.extra_desc_ru, ''))
+		  FROM contract_plans cp
+		  WHERE cp.ref_enstru_code = cf.ref_enstru_code
+		    AND TRIM(COALESCE(cp.desc_ru, '') || ' ' || COALESCE(cp.extra_desc_ru, '')) <> ''
+		  LIMIT 1) AS ref_enstru_name`,
 		"cf.fakt_trade_name",
 		"cf.region_id",
 		"cf.year",
@@ -72,12 +78,14 @@ func (r *Repository) GetContractFragmentations(
 		var monthSumsRaw []byte
 		var monthsCount int32
 		var contractCount int32
+		var refEnstruName *string
 
 		scanErr := rows.Scan(
 			&item.ID,
 			&item.CustomerBIN,
 			&item.SupplierBIN,
 			&item.RefEnstruCode,
+			&refEnstruName,
 			&item.FaktTradeName,
 			&item.RegionID,
 			&item.Year,
@@ -98,6 +106,7 @@ func (r *Repository) GetContractFragmentations(
 			return nil, fmt.Errorf("%s: failed to scan row: %w", op, scanErr)
 		}
 
+		item.RefEnstruName = refEnstruName
 		item.MonthsCount = monthsCount
 		item.ContractCount = contractCount
 		item.Status = common.IndicatorStatus(status)

@@ -158,7 +158,7 @@ func getIndicatorTables() []indicatorTable {
 		{
 			TableName:     "indicators.contract_fragmentation",
 			Indicator:     "CONTRACT_FRAGMENTATION",
-			Label:         "Фрагментация договора",
+			Label:         "Дробление договора",
 			Route:         "/indicators/contract-fragmentation",
 			JobName:       "contract_fragmentation",
 			DescColumn:    "ref_enstru_code",

@@ -64,7 +64,11 @@ func RunRefreshAnalyticsCacheCron(
 
 	for _, r := range refreshers {
 		if err := r.fn(taskCtx, pool); err != nil {
-			logger.Error(ctx, fmt.Sprintf("Error refreshing %s cache", r.name), logger.WithError(err))
+			logger.Error(
+				ctx,
+				fmt.Sprintf("Error refreshing %s cache", r.name),
+				logger.WithError(err),
+			)
 			// Continue with other refreshers instead of stopping
 			continue
 		}
@@ -282,10 +286,21 @@ func refreshIndicatorsByYear(ctx context.Context, pool database.DBPool) error {
 			ORDER BY year
 		`, table.TableName)
 
-		_, err = pool.Exec(ctx, query, table.Indicator, table.Label, statusPending, defaultFromYear, defaultToYear)
+		_, err = pool.Exec(
+			ctx,
+			query,
+			table.Indicator,
+			table.Label,
+			statusPending,
+			defaultFromYear,
+			defaultToYear,
+		)
 		if err != nil {
-			logger.Error(ctx, fmt.Sprintf("Error refreshing indicators by year for %s", table.TableName),
-				logger.WithError(err))
+			logger.Error(
+				ctx,
+				fmt.Sprintf("Error refreshing indicators by year for %s", table.TableName),
+				logger.WithError(err),
+			)
 			// Continue with other tables
 			continue
 		}
@@ -320,8 +335,15 @@ func refreshIndicatorsByRegion(ctx context.Context, pool database.DBPool) error 
 			var pendingCount int64
 			err = pool.QueryRow(ctx, countQuery, statusPending, reg.id).Scan(&pendingCount)
 			if err != nil {
-				logger.Error(ctx, fmt.Sprintf("Error counting indicators for region %d, table %s", reg.id, table.TableName),
-					logger.WithError(err))
+				logger.Error(
+					ctx,
+					fmt.Sprintf(
+						"Error counting indicators for region %d, table %s",
+						reg.id,
+						table.TableName,
+					),
+					logger.WithError(err),
+				)
 				continue
 			}
 
@@ -344,8 +366,15 @@ func refreshIndicatorsByRegion(ctx context.Context, pool database.DBPool) error 
 				VALUES ($1, $2, $3, $4, $5, $6)
 			`, reg.id, reg.name, table.Indicator, table.Label, pendingCount, totalContracts)
 			if err != nil {
-				logger.Error(ctx, fmt.Sprintf("Error inserting indicator by region cache for %s/%d", table.Indicator, reg.id),
-					logger.WithError(err))
+				logger.Error(
+					ctx,
+					fmt.Sprintf(
+						"Error inserting indicator by region cache for %s/%d",
+						table.Indicator,
+						reg.id,
+					),
+					logger.WithError(err),
+				)
 				continue
 			}
 		}
@@ -361,7 +390,10 @@ type regionInfo struct {
 }
 
 func getRegions(ctx context.Context, pool database.DBPool) ([]regionInfo, error) {
-	rows, err := pool.Query(ctx, "SELECT region_id, COALESCE(values[1], 'Unknown') FROM regions WHERE cardinality(values) > 0 ORDER BY region_id")
+	rows, err := pool.Query(
+		ctx,
+		"SELECT region_id, COALESCE(values[1], 'Unknown') FROM regions WHERE cardinality(values) > 0 ORDER BY region_id",
+	)
 	if err != nil {
 		return nil, err
 	}

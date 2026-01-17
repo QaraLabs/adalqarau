@@ -17,6 +17,7 @@ type ContractFragmentation struct {
 	Customer       company.Company
 	Supplier       company.Company
 	RefEnstruCode  string
+	RefEnstruName  *string
 	FaktTradeName  string
 	RegionID       int32
 	Year           int32
@@ -64,6 +65,7 @@ func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
 		Customer:        c.Customer.ToProtoCustomer(),
 		Supplier:        c.Supplier.ToProtoSupplier(),
 		RefEnstruCode:   c.RefEnstruCode,
+		RefEnstruName:   c.RefEnstruName,
 		FaktTradeMethod: c.FaktTradeName,
 		RegionId:        c.RegionID,
 		Year:            c.Year,

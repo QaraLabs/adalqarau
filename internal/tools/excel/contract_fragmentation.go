@@ -192,19 +192,35 @@ func applyContractFragmentationCellStyles(
 	styles *contractFragmentationStyles,
 ) error {
 	styleRanges := []StyleRange{
-		{cellRef("A", rowIndex), cellRef("A", rowIndex), styles.numberStyle},   // ID
-		{cellRef("B", rowIndex), cellRef("B", rowIndex), styles.textStyle},     // БИН Заказчика
-		{cellRef("C", rowIndex), cellRef("C", rowIndex), styles.textStyle},     // Наименование заказчика
-		{cellRef("D", rowIndex), cellRef("D", rowIndex), styles.textStyle},     // БИН Исполнителя
-		{cellRef("E", rowIndex), cellRef("E", rowIndex), styles.textStyle},     // Наименование исполнителя
-		{cellRef("F", rowIndex), cellRef("F", rowIndex), styles.textStyle},     // Код ЕНС-ТРУ
-		{cellRef("G", rowIndex), cellRef("G", rowIndex), styles.textStyle},     // Способ закупки
-		{cellRef("H", rowIndex), cellRef("H", rowIndex), styles.textStyle},     // Регион
-		{cellRef("I", rowIndex), cellRef("I", rowIndex), styles.numberStyle},   // Год
-		{cellRef("J", rowIndex), cellRef("J", rowIndex), styles.textStyle},     // Месяц начала
-		{cellRef("K", rowIndex), cellRef("K", rowIndex), styles.textStyle},     // Месяц окончания
-		{cellRef("L", rowIndex), cellRef("L", rowIndex), styles.numberStyle},   // Количество месяцев
-		{cellRef("M", rowIndex), cellRef("M", rowIndex), styles.numberStyle},   // Количество договоров
+		{cellRef("A", rowIndex), cellRef("A", rowIndex), styles.numberStyle}, // ID
+		{cellRef("B", rowIndex), cellRef("B", rowIndex), styles.textStyle},   // БИН Заказчика
+		{
+			cellRef("C", rowIndex),
+			cellRef("C", rowIndex),
+			styles.textStyle,
+		}, // Наименование заказчика
+		{cellRef("D", rowIndex), cellRef("D", rowIndex), styles.textStyle}, // БИН Исполнителя
+		{
+			cellRef("E", rowIndex),
+			cellRef("E", rowIndex),
+			styles.textStyle,
+		}, // Наименование исполнителя
+		{cellRef("F", rowIndex), cellRef("F", rowIndex), styles.textStyle},   // Код ЕНС-ТРУ
+		{cellRef("G", rowIndex), cellRef("G", rowIndex), styles.textStyle},   // Способ закупки
+		{cellRef("H", rowIndex), cellRef("H", rowIndex), styles.textStyle},   // Регион
+		{cellRef("I", rowIndex), cellRef("I", rowIndex), styles.numberStyle}, // Год
+		{cellRef("J", rowIndex), cellRef("J", rowIndex), styles.textStyle},   // Месяц начала
+		{cellRef("K", rowIndex), cellRef("K", rowIndex), styles.textStyle},   // Месяц окончания
+		{
+			cellRef("L", rowIndex),
+			cellRef("L", rowIndex),
+			styles.numberStyle,
+		}, // Количество месяцев
+		{
+			cellRef("M", rowIndex),
+			cellRef("M", rowIndex),
+			styles.numberStyle,
+		}, // Количество договоров
 		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.currencyStyle}, // Общая сумма
 		{cellRef("O", rowIndex), cellRef("O", rowIndex), styles.currencyStyle}, // Средняя сумма
 		{cellRef("P", rowIndex), cellRef("P", rowIndex), styles.textStyle},     // Статус
