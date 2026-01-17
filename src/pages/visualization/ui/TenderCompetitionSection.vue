@@ -20,25 +20,32 @@ const props = defineProps<{
   currentYear: number;
 }>();
 
+// Cache config for visualization queries
+const cacheConfig = { staleTime: 5 * 60 * 1000, gcTime: 30 * 60 * 1000 };
+
 // Fetch both with and without direct procurement
 const { data: allData, isPending: allPending } = useQuery({
   queryKey: ["visualization", "tender-competition", "all"],
   queryFn: () => api.getTenderCompetition({ excludeDirectProcurement: false }),
+  ...cacheConfig,
 });
 
 const { data: excludeData, isPending: excludePending } = useQuery({
   queryKey: ["visualization", "tender-competition", "exclude-direct"],
   queryFn: () => api.getTenderCompetition({ excludeDirectProcurement: true }),
+  ...cacheConfig,
 });
 
 const { data: distAllData, isPending: distAllPending } = useQuery({
   queryKey: ["visualization", "tender-distribution", "all"],
   queryFn: () => api.getTenderDistribution({ excludeDirectProcurement: false }),
+  ...cacheConfig,
 });
 
 const { data: distExcludeData, isPending: distExcludePending } = useQuery({
   queryKey: ["visualization", "tender-distribution", "exclude-direct"],
   queryFn: () => api.getTenderDistribution({ excludeDirectProcurement: true }),
+  ...cacheConfig,
 });
 
 // Loading state for competition chart (needs both all and exclude data)

@@ -40,15 +40,20 @@ const resetIndicatorTrendsLegend = () => {
   indicatorTrendsHasSelection.value = false;
 };
 
+// Cache config for visualization queries
+const cacheConfig = { staleTime: 5 * 60 * 1000, gcTime: 30 * 60 * 1000 };
+
 const { data: indicatorsData, isPending: indicatorsPending } = useQuery({
   queryKey: ["visualization", "indicators-by-year"],
   queryFn: () => api.getIndicatorsByYear({}),
+  ...cacheConfig,
 });
 
 // Fetch market stats to get contracts count for normalization
 const { data: marketData, isPending: marketPending } = useQuery({
   queryKey: ["visualization", "market-stats"],
   queryFn: () => api.getMarketStats({}),
+  ...cacheConfig,
 });
 
 // Loading state for normalized toggle (needs both indicators and market data)

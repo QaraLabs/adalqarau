@@ -59,9 +59,13 @@ const resetRegionalTrendsLegend = () => {
   regionalTrendsHasSelection.value = false;
 };
 
+// Cache config for visualization queries
+const cacheConfig = { staleTime: 5 * 60 * 1000, gcTime: 30 * 60 * 1000 };
+
 const { data: regionsData, isPending: regionsPending } = useQuery({
   queryKey: ["visualization", "indicators-by-region"],
   queryFn: () => api.getIndicatorsByRegion({}),
+  ...cacheConfig,
 });
 
 const { data: trendsData, isPending: trendsPending } = useQuery({
@@ -69,6 +73,7 @@ const { data: trendsData, isPending: trendsPending } = useQuery({
   queryFn: () =>
     api.getRegionalTrends({ regionId: Number(selectedRegionId.value) }),
   enabled: computed(() => !!selectedRegionId.value),
+  ...cacheConfig,
 });
 
 // Set default region when data loads
