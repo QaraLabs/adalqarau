@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.9.0](https://github.com/DACA-Project/daca-fe/compare/v4.8.1...v4.9.0) (2026-01-17)
+
+
+### Features
+
+* **visualization:** add legend reset and improve UX ([f4eee6d](https://github.com/DACA-Project/daca-fe/commit/f4eee6d0d4427452c35805b3fc9c8a79ea7c863b))
+
 ## [4.8.1](https://github.com/DACA-Project/daca-fe/compare/v4.8.0...v4.8.1) (2026-01-17)
 
 
