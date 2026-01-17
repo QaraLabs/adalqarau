@@ -102,6 +102,7 @@ type indicatorTable struct {
 	JobName       string
 	DescColumn    string // Column for description
 	MainValColumn string // Column for main value (percentage, etc.)
+	IsAggregated  bool   // True for aggregated tables that use year=0 filter
 }
 
 // getIndicatorTables returns indicator tables for dashboard summary.
@@ -158,26 +159,28 @@ func getIndicatorTables() []indicatorTable {
 }
 
 // getAggregatedIndicatorTables returns aggregated indicator tables
-// that are analyzed over all time periods (no year column).
+// that are analyzed over all time periods (uses _years tables with year=0).
 func getAggregatedIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
-			TableName:     "partnerships.partnership_intensity",
+			TableName:     "partnerships.partnership_intensity_years",
 			Indicator:     "CUSTOMER_SUPPLIER_PAIR",
 			Label:         "Анализ интенсивности партнерства",
 			Route:         "/indicators/customer-supplier-pair",
 			JobName:       "customer_supplier_pair",
 			DescColumn:    "supplier_bin",
 			MainValColumn: "count",
+			IsAggregated:  true,
 		},
 		{
-			TableName:     "partnerships.joint_bidders_2",
+			TableName:     "partnerships.joint_bidders_2_years",
 			Indicator:     "FREQUENT_COBIDDERS",
 			Label:         "Частые совместные участники",
 			Route:         "/indicators/frequent-cobidders",
 			JobName:       "frequent_cobidders",
 			DescColumn:    "participant_bin_1",
 			MainValColumn: "max_percentage",
+			IsAggregated:  true,
 		},
 	}
 }
@@ -1013,7 +1016,7 @@ func (r *Repository) GetIndicatorsByRegion(
 		indicators := make([]IndicatorCount, 0, len(tables))
 
 		for _, table := range tables {
-			count, countErr := r.getRegionCountForTable(ctx, table.TableName, reg.RegionID, year)
+			count, countErr := r.getRegionCountForTable(ctx, table, reg.RegionID, year)
 			if countErr != nil {
 				return nil, countErr
 			}
@@ -1131,18 +1134,22 @@ func (r *Repository) getAllRegions(ctx context.Context) ([]regionInfo, error) {
 // getRegionCountForTable returns count for a specific indicator in a specific region.
 func (r *Repository) getRegionCountForTable(
 	ctx context.Context,
-	tableName string,
+	table indicatorTable,
 	regionID int32,
 	year *int32,
 ) (int64, error) {
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
 	query := psql.Select("COUNT(*)").
-		From(tableName).
+		From(table.TableName).
 		Where(sq.Eq{"status": StatusPending}).
-		Where(sq.Eq{"region_id": regionID})
+		Where(sq.Eq{"region_id": regionID}).
+		Where(sq.Eq{"hidden": false})
 
-	if year != nil && *year > 0 {
+	// For aggregated tables, use year=0 for all-time data
+	if table.IsAggregated {
+		query = query.Where(sq.Eq{"year": 0})
+	} else if year != nil && *year > 0 {
 		query = query.Where(sq.Eq{"year": *year})
 	}
 
