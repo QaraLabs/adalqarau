@@ -85,14 +85,14 @@ func (m *repositoryMock) GetMaxContractID(context.Context) (int64, error) {
 type customerSupplierRepositoryMock struct{}
 
 func (m *customerSupplierRepositoryMock) GetCompanyByBIN(context.Context, string) (*company.Company, error) {
-	return nil, nil
+	return &company.Company{}, nil
 }
 
 func (m *customerSupplierRepositoryMock) GetCompaniesByBINs(
 	context.Context,
 	[]string,
 ) (map[string]*company.Company, error) {
-	return nil, nil
+	return map[string]*company.Company{}, nil
 }
 
 type telegramServiceMock struct {

@@ -26,7 +26,7 @@ plugins:
     path: /home/amadeomartell/projects/daca-api/bin/protoc-gen-openapi
     strategy: all
     opt:
-      - version=v1.6.0-58-gc2a436d
+      - version=v1.6.0-65-gf2d12a5
       - title=DACA API
       - description=Digital Anti-Corruption Analysis API
       - naming=json

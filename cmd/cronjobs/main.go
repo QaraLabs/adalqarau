@@ -248,6 +248,11 @@ func initializeApp() (context.Context, context.CancelFunc, *config.Config, *data
 }
 
 func defineJobs(cfg *config.Config) []JobDefinition {
+	jobs := append(defineCoreJobs(cfg), defineSupportJobs(cfg)...)
+	return jobs
+}
+
+func defineCoreJobs(cfg *config.Config) []JobDefinition {
 	return []JobDefinition{
 		{
 			Name: "sync_contracts",
@@ -309,6 +314,11 @@ func defineJobs(cfg *config.Config) []JobDefinition {
 			},
 			Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
 		},
+	}
+}
+
+func defineSupportJobs(cfg *config.Config) []JobDefinition {
+	return []JobDefinition{
 		{
 			Name: "process_frequent_cobidders",
 			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
