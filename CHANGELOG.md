@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.11.0](https://github.com/DACA-Project/daca-fe/compare/v4.10.0...v4.11.0) (2026-01-17)
+
+
+### Features
+
+* make visualization public and improve FAQ ([b49c39e](https://github.com/DACA-Project/daca-fe/commit/b49c39e1dafa901708313b23592d4e63c35a67d9))
+
 ## [4.10.0](https://github.com/DACA-Project/daca-fe/compare/v4.9.0...v4.10.0) (2026-01-17)
 
 
