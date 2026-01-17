@@ -409,6 +409,33 @@ class APIClient {
     );
   }
 
+  // Contract Fragmentation
+  getContractFragmentations(
+    body: paths["/v1/contract_fragmentation"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/contract_fragmentation", { body }),
+    );
+  }
+
+  updateContractFragmentation(
+    body: components["schemas"]["contract_fragmentation.v1.UpdateContractFragmentationRequest"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/contract_fragmentation/update", { body }),
+    );
+  }
+
+  getContractFragmentationYears() {
+    return this.request(this.client.GET("/v1/contract_fragmentation/years"));
+  }
+
+  getContractFragmentationFaktTradeMethods() {
+    return this.request(
+      this.client.GET("/v1/contract_fragmentation/fakt_trade_methods"),
+    );
+  }
+
   // === Унифицированный метод для получения годов индикаторов ===
   getIndicatorYears(
     indicator:

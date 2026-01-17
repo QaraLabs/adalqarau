@@ -26,7 +26,8 @@ export type Indicator =
   | "MINIMAL_DUMPING"
   | "JOINT_BIDDERS"
   | "COMPANY_INDICATORS"
-  | "ANOMALOUS_PRICES";
+  | "ANOMALOUS_PRICES"
+  | "CONTRACT_FRAGMENTATION";
 
 export type SortIndicator =
   components["schemas"]["shared.v1.SortCriteria"]["indicator"];
@@ -89,4 +90,6 @@ export type SortField =
   | "ENSTRU_MEDIAN_PRICE"
   | "GOSZAKUP_MEDIAN_PRICE"
   | "ENSTRU_DEVIATION_PERCENTAGE"
-  | "GOSZAKUP_DEVIATION_PERCENTAGE";
+  | "GOSZAKUP_DEVIATION_PERCENTAGE"
+  // contract_fragmentation
+  | "TOTAL_SUM";

@@ -12,6 +12,7 @@ import MinimalDumpingTable from "./ui/indicators/MinimalDumpingTable.vue";
 import JointBiddersTable from "./ui/indicators/JointBiddersTable.vue";
 import CompanyIndicatorsTable from "./ui/indicators/CompanyIndicatorsTable.vue";
 import AnomalousPricesTable from "./ui/indicators/AnomalousPricesTable.vue";
+import ContractFragmentationTable from "./ui/indicators/ContractFragmentationTable.vue";
 
 export type UiIndicator = Exclude<Indicator, never>;
 
@@ -39,6 +40,9 @@ const INDICATORS = {
   },
   ANOMALOUS_PRICES: {
     component: AnomalousPricesTable,
+  },
+  CONTRACT_FRAGMENTATION: {
+    component: ContractFragmentationTable,
   },
 } satisfies Record<
   UiIndicator,

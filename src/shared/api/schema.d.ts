@@ -406,6 +406,7 @@ export interface paths {
          *      - Dumping contracts
          *      - Minimal dumping contracts
          *      - Contract differences
+         *      - Contract fragmentation
          *      - Customer-supplier pairs
          *      - Problematic contracts */
         get: operations["CompanyIndicatorsService_GetCompanyIndicators"];
@@ -427,6 +428,78 @@ export interface paths {
         /** @description GetCompanyIndicatorsSummary provides a summary count of appearances
          *      for a company across all indicators. */
         get: operations["CompanyIndicatorsService_GetCompanyIndicatorsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contract_fragmentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GetContractFragmentations retrieves a paginated list of contract
+         *      fragmentation indicators. */
+        post: operations["ContractFragmentationService_GetContractFragmentations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contract_fragmentation/fakt_trade_methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetContractFragmentationFaktTradeMethods retrieves the available fakt
+         *      trade methods for contract fragmentation. */
+        get: operations["ContractFragmentationService_GetContractFragmentationFaktTradeMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contract_fragmentation/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description UpdateContractFragmentation updates the status and reason for a specific
+         *      contract fragmentation indicator. */
+        post: operations["ContractFragmentationService_UpdateContractFragmentation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/contract_fragmentation/years": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetContractFragmentationYears retrieves the available years for contract
+         *      fragmentation. */
+        get: operations["ContractFragmentationService_GetContractFragmentationYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1000,8 +1073,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetHighRiskCobidders returns count of high-risk cobidder groups by year.
-         *      Tracks evolution of collusion patterns over time. */
+        /** @description GetHighRiskCobidders returns high-risk cobidder groups by year. */
         get: operations["VisualizationService_GetHighRiskCobidders"];
         put?: never;
         post?: never;
@@ -1018,8 +1090,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetIndicatorStatusDistribution returns status breakdown across all indicators.
-         *      Shows pending, in_progress, resolved, rejected counts for pie chart. */
+        /** @description GetIndicatorStatusDistribution returns status breakdown. */
         get: operations["VisualizationService_GetIndicatorStatusDistribution"];
         put?: never;
         post?: never;
@@ -1036,8 +1107,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetIndicatorsByRegion returns indicator counts grouped by region.
-         *      Includes total contracts per region for normalization calculations. */
+        /** @description GetIndicatorsByRegion returns indicator counts grouped by region. */
         get: operations["VisualizationService_GetIndicatorsByRegion"];
         put?: never;
         post?: never;
@@ -1054,8 +1124,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetIndicatorsByYear returns indicator counts grouped by year.
-         *      Used for trend analysis charts showing indicator evolution over time. */
+        /** @description GetIndicatorsByYear returns indicator counts grouped by year. */
         get: operations["VisualizationService_GetIndicatorsByYear"];
         put?: never;
         post?: never;
@@ -1072,8 +1141,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetMarketStats returns contract, supplier, and customer counts by year.
-         *      Used for market growth charts showing new entities per year and cumulative growth. */
+        /** @description GetMarketStats returns contract, supplier, customer counts by year. */
         get: operations["VisualizationService_GetMarketStats"];
         put?: never;
         post?: never;
@@ -1090,8 +1158,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetProcurementByTradeMethod returns contract distribution by procurement method.
-         *      Shows how partnerships are distributed across different procurement types. */
+        /** @description GetProcurementByTradeMethod returns contracts by procurement method. */
         get: operations["VisualizationService_GetProcurementByTradeMethod"];
         put?: never;
         post?: never;
@@ -1108,8 +1175,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetRegionalTrends returns indicator counts by year for a specific region.
-         *      Allows drilling down into regional patterns over time. */
+        /** @description GetRegionalTrends returns indicators by year for a specific region. */
         get: operations["VisualizationService_GetRegionalTrends"];
         put?: never;
         post?: never;
@@ -1126,8 +1192,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetTenderCompetition returns average participants per tender by year.
-         *      Supports filtering to exclude direct procurement methods. */
+        /** @description GetTenderCompetition returns avg participants per tender by year. */
         get: operations["VisualizationService_GetTenderCompetition"];
         put?: never;
         post?: never;
@@ -1144,8 +1209,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description GetTenderDistribution returns distribution of tenders by participant count.
-         *      Shows how many tenders have 1, 2, 3, ... N participants. */
+        /** @description GetTenderDistribution returns tenders by participant count. */
         get: operations["VisualizationService_GetTenderDistribution"];
         put?: never;
         post?: never;
@@ -1270,7 +1334,7 @@ export interface components {
              * @description Type of indicator the action was performed on.
              * @enum {string}
              */
-            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
+            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
             /** @description ID of the indicator record. */
             indicatorId: string;
             /**
@@ -1620,6 +1684,42 @@ export interface components {
             /** @description Actual trade method. */
             faktTradeMethod: string;
         };
+        "company_indicators.v1.ContractFragmentationDetails": {
+            /** @description TRU code (goods/works/services code). */
+            refEnstruCode: string;
+            /** @description Actual trade method. */
+            faktTradeMethod: string;
+            /**
+             * Format: int32
+             * @description Month range start (1-12).
+             */
+            monthStart: number;
+            /**
+             * Format: int32
+             * @description Month range end (1-12).
+             */
+            monthEnd: number;
+            /**
+             * Format: double
+             * @description Total sum across the range.
+             */
+            totalSum: number;
+            /**
+             * Format: double
+             * @description Average monthly sum across the range.
+             */
+            avgMonthSum: number;
+            /**
+             * Format: int32
+             * @description Number of months in range.
+             */
+            monthsCount: number;
+            /**
+             * Format: int32
+             * @description Count of contracts in the group.
+             */
+            contractCount: number;
+        };
         /** @description Counterparty represents the other party in a transaction. */
         "company_indicators.v1.Counterparty": {
             /** @description Business Identification Number (BIN). */
@@ -1714,7 +1814,7 @@ export interface components {
              * @description Type of indicator.
              * @enum {string}
              */
-            indicatorType: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
+            indicatorType: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
             /**
              * Format: enum
              * @description Role of the company in this indicator (customer or supplier).
@@ -1739,6 +1839,8 @@ export interface components {
             dumpingContract?: components["schemas"]["company_indicators.v1.DumpingContractDetails"];
             /** @description For contract differences. */
             contractDiff?: components["schemas"]["company_indicators.v1.ContractDiffDetails"];
+            /** @description For contract fragmentation. */
+            contractFragmentation?: components["schemas"]["company_indicators.v1.ContractFragmentationDetails"];
             /** @description For customer-supplier pairs. */
             customerSupplierPair?: components["schemas"]["company_indicators.v1.CustomerSupplierPairDetails"];
             /** @description For problematic contracts. */
@@ -1792,7 +1894,7 @@ export interface components {
             anomalousPricesCount: number;
             /**
              * Format: int32
-             * @description Yearly count for customer-supplier pairs (from partnership_intensity_years).
+             * @description Yearly customer-supplier pairs count (partnership_intensity_years).
              */
             customerSupplierPairYearlyCount: number;
             /**
@@ -1809,6 +1911,11 @@ export interface components {
             frequentCobiddersPairsYearlyCount: number;
             /** Format: int32 */
             frequentCobiddersTriplesYearlyCount: number;
+            /**
+             * Format: int32
+             * @description Count in contract fragmentation indicator.
+             */
+            contractFragmentationCount: number;
         };
         "company_indicators.v1.ProblematicContractDetails": {
             /** @description Contract number in the system. */
@@ -1827,6 +1934,124 @@ export interface components {
             /** @description Actual trade method. */
             faktTradeMethod: string;
         };
+        "contract_fragmentation.v1.ContractFragmentation": {
+            id: string;
+            customerBin: string;
+            supplierBin: string;
+            customer: components["schemas"]["shared.v1.Customer"];
+            supplier: components["schemas"]["shared.v1.Supplier"];
+            refEnstruCode: string;
+            faktTradeMethod: string;
+            /** Format: int32 */
+            regionId: number;
+            /** Format: int32 */
+            year: number;
+            /** Format: int32 */
+            monthStart: number;
+            /** Format: int32 */
+            monthEnd: number;
+            /** Format: double */
+            totalSum: number;
+            /** Format: double */
+            avgMonthSum: number;
+            /** Format: int32 */
+            monthsCount: number;
+            /** Format: int32 */
+            contractCount: number;
+            monthSums: {
+                [key: string]: number;
+            };
+            /**
+             * Format: enum
+             * @description Indicator processing status.
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Reason for status change (required for DONE/CANCELLED). */
+            reason?: string;
+            /** @description Login of user who took this indicator in progress. */
+            assignedTo?: string;
+            /** @description Display name of assigned user. */
+            assignedToName?: string;
+            /**
+             * Format: date-time
+             * @description Timestamp when the indicator was taken in progress.
+             */
+            assignedAt?: string;
+            /** @description List of contracts included in this fragmentation record. */
+            contracts?: components["schemas"]["contract_fragmentation.v1.ContractFragmentationContract"][];
+        };
+        "contract_fragmentation.v1.ContractFragmentationContract": {
+            id: string;
+            contractNumberSys: string;
+            contractDate: string;
+            /** Format: double */
+            contractSum: number;
+            /** Format: double */
+            faktSum: number;
+            /** Format: double */
+            paySum: number;
+            payDate: string;
+            payments: components["schemas"]["contract_fragmentation.v1.ContractFragmentationPayment"][];
+        };
+        "contract_fragmentation.v1.ContractFragmentationPayment": {
+            payDate: string;
+            /** Format: double */
+            paySum: number;
+        };
+        "contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse": {
+            faktTradeMethods?: string[];
+        };
+        "contract_fragmentation.v1.GetContractFragmentationYearsResponse": {
+            years?: number[];
+        };
+        "contract_fragmentation.v1.GetContractFragmentationsRequest": {
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.page instead. Will be removed in v2.
+             */
+            page?: number;
+            /**
+             * Format: int32
+             * @description Deprecated: Use pagination.limit instead. Will be removed in v2.
+             */
+            limit?: number;
+            /** @description Search filters for customers, suppliers, and IDs. */
+            searchText?: components["schemas"]["shared.v1.SortOptions"];
+            /**
+             * Format: int32
+             * @description Filter by financial year (e.g., 2023, 2024).
+             */
+            year?: number;
+            /** @description Sorting criteria for result ordering. */
+            sortCriteria?: components["schemas"]["shared.v1.SortCriteria"][];
+            /** @description Filter by actual trade method. */
+            faktTradeMethod?: string;
+            /** @description Pagination parameters (page and limit). Preferred over deprecated fields. */
+            pagination?: components["schemas"]["shared.v1.PaginationRequest"];
+            /**
+             * Format: enum
+             * @description Filter by indicator status. If not set, shows only IN_REVIEW items.
+             * @enum {string}
+             */
+            status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+        };
+        "contract_fragmentation.v1.GetContractFragmentationsResponse": {
+            contractFragmentations: components["schemas"]["contract_fragmentation.v1.ContractFragmentation"][];
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
+        "contract_fragmentation.v1.UpdateContractFragmentationRequest": {
+            id: string;
+            /**
+             * Format: enum
+             * @enum {string}
+             */
+            status: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            reason?: string;
+            /** @description Login of user to assign this indicator to (for IN_PROGRESS status). */
+            assignedTo?: string;
+        };
+        "contract_fragmentation.v1.UpdateContractFragmentationResponse": Record<string, never>;
         "contract_sum_increase.v1.ContractSumIncrease": {
             id: string;
             lastId: string;
@@ -2472,7 +2697,7 @@ export interface components {
              * @description The analysis indicator this sort applies to.
              * @enum {string}
              */
-            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
+            indicator: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
             /**
              * Format: enum
              * @description The sort direction (ascending or descending).
@@ -2614,7 +2839,7 @@ export interface components {
              * @description Type of analysis data to export (contracts, indicators, etc.).
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES" | "INDICATOR_CONTRACT_FRAGMENTATION";
         };
         /** @description CreateUnloadResponse contains the unique identifier for the export request. */
         "unload_excel.v1.CreateUnloadResponse": {
@@ -2695,7 +2920,7 @@ export interface components {
              * @description Type of analysis data being exported.
              * @enum {string}
              */
-            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES";
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES" | "INDICATOR_CONTRACT_FRAGMENTATION";
         };
         "visualization.v1.GetHighRiskCobiddersResponse": {
             /** @description Counts broken down by year. */
@@ -2721,7 +2946,7 @@ export interface components {
             /** @description Total count of rejected records. */
             rejected?: string;
             /** @description Breakdown by indicator type. */
-            byIndicator?: components["schemas"]["visualization.v1.IndicatorStatusCounts"][];
+            byIndicators?: components["schemas"]["visualization.v1.IndicatorStatusCounts"][];
         };
         "visualization.v1.GetIndicatorsByRegionResponse": {
             /** @description Data for each region. */
@@ -2758,7 +2983,7 @@ export interface components {
             /** @description Indicator trends for this region. */
             indicators?: components["schemas"]["visualization.v1.IndicatorYearData"][];
             /** @description Contract counts by year for normalization. */
-            contractsByYear?: components["schemas"]["visualization.v1.YearCount"][];
+            contractsByYears?: components["schemas"]["visualization.v1.YearCount"][];
         };
         "visualization.v1.GetTenderCompetitionResponse": {
             /** @description Competition stats broken down by year. */
@@ -3401,7 +3626,7 @@ export interface operations {
                  *      (enforced to protect database performance). */
                 "pagination.limit"?: number;
                 /** @description Filter by specific indicator type. */
-                indicatorType?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_ALL";
+                indicatorType?: "SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_DIFF" | "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR" | "SORT_INDICATOR_PROBLEMATIC_CONTRACT" | "SORT_INDICATOR_DUMPING_CONTRACT" | "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT" | "SORT_INDICATOR_FREQUENT_COBIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL";
             };
             header?: never;
             path: {
@@ -3445,6 +3670,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["company_indicators.v1.GetCompanyIndicatorsSummaryResponse"];
+                };
+            };
+        };
+    };
+    ContractFragmentationService_GetContractFragmentations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["contract_fragmentation.v1.GetContractFragmentationsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["contract_fragmentation.v1.GetContractFragmentationsResponse"];
+                };
+            };
+        };
+    };
+    ContractFragmentationService_GetContractFragmentationFaktTradeMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse"];
+                };
+            };
+        };
+    };
+    ContractFragmentationService_UpdateContractFragmentation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["contract_fragmentation.v1.UpdateContractFragmentationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["contract_fragmentation.v1.UpdateContractFragmentationResponse"];
+                };
+            };
+        };
+    };
+    ContractFragmentationService_GetContractFragmentationYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["contract_fragmentation.v1.GetContractFragmentationYearsResponse"];
                 };
             };
         };
@@ -4147,7 +4460,7 @@ export interface operations {
                 toYear?: number;
                 /** @description Minimum percentage threshold for "high-risk". Default: 70. */
                 threshold?: number;
-                /** @description Participant count: 2 for pairs, 3 for triples, 4 for quadruples. Default: 2. */
+                /** @description Participant count: 2=pairs, 3=triples, 4=quads. Default: 2. */
                 participantCount?: number;
             };
             header?: never;
@@ -4170,7 +4483,7 @@ export interface operations {
     VisualizationService_GetIndicatorStatusDistribution: {
         parameters: {
             query?: {
-                /** @description Filter by specific year. If not set, returns all-time distribution. */
+                /** @description Filter by specific year. If not set, returns all-time. */
                 year?: number;
             };
             header?: never;
@@ -4322,7 +4635,7 @@ export interface operations {
                 fromYear?: number;
                 /** @description End year for data range. Default: current year. */
                 toYear?: number;
-                /** @description If true, excludes direct procurement methods from calculation. */
+                /** @description If true, excludes direct procurement methods. */
                 excludeDirectProcurement?: boolean;
             };
             header?: never;
@@ -4345,12 +4658,11 @@ export interface operations {
     VisualizationService_GetTenderDistribution: {
         parameters: {
             query?: {
-                /** @description Filter by specific year. If not set, returns all-time distribution. */
+                /** @description Filter by specific year. If not set, returns all-time. */
                 year?: number;
-                /** @description Maximum participant count bucket. Tenders with more participants
-                 *      are grouped into "N+" bucket. Default: 10. */
+                /** @description Maximum participant count bucket. Default: 10. */
                 maxParticipants?: number;
-                /** @description If true, excludes direct procurement methods from distribution. */
+                /** @description If true, excludes direct procurement methods. */
                 excludeDirectProcurement?: boolean;
             };
             header?: never;
