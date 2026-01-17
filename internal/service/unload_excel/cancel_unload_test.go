@@ -88,6 +88,7 @@ func TestService_CancelUnload(t *testing.T) {
 				nil, // minimalDumpingContracts
 				nil, // frequentCobidders
 				nil, // anomalousPrices
+				nil, // contractFragmentation
 				nil, // contract
 				s3Mock,
 				config.Minio{},

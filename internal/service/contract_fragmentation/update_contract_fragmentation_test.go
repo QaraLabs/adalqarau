@@ -84,7 +84,10 @@ func (m *repositoryMock) GetMaxContractID(context.Context) (int64, error) {
 
 type customerSupplierRepositoryMock struct{}
 
-func (m *customerSupplierRepositoryMock) GetCompanyByBIN(context.Context, string) (*company.Company, error) {
+func (m *customerSupplierRepositoryMock) GetCompanyByBIN(
+	context.Context,
+	string,
+) (*company.Company, error) {
 	return &company.Company{}, nil
 }
 
@@ -111,7 +114,9 @@ func (m *telegramServiceMock) NotifyCloseIndicator(
 
 type configRepositoryMock struct{}
 
-func (m *configRepositoryMock) GetBusinessConfig(context.Context) (serviceconfig.BusinessConfig, error) {
+func (m *configRepositoryMock) GetBusinessConfig(
+	context.Context,
+) (serviceconfig.BusinessConfig, error) {
 	return serviceconfig.DefaultBusinessConfig(), nil
 }
 

@@ -216,4 +216,6 @@ enum Indicator {
   INDICATOR_JOINT_BIDDERS = 7;
   // Export anomalous prices analysis.
   INDICATOR_ANOMALOUS_PRICES = 8;
+  // Export contract fragmentation analysis.
+  INDICATOR_CONTRACT_FRAGMENTATION = 9;
 }

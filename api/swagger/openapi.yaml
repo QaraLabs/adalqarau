@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-69-g4e77cdd
+    version: v1.6.0-72-g7c6b474
 paths:
     /v1/accelerated_payments:
         post:
@@ -4389,6 +4389,7 @@ components:
                         - INDICATOR_MINIMAL_DUMPING
                         - INDICATOR_JOINT_BIDDERS
                         - INDICATOR_ANOMALOUS_PRICES
+                        - INDICATOR_CONTRACT_FRAGMENTATION
                     type: string
                     description: Type of analysis data to export (contracts, indicators, etc.).
                     format: enum
@@ -4522,6 +4523,7 @@ components:
                         - INDICATOR_MINIMAL_DUMPING
                         - INDICATOR_JOINT_BIDDERS
                         - INDICATOR_ANOMALOUS_PRICES
+                        - INDICATOR_CONTRACT_FRAGMENTATION
                     type: string
                     description: Type of analysis data being exported.
                     format: enum

@@ -46,7 +46,12 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 	summary.ContractDiffCount = contractDiffCount
 
 	// Get contract fragmentation count
-	contractFragmentationCount, err := r.getIndicatorCount(ctx, "indicators.contract_fragmentation", bin, year)
+	contractFragmentationCount, err := r.getIndicatorCount(
+		ctx,
+		"indicators.contract_fragmentation",
+		bin,
+		year,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: contract fragmentation: %w", op, err)
 	}

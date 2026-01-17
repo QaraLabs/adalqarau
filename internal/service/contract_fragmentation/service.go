@@ -12,10 +12,25 @@ import (
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
-	GetContractFragmentations(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractFragmentation, error)
-	GetTotalContractFragmentationsCount(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
-	GetContractFragmentationContracts(ctx context.Context, ids []int64, minSum, maxSum float64) (map[int64][]analysis.ContractFragmentationContract, error)
-	ProcessContractFragmentations(ctx context.Context, monthRange int, minSum float64, maxSum float64) error
+	GetContractFragmentations(
+		ctx context.Context,
+		filter export.GetIndicatorFilter,
+	) ([]analysis.ContractFragmentation, error)
+	GetTotalContractFragmentationsCount(
+		ctx context.Context,
+		filter export.GetIndicatorFilter,
+	) (int64, error)
+	GetContractFragmentationContracts(
+		ctx context.Context,
+		ids []int64,
+		minSum, maxSum float64,
+	) (map[int64][]analysis.ContractFragmentationContract, error)
+	ProcessContractFragmentations(
+		ctx context.Context,
+		monthRange int,
+		minSum float64,
+		maxSum float64,
+	) error
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 	UpdateContractFragmentation(ctx context.Context, updateRequest common.UpdateRequest) error
