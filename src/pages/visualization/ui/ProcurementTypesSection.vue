@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
-import { FileText } from "lucide-vue-next";
+import { FileText, RotateCcw } from "lucide-vue-next";
 import type { EChartsOption } from "echarts";
 import {
   Card,
@@ -12,6 +12,7 @@ import {
 } from "@/shared/ui/card";
 import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 
 const props = defineProps<{
@@ -23,6 +24,32 @@ const { data, isPending } = useQuery({
   queryKey: ["visualization", "procurement-by-trade-method"],
   queryFn: () => api.getProcurementByTradeMethod({}),
 });
+
+// Chart refs for legend reset
+const stackedBarChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+const stackedAreaChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+
+// Track if any legend items are deselected
+const stackedBarHasSelection = ref(false);
+const stackedAreaHasSelection = ref(false);
+
+const handleStackedBarLegendChange = (selected: Record<string, boolean>) => {
+  stackedBarHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const handleStackedAreaLegendChange = (selected: Record<string, boolean>) => {
+  stackedAreaHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const resetStackedBarLegend = () => {
+  stackedBarChartRef.value?.resetLegendSelection();
+  stackedBarHasSelection.value = false;
+};
+
+const resetStackedAreaLegend = () => {
+  stackedAreaChartRef.value?.resetLegendSelection();
+  stackedAreaHasSelection.value = false;
+};
 
 // Color palette for trade methods
 const tradeMethodColors = [
@@ -222,36 +249,68 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- Stacked Bar Chart -->
       <Card>
-        <CardHeader>
-          <CardTitle>Партнерства по способам закупки</CardTitle>
-          <CardDescription>
-            Распределение партнерств по годам и способам
-          </CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Партнерства по способам закупки</CardTitle>
+            <CardDescription>
+              Распределение партнерств по годам и способам
+            </CardDescription>
+          </div>
+          <Button
+            v-if="stackedBarHasSelection"
+            variant="outline"
+            size="sm"
+            @click="resetStackedBarLegend"
+          >
+            <RotateCcw class="mr-1 h-3 w-3" />
+            Сбросить
+          </Button>
         </CardHeader>
         <CardContent>
           <template v-if="isPending">
             <Skeleton class="h-[400px] w-full" />
           </template>
           <template v-else>
-            <BaseChart :option="stackedBarChartOption" height="400px" />
+            <BaseChart
+              ref="stackedBarChartRef"
+              :option="stackedBarChartOption"
+              height="400px"
+              @legend-select-changed="handleStackedBarLegendChange"
+            />
           </template>
         </CardContent>
       </Card>
 
       <!-- Stacked Area Chart (Normalized) -->
       <Card>
-        <CardHeader>
-          <CardTitle>Доля способов закупки</CardTitle>
-          <CardDescription>
-            Процентное соотношение по годам
-          </CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Доля способов закупки</CardTitle>
+            <CardDescription>
+              Процентное соотношение по годам
+            </CardDescription>
+          </div>
+          <Button
+            v-if="stackedAreaHasSelection"
+            variant="outline"
+            size="sm"
+            @click="resetStackedAreaLegend"
+          >
+            <RotateCcw class="mr-1 h-3 w-3" />
+            Сбросить
+          </Button>
         </CardHeader>
         <CardContent>
           <template v-if="isPending">
             <Skeleton class="h-[400px] w-full" />
           </template>
           <template v-else>
-            <BaseChart :option="stackedAreaChartOption" height="400px" />
+            <BaseChart
+              ref="stackedAreaChartRef"
+              :option="stackedAreaChartOption"
+              height="400px"
+              @legend-select-changed="handleStackedAreaLegendChange"
+            />
           </template>
         </CardContent>
       </Card>

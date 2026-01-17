@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
-import { Users } from "lucide-vue-next";
+import { Users, RotateCcw } from "lucide-vue-next";
 import type { EChartsOption } from "echarts";
 import {
   Card,
@@ -12,6 +12,7 @@ import {
 } from "@/shared/ui/card";
 import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 
 const props = defineProps<{
@@ -40,13 +41,47 @@ const { data: distExcludeData, isPending: distExcludePending } = useQuery({
   queryFn: () => api.getTenderDistribution({ excludeDirectProcurement: true }),
 });
 
-const isPending = computed(
-  () =>
-    allPending.value ||
-    excludePending.value ||
-    distAllPending.value ||
-    distExcludePending.value,
+// Loading state for competition chart (needs both all and exclude data)
+const competitionPending = computed(
+  () => allPending.value || excludePending.value,
 );
+
+// Chart refs for legend reset
+const competitionChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+const distributionPieChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+const distributionBarChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+
+// Track if any legend items are deselected
+const competitionHasSelection = ref(false);
+const distributionPieHasSelection = ref(false);
+const distributionBarHasSelection = ref(false);
+
+const handleCompetitionLegendChange = (selected: Record<string, boolean>) => {
+  competitionHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const handleDistributionPieLegendChange = (selected: Record<string, boolean>) => {
+  distributionPieHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const handleDistributionBarLegendChange = (selected: Record<string, boolean>) => {
+  distributionBarHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const resetCompetitionLegend = () => {
+  competitionChartRef.value?.resetLegendSelection();
+  competitionHasSelection.value = false;
+};
+
+const resetDistributionPieLegend = () => {
+  distributionPieChartRef.value?.resetLegendSelection();
+  distributionPieHasSelection.value = false;
+};
+
+const resetDistributionBarLegend = () => {
+  distributionBarChartRef.value?.resetLegendSelection();
+  distributionBarHasSelection.value = false;
+};
 
 // Filter years based on toggle
 const filteredAllYears = computed(() => {
@@ -228,50 +263,98 @@ const distributionBarChartOption = computed<EChartsOption>(() => {
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- Average Participants -->
       <Card class="lg:col-span-2">
-        <CardHeader>
-          <CardTitle>Среднее количество участников по годам</CardTitle>
-          <CardDescription>
-            Сравнение всех тендеров и тендеров без прямых закупок
-          </CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Среднее количество участников по годам</CardTitle>
+            <CardDescription>
+              Сравнение всех тендеров и тендеров без прямых закупок
+            </CardDescription>
+          </div>
+          <Button
+            v-if="competitionHasSelection"
+            variant="outline"
+            size="sm"
+            @click="resetCompetitionLegend"
+          >
+            <RotateCcw class="mr-1 h-3 w-3" />
+            Сбросить
+          </Button>
         </CardHeader>
         <CardContent>
-          <template v-if="isPending">
+          <template v-if="competitionPending">
             <Skeleton class="h-[400px] w-full" />
           </template>
           <template v-else>
-            <BaseChart :option="competitionChartOption" height="400px" />
+            <BaseChart
+              ref="competitionChartRef"
+              :option="competitionChartOption"
+              height="400px"
+              @legend-select-changed="handleCompetitionLegendChange"
+            />
           </template>
         </CardContent>
       </Card>
 
       <!-- Distribution Pie -->
       <Card>
-        <CardHeader>
-          <CardTitle>Распределение по числу участников</CardTitle>
-          <CardDescription>Все тендеры</CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Распределение по числу участников</CardTitle>
+            <CardDescription>Все тендеры</CardDescription>
+          </div>
+          <Button
+            v-if="distributionPieHasSelection"
+            variant="outline"
+            size="sm"
+            @click="resetDistributionPieLegend"
+          >
+            <RotateCcw class="mr-1 h-3 w-3" />
+            Сбросить
+          </Button>
         </CardHeader>
         <CardContent>
-          <template v-if="isPending">
+          <template v-if="distAllPending">
             <Skeleton class="h-[350px] w-full" />
           </template>
           <template v-else>
-            <BaseChart :option="distributionChartOption" height="350px" />
+            <BaseChart
+              ref="distributionPieChartRef"
+              :option="distributionChartOption"
+              height="350px"
+              @legend-select-changed="handleDistributionPieLegendChange"
+            />
           </template>
         </CardContent>
       </Card>
 
       <!-- Distribution Bar (without direct) -->
       <Card>
-        <CardHeader>
-          <CardTitle>Распределение (без прямых закупок)</CardTitle>
-          <CardDescription>Тендеры с конкурентными процедурами</CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Распределение (без прямых закупок)</CardTitle>
+            <CardDescription>Тендеры с конкурентными процедурами</CardDescription>
+          </div>
+          <Button
+            v-if="distributionBarHasSelection"
+            variant="outline"
+            size="sm"
+            @click="resetDistributionBarLegend"
+          >
+            <RotateCcw class="mr-1 h-3 w-3" />
+            Сбросить
+          </Button>
         </CardHeader>
         <CardContent>
-          <template v-if="isPending">
+          <template v-if="distExcludePending">
             <Skeleton class="h-[350px] w-full" />
           </template>
           <template v-else>
-            <BaseChart :option="distributionBarChartOption" height="350px" />
+            <BaseChart
+              ref="distributionBarChartRef"
+              :option="distributionBarChartOption"
+              height="350px"
+              @legend-select-changed="handleDistributionBarLegendChange"
+            />
           </template>
         </CardContent>
       </Card>

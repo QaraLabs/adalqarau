@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
-import { TrendingUp } from "lucide-vue-next";
+import { TrendingUp, RotateCcw } from "lucide-vue-next";
 import type { EChartsOption } from "echarts";
 import {
   Card,
@@ -12,6 +12,7 @@ import {
 } from "@/shared/ui/card";
 import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 
 const props = defineProps<{
@@ -23,6 +24,32 @@ const { data, isPending } = useQuery({
   queryKey: ["visualization", "market-stats"],
   queryFn: () => api.getMarketStats({}),
 });
+
+// Chart refs for legend reset
+const yearlyChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+const cumulativeChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+
+// Track if any legend items are deselected
+const yearlyHasSelection = ref(false);
+const cumulativeHasSelection = ref(false);
+
+const handleYearlyLegendChange = (selected: Record<string, boolean>) => {
+  yearlyHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const handleCumulativeLegendChange = (selected: Record<string, boolean>) => {
+  cumulativeHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const resetYearlyLegend = () => {
+  yearlyChartRef.value?.resetLegendSelection();
+  yearlyHasSelection.value = false;
+};
+
+const resetCumulativeLegend = () => {
+  cumulativeChartRef.value?.resetLegendSelection();
+  cumulativeHasSelection.value = false;
+};
 
 // Filter years based on showCurrentYear toggle
 const filteredYears = computed(() => {
@@ -231,35 +258,67 @@ const formatNumber = (n: number | string | undefined) => {
     <!-- Charts -->
     <div class="grid gap-6 lg:grid-cols-2">
       <Card>
-        <CardHeader>
-          <CardTitle>Новые контракты, поставщики, заказчики по годам</CardTitle>
-          <CardDescription>
-            Количество новых записей за каждый год
-          </CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Новые контракты, поставщики, заказчики по годам</CardTitle>
+            <CardDescription>
+              Количество новых записей за каждый год
+            </CardDescription>
+          </div>
+          <Button
+            v-if="yearlyHasSelection"
+            variant="outline"
+            size="sm"
+            @click="resetYearlyLegend"
+          >
+            <RotateCcw class="mr-1 h-3 w-3" />
+            Сбросить
+          </Button>
         </CardHeader>
         <CardContent>
           <template v-if="isPending">
             <Skeleton class="h-[400px] w-full" />
           </template>
           <template v-else>
-            <BaseChart :option="yearlyChartOption" height="400px" />
+            <BaseChart
+              ref="yearlyChartRef"
+              :option="yearlyChartOption"
+              height="400px"
+              @legend-select-changed="handleYearlyLegendChange"
+            />
           </template>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Накопительный рост</CardTitle>
-          <CardDescription>
-            Общее количество с начала периода
-          </CardDescription>
+        <CardHeader class="flex-row items-center justify-between space-y-0">
+          <div>
+            <CardTitle>Накопительный рост</CardTitle>
+            <CardDescription>
+              Общее количество с начала периода
+            </CardDescription>
+          </div>
+          <Button
+            v-if="cumulativeHasSelection"
+            variant="outline"
+            size="sm"
+            @click="resetCumulativeLegend"
+          >
+            <RotateCcw class="mr-1 h-3 w-3" />
+            Сбросить
+          </Button>
         </CardHeader>
         <CardContent>
           <template v-if="isPending">
             <Skeleton class="h-[400px] w-full" />
           </template>
           <template v-else>
-            <BaseChart :option="cumulativeChartOption" height="400px" />
+            <BaseChart
+              ref="cumulativeChartRef"
+              :option="cumulativeChartOption"
+              height="400px"
+              @legend-select-changed="handleCumulativeLegendChange"
+            />
           </template>
         </CardContent>
       </Card>

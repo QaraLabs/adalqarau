@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
-import { AlertTriangle } from "lucide-vue-next";
+import { AlertTriangle, RotateCcw } from "lucide-vue-next";
 import type { EChartsOption } from "echarts";
 import {
   Card,
@@ -14,6 +14,7 @@ import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Switch } from "@/shared/ui/switch";
 import { Label } from "@/shared/ui/label";
+import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 
 const props = defineProps<{
@@ -23,6 +24,21 @@ const props = defineProps<{
 
 // Normalized toggle for indicator trends
 const showNormalized = ref(false);
+
+// Chart ref for legend reset
+const indicatorTrendsChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+
+// Track if any legend items are deselected
+const indicatorTrendsHasSelection = ref(false);
+
+const handleIndicatorTrendsLegendChange = (selected: Record<string, boolean>) => {
+  indicatorTrendsHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const resetIndicatorTrendsLegend = () => {
+  indicatorTrendsChartRef.value?.resetLegendSelection();
+  indicatorTrendsHasSelection.value = false;
+};
 
 const { data: indicatorsData, isPending: indicatorsPending } = useQuery({
   queryKey: ["visualization", "indicators-by-year"],
@@ -35,18 +51,9 @@ const { data: marketData, isPending: marketPending } = useQuery({
   queryFn: () => api.getMarketStats({}),
 });
 
-const { data: statusData, isPending: statusPending } = useQuery({
-  queryKey: ["visualization", "indicator-status-distribution"],
-  queryFn: () => api.getIndicatorStatusDistribution({}),
-});
-
-const { data: cobiddersData, isPending: cobiddersPending } = useQuery({
-  queryKey: ["visualization", "high-risk-cobidders"],
-  queryFn: () => api.getHighRiskCobidders({ threshold: 70, participantCount: 2 }),
-});
-
-const isPending = computed(
-  () => indicatorsPending.value || statusPending.value || cobiddersPending.value,
+// Loading state for normalized toggle (needs both indicators and market data)
+const indicatorsLoading = computed(
+  () => indicatorsPending.value || marketPending.value,
 );
 
 // Color palette for indicators
@@ -166,116 +173,6 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
   };
 });
 
-const statusDistributionChartOption = computed<EChartsOption>(() => {
-  if (!statusData.value) return {};
-
-  const data = [
-    {
-      value: Number(statusData.value.pending || 0),
-      name: "Ожидает",
-      itemStyle: { color: "#f59e0b" },
-    },
-    {
-      value: Number(statusData.value.inProgress || 0),
-      name: "В работе",
-      itemStyle: { color: "#3b82f6" },
-    },
-    {
-      value: Number(statusData.value.resolved || 0),
-      name: "Решено",
-      itemStyle: { color: "#10b981" },
-    },
-    {
-      value: Number(statusData.value.rejected || 0),
-      name: "Отклонено",
-      itemStyle: { color: "#6b7280" },
-    },
-  ];
-
-  return {
-    tooltip: {
-      trigger: "item",
-      formatter: "{b}: {c} ({d}%)",
-    },
-    legend: {
-      orient: "vertical",
-      left: "left",
-      top: "center",
-    },
-    series: [
-      {
-        name: "Статусы",
-        type: "pie",
-        radius: ["40%", "70%"],
-        center: ["60%", "50%"],
-        avoidLabelOverlap: false,
-        itemStyle: {
-          borderRadius: 4,
-          borderColor: "#fff",
-          borderWidth: 2,
-        },
-        label: {
-          show: false,
-        },
-        emphasis: {
-          label: {
-            show: true,
-            fontSize: 16,
-            fontWeight: "bold",
-          },
-        },
-        data,
-      },
-    ],
-  };
-});
-
-const cobiddersChartOption = computed<EChartsOption>(() => {
-  if (!cobiddersData.value?.years) return {};
-
-  // Filter years based on showCurrentYear toggle
-  const filteredYears = props.showCurrentYear
-    ? cobiddersData.value.years
-    : cobiddersData.value.years.filter((y) => y.year !== props.currentYear);
-
-  const years = filteredYears.map((y) => y.year).filter((y): y is number => y !== undefined);
-  const counts = filteredYears.map((y) => Number(y.pairCount || 0));
-
-  return {
-    tooltip: {
-      trigger: "axis",
-    },
-    grid: {
-      left: "3%",
-      right: "4%",
-      bottom: "3%",
-      containLabel: true,
-    },
-    xAxis: {
-      type: "category",
-      data: years,
-      boundaryGap: false,
-    },
-    yAxis: {
-      type: "value",
-      name: "Кол-во пар",
-      nameLocation: "middle",
-      nameGap: 40,
-    },
-    series: [
-      {
-        name: "Высокорисковые пары",
-        type: "line",
-        data: counts,
-        smooth: true,
-        itemStyle: { color: "#ef4444" },
-        areaStyle: { opacity: 0.2 },
-        symbol: "circle",
-        symbolSize: 8,
-      },
-    ],
-  };
-});
 </script>
 
 <template>
@@ -285,69 +182,48 @@ const cobiddersChartOption = computed<EChartsOption>(() => {
       <h2 class="text-lg font-semibold">Тренды индикаторов</h2>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-2">
-      <!-- Indicator Trends -->
-      <Card class="lg:col-span-2">
-        <CardHeader class="flex-row items-center justify-between space-y-0">
-          <div>
-            <CardTitle>Количество индикаторов по годам</CardTitle>
-            <CardDescription>
-              Динамика выявленных индикаторов риска
-            </CardDescription>
-          </div>
+    <Card>
+      <CardHeader class="flex-row items-center justify-between space-y-0">
+        <div>
+          <CardTitle>Количество индикаторов по годам</CardTitle>
+          <CardDescription>
+            Динамика выявленных индикаторов риска
+          </CardDescription>
+        </div>
+        <div class="flex items-center gap-3">
+          <Button
+            v-if="indicatorTrendsHasSelection"
+            variant="outline"
+            size="sm"
+            @click="resetIndicatorTrendsLegend"
+          >
+            <RotateCcw class="mr-1 h-3 w-3" />
+            Сбросить
+          </Button>
           <div class="flex items-center gap-2">
             <Switch
               id="normalized-indicators"
-              v-model:checked="showNormalized"
+              v-model="showNormalized"
             />
             <Label for="normalized-indicators" class="cursor-pointer text-sm">
               На 1000 контрактов
             </Label>
           </div>
-        </CardHeader>
-        <CardContent>
-          <template v-if="isPending">
-            <Skeleton class="h-[400px] w-full" />
-          </template>
-          <template v-else>
-            <BaseChart :option="indicatorTrendsChartOption" height="400px" />
-          </template>
-        </CardContent>
-      </Card>
-
-      <!-- Status Distribution -->
-      <Card>
-        <CardHeader>
-          <CardTitle>Распределение по статусам</CardTitle>
-          <CardDescription>Текущее состояние всех индикаторов</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <template v-if="isPending">
-            <Skeleton class="h-[350px] w-full" />
-          </template>
-          <template v-else>
-            <BaseChart :option="statusDistributionChartOption" height="350px" />
-          </template>
-        </CardContent>
-      </Card>
-
-      <!-- High-Risk Cobidders -->
-      <Card>
-        <CardHeader>
-          <CardTitle>Высокорисковые совместные участники</CardTitle>
-          <CardDescription>
-            Пары с долей совместного участия более 70%
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <template v-if="isPending">
-            <Skeleton class="h-[350px] w-full" />
-          </template>
-          <template v-else>
-            <BaseChart :option="cobiddersChartOption" height="350px" />
-          </template>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <template v-if="indicatorsLoading">
+          <Skeleton class="h-[400px] w-full" />
+        </template>
+        <template v-else>
+          <BaseChart
+            ref="indicatorTrendsChartRef"
+            :option="indicatorTrendsChartOption"
+            height="400px"
+            @legend-select-changed="handleIndicatorTrendsLegendChange"
+          />
+        </template>
+      </CardContent>
+    </Card>
   </section>
 </template>

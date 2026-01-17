@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
-import { MapPin } from "lucide-vue-next";
+import { MapPin, RotateCcw } from "lucide-vue-next";
 import type { EChartsOption } from "echarts";
 import {
   Card,
@@ -14,6 +14,7 @@ import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Switch } from "@/shared/ui/switch";
 import { Label } from "@/shared/ui/label";
+import { Button } from "@/shared/ui/button";
 import {
   Select,
   SelectContent,
@@ -31,6 +32,32 @@ const props = defineProps<{
 const selectedRegionId = ref<string | undefined>(undefined);
 // Toggle for normalized view (indicators per 1000 contracts)
 const showNormalized = ref(false);
+
+// Chart refs for legend reset
+const regionBarChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+const regionalTrendsChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+
+// Track if any legend items are deselected
+const regionBarHasSelection = ref(false);
+const regionalTrendsHasSelection = ref(false);
+
+const handleRegionBarLegendChange = (selected: Record<string, boolean>) => {
+  regionBarHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const handleRegionalTrendsLegendChange = (selected: Record<string, boolean>) => {
+  regionalTrendsHasSelection.value = Object.values(selected).some((v) => !v);
+};
+
+const resetRegionBarLegend = () => {
+  regionBarChartRef.value?.resetLegendSelection();
+  regionBarHasSelection.value = false;
+};
+
+const resetRegionalTrendsLegend = () => {
+  regionalTrendsChartRef.value?.resetLegendSelection();
+  regionalTrendsHasSelection.value = false;
+};
 
 const { data: regionsData, isPending: regionsPending } = useQuery({
   queryKey: ["visualization", "indicators-by-region"],
@@ -84,9 +111,16 @@ const regionBarChartOption = computed<EChartsOption>(() => {
   const indicators = Array.from(allIndicators);
 
   // For normalized view, filter regions with zero contracts
-  const filteredRegions = showNormalized.value
+  let filteredRegions = showNormalized.value
     ? regionsData.value.regions.filter((r) => Number(r.totalContracts || 0) > 0)
-    : regionsData.value.regions;
+    : [...regionsData.value.regions];
+
+  // Sort regions by total indicator count (descending)
+  filteredRegions = filteredRegions.sort((a, b) => {
+    const totalA = a.indicators?.reduce((sum, ind) => sum + Number(ind.count || 0), 0) || 0;
+    const totalB = b.indicators?.reduce((sum, ind) => sum + Number(ind.count || 0), 0) || 0;
+    return totalB - totalA;
+  });
 
   const regions = filteredRegions.map((r) => r.regionName || "");
 
@@ -250,14 +284,25 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               {{ showNormalized ? "Нормализованное распределение для сравнения регионов" : "Общее количество индикаторов в каждом регионе" }}
             </CardDescription>
           </div>
-          <div class="flex items-center gap-2">
-            <Switch
-              id="normalized-regions"
-              v-model:checked="showNormalized"
-            />
-            <Label for="normalized-regions" class="cursor-pointer text-sm">
-              На 1000 контрактов
-            </Label>
+          <div class="flex items-center gap-3">
+            <Button
+              v-if="regionBarHasSelection"
+              variant="outline"
+              size="sm"
+              @click="resetRegionBarLegend"
+            >
+              <RotateCcw class="mr-1 h-3 w-3" />
+              Сбросить
+            </Button>
+            <div class="flex items-center gap-2">
+              <Switch
+                id="normalized-regions"
+                v-model="showNormalized"
+              />
+              <Label for="normalized-regions" class="cursor-pointer text-sm">
+                На 1000 контрактов
+              </Label>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -265,7 +310,12 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
             <Skeleton class="h-[450px] w-full" />
           </template>
           <template v-else>
-            <BaseChart :option="regionBarChartOption" height="450px" />
+            <BaseChart
+              ref="regionBarChartRef"
+              :option="regionBarChartOption"
+              height="450px"
+              @legend-select-changed="handleRegionBarLegendChange"
+            />
           </template>
         </CardContent>
       </Card>
@@ -279,20 +329,31 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               Динамика индикаторов в выбранном регионе
             </CardDescription>
           </div>
-          <Select v-model="selectedRegionId">
-            <SelectTrigger class="w-[200px]">
-              <SelectValue placeholder="Выберите регион" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in regionOptions"
-                :key="option.value"
-                :value="option.value"
-              >
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <div class="flex items-center gap-3">
+            <Button
+              v-if="regionalTrendsHasSelection"
+              variant="outline"
+              size="sm"
+              @click="resetRegionalTrendsLegend"
+            >
+              <RotateCcw class="mr-1 h-3 w-3" />
+              Сбросить
+            </Button>
+            <Select v-model="selectedRegionId">
+              <SelectTrigger class="w-[200px]">
+                <SelectValue placeholder="Выберите регион" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="option in regionOptions"
+                  :key="option.value"
+                  :value="option.value"
+                >
+                  {{ option.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </CardHeader>
         <CardContent>
           <template v-if="trendsPending">
@@ -304,7 +365,12 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
             </div>
           </template>
           <template v-else>
-            <BaseChart :option="regionalTrendsChartOption" height="400px" />
+            <BaseChart
+              ref="regionalTrendsChartRef"
+              :option="regionalTrendsChartOption"
+              height="400px"
+              @legend-select-changed="handleRegionalTrendsLegendChange"
+            />
           </template>
         </CardContent>
       </Card>
