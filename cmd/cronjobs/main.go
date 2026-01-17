@@ -28,6 +28,7 @@ import (
 	process_pairs "github.com/DACA-Project/daca-api/cmd/cronjobs/process_partnership_intensity"
 	process_dumping_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_super_dumping"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_unload_requests"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/refresh_analytics_cache"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/resync_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
 	"github.com/DACA-Project/daca-api/config"
@@ -353,6 +354,13 @@ func defineSupportJobs(cfg *config.Config) []JobDefinition {
 				process_unload_requests.RunProcessUnloadRequests(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.ProcessUnloadRequests,
+		},
+		{
+			Name: "refresh_analytics_cache",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				refresh_analytics_cache.RunRefreshAnalyticsCacheCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.RefreshAnalyticsCache,
 		},
 		{
 			Name: "telegram_bot",
