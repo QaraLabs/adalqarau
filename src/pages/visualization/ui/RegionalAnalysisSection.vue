@@ -32,31 +32,38 @@ const props = defineProps<{
 const selectedRegionId = ref<string | undefined>(undefined);
 // Toggle for normalized view (indicators per 1000 contracts)
 const showNormalized = ref(false);
+const showTrendsNormalized = ref(false);
 
 // Chart refs for legend reset
 const regionBarChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
 const regionalTrendsChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
 
-// Track if any legend items are deselected
+// Track if any legend items are deselected and which ones are selected
 const regionBarHasSelection = ref(false);
 const regionalTrendsHasSelection = ref(false);
+const selectedRegionIndicators = ref<Record<string, boolean>>({});
+const selectedTrendsIndicators = ref<Record<string, boolean>>({});
 
 const handleRegionBarLegendChange = (selected: Record<string, boolean>) => {
   regionBarHasSelection.value = Object.values(selected).some((v) => !v);
+  selectedRegionIndicators.value = selected;
 };
 
 const handleRegionalTrendsLegendChange = (selected: Record<string, boolean>) => {
   regionalTrendsHasSelection.value = Object.values(selected).some((v) => !v);
+  selectedTrendsIndicators.value = selected;
 };
 
 const resetRegionBarLegend = () => {
   regionBarChartRef.value?.resetLegendSelection();
   regionBarHasSelection.value = false;
+  selectedRegionIndicators.value = {};
 };
 
 const resetRegionalTrendsLegend = () => {
   regionalTrendsChartRef.value?.resetLegendSelection();
   regionalTrendsHasSelection.value = false;
+  selectedTrendsIndicators.value = {};
 };
 
 // Cache config for visualization queries
@@ -101,6 +108,13 @@ const indicatorColors: Record<string, string> = {
   CUSTOMER_SUPPLIER_PAIR: "#10b981",
 };
 
+// Helper to get indicator label from indicator code
+const getIndicatorLabel = (indicator: string) => {
+  return regionsData.value?.regions?.[0]?.indicators?.find(
+    (i) => i.indicator === indicator,
+  )?.label || indicator;
+};
+
 // Unified chart that supports both normal and normalized views
 const regionBarChartOption = computed<EChartsOption>(() => {
   if (!regionsData.value?.regions) return {};
@@ -120,11 +134,30 @@ const regionBarChartOption = computed<EChartsOption>(() => {
     ? regionsData.value.regions.filter((r) => Number(r.totalContracts || 0) > 0)
     : [...regionsData.value.regions];
 
-  // Sort regions by total indicator count (descending)
+  // Sort regions by total indicator value (descending)
+  // Takes into account: normalized view and selected legend items
   filteredRegions = filteredRegions.sort((a, b) => {
-    const totalA = a.indicators?.reduce((sum, ind) => sum + Number(ind.count || 0), 0) || 0;
-    const totalB = b.indicators?.reduce((sum, ind) => sum + Number(ind.count || 0), 0) || 0;
-    return totalB - totalA;
+    const calcTotal = (region: typeof a) => {
+      let total = 0;
+      region.indicators?.forEach((ind) => {
+        // Check if this indicator is selected (or if no selection tracking yet, include all)
+        const label = getIndicatorLabel(ind.indicator || "");
+        const isSelected = Object.keys(selectedRegionIndicators.value).length === 0
+          || selectedRegionIndicators.value[label] !== false;
+
+        if (isSelected) {
+          const count = Number(ind.count || 0);
+          if (showNormalized.value) {
+            const contracts = Number(region.totalContracts || 1);
+            total += (count / contracts) * 1000;
+          } else {
+            total += count;
+          }
+        }
+      });
+      return total;
+    };
+    return calcTotal(b) - calcTotal(a);
   });
 
   const regions = filteredRegions.map((r) => r.regionName || "");
@@ -141,13 +174,8 @@ const regionBarChartOption = computed<EChartsOption>(() => {
       return count;
     });
 
-    const label =
-      regionsData.value?.regions?.[0]?.indicators?.find(
-        (i) => i.indicator === indicator,
-      )?.label || indicator;
-
     return {
-      name: label,
+      name: getIndicatorLabel(indicator),
       type: "bar" as const,
       stack: "total",
       emphasis: { focus: "series" as const },
@@ -212,6 +240,15 @@ const regionBarChartOption = computed<EChartsOption>(() => {
   };
 });
 
+// Create contracts by year map for regional trends normalization
+const trendsContractsByYear = computed(() => {
+  const map = new Map<number, number>();
+  trendsData.value?.contractsByYears?.forEach((y) => {
+    if (y.year) map.set(y.year, Number(y.count || 0));
+  });
+  return map;
+});
+
 const regionalTrendsChartOption = computed<EChartsOption>(() => {
   if (!trendsData.value?.indicators) return {};
 
@@ -228,9 +265,19 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
     years = years.filter((y) => y !== props.currentYear);
   }
 
+  // Check if we can normalize
+  const canNormalize = showTrendsNormalized.value && trendsContractsByYear.value.size > 0;
+
   const series = trendsData.value.indicators.map((ind) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
-    const data = years.map((y) => Number(yearMap.get(y) || 0));
+    const data = years.map((y) => {
+      const count = Number(yearMap.get(y) || 0);
+      if (canNormalize) {
+        const contracts = trendsContractsByYear.value.get(y) || 1;
+        return Number(((count / contracts) * 1000).toFixed(2));
+      }
+      return count;
+    });
 
     return {
       name: ind.label || ind.indicator,
@@ -248,6 +295,23 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
   return {
     tooltip: {
       trigger: "axis",
+      formatter: canNormalize
+        ? (params) => {
+            if (!Array.isArray(params)) return "";
+            const items = params as unknown as Array<{
+              marker: string;
+              seriesName: string;
+              value: number;
+              axisValue: string;
+            }>;
+            const year = items[0]?.axisValue || "";
+            let html = `<strong>${year}</strong><br/>`;
+            items.forEach((item) => {
+              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 контрактов<br/>`;
+            });
+            return html;
+          }
+        : undefined,
     },
     legend: {
       bottom: 0,
@@ -266,6 +330,9 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
+      name: canNormalize ? "На 1000 контрактов" : undefined,
+      nameLocation: "middle",
+      nameGap: 50,
     },
     series,
   };
@@ -331,7 +398,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
           <div>
             <CardTitle>Тренды по региону</CardTitle>
             <CardDescription>
-              Динамика индикаторов в выбранном регионе
+              {{ showTrendsNormalized ? "Нормализованная динамика индикаторов" : "Динамика индикаторов в выбранном регионе" }}
             </CardDescription>
           </div>
           <div class="flex items-center gap-3">
@@ -344,6 +411,15 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               <RotateCcw class="mr-1 h-3 w-3" />
               Сбросить
             </Button>
+            <div class="flex items-center gap-2">
+              <Switch
+                id="normalized-trends"
+                v-model="showTrendsNormalized"
+              />
+              <Label for="normalized-trends" class="cursor-pointer text-sm">
+                На 1000 контрактов
+              </Label>
+            </div>
             <Select v-model="selectedRegionId">
               <SelectTrigger class="w-[200px]">
                 <SelectValue placeholder="Выберите регион" />
