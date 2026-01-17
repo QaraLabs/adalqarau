@@ -161,6 +161,9 @@ watch(
 
 const queryEnabled = computed(() => isBinValid.value);
 
+// Cache config - 2 minutes stale time, 10 minutes gc time
+const cacheConfig = { staleTime: 2 * 60 * 1000, gcTime: 10 * 60 * 1000 };
+
 // Main data query
 const { data, isFetching, isPending } = useQuery({
   queryKey: computed(() => [
@@ -182,6 +185,7 @@ const { data, isFetching, isPending } = useQuery({
       },
     ),
   placeholderData: keepPreviousData,
+  ...cacheConfig,
 });
 
 // Summary query
@@ -198,6 +202,7 @@ const { data: summaryData, isPending: isSummaryPending } = useQuery({
       { bin: debouncedBin.value },
       { year: year.value ? parseInt(year.value) : undefined },
     ),
+  ...cacheConfig,
 });
 
 // Format count with yearly in parentheses
@@ -205,7 +210,7 @@ function formatCountWithYearly(allTime: number, yearly: number): string {
   return `${allTime} (${yearly})`;
 }
 
-// Format joint bidders with breakdown: X/Y (A,B)
+// Format joint bidders with breakdown: X/Y (A/B)
 // X = pairs all-time, Y = triples all-time, A = pairs yearly, B = triples yearly
 function formatJointBidders(
   pairs: number,
@@ -213,7 +218,7 @@ function formatJointBidders(
   pairsYearly: number,
   triplesYearly: number,
 ): string {
-  return `${pairs}/${triples} (${pairsYearly},${triplesYearly})`;
+  return `${pairs}/${triples} (${pairsYearly}/${triplesYearly})`;
 }
 
 // Summary cards config
