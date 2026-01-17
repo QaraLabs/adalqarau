@@ -32,6 +32,23 @@ type ContractFragmentation struct {
 	AssignedTo     *string
 	AssignedToName *string
 	AssignedAt     *time.Time
+	Contracts      []ContractFragmentationContract
+}
+
+type ContractFragmentationContract struct {
+	ID                int64                          `json:"id"`
+	ContractNumberSys string                         `json:"contract_number_sys"`
+	ContractDate      string                         `json:"contract_date"`
+	ContractSum       float64                        `json:"contract_sum"`
+	FaktSum           float64                        `json:"fakt_sum"`
+	PaySum            float64                        `json:"pay_sum"`
+	PayDate           string                         `json:"pay_date"`
+	Payments          []ContractFragmentationPayment `json:"payments"`
+}
+
+type ContractFragmentationPayment struct {
+	PayDate string  `json:"pay_date"`
+	PaySum  float64 `json:"pay_sum"`
 }
 
 func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
@@ -62,6 +79,7 @@ func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
 		AssignedTo:      c.AssignedTo,
 		AssignedToName:  c.AssignedToName,
 		AssignedAt:      assignedAt,
+		Contracts:       contractFragmentationContractsToProto(c.Contracts),
 	}
 }
 
@@ -69,6 +87,46 @@ func (c *ContractFragmentation) ToProtoSlice(items []ContractFragmentation) []*p
 	result := make([]*pb.ContractFragmentation, 0, len(items))
 	for _, item := range items {
 		result = append(result, item.ToProto())
+	}
+	return result
+}
+
+func contractFragmentationContractsToProto(
+	items []ContractFragmentationContract,
+) []*pb.ContractFragmentationContract {
+	if len(items) == 0 {
+		return nil
+	}
+
+	result := make([]*pb.ContractFragmentationContract, 0, len(items))
+	for _, item := range items {
+		result = append(result, &pb.ContractFragmentationContract{
+			Id:                item.ID,
+			ContractNumberSys: item.ContractNumberSys,
+			ContractDate:      item.ContractDate,
+			ContractSum:       item.ContractSum,
+			FaktSum:           item.FaktSum,
+			PaySum:            item.PaySum,
+			PayDate:           item.PayDate,
+			Payments:          contractFragmentationPaymentsToProto(item.Payments),
+		})
+	}
+	return result
+}
+
+func contractFragmentationPaymentsToProto(
+	items []ContractFragmentationPayment,
+) []*pb.ContractFragmentationPayment {
+	if len(items) == 0 {
+		return nil
+	}
+
+	result := make([]*pb.ContractFragmentationPayment, 0, len(items))
+	for _, item := range items {
+		result = append(result, &pb.ContractFragmentationPayment{
+			PayDate: item.PayDate,
+			PaySum:  item.PaySum,
+		})
 	}
 	return result
 }

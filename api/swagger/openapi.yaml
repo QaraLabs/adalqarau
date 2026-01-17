@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-57-g65f4b7f
+    version: v1.6.0-58-gc2a436d
 paths:
     /v1/accelerated_payments:
         post:
@@ -2696,6 +2696,55 @@ components:
                     type: string
                     description: Timestamp when the indicator was taken in progress.
                     format: date-time
+                contracts:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/contract_fragmentation.v1.ContractFragmentationContract'
+                    description: List of contracts included in this fragmentation record.
+        contract_fragmentation.v1.ContractFragmentationContract:
+            required:
+                - id
+                - contractNumberSys
+                - contractDate
+                - contractSum
+                - faktSum
+                - paySum
+                - payDate
+                - payments
+            type: object
+            properties:
+                id:
+                    type: string
+                contractNumberSys:
+                    type: string
+                contractDate:
+                    type: string
+                contractSum:
+                    type: number
+                    format: double
+                faktSum:
+                    type: number
+                    format: double
+                paySum:
+                    type: number
+                    format: double
+                payDate:
+                    type: string
+                payments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/contract_fragmentation.v1.ContractFragmentationPayment'
+        contract_fragmentation.v1.ContractFragmentationPayment:
+            required:
+                - payDate
+                - paySum
+            type: object
+            properties:
+                payDate:
+                    type: string
+                paySum:
+                    type: number
+                    format: double
         contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse:
             type: object
             properties:

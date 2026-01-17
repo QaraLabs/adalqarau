@@ -553,6 +553,40 @@ func (m *ContractFragmentation) validate(all bool) error {
 		}
 	}
 
+	for idx, item := range m.GetContracts() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ContractFragmentationValidationError{
+						field:  fmt.Sprintf("Contracts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ContractFragmentationValidationError{
+						field:  fmt.Sprintf("Contracts[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ContractFragmentationValidationError{
+					field:  fmt.Sprintf("Contracts[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
 	if m.Reason != nil {
 		// no validation rules for Reason
 	}
@@ -644,6 +678,264 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ContractFragmentationValidationError{}
+
+// Validate checks the field values on ContractFragmentationContract with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ContractFragmentationContract) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ContractFragmentationContract with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// ContractFragmentationContractMultiError, or nil if none found.
+func (m *ContractFragmentationContract) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ContractFragmentationContract) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for ContractNumberSys
+
+	// no validation rules for ContractDate
+
+	// no validation rules for ContractSum
+
+	// no validation rules for FaktSum
+
+	// no validation rules for PaySum
+
+	// no validation rules for PayDate
+
+	for idx, item := range m.GetPayments() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ContractFragmentationContractValidationError{
+						field:  fmt.Sprintf("Payments[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ContractFragmentationContractValidationError{
+						field:  fmt.Sprintf("Payments[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ContractFragmentationContractValidationError{
+					field:  fmt.Sprintf("Payments[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ContractFragmentationContractMultiError(errors)
+	}
+
+	return nil
+}
+
+// ContractFragmentationContractMultiError is an error wrapping multiple
+// validation errors returned by ContractFragmentationContract.ValidateAll()
+// if the designated constraints aren't met.
+type ContractFragmentationContractMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ContractFragmentationContractMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ContractFragmentationContractMultiError) AllErrors() []error { return m }
+
+// ContractFragmentationContractValidationError is the validation error
+// returned by ContractFragmentationContract.Validate if the designated
+// constraints aren't met.
+type ContractFragmentationContractValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ContractFragmentationContractValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ContractFragmentationContractValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ContractFragmentationContractValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ContractFragmentationContractValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ContractFragmentationContractValidationError) ErrorName() string {
+	return "ContractFragmentationContractValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ContractFragmentationContractValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sContractFragmentationContract.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ContractFragmentationContractValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ContractFragmentationContractValidationError{}
+
+// Validate checks the field values on ContractFragmentationPayment with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ContractFragmentationPayment) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ContractFragmentationPayment with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ContractFragmentationPaymentMultiError, or nil if none found.
+func (m *ContractFragmentationPayment) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ContractFragmentationPayment) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for PayDate
+
+	// no validation rules for PaySum
+
+	if len(errors) > 0 {
+		return ContractFragmentationPaymentMultiError(errors)
+	}
+
+	return nil
+}
+
+// ContractFragmentationPaymentMultiError is an error wrapping multiple
+// validation errors returned by ContractFragmentationPayment.ValidateAll() if
+// the designated constraints aren't met.
+type ContractFragmentationPaymentMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ContractFragmentationPaymentMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ContractFragmentationPaymentMultiError) AllErrors() []error { return m }
+
+// ContractFragmentationPaymentValidationError is the validation error returned
+// by ContractFragmentationPayment.Validate if the designated constraints
+// aren't met.
+type ContractFragmentationPaymentValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ContractFragmentationPaymentValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ContractFragmentationPaymentValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ContractFragmentationPaymentValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ContractFragmentationPaymentValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ContractFragmentationPaymentValidationError) ErrorName() string {
+	return "ContractFragmentationPaymentValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ContractFragmentationPaymentValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sContractFragmentationPayment.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ContractFragmentationPaymentValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ContractFragmentationPaymentValidationError{}
 
 // Validate checks the field values on UpdateContractFragmentationRequest with
 // the rules defined in the proto definition for this message. If any rules

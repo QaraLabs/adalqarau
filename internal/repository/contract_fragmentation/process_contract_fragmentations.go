@@ -59,6 +59,11 @@ func (r *Repository) ProcessContractFragmentations(
 				pi.ref_enstru_code,
 				EXTRACT(MONTH FROM p.pay_date)::INTEGER AS month,
 				c.id AS contract_id,
+				c.contract_number_sys,
+				c.crdate,
+				c.contract_sum,
+				c.fakt_sum,
+				p.pay_date::date AS pay_date,
 				(p.pay_sum * (pi.plan_amount / pt.total_plan_amount)) AS amount
 			FROM contracts c
 			INNER JOIN payments p ON p.contract_id = c.id
@@ -157,6 +162,107 @@ func (r *Repository) ProcessContractFragmentations(
 				AND ag.month_start = cc.month_start
 				AND ag.month_end = cc.month_end
 		),
+		contract_payments AS (
+			SELECT
+				customer_bin,
+				supplier_bin,
+				region_id,
+				year,
+				fakt_trade_name,
+				ref_enstru_code,
+				((month - 1) / $1) * $1 + 1 AS month_start,
+				LEAST(((month - 1) / $1) * $1 + $1, 12) AS month_end,
+				contract_id,
+				MAX(contract_number_sys) AS contract_number_sys,
+				MAX(crdate)::date AS contract_date,
+				MAX(contract_sum) AS contract_sum,
+				MAX(fakt_sum) AS fakt_sum,
+				pay_date AS pay_date,
+				SUM(amount) AS pay_sum
+			FROM base
+			WHERE month BETWEEN 1 AND 12
+			GROUP BY
+				customer_bin,
+				supplier_bin,
+				region_id,
+				year,
+				fakt_trade_name,
+				ref_enstru_code,
+				month_start,
+				month_end,
+				contract_id,
+				pay_date
+		),
+		contract_agg AS (
+			SELECT
+				customer_bin,
+				supplier_bin,
+				region_id,
+				year,
+				fakt_trade_name,
+				ref_enstru_code,
+				month_start,
+				month_end,
+				contract_id,
+				MAX(contract_number_sys) AS contract_number_sys,
+				MAX(contract_date) AS contract_date,
+				MAX(contract_sum) AS contract_sum,
+				MAX(fakt_sum) AS fakt_sum,
+				SUM(pay_sum) AS pay_sum,
+				MAX(pay_date) AS pay_date,
+				jsonb_agg(
+					jsonb_build_object(
+						'pay_date', pay_date::text,
+						'pay_sum', pay_sum
+					)
+					ORDER BY pay_date
+				) AS payments
+			FROM contract_payments
+			GROUP BY
+				customer_bin,
+				supplier_bin,
+				region_id,
+				year,
+				fakt_trade_name,
+				ref_enstru_code,
+				month_start,
+				month_end,
+				contract_id
+		),
+		contracts_json AS (
+			SELECT
+				customer_bin,
+				supplier_bin,
+				region_id,
+				year,
+				fakt_trade_name,
+				ref_enstru_code,
+				month_start,
+				month_end,
+				jsonb_agg(
+					jsonb_build_object(
+						'id', contract_id,
+						'contract_number_sys', COALESCE(contract_number_sys, ''),
+						'contract_date', COALESCE(contract_date::text, ''),
+						'contract_sum', COALESCE(contract_sum, 0),
+						'fakt_sum', COALESCE(fakt_sum, 0),
+						'pay_sum', COALESCE(pay_sum, 0),
+						'pay_date', COALESCE(pay_date::text, ''),
+						'payments', COALESCE(payments, '[]'::jsonb)
+					)
+					ORDER BY contract_id
+				) AS contracts
+			FROM contract_agg
+			GROUP BY
+				customer_bin,
+				supplier_bin,
+				region_id,
+				year,
+				fakt_trade_name,
+				ref_enstru_code,
+				month_start,
+				month_end
+		),
 		deleted AS (
 			DELETE FROM indicators.contract_fragmentation cf
 			WHERE NOT EXISTS (
@@ -177,14 +283,34 @@ func (r *Repository) ProcessContractFragmentations(
 				customer_bin, supplier_bin, ref_enstru_code, fakt_trade_name,
 				region_id, year, month_start, month_end,
 				total_sum, avg_month_sum, months_count, contract_count,
-				month_sums, calculated_at
+				month_sums, contracts, calculated_at
 			)
 			SELECT
-				customer_bin, supplier_bin, ref_enstru_code, fakt_trade_name,
-				region_id, year, month_start, month_end,
-				total_sum, avg_month_sum, months_count, contract_count,
-				month_sums, NOW()
-			FROM merged
+				m.customer_bin,
+				m.supplier_bin,
+				m.ref_enstru_code,
+				m.fakt_trade_name,
+				m.region_id,
+				m.year,
+				m.month_start,
+				m.month_end,
+				m.total_sum,
+				m.avg_month_sum,
+				m.months_count,
+				m.contract_count,
+				m.month_sums,
+				COALESCE(cj.contracts, '[]'::jsonb),
+				NOW()
+			FROM merged m
+			LEFT JOIN contracts_json cj
+				ON cj.customer_bin = m.customer_bin
+				AND cj.supplier_bin = m.supplier_bin
+				AND cj.region_id = m.region_id
+				AND cj.year = m.year
+				AND cj.fakt_trade_name = m.fakt_trade_name
+				AND cj.ref_enstru_code = m.ref_enstru_code
+				AND cj.month_start = m.month_start
+				AND cj.month_end = m.month_end
 			ON CONFLICT (customer_bin, supplier_bin, ref_enstru_code, region_id, year, month_start, month_end, fakt_trade_name)
 			DO UPDATE SET
 				total_sum = EXCLUDED.total_sum,
@@ -192,13 +318,15 @@ func (r *Repository) ProcessContractFragmentations(
 				months_count = EXCLUDED.months_count,
 				contract_count = EXCLUDED.contract_count,
 				month_sums = EXCLUDED.month_sums,
+				contracts = EXCLUDED.contracts,
 				calculated_at = EXCLUDED.calculated_at
 			WHERE
 				indicators.contract_fragmentation.total_sum IS DISTINCT FROM EXCLUDED.total_sum OR
 				indicators.contract_fragmentation.avg_month_sum IS DISTINCT FROM EXCLUDED.avg_month_sum OR
 				indicators.contract_fragmentation.months_count IS DISTINCT FROM EXCLUDED.months_count OR
 				indicators.contract_fragmentation.contract_count IS DISTINCT FROM EXCLUDED.contract_count OR
-				indicators.contract_fragmentation.month_sums IS DISTINCT FROM EXCLUDED.month_sums
+				indicators.contract_fragmentation.month_sums IS DISTINCT FROM EXCLUDED.month_sums OR
+				indicators.contract_fragmentation.contracts IS DISTINCT FROM EXCLUDED.contracts
 			RETURNING id
 		)
 		SELECT

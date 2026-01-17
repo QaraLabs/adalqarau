@@ -34,6 +34,15 @@ func (m *repositoryMock) GetTotalContractFragmentationsCount(
 	return 0, nil
 }
 
+func (m *repositoryMock) GetContractFragmentationContracts(
+	context.Context,
+	[]int64,
+	float64,
+	float64,
+) (map[int64][]analysis.ContractFragmentationContract, error) {
+	return map[int64][]analysis.ContractFragmentationContract{}, nil
+}
+
 func (m *repositoryMock) ProcessContractFragmentations(
 	context.Context,
 	int,
