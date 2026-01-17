@@ -7,12 +7,13 @@
 package company_indicatorsv1
 
 import (
-	_ "google.golang.org/genproto/googleapis/api"
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
+
+	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	_ "google.golang.org/genproto/googleapis/api"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -515,7 +516,7 @@ type IndicatorSummary struct {
 	FrequentCobiddersCount int32 `protobuf:"varint,7,opt,name=frequent_cobidders_count,json=frequentCobiddersCount,proto3" json:"frequent_cobidders_count,omitempty"`
 	// Count in anomalous prices indicator.
 	AnomalousPricesCount int32 `protobuf:"varint,8,opt,name=anomalous_prices_count,json=anomalousPricesCount,proto3" json:"anomalous_prices_count,omitempty"`
-	// Yearly count for customer-supplier pairs (from partnership_intensity_years).
+	// Yearly customer-supplier pairs count (partnership_intensity_years).
 	CustomerSupplierPairYearlyCount int32 `protobuf:"varint,9,opt,name=customer_supplier_pair_yearly_count,json=customerSupplierPairYearlyCount,proto3" json:"customer_supplier_pair_yearly_count,omitempty"`
 	// Breakdown of frequent co-bidders by group size (all-time).
 	FrequentCobiddersPairsCount   int32 `protobuf:"varint,10,opt,name=frequent_cobidders_pairs_count,json=frequentCobiddersPairsCount,proto3" json:"frequent_cobidders_pairs_count,omitempty"`

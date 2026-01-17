@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-58-gfb161f7
+    version: v1.6.0-62-g97daea9
 paths:
     /v1/accelerated_payments:
         post:
@@ -2684,7 +2684,7 @@ components:
                     format: int32
                 customerSupplierPairYearlyCount:
                     type: integer
-                    description: Yearly count for customer-supplier pairs (from partnership_intensity_years).
+                    description: Yearly customer-supplier pairs count (partnership_intensity_years).
                     format: int32
                 frequentCobiddersPairsCount:
                     type: integer
