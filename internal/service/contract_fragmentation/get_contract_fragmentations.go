@@ -7,6 +7,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 )
 
 func (s *Service) GetContractFragmentations(
@@ -28,6 +29,39 @@ func (s *Service) GetContractFragmentations(
 	items, err = s.EnrichContractFragmentations(ctx, items)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	cfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		cfg = serviceconfig.DefaultBusinessConfig()
+	}
+
+	if cfg.ContractFragmentationMinSum == 0 {
+		cfg.ContractFragmentationMinSum = serviceconfig.DefaultContractFragmentationMinSum
+	}
+	if cfg.ContractFragmentationMaxSum == 0 {
+		cfg.ContractFragmentationMaxSum = serviceconfig.DefaultContractFragmentationMaxSum
+	}
+
+	if len(items) > 0 {
+		ids := make([]int64, 0, len(items))
+		for _, item := range items {
+			ids = append(ids, item.ID)
+		}
+
+		contractsByID, err := s.repo.GetContractFragmentationContracts(
+			ctx,
+			ids,
+			cfg.ContractFragmentationMinSum,
+			cfg.ContractFragmentationMaxSum,
+		)
+		if err != nil {
+			return nil, 0, fmt.Errorf("%s: %w", op, err)
+		}
+
+		for i := range items {
+			items[i].Contracts = contractsByID[items[i].ID]
+		}
 	}
 
 	return items, int(totalCount), nil

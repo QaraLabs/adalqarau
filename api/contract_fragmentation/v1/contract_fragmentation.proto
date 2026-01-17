@@ -110,6 +110,26 @@ message ContractFragmentation {
   // Timestamp when the indicator was taken in progress.
   google.protobuf.Timestamp assigned_at = 21
       [(google.api.field_behavior) = OPTIONAL];
+  // List of contracts included in this fragmentation record.
+  repeated ContractFragmentationContract contracts = 22
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ContractFragmentationContract {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string contract_number_sys = 2 [(google.api.field_behavior) = REQUIRED];
+  string contract_date = 3 [(google.api.field_behavior) = REQUIRED];
+  double contract_sum = 4 [(google.api.field_behavior) = REQUIRED];
+  double fakt_sum = 5 [(google.api.field_behavior) = REQUIRED];
+  double pay_sum = 6 [(google.api.field_behavior) = REQUIRED];
+  string pay_date = 7 [(google.api.field_behavior) = REQUIRED];
+  repeated ContractFragmentationPayment payments = 8
+      [(google.api.field_behavior) = REQUIRED];
+}
+
+message ContractFragmentationPayment {
+  string pay_date = 1 [(google.api.field_behavior) = REQUIRED];
+  double pay_sum = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 message UpdateContractFragmentationRequest {

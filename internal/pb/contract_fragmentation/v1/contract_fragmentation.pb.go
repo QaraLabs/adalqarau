@@ -217,7 +217,9 @@ type ContractFragmentation struct {
 	// Display name of assigned user.
 	AssignedToName *string `protobuf:"bytes,20,opt,name=assigned_to_name,json=assignedToName,proto3,oneof" json:"assigned_to_name,omitempty"`
 	// Timestamp when the indicator was taken in progress.
-	AssignedAt    *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=assigned_at,json=assignedAt,proto3" json:"assigned_at,omitempty"`
+	AssignedAt *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=assigned_at,json=assignedAt,proto3" json:"assigned_at,omitempty"`
+	// List of contracts included in this fragmentation record.
+	Contracts     []*ContractFragmentationContract `protobuf:"bytes,22,rep,name=contracts,proto3" json:"contracts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -399,6 +401,165 @@ func (x *ContractFragmentation) GetAssignedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *ContractFragmentation) GetContracts() []*ContractFragmentationContract {
+	if x != nil {
+		return x.Contracts
+	}
+	return nil
+}
+
+type ContractFragmentationContract struct {
+	state             protoimpl.MessageState          `protogen:"open.v1"`
+	Id                int64                           `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	ContractNumberSys string                          `protobuf:"bytes,2,opt,name=contract_number_sys,json=contractNumberSys,proto3" json:"contract_number_sys,omitempty"`
+	ContractDate      string                          `protobuf:"bytes,3,opt,name=contract_date,json=contractDate,proto3" json:"contract_date,omitempty"`
+	ContractSum       float64                         `protobuf:"fixed64,4,opt,name=contract_sum,json=contractSum,proto3" json:"contract_sum,omitempty"`
+	FaktSum           float64                         `protobuf:"fixed64,5,opt,name=fakt_sum,json=faktSum,proto3" json:"fakt_sum,omitempty"`
+	PaySum            float64                         `protobuf:"fixed64,6,opt,name=pay_sum,json=paySum,proto3" json:"pay_sum,omitempty"`
+	PayDate           string                          `protobuf:"bytes,7,opt,name=pay_date,json=payDate,proto3" json:"pay_date,omitempty"`
+	Payments          []*ContractFragmentationPayment `protobuf:"bytes,8,rep,name=payments,proto3" json:"payments,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ContractFragmentationContract) Reset() {
+	*x = ContractFragmentationContract{}
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContractFragmentationContract) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContractFragmentationContract) ProtoMessage() {}
+
+func (x *ContractFragmentationContract) ProtoReflect() protoreflect.Message {
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContractFragmentationContract.ProtoReflect.Descriptor instead.
+func (*ContractFragmentationContract) Descriptor() ([]byte, []int) {
+	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ContractFragmentationContract) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ContractFragmentationContract) GetContractNumberSys() string {
+	if x != nil {
+		return x.ContractNumberSys
+	}
+	return ""
+}
+
+func (x *ContractFragmentationContract) GetContractDate() string {
+	if x != nil {
+		return x.ContractDate
+	}
+	return ""
+}
+
+func (x *ContractFragmentationContract) GetContractSum() float64 {
+	if x != nil {
+		return x.ContractSum
+	}
+	return 0
+}
+
+func (x *ContractFragmentationContract) GetFaktSum() float64 {
+	if x != nil {
+		return x.FaktSum
+	}
+	return 0
+}
+
+func (x *ContractFragmentationContract) GetPaySum() float64 {
+	if x != nil {
+		return x.PaySum
+	}
+	return 0
+}
+
+func (x *ContractFragmentationContract) GetPayDate() string {
+	if x != nil {
+		return x.PayDate
+	}
+	return ""
+}
+
+func (x *ContractFragmentationContract) GetPayments() []*ContractFragmentationPayment {
+	if x != nil {
+		return x.Payments
+	}
+	return nil
+}
+
+type ContractFragmentationPayment struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PayDate       string                 `protobuf:"bytes,1,opt,name=pay_date,json=payDate,proto3" json:"pay_date,omitempty"`
+	PaySum        float64                `protobuf:"fixed64,2,opt,name=pay_sum,json=paySum,proto3" json:"pay_sum,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContractFragmentationPayment) Reset() {
+	*x = ContractFragmentationPayment{}
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContractFragmentationPayment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContractFragmentationPayment) ProtoMessage() {}
+
+func (x *ContractFragmentationPayment) ProtoReflect() protoreflect.Message {
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContractFragmentationPayment.ProtoReflect.Descriptor instead.
+func (*ContractFragmentationPayment) Descriptor() ([]byte, []int) {
+	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ContractFragmentationPayment) GetPayDate() string {
+	if x != nil {
+		return x.PayDate
+	}
+	return ""
+}
+
+func (x *ContractFragmentationPayment) GetPaySum() float64 {
+	if x != nil {
+		return x.PaySum
+	}
+	return 0
+}
+
 type UpdateContractFragmentationRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Id     int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -412,7 +573,7 @@ type UpdateContractFragmentationRequest struct {
 
 func (x *UpdateContractFragmentationRequest) Reset() {
 	*x = UpdateContractFragmentationRequest{}
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[3]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -424,7 +585,7 @@ func (x *UpdateContractFragmentationRequest) String() string {
 func (*UpdateContractFragmentationRequest) ProtoMessage() {}
 
 func (x *UpdateContractFragmentationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[3]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -437,7 +598,7 @@ func (x *UpdateContractFragmentationRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use UpdateContractFragmentationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateContractFragmentationRequest) Descriptor() ([]byte, []int) {
-	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{3}
+	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdateContractFragmentationRequest) GetId() int64 {
@@ -476,7 +637,7 @@ type GetContractFragmentationYearsRequest struct {
 
 func (x *GetContractFragmentationYearsRequest) Reset() {
 	*x = GetContractFragmentationYearsRequest{}
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[4]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -488,7 +649,7 @@ func (x *GetContractFragmentationYearsRequest) String() string {
 func (*GetContractFragmentationYearsRequest) ProtoMessage() {}
 
 func (x *GetContractFragmentationYearsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[4]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -501,7 +662,7 @@ func (x *GetContractFragmentationYearsRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetContractFragmentationYearsRequest.ProtoReflect.Descriptor instead.
 func (*GetContractFragmentationYearsRequest) Descriptor() ([]byte, []int) {
-	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{4}
+	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{6}
 }
 
 type GetContractFragmentationYearsResponse struct {
@@ -513,7 +674,7 @@ type GetContractFragmentationYearsResponse struct {
 
 func (x *GetContractFragmentationYearsResponse) Reset() {
 	*x = GetContractFragmentationYearsResponse{}
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[5]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -525,7 +686,7 @@ func (x *GetContractFragmentationYearsResponse) String() string {
 func (*GetContractFragmentationYearsResponse) ProtoMessage() {}
 
 func (x *GetContractFragmentationYearsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[5]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -538,7 +699,7 @@ func (x *GetContractFragmentationYearsResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetContractFragmentationYearsResponse.ProtoReflect.Descriptor instead.
 func (*GetContractFragmentationYearsResponse) Descriptor() ([]byte, []int) {
-	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{5}
+	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetContractFragmentationYearsResponse) GetYears() []int32 {
@@ -556,7 +717,7 @@ type GetContractFragmentationFaktTradeMethodsRequest struct {
 
 func (x *GetContractFragmentationFaktTradeMethodsRequest) Reset() {
 	*x = GetContractFragmentationFaktTradeMethodsRequest{}
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[6]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -568,7 +729,7 @@ func (x *GetContractFragmentationFaktTradeMethodsRequest) String() string {
 func (*GetContractFragmentationFaktTradeMethodsRequest) ProtoMessage() {}
 
 func (x *GetContractFragmentationFaktTradeMethodsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[6]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -581,7 +742,7 @@ func (x *GetContractFragmentationFaktTradeMethodsRequest) ProtoReflect() protore
 
 // Deprecated: Use GetContractFragmentationFaktTradeMethodsRequest.ProtoReflect.Descriptor instead.
 func (*GetContractFragmentationFaktTradeMethodsRequest) Descriptor() ([]byte, []int) {
-	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{6}
+	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{8}
 }
 
 type GetContractFragmentationFaktTradeMethodsResponse struct {
@@ -593,7 +754,7 @@ type GetContractFragmentationFaktTradeMethodsResponse struct {
 
 func (x *GetContractFragmentationFaktTradeMethodsResponse) Reset() {
 	*x = GetContractFragmentationFaktTradeMethodsResponse{}
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[7]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -605,7 +766,7 @@ func (x *GetContractFragmentationFaktTradeMethodsResponse) String() string {
 func (*GetContractFragmentationFaktTradeMethodsResponse) ProtoMessage() {}
 
 func (x *GetContractFragmentationFaktTradeMethodsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[7]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -618,7 +779,7 @@ func (x *GetContractFragmentationFaktTradeMethodsResponse) ProtoReflect() protor
 
 // Deprecated: Use GetContractFragmentationFaktTradeMethodsResponse.ProtoReflect.Descriptor instead.
 func (*GetContractFragmentationFaktTradeMethodsResponse) Descriptor() ([]byte, []int) {
-	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{7}
+	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetContractFragmentationFaktTradeMethodsResponse) GetFaktTradeMethods() []string {
@@ -636,7 +797,7 @@ type UpdateContractFragmentationResponse struct {
 
 func (x *UpdateContractFragmentationResponse) Reset() {
 	*x = UpdateContractFragmentationResponse{}
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[8]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -648,7 +809,7 @@ func (x *UpdateContractFragmentationResponse) String() string {
 func (*UpdateContractFragmentationResponse) ProtoMessage() {}
 
 func (x *UpdateContractFragmentationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[8]
+	mi := &file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -661,7 +822,7 @@ func (x *UpdateContractFragmentationResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UpdateContractFragmentationResponse.ProtoReflect.Descriptor instead.
 func (*UpdateContractFragmentationResponse) Descriptor() ([]byte, []int) {
-	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{8}
+	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP(), []int{10}
 }
 
 var File_contract_fragmentation_v1_contract_fragmentation_proto protoreflect.FileDescriptor
@@ -683,7 +844,7 @@ const file_contract_fragmentation_v1_contract_fragmentation_proto_rawDesc = "" +
 	"\x06status\x18\b \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x01R\x06status\"\xc7\x01\n" +
 	"!GetContractFragmentationsResponse\x12n\n" +
 	"\x17contract_fragmentations\x18\x01 \x03(\v20.contract_fragmentation.v1.ContractFragmentationB\x03\xe0A\x02R\x16contractFragmentations\x122\n" +
-	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"\xb7\b\n" +
+	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page\"\x94\t\n" +
 	"\x15ContractFragmentation\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12&\n" +
 	"\fcustomer_bin\x18\x02 \x01(\tB\x03\xe0A\x02R\vcustomerBin\x12&\n" +
@@ -710,13 +871,26 @@ const file_contract_fragmentation_v1_contract_fragmentation_proto_rawDesc = "" +
 	"assignedTo\x88\x01\x01\x122\n" +
 	"\x10assigned_to_name\x18\x14 \x01(\tB\x03\xe0A\x01H\x02R\x0eassignedToName\x88\x01\x01\x12@\n" +
 	"\vassigned_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x01R\n" +
-	"assignedAt\x1a<\n" +
+	"assignedAt\x12[\n" +
+	"\tcontracts\x18\x16 \x03(\v28.contract_fragmentation.v1.ContractFragmentationContractB\x03\xe0A\x01R\tcontracts\x1a<\n" +
 	"\x0eMonthSumsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01B\t\n" +
 	"\a_reasonB\x0e\n" +
 	"\f_assigned_toB\x13\n" +
-	"\x11_assigned_to_name\"\xda\x01\n" +
+	"\x11_assigned_to_name\"\xf3\x02\n" +
+	"\x1dContractFragmentationContract\x12\x13\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x123\n" +
+	"\x13contract_number_sys\x18\x02 \x01(\tB\x03\xe0A\x02R\x11contractNumberSys\x12(\n" +
+	"\rcontract_date\x18\x03 \x01(\tB\x03\xe0A\x02R\fcontractDate\x12&\n" +
+	"\fcontract_sum\x18\x04 \x01(\x01B\x03\xe0A\x02R\vcontractSum\x12\x1e\n" +
+	"\bfakt_sum\x18\x05 \x01(\x01B\x03\xe0A\x02R\afaktSum\x12\x1c\n" +
+	"\apay_sum\x18\x06 \x01(\x01B\x03\xe0A\x02R\x06paySum\x12\x1e\n" +
+	"\bpay_date\x18\a \x01(\tB\x03\xe0A\x02R\apayDate\x12X\n" +
+	"\bpayments\x18\b \x03(\v27.contract_fragmentation.v1.ContractFragmentationPaymentB\x03\xe0A\x02R\bpayments\"\\\n" +
+	"\x1cContractFragmentationPayment\x12\x1e\n" +
+	"\bpay_date\x18\x01 \x01(\tB\x03\xe0A\x02R\apayDate\x12\x1c\n" +
+	"\apay_sum\x18\x02 \x01(\x01B\x03\xe0A\x02R\x06paySum\"\xda\x01\n" +
 	"\"UpdateContractFragmentationRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x127\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x1a.shared.v1.IndicatorStatusB\x03\xe0A\x02R\x06status\x12 \n" +
@@ -751,53 +925,57 @@ func file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescGZIP() [
 	return file_contract_fragmentation_v1_contract_fragmentation_proto_rawDescData
 }
 
-var file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_contract_fragmentation_v1_contract_fragmentation_proto_goTypes = []any{
 	(*GetContractFragmentationsRequest)(nil),                 // 0: contract_fragmentation.v1.GetContractFragmentationsRequest
 	(*GetContractFragmentationsResponse)(nil),                // 1: contract_fragmentation.v1.GetContractFragmentationsResponse
 	(*ContractFragmentation)(nil),                            // 2: contract_fragmentation.v1.ContractFragmentation
-	(*UpdateContractFragmentationRequest)(nil),               // 3: contract_fragmentation.v1.UpdateContractFragmentationRequest
-	(*GetContractFragmentationYearsRequest)(nil),             // 4: contract_fragmentation.v1.GetContractFragmentationYearsRequest
-	(*GetContractFragmentationYearsResponse)(nil),            // 5: contract_fragmentation.v1.GetContractFragmentationYearsResponse
-	(*GetContractFragmentationFaktTradeMethodsRequest)(nil),  // 6: contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest
-	(*GetContractFragmentationFaktTradeMethodsResponse)(nil), // 7: contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse
-	(*UpdateContractFragmentationResponse)(nil),              // 8: contract_fragmentation.v1.UpdateContractFragmentationResponse
-	nil,                           // 9: contract_fragmentation.v1.ContractFragmentation.MonthSumsEntry
-	(*v1.SortOptions)(nil),        // 10: shared.v1.SortOptions
-	(*v1.SortCriteria)(nil),       // 11: shared.v1.SortCriteria
-	(*v1.PaginationRequest)(nil),  // 12: shared.v1.PaginationRequest
-	(v1.IndicatorStatus)(0),       // 13: shared.v1.IndicatorStatus
-	(*v1.PageDescriptor)(nil),     // 14: shared.v1.PageDescriptor
-	(*v1.Customer)(nil),           // 15: shared.v1.Customer
-	(*v1.Supplier)(nil),           // 16: shared.v1.Supplier
-	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(*ContractFragmentationContract)(nil),                    // 3: contract_fragmentation.v1.ContractFragmentationContract
+	(*ContractFragmentationPayment)(nil),                     // 4: contract_fragmentation.v1.ContractFragmentationPayment
+	(*UpdateContractFragmentationRequest)(nil),               // 5: contract_fragmentation.v1.UpdateContractFragmentationRequest
+	(*GetContractFragmentationYearsRequest)(nil),             // 6: contract_fragmentation.v1.GetContractFragmentationYearsRequest
+	(*GetContractFragmentationYearsResponse)(nil),            // 7: contract_fragmentation.v1.GetContractFragmentationYearsResponse
+	(*GetContractFragmentationFaktTradeMethodsRequest)(nil),  // 8: contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest
+	(*GetContractFragmentationFaktTradeMethodsResponse)(nil), // 9: contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse
+	(*UpdateContractFragmentationResponse)(nil),              // 10: contract_fragmentation.v1.UpdateContractFragmentationResponse
+	nil,                           // 11: contract_fragmentation.v1.ContractFragmentation.MonthSumsEntry
+	(*v1.SortOptions)(nil),        // 12: shared.v1.SortOptions
+	(*v1.SortCriteria)(nil),       // 13: shared.v1.SortCriteria
+	(*v1.PaginationRequest)(nil),  // 14: shared.v1.PaginationRequest
+	(v1.IndicatorStatus)(0),       // 15: shared.v1.IndicatorStatus
+	(*v1.PageDescriptor)(nil),     // 16: shared.v1.PageDescriptor
+	(*v1.Customer)(nil),           // 17: shared.v1.Customer
+	(*v1.Supplier)(nil),           // 18: shared.v1.Supplier
+	(*timestamppb.Timestamp)(nil), // 19: google.protobuf.Timestamp
 }
 var file_contract_fragmentation_v1_contract_fragmentation_proto_depIdxs = []int32{
-	10, // 0: contract_fragmentation.v1.GetContractFragmentationsRequest.search_text:type_name -> shared.v1.SortOptions
-	11, // 1: contract_fragmentation.v1.GetContractFragmentationsRequest.sort_criteria:type_name -> shared.v1.SortCriteria
-	12, // 2: contract_fragmentation.v1.GetContractFragmentationsRequest.pagination:type_name -> shared.v1.PaginationRequest
-	13, // 3: contract_fragmentation.v1.GetContractFragmentationsRequest.status:type_name -> shared.v1.IndicatorStatus
+	12, // 0: contract_fragmentation.v1.GetContractFragmentationsRequest.search_text:type_name -> shared.v1.SortOptions
+	13, // 1: contract_fragmentation.v1.GetContractFragmentationsRequest.sort_criteria:type_name -> shared.v1.SortCriteria
+	14, // 2: contract_fragmentation.v1.GetContractFragmentationsRequest.pagination:type_name -> shared.v1.PaginationRequest
+	15, // 3: contract_fragmentation.v1.GetContractFragmentationsRequest.status:type_name -> shared.v1.IndicatorStatus
 	2,  // 4: contract_fragmentation.v1.GetContractFragmentationsResponse.contract_fragmentations:type_name -> contract_fragmentation.v1.ContractFragmentation
-	14, // 5: contract_fragmentation.v1.GetContractFragmentationsResponse.page:type_name -> shared.v1.PageDescriptor
-	15, // 6: contract_fragmentation.v1.ContractFragmentation.customer:type_name -> shared.v1.Customer
-	16, // 7: contract_fragmentation.v1.ContractFragmentation.supplier:type_name -> shared.v1.Supplier
-	9,  // 8: contract_fragmentation.v1.ContractFragmentation.month_sums:type_name -> contract_fragmentation.v1.ContractFragmentation.MonthSumsEntry
-	13, // 9: contract_fragmentation.v1.ContractFragmentation.status:type_name -> shared.v1.IndicatorStatus
-	17, // 10: contract_fragmentation.v1.ContractFragmentation.assigned_at:type_name -> google.protobuf.Timestamp
-	13, // 11: contract_fragmentation.v1.UpdateContractFragmentationRequest.status:type_name -> shared.v1.IndicatorStatus
-	0,  // 12: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations:input_type -> contract_fragmentation.v1.GetContractFragmentationsRequest
-	4,  // 13: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears:input_type -> contract_fragmentation.v1.GetContractFragmentationYearsRequest
-	6,  // 14: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods:input_type -> contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest
-	3,  // 15: contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation:input_type -> contract_fragmentation.v1.UpdateContractFragmentationRequest
-	1,  // 16: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations:output_type -> contract_fragmentation.v1.GetContractFragmentationsResponse
-	5,  // 17: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears:output_type -> contract_fragmentation.v1.GetContractFragmentationYearsResponse
-	7,  // 18: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods:output_type -> contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse
-	8,  // 19: contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation:output_type -> contract_fragmentation.v1.UpdateContractFragmentationResponse
-	16, // [16:20] is the sub-list for method output_type
-	12, // [12:16] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	16, // 5: contract_fragmentation.v1.GetContractFragmentationsResponse.page:type_name -> shared.v1.PageDescriptor
+	17, // 6: contract_fragmentation.v1.ContractFragmentation.customer:type_name -> shared.v1.Customer
+	18, // 7: contract_fragmentation.v1.ContractFragmentation.supplier:type_name -> shared.v1.Supplier
+	11, // 8: contract_fragmentation.v1.ContractFragmentation.month_sums:type_name -> contract_fragmentation.v1.ContractFragmentation.MonthSumsEntry
+	15, // 9: contract_fragmentation.v1.ContractFragmentation.status:type_name -> shared.v1.IndicatorStatus
+	19, // 10: contract_fragmentation.v1.ContractFragmentation.assigned_at:type_name -> google.protobuf.Timestamp
+	3,  // 11: contract_fragmentation.v1.ContractFragmentation.contracts:type_name -> contract_fragmentation.v1.ContractFragmentationContract
+	4,  // 12: contract_fragmentation.v1.ContractFragmentationContract.payments:type_name -> contract_fragmentation.v1.ContractFragmentationPayment
+	15, // 13: contract_fragmentation.v1.UpdateContractFragmentationRequest.status:type_name -> shared.v1.IndicatorStatus
+	0,  // 14: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations:input_type -> contract_fragmentation.v1.GetContractFragmentationsRequest
+	6,  // 15: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears:input_type -> contract_fragmentation.v1.GetContractFragmentationYearsRequest
+	8,  // 16: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods:input_type -> contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest
+	5,  // 17: contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation:input_type -> contract_fragmentation.v1.UpdateContractFragmentationRequest
+	1,  // 18: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentations:output_type -> contract_fragmentation.v1.GetContractFragmentationsResponse
+	7,  // 19: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears:output_type -> contract_fragmentation.v1.GetContractFragmentationYearsResponse
+	9,  // 20: contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods:output_type -> contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse
+	10, // 21: contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation:output_type -> contract_fragmentation.v1.UpdateContractFragmentationResponse
+	18, // [18:22] is the sub-list for method output_type
+	14, // [14:18] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_contract_fragmentation_v1_contract_fragmentation_proto_init() }
@@ -806,14 +984,14 @@ func file_contract_fragmentation_v1_contract_fragmentation_proto_init() {
 		return
 	}
 	file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[2].OneofWrappers = []any{}
-	file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[3].OneofWrappers = []any{}
+	file_contract_fragmentation_v1_contract_fragmentation_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_contract_fragmentation_v1_contract_fragmentation_proto_rawDesc), len(file_contract_fragmentation_v1_contract_fragmentation_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
