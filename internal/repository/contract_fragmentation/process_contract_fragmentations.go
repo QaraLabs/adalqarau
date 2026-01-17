@@ -48,7 +48,7 @@ const processContractFragmentationsQuery = `
 			c.customer_bin,
 			c.supplier_bin,
 			c.region_id,
-			c.fin_year AS year,
+			EXTRACT(YEAR FROM c.crdate)::INTEGER AS year,
 			c.fakt_trade_name,
 			pi.ref_enstru_code,
 			EXTRACT(MONTH FROM p.pay_date)::INTEGER AS month,
