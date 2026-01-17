@@ -14,7 +14,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
-import { INDICATOR_LABEL } from "@/shared/lib/bindings";
+import { INDICATOR_LABEL, BACKEND_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatRelativeTime } from "@/shared/lib/formatters";
 
 const { data, isPending } = useQuery({
@@ -27,7 +27,9 @@ const total = computed(() => Number(data.value?.total || 0));
 
 function getIndicatorLabel(indicator: string) {
   return (
-    INDICATOR_LABEL[indicator as keyof typeof INDICATOR_LABEL] || indicator
+    BACKEND_INDICATOR_LABEL[indicator] ||
+    INDICATOR_LABEL[indicator as keyof typeof INDICATOR_LABEL] ||
+    indicator
   );
 }
 

@@ -243,7 +243,7 @@ const regionBarChartOption = computed<EChartsOption>(() => {
 // Create contracts by year map for regional trends normalization
 const trendsContractsByYear = computed(() => {
   const map = new Map<number, number>();
-  trendsData.value?.contractsByYears?.forEach((y) => {
+  trendsData.value?.contractsByYear?.forEach((y: { year?: number; count?: string }) => {
     if (y.year) map.set(y.year, Number(y.count || 0));
   });
   return map;
