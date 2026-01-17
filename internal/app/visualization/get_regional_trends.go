@@ -69,9 +69,9 @@ func (i *Implementation) GetRegionalTrends(
 	}
 
 	return &pb.GetRegionalTrendsResponse{
-		RegionId:        result.RegionID,
-		RegionName:      result.RegionName,
-		Indicators:      indicators,
+		RegionId:         result.RegionID,
+		RegionName:       result.RegionName,
+		Indicators:       indicators,
 		ContractsByYears: contractsByYear,
 	}, nil
 }
