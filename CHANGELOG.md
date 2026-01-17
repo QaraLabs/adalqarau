@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.11.1](https://github.com/DACA-Project/daca-fe/compare/v4.11.0...v4.11.1) (2026-01-17)
+
+
+### Bug Fixes
+
+* add backend indicator name mapping for activity display ([6f07930](https://github.com/DACA-Project/daca-fe/commit/6f079302c40fd2ff82256ac77951d825f313c46a))
+
 ## [4.11.0](https://github.com/DACA-Project/daca-fe/compare/v4.10.0...v4.11.0) (2026-01-17)
 
 
