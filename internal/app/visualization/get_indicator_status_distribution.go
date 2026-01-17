@@ -51,10 +51,10 @@ func (i *Implementation) GetIndicatorStatusDistribution(
 	}
 
 	return &pb.GetIndicatorStatusDistributionResponse{
-		Pending:     totalPending,
-		InProgress:  totalInProgress,
-		Resolved:    totalResolved,
-		Rejected:    totalRejected,
+		Pending:      totalPending,
+		InProgress:   totalInProgress,
+		Resolved:     totalResolved,
+		Rejected:     totalRejected,
 		ByIndicators: byIndicator,
 	}, nil
 }

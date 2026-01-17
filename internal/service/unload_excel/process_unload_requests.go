@@ -249,7 +249,10 @@ func (s *Service) handleCustomerSupplierPairs(
 		// Fetch all-time data (year=0 in DB)
 		allTimeRequest := baseRequest
 		allTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		allTimePairs, _, allTimeErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, allTimeRequest)
+		allTimePairs, _, allTimeErr := s.customerSupplierPair.GetCustomerSupplierPairs(
+			ctx,
+			allTimeRequest,
+		)
 		if allTimeErr != nil {
 			return nil, "", fmt.Errorf("failed to get all-time pairs: %w", allTimeErr)
 		}
@@ -257,7 +260,10 @@ func (s *Service) handleCustomerSupplierPairs(
 		// Fetch yearly data (year>0 in DB)
 		yearlyRequest := baseRequest
 		yearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		yearlyPairs, _, yearlyErr := s.customerSupplierPair.GetCustomerSupplierPairs(ctx, yearlyRequest)
+		yearlyPairs, _, yearlyErr := s.customerSupplierPair.GetCustomerSupplierPairs(
+			ctx,
+			yearlyRequest,
+		)
 		if yearlyErr != nil {
 			return nil, "", fmt.Errorf("failed to get yearly pairs: %w", yearlyErr)
 		}
@@ -476,7 +482,10 @@ func (s *Service) handleFrequentCobidders(
 		pairsAllTimeRequest := baseRequest
 		pairsAllTimeRequest.ParticipantCount = 2
 		pairsAllTimeRequest.YearFilterMode = export.YearFilterModeAllTimeOnly
-		pairsAllTime, _, pairsAllTimeErr := s.frequentCobidders.GetFrequentCobidders(ctx, pairsAllTimeRequest)
+		pairsAllTime, _, pairsAllTimeErr := s.frequentCobidders.GetFrequentCobidders(
+			ctx,
+			pairsAllTimeRequest,
+		)
 		if pairsAllTimeErr != nil {
 			return nil, "", fmt.Errorf("failed to get pairs all-time: %w", pairsAllTimeErr)
 		}
@@ -497,7 +506,10 @@ func (s *Service) handleFrequentCobidders(
 		pairsYearlyRequest := baseRequest
 		pairsYearlyRequest.ParticipantCount = 2
 		pairsYearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		pairsYearly, _, pairsYearlyErr := s.frequentCobidders.GetFrequentCobidders(ctx, pairsYearlyRequest)
+		pairsYearly, _, pairsYearlyErr := s.frequentCobidders.GetFrequentCobidders(
+			ctx,
+			pairsYearlyRequest,
+		)
 		if pairsYearlyErr != nil {
 			return nil, "", fmt.Errorf("failed to get pairs yearly: %w", pairsYearlyErr)
 		}
@@ -506,7 +518,10 @@ func (s *Service) handleFrequentCobidders(
 		triplesYearlyRequest := baseRequest
 		triplesYearlyRequest.ParticipantCount = 3
 		triplesYearlyRequest.YearFilterMode = export.YearFilterModeYearlyOnly
-		triplesYearly, _, triplesYearlyErr := s.frequentCobidders.GetFrequentCobidders(ctx, triplesYearlyRequest)
+		triplesYearly, _, triplesYearlyErr := s.frequentCobidders.GetFrequentCobidders(
+			ctx,
+			triplesYearlyRequest,
+		)
 		if triplesYearlyErr != nil {
 			return nil, "", fmt.Errorf("failed to get triples yearly: %w", triplesYearlyErr)
 		}

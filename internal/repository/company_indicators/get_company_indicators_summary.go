@@ -294,7 +294,6 @@ func (r *Repository) getJointBiddersCountForYearsTable(
 	return count, nil
 }
 
-
 // getAnomalousPricesCount is a helper function to get count from anomalous_prices table.
 func (r *Repository) getAnomalousPricesCount(
 	ctx context.Context,
