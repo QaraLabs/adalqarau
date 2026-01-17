@@ -66,6 +66,7 @@ const processContractFragmentationsQuery = `
 		WHERE c.id = c.root_id
 			AND c.parent_id = 0
 			AND c.ref_contract_year_type_id = 1
+			AND c.ref_contract_type_id = 1
 			AND (c.contract_sum BETWEEN $2 AND $3 OR c.fakt_sum BETWEEN $2 AND $3)
 			AND c.fakt_trade_name = ANY($4)
 			AND pt.total_plan_amount > 0
@@ -155,6 +156,7 @@ const processContractFragmentationsQuery = `
 			AND ag.ref_enstru_code = cc.ref_enstru_code
 			AND ag.month_start = cc.month_start
 			AND ag.month_end = cc.month_end
+		WHERE cc.contract_count >= 2
 	),
 	contract_payments AS (
 		SELECT
