@@ -203,7 +203,7 @@ func refreshParticipantDistribution(ctx context.Context, pool database.DBPool) e
 			CASE WHEN bucket >= $1 THEN $1::text || '+' ELSE bucket::text END,
 			(SELECT total_tenders FROM total)
 		FROM bucketed
-		ORDER BY bucket
+		ORDER BY bucketed.bucket
 	`
 
 	_, err = pool.Exec(ctx, queryAll, maxParticipants)
@@ -245,7 +245,7 @@ func refreshParticipantDistribution(ctx context.Context, pool database.DBPool) e
 			CASE WHEN bucket >= $1 THEN $1::text || '+' ELSE bucket::text END,
 			(SELECT total_tenders FROM total)
 		FROM bucketed
-		ORDER BY bucket
+		ORDER BY bucketed.bucket
 	`
 
 	_, err = pool.Exec(ctx, queryExcludeDirect, maxParticipants)
@@ -361,7 +361,7 @@ type regionInfo struct {
 }
 
 func getRegions(ctx context.Context, pool database.DBPool) ([]regionInfo, error) {
-	rows, err := pool.Query(ctx, "SELECT region_id, region_name FROM regions ORDER BY region_id")
+	rows, err := pool.Query(ctx, "SELECT region_id, values[1] FROM regions ORDER BY region_id")
 	if err != nil {
 		return nil, err
 	}
