@@ -284,7 +284,8 @@ func (r *Repository) getStatusCountsForTable(
 		"COALESCE(SUM(CASE WHEN status = "+strconv.Itoa(
 			StatusRejected,
 		)+" THEN 1 ELSE 0 END), 0) as rejected",
-	).From(tableName)
+	).From(tableName).
+		Where(sq.Eq{"hidden": false})
 
 	if len(regions) > 0 {
 		query = query.Where(sq.Eq{"region_id": regions.ToInt32s()})
@@ -758,6 +759,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	sql, args, err := psql.Select("DISTINCT year").
 		From("indicators.contract_sum_increase").
+		Where(sq.Eq{"hidden": false}).
 		Where(sq.Gt{"year": 0}).
 		OrderBy("year DESC").
 		ToSql()

@@ -116,13 +116,26 @@ const processAnomalousPricesQuery = `
 				ABS((ci.actual_price - gm.median_price) * 100.0 / gm.median_price) >= $1
 			)
 	),
-	deleted AS (
-		DELETE FROM indicators.anomalous_prices ap
-		WHERE NOT EXISTS (
-			SELECT 1 FROM price_comparison pc
-			WHERE pc.contract_id = ap.contract_id
-				AND pc.plan_id = ap.contract_plan_id
-		)
+	hidden AS (
+		UPDATE indicators.anomalous_prices ap
+		SET hidden = true
+		WHERE hidden = false
+			AND NOT EXISTS (
+				SELECT 1 FROM price_comparison pc
+				WHERE pc.contract_id = ap.contract_id
+					AND pc.plan_id = ap.contract_plan_id
+			)
+		RETURNING ap.id
+	),
+	unhidden AS (
+		UPDATE indicators.anomalous_prices ap
+		SET hidden = false
+		WHERE hidden = true
+			AND EXISTS (
+				SELECT 1 FROM price_comparison pc
+				WHERE pc.contract_id = ap.contract_id
+					AND pc.plan_id = ap.contract_plan_id
+			)
 		RETURNING ap.id
 	),
 	inserted AS (
@@ -130,13 +143,13 @@ const processAnomalousPricesQuery = `
 			contract_id, contract_plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
 			actual_price, enstru_median_price, enstru_deviation_pct,
 			goszakup_median_price, goszakup_deviation_pct,
-			customer_bin, supplier_bin, region_id, year, month
+			customer_bin, supplier_bin, region_id, year, month, hidden
 		)
 		SELECT
 			contract_id, plan_id, ref_enstru_code, ref_enstru_name, ref_units_code,
 			actual_price, enstru_median, enstru_deviation_pct,
 			goszakup_median, goszakup_deviation_pct,
-			customer_bin, supplier_bin, region_id, year, month
+			customer_bin, supplier_bin, region_id, year, month, false
 		FROM price_comparison
 		ON CONFLICT (contract_id, contract_plan_id) DO UPDATE SET
 			actual_price = EXCLUDED.actual_price,
@@ -149,11 +162,12 @@ const processAnomalousPricesQuery = `
 			supplier_bin = EXCLUDED.supplier_bin,
 			region_id = EXCLUDED.region_id,
 			year = EXCLUDED.year,
-			month = EXCLUDED.month
+			month = EXCLUDED.month,
+			hidden = false
 		RETURNING id
 	)
 	SELECT
-		(SELECT COUNT(*) FROM deleted),
+		(SELECT COUNT(*) FROM hidden),
 		(SELECT COUNT(*) FROM inserted)
 `
 
@@ -172,15 +186,15 @@ func (r *Repository) ProcessAnomalousPrices(
 ) error {
 	start := time.Now()
 
-	var deletedCount, upsertedCount int
+	var hiddenCount, upsertedCount int
 	err := r.pool.QueryRow(ctx, processAnomalousPricesQuery, threshold, minPrice).
-		Scan(&deletedCount, &upsertedCount)
+		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process anomalous prices: %w", err)
 	}
 
 	logger.Info(ctx, "Processed anomalous prices",
-		"deleted", deletedCount,
+		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"threshold", threshold,
 		"min_price", minPrice,

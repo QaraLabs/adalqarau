@@ -8,7 +8,7 @@ import (
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	const query = "SELECT DISTINCT year FROM indicators.contract_fragmentation ORDER BY year ASC"
+	const query = "SELECT DISTINCT year FROM indicators.contract_fragmentation WHERE hidden = false ORDER BY year ASC"
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -34,7 +34,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	const query = "SELECT DISTINCT fakt_trade_name FROM indicators.contract_fragmentation WHERE fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
+	const query = "SELECT DISTINCT fakt_trade_name FROM indicators.contract_fragmentation WHERE hidden = false AND fakt_trade_name != '' ORDER BY fakt_trade_name ASC"
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)

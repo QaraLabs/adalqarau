@@ -41,19 +41,28 @@ func (r *Repository) ProcessMinimalDumpingContracts(
 				AND c.contract_sum >= (p.total_planned * (100.0 - $1) / 100.0)
 				AND ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned < $1
 		),
-		deleted AS (
-			DELETE FROM indicators.minimal_dumping mdc
-			WHERE NOT EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = mdc.id)
+		hidden AS (
+			UPDATE indicators.minimal_dumping mdc
+			SET hidden = true
+			WHERE hidden = false
+				AND NOT EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = mdc.id)
+			RETURNING mdc.id
+		),
+		unhidden AS (
+			UPDATE indicators.minimal_dumping mdc
+			SET hidden = false
+			WHERE hidden = true
+				AND EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = mdc.id)
 			RETURNING mdc.id
 		),
 		inserted AS (
 			INSERT INTO indicators.minimal_dumping (
 				id, dumping_percentage, total_planned_sum, total_contract_sum,
-				fakt_trade_name, customer_bin, supplier_bin, region_id, year
+				fakt_trade_name, customer_bin, supplier_bin, region_id, year, hidden
 			)
 			SELECT
 				id, dumping_percentage, total_planned, contract_sum,
-				fakt_trade_name, customer_bin, supplier_bin, region_id, fin_year
+				fakt_trade_name, customer_bin, supplier_bin, region_id, fin_year, false
 			FROM valid_contracts
 			ON CONFLICT (id) DO UPDATE SET
 				dumping_percentage = EXCLUDED.dumping_percentage,
@@ -63,23 +72,24 @@ func (r *Repository) ProcessMinimalDumpingContracts(
 				customer_bin = EXCLUDED.customer_bin,
 				supplier_bin = EXCLUDED.supplier_bin,
 				region_id = EXCLUDED.region_id,
-				year = EXCLUDED.year
+				year = EXCLUDED.year,
+				hidden = false
 			RETURNING id
 		)
 		SELECT
-			(SELECT COUNT(*) FROM deleted),
+			(SELECT COUNT(*) FROM hidden),
 			(SELECT COUNT(*) FROM inserted)
 	`
 
-	var deletedCount, upsertedCount int
+	var hiddenCount, upsertedCount int
 	err := r.pool.QueryRow(ctx, query, percentageThreshold, sumThreshold).
-		Scan(&deletedCount, &upsertedCount)
+		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process minimal dumping contracts: %w", err)
 	}
 
 	logger.Info(ctx, "Processed minimal dumping contracts",
-		"deleted", deletedCount,
+		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"percentage_threshold", percentageThreshold,
 		"sum_threshold", sumThreshold,

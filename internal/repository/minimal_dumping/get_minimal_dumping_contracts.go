@@ -74,6 +74,7 @@ func (r *Repository) applyFilters(
 	filter export.GetIndicatorFilter,
 	prefix string,
 ) squirrel.SelectBuilder {
+	qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
 	if filter.Status > 0 {
 		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
 	}
@@ -277,11 +278,11 @@ func queryDistinctValues[T any](
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	query := "SELECT DISTINCT year FROM indicators.minimal_dumping ORDER BY year DESC"
+	query := "SELECT DISTINCT year FROM indicators.minimal_dumping WHERE hidden = false ORDER BY year DESC"
 	return queryDistinctValues[int32](ctx, r, query, "get available years")
 }
 
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
-	query := "SELECT DISTINCT fakt_trade_name FROM indicators.minimal_dumping ORDER BY fakt_trade_name"
+	query := "SELECT DISTINCT fakt_trade_name FROM indicators.minimal_dumping WHERE hidden = false ORDER BY fakt_trade_name"
 	return queryDistinctValues[string](ctx, r, query, "get available fakt trade methods")
 }
