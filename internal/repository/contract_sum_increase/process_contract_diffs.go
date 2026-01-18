@@ -40,17 +40,10 @@ func (r *Repository) ProcessContractDiffs(
 			WHERE root.parent_id = 0
 				AND root.ref_contract_year_type_id = 1
 				AND (root.contract_sum >= $2 OR root.fakt_sum >= $2)
-				AND (
-					CASE WHEN root.contract_sum != 0
-						THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100
-						ELSE 0
-					END > $1
-					OR
-					CASE WHEN root.fakt_sum != 0
-						THEN ((leaf.fakt_sum - root.fakt_sum) / root.fakt_sum) * 100
-						ELSE 0
-					END > $1
-				)
+				AND CASE WHEN root.contract_sum != 0
+					THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100
+					ELSE 0
+				END > $1
 		),
 		deleted AS (
 			DELETE FROM indicators.contract_sum_increase cd
