@@ -26,12 +26,16 @@ const props = defineProps<{
 const showNormalized = ref(false);
 
 // Chart ref for legend reset
-const indicatorTrendsChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+const indicatorTrendsChartRef = ref<InstanceType<typeof BaseChart> | null>(
+  null,
+);
 
 // Track if any legend items are deselected
 const indicatorTrendsHasSelection = ref(false);
 
-const handleIndicatorTrendsLegendChange = (selected: Record<string, boolean>) => {
+const handleIndicatorTrendsLegendChange = (
+  selected: Record<string, boolean>,
+) => {
   indicatorTrendsHasSelection.value = Object.values(selected).some((v) => !v);
 };
 
@@ -145,9 +149,9 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
         : undefined,
     },
     legend: {
-      data: indicatorsData.value.indicators.map(
-        (ind) => ind.label || ind.indicator || "",
-      ).filter(Boolean),
+      data: indicatorsData.value.indicators
+        .map((ind) => ind.label || ind.indicator || "")
+        .filter(Boolean),
       bottom: 0,
       type: "scroll" as const,
     },
@@ -169,7 +173,8 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
       nameGap: 50,
       axisLabel: {
         formatter: (value: number) => {
-          if (!canNormalize && value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+          if (!canNormalize && value >= 1000)
+            return `${(value / 1000).toFixed(0)}K`;
           return String(value);
         },
       },
@@ -177,7 +182,6 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     series,
   };
 });
-
 </script>
 
 <template>
@@ -206,10 +210,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
             Сбросить
           </Button>
           <div class="flex items-center gap-2">
-            <Switch
-              id="normalized-indicators"
-              v-model="showNormalized"
-            />
+            <Switch id="normalized-indicators" v-model="showNormalized" />
             <Label for="normalized-indicators" class="cursor-pointer text-sm">
               На 1000 договоров
             </Label>

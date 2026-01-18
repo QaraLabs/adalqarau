@@ -216,6 +216,29 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
       const name = row.original.refEnstruName;
       if (!code) return "-";
       if (!name) return h("span", { class: "block truncate" }, code);
+      // Format name with nice separation if it has "—" separator
+      const parts = name.split(" — ");
+      const formattedContent =
+        parts.length > 1
+          ? h("div", { class: "space-y-2" }, [
+              h("div", [
+                h(
+                  "span",
+                  { class: "text-xs text-muted-foreground" },
+                  "Описание: ",
+                ),
+                h("span", { class: "text-sm font-medium" }, parts[0]),
+              ]),
+              h("div", [
+                h(
+                  "span",
+                  { class: "text-xs text-muted-foreground" },
+                  "Доп. описание: ",
+                ),
+                h("span", { class: "text-sm" }, parts[1]),
+              ]),
+            ])
+          : h("p", { class: "text-sm" }, name);
       return h(
         HoverCard,
         { openDelay: 300 },
@@ -224,7 +247,7 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
             h(HoverCardTrigger, { asChild: true }, () =>
               h("span", { class: "block truncate cursor-help" }, code),
             ),
-            h(HoverCardContent, () => h("p", { class: "text-sm" }, name)),
+            h(HoverCardContent, () => formattedContent),
           ],
         },
       );

@@ -2,7 +2,14 @@ import createClient from "openapi-fetch";
 import { useUserStore } from "@/shared/stores/user";
 import { API } from "../config";
 import type { paths, components } from "./schema";
-import type { APIError } from "./models";
+import type {
+  APIError,
+  ContractFragmentationFaktTradeMethodsResponse,
+  ContractFragmentationRequest,
+  ContractFragmentationYearsResponse,
+  ContractFragmentationsResponse,
+  UpdateContractFragmentationRequest,
+} from "./models";
 
 export class HTTPException extends Error {
   status: number;
@@ -122,7 +129,9 @@ class APIClient {
   getContractSumIncreases(
     body: paths["/v1/contract_sum_increase"]["post"]["requestBody"]["content"]["application/json"],
   ) {
-    return this.request(this.client.POST("/v1/contract_sum_increase", { body }));
+    return this.request(
+      this.client.POST("/v1/contract_sum_increase", { body }),
+    );
   }
 
   updateContractSumIncrease(
@@ -146,6 +155,30 @@ class APIClient {
   getFaktTradeMethods() {
     return this.request(
       this.client.GET("/v1/contract_sum_increase/fakt_trade_methods"),
+    );
+  }
+
+  getContractFragmentations(body: ContractFragmentationRequest) {
+    return this.request<ContractFragmentationsResponse>(
+      this.client.POST("/v1/contract_fragmentation", { body }),
+    );
+  }
+
+  updateContractFragmentation(body: UpdateContractFragmentationRequest) {
+    return this.request(
+      this.client.POST("/v1/contract_fragmentation/update", { body }),
+    );
+  }
+
+  getContractFragmentationFaktTradeMethods() {
+    return this.request<ContractFragmentationFaktTradeMethodsResponse>(
+      this.client.GET("/v1/contract_fragmentation/fakt_trade_methods"),
+    );
+  }
+
+  getContractFragmentationYears() {
+    return this.request<ContractFragmentationYearsResponse>(
+      this.client.GET("/v1/contract_fragmentation/years"),
     );
   }
 
@@ -189,17 +222,13 @@ class APIClient {
   updateSuperDumping(
     body: components["schemas"]["super_dumping.v1.UpdateSuperDumpingRequest"],
   ) {
-    return this.request(
-      this.client.POST("/v1/super_dumping/update", { body }),
-    );
+    return this.request(this.client.POST("/v1/super_dumping/update", { body }));
   }
 
   getMinimalDumpingContracts(
     body: paths["/v1/minimal_dumping"]["post"]["requestBody"]["content"]["application/json"],
   ) {
-    return this.request(
-      this.client.POST("/v1/minimal_dumping", { body }),
-    );
+    return this.request(this.client.POST("/v1/minimal_dumping", { body }));
   }
 
   updateMinimalDumping(
@@ -213,9 +242,7 @@ class APIClient {
   getAcceleratedPayments(
     body: paths["/v1/accelerated_payments"]["post"]["requestBody"]["content"]["application/json"],
   ) {
-    return this.request(
-      this.client.POST("/v1/accelerated_payments", { body }),
-    );
+    return this.request(this.client.POST("/v1/accelerated_payments", { body }));
   }
 
   updateAcceleratedPayment(
@@ -279,9 +306,7 @@ class APIClient {
   updateJointBidder(
     body: components["schemas"]["joint_bidders.v1.UpdateJointBidderRequest"],
   ) {
-    return this.request(
-      this.client.POST("/v1/joint_bidders/update", { body }),
-    );
+    return this.request(this.client.POST("/v1/joint_bidders/update", { body }));
   }
 
   getUsers() {
@@ -408,38 +433,11 @@ class APIClient {
       this.client.POST("/v1/anomalous_prices/update", { body }),
     );
   }
-
-  // Contract Fragmentation
-  getContractFragmentations(
-    body: paths["/v1/contract_fragmentation"]["post"]["requestBody"]["content"]["application/json"],
-  ) {
-    return this.request(
-      this.client.POST("/v1/contract_fragmentation", { body }),
-    );
-  }
-
-  updateContractFragmentation(
-    body: components["schemas"]["contract_fragmentation.v1.UpdateContractFragmentationRequest"],
-  ) {
-    return this.request(
-      this.client.POST("/v1/contract_fragmentation/update", { body }),
-    );
-  }
-
-  getContractFragmentationYears() {
-    return this.request(this.client.GET("/v1/contract_fragmentation/years"));
-  }
-
-  getContractFragmentationFaktTradeMethods() {
-    return this.request(
-      this.client.GET("/v1/contract_fragmentation/fakt_trade_methods"),
-    );
-  }
-
   // === Унифицированный метод для получения годов индикаторов ===
   getIndicatorYears(
     indicator:
       | "CONTRACT_SUM_INCREASE"
+      | "CONTRACT_FRAGMENTATION"
       | "SUPER_DUMPING"
       | "MINIMAL_DUMPING"
       | "ACCELERATED_PAYMENTS"
@@ -447,6 +445,7 @@ class APIClient {
   ) {
     const paths = {
       CONTRACT_SUM_INCREASE: "/v1/contract_sum_increase/years",
+      CONTRACT_FRAGMENTATION: "/v1/contract_fragmentation/years",
       SUPER_DUMPING: "/v1/super_dumping/years",
       MINIMAL_DUMPING: "/v1/minimal_dumping/years",
       ACCELERATED_PAYMENTS: "/v1/accelerated_payments/years",

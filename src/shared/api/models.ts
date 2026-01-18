@@ -20,6 +20,7 @@ export type IndicatorStatus =
 
 export type Indicator =
   | "CONTRACT_SUM_INCREASE"
+  | "CONTRACT_FRAGMENTATION"
   | "PARTNERSHIP_INTENSITY"
   | "ACCELERATED_PAYMENTS"
   | "SUPER_DUMPING"
@@ -28,6 +29,91 @@ export type Indicator =
   | "COMPANY_INDICATORS"
   | "ANOMALOUS_PRICES"
   | "CONTRACT_FRAGMENTATION";
+
+export type ContractFragmentationRequest = {
+  page?: number;
+  limit?: number;
+  searchText?: {
+    customer?: string;
+    supplier?: string;
+    id?: string;
+  };
+  year?: number;
+  sortCriteria?: {
+    sortField: string;
+    indicator: SortIndicator;
+    sortOrder: SortOrder;
+  }[];
+  faktTradeMethod?: string;
+  pagination?: {
+    page?: number;
+    limit?: number;
+  };
+  status?: IndicatorStatus;
+  truCode?: string;
+};
+
+export type ContractFragmentation = {
+  id: string;
+  customerBin?: string;
+  supplierBin?: string;
+  customer?: Company;
+  supplier?: Company;
+  refEnstruCode?: string;
+  refEnstruName?: string;
+  faktTradeMethod?: string;
+  regionId?: number;
+  year?: number;
+  monthStart?: number;
+  monthEnd?: number;
+  totalSum?: number;
+  avgMonthSum?: number;
+  monthsCount?: number;
+  contractCount?: number;
+  monthSums?: Record<string, number>;
+  status: IndicatorStatus;
+  reason?: string;
+  assignedToName?: string;
+  contracts?: ContractFragmentationContract[];
+};
+
+export type ContractFragmentationContract = {
+  id: string;
+  contractNumberSys?: string;
+  contractDate?: string;
+  contractSum?: number;
+  faktSum?: number;
+  paySum?: number;
+  payDate?: string;
+  payments?: ContractFragmentationPayment[];
+};
+
+export type ContractFragmentationPayment = {
+  payDate?: string;
+  paySum?: number;
+};
+
+export type ContractFragmentationsResponse = {
+  contractFragmentations: ContractFragmentation[];
+  page?: {
+    totalPages?: number;
+  };
+};
+
+export type ContractFragmentationFaktTradeMethodsResponse = {
+  faktTradeMethods?: string[];
+};
+
+export type ContractFragmentationYearsResponse = {
+  years?: number[];
+};
+
+export type UpdateContractFragmentationRequest = {
+  id: string;
+  status: IndicatorStatus;
+  reason?: string;
+  assignedTo?: string;
+};
 
 export type SortIndicator =
   components["schemas"]["shared.v1.SortCriteria"]["indicator"];

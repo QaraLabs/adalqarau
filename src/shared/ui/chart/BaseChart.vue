@@ -40,9 +40,13 @@ const emit = defineEmits<{
 
 const chartRef = ref<InstanceType<typeof VChart> | null>(null);
 const settingsStore = useSettingsStore();
-const theme = computed(() => (settingsStore.theme === "dark" ? "dark" : "light"));
+const theme = computed(() =>
+  settingsStore.theme === "dark" ? "dark" : "light",
+);
 
-const handleLegendSelectChanged = (params: { selected: Record<string, boolean> }) => {
+const handleLegendSelectChanged = (params: {
+  selected: Record<string, boolean>;
+}) => {
   emit("legendSelectChanged", params.selected);
 };
 

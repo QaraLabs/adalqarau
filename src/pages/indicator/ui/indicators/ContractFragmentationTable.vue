@@ -1,44 +1,81 @@
 <script setup lang="ts">
-import { h, computed } from "vue";
+import { computed, h, ref, watch } from "vue";
 import { useQuery, useMutation } from "@tanstack/vue-query";
+import { useRouteQuery } from "@vueuse/router";
 import type { ColumnDef } from "@tanstack/vue-table";
 import {
   useTable,
   TableWrapper,
   TablePagination,
   YearPicker,
+  MethodPicker,
   StatusPicker,
   StatusBadge,
   BinLabel,
   Search,
   IndicatorActionMenu,
 } from "@/entities/indicator";
-import { CreateUnloadButton } from "@/features/create-unload";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
-import { formatCurrency } from "@/shared/lib/formatters";
+import { Input } from "@/shared/ui/input";
+import { formatCurrency, formatDate } from "@/shared/lib/formatters";
+import { Link } from "@/shared/ui/link";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/shared/ui/hover-card";
+import { Button } from "@/shared/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
+import { createContractURL } from "@/shared/lib/goszakup";
 import {
   api,
-  type SortIndicator,
-  type UnloadIndicator,
+  type ContractFragmentation,
   type IndicatorStatus,
+  type SortIndicator,
 } from "@/shared/api";
 
-const indicator: SortIndicator = "SORT_INDICATOR_CONTRACT_FRAGMENTATION";
-const unloadIndicator: UnloadIndicator = "INDICATOR_CONTRACT_FRAGMENTATION";
+const indicator: SortIndicator = "SORT_INDICATOR_UNSPECIFIED";
 
 const {
   page,
   search,
   searchVariant,
   year,
+  method,
   status,
-  queryParams,
+  queryParams: baseQueryParams,
   sort,
-  clear,
 } = useTable({
   indicator,
   defaultSortField: "ID",
 });
+
+// TRU code filter
+const truCode = useRouteQuery<string>("tru", "");
+
+watch(truCode, () => {
+  page.value = 1;
+});
+
+// Extended query params with TRU code
+const queryParams = computed(() => ({
+  ...baseQueryParams.value,
+  truCode: truCode.value || undefined,
+}));
 
 const { data, isFetching, isPending, refetch } = useQuery({
   queryKey: ["private", "contract_fragmentation", queryParams],
@@ -58,36 +95,24 @@ const { mutate: updateStatus } = useMutation({
   },
 });
 
-type ContractFragmentation = NonNullable<
-  Awaited<ReturnType<typeof api.getContractFragmentations>>
->["contractFragmentations"][number];
+const contractsDialogOpen = ref(false);
+const selectedFragmentation = ref<ContractFragmentation | null>(null);
 
-const MONTH_NAMES = [
-  "",
-  "Янв",
-  "Фев",
-  "Мар",
-  "Апр",
-  "Май",
-  "Июн",
-  "Июл",
-  "Авг",
-  "Сен",
-  "Окт",
-  "Ноя",
-  "Дек",
-];
+const openContracts = (fragmentation: ContractFragmentation) => {
+  selectedFragmentation.value = fragmentation;
+  contractsDialogOpen.value = true;
+};
 
-const formatMonthRange = (start: number, end: number) => {
-  const startName = MONTH_NAMES[start] || start;
-  const endName = MONTH_NAMES[end] || end;
-  return `${startName} - ${endName}`;
+const closeContractsDialog = (open: boolean) => {
+  if (!open) {
+    selectedFragmentation.value = null;
+  }
 };
 
 const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
   {
     accessorKey: "id",
-    size: 80,
+    size: 120,
     header: () =>
       h(
         DataTableColumnHeader,
@@ -103,73 +128,136 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
   {
     id: "customer",
     size: 140,
-    header: () => "БИН Заказчика",
+    header: () => "БИН заказчика",
     cell: ({ row }) => h(BinLabel, { item: row.original.customer }),
   },
   {
     id: "supplier",
     size: 140,
-    header: () => "БИН Исполнителя",
+    header: () =>
+      h("span", { class: "flex w-full justify-end" }, "БИН поставщика"),
     cell: ({ row }) => h(BinLabel, { item: row.original.supplier }),
-  },
-  {
-    accessorKey: "refEnstruCode",
-    size: 120,
-    header: () => "Код ЕНС-ТРУ",
-    cell: ({ row }) =>
-      h("span", { class: "block truncate" }, row.original.refEnstruCode || "—"),
-  },
-  {
-    accessorKey: "faktTradeMethod",
-    size: 180,
-    header: () => "Способ закупки",
-    cell: ({ row }) =>
-      h(
-        "span",
-        { class: "block truncate" },
-        row.original.faktTradeMethod || "—",
-      ),
-  },
-  {
-    id: "period",
-    size: 100,
-    header: () => "Период",
-    cell: ({ row }) =>
-      formatMonthRange(row.original.monthStart, row.original.monthEnd),
-  },
-  {
-    accessorKey: "contractCount",
-    size: 100,
-    header: () => "Кол-во договоров",
-    cell: ({ row }) => row.original.contractCount,
     meta: { headerClass: "text-right", cellClass: "text-right" },
   },
   {
-    accessorKey: "totalSum",
-    size: 140,
+    accessorKey: "refEnstruCode",
+    size: 200,
+    header: () => "Код ТРУ",
+    cell: ({ row }) => {
+      const code = row.original.refEnstruCode;
+      const name = row.original.refEnstruName;
+      if (!code) return "-";
+      if (!name) return h("span", { class: "block truncate" }, code);
+      // Format name with nice separation if it has "—" separator
+      const parts = name.split(" — ");
+      const formattedContent =
+        parts.length > 1
+          ? h("div", { class: "space-y-2" }, [
+              h("div", [
+                h(
+                  "span",
+                  { class: "text-xs text-muted-foreground" },
+                  "Описание: ",
+                ),
+                h("span", { class: "text-sm font-medium" }, parts[0]),
+              ]),
+              h("div", [
+                h(
+                  "span",
+                  { class: "text-xs text-muted-foreground" },
+                  "Доп. описание: ",
+                ),
+                h("span", { class: "text-sm" }, parts[1]),
+              ]),
+            ])
+          : h("p", { class: "text-sm" }, name);
+      return h(
+        HoverCard,
+        { openDelay: 300 },
+        {
+          default: () => [
+            h(HoverCardTrigger, { asChild: true }, () =>
+              h("span", { class: "block truncate cursor-help" }, code),
+            ),
+            h(HoverCardContent, () => formattedContent),
+          ],
+        },
+      );
+    },
+  },
+  {
+    accessorKey: "faktTradeMethod",
+    size: 220,
+    header: () => "Способ закупа",
+    cell: ({ row }) => row.original.faktTradeMethod || "-",
+  },
+  {
+    accessorKey: "year",
+    size: 90,
+    header: () => "Год",
+    cell: ({ row }) => row.original.year ?? "-",
+  },
+  {
+    id: "months",
+    size: 120,
+    header: () => "Период (мес.)",
+    cell: ({ row }) => {
+      const start = row.original.monthStart;
+      const end = row.original.monthEnd;
+      if (!start || !end) return "-";
+      return start === end ? `${start}` : `${start}-${end}`;
+    },
+  },
+  {
+    accessorKey: "contractCount",
+    size: 120,
     header: () =>
       h(
         DataTableColumnHeader,
         {
-          field: "TOTAL_SUM",
+          field: "COUNT",
           modelValue: sort.value,
           "onUpdate:modelValue": (v: string) => (sort.value = v),
         },
-        () => "Общая сумма",
+        () => "Кол-во договоров",
       ),
-    cell: ({ row }) => formatCurrency(row.original.totalSum),
-    meta: { headerClass: "text-right", cellClass: "text-right" },
+    cell: ({ row }) => row.original.contractCount ?? "-",
+  },
+  {
+    accessorKey: "totalSum",
+    size: 160,
+    header: () => "Сумма договоров",
+    cell: ({ row }) =>
+      row.original.totalSum ? formatCurrency(row.original.totalSum) : "-",
   },
   {
     accessorKey: "avgMonthSum",
-    size: 140,
-    header: () => "Средняя/мес",
-    cell: ({ row }) => formatCurrency(row.original.avgMonthSum),
-    meta: { headerClass: "text-right", cellClass: "text-right" },
+    size: 160,
+    header: () => "Среднемес. сумма",
+    cell: ({ row }) =>
+      row.original.avgMonthSum ? formatCurrency(row.original.avgMonthSum) : "-",
+  },
+  {
+    id: "contracts",
+    size: 160,
+    header: () => "Договоры",
+    cell: ({ row }) => {
+      const contracts = row.original.contracts ?? [];
+      if (!contracts.length) return "-";
+      return h(
+        Button,
+        {
+          variant: "outline",
+          size: "sm",
+          onClick: () => openContracts(row.original),
+        },
+        () => `Договоры (${contracts.length})`,
+      );
+    },
   },
   {
     id: "status",
-    size: 180,
+    size: 160,
     header: () => "Статус",
     cell: ({ row }) =>
       h(StatusBadge, {
@@ -180,7 +268,7 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
   },
   {
     id: "actions",
-    size: 50,
+    size: 60,
     header: () => null,
     cell: ({ row }) =>
       h(IndicatorActionMenu, {
@@ -191,37 +279,138 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
   },
 ]);
 
-const tableData = computed(
-  () => data.value?.contractFragmentations ?? [],
-);
+const tableData = computed(() => data.value?.contractFragmentations ?? []);
 </script>
 
 <template>
   <TableWrapper :is-pending>
     <template #search>
-      <Search v-model="search" v-model:search-variant="searchVariant" />
+      <div class="flex items-center gap-2">
+        <Search v-model="search" v-model:search-variant="searchVariant" />
+        <Input v-model="truCode" class="h-9 w-40" placeholder="Код ТРУ" />
+      </div>
     </template>
     <template #year>
       <YearPicker v-model="year" />
     </template>
+    <template #method>
+      <MethodPicker v-model="method" mode="contract_fragmentation" />
+    </template>
     <template #status>
       <StatusPicker v-model="status" />
     </template>
-    <template #unload>
-      <CreateUnloadButton
-        :indicator="unloadIndicator"
-        :disabled="isFetching"
-        :page
-        :sort
-        :search
-        :search-variant
-        :year
-        @reset="clear"
-      />
-    </template>
     <DataTable :columns :data="tableData" :disabled="isFetching" />
     <template #pagination>
-      <TablePagination v-model="page" :total="data?.page.totalPages" />
+      <TablePagination v-model="page" :total="data?.page?.totalPages || 0" />
     </template>
   </TableWrapper>
+
+  <Dialog
+    v-model:open="contractsDialogOpen"
+    @update:open="closeContractsDialog"
+  >
+    <DialogContent class="w-[98vw] max-w-[98vw] sm:max-w-[98vw]">
+      <DialogHeader>
+        <DialogTitle>Договоры по дроблению</DialogTitle>
+        <DialogDescription>
+          <span v-if="selectedFragmentation?.customer?.bin">
+            БИН заказчика: {{ selectedFragmentation.customer.bin }}
+          </span>
+          <span v-if="selectedFragmentation?.supplier?.bin" class="ml-3">
+            БИН поставщика: {{ selectedFragmentation.supplier.bin }}
+          </span>
+        </DialogDescription>
+      </DialogHeader>
+      <div class="mt-4 max-h-[70vh] overflow-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead class="w-[100px] whitespace-nowrap">ID</TableHead>
+              <TableHead class="w-[220px] whitespace-nowrap"
+                >Номер договора</TableHead
+              >
+              <TableHead class="w-[100px] whitespace-nowrap">Дата</TableHead>
+              <TableHead class="w-[120px] whitespace-nowrap">Сумма</TableHead>
+              <TableHead class="w-[120px] whitespace-nowrap">Факт</TableHead>
+              <TableHead class="w-[120px] whitespace-nowrap">Оплата</TableHead>
+              <TableHead class="w-[110px] whitespace-nowrap"
+                >Дата оплаты</TableHead
+              >
+              <TableHead class="w-[180px] whitespace-nowrap">Платежи</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow
+              v-for="contract in selectedFragmentation?.contracts ?? []"
+              :key="contract.id"
+            >
+              <TableCell>
+                <Link
+                  v-if="contract.id"
+                  :to="createContractURL(contract.id)"
+                  hover
+                >
+                  {{ contract.id }}
+                </Link>
+                <span v-else>-</span>
+              </TableCell>
+              <TableCell>
+                <Link
+                  v-if="contract.contractNumberSys && contract.id"
+                  :to="createContractURL(contract.id)"
+                  hover
+                >
+                  {{ contract.contractNumberSys }}
+                </Link>
+                <span v-else>{{ contract.contractNumberSys || "-" }}</span>
+              </TableCell>
+              <TableCell>
+                {{
+                  contract.contractDate
+                    ? formatDate(contract.contractDate, "shortDate")
+                    : "-"
+                }}
+              </TableCell>
+              <TableCell>
+                {{
+                  contract.contractSum
+                    ? formatCurrency(contract.contractSum)
+                    : "-"
+                }}
+              </TableCell>
+              <TableCell>
+                {{ contract.faktSum ? formatCurrency(contract.faktSum) : "-" }}
+              </TableCell>
+              <TableCell>
+                {{ contract.paySum ? formatCurrency(contract.paySum) : "-" }}
+              </TableCell>
+              <TableCell>
+                {{
+                  contract.payDate
+                    ? formatDate(contract.payDate, "shortDate")
+                    : "-"
+                }}
+              </TableCell>
+              <TableCell>
+                <div v-if="contract.payments?.length" class="space-y-1">
+                  <div
+                    v-for="(payment, index) in contract.payments"
+                    :key="index"
+                  >
+                    <span v-if="payment.payDate">
+                      {{ formatDate(payment.payDate, "shortDate") }}
+                    </span>
+                    <span v-if="payment.paySum" class="ml-1">
+                      — {{ formatCurrency(payment.paySum) }}
+                    </span>
+                  </div>
+                </div>
+                <span v-else>-</span>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
+    </DialogContent>
+  </Dialog>
 </template>

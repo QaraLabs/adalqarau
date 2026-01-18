@@ -86,7 +86,10 @@ const CARD_KEY_TO_INDICATOR: Record<string, SortIndicator> = {
 };
 
 function getIndicatorLabel(indicatorType: string): string {
-  return SORT_INDICATOR_LABEL[indicatorType as keyof typeof SORT_INDICATOR_LABEL] || indicatorType;
+  return (
+    SORT_INDICATOR_LABEL[indicatorType as keyof typeof SORT_INDICATOR_LABEL] ||
+    indicatorType
+  );
 }
 
 function buildIndicatorRoute(indicatorType: string, id: number | string) {
@@ -381,7 +384,8 @@ const selectedCardLabel = computed(() => {
               <Card
                 :class="[
                   'cursor-pointer transition-all hover:bg-secondary/50',
-                  selectedIndicatorKey === card.key && 'ring-2 ' + card.ringColor,
+                  selectedIndicatorKey === card.key &&
+                    'ring-2 ' + card.ringColor,
                 ]"
                 @click="toggleIndicatorFilter(card.key)"
               >
@@ -392,10 +396,15 @@ const selectedCardLabel = computed(() => {
                       card.bgColor,
                     ]"
                   >
-                    <component :is="card.icon" :class="['h-4 w-4', card.color]" />
+                    <component
+                      :is="card.icon"
+                      :class="['h-4 w-4', card.color]"
+                    />
                   </div>
                   <div class="text-2xl font-bold">{{ card.displayCount }}</div>
-                  <div class="text-xs text-muted-foreground">{{ card.label }}</div>
+                  <div class="text-xs text-muted-foreground">
+                    {{ card.label }}
+                  </div>
                 </CardContent>
               </Card>
             </TooltipTrigger>

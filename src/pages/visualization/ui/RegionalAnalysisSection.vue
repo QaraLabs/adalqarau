@@ -49,7 +49,9 @@ const handleRegionBarLegendChange = (selected: Record<string, boolean>) => {
   selectedRegionIndicators.value = selected;
 };
 
-const handleRegionalTrendsLegendChange = (selected: Record<string, boolean>) => {
+const handleRegionalTrendsLegendChange = (
+  selected: Record<string, boolean>,
+) => {
   regionalTrendsHasSelection.value = Object.values(selected).some((v) => !v);
   selectedTrendsIndicators.value = selected;
 };
@@ -110,9 +112,11 @@ const indicatorColors: Record<string, string> = {
 
 // Helper to get indicator label from indicator code
 const getIndicatorLabel = (indicator: string) => {
-  return regionsData.value?.regions?.[0]?.indicators?.find(
-    (i) => i.indicator === indicator,
-  )?.label || indicator;
+  return (
+    regionsData.value?.regions?.[0]?.indicators?.find(
+      (i) => i.indicator === indicator,
+    )?.label || indicator
+  );
 };
 
 // Unified chart that supports both normal and normalized views
@@ -142,8 +146,9 @@ const regionBarChartOption = computed<EChartsOption>(() => {
       region.indicators?.forEach((ind) => {
         // Check if this indicator is selected (or if no selection tracking yet, include all)
         const label = getIndicatorLabel(ind.indicator || "");
-        const isSelected = Object.keys(selectedRegionIndicators.value).length === 0
-          || selectedRegionIndicators.value[label] !== false;
+        const isSelected =
+          Object.keys(selectedRegionIndicators.value).length === 0 ||
+          selectedRegionIndicators.value[label] !== false;
 
         if (isSelected) {
           const count = Number(ind.count || 0);
@@ -231,7 +236,8 @@ const regionBarChartOption = computed<EChartsOption>(() => {
       nameGap: 50,
       axisLabel: {
         formatter: (value: number) => {
-          if (!showNormalized.value && value >= 1000) return `${(value / 1000).toFixed(0)}K`;
+          if (!showNormalized.value && value >= 1000)
+            return `${(value / 1000).toFixed(0)}K`;
           return String(value);
         },
       },
@@ -243,9 +249,11 @@ const regionBarChartOption = computed<EChartsOption>(() => {
 // Create contracts by year map for regional trends normalization
 const trendsContractsByYear = computed(() => {
   const map = new Map<number, number>();
-  trendsData.value?.contractsByYears?.forEach((y: { year?: number; count?: string }) => {
-    if (y.year) map.set(y.year, Number(y.count || 0));
-  });
+  trendsData.value?.contractsByYears?.forEach(
+    (y: { year?: number; count?: string }) => {
+      if (y.year) map.set(y.year, Number(y.count || 0));
+    },
+  );
   return map;
 });
 
@@ -266,7 +274,8 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
   }
 
   // Check if we can normalize
-  const canNormalize = showTrendsNormalized.value && trendsContractsByYear.value.size > 0;
+  const canNormalize =
+    showTrendsNormalized.value && trendsContractsByYear.value.size > 0;
 
   const series = trendsData.value.indicators.map((ind) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
@@ -353,7 +362,11 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
           <div>
             <CardTitle>Индикаторы по регионам</CardTitle>
             <CardDescription>
-              {{ showNormalized ? "Нормализованное распределение для сравнения регионов" : "Общее количество индикаторов в каждом регионе" }}
+              {{
+                showNormalized
+                  ? "Нормализованное распределение для сравнения регионов"
+                  : "Общее количество индикаторов в каждом регионе"
+              }}
             </CardDescription>
           </div>
           <div class="flex items-center gap-3">
@@ -367,10 +380,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               Сбросить
             </Button>
             <div class="flex items-center gap-2">
-              <Switch
-                id="normalized-regions"
-                v-model="showNormalized"
-              />
+              <Switch id="normalized-regions" v-model="showNormalized" />
               <Label for="normalized-regions" class="cursor-pointer text-sm">
                 На 1000 договоров
               </Label>
@@ -398,7 +408,11 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
           <div>
             <CardTitle>Тренды по региону</CardTitle>
             <CardDescription>
-              {{ showTrendsNormalized ? "Нормализованная динамика индикаторов" : "Динамика индикаторов в выбранном регионе" }}
+              {{
+                showTrendsNormalized
+                  ? "Нормализованная динамика индикаторов"
+                  : "Динамика индикаторов в выбранном регионе"
+              }}
             </CardDescription>
           </div>
           <div class="flex items-center gap-3">
@@ -412,10 +426,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               Сбросить
             </Button>
             <div class="flex items-center gap-2">
-              <Switch
-                id="normalized-trends"
-                v-model="showTrendsNormalized"
-              />
+              <Switch id="normalized-trends" v-model="showTrendsNormalized" />
               <Label for="normalized-trends" class="cursor-pointer text-sm">
                 На 1000 договоров
               </Label>

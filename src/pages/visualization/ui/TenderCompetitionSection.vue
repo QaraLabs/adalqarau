@@ -55,8 +55,12 @@ const competitionPending = computed(
 
 // Chart refs for legend reset
 const competitionChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
-const distributionPieChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
-const distributionBarChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
+const distributionPieChartRef = ref<InstanceType<typeof BaseChart> | null>(
+  null,
+);
+const distributionBarChartRef = ref<InstanceType<typeof BaseChart> | null>(
+  null,
+);
 
 // Track if any legend items are deselected
 const competitionHasSelection = ref(false);
@@ -67,11 +71,15 @@ const handleCompetitionLegendChange = (selected: Record<string, boolean>) => {
   competitionHasSelection.value = Object.values(selected).some((v) => !v);
 };
 
-const handleDistributionPieLegendChange = (selected: Record<string, boolean>) => {
+const handleDistributionPieLegendChange = (
+  selected: Record<string, boolean>,
+) => {
   distributionPieHasSelection.value = Object.values(selected).some((v) => !v);
 };
 
-const handleDistributionBarLegendChange = (selected: Record<string, boolean>) => {
+const handleDistributionBarLegendChange = (
+  selected: Record<string, boolean>,
+) => {
   distributionBarHasSelection.value = Object.values(selected).some((v) => !v);
 };
 
@@ -104,9 +112,12 @@ const filteredExcludeYears = computed(() => {
 });
 
 const competitionChartOption = computed<EChartsOption>(() => {
-  if (!filteredAllYears.value.length || !filteredExcludeYears.value.length) return {};
+  if (!filteredAllYears.value.length || !filteredExcludeYears.value.length)
+    return {};
 
-  const years = filteredAllYears.value.map((y) => y.year).filter((y): y is number => y !== undefined);
+  const years = filteredAllYears.value
+    .map((y) => y.year)
+    .filter((y): y is number => y !== undefined);
   const allParticipants = filteredAllYears.value.map((y) =>
     Number(y.avgParticipants?.toFixed(2) || 0),
   );
@@ -166,7 +177,9 @@ const distributionChartOption = computed<EChartsOption>(() => {
   if (!distAllData.value?.buckets) return {};
 
   const labels = distAllData.value.buckets.map((b) => b.label);
-  const counts = distAllData.value.buckets.map((b) => Number(b.tenderCount || 0));
+  const counts = distAllData.value.buckets.map((b) =>
+    Number(b.tenderCount || 0),
+  );
 
   return {
     tooltip: {
@@ -339,7 +352,9 @@ const distributionBarChartOption = computed<EChartsOption>(() => {
         <CardHeader class="flex-row items-center justify-between space-y-0">
           <div>
             <CardTitle>Распределение (без прямых закупок)</CardTitle>
-            <CardDescription>Тендеры с конкурентными процедурами</CardDescription>
+            <CardDescription
+              >Тендеры с конкурентными процедурами</CardDescription
+            >
           </div>
           <Button
             v-if="distributionBarHasSelection"

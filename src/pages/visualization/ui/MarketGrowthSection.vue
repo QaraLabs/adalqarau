@@ -63,10 +63,18 @@ const filteredYears = computed(() => {
 const yearlyChartOption = computed<EChartsOption>(() => {
   if (!filteredYears.value.length) return {};
 
-  const years = filteredYears.value.map((y) => y.year).filter((y): y is number => y !== undefined);
-  const contracts = filteredYears.value.map((y) => Number(y.contractCount || 0));
-  const suppliers = filteredYears.value.map((y) => Number(y.uniqueSuppliers || 0));
-  const customers = filteredYears.value.map((y) => Number(y.uniqueCustomers || 0));
+  const years = filteredYears.value
+    .map((y) => y.year)
+    .filter((y): y is number => y !== undefined);
+  const contracts = filteredYears.value.map((y) =>
+    Number(y.contractCount || 0),
+  );
+  const suppliers = filteredYears.value.map((y) =>
+    Number(y.uniqueSuppliers || 0),
+  );
+  const customers = filteredYears.value.map((y) =>
+    Number(y.uniqueCustomers || 0),
+  );
 
   return {
     tooltip: {
@@ -123,7 +131,9 @@ const yearlyChartOption = computed<EChartsOption>(() => {
 const cumulativeChartOption = computed<EChartsOption>(() => {
   if (!filteredYears.value.length) return {};
 
-  const years = filteredYears.value.map((y) => y.year).filter((y): y is number => y !== undefined);
+  const years = filteredYears.value
+    .map((y) => y.year)
+    .filter((y): y is number => y !== undefined);
 
   // Calculate cumulative values
   let cumContracts = 0;
@@ -148,7 +158,11 @@ const cumulativeChartOption = computed<EChartsOption>(() => {
       trigger: "axis",
     },
     legend: {
-      data: ["Договоры (накопл.)", "Поставщики (накопл.)", "Заказчики (накопл.)"],
+      data: [
+        "Договоры (накопл.)",
+        "Поставщики (накопл.)",
+        "Заказчики (накопл.)",
+      ],
       bottom: 0,
     },
     grid: {
@@ -262,7 +276,9 @@ const formatNumber = (n: number | string | undefined) => {
       <Card>
         <CardHeader class="flex-row items-center justify-between space-y-0">
           <div>
-            <CardTitle>Новые договоры, поставщики, заказчики по годам</CardTitle>
+            <CardTitle
+              >Новые договоры, поставщики, заказчики по годам</CardTitle
+            >
             <CardDescription>
               Количество новых записей за каждый год
             </CardDescription>

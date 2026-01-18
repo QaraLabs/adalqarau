@@ -9,15 +9,28 @@ import type {
 
 export const INDICATOR_LABEL = {
   CONTRACT_SUM_INCREASE: "Увеличение суммы договора",
-  PARTNERSHIP_INTENSITY: "Анализ интенсивности партнерства",
-  ACCELERATED_PAYMENTS: "Ускоренное согласование оплаты",
+  CONTRACT_FRAGMENTATION: "Дробление договора",
   SUPER_DUMPING: "Сверх демпинговые договора",
   MINIMAL_DUMPING: "Договора с минимальным демпингом",
+  ACCELERATED_PAYMENTS: "Ускоренное согласование оплаты",
+  ANOMALOUS_PRICES: "Аномальные цены",
+  PARTNERSHIP_INTENSITY: "Анализ интенсивности партнерства",
   JOINT_BIDDERS: "Частые совместные участия в тендерах",
   COMPANY_INDICATORS: "Поиск по компании",
-  ANOMALOUS_PRICES: "Аномальные цены",
-  CONTRACT_FRAGMENTATION: "Фрагментация договора",
 } satisfies Record<Indicator, string>;
+
+// Indicators grouped: first group are contract-based, second group are relationship-based
+export const INDICATOR_GROUPS = {
+  CONTRACT_BASED: [
+    "CONTRACT_SUM_INCREASE",
+    "CONTRACT_FRAGMENTATION",
+    "SUPER_DUMPING",
+    "MINIMAL_DUMPING",
+    "ACCELERATED_PAYMENTS",
+    "ANOMALOUS_PRICES",
+  ] as const,
+  RELATIONSHIP_BASED: ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"] as const,
+};
 
 // Backend indicator names mapping (for activity history)
 export const BACKEND_INDICATOR_LABEL: Record<string, string> = {

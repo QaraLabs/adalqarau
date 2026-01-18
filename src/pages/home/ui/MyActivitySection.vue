@@ -13,7 +13,10 @@ import {
 import { Skeleton } from "@/shared/ui/skeleton";
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
-import { INDICATOR_LABEL, BACKEND_INDICATOR_LABEL } from "@/shared/lib/bindings";
+import {
+  INDICATOR_LABEL,
+  BACKEND_INDICATOR_LABEL,
+} from "@/shared/lib/bindings";
 import { formatRelativeTime } from "@/shared/lib/formatters";
 
 const { data, isPending } = useQuery({

@@ -113,9 +113,11 @@ const stackedBarChartOption = computed<EChartsOption>(() => {
         const year = items[0]?.axisValue || "";
         let html = `<strong>${year}</strong><br/>`;
         // Filter out items with zero values
-        items.filter((item) => item.value > 0).forEach((item) => {
-          html += `${item.marker} ${item.seriesName}: ${item.value}<br/>`;
-        });
+        items
+          .filter((item) => item.value > 0)
+          .forEach((item) => {
+            html += `${item.marker} ${item.seriesName}: ${item.value}<br/>`;
+          });
         return html;
       },
     },
@@ -208,9 +210,11 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
         const year = items[0]?.axisValue || "";
         let html = `<strong>${year}</strong><br/>`;
         // Filter out items with zero percentage
-        items.filter((item) => item.value > 0).forEach((item) => {
-          html += `${item.marker} ${item.seriesName}: ${item.value}%<br/>`;
-        });
+        items
+          .filter((item) => item.value > 0)
+          .forEach((item) => {
+            html += `${item.marker} ${item.seriesName}: ${item.value}%<br/>`;
+          });
         return html;
       },
     },
@@ -288,9 +292,7 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
         <CardHeader class="flex-row items-center justify-between space-y-0">
           <div>
             <CardTitle>Доля способов закупки</CardTitle>
-            <CardDescription>
-              Процентное соотношение по годам
-            </CardDescription>
+            <CardDescription> Процентное соотношение по годам </CardDescription>
           </div>
           <Button
             v-if="stackedAreaHasSelection"

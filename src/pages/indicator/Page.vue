@@ -20,6 +20,9 @@ const INDICATORS = {
   CONTRACT_SUM_INCREASE: {
     component: ContractSumIncreaseTable,
   },
+  CONTRACT_FRAGMENTATION: {
+    component: ContractFragmentationTable,
+  },
   PARTNERSHIP_INTENSITY: {
     component: PartnershipIntensityTable,
   },
@@ -41,9 +44,6 @@ const INDICATORS = {
   ANOMALOUS_PRICES: {
     component: AnomalousPricesTable,
   },
-  CONTRACT_FRAGMENTATION: {
-    component: ContractFragmentationTable,
-  },
 } satisfies Record<
   UiIndicator,
   {
@@ -52,7 +52,6 @@ const INDICATORS = {
 >;
 
 const route = useRoute();
-
 const selectedIndicator = computed(() => {
   const indicator = route.params.indicator as UiIndicator;
 

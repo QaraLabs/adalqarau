@@ -33,10 +33,7 @@ const showCurrentYear = ref(false);
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <Switch
-            id="show-current-year"
-            v-model="showCurrentYear"
-          />
+          <Switch id="show-current-year" v-model="showCurrentYear" />
           <Label for="show-current-year" class="cursor-pointer">
             Показать {{ currentYear }} год
           </Label>

@@ -1941,6 +1941,7 @@ export interface components {
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
             refEnstruCode: string;
+            refEnstruName?: string;
             faktTradeMethod: string;
             /** Format: int32 */
             regionId: number;
@@ -2035,6 +2036,8 @@ export interface components {
              * @enum {string}
              */
             status?: "INDICATOR_STATUS_UNSPECIFIED" | "INDICATOR_STATUS_IN_REVIEW" | "INDICATOR_STATUS_IN_PROGRESS" | "INDICATOR_STATUS_DONE" | "INDICATOR_STATUS_CANCELLED";
+            /** @description Filter by TRU code (goods/works/services code). */
+            truCode?: string;
         };
         "contract_fragmentation.v1.GetContractFragmentationsResponse": {
             contractFragmentations: components["schemas"]["contract_fragmentation.v1.ContractFragmentation"][];

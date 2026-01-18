@@ -26,15 +26,19 @@ import {
 } from "@/shared/ui/sidebar";
 import { Link } from "@/shared/ui/link";
 import { RouteName } from "@/shared/router/pages";
-import { INDICATOR_LABEL } from "@/shared/lib/bindings";
-import { objectEntries } from "@/shared/lib/utils";
+import { INDICATOR_LABEL, INDICATOR_GROUPS } from "@/shared/lib/bindings";
 
-const indicators = objectEntries(INDICATOR_LABEL)
-  .filter(([key]) => key !== "COMPANY_INDICATORS")
-  .map(([key, value]) => ({
-    title: value,
+const contractBasedIndicators = INDICATOR_GROUPS.CONTRACT_BASED.map((key) => ({
+  title: INDICATOR_LABEL[key],
+  to: { name: RouteName.Indicator, params: { indicator: key } },
+}));
+
+const relationshipBasedIndicators = INDICATOR_GROUPS.RELATIONSHIP_BASED.map(
+  (key) => ({
+    title: INDICATOR_LABEL[key],
     to: { name: RouteName.Indicator, params: { indicator: key } },
-  }));
+  }),
+);
 </script>
 
 <template>
@@ -59,7 +63,18 @@ const indicators = objectEntries(INDICATOR_LABEL)
           <CollapsibleContent>
             <SidebarMenuSub>
               <SidebarMenuSubItem
-                v-for="indicator in indicators"
+                v-for="indicator in contractBasedIndicators"
+                :key="indicator.title"
+              >
+                <SidebarMenuSubButton as-child>
+                  <Link :to="indicator.to">
+                    <span>{{ indicator.title }}</span>
+                  </Link>
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+              <SidebarSeparator class="mx-2 my-1" />
+              <SidebarMenuSubItem
+                v-for="indicator in relationshipBasedIndicators"
                 :key="indicator.title"
               >
                 <SidebarMenuSubButton as-child>
@@ -105,6 +120,8 @@ const indicators = objectEntries(INDICATOR_LABEL)
         </SidebarMenuButton>
       </SidebarMenuItem>
 
+      <SidebarSeparator />
+
       <!-- Visualization -->
       <SidebarMenuItem>
         <SidebarMenuButton as-child tooltip="Визуализация">
@@ -114,6 +131,8 @@ const indicators = objectEntries(INDICATOR_LABEL)
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
+
+      <SidebarSeparator />
 
       <!-- FAQ -->
       <SidebarMenuItem>

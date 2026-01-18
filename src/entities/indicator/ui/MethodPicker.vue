@@ -15,9 +15,21 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { api } from "@/shared/api";
 
+const props = withDefaults(
+  defineProps<{
+    mode?: "default" | "contract_fragmentation";
+  }>(),
+  {
+    mode: "default",
+  },
+);
+
 const { data } = useQuery({
-  queryKey: ["private", "fakt_trade_methods"],
-  queryFn: () => api.getFaktTradeMethods(),
+  queryKey: ["private", "fakt_trade_methods", props.mode],
+  queryFn: () =>
+    props.mode === "contract_fragmentation"
+      ? api.getContractFragmentationFaktTradeMethods()
+      : api.getFaktTradeMethods(),
   placeholderData: keepPreviousData,
 });
 
