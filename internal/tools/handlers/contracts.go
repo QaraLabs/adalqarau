@@ -92,6 +92,8 @@ type GetContractsRequest struct {
 	FilterBINs []string
 	// ParticipantCount determines the number of participants (2, 3, or 4) for FrequentCobidders.
 	ParticipantCount int32
+	// TruCode filters by TRU code prefix (goods/works/services code).
+	TruCode string
 }
 
 // ProcessGetContracts обрабатывает получение контрактов с общей логикой.
@@ -158,6 +160,9 @@ func ProcessGetContracts[T any, C any](
 	}
 	if req.ParticipantCount > 0 {
 		filter.ParticipantCount = req.ParticipantCount
+	}
+	if req.TruCode != "" {
+		filter.TruCode = req.TruCode
 	}
 
 	// Получаем контракты

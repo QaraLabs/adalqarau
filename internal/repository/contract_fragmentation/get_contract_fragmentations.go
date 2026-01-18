@@ -165,6 +165,9 @@ func (r *Repository) applyFilters(
 	if filter.FaktTradeMethod != "" {
 		qb = qb.Where(squirrel.Eq{prefix + "fakt_trade_name": filter.FaktTradeMethod})
 	}
+	if filter.TruCode != "" {
+		qb = qb.Where(squirrel.ILike{prefix + "ref_enstru_code": filter.TruCode + "%"})
+	}
 	return qb
 }
 
