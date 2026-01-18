@@ -21,7 +21,15 @@ const processContractFragmentationsQuery = `
 		SELECT
 			cp.contract_id,
 			cp.ref_enstru_code,
-			TRIM(COALESCE(cp.desc_ru, '') || ' ' || COALESCE(cp.extra_desc_ru, '')) AS ref_enstru_name,
+			CASE
+				WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
+				THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
+				WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL
+				THEN TRIM(cp.desc_ru)
+				WHEN NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
+				THEN TRIM(cp.extra_desc_ru)
+				ELSE ''
+			END AS ref_enstru_name,
 			COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count, 0) AS plan_amount
 		FROM contract_plans cp
 		WHERE cp.ref_enstru_code IS NOT NULL

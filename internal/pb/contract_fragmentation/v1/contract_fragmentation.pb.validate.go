@@ -164,6 +164,8 @@ func (m *GetContractFragmentationsRequest) validate(all bool) error {
 
 	// no validation rules for Status
 
+	// no validation rules for TruCode
+
 	if len(errors) > 0 {
 		return GetContractFragmentationsRequestMultiError(errors)
 	}

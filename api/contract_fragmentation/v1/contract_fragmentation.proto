@@ -72,6 +72,8 @@ message GetContractFragmentationsRequest {
     (google.api.field_behavior) = OPTIONAL];
   // Filter by indicator status. If not set, shows only IN_REVIEW items.
   shared.v1.IndicatorStatus status = 8 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by TRU code (goods/works/services code).
+  string tru_code = 9 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetContractFragmentationsResponse {

@@ -31,6 +31,7 @@ func (i *Implementation) GetContractFragmentations(
 			Year:            req.GetYear(),
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 			Status:          int32(req.GetStatus()),
+			TruCode:         req.GetTruCode(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
 		i.svc.GetContractFragmentations,

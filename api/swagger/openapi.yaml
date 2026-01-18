@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-77-g63f7963
+    version: v1.6.0-79-g8ed9b55
 paths:
     /v1/accelerated_payments:
         post:
@@ -3053,6 +3053,9 @@ components:
                     type: string
                     description: Filter by indicator status. If not set, shows only IN_REVIEW items.
                     format: enum
+                truCode:
+                    type: string
+                    description: Filter by TRU code (goods/works/services code).
         contract_fragmentation.v1.GetContractFragmentationsResponse:
             required:
                 - contractFragmentations

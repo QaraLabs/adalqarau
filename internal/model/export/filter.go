@@ -32,6 +32,8 @@ type GetIndicatorFilter struct {
 	// YearFilterModeAllTimeOnly: Query only year=0 records (all-time aggregated).
 	// YearFilterModeYearlyOnly: Query only year>0 records (all yearly data).
 	YearFilterMode YearFilterMode `json:"yearFilterMode,omitempty"`
+	// TruCode filters by TRU code prefix (goods/works/services code).
+	TruCode string `json:"truCode,omitempty"`
 }
 
 // YearFilterMode defines how to interpret the Year filter.

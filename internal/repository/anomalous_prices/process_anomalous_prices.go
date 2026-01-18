@@ -52,7 +52,15 @@ const processAnomalousPricesQuery = `
 			cp.id as plan_id,
 			cp.contract_id,
 			cp.ref_enstru_code,
-			TRIM(COALESCE(cp.desc_ru, '') || ' ' || COALESCE(cp.extra_desc_ru, '')) as ref_enstru_name,
+			CASE
+				WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
+				THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
+				WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL
+				THEN TRIM(cp.desc_ru)
+				WHEN NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
+				THEN TRIM(cp.extra_desc_ru)
+				ELSE ''
+			END as ref_enstru_name,
 			cp.ref_units_code,
 			um.name as units_name,
 			cp.price as actual_price,
