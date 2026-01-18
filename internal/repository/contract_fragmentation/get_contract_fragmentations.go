@@ -153,6 +153,7 @@ func (r *Repository) applyFilters(
 	filter export.GetIndicatorFilter,
 	prefix string,
 ) squirrel.SelectBuilder {
+	qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
 	if filter.Status > 0 {
 		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
 	}

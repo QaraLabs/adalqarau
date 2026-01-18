@@ -278,19 +278,38 @@ const processContractFragmentationsQuery = `
 			month_start,
 			month_end
 	),
-	deleted AS (
-		DELETE FROM indicators.contract_fragmentation cf
-		WHERE NOT EXISTS (
-			SELECT 1 FROM merged m
-			WHERE m.customer_bin = cf.customer_bin
-				AND m.supplier_bin = cf.supplier_bin
-				AND m.region_id = cf.region_id
-				AND m.year = cf.year
-				AND m.fakt_trade_name = cf.fakt_trade_name
-				AND m.ref_enstru_code = cf.ref_enstru_code
-				AND m.month_start = cf.month_start
-				AND m.month_end = cf.month_end
-		)
+	hidden AS (
+		UPDATE indicators.contract_fragmentation cf
+		SET hidden = true
+		WHERE hidden = false
+			AND NOT EXISTS (
+				SELECT 1 FROM merged m
+				WHERE m.customer_bin = cf.customer_bin
+					AND m.supplier_bin = cf.supplier_bin
+					AND m.region_id = cf.region_id
+					AND m.year = cf.year
+					AND m.fakt_trade_name = cf.fakt_trade_name
+					AND m.ref_enstru_code = cf.ref_enstru_code
+					AND m.month_start = cf.month_start
+					AND m.month_end = cf.month_end
+			)
+		RETURNING cf.id
+	),
+	unhidden AS (
+		UPDATE indicators.contract_fragmentation cf
+		SET hidden = false
+		WHERE hidden = true
+			AND EXISTS (
+				SELECT 1 FROM merged m
+				WHERE m.customer_bin = cf.customer_bin
+					AND m.supplier_bin = cf.supplier_bin
+					AND m.region_id = cf.region_id
+					AND m.year = cf.year
+					AND m.fakt_trade_name = cf.fakt_trade_name
+					AND m.ref_enstru_code = cf.ref_enstru_code
+					AND m.month_start = cf.month_start
+					AND m.month_end = cf.month_end
+			)
 		RETURNING cf.id
 	),
 	inserted AS (
@@ -298,7 +317,7 @@ const processContractFragmentationsQuery = `
 			customer_bin, supplier_bin, ref_enstru_code, ref_enstru_name, fakt_trade_name,
 			region_id, year, month_start, month_end,
 			total_sum, avg_month_sum, months_count, contract_count,
-			month_sums, contracts, calculated_at
+			month_sums, contracts, calculated_at, hidden
 		)
 		SELECT
 			m.customer_bin,
@@ -316,7 +335,8 @@ const processContractFragmentationsQuery = `
 			m.contract_count,
 			m.month_sums,
 			COALESCE(cj.contracts, '[]'::jsonb),
-			NOW()
+			NOW(),
+			false
 		FROM merged m
 		LEFT JOIN contracts_json cj
 			ON cj.customer_bin = m.customer_bin
@@ -336,7 +356,8 @@ const processContractFragmentationsQuery = `
 			contract_count = EXCLUDED.contract_count,
 			month_sums = EXCLUDED.month_sums,
 			contracts = EXCLUDED.contracts,
-			calculated_at = EXCLUDED.calculated_at
+			calculated_at = EXCLUDED.calculated_at,
+			hidden = false
 		WHERE
 			indicators.contract_fragmentation.ref_enstru_name IS DISTINCT FROM EXCLUDED.ref_enstru_name OR
 			indicators.contract_fragmentation.total_sum IS DISTINCT FROM EXCLUDED.total_sum OR
@@ -344,11 +365,12 @@ const processContractFragmentationsQuery = `
 			indicators.contract_fragmentation.months_count IS DISTINCT FROM EXCLUDED.months_count OR
 			indicators.contract_fragmentation.contract_count IS DISTINCT FROM EXCLUDED.contract_count OR
 			indicators.contract_fragmentation.month_sums IS DISTINCT FROM EXCLUDED.month_sums OR
-			indicators.contract_fragmentation.contracts IS DISTINCT FROM EXCLUDED.contracts
+			indicators.contract_fragmentation.contracts IS DISTINCT FROM EXCLUDED.contracts OR
+			indicators.contract_fragmentation.hidden IS DISTINCT FROM false
 		RETURNING id
 	)
 	SELECT
-		(SELECT COUNT(*) FROM deleted),
+		(SELECT COUNT(*) FROM hidden),
 		(SELECT COUNT(*) FROM inserted)
 `
 
@@ -360,7 +382,7 @@ func (r *Repository) ProcessContractFragmentations(
 ) error {
 	start := time.Now()
 
-	var deletedCount, upsertedCount int
+	var hiddenCount, upsertedCount int
 	err := r.pool.QueryRow(
 		ctx,
 		processContractFragmentationsQuery,
@@ -368,13 +390,13 @@ func (r *Repository) ProcessContractFragmentations(
 		minSum,
 		maxSum,
 		fragmentationFaktTradeNames(),
-	).Scan(&deletedCount, &upsertedCount)
+	).Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process contract fragmentation: %w", err)
 	}
 
 	logger.Info(ctx, "Processed contract fragmentation",
-		"deleted", deletedCount,
+		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"month_range", monthRange,
 		"min_sum", minSum,

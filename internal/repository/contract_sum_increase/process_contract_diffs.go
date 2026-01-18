@@ -45,22 +45,34 @@ func (r *Repository) ProcessContractDiffs(
 					ELSE 0
 				END > $1
 		),
-		deleted AS (
-			DELETE FROM indicators.contract_sum_increase cd
-			WHERE NOT EXISTS (
-				SELECT 1 FROM valid_diffs vd
-				WHERE vd.last_id = cd.last_id AND vd.first_id = cd.first_id
-			)
+		hidden AS (
+			UPDATE indicators.contract_sum_increase cd
+			SET hidden = true
+			WHERE hidden = false
+				AND NOT EXISTS (
+					SELECT 1 FROM valid_diffs vd
+					WHERE vd.last_id = cd.last_id AND vd.first_id = cd.first_id
+				)
+			RETURNING cd.last_id
+		),
+		unhidden AS (
+			UPDATE indicators.contract_sum_increase cd
+			SET hidden = false
+			WHERE hidden = true
+				AND EXISTS (
+					SELECT 1 FROM valid_diffs vd
+					WHERE vd.last_id = cd.last_id AND vd.first_id = cd.first_id
+				)
 			RETURNING cd.last_id
 		),
 		inserted AS (
 			INSERT INTO indicators.contract_sum_increase (
 				last_id, first_id, contract_sum_diff_percent, fakt_sum_diff_percent,
-				calculated_at, customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count
+				calculated_at, customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count, hidden
 			)
 			SELECT
 				last_id, first_id, contract_sum_diff_percent, fakt_sum_diff_percent,
-				NOW(), customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count
+				NOW(), customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count, false
 			FROM valid_diffs
 			ON CONFLICT (last_id, first_id) DO UPDATE SET
 				contract_sum_diff_percent = EXCLUDED.contract_sum_diff_percent,
@@ -69,30 +81,32 @@ func (r *Repository) ProcessContractDiffs(
 				region_id = EXCLUDED.region_id,
 				year = EXCLUDED.year,
 				fakt_trade_name = EXCLUDED.fakt_trade_name,
-				contract_count = EXCLUDED.contract_count
+				contract_count = EXCLUDED.contract_count,
+				hidden = false
 			WHERE
 				indicators.contract_sum_increase.contract_sum_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_diff_percent OR
 				indicators.contract_sum_increase.fakt_sum_diff_percent IS DISTINCT FROM EXCLUDED.fakt_sum_diff_percent OR
 				indicators.contract_sum_increase.region_id IS DISTINCT FROM EXCLUDED.region_id OR
 				indicators.contract_sum_increase.year IS DISTINCT FROM EXCLUDED.year OR
 				indicators.contract_sum_increase.fakt_trade_name IS DISTINCT FROM EXCLUDED.fakt_trade_name OR
-				indicators.contract_sum_increase.contract_count IS DISTINCT FROM EXCLUDED.contract_count
+				indicators.contract_sum_increase.contract_count IS DISTINCT FROM EXCLUDED.contract_count OR
+				indicators.contract_sum_increase.hidden IS DISTINCT FROM false
 			RETURNING last_id
 		)
 		SELECT
-			(SELECT COUNT(*) FROM deleted),
+			(SELECT COUNT(*) FROM hidden),
 			(SELECT COUNT(*) FROM inserted)
 	`
 
-	var deletedCount, upsertedCount int
+	var hiddenCount, upsertedCount int
 	err := r.pool.QueryRow(ctx, query, percentageThreshold, sumThreshold).
-		Scan(&deletedCount, &upsertedCount)
+		Scan(&hiddenCount, &upsertedCount)
 	if err != nil {
 		return fmt.Errorf("failed to process contract diffs: %w", err)
 	}
 
 	logger.Info(ctx, "Processed contract diffs",
-		"deleted", deletedCount,
+		"hidden", hiddenCount,
 		"upserted", upsertedCount,
 		"percentage_threshold", percentageThreshold,
 		"sum_threshold", sumThreshold,

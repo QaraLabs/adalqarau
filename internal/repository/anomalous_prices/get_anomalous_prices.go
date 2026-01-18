@@ -84,6 +84,7 @@ func (r *Repository) buildBaseQuery() sq.SelectBuilder {
 }
 
 func (r *Repository) applyFilters(query sq.SelectBuilder, params GetParams) sq.SelectBuilder {
+	query = query.Where(sq.Eq{"ap.hidden": false})
 	const statusInReview = 1
 	if params.Status != nil {
 		// Status 0 means ALL (no filter), positive values filter by specific status
@@ -299,7 +300,7 @@ func (r *Repository) UpdateStatus(
 }
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	query := `SELECT DISTINCT year FROM indicators.anomalous_prices ORDER BY year DESC`
+	query := `SELECT DISTINCT year FROM indicators.anomalous_prices WHERE hidden = false ORDER BY year DESC`
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("query years: %w", err)

@@ -121,6 +121,7 @@ func (r *Repository) getIndicatorCount(
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From(tableName).
 		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"hidden": false}).
 		Where(squirrel.Or{
 			squirrel.Eq{"customer_bin": bin},
 			squirrel.Eq{"supplier_bin": bin},
@@ -310,6 +311,7 @@ func (r *Repository) getAnomalousPricesCount(
 	queryBuilder := squirrel.Select("COUNT(*)").
 		From("indicators.anomalous_prices").
 		Where(squirrel.Eq{"status": common.InReview}).
+		Where(squirrel.Eq{"hidden": false}).
 		Where(squirrel.Or{
 			squirrel.Eq{"customer_bin": bin},
 			squirrel.Eq{"supplier_bin": bin},

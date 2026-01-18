@@ -53,6 +53,7 @@ func (r *Repository) applyFilters(
 	filter export.GetIndicatorFilter,
 	prefix string,
 ) squirrel.SelectBuilder {
+	qb = qb.Where(squirrel.Eq{prefix + "hidden": false})
 	if filter.Status > 0 {
 		qb = qb.Where(squirrel.Eq{prefix + "status": filter.Status})
 	}
@@ -173,7 +174,7 @@ func (r *Repository) fetchProblematicContracts(
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Repository.GetAvailableYears"
 
-	const query = "SELECT DISTINCT year FROM indicators.accelerated_payments"
+	const query = "SELECT DISTINCT year FROM indicators.accelerated_payments WHERE hidden = false"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
@@ -200,7 +201,7 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (r *Repository) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Repository.GetAvailableFaktTradeMethods"
 
-	const query = "SELECT DISTINCT fakt_trade_name FROM indicators.accelerated_payments WHERE fakt_trade_name != ''"
+	const query = "SELECT DISTINCT fakt_trade_name FROM indicators.accelerated_payments WHERE hidden = false AND fakt_trade_name != ''"
 
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
