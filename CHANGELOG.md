@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.12.0](https://github.com/DACA-Project/daca-fe/compare/v4.11.1...v4.12.0) (2026-01-18)
+
+
+### Features
+
+* add contract fragmentation indicator page ([84f4520](https://github.com/DACA-Project/daca-fe/commit/84f4520779fbf20861e4ed543a7d2da3bbb08bff))
+
 ## [4.11.1](https://github.com/DACA-Project/daca-fe/compare/v4.11.0...v4.11.1) (2026-01-17)
 
 
