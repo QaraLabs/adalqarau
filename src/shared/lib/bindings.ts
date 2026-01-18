@@ -9,7 +9,7 @@ import type {
 
 export const INDICATOR_LABEL = {
   CONTRACT_SUM_INCREASE: "Увеличение суммы договора",
-  CONTRACT_FRAGMENTATION: "Дробление договора",
+  CONTRACT_FRAGMENTATION: "Фрагментация договора",
   SUPER_DUMPING: "Сверх демпинговые договора",
   MINIMAL_DUMPING: "Договора с минимальным демпингом",
   ACCELERATED_PAYMENTS: "Ускоренное согласование оплаты",
