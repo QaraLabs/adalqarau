@@ -90,6 +90,11 @@ message ContractFragmentation {
   shared.v1.Supplier supplier = 5 [(google.api.field_behavior) = REQUIRED];
   string ref_enstru_code = 6 [(google.api.field_behavior) = REQUIRED];
   optional string ref_enstru_name = 23 [(google.api.field_behavior) = OPTIONAL];
+  // TRU description (desc_ru).
+  optional string ref_enstru_desc = 24 [(google.api.field_behavior) = OPTIONAL];
+  // TRU extra description (extra_desc_ru).
+  optional string ref_enstru_extra_desc = 25
+      [(google.api.field_behavior) = OPTIONAL];
   string fakt_trade_method = 7 [(google.api.field_behavior) = REQUIRED];
   int32 region_id = 8 [(google.api.field_behavior) = REQUIRED];
   int32 year = 9 [(google.api.field_behavior) = REQUIRED];

@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.6.0-79-g8ed9b55
+    version: 585b8ef
 paths:
     /v1/accelerated_payments:
         post:
@@ -2894,6 +2894,12 @@ components:
                     type: string
                 refEnstruName:
                     type: string
+                refEnstruDesc:
+                    type: string
+                    description: TRU description (desc_ru).
+                refEnstruExtraDesc:
+                    type: string
+                    description: TRU extra description (extra_desc_ru).
                 faktTradeMethod:
                     type: string
                 regionId:

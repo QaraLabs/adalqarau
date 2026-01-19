@@ -593,6 +593,14 @@ func (m *ContractFragmentation) validate(all bool) error {
 		// no validation rules for RefEnstruName
 	}
 
+	if m.RefEnstruDesc != nil {
+		// no validation rules for RefEnstruDesc
+	}
+
+	if m.RefEnstruExtraDesc != nil {
+		// no validation rules for RefEnstruExtraDesc
+	}
+
 	if m.Reason != nil {
 		// no validation rules for Reason
 	}

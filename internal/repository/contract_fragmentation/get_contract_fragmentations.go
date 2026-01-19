@@ -28,6 +28,8 @@ func (r *Repository) GetContractFragmentations(
 		"cf.supplier_bin",
 		"cf.ref_enstru_code",
 		"cf.ref_enstru_name",
+		"cf.ref_enstru_desc",
+		"cf.ref_enstru_extra_desc",
 		"cf.fakt_trade_name",
 		"cf.region_id",
 		"cf.year",
@@ -74,14 +76,15 @@ func (r *Repository) GetContractFragmentations(
 		var monthSumsRaw []byte
 		var monthsCount int32
 		var contractCount int32
-		var refEnstruName *string
 
 		scanErr := rows.Scan(
 			&item.ID,
 			&item.CustomerBIN,
 			&item.SupplierBIN,
 			&item.RefEnstruCode,
-			&refEnstruName,
+			&item.RefEnstruName,
+			&item.RefEnstruDesc,
+			&item.RefEnstruExtraDesc,
 			&item.FaktTradeName,
 			&item.RegionID,
 			&item.Year,
@@ -102,7 +105,6 @@ func (r *Repository) GetContractFragmentations(
 			return nil, fmt.Errorf("%s: failed to scan row: %w", op, scanErr)
 		}
 
-		item.RefEnstruName = refEnstruName
 		item.MonthsCount = monthsCount
 		item.ContractCount = contractCount
 		item.Status = common.IndicatorStatus(status)
