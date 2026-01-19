@@ -221,18 +221,13 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 
 // mapSortField maps frontend sort field names to actual database column names.
 func mapSortField(field string, indicator pbshared.SortIndicator) string {
-	// Indicator-specific field mappings
-	fieldMappings := map[pbshared.SortIndicator]map[string]string{
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION: {
-			"ID":    "cf.id",
-			"COUNT": "cf.contract_count",
-		},
-	}
-
-	// Check indicator-specific mapping first
-	if indicatorMappings, ok := fieldMappings[indicator]; ok {
-		if mappedField, ok := indicatorMappings[field]; ok {
-			return mappedField
+	// Contract fragmentation specific mappings
+	if indicator == pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION {
+		switch field {
+		case "ID":
+			return "cf.id"
+		case "COUNT":
+			return "cf.contract_count"
 		}
 	}
 

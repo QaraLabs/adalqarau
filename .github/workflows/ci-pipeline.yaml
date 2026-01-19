@@ -8,6 +8,18 @@ on:
   pull_request:
     branches: [main, test]
   workflow_dispatch:
+    inputs:
+      skip_ci:
+        description: "Skip CI and deploy directly"
+        type: boolean
+        default: false
+      environment:
+        description: "Environment to deploy to"
+        type: choice
+        options:
+          - prod
+          - test
+        default: prod
 
 permissions:
   contents: read
@@ -20,6 +32,7 @@ concurrency:
 jobs:
   # Run lint, test, and build-docker in parallel with fail-fast
   ci:
+    if: ${{ !inputs.skip_ci }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -133,10 +146,16 @@ jobs:
   #           BUILD_HASH=${{ github.sha }}
   #         provenance: false
 
-  # Deploy after CI passes (builds on server)
+  # Deploy after CI passes (or skip CI via workflow_dispatch)
   deploy:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test')
     needs: [ci]
+    if: |
+      always() &&
+      (needs.ci.result == 'success' || needs.ci.result == 'skipped') &&
+      (
+        (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test')) ||
+        (github.event_name == 'workflow_dispatch')
+      )
     uses: ./.github/workflows/deploy.yaml
     with:
-      environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'test' }}
+      environment: ${{ inputs.environment || (github.ref == 'refs/heads/main' && 'prod' || 'test') }}
