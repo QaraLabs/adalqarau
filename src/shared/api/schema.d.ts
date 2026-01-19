@@ -1942,6 +1942,10 @@ export interface components {
             supplier: components["schemas"]["shared.v1.Supplier"];
             refEnstruCode: string;
             refEnstruName?: string;
+            /** @description TRU description (desc_ru). */
+            refEnstruDesc?: string;
+            /** @description TRU extra description (extra_desc_ru). */
+            refEnstruExtraDesc?: string;
             faktTradeMethod: string;
             /** Format: int32 */
             regionId: number;

@@ -61,6 +61,8 @@ export type ContractFragmentation = {
   supplier?: Company;
   refEnstruCode?: string;
   refEnstruName?: string;
+  refEnstruDesc?: string;
+  refEnstruExtraDesc?: string;
   faktTradeMethod?: string;
   regionId?: number;
   year?: number;

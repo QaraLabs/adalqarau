@@ -145,32 +145,32 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
     header: () => "Код ТРУ",
     cell: ({ row }) => {
       const code = row.original.refEnstruCode;
-      const name = row.original.refEnstruName;
+      const desc = row.original.refEnstruDesc;
+      const extraDesc = row.original.refEnstruExtraDesc;
       if (!code) return "-";
-      if (!name) return h("span", { class: "block truncate" }, code);
-      // Format name with nice separation if it has "—" separator
-      const parts = name.split(" — ");
-      const formattedContent =
-        parts.length > 1
-          ? h("div", { class: "space-y-2" }, [
-              h("div", [
-                h(
-                  "span",
-                  { class: "text-xs text-muted-foreground" },
-                  "Описание: ",
-                ),
-                h("span", { class: "text-sm font-medium" }, parts[0]),
-              ]),
-              h("div", [
-                h(
-                  "span",
-                  { class: "text-xs text-muted-foreground" },
-                  "Доп. описание: ",
-                ),
-                h("span", { class: "text-sm" }, parts[1]),
-              ]),
+      if (!desc && !extraDesc) return h("span", { class: "block truncate" }, code);
+      const formattedContent = h("div", { class: "space-y-2" }, [
+        desc
+          ? h("div", [
+              h(
+                "span",
+                { class: "text-xs text-muted-foreground" },
+                "Описание: ",
+              ),
+              h("span", { class: "text-sm font-medium" }, desc),
             ])
-          : h("p", { class: "text-sm" }, name);
+          : null,
+        extraDesc
+          ? h("div", [
+              h(
+                "span",
+                { class: "text-xs text-muted-foreground" },
+                "Доп. описание: ",
+              ),
+              h("span", { class: "text-sm" }, extraDesc),
+            ])
+          : null,
+      ]);
       return h(
         HoverCard,
         { openDelay: 300 },
