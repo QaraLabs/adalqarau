@@ -101,7 +101,9 @@ func RepackGetIndicatorFilter(
 			order = "DESC NULLS LAST"
 		}
 
-		sortQueries = append(sortQueries, fmt.Sprintf("%s %s", sort.SortField, order))
+		// Map frontend sort field names to actual database column names
+		sortField := mapSortField(sort.SortField, sort.Indicator)
+		sortQueries = append(sortQueries, fmt.Sprintf("%s %s", sortField, order))
 	}
 
 	return export.GetIndicatorFilter{
@@ -215,4 +217,25 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 		return criteria
 	}
 	return []export.SortCriteria{}
+}
+
+// mapSortField maps frontend sort field names to actual database column names.
+func mapSortField(field string, indicator pbshared.SortIndicator) string {
+	// Indicator-specific field mappings
+	fieldMappings := map[pbshared.SortIndicator]map[string]string{
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION: {
+			"ID":    "cf.id",
+			"COUNT": "cf.contract_count",
+		},
+	}
+
+	// Check indicator-specific mapping first
+	if indicatorMappings, ok := fieldMappings[indicator]; ok {
+		if mappedField, ok := indicatorMappings[field]; ok {
+			return mappedField
+		}
+	}
+
+	// Return field as-is if no mapping found (for backward compatibility with defaults)
+	return field
 }
