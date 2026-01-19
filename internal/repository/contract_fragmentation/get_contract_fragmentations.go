@@ -27,22 +27,7 @@ func (r *Repository) GetContractFragmentations(
 		"cf.customer_bin",
 		"cf.supplier_bin",
 		"cf.ref_enstru_code",
-		`COALESCE((
-			SELECT CASE
-				WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
-				THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
-				WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL
-				THEN TRIM(cp.desc_ru)
-				WHEN NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
-				THEN TRIM(cp.extra_desc_ru)
-				ELSE NULL
-			END
-			FROM contract_plans cp
-			WHERE cp.ref_enstru_code = cf.ref_enstru_code
-				AND (NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL OR NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL)
-			ORDER BY LENGTH(COALESCE(TRIM(cp.desc_ru), '') || COALESCE(TRIM(cp.extra_desc_ru), '')) DESC
-			LIMIT 1
-		), cf.ref_enstru_name) AS ref_enstru_name`,
+		"cf.ref_enstru_name",
 		"cf.fakt_trade_name",
 		"cf.region_id",
 		"cf.year",
