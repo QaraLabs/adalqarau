@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/DACA-Project/daca-fe/compare/v2.1.0...v2.1.1) (2026-01-19)
+
+
+### Bug Fixes
+
+* **ui:** improve TRU code tooltip layout ([2b53012](https://github.com/DACA-Project/daca-fe/commit/2b530124b65311dbf497bb4e5e2265c4cfb64698))
+
 ## 2.1.0 (2026-01-19)
 
 
