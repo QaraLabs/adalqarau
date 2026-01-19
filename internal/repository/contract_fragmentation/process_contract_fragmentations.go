@@ -21,6 +21,8 @@ const processContractFragmentationsQuery = `
 		SELECT
 			cp.contract_id,
 			cp.ref_enstru_code,
+			NULLIF(TRIM(cp.desc_ru), '') AS ref_enstru_desc,
+			NULLIF(TRIM(cp.extra_desc_ru), '') AS ref_enstru_extra_desc,
 			CASE
 				WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
 				THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
@@ -39,7 +41,9 @@ const processContractFragmentationsQuery = `
 	enstru_names AS (
 		SELECT DISTINCT ON (ref_enstru_code)
 			ref_enstru_code,
-			ref_enstru_name
+			ref_enstru_name,
+			ref_enstru_desc,
+			ref_enstru_extra_desc
 		FROM plan_items
 		WHERE ref_enstru_name <> ''
 		ORDER BY ref_enstru_code, LENGTH(ref_enstru_name) DESC
@@ -157,6 +161,8 @@ const processContractFragmentationsQuery = `
 			ag.fakt_trade_name,
 			ag.ref_enstru_code,
 			COALESCE(en.ref_enstru_name, '') AS ref_enstru_name,
+			en.ref_enstru_desc,
+			en.ref_enstru_extra_desc,
 			ag.month_start,
 			ag.month_end,
 			ag.total_sum,
@@ -314,7 +320,8 @@ const processContractFragmentationsQuery = `
 	),
 	inserted AS (
 		INSERT INTO indicators.contract_fragmentation (
-			customer_bin, supplier_bin, ref_enstru_code, ref_enstru_name, fakt_trade_name,
+			customer_bin, supplier_bin, ref_enstru_code, ref_enstru_name,
+			ref_enstru_desc, ref_enstru_extra_desc, fakt_trade_name,
 			region_id, year, month_start, month_end,
 			total_sum, avg_month_sum, months_count, contract_count,
 			month_sums, contracts, calculated_at, hidden
@@ -324,6 +331,8 @@ const processContractFragmentationsQuery = `
 			m.supplier_bin,
 			m.ref_enstru_code,
 			m.ref_enstru_name,
+			m.ref_enstru_desc,
+			m.ref_enstru_extra_desc,
 			m.fakt_trade_name,
 			m.region_id,
 			m.year,
@@ -350,6 +359,8 @@ const processContractFragmentationsQuery = `
 		ON CONFLICT (customer_bin, supplier_bin, ref_enstru_code, region_id, year, month_start, month_end, fakt_trade_name)
 		DO UPDATE SET
 			ref_enstru_name = EXCLUDED.ref_enstru_name,
+			ref_enstru_desc = EXCLUDED.ref_enstru_desc,
+			ref_enstru_extra_desc = EXCLUDED.ref_enstru_extra_desc,
 			total_sum = EXCLUDED.total_sum,
 			avg_month_sum = EXCLUDED.avg_month_sum,
 			months_count = EXCLUDED.months_count,
@@ -360,6 +371,8 @@ const processContractFragmentationsQuery = `
 			hidden = false
 		WHERE
 			indicators.contract_fragmentation.ref_enstru_name IS DISTINCT FROM EXCLUDED.ref_enstru_name OR
+			indicators.contract_fragmentation.ref_enstru_desc IS DISTINCT FROM EXCLUDED.ref_enstru_desc OR
+			indicators.contract_fragmentation.ref_enstru_extra_desc IS DISTINCT FROM EXCLUDED.ref_enstru_extra_desc OR
 			indicators.contract_fragmentation.total_sum IS DISTINCT FROM EXCLUDED.total_sum OR
 			indicators.contract_fragmentation.avg_month_sum IS DISTINCT FROM EXCLUDED.avg_month_sum OR
 			indicators.contract_fragmentation.months_count IS DISTINCT FROM EXCLUDED.months_count OR
