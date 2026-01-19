@@ -224,16 +224,16 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
               h("div", [
                 h(
                   "span",
-                  { class: "text-xs text-muted-foreground" },
-                  "Описание: ",
+                  { class: "block text-xs text-muted-foreground" },
+                  "Описание:",
                 ),
                 h("span", { class: "text-sm font-medium" }, parts[0]),
               ]),
               h("div", [
                 h(
                   "span",
-                  { class: "text-xs text-muted-foreground" },
-                  "Доп. описание: ",
+                  { class: "block text-xs text-muted-foreground" },
+                  "Доп. описание:",
                 ),
                 h("span", { class: "text-sm" }, parts[1]),
               ]),
@@ -247,7 +247,11 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
             h(HoverCardTrigger, { asChild: true }, () =>
               h("span", { class: "block truncate cursor-help" }, code),
             ),
-            h(HoverCardContent, () => formattedContent),
+            h(
+              HoverCardContent,
+              { class: "max-w-md max-h-80 overflow-y-auto overflow-x-hidden" },
+              () => formattedContent,
+            ),
           ],
         },
       );

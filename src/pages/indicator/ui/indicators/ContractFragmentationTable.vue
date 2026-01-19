@@ -154,8 +154,8 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
           ? h("div", [
               h(
                 "span",
-                { class: "text-xs text-muted-foreground" },
-                "Описание: ",
+                { class: "block text-xs text-muted-foreground" },
+                "Описание:",
               ),
               h("span", { class: "text-sm font-medium" }, desc),
             ])
@@ -164,8 +164,8 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
           ? h("div", [
               h(
                 "span",
-                { class: "text-xs text-muted-foreground" },
-                "Доп. описание: ",
+                { class: "block text-xs text-muted-foreground" },
+                "Доп. описание:",
               ),
               h("span", { class: "text-sm" }, extraDesc),
             ])
@@ -179,7 +179,11 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
             h(HoverCardTrigger, { asChild: true }, () =>
               h("span", { class: "block truncate cursor-help" }, code),
             ),
-            h(HoverCardContent, () => formattedContent),
+            h(
+              HoverCardContent,
+              { class: "max-w-md max-h-80 overflow-y-auto overflow-x-hidden" },
+              () => formattedContent,
+            ),
           ],
         },
       );
