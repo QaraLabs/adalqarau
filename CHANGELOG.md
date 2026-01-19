@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.12.1](https://github.com/DACA-Project/daca-fe/compare/v4.12.0...v4.12.1) (2026-01-19)
+
+
+### Bug Fixes
+
+* **contract_fragmentation:** enable sorting functionality ([068466a](https://github.com/DACA-Project/daca-fe/commit/068466a9db965709ad670a5781613c423d65a5b2))
+
 ## [4.12.0](https://github.com/DACA-Project/daca-fe/compare/v4.11.1...v4.12.0) (2026-01-18)
 
 
