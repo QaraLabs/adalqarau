@@ -23,7 +23,15 @@ func RunSyncContractsCron(ctx context.Context, cfg *config.Config, pool database
 
 	logger.Info(ctx, "Cron job started: fetching contracts")
 
-	if err := contractService.FetchContracts(ctx, *cfg); err != nil {
-		logger.Error(ctx, "Error fetching contracts", logger.WithError(err))
+	businessCfg, _ := configRepo.GetBusinessConfig(ctx)
+	if businessCfg.ParallelWorkersEnabled {
+		logger.Info(ctx, "Parallel workers enabled, starting parallel sync")
+		if err := contractService.FetchContractsParallel(ctx, *cfg); err != nil {
+			logger.Error(ctx, "Error in parallel fetch", logger.WithError(err))
+		}
+	} else {
+		if err := contractService.FetchContracts(ctx, *cfg); err != nil {
+			logger.Error(ctx, "Error fetching contracts", logger.WithError(err))
+		}
 	}
 }
