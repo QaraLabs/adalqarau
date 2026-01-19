@@ -48,7 +48,7 @@ import {
   type SortIndicator,
 } from "@/shared/api";
 
-const indicator: SortIndicator = "SORT_INDICATOR_UNSPECIFIED";
+const indicator: SortIndicator = "SORT_INDICATOR_CONTRACT_FRAGMENTATION";
 
 const {
   page,
