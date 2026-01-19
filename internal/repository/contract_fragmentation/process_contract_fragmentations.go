@@ -42,7 +42,7 @@ const processContractFragmentationsQuery = `
 			ref_enstru_name
 		FROM plan_items
 		WHERE ref_enstru_name <> ''
-		ORDER BY ref_enstru_code, ref_enstru_name
+		ORDER BY ref_enstru_code, LENGTH(ref_enstru_name) DESC
 	),
 	plan_totals AS (
 		SELECT
