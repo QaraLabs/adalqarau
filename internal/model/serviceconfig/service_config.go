@@ -32,6 +32,9 @@ const (
 	KeyContractFragmentationMinSum     = "contract_fragmentation_min_sum"
 	KeyContractFragmentationMaxSum     = "contract_fragmentation_max_sum"
 	KeyContractFragmentationMonthRange = "contract_fragmentation_month_range"
+
+	// Parallel workers config.
+	KeyParallelWorkersEnabled = "parallel_workers_enabled"
 )
 
 // DataStartYear is the first year of available data in the system.
@@ -65,6 +68,9 @@ const (
 	DefaultContractFragmentationMinSum     = 0.0
 	DefaultContractFragmentationMaxSum     = 3_000_000.0
 	DefaultContractFragmentationMonthRange = 3
+
+	// Parallel workers defaults.
+	DefaultParallelWorkersEnabled = false
 )
 
 // Value types.
@@ -169,6 +175,9 @@ type BusinessConfig struct {
 	ContractFragmentationMinSum     float64
 	ContractFragmentationMaxSum     float64
 	ContractFragmentationMonthRange int
+
+	// Parallel workers.
+	ParallelWorkersEnabled bool
 }
 
 // DefaultBusinessConfig returns default values for business configuration.
@@ -189,6 +198,7 @@ func DefaultBusinessConfig() BusinessConfig {
 		ContractFragmentationMinSum:       DefaultContractFragmentationMinSum,
 		ContractFragmentationMaxSum:       DefaultContractFragmentationMaxSum,
 		ContractFragmentationMonthRange:   DefaultContractFragmentationMonthRange,
+		ParallelWorkersEnabled:            DefaultParallelWorkersEnabled,
 	}
 }
 
@@ -255,6 +265,10 @@ func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
 		ContractFragmentationMonthRange: m.GetInt(
 			KeyContractFragmentationMonthRange,
 			defaults.ContractFragmentationMonthRange,
+		),
+		ParallelWorkersEnabled: m.GetBool(
+			KeyParallelWorkersEnabled,
+			defaults.ParallelWorkersEnabled,
 		),
 	}
 }
