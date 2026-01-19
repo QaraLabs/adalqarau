@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { BarChart3 } from "lucide-vue-next";
+import { BarChart3, TriangleAlert } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { Switch } from "@/shared/ui/switch";
 import { Label } from "@/shared/ui/label";
@@ -40,6 +40,22 @@ const showCurrentYear = ref(false);
         </div>
       </div>
     </PageHeader>
+
+    <!-- Data collection warning banner -->
+    <div
+      class="mx-6 mt-6 flex items-start gap-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4"
+    >
+      <TriangleAlert class="h-5 w-5 shrink-0 text-amber-500" />
+      <div class="text-sm">
+        <p class="font-medium text-amber-600 dark:text-amber-400">
+          Данные находятся в процессе сбора
+        </p>
+        <p class="mt-1 text-amber-600/80 dark:text-amber-400/80">
+          Визуализация может отличаться от реальных показателей. Полный сбор
+          данных планируется завершить к 1 февраля 2025 года.
+        </p>
+      </div>
+    </div>
 
     <PageContent class="space-y-8">
       <!-- Market Growth Section -->
