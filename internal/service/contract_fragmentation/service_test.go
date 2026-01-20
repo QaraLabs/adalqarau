@@ -17,40 +17,54 @@ import (
 
 // Full mock implementation for comprehensive testing
 type fullRepositoryMock struct {
-	getContractFragmentationsFunc      func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractFragmentation, error)
-	getTotalCountFunc                  func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
-	getContractsFunc                   func(ctx context.Context, ids []int64, minSum, maxSum float64) (map[int64][]analysis.ContractFragmentationContract, error)
-	processFunc                        func(ctx context.Context, monthRange int, minSum, maxSum float64) error
-	getAvailableYearsFunc              func(ctx context.Context) ([]int32, error)
-	getAvailableFaktTradeMethodsFunc   func(ctx context.Context) ([]string, error)
-	updateFunc                         func(ctx context.Context, req common.UpdateRequest) error
-	getLastProcessedIDFunc             func(ctx context.Context, entityType string) (int64, error)
-	updateLastProcessedIDFunc          func(ctx context.Context, entityType string, lastID int64) error
-	getMaxContractIDFunc               func(ctx context.Context) (int64, error)
+	getContractFragmentationsFunc    func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractFragmentation, error)
+	getTotalCountFunc                func(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
+	getContractsFunc                 func(ctx context.Context, ids []int64, minSum, maxSum float64) (map[int64][]analysis.ContractFragmentationContract, error)
+	processFunc                      func(ctx context.Context, monthRange int, minSum, maxSum float64) error
+	getAvailableYearsFunc            func(ctx context.Context) ([]int32, error)
+	getAvailableFaktTradeMethodsFunc func(ctx context.Context) ([]string, error)
+	updateFunc                       func(ctx context.Context, req common.UpdateRequest) error
+	getLastProcessedIDFunc           func(ctx context.Context, entityType string) (int64, error)
+	updateLastProcessedIDFunc        func(ctx context.Context, entityType string, lastID int64) error
+	getMaxContractIDFunc             func(ctx context.Context) (int64, error)
 }
 
-func (m *fullRepositoryMock) GetContractFragmentations(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractFragmentation, error) {
+func (m *fullRepositoryMock) GetContractFragmentations(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) ([]analysis.ContractFragmentation, error) {
 	if m.getContractFragmentationsFunc != nil {
 		return m.getContractFragmentationsFunc(ctx, filter)
 	}
 	return []analysis.ContractFragmentation{}, nil
 }
 
-func (m *fullRepositoryMock) GetTotalContractFragmentationsCount(ctx context.Context, filter export.GetIndicatorFilter) (int64, error) {
+func (m *fullRepositoryMock) GetTotalContractFragmentationsCount(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+) (int64, error) {
 	if m.getTotalCountFunc != nil {
 		return m.getTotalCountFunc(ctx, filter)
 	}
 	return 0, nil
 }
 
-func (m *fullRepositoryMock) GetContractFragmentationContracts(ctx context.Context, ids []int64, minSum, maxSum float64) (map[int64][]analysis.ContractFragmentationContract, error) {
+func (m *fullRepositoryMock) GetContractFragmentationContracts(
+	ctx context.Context,
+	ids []int64,
+	minSum, maxSum float64,
+) (map[int64][]analysis.ContractFragmentationContract, error) {
 	if m.getContractsFunc != nil {
 		return m.getContractsFunc(ctx, ids, minSum, maxSum)
 	}
 	return map[int64][]analysis.ContractFragmentationContract{}, nil
 }
 
-func (m *fullRepositoryMock) ProcessContractFragmentations(ctx context.Context, monthRange int, minSum, maxSum float64) error {
+func (m *fullRepositoryMock) ProcessContractFragmentations(
+	ctx context.Context,
+	monthRange int,
+	minSum, maxSum float64,
+) error {
 	if m.processFunc != nil {
 		return m.processFunc(ctx, monthRange, minSum, maxSum)
 	}
@@ -71,21 +85,31 @@ func (m *fullRepositoryMock) GetAvailableFaktTradeMethods(ctx context.Context) (
 	return []string{}, nil
 }
 
-func (m *fullRepositoryMock) UpdateContractFragmentation(ctx context.Context, req common.UpdateRequest) error {
+func (m *fullRepositoryMock) UpdateContractFragmentation(
+	ctx context.Context,
+	req common.UpdateRequest,
+) error {
 	if m.updateFunc != nil {
 		return m.updateFunc(ctx, req)
 	}
 	return nil
 }
 
-func (m *fullRepositoryMock) GetLastProcessedID(ctx context.Context, entityType string) (int64, error) {
+func (m *fullRepositoryMock) GetLastProcessedID(
+	ctx context.Context,
+	entityType string,
+) (int64, error) {
 	if m.getLastProcessedIDFunc != nil {
 		return m.getLastProcessedIDFunc(ctx, entityType)
 	}
 	return 0, nil
 }
 
-func (m *fullRepositoryMock) UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error {
+func (m *fullRepositoryMock) UpdateLastProcessedID(
+	ctx context.Context,
+	entityType string,
+	lastID int64,
+) error {
 	if m.updateLastProcessedIDFunc != nil {
 		return m.updateLastProcessedIDFunc(ctx, entityType, lastID)
 	}
@@ -100,18 +124,24 @@ func (m *fullRepositoryMock) GetMaxContractID(ctx context.Context) (int64, error
 }
 
 type fullCustomerSupplierMock struct {
-	getByBINFunc   func(ctx context.Context, bin string) (*company.Company, error)
-	getByBINsFunc  func(ctx context.Context, bins []string) (map[string]*company.Company, error)
+	getByBINFunc  func(ctx context.Context, bin string) (*company.Company, error)
+	getByBINsFunc func(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
-func (m *fullCustomerSupplierMock) GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error) {
+func (m *fullCustomerSupplierMock) GetCompanyByBIN(
+	ctx context.Context,
+	bin string,
+) (*company.Company, error) {
 	if m.getByBINFunc != nil {
 		return m.getByBINFunc(ctx, bin)
 	}
 	return &company.Company{}, nil
 }
 
-func (m *fullCustomerSupplierMock) GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error) {
+func (m *fullCustomerSupplierMock) GetCompaniesByBINs(
+	ctx context.Context,
+	bins []string,
+) (map[string]*company.Company, error) {
 	if m.getByBINsFunc != nil {
 		return m.getByBINsFunc(ctx, bins)
 	}
@@ -122,7 +152,10 @@ type fullTelegramMock struct {
 	notifyFunc func(ctx context.Context, req common.UpdateRequest) error
 }
 
-func (m *fullTelegramMock) NotifyCloseIndicator(ctx context.Context, req common.UpdateRequest) error {
+func (m *fullTelegramMock) NotifyCloseIndicator(
+	ctx context.Context,
+	req common.UpdateRequest,
+) error {
 	if m.notifyFunc != nil {
 		return m.notifyFunc(ctx, req)
 	}
@@ -133,7 +166,9 @@ type fullConfigMock struct {
 	getConfigFunc func(ctx context.Context) (serviceconfig.BusinessConfig, error)
 }
 
-func (m *fullConfigMock) GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error) {
+func (m *fullConfigMock) GetBusinessConfig(
+	ctx context.Context,
+) (serviceconfig.BusinessConfig, error) {
 	if m.getConfigFunc != nil {
 		return m.getConfigFunc(ctx)
 	}
@@ -176,8 +211,8 @@ func TestService_GetContractFragmentations_Success(t *testing.T) {
 	}
 
 	contracts := map[int64][]analysis.ContractFragmentationContract{
-		1: {{ContractID: 100}},
-		2: {{ContractID: 200}},
+		1: {{ID: 100}},
+		2: {{ID: 200}},
 	}
 
 	companies := map[string]*company.Company{

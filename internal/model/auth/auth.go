@@ -12,14 +12,17 @@ import (
 type UserRole int32
 
 const (
-	UserRoleUser   UserRole = 1
-	UserRoleAdmin  UserRole = 2
-	UserRoleViewer UserRole = 3
+	UserRoleUnspecified UserRole = 0
+	UserRoleUser        UserRole = 1
+	UserRoleAdmin       UserRole = 2
+	UserRoleViewer      UserRole = 3
 )
 
 // String возвращает строковое представление роли.
 func (r UserRole) String() string {
 	switch r {
+	case UserRoleUnspecified:
+		return "unspecified"
 	case UserRoleUser:
 		return "user"
 	case UserRoleAdmin:
@@ -58,6 +61,8 @@ func UserRoleFromString(s string) UserRole {
 // ToProto converts UserRole to protobuf UserRole.
 func (r UserRole) ToProto() pbshared.UserRole {
 	switch r {
+	case UserRoleUnspecified:
+		return pbshared.UserRole_USER_ROLE_UNSPECIFIED
 	case UserRoleUser:
 		return pbshared.UserRole_USER_ROLE_USER
 	case UserRoleAdmin:

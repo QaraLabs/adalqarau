@@ -299,10 +299,10 @@ func TestService_GetRecentUserActions_TotalPagesCalculation(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name              string
-		total             int64
-		limit             int32
-		expectedPages     int32
+		name          string
+		total         int64
+		limit         int32
+		expectedPages int32
 	}{
 		{
 			name:          "exact division",

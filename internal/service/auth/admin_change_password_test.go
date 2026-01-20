@@ -116,7 +116,8 @@ func TestService_AdminChangePassword(t *testing.T) {
 			newPassword: "newpassword123",
 			contextUser: adminUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.GetUserByUsernameMock.When(ctx, "nonexistent").Then(auth.User{}, errors.New("user not found"))
+				repo.GetUserByUsernameMock.When(ctx, "nonexistent").
+					Then(auth.User{}, errors.New("user not found"))
 			},
 			expectedError: "user not found",
 		},
