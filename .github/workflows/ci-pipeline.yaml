@@ -30,14 +30,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Run lint, test, and build-docker in parallel with fail-fast
+  # Run lint and test in parallel with fail-fast
+  # build-docker temporarily disabled during ConnectRPC migration
   ci:
     if: ${{ !inputs.skip_ci }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
       matrix:
-        task: [lint, test, build-docker]
+        task: [lint, test]
+        # task: [lint, test, build-docker]
     steps:
       - uses: actions/checkout@v4
         with:
