@@ -3,6 +3,8 @@ package visualization
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -11,17 +13,17 @@ const defaultMaxParticipants = 10
 
 func (i *Implementation) GetTenderDistribution(
 	ctx context.Context,
-	req *pb.GetTenderDistributionRequest,
-) (*pb.GetTenderDistributionResponse, error) {
+	req *connect.Request[pb.GetTenderDistributionRequest],
+) (*connect.Response[pb.GetTenderDistributionResponse], error) {
 	const op = "GetTenderDistribution"
 
 	var year *int32
-	if req.Year != nil {
-		y := req.GetYear()
+	if req.Msg.Year != nil {
+		y := req.Msg.GetYear()
 		year = &y
 	}
 
-	maxParticipants := req.GetMaxParticipants()
+	maxParticipants := req.Msg.GetMaxParticipants()
 	if maxParticipants == 0 {
 		maxParticipants = defaultMaxParticipants
 	}
@@ -30,7 +32,7 @@ func (i *Implementation) GetTenderDistribution(
 		ctx,
 		year,
 		maxParticipants,
-		req.GetExcludeDirectProcurement(),
+		req.Msg.GetExcludeDirectProcurement(),
 	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -50,8 +52,8 @@ func (i *Implementation) GetTenderDistribution(
 		})
 	}
 
-	return &pb.GetTenderDistributionResponse{
+	return connect.NewResponse(&pb.GetTenderDistributionResponse{
 		Buckets:      buckets,
 		TotalTenders: result.TotalTenders,
-	}, nil
+	}), nil
 }

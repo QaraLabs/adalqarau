@@ -3,6 +3,8 @@ package home
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/home/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -11,8 +13,8 @@ import (
 
 func (i *Implementation) GetMyTasks(
 	ctx context.Context,
-	req *pb.GetMyTasksRequest,
-) (*pb.GetMyTasksResponse, error) {
+	req *connect.Request[pb.GetMyTasksRequest],
+) (*connect.Response[pb.GetMyTasksResponse], error) {
 	const op = "GetMyTasks"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
@@ -25,7 +27,7 @@ func (i *Implementation) GetMyTasks(
 		)
 	}
 
-	result, err := i.svc.GetMyTasks(ctx, ctxInfo.Username, ctxInfo.Regions, req.GetLimit())
+	result, err := i.svc.GetMyTasks(ctx, ctxInfo.Username, ctxInfo.Regions, req.Msg.GetLimit())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -47,8 +49,8 @@ func (i *Implementation) GetMyTasks(
 		})
 	}
 
-	return &pb.GetMyTasksResponse{
+	return connect.NewResponse(&pb.GetMyTasksResponse{
 		Tasks: tasks,
 		Total: result.Total,
-	}, nil
+	}), nil
 }

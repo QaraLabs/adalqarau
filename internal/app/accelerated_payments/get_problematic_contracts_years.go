@@ -3,17 +3,19 @@ package accelerated_payments
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetAcceleratedPaymentsYears(
 	ctx context.Context,
-	_ *pb.GetAcceleratedPaymentsYearsRequest,
-) (*pb.GetAcceleratedPaymentsYearsResponse, error) {
+	_ *connect.Request[pb.GetAcceleratedPaymentsYearsRequest],
+) (*connect.Response[pb.GetAcceleratedPaymentsYearsResponse], error) {
 	const op = "GetProblematicContractsYears"
 
-	return handlers.HandleYearsRequest(
+	resp, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
 		i.svc.GetAvailableYears,
@@ -22,4 +24,9 @@ func (i *Implementation) GetAcceleratedPaymentsYears(
 		},
 		"Нет доступных годов",
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(resp), nil
 }

@@ -1,14 +1,16 @@
 package contract_sum_increase
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
+	"github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1/contract_sum_increasev1connect"
 	"github.com/DACA-Project/daca-api/internal/service/contract_sum_increase"
 )
 
 type Implementation struct {
-	pb.UnimplementedContractSumIncreaseServiceServer
 	svc *contract_sum_increase.Service
 }
+
+// Ensure Implementation implements the Connect handler interface.
+var _ contract_sum_increasev1connect.ContractSumIncreaseServiceHandler = (*Implementation)(nil)
 
 func NewContractDiffServiceServer(svc *contract_sum_increase.Service) *Implementation {
 	return &Implementation{svc: svc}

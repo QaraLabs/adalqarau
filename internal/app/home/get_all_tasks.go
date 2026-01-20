@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	pb "github.com/DACA-Project/daca-api/internal/pb/home/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
@@ -13,8 +15,8 @@ import (
 
 func (i *Implementation) GetAllTasks(
 	ctx context.Context,
-	req *pb.GetAllTasksRequest,
-) (*pb.GetAllTasksResponse, error) {
+	req *connect.Request[pb.GetAllTasksRequest],
+) (*connect.Response[pb.GetAllTasksResponse], error) {
 	const op = "GetAllTasks"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
@@ -39,19 +41,19 @@ func (i *Implementation) GetAllTasks(
 
 	// Build regions filter
 	var regions region.Regions
-	if len(req.GetRegionIds()) > 0 {
-		regions = region.FromInt32s(req.GetRegionIds())
+	if len(req.Msg.GetRegionIds()) > 0 {
+		regions = region.FromInt32s(req.Msg.GetRegionIds())
 	} else {
 		regions = ctxInfo.Regions
 	}
 
 	var assignedTo *string
-	if req.GetAssignedTo() != "" {
-		v := req.GetAssignedTo()
+	if req.Msg.GetAssignedTo() != "" {
+		v := req.Msg.GetAssignedTo()
 		assignedTo = &v
 	}
 
-	result, err := i.svc.GetAllTasks(ctx, regions, assignedTo, req.GetLimit())
+	result, err := i.svc.GetAllTasks(ctx, regions, assignedTo, req.Msg.GetLimit())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -75,8 +77,8 @@ func (i *Implementation) GetAllTasks(
 		})
 	}
 
-	return &pb.GetAllTasksResponse{
+	return connect.NewResponse(&pb.GetAllTasksResponse{
 		Tasks: tasks,
 		Total: result.Total,
-	}, nil
+	}), nil
 }

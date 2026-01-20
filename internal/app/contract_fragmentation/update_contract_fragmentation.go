@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
@@ -14,8 +16,8 @@ import (
 
 func (i *Implementation) UpdateContractFragmentation(
 	ctx context.Context,
-	req *pb.UpdateContractFragmentationRequest,
-) (*pb.UpdateContractFragmentationResponse, error) {
+	req *connect.Request[pb.UpdateContractFragmentationRequest],
+) (*connect.Response[pb.UpdateContractFragmentationResponse], error) {
 	const op = "UpdateContractFragmentation"
 
 	roles, _ := ctx.Value(context_info.RolesContextKey).(auth.UserRoles)
@@ -23,14 +25,14 @@ func (i *Implementation) UpdateContractFragmentation(
 		return nil, errors.New("доступ запрещён: роль 'viewer' разрешает только чтение")
 	}
 
-	return handlers.ProcessContractUpdate(
+	resp, err := handlers.ProcessContractUpdate(
 		ctx,
 		op,
 		handlers.ContractUpdateRequest{
-			ID:         req.GetId(),
-			Status:     int32(req.GetStatus()),
-			Reason:     req.Reason,     //nolint:protogetter // Reason is *string
-			AssignedTo: req.AssignedTo, //nolint:protogetter // AssignedTo is *string
+			ID:         req.Msg.GetId(),
+			Status:     int32(req.Msg.GetStatus()),
+			Reason:     req.Msg.Reason,     //nolint:protogetter // Reason is *string
+			AssignedTo: req.Msg.AssignedTo, //nolint:protogetter // AssignedTo is *string
 		},
 		export.IndicatorContractFragmentation,
 		i.svc.UpdateContractFragmentation,
@@ -39,4 +41,9 @@ func (i *Implementation) UpdateContractFragmentation(
 		},
 		"Не удалось обновить 'Фрагментация договора'",
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(resp), nil
 }

@@ -1,14 +1,16 @@
 package accelerated_payments
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1"
+	"github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1/accelerated_paymentsv1connect"
 	problematic "github.com/DACA-Project/daca-api/internal/service/accelerated_payments"
 )
 
 type Implementation struct {
-	pb.UnimplementedAcceleratedPaymentsServiceServer
 	svc *problematic.Service
 }
+
+// Ensure Implementation implements the Connect handler interface.
+var _ accelerated_paymentsv1connect.AcceleratedPaymentsServiceHandler = (*Implementation)(nil)
 
 func NewProblematicContractServiceServer(svc *problematic.Service) *Implementation {
 	return &Implementation{svc: svc}

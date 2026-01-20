@@ -3,14 +3,16 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetUsers(
 	ctx context.Context,
-	_ *pb.GetUsersRequest,
-) (*pb.GetUsersResponse, error) {
+	_ *connect.Request[pb.GetUsersRequest],
+) (*connect.Response[pb.GetUsersResponse], error) {
 	const op = "GetUsers"
 
 	users, err := i.svc.GetUsers(ctx)
@@ -28,7 +30,7 @@ func (i *Implementation) GetUsers(
 		pbUsers[i] = user.ToProto()
 	}
 
-	return &pb.GetUsersResponse{
+	return connect.NewResponse(&pb.GetUsersResponse{
 		Users: pbUsers,
-	}, nil
+	}), nil
 }

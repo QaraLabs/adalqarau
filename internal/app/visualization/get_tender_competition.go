@@ -4,22 +4,24 @@ import (
 	"context"
 	"time"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetTenderCompetition(
 	ctx context.Context,
-	req *pb.GetTenderCompetitionRequest,
-) (*pb.GetTenderCompetitionResponse, error) {
+	req *connect.Request[pb.GetTenderCompetitionRequest],
+) (*connect.Response[pb.GetTenderCompetitionResponse], error) {
 	const op = "GetTenderCompetition"
 
-	fromYear := req.GetFromYear()
+	fromYear := req.Msg.GetFromYear()
 	if fromYear == 0 {
 		fromYear = defaultFromYear
 	}
 
-	toYear := req.GetToYear()
+	toYear := req.Msg.GetToYear()
 	if toYear == 0 {
 		toYear = int32(time.Now().Year())
 	}
@@ -28,7 +30,7 @@ func (i *Implementation) GetTenderCompetition(
 		ctx,
 		fromYear,
 		toYear,
-		req.GetExcludeDirectProcurement(),
+		req.Msg.GetExcludeDirectProcurement(),
 	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -48,7 +50,7 @@ func (i *Implementation) GetTenderCompetition(
 		})
 	}
 
-	return &pb.GetTenderCompetitionResponse{
+	return connect.NewResponse(&pb.GetTenderCompetitionResponse{
 		Years: years,
-	}, nil
+	}), nil
 }

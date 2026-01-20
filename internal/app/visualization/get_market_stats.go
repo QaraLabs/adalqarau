@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -14,16 +16,16 @@ const (
 
 func (i *Implementation) GetMarketStats(
 	ctx context.Context,
-	req *pb.GetMarketStatsRequest,
-) (*pb.GetMarketStatsResponse, error) {
+	req *connect.Request[pb.GetMarketStatsRequest],
+) (*connect.Response[pb.GetMarketStatsResponse], error) {
 	const op = "GetMarketStats"
 
-	fromYear := req.GetFromYear()
+	fromYear := req.Msg.GetFromYear()
 	if fromYear == 0 {
 		fromYear = defaultFromYear
 	}
 
-	toYear := req.GetToYear()
+	toYear := req.Msg.GetToYear()
 	if toYear == 0 {
 		toYear = int32(time.Now().Year())
 	}
@@ -48,10 +50,10 @@ func (i *Implementation) GetMarketStats(
 		})
 	}
 
-	return &pb.GetMarketStatsResponse{
+	return connect.NewResponse(&pb.GetMarketStatsResponse{
 		Years:          years,
 		TotalContracts: result.TotalContracts,
 		TotalCustomers: result.TotalCustomers,
 		TotalSuppliers: result.TotalSuppliers,
-	}, nil
+	}), nil
 }

@@ -3,17 +3,19 @@ package contract_sum_increase
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetContractSumIncreaseYears(
 	ctx context.Context,
-	_ *pb.GetContractSumIncreaseYearsRequest,
-) (*pb.GetContractSumIncreaseYearsResponse, error) {
+	_ *connect.Request[pb.GetContractSumIncreaseYearsRequest],
+) (*connect.Response[pb.GetContractSumIncreaseYearsResponse], error) {
 	const op = "GetContractDiffYears"
 
-	return handlers.HandleYearsRequest(
+	resp, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
 		i.svc.GetAvailableYears,
@@ -22,4 +24,9 @@ func (i *Implementation) GetContractSumIncreaseYears(
 		},
 		"Нет доступных годов",
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(resp), nil
 }

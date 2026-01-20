@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -10,11 +12,11 @@ import (
 
 func (i *Implementation) RefreshToken(
 	ctx context.Context,
-	req *pb.RefreshTokenRequest,
-) (*pb.RefreshTokenResponse, error) {
+	req *connect.Request[pb.RefreshTokenRequest],
+) (*connect.Response[pb.RefreshTokenResponse], error) {
 	const op = "RefreshToken"
 
-	token, user, err := i.svc.RefreshToken(ctx, req.GetRefreshToken())
+	token, user, err := i.svc.RefreshToken(ctx, req.Msg.GetRefreshToken())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -29,7 +31,7 @@ func (i *Implementation) RefreshToken(
 		roleIDs[i] = pbshared.UserRole(role)
 	}
 
-	return &pb.RefreshTokenResponse{
+	return connect.NewResponse(&pb.RefreshTokenResponse{
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		ExpiresIn:    token.ExpiresIn,
@@ -40,5 +42,5 @@ func (i *Implementation) RefreshToken(
 			Regions:           user.Regions.ToProto(),
 			TelegramConnected: user.TelegramConnected,
 		},
-	}, nil
+	}), nil
 }

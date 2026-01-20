@@ -3,6 +3,8 @@ package home
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/home/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -11,8 +13,8 @@ import (
 
 func (i *Implementation) GetIndicatorsSummary(
 	ctx context.Context,
-	req *pb.GetIndicatorsSummaryRequest,
-) (*pb.GetIndicatorsSummaryResponse, error) {
+	req *connect.Request[pb.GetIndicatorsSummaryRequest],
+) (*connect.Response[pb.GetIndicatorsSummaryResponse], error) {
 	const op = "GetIndicatorsSummary"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
@@ -25,7 +27,7 @@ func (i *Implementation) GetIndicatorsSummary(
 		)
 	}
 
-	year := req.GetYear()
+	year := req.Msg.GetYear()
 
 	result, err := i.svc.GetIndicatorsSummary(ctx, ctxInfo.Regions, year)
 	if err != nil {
@@ -54,8 +56,8 @@ func (i *Implementation) GetIndicatorsSummary(
 		indicators = append(indicators, summary)
 	}
 
-	return &pb.GetIndicatorsSummaryResponse{
+	return connect.NewResponse(&pb.GetIndicatorsSummaryResponse{
 		Indicators:     indicators,
 		AvailableYears: result.AvailableYears,
-	}, nil
+	}), nil
 }

@@ -22,9 +22,10 @@ func main() {
 	// Note: pool.Close() is now handled by graceful shutdown manager
 
 	deps := internal.SetupDependencies(ctx, *cfg, pool)
-	grpcServer := internal.SetupGRPCServer(ctx, deps)
-	httpServer := internal.SetupHTTPServer(ctx, deps)
+
+	// Single Connect server replaces both gRPC and HTTP servers
+	connectServer := internal.SetupConnectServer(ctx, deps)
 
 	// Use enhanced shutdown with dependency cleanup
-	internal.ShutdownServersWithDependencies(ctx, grpcServer, httpServer, deps)
+	internal.ShutdownConnectServer(ctx, connectServer, deps)
 }

@@ -3,6 +3,8 @@ package home
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/home/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -11,8 +13,8 @@ import (
 
 func (i *Implementation) GetRecentDecisions(
 	ctx context.Context,
-	req *pb.GetRecentDecisionsRequest,
-) (*pb.GetRecentDecisionsResponse, error) {
+	req *connect.Request[pb.GetRecentDecisionsRequest],
+) (*connect.Response[pb.GetRecentDecisionsResponse], error) {
 	const op = "GetRecentDecisions"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
@@ -25,7 +27,7 @@ func (i *Implementation) GetRecentDecisions(
 		)
 	}
 
-	items, err := i.svc.GetRecentDecisions(ctx, ctxInfo.Regions, req.GetLimit())
+	items, err := i.svc.GetRecentDecisions(ctx, ctxInfo.Regions, req.Msg.GetLimit())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -50,7 +52,7 @@ func (i *Implementation) GetRecentDecisions(
 		result = append(result, decisionItem)
 	}
 
-	return &pb.GetRecentDecisionsResponse{
+	return connect.NewResponse(&pb.GetRecentDecisionsResponse{
 		Items: result,
-	}, nil
+	}), nil
 }

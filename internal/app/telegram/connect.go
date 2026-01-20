@@ -3,13 +3,13 @@ package telegram
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"connectrpc.com/connect"
 	"github.com/go-playground/validator/v10"
 
 	telegramPb "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 // ConnectRequest validation struct.
@@ -19,13 +19,13 @@ type connectRequestValidation struct {
 
 func (i *Service) Connect(
 	ctx context.Context,
-	req *telegramPb.ConnectRequest,
-) (*telegramPb.ConnectResponse, error) {
+	req *connect.Request[telegramPb.ConnectRequest],
+) (*connect.Response[telegramPb.ConnectResponse], error) {
 	const op = "Service.Connect"
 
 	// Validate request DTOs at API boundary
 	reqValidation := connectRequestValidation{
-		Code: req.GetCode(),
+		Code: req.Msg.GetCode(),
 	}
 
 	validate := validator.New()
@@ -45,10 +45,10 @@ func (i *Service) Connect(
 
 	logger.Info(ctx, "Processing telegram connect request",
 		logger.WithString("username", contextInfo.Username),
-		logger.WithString("code", req.GetCode()))
+		logger.WithString("code", req.Msg.GetCode()))
 
 	// Connect user using the code
-	err = i.ConnectUser(ctx, req.GetCode(), contextInfo.Username)
+	err = i.ConnectUser(ctx, req.Msg.GetCode(), contextInfo.Username)
 	if err != nil {
 		logger.Error(ctx, "Failed to connect user", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -62,8 +62,8 @@ func (i *Service) Connect(
 	logger.Info(ctx, "Successfully connected user to telegram",
 		logger.WithString("username", contextInfo.Username))
 
-	return &telegramPb.ConnectResponse{
+	return connect.NewResponse(&telegramPb.ConnectResponse{
 		Success: true,
 		Message: "Успешно подключено к Telegram",
-	}, nil
+	}), nil
 }

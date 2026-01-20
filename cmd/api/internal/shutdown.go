@@ -11,8 +11,6 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
-
-	"google.golang.org/grpc"
 )
 
 const (
@@ -87,11 +85,10 @@ func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 	}
 }
 
-// ShutdownServersWithDependencies shuts down servers and cleans up dependencies.
-func ShutdownServersWithDependencies(
+// ShutdownConnectServer shuts down the Connect server and cleans up dependencies.
+func ShutdownConnectServer(
 	ctx context.Context,
-	grpcServer *grpc.Server,
-	httpServer *http.Server,
+	connectServer *http.Server,
 	deps *Dependencies,
 ) {
 	var shutdownManager *GracefulShutdownManager
@@ -118,16 +115,10 @@ func ShutdownServersWithDependencies(
 		})
 	}
 
-	// Register server shutdowns
+	// Register Connect server shutdown
 	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-		logger.Info(ctx, "Shutting down gRPC server...")
-		grpcServer.GracefulStop()
-		return nil
-	})
-
-	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-		logger.Info(ctx, "Shutting down HTTP server...")
-		return httpServer.Shutdown(ctx)
+		logger.Info(ctx, "Shutting down Connect server...")
+		return connectServer.Shutdown(ctx)
 	})
 
 	// Wait for termination signals

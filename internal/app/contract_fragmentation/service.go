@@ -1,14 +1,16 @@
 package contract_fragmentation
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
+	"github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1/contract_fragmentationv1connect"
 	contractfragmentation "github.com/DACA-Project/daca-api/internal/service/contract_fragmentation"
 )
 
 type Implementation struct {
-	pb.UnimplementedContractFragmentationServiceServer
 	svc *contractfragmentation.Service
 }
+
+// Ensure Implementation implements the Connect handler interface.
+var _ contract_fragmentationv1connect.ContractFragmentationServiceHandler = (*Implementation)(nil)
 
 func NewContractFragmentationServiceServer(svc *contractfragmentation.Service) *Implementation {
 	return &Implementation{svc: svc}

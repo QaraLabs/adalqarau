@@ -3,19 +3,21 @@ package visualization
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetIndicatorsByRegion(
 	ctx context.Context,
-	req *pb.GetIndicatorsByRegionRequest,
-) (*pb.GetIndicatorsByRegionResponse, error) {
+	req *connect.Request[pb.GetIndicatorsByRegionRequest],
+) (*connect.Response[pb.GetIndicatorsByRegionResponse], error) {
 	const op = "GetIndicatorsByRegion"
 
 	var year *int32
-	if req.Year != nil {
-		y := req.GetYear()
+	if req.Msg.Year != nil {
+		y := req.Msg.GetYear()
 		year = &y
 	}
 
@@ -47,7 +49,7 @@ func (i *Implementation) GetIndicatorsByRegion(
 		})
 	}
 
-	return &pb.GetIndicatorsByRegionResponse{
+	return connect.NewResponse(&pb.GetIndicatorsByRegionResponse{
 		Regions: regions,
-	}, nil
+	}), nil
 }

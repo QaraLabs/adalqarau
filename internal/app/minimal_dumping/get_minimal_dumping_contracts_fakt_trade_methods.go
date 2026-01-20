@@ -3,17 +3,19 @@ package minimal_dumping
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetMinimalDumpingFaktTradeMethods(
 	ctx context.Context,
-	_ *pb.GetMinimalDumpingFaktTradeMethodsRequest,
-) (*pb.GetMinimalDumpingFaktTradeMethodsResponse, error) {
+	_ *connect.Request[pb.GetMinimalDumpingFaktTradeMethodsRequest],
+) (*connect.Response[pb.GetMinimalDumpingFaktTradeMethodsResponse], error) {
 	const op = "GetMinimalDumpingContractsFaktTradeMethods"
 
-	return handlers.HandleFaktTradeMethodsRequest(
+	result, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,
 		op,
 		i.svc.GetAvailableFaktTradeMethods,
@@ -24,4 +26,8 @@ func (i *Implementation) GetMinimalDumpingFaktTradeMethods(
 		},
 		"Нет доступных методов закупок",
 	)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(result), nil
 }

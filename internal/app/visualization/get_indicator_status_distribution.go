@@ -3,6 +3,8 @@ package visualization
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -10,13 +12,13 @@ import (
 
 func (i *Implementation) GetIndicatorStatusDistribution(
 	ctx context.Context,
-	req *pb.GetIndicatorStatusDistributionRequest,
-) (*pb.GetIndicatorStatusDistributionResponse, error) {
+	req *connect.Request[pb.GetIndicatorStatusDistributionRequest],
+) (*connect.Response[pb.GetIndicatorStatusDistributionResponse], error) {
 	const op = "GetIndicatorStatusDistribution"
 
 	var year int32
-	if req.Year != nil {
-		year = req.GetYear()
+	if req.Msg.Year != nil {
+		year = req.Msg.GetYear()
 	}
 
 	// Get indicator summary for all regions
@@ -50,11 +52,11 @@ func (i *Implementation) GetIndicatorStatusDistribution(
 		})
 	}
 
-	return &pb.GetIndicatorStatusDistributionResponse{
+	return connect.NewResponse(&pb.GetIndicatorStatusDistributionResponse{
 		Pending:      totalPending,
 		InProgress:   totalInProgress,
 		Resolved:     totalResolved,
 		Rejected:     totalRejected,
 		ByIndicators: byIndicator,
-	}, nil
+	}), nil
 }

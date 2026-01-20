@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
@@ -19,14 +21,14 @@ type loginRequestValidation struct {
 
 func (i *Implementation) Login(
 	ctx context.Context,
-	req *pb.LoginRequest,
-) (*pb.LoginResponse, error) {
+	req *connect.Request[pb.LoginRequest],
+) (*connect.Response[pb.LoginResponse], error) {
 	const op = "Login"
 
 	// Validate request DTOs at API boundary
 	reqValidation := loginRequestValidation{
-		Username: req.GetUsername(),
-		Password: req.GetPassword(),
+		Username: req.Msg.GetUsername(),
+		Password: req.Msg.GetPassword(),
 	}
 
 	validate := validator.New()
@@ -35,9 +37,9 @@ func (i *Implementation) Login(
 	}
 
 	token, user, err := i.svc.Login(ctx, auth.User{
-		Username: req.GetUsername(),
-		Password: req.GetPassword(),
-	}, req.GetRememberMe())
+		Username: req.Msg.GetUsername(),
+		Password: req.Msg.GetPassword(),
+	}, req.Msg.GetRememberMe())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -52,7 +54,7 @@ func (i *Implementation) Login(
 		roleIDs[i] = pbshared.UserRole(role)
 	}
 
-	return &pb.LoginResponse{
+	return connect.NewResponse(&pb.LoginResponse{
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		ExpiresIn:    token.ExpiresIn,
@@ -63,5 +65,5 @@ func (i *Implementation) Login(
 			Regions:           user.Regions.ToProto(),
 			TelegramConnected: user.TelegramConnected,
 		},
-	}, nil
+	}), nil
 }

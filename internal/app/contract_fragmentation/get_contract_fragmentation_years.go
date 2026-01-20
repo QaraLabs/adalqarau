@@ -3,14 +3,16 @@ package contract_fragmentation
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetContractFragmentationYears(
 	ctx context.Context,
-	_ *pb.GetContractFragmentationYearsRequest,
-) (*pb.GetContractFragmentationYearsResponse, error) {
+	_ *connect.Request[pb.GetContractFragmentationYearsRequest],
+) (*connect.Response[pb.GetContractFragmentationYearsResponse], error) {
 	const op = "GetContractFragmentationYears"
 
 	years, err := i.svc.GetAvailableYears(ctx)
@@ -23,5 +25,5 @@ func (i *Implementation) GetContractFragmentationYears(
 		)
 	}
 
-	return &pb.GetContractFragmentationYearsResponse{Years: years}, nil
+	return connect.NewResponse(&pb.GetContractFragmentationYearsResponse{Years: years}), nil
 }

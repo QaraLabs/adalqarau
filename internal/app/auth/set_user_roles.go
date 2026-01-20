@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
@@ -13,24 +15,27 @@ import (
 // SetUserRoles sets the roles for a specific user (admin only).
 func (i *Implementation) SetUserRoles(
 	ctx context.Context,
-	req *pb.SetUserRolesRequest,
-) (*pb.SetUserRolesResponse, error) {
+	req *connect.Request[pb.SetUserRolesRequest],
+) (*connect.Response[pb.SetUserRolesResponse], error) {
 	const op = "SetUserRoles"
 
 	var roles auth.UserRoles
-	if len(req.GetRoles()) > 0 {
-		roles = make(auth.UserRoles, len(req.GetRoles()))
-		for idx, roleID := range req.GetRoles() {
+	if len(req.Msg.GetRoles()) > 0 {
+		roles = make(auth.UserRoles, len(req.Msg.GetRoles()))
+		for idx, roleID := range req.Msg.GetRoles() {
 			roles[idx] = auth.UserRole(roleID)
 		}
 	}
 
 	// Call the service to set user roles
-	updatedRoles, err := i.svc.SetUserRoles(ctx, req.GetUsername(), roles)
+	updatedRoles, err := i.svc.SetUserRoles(ctx, req.Msg.GetUsername(), roles)
 	if err != nil {
-		return &pb.SetUserRolesResponse{
-			Roles: []pbshared.UserRole{},
-		}, human_error.GetHumanErrorOrWrap(op, err, "Ошибка при установке ролей пользователя", human_error.Internal)
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Ошибка при установке ролей пользователя",
+			human_error.Internal,
+		)
 	}
 
 	// Convert UserRoles back to an int32 array for protobuf response
@@ -39,7 +44,7 @@ func (i *Implementation) SetUserRoles(
 		roleIDs[idx] = pbshared.UserRole(role)
 	}
 
-	return &pb.SetUserRolesResponse{
+	return connect.NewResponse(&pb.SetUserRolesResponse{
 		Roles: roleIDs,
-	}, nil
+	}), nil
 }

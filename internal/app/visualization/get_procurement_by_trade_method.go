@@ -4,22 +4,24 @@ import (
 	"context"
 	"time"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetProcurementByTradeMethod(
 	ctx context.Context,
-	req *pb.GetProcurementByTradeMethodRequest,
-) (*pb.GetProcurementByTradeMethodResponse, error) {
+	req *connect.Request[pb.GetProcurementByTradeMethodRequest],
+) (*connect.Response[pb.GetProcurementByTradeMethodResponse], error) {
 	const op = "GetProcurementByTradeMethod"
 
-	fromYear := req.GetFromYear()
+	fromYear := req.Msg.GetFromYear()
 	if fromYear == 0 {
 		fromYear = defaultFromYear
 	}
 
-	toYear := req.GetToYear()
+	toYear := req.Msg.GetToYear()
 	if toYear == 0 {
 		toYear = int32(time.Now().Year())
 	}
@@ -49,8 +51,8 @@ func (i *Implementation) GetProcurementByTradeMethod(
 		})
 	}
 
-	return &pb.GetProcurementByTradeMethodResponse{
+	return connect.NewResponse(&pb.GetProcurementByTradeMethodResponse{
 		TradeMethods:          tradeMethods,
 		AvailableTradeMethods: result.AvailableTradeMethods,
-	}, nil
+	}), nil
 }

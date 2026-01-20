@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -13,11 +15,11 @@ import (
 //nolint:revive // Method name matches proto definition
 func (i *Implementation) GetContractSumIncreasesByRootContractIds(
 	ctx context.Context,
-	req *pb.GetContractSumIncreasesByRootContractIdsRequest,
-) (*pb.GetContractSumIncreasesByRootContractIdsResponse, error) {
+	req *connect.Request[pb.GetContractSumIncreasesByRootContractIdsRequest],
+) (*connect.Response[pb.GetContractSumIncreasesByRootContractIdsResponse], error) {
 	const op = "GetContractDiffsByRootContractIds"
 
-	rootContractIDs := req.GetRootContractIds()
+	rootContractIDs := req.Msg.GetRootContractIds()
 	logger.Debugf(
 		ctx,
 		"%s: START - Received request with %d root_contract_ids: %v",
@@ -92,9 +94,9 @@ func (i *Implementation) GetContractSumIncreasesByRootContractIds(
 		len(responseItems),
 	)
 
-	return &pb.GetContractSumIncreasesByRootContractIdsResponse{
+	return connect.NewResponse(&pb.GetContractSumIncreasesByRootContractIdsResponse{
 		Contracts: responseItems,
-	}, nil
+	}), nil
 }
 
 func (i *Implementation) processRootContractID(

@@ -3,17 +3,19 @@ package super_dumping
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/super_dumping/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetSuperDumpingYears(
 	ctx context.Context,
-	_ *pb.GetSuperDumpingYearsRequest,
-) (*pb.GetSuperDumpingYearsResponse, error) {
+	_ *connect.Request[pb.GetSuperDumpingYearsRequest],
+) (*connect.Response[pb.GetSuperDumpingYearsResponse], error) {
 	const op = "GetDumpingContractsYears"
 
-	return handlers.HandleYearsRequest(
+	result, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
 		i.svc.GetAvailableYears,
@@ -22,4 +24,8 @@ func (i *Implementation) GetSuperDumpingYears(
 		},
 		"Нет доступных годов",
 	)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(result), nil
 }

@@ -3,17 +3,19 @@ package joint_bidders
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetAvailableYears(
 	ctx context.Context,
-	_ *pb.GetAvailableYearsRequest,
-) (*pb.GetAvailableYearsResponse, error) {
+	_ *connect.Request[pb.GetAvailableYearsRequest],
+) (*connect.Response[pb.GetAvailableYearsResponse], error) {
 	const op = "GetAvailableYears"
 
-	return handlers.HandleYearsRequest(
+	resp, err := handlers.HandleYearsRequest(
 		ctx,
 		op,
 		i.svc.GetAvailableYears,
@@ -22,4 +24,9 @@ func (i *Implementation) GetAvailableYears(
 		},
 		"Нет доступных годов",
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(resp), nil
 }

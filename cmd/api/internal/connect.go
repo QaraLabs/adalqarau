@@ -1,0 +1,236 @@
+package internal
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"connectrpc.com/connect"
+	"connectrpc.com/grpchealth"
+	"connectrpc.com/grpcreflect"
+	"connectrpc.com/vanguard"
+	"golang.org/x/net/http2"
+	"golang.org/x/net/http2/h2c"
+
+	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/middleware"
+	"github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1/accelerated_paymentsv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/admin/v1/adminv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1/anomalous_pricesv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/auth/v1/authv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1/company_indicatorsv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1/contract_fragmentationv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1/contract_sum_increasev1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/home/v1/homev1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1/joint_biddersv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/minimal_dumping/v1/minimal_dumpingv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/partnership_intensity/v1/partnership_intensityv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/super_dumping/v1/super_dumpingv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/telegram/v1/telegramv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1/unload_excelv1connect"
+	"github.com/DACA-Project/daca-api/internal/pb/visualization/v1/visualizationv1connect"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+)
+
+const ConnectPort = 7000
+
+// SetupConnectServer creates and configures the Connect server.
+//
+//nolint:funlen // Server setup requires registering many services.
+func SetupConnectServer(ctx context.Context, deps *Dependencies) *http.Server {
+	mux := http.NewServeMux()
+
+	// Create interceptors chain
+	interceptors := connect.WithInterceptors(
+		middleware.RequestIDConnectInterceptor(),
+		middleware.HumanErrorConnectInterceptor(),
+		middleware.LoggingConnectInterceptor(),
+		middleware.AuthConnectInterceptor(deps.AuthSvc.ValidateToken),
+		middleware.ViewerAccessConnectInterceptor(),
+		middleware.ErrorNotificationConnectInterceptor(
+			deps.TelegramSvc,
+			deps.Config.Telegram.ErrorNotifications,
+		),
+	)
+
+	// Create vanguard services for REST transcoding
+	services := createVanguardServices(deps.Servers, interceptors)
+
+	// Create transcoder for REST support (reads google.api.http annotations)
+	transcoder, err := vanguard.NewTranscoder(services)
+	if err != nil {
+		logger.Fatalf(ctx, "Failed to create vanguard transcoder: %v", err)
+	}
+
+	// Register transcoder at root to handle all RPC and REST requests
+	mux.Handle("/", transcoder)
+
+	// Register health check
+	checker := grpchealth.NewStaticChecker(
+		authv1connect.AuthServiceName,
+		adminv1connect.AdminServiceName,
+		anomalous_pricesv1connect.AnomalousPricesServiceName,
+		accelerated_paymentsv1connect.AcceleratedPaymentsServiceName,
+		contract_fragmentationv1connect.ContractFragmentationServiceName,
+		contract_sum_increasev1connect.ContractSumIncreaseServiceName,
+		partnership_intensityv1connect.PartnershipIntensityServiceName,
+		super_dumpingv1connect.SuperDumpingServiceName,
+		minimal_dumpingv1connect.MinimalDumpingServiceName,
+		joint_biddersv1connect.JointBiddersServiceName,
+		telegramv1connect.TelegramServiceName,
+		company_indicatorsv1connect.CompanyIndicatorsServiceName,
+		visualizationv1connect.VisualizationServiceName,
+		homev1connect.HomeServiceName,
+		unload_excelv1connect.UnloadExcelServiceName,
+	)
+	healthPath, healthHandler := grpchealth.NewHandler(checker)
+	mux.Handle(healthPath, healthHandler)
+
+	// Register reflection (for grpcurl)
+	reflector := grpcreflect.NewStaticReflector(
+		authv1connect.AuthServiceName,
+		adminv1connect.AdminServiceName,
+		anomalous_pricesv1connect.AnomalousPricesServiceName,
+		accelerated_paymentsv1connect.AcceleratedPaymentsServiceName,
+		contract_fragmentationv1connect.ContractFragmentationServiceName,
+		contract_sum_increasev1connect.ContractSumIncreaseServiceName,
+		partnership_intensityv1connect.PartnershipIntensityServiceName,
+		super_dumpingv1connect.SuperDumpingServiceName,
+		minimal_dumpingv1connect.MinimalDumpingServiceName,
+		joint_biddersv1connect.JointBiddersServiceName,
+		telegramv1connect.TelegramServiceName,
+		company_indicatorsv1connect.CompanyIndicatorsServiceName,
+		visualizationv1connect.VisualizationServiceName,
+		homev1connect.HomeServiceName,
+		unload_excelv1connect.UnloadExcelServiceName,
+	)
+	reflectV1Path, reflectV1Handler := grpcreflect.NewHandlerV1(reflector)
+	mux.Handle(reflectV1Path, reflectV1Handler)
+	reflectV1AlphaPath, reflectV1AlphaHandler := grpcreflect.NewHandlerV1Alpha(reflector)
+	mux.Handle(reflectV1AlphaPath, reflectV1AlphaHandler)
+
+	// Add custom endpoint for short_hash
+	mux.HandleFunc("/short_hash", func(w http.ResponseWriter, r *http.Request) {
+		ShortHashHandler(w, r, nil)
+	})
+
+	// Add health endpoint
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		deps.HealthHandler.HealthHandler(w, r)
+	})
+
+	// Apply HTTP middleware chain
+	corsConfig := middleware.ConfigFromEnv(deps.Config)
+	handler := middleware.CORSMiddleware(corsConfig)(
+		middleware.SecurityHeadersMiddleware(
+			middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())(
+				middleware.RequestIDHTTPMiddleware(mux),
+			),
+		),
+	)
+
+	// H2C handler for gRPC support without TLS
+	h2cHandler := h2c.NewHandler(handler, &http2.Server{})
+
+	server := &http.Server{
+		Addr:              fmt.Sprintf(":%d", ConnectPort),
+		Handler:           h2cHandler,
+		ReadHeaderTimeout: config.HTTPServerReadHeaderTimeout,
+		ReadTimeout:       config.HTTPServerReadTimeout,
+		WriteTimeout:      config.HTTPServerWriteTimeout,
+		IdleTimeout:       config.HTTPServerIdleTimeout,
+	}
+
+	go func() {
+		logger.Infof(ctx, "Starting Connect server on :%d", ConnectPort)
+		if listenErr := server.ListenAndServe(); listenErr != nil &&
+			listenErr != http.ErrServerClosed {
+			logger.Error(ctx, "Connect server failed", logger.WithError(listenErr))
+		}
+	}()
+
+	return server
+}
+
+// createVanguardServices creates vanguard services for all handlers.
+// Vanguard provides REST transcoding using google.api.http annotations from proto files.
+func createVanguardServices(servers *Servers, opts ...connect.HandlerOption) []*vanguard.Service {
+	return []*vanguard.Service{
+		// Auth service
+		vanguard.NewService(
+			authv1connect.NewAuthServiceHandler(servers.Auth, opts...),
+		),
+		// Admin service
+		vanguard.NewService(
+			adminv1connect.NewAdminServiceHandler(servers.Admin, opts...),
+		),
+		// Anomalous prices service
+		vanguard.NewService(
+			anomalous_pricesv1connect.NewAnomalousPricesServiceHandler(
+				servers.AnomalousPrices,
+				opts...),
+		),
+		// Accelerated payments service
+		vanguard.NewService(
+			accelerated_paymentsv1connect.NewAcceleratedPaymentsServiceHandler(
+				servers.Problematic,
+				opts...),
+		),
+		// Contract fragmentation service
+		vanguard.NewService(
+			contract_fragmentationv1connect.NewContractFragmentationServiceHandler(
+				servers.ContractFragmentation,
+				opts...),
+		),
+		// Contract sum increase service
+		vanguard.NewService(
+			contract_sum_increasev1connect.NewContractSumIncreaseServiceHandler(
+				servers.ContractDiff,
+				opts...),
+		),
+		// Partnership intensity service
+		vanguard.NewService(
+			partnership_intensityv1connect.NewPartnershipIntensityServiceHandler(
+				servers.Pair,
+				opts...),
+		),
+		// Super dumping service
+		vanguard.NewService(
+			super_dumpingv1connect.NewSuperDumpingServiceHandler(servers.Dumping, opts...),
+		),
+		// Minimal dumping service
+		vanguard.NewService(
+			minimal_dumpingv1connect.NewMinimalDumpingServiceHandler(
+				servers.MinimalDumping,
+				opts...),
+		),
+		// Joint bidders service
+		vanguard.NewService(
+			joint_biddersv1connect.NewJointBiddersServiceHandler(
+				servers.FrequentCobidders,
+				opts...),
+		),
+		// Telegram service
+		vanguard.NewService(
+			telegramv1connect.NewTelegramServiceHandler(servers.Telegram, opts...),
+		),
+		// Company indicators service
+		vanguard.NewService(
+			company_indicatorsv1connect.NewCompanyIndicatorsServiceHandler(
+				servers.CompanyIndicators,
+				opts...),
+		),
+		// Visualization service
+		vanguard.NewService(
+			visualizationv1connect.NewVisualizationServiceHandler(servers.Visualization, opts...),
+		),
+		// Home service
+		vanguard.NewService(
+			homev1connect.NewHomeServiceHandler(servers.Home, opts...),
+		),
+		// Unload excel service
+		vanguard.NewService(
+			unload_excelv1connect.NewUnloadExcelServiceHandler(servers.UnloadExcel, opts...),
+		),
+	}
+}

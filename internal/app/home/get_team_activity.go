@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/home/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -12,8 +14,8 @@ import (
 
 func (i *Implementation) GetTeamActivity(
 	ctx context.Context,
-	req *pb.GetTeamActivityRequest,
-) (*pb.GetTeamActivityResponse, error) {
+	req *connect.Request[pb.GetTeamActivityRequest],
+) (*connect.Response[pb.GetTeamActivityResponse], error) {
 	const op = "GetTeamActivity"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
@@ -37,12 +39,12 @@ func (i *Implementation) GetTeamActivity(
 	}
 
 	var username *string
-	if req.GetUsername() != "" {
-		v := req.GetUsername()
+	if req.Msg.GetUsername() != "" {
+		v := req.Msg.GetUsername()
 		username = &v
 	}
 
-	items, err := i.svc.GetTeamActivity(ctx, username, req.GetLimit())
+	items, err := i.svc.GetTeamActivity(ctx, username, req.Msg.GetLimit())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -70,7 +72,7 @@ func (i *Implementation) GetTeamActivity(
 		result = append(result, activityItem)
 	}
 
-	return &pb.GetTeamActivityResponse{
+	return connect.NewResponse(&pb.GetTeamActivityResponse{
 		Items: result,
-	}, nil
+	}), nil
 }

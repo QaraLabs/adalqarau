@@ -3,24 +3,25 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"connectrpc.com/connect"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 func (i *Implementation) CancelUnload(
 	ctx context.Context,
-	req *pb.CancelUnloadRequest,
-) (*pb.CancelUnloadResponse, error) {
+	req *connect.Request[pb.CancelUnloadRequest],
+) (*connect.Response[pb.CancelUnloadResponse], error) {
 	const op = "CancelUnload"
 
-	if req.GetUnloadId() == 0 {
+	if req.Msg.GetUnloadId() == 0 {
 		logger.Error(ctx, "Missing unload ID in CancelUnloadRequest")
 		return nil, human_error.BadRequest(nil, "ID выгрузки должен быть указан")
 	}
 
-	err := i.svc.CancelUnload(ctx, req.GetUnloadId())
+	err := i.svc.CancelUnload(ctx, req.Msg.GetUnloadId())
 	if err != nil {
 		logger.Error(ctx, "Failed to cancel unload", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -31,5 +32,5 @@ func (i *Implementation) CancelUnload(
 		)
 	}
 
-	return &pb.CancelUnloadResponse{}, nil
+	return connect.NewResponse(&pb.CancelUnloadResponse{}), nil
 }

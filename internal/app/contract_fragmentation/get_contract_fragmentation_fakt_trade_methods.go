@@ -3,14 +3,16 @@ package contract_fragmentation
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetContractFragmentationFaktTradeMethods(
 	ctx context.Context,
-	_ *pb.GetContractFragmentationFaktTradeMethodsRequest,
-) (*pb.GetContractFragmentationFaktTradeMethodsResponse, error) {
+	_ *connect.Request[pb.GetContractFragmentationFaktTradeMethodsRequest],
+) (*connect.Response[pb.GetContractFragmentationFaktTradeMethodsResponse], error) {
 	const op = "GetContractFragmentationFaktTradeMethods"
 
 	methods, err := i.svc.GetAvailableFaktTradeMethods(ctx)
@@ -23,5 +25,7 @@ func (i *Implementation) GetContractFragmentationFaktTradeMethods(
 		)
 	}
 
-	return &pb.GetContractFragmentationFaktTradeMethodsResponse{FaktTradeMethods: methods}, nil
+	return connect.NewResponse(
+		&pb.GetContractFragmentationFaktTradeMethodsResponse{FaktTradeMethods: methods},
+	), nil
 }
