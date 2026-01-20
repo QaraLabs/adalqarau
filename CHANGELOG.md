@@ -1,6 +1,13 @@
 # Changelog
 
-## [2.1.0](https://github.com/DACA-Project/daca-fe/compare/v2.1.1...v2.1.0) (2026-01-19)
+## [4.14.1](https://github.com/DACA-Project/daca-fe/compare/v4.14.0...v4.14.1) (2026-01-20)
+
+
+### Miscellaneous Chores
+
+* fix version numbering after accidental v2.1.0 release ([#fix](https://github.com/DACA-Project/daca-fe/issues/fix))
+
+## [4.14.0](https://github.com/DACA-Project/daca-fe/compare/v4.13.0...v4.14.0) (2026-01-19)
 
 
 ### ⚠ BREAKING CHANGES
@@ -253,7 +260,7 @@
 
 * upgrade vite and vitest ([7c58b60](https://github.com/DACA-Project/daca-fe/commit/7c58b6052a4fca61f95418f9d5cc892f160a40c1))
 
-## [2.1.1](https://github.com/DACA-Project/daca-fe/compare/v2.1.0...v2.1.1) (2026-01-19)
+## [4.13.0](https://github.com/DACA-Project/daca-fe/compare/v4.12.1...v4.13.0) (2026-01-19)
 
 
 ### Bug Fixes
