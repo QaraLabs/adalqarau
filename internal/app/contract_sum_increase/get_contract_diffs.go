@@ -3,6 +3,8 @@ package contract_sum_increase
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
@@ -13,8 +15,8 @@ import (
 
 func (i *Implementation) GetContractSumIncreases(
 	ctx context.Context,
-	req *pb.GetContractSumIncreasesRequest,
-) (*pb.GetContractSumIncreasesResponse, error) {
+	req *connect.Request[pb.GetContractSumIncreasesRequest],
+) (*connect.Response[pb.GetContractSumIncreasesResponse], error) {
 	const op = "GetContractDiffs"
 
 	result, err := handlers.ProcessGetContracts(
@@ -22,15 +24,15 @@ func (i *Implementation) GetContractSumIncreases(
 		op,
 		handlers.GetContractsRequest{
 			// Legacy fields for backward compatibility
-			Page:  req.GetPage(),  //nolint:staticcheck // legacy field
-			Limit: req.GetLimit(), //nolint:staticcheck // legacy field
+			Page:  req.Msg.GetPage(),  //nolint:staticcheck // legacy field
+			Limit: req.Msg.GetLimit(), //nolint:staticcheck // legacy field
 			// New structured pagination
-			Pagination:      req.GetPagination(),
-			SortCriteria:    req.GetSortCriteria(),
-			SearchText:      req.GetSearchText(),
-			Year:            req.GetYear(),
-			FaktTradeMethod: req.GetFaktTradeMethod(),
-			Status:          int32(req.GetStatus()),
+			Pagination:      req.Msg.GetPagination(),
+			SortCriteria:    req.Msg.GetSortCriteria(),
+			SearchText:      req.Msg.GetSearchText(),
+			Year:            req.Msg.GetYear(),
+			FaktTradeMethod: req.Msg.GetFaktTradeMethod(),
+			Status:          int32(req.Msg.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 		i.svc.GetContractDiffs,
@@ -51,5 +53,5 @@ func (i *Implementation) GetContractSumIncreases(
 	if !ok {
 		return nil, human_error.Internal(nil, "Unexpected response type")
 	}
-	return response, nil
+	return connect.NewResponse(response), nil
 }

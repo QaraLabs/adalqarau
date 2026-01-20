@@ -3,17 +3,19 @@ package accelerated_payments
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetAcceleratedPaymentsFaktTradeMethods(
 	ctx context.Context,
-	_ *pb.GetAcceleratedPaymentsFaktTradeMethodsRequest,
-) (*pb.GetAcceleratedPaymentsFaktTradeMethodsResponse, error) {
+	_ *connect.Request[pb.GetAcceleratedPaymentsFaktTradeMethodsRequest],
+) (*connect.Response[pb.GetAcceleratedPaymentsFaktTradeMethodsResponse], error) {
 	const op = "GetProblematicContractsFaktTradeMethods"
 
-	return handlers.HandleFaktTradeMethodsRequest(
+	resp, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,
 		op,
 		i.svc.GetAvailableFaktTradeMethods,
@@ -24,4 +26,9 @@ func (i *Implementation) GetAcceleratedPaymentsFaktTradeMethods(
 		},
 		"Нет доступных методов закупок",
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(resp), nil
 }

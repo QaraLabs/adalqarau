@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -12,26 +14,26 @@ const defaultThreshold = 70.0
 
 func (i *Implementation) GetHighRiskCobidders(
 	ctx context.Context,
-	req *pb.GetHighRiskCobiddersRequest,
-) (*pb.GetHighRiskCobiddersResponse, error) {
+	req *connect.Request[pb.GetHighRiskCobiddersRequest],
+) (*connect.Response[pb.GetHighRiskCobiddersResponse], error) {
 	const op = "GetHighRiskCobidders"
 
-	fromYear := req.GetFromYear()
+	fromYear := req.Msg.GetFromYear()
 	if fromYear == 0 {
 		fromYear = defaultFromYear
 	}
 
-	toYear := req.GetToYear()
+	toYear := req.Msg.GetToYear()
 	if toYear == 0 {
 		toYear = int32(time.Now().Year())
 	}
 
-	threshold := req.GetThreshold()
+	threshold := req.Msg.GetThreshold()
 	if threshold == 0 {
 		threshold = defaultThreshold
 	}
 
-	participantCount := req.GetParticipantCount()
+	participantCount := req.Msg.GetParticipantCount()
 	if participantCount == 0 {
 		participantCount = 2
 	}
@@ -60,9 +62,9 @@ func (i *Implementation) GetHighRiskCobidders(
 		})
 	}
 
-	return &pb.GetHighRiskCobiddersResponse{
+	return connect.NewResponse(&pb.GetHighRiskCobiddersResponse{
 		Years:            years,
 		ParticipantCount: participantCount,
 		Threshold:        result.Threshold,
-	}, nil
+	}), nil
 }

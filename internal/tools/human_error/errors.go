@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"connectrpc.com/connect"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -33,6 +34,53 @@ func (e *HumanError) Description() string {
 	return e.desc
 }
 
+// ConnectCode возвращает Connect код ошибки.
+func (e *HumanError) ConnectCode() connect.Code {
+	return grpcCodeToConnectCode(e.status.Code())
+}
+
+// grpcCodeToConnectCode converts gRPC code to Connect code.
+func grpcCodeToConnectCode(code codes.Code) connect.Code {
+	switch code {
+	case codes.OK:
+		return 0 // No error
+	case codes.Canceled:
+		return connect.CodeCanceled
+	case codes.Unknown:
+		return connect.CodeUnknown
+	case codes.InvalidArgument:
+		return connect.CodeInvalidArgument
+	case codes.DeadlineExceeded:
+		return connect.CodeDeadlineExceeded
+	case codes.NotFound:
+		return connect.CodeNotFound
+	case codes.AlreadyExists:
+		return connect.CodeAlreadyExists
+	case codes.PermissionDenied:
+		return connect.CodePermissionDenied
+	case codes.ResourceExhausted:
+		return connect.CodeResourceExhausted
+	case codes.FailedPrecondition:
+		return connect.CodeFailedPrecondition
+	case codes.Aborted:
+		return connect.CodeAborted
+	case codes.OutOfRange:
+		return connect.CodeOutOfRange
+	case codes.Unimplemented:
+		return connect.CodeUnimplemented
+	case codes.Internal:
+		return connect.CodeInternal
+	case codes.Unavailable:
+		return connect.CodeUnavailable
+	case codes.DataLoss:
+		return connect.CodeDataLoss
+	case codes.Unauthenticated:
+		return connect.CodeUnauthenticated
+	default:
+		return connect.CodeUnknown
+	}
+}
+
 // Unauthorized создает ошибку аутентификации (401 Unauthorized).
 // Используется когда пользователь не предоставил корректные учетные данные.
 func Unauthorized(err error, msg string) error {
@@ -42,6 +90,12 @@ func Unauthorized(err error, msg string) error {
 // AccessDenied создает ошибку авторизации (403 Forbidden).
 // Используется когда пользователь аутентифицирован, но не имеет прав доступа.
 func AccessDenied(err error, msg string) error {
+	return NewHumanError(err, msg, codes.PermissionDenied)
+}
+
+// Forbidden создает ошибку запрета доступа (403 Forbidden).
+// Алиас для AccessDenied для совместимости с HTTP терминологией.
+func Forbidden(err error, msg string) error {
 	return NewHumanError(err, msg, codes.PermissionDenied)
 }
 

@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -10,17 +12,17 @@ import (
 
 func (i *Implementation) UpdateUserRegions(
 	ctx context.Context,
-	req *pb.UpdateUserRegionsRequest,
-) (*pb.UpdateUserRegionsResponse, error) {
+	req *connect.Request[pb.UpdateUserRegionsRequest],
+) (*connect.Response[pb.UpdateUserRegionsResponse], error) {
 	const op = "UpdateUserRegions"
 
 	// Convert protobuf regions to model regions
-	regions := region.FromProtoSlice(req.GetRegions())
+	regions := region.FromProtoSlice(req.Msg.GetRegions())
 
 	// Call the service layer to update user regions
-	updatedRegions, err := i.svc.UpdateUserRegions(ctx, req.GetUsername(), regions)
+	updatedRegions, err := i.svc.UpdateUserRegions(ctx, req.Msg.GetUsername(), regions)
 	if err != nil {
-		return &pb.UpdateUserRegionsResponse{}, human_error.GetHumanErrorOrWrap(
+		return nil, human_error.GetHumanErrorOrWrap(
 			op,
 			err,
 			"Ошибка при обновлении регионов пользователя",
@@ -28,7 +30,7 @@ func (i *Implementation) UpdateUserRegions(
 		)
 	}
 
-	return &pb.UpdateUserRegionsResponse{
+	return connect.NewResponse(&pb.UpdateUserRegionsResponse{
 		Regions: updatedRegions.ToProto(),
-	}, nil
+	}), nil
 }

@@ -3,6 +3,8 @@ package contract_fragmentation
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
@@ -13,8 +15,8 @@ import (
 
 func (i *Implementation) GetContractFragmentations(
 	ctx context.Context,
-	req *pb.GetContractFragmentationsRequest,
-) (*pb.GetContractFragmentationsResponse, error) {
+	req *connect.Request[pb.GetContractFragmentationsRequest],
+) (*connect.Response[pb.GetContractFragmentationsResponse], error) {
 	const op = "GetContractFragmentations"
 
 	result, err := handlers.ProcessGetContracts(
@@ -22,16 +24,16 @@ func (i *Implementation) GetContractFragmentations(
 		op,
 		handlers.GetContractsRequest{
 			// Legacy fields for backward compatibility
-			Page:  req.GetPage(),  //nolint:staticcheck // legacy field
-			Limit: req.GetLimit(), //nolint:staticcheck // legacy field
+			Page:  req.Msg.GetPage(),  //nolint:staticcheck // legacy field
+			Limit: req.Msg.GetLimit(), //nolint:staticcheck // legacy field
 			// New structured pagination
-			Pagination:      req.GetPagination(),
-			SortCriteria:    req.GetSortCriteria(),
-			SearchText:      req.GetSearchText(),
-			Year:            req.GetYear(),
-			FaktTradeMethod: req.GetFaktTradeMethod(),
-			Status:          int32(req.GetStatus()),
-			TruCode:         req.GetTruCode(),
+			Pagination:      req.Msg.GetPagination(),
+			SortCriteria:    req.Msg.GetSortCriteria(),
+			SearchText:      req.Msg.GetSearchText(),
+			Year:            req.Msg.GetYear(),
+			FaktTradeMethod: req.Msg.GetFaktTradeMethod(),
+			Status:          int32(req.Msg.GetStatus()),
+			TruCode:         req.Msg.GetTruCode(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
 		i.svc.GetContractFragmentations,
@@ -52,5 +54,5 @@ func (i *Implementation) GetContractFragmentations(
 	if !ok {
 		return nil, human_error.Internal(nil, "Unexpected response type")
 	}
-	return response, nil
+	return connect.NewResponse(response), nil
 }

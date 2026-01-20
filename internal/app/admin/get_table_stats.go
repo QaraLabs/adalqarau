@@ -3,14 +3,16 @@ package admin
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/admin/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetTableStats(
 	ctx context.Context,
-	_ *pb.GetTableStatsRequest,
-) (*pb.GetTableStatsResponse, error) {
+	_ *connect.Request[pb.GetTableStatsRequest],
+) (*connect.Response[pb.GetTableStatsResponse], error) {
 	const op = "GetTableStats"
 
 	stats, err := i.svc.GetTableStats(ctx)
@@ -31,5 +33,5 @@ func (i *Implementation) GetTableStats(
 		}
 	}
 
-	return &pb.GetTableStatsResponse{Tables: tables}, nil
+	return connect.NewResponse(&pb.GetTableStatsResponse{Tables: tables}), nil
 }

@@ -4,17 +4,19 @@ import (
 	"context"
 	"time"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) GetRegionalTrends(
 	ctx context.Context,
-	req *pb.GetRegionalTrendsRequest,
-) (*pb.GetRegionalTrendsResponse, error) {
+	req *connect.Request[pb.GetRegionalTrendsRequest],
+) (*connect.Response[pb.GetRegionalTrendsResponse], error) {
 	const op = "GetRegionalTrends"
 
-	regionID := req.GetRegionId()
+	regionID := req.Msg.GetRegionId()
 	if regionID == 0 {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -24,12 +26,12 @@ func (i *Implementation) GetRegionalTrends(
 		)
 	}
 
-	fromYear := req.GetFromYear()
+	fromYear := req.Msg.GetFromYear()
 	if fromYear == 0 {
 		fromYear = defaultFromYear
 	}
 
-	toYear := req.GetToYear()
+	toYear := req.Msg.GetToYear()
 	if toYear == 0 {
 		toYear = int32(time.Now().Year())
 	}
@@ -68,10 +70,10 @@ func (i *Implementation) GetRegionalTrends(
 		})
 	}
 
-	return &pb.GetRegionalTrendsResponse{
+	return connect.NewResponse(&pb.GetRegionalTrendsResponse{
 		RegionId:         result.RegionID,
 		RegionName:       result.RegionName,
 		Indicators:       indicators,
 		ContractsByYears: contractsByYear,
-	}, nil
+	}), nil
 }

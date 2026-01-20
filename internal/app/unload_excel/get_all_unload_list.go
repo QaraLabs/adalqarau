@@ -3,16 +3,17 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"connectrpc.com/connect"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 func (i *Implementation) GetAllUnloadList(
 	ctx context.Context,
-	_ *pb.GetAllUnloadListRequest,
-) (*pb.GetAllUnloadListResponse, error) {
+	_ *connect.Request[pb.GetAllUnloadListRequest],
+) (*connect.Response[pb.GetAllUnloadListResponse], error) {
 	const op = "GetAllUnloadList"
 
 	unloads, err := i.svc.GetUnloadList(ctx)
@@ -31,7 +32,7 @@ func (i *Implementation) GetAllUnloadList(
 		unloadInfos = append(unloadInfos, unload.ToProto())
 	}
 
-	return &pb.GetAllUnloadListResponse{
+	return connect.NewResponse(&pb.GetAllUnloadListResponse{
 		Unloads: unloadInfos,
-	}, nil
+	}), nil
 }

@@ -3,6 +3,8 @@ package super_dumping
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
@@ -13,8 +15,8 @@ import (
 
 func (i *Implementation) GetSuperDumpingContracts(
 	ctx context.Context,
-	req *pb.GetSuperDumpingContractsRequest,
-) (*pb.GetSuperDumpingContractsResponse, error) {
+	req *connect.Request[pb.GetSuperDumpingContractsRequest],
+) (*connect.Response[pb.GetSuperDumpingContractsResponse], error) {
 	const op = "GetDumpingContracts"
 
 	result, err := handlers.ProcessGetContracts(
@@ -22,15 +24,15 @@ func (i *Implementation) GetSuperDumpingContracts(
 		op,
 		handlers.GetContractsRequest{
 			// Legacy fields for backward compatibility
-			Page:  req.GetPage(),  //nolint:staticcheck // legacy field
-			Limit: req.GetLimit(), //nolint:staticcheck // legacy field
+			Page:  req.Msg.GetPage(),  //nolint:staticcheck // legacy field
+			Limit: req.Msg.GetLimit(), //nolint:staticcheck // legacy field
 			// New structured pagination
-			Pagination:      req.GetPagination(),
-			SortCriteria:    req.GetSortCriteria(),
-			SearchText:      req.GetSearchText(),
-			Year:            req.GetYear(),
-			FaktTradeMethod: req.GetFaktTradeMethod(),
-			Status:          int32(req.GetStatus()),
+			Pagination:      req.Msg.GetPagination(),
+			SortCriteria:    req.Msg.GetSortCriteria(),
+			SearchText:      req.Msg.GetSearchText(),
+			Year:            req.Msg.GetYear(),
+			FaktTradeMethod: req.Msg.GetFaktTradeMethod(),
+			Status:          int32(req.Msg.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 		i.svc.GetDumpingContracts,
@@ -51,5 +53,5 @@ func (i *Implementation) GetSuperDumpingContracts(
 	if !ok {
 		return nil, human_error.Internal(nil, "Unexpected response type")
 	}
-	return response, nil
+	return connect.NewResponse(response), nil
 }

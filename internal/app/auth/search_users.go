@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
@@ -12,14 +14,14 @@ import (
 // SearchUsers returns a filtered list of users (admin only).
 func (i *Implementation) SearchUsers(
 	ctx context.Context,
-	req *pb.SearchUsersRequest,
-) (*pb.SearchUsersResponse, error) {
+	req *connect.Request[pb.SearchUsersRequest],
+) (*connect.Response[pb.SearchUsersResponse], error) {
 	const op = "SearchUsers"
 
 	// Convert proto role to model role
-	role := auth.UserRole(req.GetRole())
+	role := auth.UserRole(req.Msg.GetRole())
 
-	users, err := i.svc.SearchUsers(ctx, req.GetSearch(), role)
+	users, err := i.svc.SearchUsers(ctx, req.Msg.GetSearch(), role)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -51,7 +53,7 @@ func (i *Implementation) SearchUsers(
 		}
 	}
 
-	return &pb.SearchUsersResponse{
+	return connect.NewResponse(&pb.SearchUsersResponse{
 		Users: pbUsers,
-	}, nil
+	}), nil
 }

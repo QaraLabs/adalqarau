@@ -1,14 +1,16 @@
 package unload_excel
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	"github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1/unload_excelv1connect"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
 )
 
 type Implementation struct {
-	pb.UnimplementedUnloadExcelServiceServer
 	svc *unload_excel.Service
 }
+
+// Ensure Implementation implements the Connect handler interface.
+var _ unload_excelv1connect.UnloadExcelServiceHandler = (*Implementation)(nil)
 
 func NewUnloadExcelServiceServer(svc *unload_excel.Service) *Implementation {
 	return &Implementation{svc: svc}

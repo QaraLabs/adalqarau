@@ -65,7 +65,6 @@ import (
 	"github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/token_blacklist"
 	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
-	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -112,7 +111,6 @@ type Dependencies struct {
 	AuthSvc         *auth.Service
 	TelegramSvc     *telegram.Service
 	Config          *config.Config
-	Mux             *runtime.ServeMux
 	CTX             context.Context
 	Cancel          context.CancelFunc
 	ShutdownManager *GracefulShutdownManager
@@ -232,7 +230,6 @@ func SetupDependencies(
 	healthHandler := health.NewHandler(healthChecker)
 
 	ctx, cancel := context.WithCancel(ctx)
-	mux := SetupHTTPMux(ctx, services.Auth, servers)
 
 	return &Dependencies{
 		Services:        services,
@@ -240,7 +237,6 @@ func SetupDependencies(
 		AuthSvc:         services.Auth,
 		TelegramSvc:     services.TelegramSvc,
 		Config:          &cfg,
-		Mux:             mux,
 		CTX:             ctx,
 		Cancel:          cancel,
 		ShutdownManager: shutdownManager,

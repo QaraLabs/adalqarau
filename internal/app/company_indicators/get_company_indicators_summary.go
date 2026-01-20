@@ -3,12 +3,18 @@ package company_indicators
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 )
 
 func (i *Implementation) GetCompanyIndicatorsSummary(
 	ctx context.Context,
-	req *pb.GetCompanyIndicatorsSummaryRequest,
-) (*pb.GetCompanyIndicatorsSummaryResponse, error) {
-	return i.svc.GetCompanyIndicatorsSummary(ctx, req)
+	req *connect.Request[pb.GetCompanyIndicatorsSummaryRequest],
+) (*connect.Response[pb.GetCompanyIndicatorsSummaryResponse], error) {
+	resp, err := i.svc.GetCompanyIndicatorsSummary(ctx, req.Msg)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(resp), nil
 }

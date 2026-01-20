@@ -3,17 +3,19 @@ package contract_sum_increase
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 func (i *Implementation) GetContractSumIncreaseFaktTradeMethods(
 	ctx context.Context,
-	_ *pb.GetContractSumIncreaseFaktTradeMethodsRequest,
-) (*pb.GetContractSumIncreaseFaktTradeMethodsResponse, error) {
+	_ *connect.Request[pb.GetContractSumIncreaseFaktTradeMethodsRequest],
+) (*connect.Response[pb.GetContractSumIncreaseFaktTradeMethodsResponse], error) {
 	const op = "GetContractDiffFaktTradeMethods"
 
-	return handlers.HandleFaktTradeMethodsRequest(
+	resp, err := handlers.HandleFaktTradeMethodsRequest(
 		ctx,
 		op,
 		i.svc.GetAvailableFaktTradeMethods,
@@ -24,4 +26,9 @@ func (i *Implementation) GetContractSumIncreaseFaktTradeMethods(
 		},
 		"Нет доступных методов закупок",
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(resp), nil
 }

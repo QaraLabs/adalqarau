@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
@@ -10,11 +12,11 @@ import (
 // UpdateUserName updates the display name for a specific user (admin only).
 func (i *Implementation) UpdateUserName(
 	ctx context.Context,
-	req *pb.UpdateUserNameRequest,
-) (*pb.UpdateUserNameResponse, error) {
+	req *connect.Request[pb.UpdateUserNameRequest],
+) (*connect.Response[pb.UpdateUserNameResponse], error) {
 	const op = "UpdateUserName"
 
-	updatedName, err := i.svc.UpdateUserName(ctx, req.GetUsername(), req.GetName())
+	updatedName, err := i.svc.UpdateUserName(ctx, req.Msg.GetUsername(), req.Msg.GetName())
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -24,7 +26,7 @@ func (i *Implementation) UpdateUserName(
 		)
 	}
 
-	return &pb.UpdateUserNameResponse{
+	return connect.NewResponse(&pb.UpdateUserNameResponse{
 		Name: updatedName,
-	}, nil
+	}), nil
 }

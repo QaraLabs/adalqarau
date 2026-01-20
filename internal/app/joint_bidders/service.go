@@ -1,14 +1,16 @@
 package joint_bidders
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1"
+	"github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1/joint_biddersv1connect"
 	"github.com/DACA-Project/daca-api/internal/service/joint_bidders"
 )
 
 type Implementation struct {
-	pb.UnimplementedJointBiddersServiceServer
 	svc *joint_bidders.Service
 }
+
+// Ensure Implementation implements the Connect handler interface.
+var _ joint_biddersv1connect.JointBiddersServiceHandler = (*Implementation)(nil)
 
 func NewFrequentCobiddersServiceServer(svc *joint_bidders.Service) *Implementation {
 	return &Implementation{svc: svc}

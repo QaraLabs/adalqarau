@@ -3,6 +3,8 @@ package minimal_dumping
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/minimal_dumping/v1"
@@ -13,8 +15,8 @@ import (
 
 func (i *Implementation) GetMinimalDumpingContracts(
 	ctx context.Context,
-	req *pb.GetMinimalDumpingContractsRequest,
-) (*pb.GetMinimalDumpingContractsResponse, error) {
+	req *connect.Request[pb.GetMinimalDumpingContractsRequest],
+) (*connect.Response[pb.GetMinimalDumpingContractsResponse], error) {
 	const op = "GetMinimalDumpingContracts"
 
 	result, err := handlers.ProcessGetContracts(
@@ -22,15 +24,15 @@ func (i *Implementation) GetMinimalDumpingContracts(
 		op,
 		handlers.GetContractsRequest{
 			// Legacy fields for backward compatibility
-			Page:  req.GetPage(),  //nolint:staticcheck // legacy field
-			Limit: req.GetLimit(), //nolint:staticcheck // legacy field
+			Page:  req.Msg.GetPage(),  //nolint:staticcheck // legacy field
+			Limit: req.Msg.GetLimit(), //nolint:staticcheck // legacy field
 			// New structured pagination
-			Pagination:      req.GetPagination(),
-			SortCriteria:    req.GetSortCriteria(),
-			SearchText:      req.GetSearchText(),
-			Year:            req.GetYear(),
-			FaktTradeMethod: req.GetFaktTradeMethod(),
-			Status:          int32(req.GetStatus()),
+			Pagination:      req.Msg.GetPagination(),
+			SortCriteria:    req.Msg.GetSortCriteria(),
+			SearchText:      req.Msg.GetSearchText(),
+			Year:            req.Msg.GetYear(),
+			FaktTradeMethod: req.Msg.GetFaktTradeMethod(),
+			Status:          int32(req.Msg.GetStatus()),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
 		i.svc.GetMinimalDumpingContracts,
@@ -51,5 +53,5 @@ func (i *Implementation) GetMinimalDumpingContracts(
 	if !ok {
 		return nil, human_error.Internal(nil, "Unexpected response type")
 	}
-	return response, nil
+	return connect.NewResponse(response), nil
 }

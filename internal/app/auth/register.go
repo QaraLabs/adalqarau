@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 
@@ -21,15 +23,15 @@ type registerRequestValidation struct {
 
 func (i *Implementation) Register(
 	ctx context.Context,
-	req *pb.RegisterRequest,
-) (*pb.RegisterResponse, error) {
+	req *connect.Request[pb.RegisterRequest],
+) (*connect.Response[pb.RegisterResponse], error) {
 	const op = "Register"
 
 	// Validate basic fields using struct validation
 	reqValidation := registerRequestValidation{
-		Username: req.GetUsername(),
-		Password: req.GetPassword(),
-		Name:     req.GetName(),
+		Username: req.Msg.GetUsername(),
+		Password: req.Msg.GetPassword(),
+		Name:     req.Msg.GetName(),
 	}
 
 	validate := validator.New()
@@ -38,7 +40,7 @@ func (i *Implementation) Register(
 	}
 
 	// Validate regions
-	for _, pbRegion := range req.GetRegions() {
+	for _, pbRegion := range req.Msg.GetRegions() {
 		reg := region.FromProto(pbRegion)
 		if !reg.IsValid() {
 			return nil, human_error.BadRequest(nil, "недопустимый регион")
@@ -46,7 +48,7 @@ func (i *Implementation) Register(
 	}
 
 	// Validate roles
-	for _, roleID := range req.GetRoles() {
+	for _, roleID := range req.Msg.GetRoles() {
 		role := auth.UserRole(roleID)
 		if role != auth.UserRoleUser && role != auth.UserRoleAdmin && role != auth.UserRoleViewer {
 			return nil, human_error.BadRequest(nil, "недопустимая роль")
@@ -54,19 +56,19 @@ func (i *Implementation) Register(
 	}
 
 	var roles auth.UserRoles
-	if len(req.GetRoles()) > 0 {
-		roles = make(auth.UserRoles, len(req.GetRoles()))
-		for i, roleID := range req.GetRoles() {
+	if len(req.Msg.GetRoles()) > 0 {
+		roles = make(auth.UserRoles, len(req.Msg.GetRoles()))
+		for i, roleID := range req.Msg.GetRoles() {
 			roles[i] = auth.UserRole(roleID)
 		}
 	}
 	// If no roles specified, service will default to user role
 
 	user := auth.User{
-		Username: req.GetUsername(),
-		Password: req.GetPassword(),
-		Name:     req.GetName(),
-		Regions:  region.FromProtoSlice(req.GetRegions()),
+		Username: req.Msg.GetUsername(),
+		Password: req.Msg.GetPassword(),
+		Name:     req.Msg.GetName(),
+		Regions:  region.FromProtoSlice(req.Msg.GetRegions()),
 		Roles:    roles,
 	}
 	token, err := i.svc.Register(ctx, user)
@@ -84,7 +86,7 @@ func (i *Implementation) Register(
 		roleIDs[i] = pbshared.UserRole(role)
 	}
 
-	return &pb.RegisterResponse{
+	return connect.NewResponse(&pb.RegisterResponse{
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		ExpiresIn:    token.ExpiresIn,
@@ -95,5 +97,5 @@ func (i *Implementation) Register(
 			Regions:           user.Regions.ToProto(),
 			TelegramConnected: false, // Default to false, can be updated later
 		},
-	}, nil
+	}), nil
 }

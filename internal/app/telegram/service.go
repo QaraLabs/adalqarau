@@ -4,8 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
-
-	telegramPb "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
+	"github.com/DACA-Project/daca-api/internal/pb/telegram/v1/telegramv1connect"
 )
 
 type NotificationService interface {
@@ -17,14 +16,15 @@ type NotificationService interface {
 }
 
 type Service struct {
-	telegramPb.UnimplementedTelegramServiceServer
 	telegramService NotificationService
 }
 
+// Ensure Service implements the Connect handler interface.
+var _ telegramv1connect.TelegramServiceHandler = (*Service)(nil)
+
 func New(telegramService NotificationService) *Service {
 	return &Service{
-		UnimplementedTelegramServiceServer: telegramPb.UnimplementedTelegramServiceServer{},
-		telegramService:                    telegramService,
+		telegramService: telegramService,
 	}
 }
 

@@ -1,14 +1,16 @@
 package admin
 
 import (
-	pb "github.com/DACA-Project/daca-api/internal/pb/admin/v1"
+	"github.com/DACA-Project/daca-api/internal/pb/admin/v1/adminv1connect"
 	"github.com/DACA-Project/daca-api/internal/service/admin"
 )
 
 type Implementation struct {
-	pb.UnimplementedAdminServiceServer
 	svc *admin.Service
 }
+
+// Ensure Implementation implements the Connect handler interface.
+var _ adminv1connect.AdminServiceHandler = (*Implementation)(nil)
 
 func NewAdminServiceServer(svc *admin.Service) *Implementation {
 	return &Implementation{svc: svc}

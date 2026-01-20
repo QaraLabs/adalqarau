@@ -3,6 +3,8 @@ package admin
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/admin/v1"
 	sharedpb "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/service/admin"
@@ -11,17 +13,17 @@ import (
 
 func (i *Implementation) GetRecentUserActions(
 	ctx context.Context,
-	req *pb.GetRecentUserActionsRequest,
-) (*pb.GetRecentUserActionsResponse, error) {
+	req *connect.Request[pb.GetRecentUserActionsRequest],
+) (*connect.Response[pb.GetRecentUserActionsResponse], error) {
 	const op = "GetRecentUserActions"
 
 	filter := admin.UserActionsFilter{
-		Login: req.GetLogin(),
+		Login: req.Msg.GetLogin(),
 	}
 
-	if req.GetPagination() != nil {
-		filter.Page = req.GetPagination().GetPage()
-		filter.Limit = req.GetPagination().GetLimit()
+	if req.Msg.GetPagination() != nil {
+		filter.Page = req.Msg.GetPagination().GetPage()
+		filter.Limit = req.Msg.GetPagination().GetLimit()
 	}
 
 	result, err := i.svc.GetRecentUserActions(ctx, filter)
@@ -35,8 +37,8 @@ func (i *Implementation) GetRecentUserActions(
 	}
 
 	actions := make([]*pb.UserAction, len(result.Actions))
-	for i, action := range result.Actions {
-		actions[i] = &pb.UserAction{
+	for idx, action := range result.Actions {
+		actions[idx] = &pb.UserAction{
 			Id:          action.ID,
 			Login:       action.Login,
 			FullName:    action.FullName,
@@ -49,7 +51,7 @@ func (i *Implementation) GetRecentUserActions(
 		}
 	}
 
-	return &pb.GetRecentUserActionsResponse{
+	return connect.NewResponse(&pb.GetRecentUserActionsResponse{
 		Actions: actions,
 		Page: &sharedpb.PageDescriptor{
 			CurrentPage:  result.CurrentPage,
@@ -57,5 +59,5 @@ func (i *Implementation) GetRecentUserActions(
 			TotalCount:   int32(result.TotalCount),
 			CurrentLimit: result.Limit,
 		},
-	}, nil
+	}), nil
 }

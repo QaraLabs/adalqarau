@@ -3,6 +3,8 @@ package joint_bidders
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	pb "github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
@@ -12,21 +14,21 @@ import (
 
 func (i *Implementation) GetJointBidders(
 	ctx context.Context,
-	req *pb.GetJointBiddersRequest,
-) (*pb.GetJointBiddersResponse, error) {
+	req *connect.Request[pb.GetJointBiddersRequest],
+) (*connect.Response[pb.GetJointBiddersResponse], error) {
 	const op = "GetFrequentCobidders"
 
 	result, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Pagination:       req.GetPagination(),
-			SortCriteria:     req.GetSortCriteria(),
-			SearchText:       req.GetSearchText(),
-			Year:             req.GetYear(),
-			Status:           int32(req.GetStatus()),
-			FilterBINs:       req.GetFilterBins(),
-			ParticipantCount: req.GetParticipantCount(),
+			Pagination:       req.Msg.GetPagination(),
+			SortCriteria:     req.Msg.GetSortCriteria(),
+			SearchText:       req.Msg.GetSearchText(),
+			Year:             req.Msg.GetYear(),
+			Status:           int32(req.Msg.GetStatus()),
+			FilterBINs:       req.Msg.GetFilterBins(),
+			ParticipantCount: req.Msg.GetParticipantCount(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 		i.svc.GetFrequentCobidders,
@@ -47,5 +49,6 @@ func (i *Implementation) GetJointBidders(
 	if !ok {
 		return nil, human_error.Internal(nil, "Unexpected response type")
 	}
-	return response, nil
+
+	return connect.NewResponse(response), nil
 }

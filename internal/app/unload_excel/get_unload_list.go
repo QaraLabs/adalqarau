@@ -3,24 +3,25 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"connectrpc.com/connect"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 func (i *Implementation) GetUnloadList(
 	ctx context.Context,
-	req *pb.GetUnloadListRequest,
-) (*pb.GetUnloadListResponse, error) {
+	req *connect.Request[pb.GetUnloadListRequest],
+) (*connect.Response[pb.GetUnloadListResponse], error) {
 	const op = "GetUnloadList"
 
-	if req.GetLogin() == "" {
+	if req.Msg.GetLogin() == "" {
 		logger.Error(ctx, "Missing login in GetUnloadListRequest")
 		return nil, human_error.BadRequest(nil, "Логин пользователя должен быть указан")
 	}
 
-	unloads, err := i.svc.GetUnloadListByLogin(ctx, req.GetLogin())
+	unloads, err := i.svc.GetUnloadListByLogin(ctx, req.Msg.GetLogin())
 	if err != nil {
 		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -36,7 +37,7 @@ func (i *Implementation) GetUnloadList(
 		unloadInfos = append(unloadInfos, unload.ToProto())
 	}
 
-	return &pb.GetUnloadListResponse{
+	return connect.NewResponse(&pb.GetUnloadListResponse{
 		Unloads: unloadInfos,
-	}, nil
+	}), nil
 }

@@ -3,20 +3,22 @@ package auth
 import (
 	"context"
 
+	"connectrpc.com/connect"
+
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
 func (i *Implementation) AdminChangePassword(
 	ctx context.Context,
-	req *pb.AdminChangePasswordRequest,
-) (*pb.AdminChangePasswordResponse, error) {
+	req *connect.Request[pb.AdminChangePasswordRequest],
+) (*connect.Response[pb.AdminChangePasswordResponse], error) {
 	const op = "AdminChangePassword"
 
 	err := i.svc.AdminChangePassword(
 		ctx,
-		req.GetUsername(),
-		req.GetNewPassword(),
+		req.Msg.GetUsername(),
+		req.Msg.GetNewPassword(),
 	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -27,7 +29,7 @@ func (i *Implementation) AdminChangePassword(
 		)
 	}
 
-	return &pb.AdminChangePasswordResponse{
+	return connect.NewResponse(&pb.AdminChangePasswordResponse{
 		Message: "Пароль успешно изменен",
-	}, nil
+	}), nil
 }

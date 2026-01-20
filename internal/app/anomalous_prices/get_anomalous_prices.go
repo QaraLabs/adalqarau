@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	pb "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
@@ -17,8 +19,8 @@ const defaultLimit = 20
 
 func (i *Implementation) GetAnomalousPrices(
 	ctx context.Context,
-	req *pb.GetAnomalousPricesRequest,
-) (*pb.GetAnomalousPricesResponse, error) {
+	req *connect.Request[pb.GetAnomalousPricesRequest],
+) (*connect.Response[pb.GetAnomalousPricesResponse], error) {
 	const op = "GetAnomalousPrices"
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
@@ -31,10 +33,10 @@ func (i *Implementation) GetAnomalousPrices(
 	}
 
 	// Build params from request
-	params := buildParams(req)
+	params := buildParams(req.Msg)
 
 	// Apply region filter - validate and use user's allowed regions
-	params.Regions, err = resolveRegions(req.GetRegions(), ctxInfo.Regions)
+	params.Regions, err = resolveRegions(req.Msg.GetRegions(), ctxInfo.Regions)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,
@@ -75,10 +77,10 @@ func (i *Implementation) GetAnomalousPrices(
 		CurrentLimit: int32(params.Limit),
 	}
 
-	return &pb.GetAnomalousPricesResponse{
+	return connect.NewResponse(&pb.GetAnomalousPricesResponse{
 		AnomalousPrices: pbResults,
 		Page:            page,
-	}, nil
+	}), nil
 }
 
 func buildParams(req *pb.GetAnomalousPricesRequest) repoap.GetParams {
@@ -156,8 +158,8 @@ func buildParams(req *pb.GetAnomalousPricesRequest) repoap.GetParams {
 
 func (i *Implementation) GetAnomalousPricesYears(
 	ctx context.Context,
-	_ *pb.GetAnomalousPricesYearsRequest,
-) (*pb.GetAnomalousPricesYearsResponse, error) {
+	_ *connect.Request[pb.GetAnomalousPricesYearsRequest],
+) (*connect.Response[pb.GetAnomalousPricesYearsResponse], error) {
 	const op = "GetAnomalousPricesYears"
 
 	years, err := i.svc.GetAvailableYears(ctx)
@@ -169,9 +171,9 @@ func (i *Implementation) GetAnomalousPricesYears(
 		)
 	}
 
-	return &pb.GetAnomalousPricesYearsResponse{
+	return connect.NewResponse(&pb.GetAnomalousPricesYearsResponse{
 		Years: years,
-	}, nil
+	}), nil
 }
 
 // resolveRegions validates requested regions against user's allowed regions.

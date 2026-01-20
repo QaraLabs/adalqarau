@@ -3,17 +3,16 @@ package unload_excel
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"connectrpc.com/connect"
 	"github.com/go-playground/validator/v10"
 
 	"github.com/DACA-Project/daca-api/internal/model/export"
-
 	shared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	pb "github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
+	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 // CreateUnloadRequest validation struct.
@@ -23,13 +22,13 @@ type createUnloadRequestValidation struct {
 
 func (i *Implementation) CreateUnload(
 	ctx context.Context,
-	req *pb.CreateUnloadRequest,
-) (*pb.CreateUnloadResponse, error) {
+	req *connect.Request[pb.CreateUnloadRequest],
+) (*connect.Response[pb.CreateUnloadResponse], error) {
 	const op = "CreateUnload"
 
 	// Validate request DTOs at API boundary
 	reqValidation := createUnloadRequestValidation{
-		Author: req.GetAuthor(),
+		Author: req.Msg.GetAuthor(),
 	}
 
 	validate := validator.New()
@@ -37,7 +36,7 @@ func (i *Implementation) CreateUnload(
 		return nil, human_error.BadRequest(err, "Ошибка валидации данных выгрузки")
 	}
 
-	if req.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
+	if req.Msg.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
 		return nil, human_error.BadRequest(nil, "недопустимый индикатор")
 	}
 
@@ -47,7 +46,7 @@ func (i *Implementation) CreateUnload(
 		return nil, human_error.Internal(err, "Не удалось получить информацию о пользователе")
 	}
 
-	if req.GetAuthor() != contextInfo.Username {
+	if req.Msg.GetAuthor() != contextInfo.Username {
 		logger.Error(ctx, "Author does not match the context info")
 		return nil, human_error.AccessDenied(
 			nil,
@@ -55,30 +54,30 @@ func (i *Implementation) CreateUnload(
 		)
 	}
 
-	sortCriteria, err := new(export.SortCriteria).FromProto(req.GetRequest().GetSortCriteria())
+	sortCriteria, err := new(export.SortCriteria).FromProto(req.Msg.GetRequest().GetSortCriteria())
 	if err != nil {
 		logger.Error(ctx, "Failed to extract sort criteria", logger.WithError(err))
 		return nil, human_error.BadRequest(err, "Неверные параметры сортировки")
 	}
 
 	searchText := export.SortOption{}
-	if req.GetRequest() != nil && req.GetRequest().GetSearchText() != nil {
+	if req.Msg.GetRequest() != nil && req.Msg.GetRequest().GetSearchText() != nil {
 		searchText = export.SortOption{
-			Customer: req.GetRequest().GetSearchText().GetCustomer(),
-			Supplier: req.GetRequest().GetSearchText().GetSupplier(),
-			ID:       req.GetRequest().GetSearchText().GetId(),
+			Customer: req.Msg.GetRequest().GetSearchText().GetCustomer(),
+			Supplier: req.Msg.GetRequest().GetSearchText().GetSupplier(),
+			ID:       req.Msg.GetRequest().GetSearchText().GetId(),
 		}
 	}
 
 	filter, err := filters.RepackGetIndicatorFilter(
 		ctx,
-		req.GetRequest().GetPage(),
-		req.GetRequest().GetLimit(),
+		req.Msg.GetRequest().GetPage(),
+		req.Msg.GetRequest().GetLimit(),
 		sortCriteria,
 		searchText,
 		contextInfo.Regions,
-		req.GetRequest().GetYear(),
-		shared.SortIndicator(req.GetIndicator()),
+		req.Msg.GetRequest().GetYear(),
+		shared.SortIndicator(req.Msg.GetIndicator()),
 		"",
 		0, // Status: 0 = all statuses for exports
 	)
@@ -86,10 +85,10 @@ func (i *Implementation) CreateUnload(
 		logger.Error(ctx, "Failed to repack request into filter", logger.WithError(err))
 		return nil, human_error.BadRequest(err, "Неверные параметры запроса")
 	}
-	filter.IsFetchAll = req.GetRequest().GetIsFetchAll()
+	filter.IsFetchAll = req.Msg.GetRequest().GetIsFetchAll()
 
 	var unload export.Unload
-	unload.FromProto(req, filter)
+	unload.FromProto(req.Msg, filter)
 
 	unloadID, err := i.svc.CreateUnload(ctx, unload)
 	if err != nil {
@@ -102,7 +101,7 @@ func (i *Implementation) CreateUnload(
 		)
 	}
 
-	return &pb.CreateUnloadResponse{
+	return connect.NewResponse(&pb.CreateUnloadResponse{
 		UnloadId: unloadID,
-	}, nil
+	}), nil
 }

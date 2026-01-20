@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"connectrpc.com/connect"
+
 	"github.com/DACA-Project/daca-api/internal/model/auth"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
@@ -14,22 +16,23 @@ import (
 
 func (i *Implementation) UpdateAcceleratedPayment(
 	ctx context.Context,
-	req *pb.UpdateAcceleratedPaymentRequest,
-) (*pb.UpdateAcceleratedPaymentResponse, error) {
+	req *connect.Request[pb.UpdateAcceleratedPaymentRequest],
+) (*connect.Response[pb.UpdateAcceleratedPaymentResponse], error) {
 	const op = "UpdateProblematicContract"
+
 	roles, _ := ctx.Value(context_info.RolesContextKey).(auth.UserRoles)
 	if roles.IsViewer() {
 		return nil, errors.New("доступ запрещён: роль 'viewer' разрешает только чтение")
 	}
 
-	return handlers.ProcessContractUpdate(
+	resp, err := handlers.ProcessContractUpdate(
 		ctx,
 		op,
 		handlers.ContractUpdateRequest{
-			ID:         req.GetId(),
-			Status:     int32(req.GetStatus()),
-			Reason:     req.Reason,     //nolint:protogetter // optional field, nil is valid
-			AssignedTo: req.AssignedTo, //nolint:protogetter // optional field, nil is valid
+			ID:         req.Msg.GetId(),
+			Status:     int32(req.Msg.GetStatus()),
+			Reason:     req.Msg.Reason,     //nolint:protogetter // optional field, nil is valid
+			AssignedTo: req.Msg.AssignedTo, //nolint:protogetter // optional field, nil is valid
 		},
 		export.IndicatorProblematicContracts,
 		i.svc.UpdateProblematicContract,
@@ -38,4 +41,9 @@ func (i *Implementation) UpdateAcceleratedPayment(
 		},
 		"Не удалось обновить 'Ускоренное согласование оплаты'",
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return connect.NewResponse(resp), nil
 }
