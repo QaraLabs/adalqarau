@@ -93,7 +93,8 @@ func TestService_DeleteUser(t *testing.T) {
 			username:    "nonexistent",
 			contextUser: adminUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.GetUserByUsernameMock.When(ctx, "nonexistent").Then(auth.User{}, errors.New("user not found"))
+				repo.GetUserByUsernameMock.When(ctx, "nonexistent").
+					Then(auth.User{}, errors.New("user not found"))
 			},
 			expectedError: "user not found",
 		},

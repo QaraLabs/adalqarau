@@ -11,7 +11,10 @@ import (
 // Repository defines the interface for admin data access.
 type Repository interface {
 	GetTableStats(ctx context.Context) ([]adminrepo.TableStats, error)
-	GetRecentUserActions(ctx context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error)
+	GetRecentUserActions(
+		ctx context.Context,
+		filter adminrepo.UserActionsFilter,
+	) ([]adminrepo.UserAction, int64, error)
 }
 
 type Service struct {

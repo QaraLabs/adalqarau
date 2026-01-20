@@ -68,7 +68,8 @@ func TestService_SearchUsers(t *testing.T) {
 			role:        auth.UserRoleUnspecified,
 			contextUser: adminUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.SearchUsersMock.When(ctx, "Doe", auth.UserRoleUnspecified).Then(searchResults, nil)
+				repo.SearchUsersMock.When(ctx, "Doe", auth.UserRoleUnspecified).
+					Then(searchResults, nil)
 			},
 			expectedUsers: searchResults,
 		},
@@ -98,7 +99,8 @@ func TestService_SearchUsers(t *testing.T) {
 			role:        auth.UserRoleUnspecified,
 			contextUser: adminUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.SearchUsersMock.When(ctx, "nonexistent", auth.UserRoleUnspecified).Then([]auth.User{}, nil)
+				repo.SearchUsersMock.When(ctx, "nonexistent", auth.UserRoleUnspecified).
+					Then([]auth.User{}, nil)
 			},
 			expectedUsers: []auth.User{},
 		},
@@ -116,7 +118,8 @@ func TestService_SearchUsers(t *testing.T) {
 			role:        auth.UserRoleUnspecified,
 			contextUser: adminUser,
 			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.SearchUsersMock.When(ctx, "test", auth.UserRoleUnspecified).Then(nil, errors.New("database error"))
+				repo.SearchUsersMock.When(ctx, "test", auth.UserRoleUnspecified).
+					Then(nil, errors.New("database error"))
 			},
 			expectedError: "database error",
 		},

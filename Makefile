@@ -251,6 +251,8 @@ _gen-config:
 
 .PHONY: _go-generate
 _go-generate:
+	@grep -rl '//go:generate minimock.*-o ./mocks' internal/service --include="*.go" 2>/dev/null | \
+		xargs -I{} dirname {} | sort -u | xargs -I{} mkdir -p {}/mocks
 	@PATH="$(BIN_DIR):$$PATH" go generate ./...
 
 # Proto fetching
