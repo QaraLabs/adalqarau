@@ -119,3 +119,114 @@ func TestStyleRange(t *testing.T) {
 	assert.Equal(t, "B2", sr.End)
 	assert.Equal(t, 1, sr.Style)
 }
+
+func TestSetColumnWidths_EmptyHeaders(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	f := excelize.NewFile()
+	sheet := "Sheet1"
+	headers := []string{}
+
+	// Should not panic with empty headers
+	excel.SetColumnWidths(ctx, f, sheet, headers)
+
+	assert.NotNil(t, f)
+}
+
+func TestSetColumnWidths_LongHeaders(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+
+	f := excelize.NewFile()
+	sheet := "Sheet1"
+	headers := []string{
+		"A",
+		"This is a very long header name that should set a wider column",
+	}
+
+	excel.SetColumnWidths(ctx, f, sheet, headers)
+
+	// Verify the second column is wider than minimum
+	width, err := f.GetColWidth(sheet, "B")
+	require.NoError(t, err)
+	assert.Greater(t, width, float64(excel.MinColumnWidth))
+}
+
+func TestApplyCellStyles_EmptyRanges(t *testing.T) {
+	t.Parallel()
+	f := excelize.NewFile()
+	sheet := "Sheet1"
+
+	// Empty slice should succeed
+	err := excel.ApplyCellStyles(f, sheet, []excel.StyleRange{})
+	require.NoError(t, err)
+}
+
+func TestApplyCellStyles_MultipleRanges(t *testing.T) {
+	t.Parallel()
+	f := excelize.NewFile()
+	sheet := "Sheet1"
+
+	style1, err := f.NewStyle(&excelize.Style{Font: &excelize.Font{Bold: true}})
+	require.NoError(t, err)
+
+	style2, err := f.NewStyle(&excelize.Style{Font: &excelize.Font{Italic: true}})
+	require.NoError(t, err)
+
+	styleRanges := []excel.StyleRange{
+		{Start: "A1", End: "A10", Style: style1},
+		{Start: "B1", End: "B10", Style: style2},
+		{Start: "C1", End: "D5", Style: style1},
+	}
+
+	err = excel.ApplyCellStyles(f, sheet, styleRanges)
+	require.NoError(t, err)
+
+	// Verify each range was styled correctly
+	cellStyle1, err := f.GetCellStyle(sheet, "A1")
+	require.NoError(t, err)
+	assert.Equal(t, style1, cellStyle1)
+
+	cellStyle2, err := f.GetCellStyle(sheet, "B1")
+	require.NoError(t, err)
+	assert.Equal(t, style2, cellStyle2)
+}
+
+func TestCreatePipeAndWrite_LargeFile(t *testing.T) {
+	t.Parallel()
+	f := excelize.NewFile()
+
+	// Add multiple cells to simulate a larger file
+	for i := 1; i <= 100; i++ {
+		cell, _ := excelize.CoordinatesToCellName(1, i)
+		err := f.SetCellValue("Sheet1", cell, "Test Data "+string(rune('A'+i%26)))
+		require.NoError(t, err)
+	}
+
+	reader, err := excel.CreatePipeAndWrite(f)
+	require.NoError(t, err)
+	assert.NotNil(t, reader)
+
+	// Read all data to ensure the pipe completes
+	buffer := make([]byte, 1024)
+	totalRead := 0
+	for {
+		n, readErr := reader.Read(buffer)
+		totalRead += n
+		if readErr != nil {
+			break
+		}
+	}
+
+	assert.Greater(t, totalRead, 0, "should have read some data")
+	reader.Close()
+}
+
+func TestConstants(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 2, excel.ColumnPadding)
+	assert.Equal(t, 9, excel.MinColumnWidth)
+	assert.Equal(t, "Не определен", excel.StatusUndefinedStr)
+}

@@ -3,14 +3,22 @@ package admin
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/repository/admin"
+	adminrepo "github.com/DACA-Project/daca-api/internal/repository/admin"
 )
 
-type Service struct {
-	repo *admin.Repository
+//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
+
+// Repository defines the interface for admin data access.
+type Repository interface {
+	GetTableStats(ctx context.Context) ([]adminrepo.TableStats, error)
+	GetRecentUserActions(ctx context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error)
 }
 
-func NewService(repo *admin.Repository) *Service {
+type Service struct {
+	repo Repository
+}
+
+func NewService(repo Repository) *Service {
 	return &Service{repo: repo}
 }
 
