@@ -95,7 +95,7 @@ func TestService_GetCompanyIndicators_Success(t *testing.T) {
 	appearances := []company_indicators.IndicatorAppearance{
 		{
 			ID:              1,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			Role:            pb.CompanyRole_COMPANY_ROLE_SUPPLIER,
 			CounterpartyBIN: "987654321098",
 			Year:            2024,
@@ -310,7 +310,7 @@ func TestService_GetCompanyIndicators_WithIndicatorType(t *testing.T) {
 
 	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
 
-	indicatorType := pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT
+	indicatorType := pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING
 	req := &pb.GetCompanyIndicatorsRequest{
 		Bin:           testBIN,
 		IndicatorType: &indicatorType,
@@ -320,7 +320,7 @@ func TestService_GetCompanyIndicators_WithIndicatorType(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, capturedIndicatorType)
-	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT, *capturedIndicatorType)
+	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING, *capturedIndicatorType)
 	assert.Equal(
 		t,
 		int32(25),
@@ -639,27 +639,27 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 		},
 		{
 			name:          "dumping contract",
-			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT),
+			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING),
 			expected:      10,
 		},
 		{
 			name:          "minimal dumping contract",
-			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT),
+			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING),
 			expected:      15,
 		},
 		{
 			name:          "contract diff",
-			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF),
+			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE),
 			expected:      20,
 		},
 		{
 			name:          "customer supplier pair",
-			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR),
+			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY),
 			expected:      25,
 		},
 		{
 			name:          "problematic contract",
-			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT),
+			indicatorType: ptr(pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS),
 			expected:      30,
 		},
 		{
@@ -685,15 +685,15 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 				result = summary.TotalCount
 			} else {
 				switch *tc.indicatorType { //nolint:exhaustive // default case handles all other values
-				case pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
+				case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
 					result = summary.DumpingContractsCount
-				case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
+				case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
 					result = summary.MinimalDumpingContractsCount
-				case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
+				case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
 					result = summary.ContractDiffCount
-				case pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
+				case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
 					result = summary.CustomerSupplierPairCount
-				case pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
+				case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
 					result = summary.ProblematicContractsCount
 				default:
 					result = summary.TotalCount

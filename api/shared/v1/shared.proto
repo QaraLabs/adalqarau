@@ -24,18 +24,18 @@ enum SortOrder {
 enum SortIndicator {
   // Default value, should not be used.
   SORT_INDICATOR_UNSPECIFIED = 0;
-  // Sort by contract difference indicators.
-  SORT_INDICATOR_CONTRACT_DIFF = 1;
-  // Sort by customer-supplier pair analysis.
-  SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR = 2;
-  // Sort by problematic contract indicators.
-  SORT_INDICATOR_PROBLEMATIC_CONTRACT = 3;
-  // Sort by dumping contract indicators.
-  SORT_INDICATOR_DUMPING_CONTRACT = 4;
-  // Sort by minimal dumping contract indicators.
-  SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT = 5;
-  // Sort by frequent co-bidders analysis.
-  SORT_INDICATOR_FREQUENT_COBIDDERS = 6;
+  // Sort by contract sum increase indicators.
+  SORT_INDICATOR_CONTRACT_SUM_INCREASE = 1;
+  // Sort by partnership intensity analysis.
+  SORT_INDICATOR_PARTNERSHIP_INTENSITY = 2;
+  // Sort by accelerated payments indicators.
+  SORT_INDICATOR_ACCELERATED_PAYMENTS = 3;
+  // Sort by super dumping indicators.
+  SORT_INDICATOR_SUPER_DUMPING = 4;
+  // Sort by minimal dumping indicators.
+  SORT_INDICATOR_MINIMAL_DUMPING = 5;
+  // Sort by joint bidders analysis.
+  SORT_INDICATOR_JOINT_BIDDERS = 6;
   // Sort by anomalous prices.
   SORT_INDICATOR_ANOMALOUS_PRICES = 7;
   // Sort by contract fragmentation.

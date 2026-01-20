@@ -28,7 +28,7 @@ func (i *Implementation) GetJointBidders(
 			FilterBINs:       req.GetFilterBins(),
 			ParticipantCount: req.GetParticipantCount(),
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 		i.svc.GetFrequentCobidders,
 		new(analysis.FrequentCobidder).ToProtoSlice,
 		func(pbCobidders []*pb.JointBidder, page *pbshared.PageDescriptor) interface{} {

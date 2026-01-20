@@ -24,12 +24,12 @@ func TestSortCriteria_FieldValidation(t *testing.T) {
 			criteria: export.SortCriteria{
 				SortField: "name",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			},
 			expected: export.SortCriteria{
 				SortField: "name",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			},
 		},
 		{
@@ -37,12 +37,12 @@ func TestSortCriteria_FieldValidation(t *testing.T) {
 			criteria: export.SortCriteria{
 				SortField: "date",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 			},
 			expected: export.SortCriteria{
 				SortField: "date",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 			},
 		},
 		{
@@ -50,12 +50,12 @@ func TestSortCriteria_FieldValidation(t *testing.T) {
 			criteria: export.SortCriteria{
 				SortField: "",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 			},
 			expected: export.SortCriteria{
 				SortField: "",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 			},
 		},
 		{
@@ -100,7 +100,7 @@ func TestSortCriteria_JSONMarshaling(t *testing.T) {
 	criteria := export.SortCriteria{
 		SortField: "contract_id",
 		SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-		Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+		Indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 	}
 
 	data, err := json.Marshal(criteria)
@@ -143,17 +143,17 @@ func TestSortCriteria_EnumValues(t *testing.T) {
 		{
 			name:      "ascending order with contract diff",
 			sortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 		},
 		{
 			name:      "descending order with customer supplier pairs",
 			sortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 		},
 		{
 			name:      "unspecified order with problematic contracts",
 			sortOrder: pbshared.SortOrder_SORT_ORDER_UNSPECIFIED,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 		},
 		{
 			name:      "ascending order with all indicators",
@@ -163,7 +163,7 @@ func TestSortCriteria_EnumValues(t *testing.T) {
 		{
 			name:      "descending order with dumping contracts",
 			sortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 		},
 	}
 
@@ -234,7 +234,7 @@ func TestSortCriteria_SortFieldValues(t *testing.T) {
 			criteria := export.SortCriteria{
 				SortField: tc.sortField,
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			}
 
 			assert.Equal(t, tc.sortField, criteria.SortField)

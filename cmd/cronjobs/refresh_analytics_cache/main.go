@@ -60,6 +60,7 @@ func RunRefreshAnalyticsCacheCron(
 		{"participant_distribution", refreshParticipantDistribution},
 		{"indicators_by_year", refreshIndicatorsByYear},
 		{"indicators_by_region", refreshIndicatorsByRegion},
+		{"partnership_by_trade_method", refreshPartnershipByTradeMethod},
 	}
 
 	for _, r := range refreshers {
@@ -415,22 +416,22 @@ func getIndicatorTablesWithYear() []indicatorTable {
 	return []indicatorTable{
 		{
 			TableName: "indicators.contract_sum_increase",
-			Indicator: "CONTRACT_DIFF",
+			Indicator: "CONTRACT_SUM_INCREASE",
 			Label:     "Увеличение суммы договора",
 		},
 		{
 			TableName: "indicators.super_dumping",
-			Indicator: "DUMPING_CONTRACT",
+			Indicator: "SUPER_DUMPING",
 			Label:     "Сверх демпинговые договора",
 		},
 		{
 			TableName: "indicators.minimal_dumping",
-			Indicator: "MINIMAL_DUMPING_CONTRACT",
+			Indicator: "MINIMAL_DUMPING",
 			Label:     "Минимальные демпинговые договора",
 		},
 		{
 			TableName: "indicators.accelerated_payments",
-			Indicator: "PROBLEMATIC_CONTRACT",
+			Indicator: "ACCELERATED_PAYMENTS",
 			Label:     "Ускоренное согласование оплаты",
 		},
 		{
@@ -445,12 +446,12 @@ func getIndicatorTablesWithYear() []indicatorTable {
 		},
 		{
 			TableName: "partnerships.partnership_intensity_years",
-			Indicator: "CUSTOMER_SUPPLIER_PAIR",
+			Indicator: "PARTNERSHIP_INTENSITY",
 			Label:     "Анализ интенсивности партнерства",
 		},
 		{
 			TableName: "partnerships.joint_bidders_2_years",
-			Indicator: "FREQUENT_COBIDDERS",
+			Indicator: "JOINT_BIDDERS",
 			Label:     "Частые совместные участники",
 		},
 	}
@@ -461,22 +462,22 @@ func getAllIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
 			TableName: "indicators.contract_sum_increase",
-			Indicator: "CONTRACT_DIFF",
+			Indicator: "CONTRACT_SUM_INCREASE",
 			Label:     "Увеличение суммы договора",
 		},
 		{
 			TableName: "indicators.super_dumping",
-			Indicator: "DUMPING_CONTRACT",
+			Indicator: "SUPER_DUMPING",
 			Label:     "Сверх демпинговые договора",
 		},
 		{
 			TableName: "indicators.minimal_dumping",
-			Indicator: "MINIMAL_DUMPING_CONTRACT",
+			Indicator: "MINIMAL_DUMPING",
 			Label:     "Минимальные демпинговые договора",
 		},
 		{
 			TableName: "indicators.accelerated_payments",
-			Indicator: "PROBLEMATIC_CONTRACT",
+			Indicator: "ACCELERATED_PAYMENTS",
 			Label:     "Ускоренное согласование оплаты",
 		},
 		{
@@ -492,13 +493,54 @@ func getAllIndicatorTables() []indicatorTable {
 		// Aggregated tables use year=0 for all-time data
 		{
 			TableName: "partnerships.partnership_intensity_years",
-			Indicator: "CUSTOMER_SUPPLIER_PAIR",
+			Indicator: "PARTNERSHIP_INTENSITY",
 			Label:     "Анализ интенсивности партнерства",
 		},
 		{
 			TableName: "partnerships.joint_bidders_2_years",
-			Indicator: "FREQUENT_COBIDDERS",
+			Indicator: "JOINT_BIDDERS",
 			Label:     "Частые совместные участники",
 		},
 	}
+}
+
+func refreshPartnershipByTradeMethod(ctx context.Context, pool database.DBPool) error {
+	// Clear existing data
+	_, err := pool.Exec(ctx, "DELETE FROM analytics_partnership_by_trade_method")
+	if err != nil {
+		return err
+	}
+
+	// Query partnership data grouped by trade method and year
+	// This query counts distinct partnership pairs per trade method per year
+	query := `
+		WITH pair_contracts AS (
+			SELECT DISTINCT
+				pi.id as pair_id,
+				pi.year,
+				c.fakt_trade_name
+			FROM partnerships.partnership_intensity_years pi
+			JOIN contracts c ON c.customer_bin = pi.customer_bin
+				AND c.supplier_bin = pi.supplier_bin
+				AND c.fin_year = pi.year
+			WHERE pi.year >= $1 AND pi.year <= $2
+				AND c.fakt_trade_name != ''
+		)
+		INSERT INTO analytics_partnership_by_trade_method (trade_method, fin_year, pair_count)
+		SELECT
+			fakt_trade_name,
+			year,
+			COUNT(DISTINCT pair_id) as pair_count
+		FROM pair_contracts
+		GROUP BY fakt_trade_name, year
+		ORDER BY fakt_trade_name, year
+	`
+
+	_, err = pool.Exec(ctx, query, defaultFromYear, defaultToYear)
+	if err != nil {
+		return err
+	}
+
+	logger.Info(ctx, "Partnership by trade method cache refreshed successfully")
+	return nil
 }

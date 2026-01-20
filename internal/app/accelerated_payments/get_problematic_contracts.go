@@ -32,7 +32,7 @@ func (i *Implementation) GetAcceleratedPayments(
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 			Status:          int32(req.GetStatus()),
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 		i.svc.GetProblematicContracts,
 		new(analysis.ProblematicContract).ToProtoSlice,
 		func(pbContracts []*pb.AcceleratedPayment, page *pbshared.PageDescriptor) interface{} {

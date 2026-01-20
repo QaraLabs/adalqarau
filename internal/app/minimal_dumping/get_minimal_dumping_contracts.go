@@ -32,7 +32,7 @@ func (i *Implementation) GetMinimalDumpingContracts(
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 			Status:          int32(req.GetStatus()),
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
 		i.svc.GetMinimalDumpingContracts,
 		new(analysis.MinimalDumpingContract).ToProtoSlice,
 		func(pbContracts []*pb.MinimalDumpingContract, page *pbshared.PageDescriptor) interface{} {
