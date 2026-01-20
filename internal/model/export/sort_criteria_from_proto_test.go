@@ -16,7 +16,7 @@ func TestSortCriteria_FromProto_Success(t *testing.T) {
 		{
 			SortField: "name",
 			SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-			Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 		},
 		{
 			SortField: "date",
@@ -31,7 +31,7 @@ func TestSortCriteria_FromProto_Success(t *testing.T) {
 	require.Len(t, out, 2)
 	assert.Equal(t, "name", out[0].SortField)
 	assert.Equal(t, pbshared.SortOrder_SORT_ORDER_ASC, out[0].SortOrder)
-	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF, out[0].Indicator)
+	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, out[0].Indicator)
 	assert.Equal(t, "date", out[1].SortField)
 	assert.Equal(t, pbshared.SortOrder_SORT_ORDER_DESC, out[1].SortOrder)
 	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_ALL, out[1].Indicator)

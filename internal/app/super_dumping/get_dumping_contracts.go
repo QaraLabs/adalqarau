@@ -32,7 +32,7 @@ func (i *Implementation) GetSuperDumpingContracts(
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 			Status:          int32(req.GetStatus()),
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 		i.svc.GetDumpingContracts,
 		new(analysis.DumpingContract).ToProtoSlice,
 		func(pbContracts []*pb.SuperDumpingContract, page *pbshared.PageDescriptor) interface{} {

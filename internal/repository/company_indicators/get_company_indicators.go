@@ -48,17 +48,17 @@ func (r *Repository) GetCompanyIndicators(
 func (r *Repository) indicatorFetchers() []indicatorFetcher {
 	return []indicatorFetcher{
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			label:     "dumping contracts",
 			fetch:     r.getDumpingContractAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
 			label:     "minimal dumping contracts",
 			fetch:     r.getMinimalDumpingContractAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			label:     "contract diffs",
 			fetch:     r.getContractDiffAppearances,
 		},
@@ -68,17 +68,17 @@ func (r *Repository) indicatorFetchers() []indicatorFetcher {
 			fetch:     r.getContractFragmentationAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 			label:     "customer supplier pairs",
 			fetch:     r.getCustomerSupplierPairAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 			label:     "problematic contracts",
 			fetch:     r.getProblematicContractAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
+			indicator: pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 			label:     "frequent cobidders",
 			fetch:     r.getFrequentCobiddersAppearances,
 		},
@@ -230,7 +230,7 @@ func (r *Repository) getDumpingContractAppearances(
 
 		appearance := company_indicators.IndicatorAppearance{
 			ID:              id,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
@@ -342,7 +342,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 
 		appearance := company_indicators.IndicatorAppearance{
 			ID:              id,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
@@ -451,7 +451,7 @@ func (r *Repository) getContractDiffAppearances(
 
 		appearance := company_indicators.IndicatorAppearance{
 			ID:              id,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
@@ -685,7 +685,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 
 		appearance := company_indicators.IndicatorAppearance{
 			ID:              id,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
@@ -801,7 +801,7 @@ func (r *Repository) getProblematicContractAppearances(
 
 		appearance := company_indicators.IndicatorAppearance{
 			ID:              id,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            yearVal,
@@ -1092,7 +1092,7 @@ func (r *Repository) scanFrequentCobidderRowForTable(
 
 	return company_indicators.IndicatorAppearance{
 		ID:              rowID,
-		IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
+		IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 		Role:            pb.CompanyRole_COMPANY_ROLE_TENDER_PARTICIPANT,
 		CounterpartyBIN: counterpartyBin,
 		Year:            yearVal,

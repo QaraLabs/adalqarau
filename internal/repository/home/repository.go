@@ -112,37 +112,37 @@ func getIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
 			TableName:     "indicators.contract_sum_increase",
-			Indicator:     "CONTRACT_DIFF",
+			Indicator:     "CONTRACT_SUM_INCREASE",
 			Label:         "Увеличение суммы договора",
-			Route:         "/indicators/contract-diff",
-			JobName:       "contract_diff",
+			Route:         "/indicators/CONTRACT_SUM_INCREASE",
+			JobName:       "contract_sum_increase",
 			DescColumn:    "supplier_bin",
 			MainValColumn: "contract_sum_diff_percent",
 		},
 		{
 			TableName:     "indicators.super_dumping",
-			Indicator:     "DUMPING_CONTRACT",
+			Indicator:     "SUPER_DUMPING",
 			Label:         "Сверх демпинговые договора",
-			Route:         "/indicators/dumping-contracts",
-			JobName:       "dumping_contracts",
+			Route:         "/indicators/SUPER_DUMPING",
+			JobName:       "super_dumping",
 			DescColumn:    "supplier_bin",
 			MainValColumn: "dumping_percentage",
 		},
 		{
 			TableName:     "indicators.minimal_dumping",
-			Indicator:     "MINIMAL_DUMPING_CONTRACT",
+			Indicator:     "MINIMAL_DUMPING",
 			Label:         "Минимальные демпинговые договора",
-			Route:         "/indicators/minimal-dumping-contracts",
-			JobName:       "minimal_dumping_contracts",
+			Route:         "/indicators/MINIMAL_DUMPING",
+			JobName:       "minimal_dumping",
 			DescColumn:    "supplier_bin",
 			MainValColumn: "dumping_percentage",
 		},
 		{
 			TableName:     "indicators.accelerated_payments",
-			Indicator:     "PROBLEMATIC_CONTRACT",
+			Indicator:     "ACCELERATED_PAYMENTS",
 			Label:         "Ускоренное согласование оплаты",
-			Route:         "/indicators/problematic-contracts",
-			JobName:       "problematic_contracts",
+			Route:         "/indicators/ACCELERATED_PAYMENTS",
+			JobName:       "accelerated_payments",
 			DescColumn:    "supplier_bin",
 			MainValColumn: "pay_sum",
 		},
@@ -150,7 +150,7 @@ func getIndicatorTables() []indicatorTable {
 			TableName:     "indicators.anomalous_prices",
 			Indicator:     "ANOMALOUS_PRICES",
 			Label:         "Аномальные цены",
-			Route:         "/indicators/anomalous-prices",
+			Route:         "/indicators/ANOMALOUS_PRICES",
 			JobName:       "anomalous_prices",
 			DescColumn:    "ref_enstru_code",
 			MainValColumn: "enstru_deviation_pct",
@@ -159,7 +159,7 @@ func getIndicatorTables() []indicatorTable {
 			TableName:     "indicators.contract_fragmentation",
 			Indicator:     "CONTRACT_FRAGMENTATION",
 			Label:         "Фрагментация договора",
-			Route:         "/indicators/contract-fragmentation",
+			Route:         "/indicators/CONTRACT_FRAGMENTATION",
 			JobName:       "contract_fragmentation",
 			DescColumn:    "ref_enstru_code",
 			MainValColumn: "total_sum",
@@ -173,20 +173,20 @@ func getAggregatedIndicatorTables() []indicatorTable {
 	return []indicatorTable{
 		{
 			TableName:     "partnerships.partnership_intensity_years",
-			Indicator:     "CUSTOMER_SUPPLIER_PAIR",
+			Indicator:     "PARTNERSHIP_INTENSITY",
 			Label:         "Анализ интенсивности партнерства",
-			Route:         "/indicators/customer-supplier-pair",
-			JobName:       "customer_supplier_pair",
+			Route:         "/indicators/PARTNERSHIP_INTENSITY",
+			JobName:       "partnership_intensity",
 			DescColumn:    "supplier_bin",
 			MainValColumn: "count",
 			IsAggregated:  true,
 		},
 		{
 			TableName:     "partnerships.joint_bidders_2_years",
-			Indicator:     "FREQUENT_COBIDDERS",
+			Indicator:     "JOINT_BIDDERS",
 			Label:         "Частые совместные участники",
-			Route:         "/indicators/frequent-cobidders",
-			JobName:       "frequent_cobidders",
+			Route:         "/indicators/JOINT_BIDDERS",
+			JobName:       "joint_bidders",
 			DescColumn:    "participant_bin_1",
 			MainValColumn: "max_percentage",
 			IsAggregated:  true,
@@ -209,19 +209,19 @@ func getIndicatorTablesWithYear() []indicatorTable {
 	tables = append(tables, []indicatorTable{
 		{
 			TableName:     "partnerships.partnership_intensity_years",
-			Indicator:     "CUSTOMER_SUPPLIER_PAIR",
+			Indicator:     "PARTNERSHIP_INTENSITY",
 			Label:         "Анализ интенсивности партнерства",
-			Route:         "/indicators/customer-supplier-pair",
-			JobName:       "customer_supplier_pair",
+			Route:         "/indicators/PARTNERSHIP_INTENSITY",
+			JobName:       "partnership_intensity",
 			DescColumn:    "supplier_bin",
 			MainValColumn: "count",
 		},
 		{
 			TableName:     "partnerships.joint_bidders_2_years",
-			Indicator:     "FREQUENT_COBIDDERS",
+			Indicator:     "JOINT_BIDDERS",
 			Label:         "Частые совместные участники",
-			Route:         "/indicators/frequent-cobidders",
-			JobName:       "frequent_cobidders",
+			Route:         "/indicators/JOINT_BIDDERS",
+			JobName:       "joint_bidders",
 			DescColumn:    "participant_bin_1",
 			MainValColumn: "max_percentage",
 		},
@@ -788,17 +788,17 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 // formatMainValue formats the main value based on indicator type.
 func formatMainValue(val float64, indicator string) string {
 	switch indicator {
-	case "CONTRACT_DIFF",
-		"DUMPING_CONTRACT",
-		"MINIMAL_DUMPING_CONTRACT",
+	case "CONTRACT_SUM_INCREASE",
+		"SUPER_DUMPING",
+		"MINIMAL_DUMPING",
 		"ANOMALOUS_PRICES",
-		"FREQUENT_COBIDDERS":
+		"JOINT_BIDDERS":
 		return formatPercent(val)
-	case "PROBLEMATIC_CONTRACT":
+	case "ACCELERATED_PAYMENTS":
 		return formatMoney(val)
 	case "CONTRACT_FRAGMENTATION":
 		return formatMoney(val)
-	case "CUSTOMER_SUPPLIER_PAIR":
+	case "PARTNERSHIP_INTENSITY":
 		return formatCount(int(val))
 	default:
 		return formatPercent(val)
@@ -1805,17 +1805,11 @@ func buildPartnershipResult(
 	}
 }
 
-// getPartnershipFromMV tries to get partnership data from materialized view.
-func (r *Repository) getPartnershipFromMV(
-	ctx context.Context, fromYear, toYear int32,
+// queryPartnershipData executes a partnership query and returns the result.
+func (r *Repository) queryPartnershipData(
+	ctx context.Context, query string, fromYear, toYear int32,
 ) (*PartnershipByTradeMethodResult, bool) {
-	const mvQuery = `
-		SELECT trade_method, year, pair_count
-		FROM mv_partnership_by_trade_method
-		WHERE year >= $1 AND year <= $2
-		ORDER BY trade_method, year`
-
-	rows, err := r.pool.Query(ctx, mvQuery, fromYear, toYear)
+	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
 	if err != nil {
 		return nil, false
 	}
@@ -1849,16 +1843,33 @@ func (r *Repository) getPartnershipFromMV(
 	return buildPartnershipResult(tradeMethodMap, availableTradeMethods), true
 }
 
+// getPartnershipFromMV tries to get partnership data from materialized view.
+func (r *Repository) getPartnershipFromMV(
+	ctx context.Context, fromYear, toYear int32,
+) (*PartnershipByTradeMethodResult, bool) {
+	const mvQuery = `
+		SELECT trade_method, year, pair_count
+		FROM mv_partnership_by_trade_method
+		WHERE year >= $1 AND year <= $2
+		ORDER BY trade_method, year`
+	return r.queryPartnershipData(ctx, mvQuery, fromYear, toYear)
+}
+
 // GetPartnershipByTradeMethod returns partnership indicators grouped by trade method and year.
 func (r *Repository) GetPartnershipByTradeMethod(
 	ctx context.Context, fromYear, toYear int32,
 ) (*PartnershipByTradeMethodResult, error) {
-	// Try materialized view first (fast path)
+	// Try cache table first (fast path)
+	if result, ok := r.getPartnershipFromCache(ctx, fromYear, toYear); ok {
+		return result, nil
+	}
+
+	// Fallback: materialized view
 	if result, ok := r.getPartnershipFromMV(ctx, fromYear, toYear); ok {
 		return result, nil
 	}
 
-	// Fallback: direct query
+	// Fallback: direct query (slowest, use only if cache and MV are empty)
 	availableTradeMethods, err := r.getAvailableTradeMethods(ctx, fromYear, toYear)
 	if err != nil {
 		return nil, err
@@ -1870,6 +1881,18 @@ func (r *Repository) GetPartnershipByTradeMethod(
 	}
 
 	return buildPartnershipResult(tradeMethodMap, availableTradeMethods), nil
+}
+
+// getPartnershipFromCache tries to get partnership data from cache table.
+func (r *Repository) getPartnershipFromCache(
+	ctx context.Context, fromYear, toYear int32,
+) (*PartnershipByTradeMethodResult, bool) {
+	const cacheQuery = `
+		SELECT trade_method, fin_year, pair_count
+		FROM analytics_partnership_by_trade_method
+		WHERE fin_year >= $1 AND fin_year <= $2
+		ORDER BY trade_method, fin_year`
+	return r.queryPartnershipData(ctx, cacheQuery, fromYear, toYear)
 }
 
 // getAvailableTradeMethods returns distinct trade methods for the year range.

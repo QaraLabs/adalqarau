@@ -32,7 +32,7 @@ func (i *Implementation) GetPartnershipIntensities(
 			FaktTradeMethod: "",
 			Status:          int32(req.GetStatus()),
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 		i.svc.GetCustomerSupplierPairs,
 		new(analysis.CustomerSupplierPair).ToProtoSlice,
 		func(pbPairs []*pb.PartnershipIntensity, page *pbshared.PageDescriptor) interface{} {

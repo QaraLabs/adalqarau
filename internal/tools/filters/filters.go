@@ -125,71 +125,71 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 	criteriaByIndicator := map[pbshared.SortIndicator][]export.SortCriteria{
 		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED: {},
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:         {},
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF: {
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE: {
 			{
 				SortField: "CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			},
 			{
 				SortField: "c_last.contract_sum",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			},
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR: {
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY: {
 			{
 				SortField: "CASE WHEN customer_bin IS NULL OR TRIM(customer_bin) = '' OR supplier_bin IS NULL OR TRIM(supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 			},
 			{
 				SortField: "customer_percentage",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 			},
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT: {
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS: {
 			{
 				SortField: "CASE WHEN pc.customer_bin IS NULL OR TRIM(pc.customer_bin) = '' OR pc.supplier_bin IS NULL OR TRIM(pc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 			},
 			{
 				SortField: "pc.pay_date",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 			},
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT: {
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING: {
 			{
 				SortField: "CASE WHEN dc.customer_bin IS NULL OR TRIM(dc.customer_bin) = '' OR dc.supplier_bin IS NULL OR TRIM(dc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			},
 			{
 				SortField: "dc.dumping_percentage",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			},
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT: {
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING: {
 			{
 				SortField: "CASE WHEN mdc.customer_bin IS NULL OR TRIM(mdc.customer_bin) = '' OR mdc.supplier_bin IS NULL OR TRIM(mdc.supplier_bin) = '' THEN 1 ELSE 0 END",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
 			},
 			{
 				SortField: "mdc.dumping_percentage",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
 			},
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS: {
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS: {
 			{
 				SortField: "max_percentage",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS,
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 			},
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES: {

@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: 585b8ef
+    version: 7f4ddec
 paths:
     /v1/accelerated_payments:
         post:
@@ -539,12 +539,12 @@ paths:
                   schema:
                     enum:
                         - SORT_INDICATOR_UNSPECIFIED
-                        - SORT_INDICATOR_CONTRACT_DIFF
-                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-                        - SORT_INDICATOR_DUMPING_CONTRACT
-                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-                        - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_CONTRACT_SUM_INCREASE
+                        - SORT_INDICATOR_PARTNERSHIP_INTENSITY
+                        - SORT_INDICATOR_ACCELERATED_PAYMENTS
+                        - SORT_INDICATOR_SUPER_DUMPING
+                        - SORT_INDICATOR_MINIMAL_DUMPING
+                        - SORT_INDICATOR_JOINT_BIDDERS
                         - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_CONTRACT_FRAGMENTATION
                         - SORT_INDICATOR_ALL
@@ -1765,12 +1765,12 @@ components:
                 indicator:
                     enum:
                         - SORT_INDICATOR_UNSPECIFIED
-                        - SORT_INDICATOR_CONTRACT_DIFF
-                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-                        - SORT_INDICATOR_DUMPING_CONTRACT
-                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-                        - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_CONTRACT_SUM_INCREASE
+                        - SORT_INDICATOR_PARTNERSHIP_INTENSITY
+                        - SORT_INDICATOR_ACCELERATED_PAYMENTS
+                        - SORT_INDICATOR_SUPER_DUMPING
+                        - SORT_INDICATOR_MINIMAL_DUMPING
+                        - SORT_INDICATOR_JOINT_BIDDERS
                         - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_CONTRACT_FRAGMENTATION
                         - SORT_INDICATOR_ALL
@@ -2684,12 +2684,12 @@ components:
                 indicatorType:
                     enum:
                         - SORT_INDICATOR_UNSPECIFIED
-                        - SORT_INDICATOR_CONTRACT_DIFF
-                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-                        - SORT_INDICATOR_DUMPING_CONTRACT
-                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-                        - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_CONTRACT_SUM_INCREASE
+                        - SORT_INDICATOR_PARTNERSHIP_INTENSITY
+                        - SORT_INDICATOR_ACCELERATED_PAYMENTS
+                        - SORT_INDICATOR_SUPER_DUMPING
+                        - SORT_INDICATOR_MINIMAL_DUMPING
+                        - SORT_INDICATOR_JOINT_BIDDERS
                         - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_CONTRACT_FRAGMENTATION
                         - SORT_INDICATOR_ALL
@@ -4132,12 +4132,12 @@ components:
                 indicator:
                     enum:
                         - SORT_INDICATOR_UNSPECIFIED
-                        - SORT_INDICATOR_CONTRACT_DIFF
-                        - SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR
-                        - SORT_INDICATOR_PROBLEMATIC_CONTRACT
-                        - SORT_INDICATOR_DUMPING_CONTRACT
-                        - SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT
-                        - SORT_INDICATOR_FREQUENT_COBIDDERS
+                        - SORT_INDICATOR_CONTRACT_SUM_INCREASE
+                        - SORT_INDICATOR_PARTNERSHIP_INTENSITY
+                        - SORT_INDICATOR_ACCELERATED_PAYMENTS
+                        - SORT_INDICATOR_SUPER_DUMPING
+                        - SORT_INDICATOR_MINIMAL_DUMPING
+                        - SORT_INDICATOR_JOINT_BIDDERS
                         - SORT_INDICATOR_ANOMALOUS_PRICES
                         - SORT_INDICATOR_CONTRACT_FRAGMENTATION
                         - SORT_INDICATOR_ALL

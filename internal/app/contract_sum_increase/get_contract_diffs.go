@@ -32,7 +32,7 @@ func (i *Implementation) GetContractSumIncreases(
 			FaktTradeMethod: req.GetFaktTradeMethod(),
 			Status:          int32(req.GetStatus()),
 		},
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 		i.svc.GetContractDiffs,
 		new(analysis.ContractDiff).ToProtoSlice,
 		func(pbContractDiffs []*pb.ContractSumIncrease, page *pbshared.PageDescriptor) interface{} {

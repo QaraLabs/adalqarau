@@ -235,19 +235,19 @@ func (s *Service) calculateTotalCount(
 	}
 
 	switch *indicatorType {
-	case pbshared.SortIndicator_SORT_INDICATOR_DUMPING_CONTRACT:
+	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
 		return summary.DumpingContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT:
+	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
 		return summary.MinimalDumpingContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_DIFF:
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
 		return summary.ContractDiffCount
 	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
 		return summary.ContractFragmentationCount
-	case pbshared.SortIndicator_SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR:
+	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
 		return summary.CustomerSupplierPairCount
-	case pbshared.SortIndicator_SORT_INDICATOR_PROBLEMATIC_CONTRACT:
+	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
 		return summary.ProblematicContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_FREQUENT_COBIDDERS:
+	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
 		return summary.FrequentCobiddersCount
 	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
 		return summary.AnomalousPricesCount
