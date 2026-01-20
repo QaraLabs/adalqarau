@@ -10,6 +10,7 @@ import {
   CardDescription,
   CardContent,
 } from "@/shared/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Switch } from "@/shared/ui/switch";
@@ -28,6 +29,24 @@ const props = defineProps<{
   showCurrentYear: boolean;
   currentYear: number;
 }>();
+
+// Indicator type filter
+type IndicatorType = "main" | "partnership";
+const selectedRegionIndicatorType = ref<IndicatorType>("main");
+const selectedTrendsIndicatorType = ref<IndicatorType>("main");
+
+// Main indicators (contract-level)
+const MAIN_INDICATORS = [
+  "CONTRACT_SUM_INCREASE",
+  "CONTRACT_FRAGMENTATION",
+  "SUPER_DUMPING",
+  "MINIMAL_DUMPING",
+  "ACCELERATED_PAYMENTS",
+  "ANOMALOUS_PRICES",
+];
+
+// Partnership indicators (higher volumes)
+const PARTNERSHIP_INDICATORS = ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"];
 
 const selectedRegionId = ref<string | undefined>(undefined);
 // Toggle for normalized view (indicators per 1000 contracts)
@@ -101,13 +120,14 @@ const regionOptions = computed(() =>
 
 // Color palette for indicators
 const indicatorColors: Record<string, string> = {
-  CONTRACT_DIFF: "#3b82f6",
-  DUMPING_CONTRACT: "#ef4444",
-  MINIMAL_DUMPING_CONTRACT: "#f97316",
-  PROBLEMATIC_CONTRACT: "#8b5cf6",
+  CONTRACT_SUM_INCREASE: "#3b82f6",
+  SUPER_DUMPING: "#ef4444",
+  MINIMAL_DUMPING: "#f97316",
+  ACCELERATED_PAYMENTS: "#8b5cf6",
   ANOMALOUS_PRICES: "#ec4899",
-  FREQUENT_COBIDDERS: "#06b6d4",
-  CUSTOMER_SUPPLIER_PAIR: "#10b981",
+  JOINT_BIDDERS: "#06b6d4",
+  PARTNERSHIP_INTENSITY: "#10b981",
+  CONTRACT_FRAGMENTATION: "#84cc16",
 };
 
 // Helper to get indicator label from indicator code
@@ -123,11 +143,18 @@ const getIndicatorLabel = (indicator: string) => {
 const regionBarChartOption = computed<EChartsOption>(() => {
   if (!regionsData.value?.regions) return {};
 
-  // Get all unique indicators
+  // Get all unique indicators and filter by selected type
+  const allowedIndicators =
+    selectedRegionIndicatorType.value === "main"
+      ? MAIN_INDICATORS
+      : PARTNERSHIP_INDICATORS;
+
   const allIndicators = new Set<string>();
   regionsData.value.regions.forEach((r) => {
     r.indicators?.forEach((ind) => {
-      if (ind.indicator) allIndicators.add(ind.indicator);
+      if (ind.indicator && allowedIndicators.includes(ind.indicator)) {
+        allIndicators.add(ind.indicator);
+      }
     });
   });
 
@@ -139,11 +166,14 @@ const regionBarChartOption = computed<EChartsOption>(() => {
     : [...regionsData.value.regions];
 
   // Sort regions by total indicator value (descending)
-  // Takes into account: normalized view and selected legend items
+  // Takes into account: normalized view, selected legend items, and indicator type filter
   filteredRegions = filteredRegions.sort((a, b) => {
     const calcTotal = (region: typeof a) => {
       let total = 0;
       region.indicators?.forEach((ind) => {
+        // Skip indicators not in allowed list
+        if (!allowedIndicators.includes(ind.indicator || "")) return;
+
         // Check if this indicator is selected (or if no selection tracking yet, include all)
         const label = getIndicatorLabel(ind.indicator || "");
         const isSelected =
@@ -260,8 +290,20 @@ const trendsContractsByYear = computed(() => {
 const regionalTrendsChartOption = computed<EChartsOption>(() => {
   if (!trendsData.value?.indicators) return {};
 
+  // Filter indicators by selected type
+  const allowedTrendsIndicators =
+    selectedTrendsIndicatorType.value === "main"
+      ? MAIN_INDICATORS
+      : PARTNERSHIP_INDICATORS;
+
+  const filteredTrendsIndicators = trendsData.value.indicators.filter((ind) =>
+    allowedTrendsIndicators.includes(ind.indicator || ""),
+  );
+
+  if (!filteredTrendsIndicators.length) return {};
+
   const allYears = new Set<number>();
-  trendsData.value.indicators.forEach((ind) => {
+  filteredTrendsIndicators.forEach((ind) => {
     ind.years?.forEach((y) => {
       if (y.year) allYears.add(y.year);
     });
@@ -277,7 +319,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
   const canNormalize =
     showTrendsNormalized.value && trendsContractsByYear.value.size > 0;
 
-  const series = trendsData.value.indicators.map((ind) => {
+  const series = filteredTrendsIndicators.map((ind) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
     const data = years.map((y) => {
       const count = Number(yearMap.get(y) || 0);
@@ -358,7 +400,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
     <div class="grid gap-6">
       <!-- Indicators by Region (with normalized toggle) -->
       <Card>
-        <CardHeader class="flex-row items-center justify-between space-y-0">
+        <CardHeader class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>Индикаторы по регионам</CardTitle>
             <CardDescription>
@@ -369,7 +411,17 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               }}
             </CardDescription>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <Tabs v-model="selectedRegionIndicatorType" class="w-auto">
+              <TabsList class="h-8">
+                <TabsTrigger value="main" class="px-3 text-xs">
+                  Основные
+                </TabsTrigger>
+                <TabsTrigger value="partnership" class="px-3 text-xs">
+                  Партнерские
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
             <Button
               v-if="regionBarHasSelection"
               variant="outline"
@@ -404,7 +456,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
 
       <!-- Regional Trends -->
       <Card>
-        <CardHeader class="flex-row items-center justify-between space-y-0">
+        <CardHeader class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle>Тренды по региону</CardTitle>
             <CardDescription>
@@ -415,7 +467,17 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               }}
             </CardDescription>
           </div>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <Tabs v-model="selectedTrendsIndicatorType" class="w-auto">
+              <TabsList class="h-8">
+                <TabsTrigger value="main" class="px-3 text-xs">
+                  Основные
+                </TabsTrigger>
+                <TabsTrigger value="partnership" class="px-3 text-xs">
+                  Партнерские
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
             <Button
               v-if="regionalTrendsHasSelection"
               variant="outline"

@@ -10,6 +10,7 @@ import {
   CardDescription,
   CardContent,
 } from "@/shared/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Switch } from "@/shared/ui/switch";
@@ -21,6 +22,23 @@ const props = defineProps<{
   showCurrentYear: boolean;
   currentYear: number;
 }>();
+
+// Indicator type filter: 'main' for contract indicators, 'partnership' for partnership indicators
+type IndicatorType = "main" | "partnership";
+const selectedIndicatorType = ref<IndicatorType>("main");
+
+// Main indicators (contract-level)
+const MAIN_INDICATORS = [
+  "CONTRACT_SUM_INCREASE",
+  "CONTRACT_FRAGMENTATION",
+  "SUPER_DUMPING",
+  "MINIMAL_DUMPING",
+  "ACCELERATED_PAYMENTS",
+  "ANOMALOUS_PRICES",
+];
+
+// Partnership indicators (higher volumes)
+const PARTNERSHIP_INDICATORS = ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"];
 
 // Normalized toggle for indicator trends
 const showNormalized = ref(false);
@@ -86,11 +104,25 @@ const contractsByYear = computed(() => {
   return map;
 });
 
+// Filter indicators based on selected type
+const filteredIndicators = computed(() => {
+  if (!indicatorsData.value?.indicators) return [];
+
+  const allowedIndicators =
+    selectedIndicatorType.value === "main"
+      ? MAIN_INDICATORS
+      : PARTNERSHIP_INDICATORS;
+
+  return indicatorsData.value.indicators.filter((ind) =>
+    allowedIndicators.includes(ind.indicator || ""),
+  );
+});
+
 const indicatorTrendsChartOption = computed<EChartsOption>(() => {
-  if (!indicatorsData.value?.indicators) return {};
+  if (!filteredIndicators.value.length) return {};
 
   const allYears = new Set<number>();
-  indicatorsData.value.indicators.forEach((ind) => {
+  filteredIndicators.value.forEach((ind) => {
     ind.years?.forEach((y) => {
       if (y.year) allYears.add(y.year);
     });
@@ -105,7 +137,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
   // Check if we can normalize (market data must be loaded)
   const canNormalize = showNormalized.value && contractsByYear.value.size > 0;
 
-  const series = indicatorsData.value.indicators.map((ind, i) => {
+  const series = filteredIndicators.value.map((ind, i) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
     const data = years.map((y) => {
       const count = Number(yearMap.get(y) || 0);
@@ -149,7 +181,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
         : undefined,
     },
     legend: {
-      data: indicatorsData.value.indicators
+      data: filteredIndicators.value
         .map((ind) => ind.label || ind.indicator || "")
         .filter(Boolean),
       bottom: 0,
@@ -192,14 +224,24 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     </div>
 
     <Card>
-      <CardHeader class="flex-row items-center justify-between space-y-0">
+      <CardHeader class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle>Количество индикаторов по годам</CardTitle>
           <CardDescription>
             Динамика выявленных индикаторов риска
           </CardDescription>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <Tabs v-model="selectedIndicatorType" class="w-auto">
+            <TabsList class="h-8">
+              <TabsTrigger value="main" class="px-3 text-xs">
+                Основные
+              </TabsTrigger>
+              <TabsTrigger value="partnership" class="px-3 text-xs">
+                Партнерские
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
           <Button
             v-if="indicatorTrendsHasSelection"
             variant="outline"
