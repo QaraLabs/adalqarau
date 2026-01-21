@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.16.0](https://github.com/DACA-Project/daca-fe/compare/v4.15.0...v4.16.0) (2026-01-21)
+
+
+### Features
+
+* add logarithmic scale toggle for indicator charts ([03d489c](https://github.com/DACA-Project/daca-fe/commit/03d489ca9b29ee52f872692f103cc0fc4ddfe3ac))
+
+
+### Bug Fixes
+
+* prevent division by zero in normalization ([0a08c2b](https://github.com/DACA-Project/daca-fe/commit/0a08c2b3641d833d58f8d033fd58c839a72b46d1))
+
 ## [4.15.0](https://github.com/DACA-Project/daca-fe/compare/v4.14.2...v4.15.0) (2026-01-21)
 
 
