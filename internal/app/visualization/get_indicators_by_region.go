@@ -42,10 +42,14 @@ func (i *Implementation) GetIndicatorsByRegion(
 			})
 		}
 		regions = append(regions, &pb.RegionIndicatorData{
-			RegionId:       r.RegionID,
-			RegionName:     r.RegionName,
-			Indicators:     indicators,
-			TotalContracts: r.TotalContracts,
+			RegionId:             r.RegionID,
+			RegionName:           r.RegionName,
+			Indicators:           indicators,
+			TotalContracts:       r.TotalContracts,
+			Contracts_10MCount:   r.Contracts10MCount,
+			DirectContractsCount: r.DirectContractsCount,
+			Items_100KCount:      r.Items100KCount,
+			UniquePairsCount:     r.UniquePairsCount,
 		})
 	}
 

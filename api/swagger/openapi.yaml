@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: cb8e48e
+    version: e880516
 paths:
     /v1/accelerated_payments:
         post:
@@ -4641,6 +4641,28 @@ components:
                     items:
                         $ref: '#/components/schemas/visualization.v1.YearCount'
                     description: Contract counts by year for normalization.
+                contracts10mByYears:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.YearCount'
+                    description: |-
+                        Normalization bases by year for fair indicator comparison.
+                         Contracts with sum >= 10M tenge by year.
+                directContractsByYears:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.YearCount'
+                    description: Direct procurement contracts by year.
+                items100kByYears:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.YearCount'
+                    description: Contract items with price >= 100K tenge by year.
+                uniquePairsByYears:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.YearCount'
+                    description: Unique customer-supplier pairs by year.
         visualization.v1.GetTenderCompetitionResponse:
             type: object
             properties:
@@ -4733,6 +4755,20 @@ components:
                 uniqueCustomers:
                     type: string
                     description: Number of unique customers in this year.
+                contracts10mCount:
+                    type: string
+                    description: |-
+                        Normalization bases for fair indicator comparison.
+                         Contracts with sum >= 10M tenge (for main indicators).
+                directContractsCount:
+                    type: string
+                    description: Direct procurement contracts (for CONTRACT_FRAGMENTATION).
+                items100kCount:
+                    type: string
+                    description: Contract items with price >= 100K tenge (for ANOMALOUS_PRICES).
+                uniquePairsCount:
+                    type: string
+                    description: Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY).
         visualization.v1.ParticipantCountBucket:
             type: object
             properties:
@@ -4764,6 +4800,20 @@ components:
                 totalContracts:
                     type: string
                     description: Total contracts in this region (for normalization).
+                contracts10mCount:
+                    type: string
+                    description: |-
+                        Normalization bases for fair indicator comparison.
+                         Contracts with sum >= 10M tenge (for main indicators).
+                directContractsCount:
+                    type: string
+                    description: Direct procurement contracts (for CONTRACT_FRAGMENTATION).
+                items100kCount:
+                    type: string
+                    description: Contract items with price >= 100K tenge (for ANOMALOUS_PRICES).
+                uniquePairsCount:
+                    type: string
+                    description: Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY).
         visualization.v1.TenderCompetitionYearStats:
             type: object
             properties:

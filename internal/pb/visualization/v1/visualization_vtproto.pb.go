@@ -555,6 +555,26 @@ func (m *MarketYearStats) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.UniquePairsCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.UniquePairsCount))
+		i--
+		dAtA[i] = 0x40
+	}
+	if m.Items_100KCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Items_100KCount))
+		i--
+		dAtA[i] = 0x38
+	}
+	if m.DirectContractsCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.DirectContractsCount))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.Contracts_10MCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Contracts_10MCount))
+		i--
+		dAtA[i] = 0x28
+	}
 	if m.UniqueCustomers != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.UniqueCustomers))
 		i--
@@ -991,6 +1011,26 @@ func (m *RegionIndicatorData) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.UniquePairsCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.UniquePairsCount))
+		i--
+		dAtA[i] = 0x40
+	}
+	if m.Items_100KCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Items_100KCount))
+		i--
+		dAtA[i] = 0x38
+	}
+	if m.DirectContractsCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.DirectContractsCount))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.Contracts_10MCount != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Contracts_10MCount))
+		i--
+		dAtA[i] = 0x28
+	}
 	if m.TotalContracts != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.TotalContracts))
 		i--
@@ -1342,6 +1382,54 @@ func (m *GetRegionalTrendsResponse) MarshalToSizedBufferVT(dAtA []byte) (int, er
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if len(m.UniquePairsByYears) > 0 {
+		for iNdEx := len(m.UniquePairsByYears) - 1; iNdEx >= 0; iNdEx-- {
+			size, err := m.UniquePairsByYears[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+			i--
+			dAtA[i] = 0x42
+		}
+	}
+	if len(m.Items_100KByYears) > 0 {
+		for iNdEx := len(m.Items_100KByYears) - 1; iNdEx >= 0; iNdEx-- {
+			size, err := m.Items_100KByYears[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+			i--
+			dAtA[i] = 0x3a
+		}
+	}
+	if len(m.DirectContractsByYears) > 0 {
+		for iNdEx := len(m.DirectContractsByYears) - 1; iNdEx >= 0; iNdEx-- {
+			size, err := m.DirectContractsByYears[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+			i--
+			dAtA[i] = 0x32
+		}
+	}
+	if len(m.Contracts_10MByYears) > 0 {
+		for iNdEx := len(m.Contracts_10MByYears) - 1; iNdEx >= 0; iNdEx-- {
+			size, err := m.Contracts_10MByYears[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
+			if err != nil {
+				return 0, err
+			}
+			i -= size
+			i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+			i--
+			dAtA[i] = 0x2a
+		}
 	}
 	if len(m.ContractsByYears) > 0 {
 		for iNdEx := len(m.ContractsByYears) - 1; iNdEx >= 0; iNdEx-- {
@@ -1913,6 +2001,18 @@ func (m *MarketYearStats) SizeVT() (n int) {
 	if m.UniqueCustomers != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.UniqueCustomers))
 	}
+	if m.Contracts_10MCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.Contracts_10MCount))
+	}
+	if m.DirectContractsCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.DirectContractsCount))
+	}
+	if m.Items_100KCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.Items_100KCount))
+	}
+	if m.UniquePairsCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.UniquePairsCount))
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -2080,6 +2180,18 @@ func (m *RegionIndicatorData) SizeVT() (n int) {
 	if m.TotalContracts != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.TotalContracts))
 	}
+	if m.Contracts_10MCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.Contracts_10MCount))
+	}
+	if m.DirectContractsCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.DirectContractsCount))
+	}
+	if m.Items_100KCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.Items_100KCount))
+	}
+	if m.UniquePairsCount != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.UniquePairsCount))
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -2217,6 +2329,30 @@ func (m *GetRegionalTrendsResponse) SizeVT() (n int) {
 	}
 	if len(m.ContractsByYears) > 0 {
 		for _, e := range m.ContractsByYears {
+			l = e.SizeVT()
+			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+		}
+	}
+	if len(m.Contracts_10MByYears) > 0 {
+		for _, e := range m.Contracts_10MByYears {
+			l = e.SizeVT()
+			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+		}
+	}
+	if len(m.DirectContractsByYears) > 0 {
+		for _, e := range m.DirectContractsByYears {
+			l = e.SizeVT()
+			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+		}
+	}
+	if len(m.Items_100KByYears) > 0 {
+		for _, e := range m.Items_100KByYears {
+			l = e.SizeVT()
+			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+		}
+	}
+	if len(m.UniquePairsByYears) > 0 {
+		for _, e := range m.UniquePairsByYears {
 			l = e.SizeVT()
 			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 		}
@@ -2746,6 +2882,82 @@ func (m *MarketYearStats) UnmarshalVT(dAtA []byte) error {
 				b := dAtA[iNdEx]
 				iNdEx++
 				m.UniqueCustomers |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Contracts_10MCount", wireType)
+			}
+			m.Contracts_10MCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Contracts_10MCount |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DirectContractsCount", wireType)
+			}
+			m.DirectContractsCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.DirectContractsCount |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Items_100KCount", wireType)
+			}
+			m.Items_100KCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Items_100KCount |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UniquePairsCount", wireType)
+			}
+			m.UniquePairsCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.UniquePairsCount |= int64(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
@@ -3690,6 +3902,82 @@ func (m *RegionIndicatorData) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Contracts_10MCount", wireType)
+			}
+			m.Contracts_10MCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Contracts_10MCount |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DirectContractsCount", wireType)
+			}
+			m.DirectContractsCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.DirectContractsCount |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Items_100KCount", wireType)
+			}
+			m.Items_100KCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Items_100KCount |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UniquePairsCount", wireType)
+			}
+			m.UniquePairsCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.UniquePairsCount |= int64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
@@ -4511,6 +4799,142 @@ func (m *GetRegionalTrendsResponse) UnmarshalVT(dAtA []byte) error {
 			}
 			m.ContractsByYears = append(m.ContractsByYears, &YearCount{})
 			if err := m.ContractsByYears[len(m.ContractsByYears)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Contracts_10MByYears", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Contracts_10MByYears = append(m.Contracts_10MByYears, &YearCount{})
+			if err := m.Contracts_10MByYears[len(m.Contracts_10MByYears)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DirectContractsByYears", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.DirectContractsByYears = append(m.DirectContractsByYears, &YearCount{})
+			if err := m.DirectContractsByYears[len(m.DirectContractsByYears)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Items_100KByYears", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Items_100KByYears = append(m.Items_100KByYears, &YearCount{})
+			if err := m.Items_100KByYears[len(m.Items_100KByYears)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UniquePairsByYears", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UniquePairsByYears = append(m.UniquePairsByYears, &YearCount{})
+			if err := m.UniquePairsByYears[len(m.UniquePairsByYears)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
