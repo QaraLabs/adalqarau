@@ -226,8 +226,11 @@ const regionBarChartOption = computed<EChartsOption>(() => {
           const count = Number(ind.count || 0);
           if (showNormalized.value) {
             const baseType = getNormalizationBaseForIndicator(ind.indicator || "");
-            const base = getRegionNormBase(region, baseType) || 1;
-            total += (count / base) * 1000;
+            const base = getRegionNormBase(region, baseType);
+            // If base is not available or is 0, skip this indicator in the total
+            if (base && base > 0) {
+              total += (count / base) * 1000;
+            }
           } else {
             total += count;
           }
@@ -248,7 +251,9 @@ const regionBarChartOption = computed<EChartsOption>(() => {
       const count = Number(ind?.count || 0);
 
       if (showNormalized.value) {
-        const base = getRegionNormBase(r, baseType) || 1;
+        const base = getRegionNormBase(r, baseType);
+        // If base is not available or is 0, return 0 to avoid division by zero
+        if (!base || base === 0) return 0;
         return Number(((count / base) * 1000).toFixed(2));
       }
       return count;
@@ -393,7 +398,9 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
     const data = years.map((y) => {
       const count = Number(yearMap.get(y) || 0);
       if (canNormalize) {
-        const base = baseMap.get(y) || 1;
+        const base = baseMap.get(y);
+        // If base is not available or is 0, return 0 to avoid division by zero
+        if (!base || base === 0) return 0;
         return Number(((count / base) * 1000).toFixed(2));
       }
       return count;

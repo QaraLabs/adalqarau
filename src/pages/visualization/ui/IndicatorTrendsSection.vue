@@ -175,7 +175,9 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     const data = years.map((y) => {
       const count = Number(yearMap.get(y) || 0);
       if (canNormalize) {
-        const base = baseMap.get(y) || 1;
+        const base = baseMap.get(y);
+        // If base is not available or is 0, return 0 to avoid division by zero
+        if (!base || base === 0) return 0;
         return Number(((count / base) * 1000).toFixed(2));
       }
       return count;
