@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.14.2](https://github.com/DACA-Project/daca-fe/compare/v4.14.1...v4.14.2) (2026-01-21)
+
+
+### Bug Fixes
+
+* use correct SortIndicator values from proto ([041d388](https://github.com/DACA-Project/daca-fe/commit/041d388ac0d5bc05e8082721a8691735bad80d65))
+
 ## [4.14.1](https://github.com/DACA-Project/daca-fe/compare/v4.14.0...v4.14.1) (2026-01-20)
 
 
