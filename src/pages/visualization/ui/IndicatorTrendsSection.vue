@@ -246,7 +246,9 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
       name: canNormalize ? "Нормализовано" : undefined,
       nameLocation: "middle",
       nameGap: 50,
-      min: showLogScale.value ? 1 : undefined,
+      // For log scale with normalized data, let ECharts determine min (values can be < 1)
+      // For log scale with raw data, use min: 1 to avoid issues with 0 values
+      min: showLogScale.value && !canNormalize ? 1 : undefined,
       axisLabel: {
         formatter: (value: number) => {
           if (!canNormalize && value >= 1000)
