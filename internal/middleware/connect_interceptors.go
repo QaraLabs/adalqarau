@@ -175,6 +175,12 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 				return resp, err
 			}
 
+			// Check if it's a context canceled error (client disconnected)
+			// This should not be treated as a server error
+			if errors.Is(err, context.Canceled) {
+				return resp, human_error.Cancelled(err, "Запрос отменён")
+			}
+
 			// Log the original error for debugging
 			logger.Error(ctx, "Non-human error caught by interceptor",
 				logger.WithError(err),

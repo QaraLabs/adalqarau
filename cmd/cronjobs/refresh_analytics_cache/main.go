@@ -19,9 +19,10 @@ const (
 
 // indicatorTable defines an indicator table for cache population.
 type indicatorTable struct {
-	TableName string
-	Indicator string
-	Label     string
+	TableName    string
+	Indicator    string
+	Label        string
+	IsAggregated bool // True for aggregated tables that use year=0 filter
 }
 
 // directProcurementFilter is the SQL filter for excluding direct procurement.
@@ -393,9 +394,19 @@ func refreshIndicatorsByRegion(ctx context.Context, pool database.DBPool) error 
 
 		for _, table := range tables {
 			// Count pending indicators for this region
-			countQuery := fmt.Sprintf(`
-				SELECT COUNT(*) FROM %s WHERE status = $1 AND region_id = $2
-			`, table.TableName)
+			// Use different query for aggregated vs regular tables
+			var countQuery string
+			if table.IsAggregated {
+				// Aggregated tables use year=0 for all-time data and filter hidden
+				countQuery = fmt.Sprintf(`
+					SELECT COUNT(*) FROM %s WHERE status = $1 AND region_id = $2 AND year = 0 AND hidden = false
+				`, table.TableName)
+			} else {
+				// Regular tables filter hidden
+				countQuery = fmt.Sprintf(`
+					SELECT COUNT(*) FROM %s WHERE status = $1 AND region_id = $2 AND hidden = false
+				`, table.TableName)
+			}
 
 			var pendingCount int64
 			err = pool.QueryRow(ctx, countQuery, statusPending, reg.id).Scan(&pendingCount)
@@ -582,14 +593,16 @@ func getAllIndicatorTables() []indicatorTable {
 		},
 		// Aggregated tables use year=0 for all-time data
 		{
-			TableName: "partnerships.partnership_intensity_years",
-			Indicator: "PARTNERSHIP_INTENSITY",
-			Label:     "Анализ интенсивности партнерства",
+			TableName:    "partnerships.partnership_intensity_years",
+			Indicator:    "PARTNERSHIP_INTENSITY",
+			Label:        "Анализ интенсивности партнерства",
+			IsAggregated: true,
 		},
 		{
-			TableName: "partnerships.joint_bidders_2_years",
-			Indicator: "JOINT_BIDDERS",
-			Label:     "Частые совместные участники",
+			TableName:    "partnerships.joint_bidders_2_years",
+			Indicator:    "JOINT_BIDDERS",
+			Label:        "Частые совместные участники",
+			IsAggregated: true,
 		},
 	}
 }
