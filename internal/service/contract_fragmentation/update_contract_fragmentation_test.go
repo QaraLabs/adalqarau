@@ -216,6 +216,7 @@ func TestService_UpdateContractFragmentation(t *testing.T) {
 				&customerSupplierRepositoryMock{},
 				&configRepositoryMock{},
 				telegramService,
+				nil,
 			)
 
 			err := service.UpdateContractFragmentation(tt.args.ctx, tt.args.updateRequest)

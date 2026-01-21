@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/service/cache"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
@@ -16,6 +17,16 @@ func (s *Service) GetContractDiffs(
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractDiff, int, error) {
 	const op = "Service.GetContractDiffs"
+
+	// Try cache first
+	cacheKey := cache.GenerateKey("contract_sum_increase:get_diffs", filter)
+	var cached struct {
+		Diffs []analysis.ContractDiff
+		Count int
+	}
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached.Diffs, cached.Count, nil
+	}
 
 	contractDiffs, err := s.repo.GetContractDiffs(ctx, filter)
 	if err != nil {
@@ -32,24 +43,50 @@ func (s *Service) GetContractDiffs(
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
+	// Cache result
+	_ = s.cache.Set(ctx, cacheKey, struct {
+		Diffs []analysis.ContractDiff
+		Count int
+	}{contractDiffs, int(totalCount)})
+
 	return contractDiffs, int(totalCount), nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Service.GetAvailableYears"
+
+	// Try cache first
+	cacheKey := cache.GenerateKey("contract_sum_increase:available_years", nil)
+	var cached []int32
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached, nil
+	}
+
 	years, err := s.repo.GetAvailableYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+
+	_ = s.cache.Set(ctx, cacheKey, years)
 	return years, nil
 }
 
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Service.GetAvailableFaktTradeMethods"
+
+	// Try cache first
+	cacheKey := cache.GenerateKey("contract_sum_increase:available_trade_methods", nil)
+	var cached []string
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached, nil
+	}
+
 	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+
+	_ = s.cache.Set(ctx, cacheKey, methods)
 	return methods, nil
 }
 

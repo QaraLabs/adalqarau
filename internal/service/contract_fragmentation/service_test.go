@@ -188,6 +188,7 @@ func TestNewContractFragmentationService(t *testing.T) {
 		customerSupplierRepo,
 		configRepo,
 		telegramService,
+		nil,
 	)
 
 	assert.NotNil(t, service)
@@ -241,7 +242,7 @@ func TestService_GetContractFragmentations_Success(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo, customerSupplierRepo, &fullConfigMock{}, &fullTelegramMock{},
+		repo, customerSupplierRepo, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	filter := export.GetIndicatorFilter{}
@@ -268,7 +269,7 @@ func TestService_GetContractFragmentations_Empty(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{},
+		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	filter := export.GetIndicatorFilter{}
@@ -290,7 +291,7 @@ func TestService_GetContractFragmentations_RepoError(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{},
+		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	filter := export.GetIndicatorFilter{}
@@ -314,7 +315,7 @@ func TestService_GetContractFragmentations_CountError(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{},
+		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	filter := export.GetIndicatorFilter{}
@@ -337,7 +338,7 @@ func TestService_GetAvailableYears_Success(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{},
+		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	years, err := service.GetAvailableYears(ctx)
@@ -357,7 +358,7 @@ func TestService_GetAvailableYears_Error(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{},
+		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	years, err := service.GetAvailableYears(ctx)
@@ -380,7 +381,7 @@ func TestService_GetAvailableFaktTradeMethods_Success(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{},
+		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	methods, err := service.GetAvailableFaktTradeMethods(ctx)
@@ -400,7 +401,7 @@ func TestService_GetAvailableFaktTradeMethods_Error(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{},
+		repo, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	methods, err := service.GetAvailableFaktTradeMethods(ctx)
@@ -415,7 +416,11 @@ func TestService_EnrichContractFragmentations_Empty(t *testing.T) {
 	ctx := t.Context()
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		&fullRepositoryMock{}, &fullCustomerSupplierMock{}, &fullConfigMock{}, &fullTelegramMock{},
+		&fullRepositoryMock{},
+		&fullCustomerSupplierMock{},
+		&fullConfigMock{},
+		&fullTelegramMock{},
+		nil,
 	)
 
 	result, err := service.EnrichContractFragmentations(ctx, []analysis.ContractFragmentation{})
@@ -447,7 +452,7 @@ func TestService_EnrichContractFragmentations_Success(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		&fullRepositoryMock{}, customerSupplierRepo, &fullConfigMock{}, &fullTelegramMock{},
+		&fullRepositoryMock{}, customerSupplierRepo, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	result, err := service.EnrichContractFragmentations(ctx, items)
@@ -473,7 +478,7 @@ func TestService_EnrichContractFragmentations_SupplierError(t *testing.T) {
 	}
 
 	service := contract_fragmentation.NewContractFragmentationService(
-		&fullRepositoryMock{}, customerSupplierRepo, &fullConfigMock{}, &fullTelegramMock{},
+		&fullRepositoryMock{}, customerSupplierRepo, &fullConfigMock{}, &fullTelegramMock{}, nil,
 	)
 
 	_, err := service.EnrichContractFragmentations(ctx, items)

@@ -151,6 +151,7 @@ func TestNewService(t *testing.T) {
 		companyRepo,
 		configRepo,
 		telegramService,
+		nil,
 	)
 
 	assert.NotNil(t, service)
@@ -210,6 +211,7 @@ func TestService_GetFrequentCobidders_Success(t *testing.T) {
 		companyRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)
@@ -241,6 +243,7 @@ func TestService_GetFrequentCobidders_RepositoryError(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)
@@ -281,6 +284,7 @@ func TestService_GetFrequentCobidders_EnrichmentError(t *testing.T) {
 		companyRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)
@@ -324,6 +328,7 @@ func TestService_GetFrequentCobidders_CountError(t *testing.T) {
 		companyRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)
@@ -364,6 +369,7 @@ func TestService_GetFrequentCobidders_EmptyBINs(t *testing.T) {
 		companyRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)
@@ -392,6 +398,7 @@ func TestService_GetFrequentCobidders_EmptyResult(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)
@@ -437,6 +444,7 @@ func TestService_GetFrequentCobidders_MissingCompany(t *testing.T) {
 		companyRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)
@@ -468,6 +476,7 @@ func TestService_GetAvailableYears_Success(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	years, err := service.GetAvailableYears(ctx)
@@ -491,6 +500,7 @@ func TestService_GetAvailableYears_Error(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	years, err := service.GetAvailableYears(ctx)
@@ -534,6 +544,7 @@ func TestService_UpdateFrequentCobidder_Success(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		telegramService,
+		nil,
 	)
 
 	err := service.UpdateFrequentCobidder(ctx, updateReq)
@@ -564,6 +575,7 @@ func TestService_UpdateFrequentCobidder_RepositoryError(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	err := service.UpdateFrequentCobidder(ctx, updateReq)
@@ -601,6 +613,7 @@ func TestService_UpdateFrequentCobidder_TelegramError(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		telegramService,
+		nil,
 	)
 
 	err := service.UpdateFrequentCobidder(ctx, updateReq)
@@ -635,6 +648,7 @@ func TestService_ProcessFrequentCobidders_Success(t *testing.T) {
 		&MockCompanyRepository{},
 		configRepo,
 		&MockTelegramService{},
+		nil,
 	)
 
 	err := service.ProcessFrequentCobidders(ctx)
@@ -667,6 +681,7 @@ func TestService_ProcessFrequentCobidders_ConfigError_UsesDefault(t *testing.T) 
 		&MockCompanyRepository{},
 		configRepo,
 		&MockTelegramService{},
+		nil,
 	)
 
 	err := service.ProcessFrequentCobidders(ctx)
@@ -689,6 +704,7 @@ func TestService_ProcessFrequentCobidders_ProcessError(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	err := service.ProcessFrequentCobidders(ctx)
@@ -724,6 +740,7 @@ func TestService_ProcessFrequentCobidders3_Success(t *testing.T) {
 		&MockCompanyRepository{},
 		configRepo,
 		&MockTelegramService{},
+		nil,
 	)
 
 	err := service.ProcessFrequentCobidders3(ctx)
@@ -746,6 +763,7 @@ func TestService_ProcessFrequentCobidders3_ProcessError(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	err := service.ProcessFrequentCobidders3(ctx)
@@ -781,6 +799,7 @@ func TestService_ProcessFrequentCobidders4_Success(t *testing.T) {
 		&MockCompanyRepository{},
 		configRepo,
 		&MockTelegramService{},
+		nil,
 	)
 
 	err := service.ProcessFrequentCobidders4(ctx)
@@ -803,6 +822,7 @@ func TestService_ProcessFrequentCobidders4_ProcessError(t *testing.T) {
 		&MockCompanyRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	err := service.ProcessFrequentCobidders4(ctx)
@@ -865,6 +885,7 @@ func TestService_GetFrequentCobidders_WithParticipantCount3(t *testing.T) {
 		companyRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)
@@ -935,6 +956,7 @@ func TestService_GetFrequentCobidders_WithParticipantCount4(t *testing.T) {
 		companyRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetFrequentCobidders(ctx, filter)

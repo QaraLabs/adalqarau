@@ -129,6 +129,7 @@ func TestService_UpdateDumpingContract(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.UpdateDumpingContract(tt.args.ctx, tt.args.updateRequest)

@@ -37,6 +37,7 @@ func TestNewMinimalDumpingContractsService(t *testing.T) {
 		customerSupplierRepo,
 		configRepo,
 		telegramService,
+		nil,
 	)
 
 	require.NotNil(t, service)
@@ -120,6 +121,7 @@ func TestService_GetMinimalDumpingContracts(t *testing.T) {
 				customerSupplierRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			contracts, count, err := service.GetMinimalDumpingContracts(ctx, tt.filter)
@@ -267,6 +269,7 @@ func TestService_GetAvailableYears(t *testing.T) {
 				customerSupplierRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			years, err := service.GetAvailableYears(ctx)
@@ -340,6 +343,7 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 				customerSupplierRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			methods, err := service.GetAvailableFaktTradeMethods(ctx)
@@ -413,6 +417,7 @@ func TestService_ProcessMinimalDumpingContracts(t *testing.T) {
 				customerSupplierRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.ProcessMinimalDumpingContracts(ctx)
@@ -508,6 +513,7 @@ func TestService_UpdateMinimalDumpingContract(t *testing.T) {
 				customerSupplierRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.UpdateMinimalDumpingContract(ctx, tt.request)

@@ -179,6 +179,7 @@ func TestService_UpdateContractDiff(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.UpdateContractDiff(tt.args.ctx, tt.args.updateRequest)

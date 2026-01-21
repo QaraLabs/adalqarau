@@ -26,6 +26,7 @@ func RunProcessDumpingContractsCron(
 		nil,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	if !cfg.Cron.Jobs.ProcessDumpingContracts.Enabled {

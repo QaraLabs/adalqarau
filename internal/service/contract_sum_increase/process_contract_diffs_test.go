@@ -122,6 +122,7 @@ func TestService_ProcessContractDiffs(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.ProcessContractDiffs(tt.args.ctx)

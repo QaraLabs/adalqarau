@@ -130,6 +130,7 @@ func TestService_UpdateProblematicContract(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.UpdateProblematicContract(tt.args.ctx, tt.args.updateRequest)

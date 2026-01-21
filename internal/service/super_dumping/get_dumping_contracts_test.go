@@ -225,6 +225,7 @@ func TestService_GetDumpingContracts(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			gotContracts, gotTotal, err := service.GetDumpingContracts(tt.args.ctx, tt.args.filter)
@@ -286,6 +287,7 @@ func TestService_GetAvailableYears(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			gotYears, err := service.GetAvailableYears(t.Context())
@@ -346,6 +348,7 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			gotMethods, err := service.GetAvailableFaktTradeMethods(t.Context())

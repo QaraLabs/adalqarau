@@ -22,6 +22,7 @@ func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool database.
 		nil,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	if !cfg.Cron.Jobs.ProcessContractDiff.Enabled {

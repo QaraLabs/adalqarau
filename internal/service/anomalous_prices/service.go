@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
 	"github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
+	"github.com/DACA-Project/daca-api/internal/service/cache"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/DACA-Project/daca-api/internal/tools/retry"
 )
@@ -28,6 +29,7 @@ type Service struct {
 	configRepo                 *serviceconfigrepo.Repository
 	customerSupplierRepository CustomerSupplierRepository
 	telegramService            TelegramService
+	cache                      *cache.Cache
 }
 
 func NewService(
@@ -35,12 +37,14 @@ func NewService(
 	configRepo *serviceconfigrepo.Repository,
 	customerSupplierRepo CustomerSupplierRepository,
 	telegramService TelegramService,
+	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repo:                       repo,
 		configRepo:                 configRepo,
 		customerSupplierRepository: customerSupplierRepo,
 		telegramService:            telegramService,
+		cache:                      cache,
 	}
 }
 
@@ -78,6 +82,15 @@ func (s *Service) GetAnomalousPrices(
 ) ([]anomalous_prices.AnomalousPrice, int, error) {
 	const op = "Service.GetAnomalousPrices"
 
+	cacheKey := cache.GenerateKey("anomalous_prices:get", params)
+	var cached struct {
+		Prices []anomalous_prices.AnomalousPrice
+		Total  int
+	}
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached.Prices, cached.Total, nil
+	}
+
 	results, total, err := s.repo.GetAnomalousPrices(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
@@ -87,6 +100,11 @@ func (s *Service) GetAnomalousPrices(
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
+
+	_ = s.cache.Set(ctx, cacheKey, struct {
+		Prices []anomalous_prices.AnomalousPrice
+		Total  int
+	}{results, total})
 
 	return results, total, nil
 }
@@ -166,6 +184,10 @@ func (s *Service) UpdateAnomalousPrice(
 		return err
 	}
 
+	_ = s.cache.Invalidate(ctx, "daca:anomalous_prices:*")
+	_ = s.cache.Invalidate(ctx, "daca:visualization:*")
+	_ = s.cache.Invalidate(ctx, "daca:home:*")
+
 	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
 		return err
 	}
@@ -174,7 +196,19 @@ func (s *Service) UpdateAnomalousPrice(
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	return s.repo.GetAvailableYears(ctx)
+	cacheKey := cache.GenerateKey("anomalous_prices:available_years", nil)
+	var cached []int32
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached, nil
+	}
+
+	years, err := s.repo.GetAvailableYears(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = s.cache.Set(ctx, cacheKey, years)
+	return years, nil
 }
 
 // GetAnomalousPricesForExport returns anomalous prices without company enrichment.

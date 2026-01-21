@@ -71,6 +71,7 @@ func TestService_ProcessProblematicContracts(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.ProcessProblematicContracts(t.Context())

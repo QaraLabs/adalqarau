@@ -131,6 +131,7 @@ func TestNewCustomerSupplierPairService(t *testing.T) {
 		customerSupplierRepo,
 		configRepo,
 		telegramService,
+		nil,
 	)
 
 	assert.NotNil(t, service)

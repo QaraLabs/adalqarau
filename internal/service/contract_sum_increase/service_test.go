@@ -170,6 +170,7 @@ func TestNewContractDiffService(t *testing.T) {
 		customerSupplierRepo,
 		configRepo,
 		telegramService,
+		nil,
 	)
 
 	assert.NotNil(t, service)
@@ -229,6 +230,7 @@ func TestService_GetContractDiffs_Success(t *testing.T) {
 		customerSupplierRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetContractDiffs(ctx, filter)
@@ -260,6 +262,7 @@ func TestService_GetContractDiffs_RepositoryError(t *testing.T) {
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, count, err := service.GetContractDiffs(ctx, filter)
@@ -312,6 +315,7 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 		customerSupplierRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	resultDiff, resultContracts, err := service.GetContractDiffsByRootContractID(
@@ -343,6 +347,7 @@ func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	resultDiff, resultContracts, err := service.GetContractDiffsByRootContractID(
@@ -396,6 +401,7 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 		customerSupplierRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, err := service.EnrichContractDiffs(ctx, contractDiffs)
@@ -439,6 +445,7 @@ func TestService_EnrichSingleContractDiff(t *testing.T) {
 		customerSupplierRepo,
 		&MockConfigRepository{},
 		&MockTelegramService{},
+		nil,
 	)
 
 	result, err := service.EnrichSingleContractDiff(ctx, contractDiff)
