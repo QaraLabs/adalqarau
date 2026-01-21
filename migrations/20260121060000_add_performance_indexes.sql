@@ -1,4 +1,5 @@
 -- +goose Up
+-- +goose NO TRANSACTION
 -- Performance indexes for regional-trends and indicator queries
 -- These indexes optimize COUNT(*) GROUP BY queries for visualization endpoints
 
@@ -41,6 +42,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_joint_bidders_region_year_status
 ON partnerships.joint_bidders(region_id, year, status) WHERE hidden = false;
 
 -- +goose Down
+-- +goose NO TRANSACTION
 DROP INDEX CONCURRENTLY IF EXISTS indicators.idx_contract_sum_increase_region_year_status;
 DROP INDEX CONCURRENTLY IF EXISTS indicators.idx_contract_fragmentation_region_year_status;
 DROP INDEX CONCURRENTLY IF EXISTS indicators.idx_super_dumping_region_year_status;
