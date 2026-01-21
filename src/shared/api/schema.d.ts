@@ -2991,6 +2991,15 @@ export interface components {
             indicators?: components["schemas"]["visualization.v1.IndicatorYearData"][];
             /** @description Contract counts by year for normalization. */
             contractsByYears?: components["schemas"]["visualization.v1.YearCount"][];
+            /** @description Normalization bases by year for fair indicator comparison.
+             *      Contracts with sum >= 10M tenge by year. */
+            contracts10mByYears?: components["schemas"]["visualization.v1.YearCount"][];
+            /** @description Direct procurement contracts by year. */
+            directContractsByYears?: components["schemas"]["visualization.v1.YearCount"][];
+            /** @description Contract items with price >= 100K tenge by year. */
+            items100kByYears?: components["schemas"]["visualization.v1.YearCount"][];
+            /** @description Unique customer-supplier pairs by year. */
+            uniquePairsByYears?: components["schemas"]["visualization.v1.YearCount"][];
         };
         "visualization.v1.GetTenderCompetitionResponse": {
             /** @description Competition stats broken down by year. */
@@ -3053,6 +3062,15 @@ export interface components {
             uniqueSuppliers?: string;
             /** @description Number of unique customers in this year. */
             uniqueCustomers?: string;
+            /** @description Normalization bases for fair indicator comparison.
+             *      Contracts with sum >= 10M tenge (for main indicators). */
+            contracts10mCount?: string;
+            /** @description Direct procurement contracts (for CONTRACT_FRAGMENTATION). */
+            directContractsCount?: string;
+            /** @description Contract items with price >= 100K tenge (for ANOMALOUS_PRICES). */
+            items100kCount?: string;
+            /** @description Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY). */
+            uniquePairsCount?: string;
         };
         "visualization.v1.ParticipantCountBucket": {
             /**
@@ -3077,6 +3095,15 @@ export interface components {
             indicators?: components["schemas"]["visualization.v1.IndicatorCount"][];
             /** @description Total contracts in this region (for normalization). */
             totalContracts?: string;
+            /** @description Normalization bases for fair indicator comparison.
+             *      Contracts with sum >= 10M tenge (for main indicators). */
+            contracts10mCount?: string;
+            /** @description Direct procurement contracts (for CONTRACT_FRAGMENTATION). */
+            directContractsCount?: string;
+            /** @description Contract items with price >= 100K tenge (for ANOMALOUS_PRICES). */
+            items100kCount?: string;
+            /** @description Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY). */
+            uniquePairsCount?: string;
         };
         "visualization.v1.TenderCompetitionYearStats": {
             /**

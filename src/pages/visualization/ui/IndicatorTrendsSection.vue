@@ -95,13 +95,42 @@ const indicatorColors = [
   "#84cc16", // lime
 ];
 
-// Create contracts map for normalization
-const contractsByYear = computed(() => {
-  const map = new Map<number, number>();
+// Helper to get normalization base for an indicator
+// Each indicator type uses different contract subsets for fair comparison
+const getNormalizationBaseForIndicator = (
+  indicator: string,
+): "contracts10m" | "direct" | "items100k" | "uniquePairs" => {
+  switch (indicator) {
+    case "CONTRACT_FRAGMENTATION":
+      return "direct";
+    case "ANOMALOUS_PRICES":
+      return "items100k";
+    case "PARTNERSHIP_INTENSITY":
+    case "JOINT_BIDDERS":
+      return "uniquePairs";
+    default:
+      // CONTRACT_SUM_INCREASE, SUPER_DUMPING, MINIMAL_DUMPING, ACCELERATED_PAYMENTS
+      return "contracts10m";
+  }
+};
+
+// Create normalization base maps by year for each indicator type
+const normalizationBasesByYear = computed(() => {
+  const contracts10m = new Map<number, number>();
+  const direct = new Map<number, number>();
+  const items100k = new Map<number, number>();
+  const uniquePairs = new Map<number, number>();
+
   marketData.value?.years?.forEach((y) => {
-    if (y.year) map.set(y.year, Number(y.contractCount || 0));
+    if (y.year) {
+      contracts10m.set(y.year, Number(y.contracts10mCount || 0));
+      direct.set(y.year, Number(y.directContractsCount || 0));
+      items100k.set(y.year, Number(y.items100kCount || 0));
+      uniquePairs.set(y.year, Number(y.uniquePairsCount || 0));
+    }
   });
-  return map;
+
+  return { contracts10m, direct, items100k, uniquePairs };
 });
 
 // Filter indicators based on selected type
@@ -135,15 +164,19 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
   }
 
   // Check if we can normalize (market data must be loaded)
-  const canNormalize = showNormalized.value && contractsByYear.value.size > 0;
+  const canNormalize =
+    showNormalized.value && normalizationBasesByYear.value.contracts10m.size > 0;
 
   const series = filteredIndicators.value.map((ind, i) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
+    const baseType = getNormalizationBaseForIndicator(ind.indicator || "");
+    const baseMap = normalizationBasesByYear.value[baseType];
+
     const data = years.map((y) => {
       const count = Number(yearMap.get(y) || 0);
       if (canNormalize) {
-        const contracts = contractsByYear.value.get(y) || 1;
-        return Number(((count / contracts) * 1000).toFixed(2));
+        const base = baseMap.get(y) || 1;
+        return Number(((count / base) * 1000).toFixed(2));
       }
       return count;
     });
@@ -174,7 +207,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
             const year = items[0]?.axisValue || "";
             let html = `<strong>${year}</strong><br/>`;
             items.forEach((item) => {
-              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 договоров<br/>`;
+              html += `${item.marker} ${item.seriesName}: ${item.value} (норм.)<br/>`;
             });
             return html;
           }
@@ -200,7 +233,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
-      name: canNormalize ? "На 1000 договоров" : undefined,
+      name: canNormalize ? "Нормализовано" : undefined,
       nameLocation: "middle",
       nameGap: 50,
       axisLabel: {
@@ -254,7 +287,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
           <div class="flex items-center gap-2">
             <Switch id="normalized-indicators" v-model="showNormalized" />
             <Label for="normalized-indicators" class="cursor-pointer text-sm">
-              На 1000 договоров
+              Нормализованные значения
             </Label>
           </div>
         </div>

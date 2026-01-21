@@ -130,6 +130,25 @@ const indicatorColors: Record<string, string> = {
   CONTRACT_FRAGMENTATION: "#84cc16",
 };
 
+// Helper to get normalization base for an indicator
+// Each indicator type uses different contract subsets for fair comparison
+const getNormalizationBaseForIndicator = (
+  indicator: string,
+): "contracts10m" | "direct" | "items100k" | "uniquePairs" => {
+  switch (indicator) {
+    case "CONTRACT_FRAGMENTATION":
+      return "direct";
+    case "ANOMALOUS_PRICES":
+      return "items100k";
+    case "PARTNERSHIP_INTENSITY":
+    case "JOINT_BIDDERS":
+      return "uniquePairs";
+    default:
+      // CONTRACT_SUM_INCREASE, SUPER_DUMPING, MINIMAL_DUMPING, ACCELERATED_PAYMENTS
+      return "contracts10m";
+  }
+};
+
 // Helper to get indicator label from indicator code
 const getIndicatorLabel = (indicator: string) => {
   return (
@@ -160,9 +179,32 @@ const regionBarChartOption = computed<EChartsOption>(() => {
 
   const indicators = Array.from(allIndicators);
 
-  // For normalized view, filter regions with zero contracts
+  // Helper to get the correct normalization base from region data
+  const getRegionNormBase = (
+    region: NonNullable<NonNullable<typeof regionsData.value>["regions"]>[0],
+    baseType: "contracts10m" | "direct" | "items100k" | "uniquePairs",
+  ) => {
+    switch (baseType) {
+      case "contracts10m":
+        return Number(region.contracts10mCount || 0);
+      case "direct":
+        return Number(region.directContractsCount || 0);
+      case "items100k":
+        return Number(region.items100kCount || 0);
+      case "uniquePairs":
+        return Number(region.uniquePairsCount || 0);
+    }
+  };
+
+  // For normalized view, filter regions with zero base counts for any visible indicator
   let filteredRegions = showNormalized.value
-    ? regionsData.value.regions.filter((r) => Number(r.totalContracts || 0) > 0)
+    ? regionsData.value.regions.filter((r) => {
+        // Keep region if at least one allowed indicator has a valid base
+        return indicators.some((indicator) => {
+          const baseType = getNormalizationBaseForIndicator(indicator);
+          return getRegionNormBase(r, baseType) > 0;
+        });
+      })
     : [...regionsData.value.regions];
 
   // Sort regions by total indicator value (descending)
@@ -183,8 +225,9 @@ const regionBarChartOption = computed<EChartsOption>(() => {
         if (isSelected) {
           const count = Number(ind.count || 0);
           if (showNormalized.value) {
-            const contracts = Number(region.totalContracts || 1);
-            total += (count / contracts) * 1000;
+            const baseType = getNormalizationBaseForIndicator(ind.indicator || "");
+            const base = getRegionNormBase(region, baseType) || 1;
+            total += (count / base) * 1000;
           } else {
             total += count;
           }
@@ -198,13 +241,15 @@ const regionBarChartOption = computed<EChartsOption>(() => {
   const regions = filteredRegions.map((r) => r.regionName || "");
 
   const series = indicators.map((indicator) => {
+    const baseType = getNormalizationBaseForIndicator(indicator);
+
     const data = filteredRegions.map((r) => {
       const ind = r.indicators?.find((i) => i.indicator === indicator);
       const count = Number(ind?.count || 0);
 
       if (showNormalized.value) {
-        const total = Number(r.totalContracts || 1);
-        return Number(((count / total) * 1000).toFixed(2));
+        const base = getRegionNormBase(r, baseType) || 1;
+        return Number(((count / base) * 1000).toFixed(2));
       }
       return count;
     });
@@ -235,7 +280,7 @@ const regionBarChartOption = computed<EChartsOption>(() => {
             const region = items[0]?.axisValue || "";
             let html = `<strong>${region}</strong><br/>`;
             items.forEach((item) => {
-              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 договоров<br/>`;
+              html += `${item.marker} ${item.seriesName}: ${item.value} (норм.)<br/>`;
             });
             return html;
           }
@@ -261,7 +306,7 @@ const regionBarChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
-      name: showNormalized.value ? "На 1000 договоров" : undefined,
+      name: showNormalized.value ? "Нормализовано" : undefined,
       nameLocation: "middle",
       nameGap: 50,
       axisLabel: {
@@ -276,15 +321,35 @@ const regionBarChartOption = computed<EChartsOption>(() => {
   };
 });
 
-// Create contracts by year map for regional trends normalization
-const trendsContractsByYear = computed(() => {
-  const map = new Map<number, number>();
-  trendsData.value?.contractsByYears?.forEach(
+// Create normalization base maps by year for regional trends
+const trendsNormalizationBases = computed(() => {
+  const contracts10m = new Map<number, number>();
+  const direct = new Map<number, number>();
+  const items100k = new Map<number, number>();
+  const uniquePairs = new Map<number, number>();
+
+  trendsData.value?.contracts10mByYears?.forEach(
     (y: { year?: number; count?: string }) => {
-      if (y.year) map.set(y.year, Number(y.count || 0));
+      if (y.year) contracts10m.set(y.year, Number(y.count || 0));
     },
   );
-  return map;
+  trendsData.value?.directContractsByYears?.forEach(
+    (y: { year?: number; count?: string }) => {
+      if (y.year) direct.set(y.year, Number(y.count || 0));
+    },
+  );
+  trendsData.value?.items100kByYears?.forEach(
+    (y: { year?: number; count?: string }) => {
+      if (y.year) items100k.set(y.year, Number(y.count || 0));
+    },
+  );
+  trendsData.value?.uniquePairsByYears?.forEach(
+    (y: { year?: number; count?: string }) => {
+      if (y.year) uniquePairs.set(y.year, Number(y.count || 0));
+    },
+  );
+
+  return { contracts10m, direct, items100k, uniquePairs };
 });
 
 const regionalTrendsChartOption = computed<EChartsOption>(() => {
@@ -317,15 +382,19 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
 
   // Check if we can normalize
   const canNormalize =
-    showTrendsNormalized.value && trendsContractsByYear.value.size > 0;
+    showTrendsNormalized.value &&
+    trendsNormalizationBases.value.contracts10m.size > 0;
 
   const series = filteredTrendsIndicators.map((ind) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
+    const baseType = getNormalizationBaseForIndicator(ind.indicator || "");
+    const baseMap = trendsNormalizationBases.value[baseType];
+
     const data = years.map((y) => {
       const count = Number(yearMap.get(y) || 0);
       if (canNormalize) {
-        const contracts = trendsContractsByYear.value.get(y) || 1;
-        return Number(((count / contracts) * 1000).toFixed(2));
+        const base = baseMap.get(y) || 1;
+        return Number(((count / base) * 1000).toFixed(2));
       }
       return count;
     });
@@ -358,7 +427,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
             const year = items[0]?.axisValue || "";
             let html = `<strong>${year}</strong><br/>`;
             items.forEach((item) => {
-              html += `${item.marker} ${item.seriesName}: ${item.value} на 1000 договоров<br/>`;
+              html += `${item.marker} ${item.seriesName}: ${item.value} (норм.)<br/>`;
             });
             return html;
           }
@@ -381,7 +450,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
     },
     yAxis: {
       type: "value",
-      name: canNormalize ? "На 1000 договоров" : undefined,
+      name: canNormalize ? "Нормализовано" : undefined,
       nameLocation: "middle",
       nameGap: 50,
     },
@@ -434,7 +503,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
             <div class="flex items-center gap-2">
               <Switch id="normalized-regions" v-model="showNormalized" />
               <Label for="normalized-regions" class="cursor-pointer text-sm">
-                На 1000 договоров
+                Нормализованные значения
               </Label>
             </div>
           </div>
@@ -490,7 +559,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
             <div class="flex items-center gap-2">
               <Switch id="normalized-trends" v-model="showTrendsNormalized" />
               <Label for="normalized-trends" class="cursor-pointer text-sm">
-                На 1000 договоров
+                Нормализованные значения
               </Label>
             </div>
             <Select v-model="selectedRegionId">
