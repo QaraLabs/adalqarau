@@ -4,13 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math/big"
-	"strconv"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/adapter/vault"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
@@ -18,22 +15,24 @@ const (
 	minSixDigitCode       = 100000 // Minimum value for a 6-digit code
 	maxSixDigitCode       = 999999 // Maximum value for a 6-digit code
 	connectCodeExpiration = 5 * time.Minute
+	codeKeyPrefix         = "telegram_code_"
+	userKeyPrefix         = "telegram_user_"
 )
 
 type ConnectCode struct {
-	Code       string
-	TelegramID int64
-	ExpiresAt  time.Time
+	Code       string    `json:"code"`
+	TelegramID int64     `json:"telegram_id"`
+	ExpiresAt  time.Time `json:"expires_at"`
 }
 
 type ConnectCodeStore struct {
-	vaultClient VaultClient
+	kvStore KeyValueStore
 }
 
-// NewConnectCodeStore creates a new instance of ConnectCodeStore with the provided Vault client.
-func NewConnectCodeStore(vaultClient VaultClient) *ConnectCodeStore {
+// NewConnectCodeStore creates a new instance of ConnectCodeStore with the provided key-value store.
+func NewConnectCodeStore(kvStore KeyValueStore) *ConnectCodeStore {
 	return &ConnectCodeStore{
-		vaultClient: vaultClient,
+		kvStore: kvStore,
 	}
 }
 
@@ -44,16 +43,18 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 		logger.WithInt64("telegram_id", telegramID))
 
 	// Remove existing code for this user
-	userKey := fmt.Sprintf("telegram_user_%d", telegramID)
-	if existingCodeData, err := s.vaultClient.Get(ctx, userKey); err == nil {
-		if codeMap, ok := existingCodeData.(map[string]interface{}); ok {
-			if existingCode, exists := codeMap["code"].(string); exists {
-				logger.Debug(ctx, "Removing existing code for user",
-					logger.WithInt64("telegram_id", telegramID),
-					logger.WithString("existing_code", existingCode))
-				// Delete the old code
-				_ = s.vaultClient.Delete(ctx, fmt.Sprintf("telegram_code_%s", existingCode))
-			}
+	userKey := fmt.Sprintf("%s%d", userKeyPrefix, telegramID)
+	if existingData, err := s.kvStore.Get(ctx, userKey); err == nil && existingData != "" {
+		var userData struct {
+			Code string `json:"code"`
+		}
+		if jsonErr := json.Unmarshal([]byte(existingData), &userData); jsonErr == nil &&
+			userData.Code != "" {
+			logger.Debug(ctx, "Removing existing code for user",
+				logger.WithInt64("telegram_id", telegramID),
+				logger.WithString("existing_code", userData.Code))
+			// Delete the old code
+			_ = s.kvStore.Delete(ctx, fmt.Sprintf("%s%s", codeKeyPrefix, userData.Code))
 		}
 	}
 
@@ -72,8 +73,9 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 
 	// Ensure code is unique
 	for {
-		codeKey := fmt.Sprintf("telegram_code_%s", code)
-		if _, getErr := s.vaultClient.Get(ctx, codeKey); errors.Is(getErr, vault.ErrKeyNotFound) {
+		codeKey := fmt.Sprintf("%s%s", codeKeyPrefix, code)
+		if existingData, getErr := s.kvStore.Get(ctx, codeKey); getErr != nil ||
+			existingData == "" {
 			break
 		}
 		logger.Debug(ctx, "Code already exists, generating new one",
@@ -93,10 +95,17 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 		ExpiresAt:  time.Now().Add(connectCodeExpiration),
 	}
 
-	codeKey := fmt.Sprintf("telegram_code_%s", code)
-	err = s.vaultClient.StoreWithTTL(ctx, codeKey, connectCode, connectCodeExpiration)
+	codeData, err := json.Marshal(connectCode)
 	if err != nil {
-		logger.Error(ctx, "Failed to store code in Vault",
+		logger.Error(ctx, "Failed to marshal connect code",
+			logger.WithError(err))
+		return "", fmt.Errorf("%s: failed to marshal code: %w", op, err)
+	}
+
+	codeKey := fmt.Sprintf("%s%s", codeKeyPrefix, code)
+	err = s.kvStore.Set(ctx, codeKey, string(codeData), connectCodeExpiration)
+	if err != nil {
+		logger.Error(ctx, "Failed to store code",
 			logger.WithError(err),
 			logger.WithString("code", code),
 			logger.WithInt64("telegram_id", telegramID))
@@ -104,12 +113,18 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 	}
 
 	// Also store user -> code mapping
-	userCodeData := map[string]interface{}{
-		"code": code,
-	}
-	err = s.vaultClient.StoreWithTTL(ctx, userKey, userCodeData, connectCodeExpiration)
+	userCodeData, err := json.Marshal(struct {
+		Code string `json:"code"`
+	}{Code: code})
 	if err != nil {
-		logger.Error(ctx, "Failed to store user code mapping in Vault",
+		logger.Error(ctx, "Failed to marshal user code data",
+			logger.WithError(err))
+		return "", fmt.Errorf("%s: failed to marshal user code: %w", op, err)
+	}
+
+	err = s.kvStore.Set(ctx, userKey, string(userCodeData), connectCodeExpiration)
+	if err != nil {
+		logger.Error(ctx, "Failed to store user code mapping",
 			logger.WithError(err),
 			logger.WithString("user_key", userKey),
 			logger.WithString("code", code))
@@ -127,129 +142,53 @@ func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) 
 	logger.Info(ctx, "Validating and consuming connect code",
 		logger.WithString("code", code))
 
-	// Retrieve and validate code data from Vault
-	codeMap, err := s.retrieveCodeData(ctx, code)
-	if err != nil {
+	// Retrieve and validate code data
+	codeKey := fmt.Sprintf("%s%s", codeKeyPrefix, code)
+	codeData, err := s.kvStore.Get(ctx, codeKey)
+	if err != nil || codeData == "" {
+		logger.Warn(ctx, "Code not found",
+			logger.WithString("code", code))
 		return 0, false
 	}
 
-	// Parse the ConnectCode from the retrieved data
-	telegramID, expiresAt, err := s.parseConnectCode(ctx, code, codeMap)
-	if err != nil {
+	var connectCode ConnectCode
+	if unmarshalErr := json.Unmarshal([]byte(codeData), &connectCode); unmarshalErr != nil {
+		logger.Error(ctx, "Failed to unmarshal connect code",
+			logger.WithError(unmarshalErr),
+			logger.WithString("code", code))
 		return 0, false
 	}
 
 	// Check if code has expired
-	if time.Now().After(expiresAt) {
+	if time.Now().After(connectCode.ExpiresAt) {
 		logger.Warn(ctx, "Connect code has expired",
 			logger.WithString("code", code),
-			logger.WithInt64("telegram_id", telegramID))
-		s.cleanupCode(ctx, code, telegramID)
+			logger.WithInt64("telegram_id", connectCode.TelegramID))
+		s.cleanupCode(ctx, code, connectCode.TelegramID)
 		return 0, false
 	}
 
 	logger.Info(ctx, "Connect code is valid, consuming it",
 		logger.WithString("code", code),
-		logger.WithInt64("telegram_id", telegramID))
+		logger.WithInt64("telegram_id", connectCode.TelegramID))
 
 	// Code is valid, consume it
-	s.cleanupCode(ctx, code, telegramID)
+	s.cleanupCode(ctx, code, connectCode.TelegramID)
 
 	logger.Info(ctx, "Successfully validated and consumed connect code",
 		logger.WithString("code", code),
-		logger.WithInt64("telegram_id", telegramID))
+		logger.WithInt64("telegram_id", connectCode.TelegramID))
 
-	return telegramID, true
+	return connectCode.TelegramID, true
 }
 
-// retrieveCodeData retrieves and validates the basic structure of code data from Vault.
-func (s *ConnectCodeStore) retrieveCodeData(
-	ctx context.Context,
-	code string,
-) (map[string]interface{}, error) {
-	const op = "ConnectCodeStore.retrieveCodeData"
-	codeKey := fmt.Sprintf("telegram_code_%s", code)
-
-	data, err := s.vaultClient.Get(ctx, codeKey)
-	if err != nil {
-		logger.Error(ctx, "Failed to get code from Vault",
-			logger.WithError(err),
-			logger.WithString("code", code),
-			logger.WithString("code_key", codeKey))
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	codeMap, ok := data.(map[string]interface{})
-	if !ok {
-		logger.Error(ctx, "Invalid data format in Vault for connect code",
-			logger.WithString("code", code))
-		return nil, fmt.Errorf("%s: invalid data format", op)
-	}
-
-	return codeMap, nil
-}
-
-// parseConnectCode parses and validates the ConnectCode from the retrieved data.
-func (s *ConnectCodeStore) parseConnectCode(
-	ctx context.Context,
-	code string,
-	codeMap map[string]interface{},
-) (int64, time.Time, error) {
-	const op = "ConnectCodeStore.parseConnectCode"
-	// Parse telegram ID
-	telegramIDInterface, ok := codeMap["TelegramID"]
-	if !ok {
-		logger.Error(ctx, "Missing telegram_id in connect code",
-			logger.WithString("code", code))
-		return 0, time.Time{}, fmt.Errorf("%s: missing telegram_id", op)
-	}
-
-	var telegramIDString string
-	switch v := telegramIDInterface.(type) {
-	case json.Number:
-		telegramIDString = string(v)
-	default:
-		logger.Error(ctx, "Unexpected telegram_id type in connect code",
-			logger.WithString("code", code))
-		return 0, time.Time{}, fmt.Errorf("%s: invalid telegram_id type", op)
-	}
-
-	telegramID, err := strconv.ParseInt(telegramIDString, 10, 64)
-	if err != nil {
-		logger.Error(ctx, "Failed to parse telegram_id from connect code",
-			logger.WithError(err),
-			logger.WithString("code", code),
-			logger.WithString("telegram_id", telegramIDString))
-		return 0, time.Time{}, fmt.Errorf("%s: %w", op, err)
-	}
-
-	// Parse expiration time
-	expiresAtStr, ok := codeMap["ExpiresAt"].(string)
-	if !ok {
-		logger.Error(ctx, "Invalid expires_at format in connect code",
-			logger.WithString("code", code))
-		return 0, time.Time{}, fmt.Errorf("%s: invalid expires_at format", op)
-	}
-
-	expiresAt, err := time.Parse(time.RFC3339, expiresAtStr)
-	if err != nil {
-		logger.Error(ctx, "Failed to parse expires_at from connect code",
-			logger.WithError(err),
-			logger.WithString("code", code),
-			logger.WithString("expires_at", expiresAtStr))
-		return 0, time.Time{}, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return telegramID, expiresAt, nil
-}
-
-// cleanupCode removes the code and user mapping from Vault.
+// cleanupCode removes the code and user mapping.
 func (s *ConnectCodeStore) cleanupCode(ctx context.Context, code string, telegramID int64) {
-	codeKey := fmt.Sprintf("telegram_code_%s", code)
-	userKey := fmt.Sprintf("telegram_user_%d", telegramID)
+	codeKey := fmt.Sprintf("%s%s", codeKeyPrefix, code)
+	userKey := fmt.Sprintf("%s%d", userKeyPrefix, telegramID)
 
-	_ = s.vaultClient.Delete(ctx, codeKey)
-	_ = s.vaultClient.Delete(ctx, userKey)
+	_ = s.kvStore.Delete(ctx, codeKey)
+	_ = s.kvStore.Delete(ctx, userKey)
 }
 
 func (s *ConnectCodeStore) generateSixDigitCode() (string, error) {

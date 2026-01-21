@@ -7,7 +7,7 @@ import (
 	"time"
 
 	s3Adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
-	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
+	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/hellofresh/health-go/v5"
@@ -17,22 +17,22 @@ import (
 const (
 	DatabaseTimeout = 5 * time.Second
 	S3Timeout       = 10 * time.Second
-	VaultTimeout    = 10 * time.Second
+	ValkeyTimeout   = 5 * time.Second
 )
 
 // Checker manages health checks for different components using hellofresh/health-go.
 type Checker struct {
-	health      *health.Health
-	dbPool      *pgxpool.Pool
-	s3Adapter   *s3Adapter.Adapter
-	vaultClient *vaultAdapter.Client
+	health       *health.Health
+	dbPool       *pgxpool.Pool
+	s3Adapter    *s3Adapter.Adapter
+	valkeyClient *valkeyAdapter.Client
 }
 
 // NewChecker creates a new health checker with all components.
 func NewChecker(
 	dbPool *database.Pool,
 	s3Adapter *s3Adapter.Adapter,
-	vaultClient *vaultAdapter.Client,
+	valkeyClient *valkeyAdapter.Client,
 ) (*Checker, error) {
 	h, err := health.New(health.WithComponent(health.Component{
 		Name:    "daca-api",
@@ -48,10 +48,10 @@ func NewChecker(
 	}
 
 	checker := &Checker{
-		health:      h,
-		dbPool:      pgxPool,
-		s3Adapter:   s3Adapter,
-		vaultClient: vaultClient,
+		health:       h,
+		dbPool:       pgxPool,
+		s3Adapter:    s3Adapter,
+		valkeyClient: valkeyClient,
 	}
 
 	// Register health checks
@@ -92,17 +92,17 @@ func (hc *Checker) registerChecks() error {
 		}
 	}
 
-	// Vault health check
-	if hc.vaultClient != nil {
+	// Valkey health check
+	if hc.valkeyClient != nil {
 		if err := hc.health.Register(health.Config{
-			Name:      "vault",
-			Timeout:   VaultTimeout,
+			Name:      "valkey",
+			Timeout:   ValkeyTimeout,
 			SkipOnErr: false,
 			Check: func(ctx context.Context) error {
-				return hc.vaultClient.HealthCheck(ctx)
+				return hc.valkeyClient.HealthCheck(ctx)
 			},
 		}); err != nil {
-			return fmt.Errorf("failed to register vault check: %w", err)
+			return fmt.Errorf("failed to register valkey check: %w", err)
 		}
 	}
 

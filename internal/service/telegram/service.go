@@ -28,12 +28,12 @@ type Repository interface {
 	GetUserByUsername(ctx context.Context, username string) (*telegramRepo.User, error)
 }
 
-//go:generate minimock -i VaultClient -o ./mocks/ -s "_mock.go"
+//go:generate minimock -i KeyValueStore -o ./mocks/ -s "_mock.go"
 
-// VaultClient defines the interface for interacting with HashiCorp Vault.
-type VaultClient interface {
-	StoreWithTTL(ctx context.Context, key string, value interface{}, ttl time.Duration) error
-	Get(ctx context.Context, key string) (interface{}, error)
+// KeyValueStore defines the interface for key-value storage (Valkey/Redis).
+type KeyValueStore interface {
+	Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error
+	Get(ctx context.Context, key string) (string, error)
 	Delete(ctx context.Context, key string) error
 }
 
@@ -54,12 +54,12 @@ type Service struct {
 func New(
 	telegram Adapter,
 	telegramRepo Repository,
-	vaultClient VaultClient,
+	kvStore KeyValueStore,
 	topics TopicIDs,
 ) *Service {
 	return &Service{
 		telegram:     telegram,
-		codeStore:    NewConnectCodeStore(vaultClient),
+		codeStore:    NewConnectCodeStore(kvStore),
 		telegramRepo: telegramRepo,
 		topics:       topics,
 	}

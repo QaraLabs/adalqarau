@@ -7,7 +7,7 @@ import (
 	"github.com/DACA-Project/daca-api/config"
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
-	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
+	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
 	telegramimpl "github.com/DACA-Project/daca-api/internal/app/telegram"
 	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/accelerated_payments"
 	anomalouspricesrepo "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
@@ -160,15 +160,15 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 
-	// Initialize Vault client
-	vaultClient, err := vaultAdapter.NewClient(ctx, cfg.Vault.Address, cfg.Vault.Token)
+	// Initialize Valkey client
+	valkeyClient, err := valkeyAdapter.NewClient(ctx, cfg.Valkey)
 	if err != nil {
-		logger.Error(ctx, "Error creating vault client", logger.WithError(err))
+		logger.Error(ctx, "Error creating valkey client", logger.WithError(err))
 		return
 	}
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, telegramRepo, vaultClient, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, telegramRepo, valkeyClient, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(pool)

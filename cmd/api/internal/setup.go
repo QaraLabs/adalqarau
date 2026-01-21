@@ -16,7 +16,6 @@ import (
 	adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
-	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
 	problematicimpl "github.com/DACA-Project/daca-api/internal/app/accelerated_payments"
 	adminimpl "github.com/DACA-Project/daca-api/internal/app/admin"
 	anomalouspricesimpl "github.com/DACA-Project/daca-api/internal/app/anomalous_prices"
@@ -209,22 +208,17 @@ func SetupDependencies(
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
-	vaultClient, err := vaultAdapter.NewClient(ctx, cfg.Vault.Address, cfg.Vault.Token)
-	if err != nil {
-		logger.Fatalf(ctx, "Error creating vault client: %v", err)
-	}
-
 	valkeyClient, err := valkeyAdapter.NewClient(ctx, cfg.Valkey)
 	if err != nil {
 		logger.Fatalf(ctx, "Error creating valkey client: %v", err)
 	}
 
 	repos := setupRepositories(pool)
-	services := setupServices(ctx, cfg, repos, s3, vaultClient, valkeyClient)
+	services := setupServices(ctx, cfg, repos, s3, valkeyClient)
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
-	healthChecker, err := health.NewChecker(pool, s3, vaultClient)
+	healthChecker, err := health.NewChecker(pool, s3, valkeyClient)
 	if err != nil {
 		logger.Fatalf(ctx, "Error creating health checker: %v", err)
 	}
@@ -324,7 +318,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	Telegram              telegramrepo.Repository
 	CompanyIndicators     *companyindicatorsrepo.Repository
 	ServiceConfig         *serviceconfigrepo.Repository
-}, s3 *adapter.Adapter, vaultClient *vaultAdapter.Client, valkeyClient *valkeyAdapter.Client,
+}, s3 *adapter.Adapter, valkeyClient *valkeyAdapter.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
@@ -334,7 +328,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, vaultClient, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, valkeyClient, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	// Create token blacklist service

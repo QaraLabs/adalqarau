@@ -12,7 +12,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
-	vaultAdapter "github.com/DACA-Project/daca-api/internal/adapter/vault"
+	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
 	telegramRepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	telegramService "github.com/DACA-Project/daca-api/internal/service/telegram"
 	telegramBotService "github.com/DACA-Project/daca-api/internal/service/telegram_bot"
@@ -102,15 +102,15 @@ func main() {
 	}
 	telegramAdapter := telegram.New(cfg.Telegram.Token, chatID)
 
-	// Initialize Vault client
-	vaultClient, err := vaultAdapter.NewClient(ctx, cfg.Vault.Address, cfg.Vault.Token)
+	// Initialize Valkey client
+	valkeyClient, err := valkeyAdapter.NewClient(ctx, cfg.Valkey)
 	if err != nil {
-		logger.Error(ctx, "Error creating vault client", logger.WithError(err))
+		logger.Error(ctx, "Error creating valkey client", logger.WithError(err))
 		return
 	}
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, vaultClient, topicIDs)
+	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, valkeyClient, topicIDs)
 
 	// Initialize bot service
 	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc)
