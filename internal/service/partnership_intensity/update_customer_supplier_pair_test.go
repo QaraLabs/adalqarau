@@ -130,6 +130,7 @@ func TestService_UpdateCustomerSupplierPair(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.UpdateCustomerSupplierPair(tt.args.ctx, tt.args.request)

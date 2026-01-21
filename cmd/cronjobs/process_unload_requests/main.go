@@ -76,6 +76,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		customerSupplierRepo,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	contractDiffRepo := contractdiffrepo.NewContractDiffRepository(pool)
@@ -84,6 +85,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		customerSupplierRepo,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	pairRepo := pairrepo.NewCustomerSupplierPairRepository(pool)
@@ -91,6 +93,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		pairRepo,
 		customerSupplierRepo,
 		configRepo,
+		nil,
 		nil,
 	)
 
@@ -103,6 +106,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		customerSupplierRepo,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	minimalDumpingRepo := minimaldumpingrepo.NewRepository(pool)
@@ -110,6 +114,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		minimalDumpingRepo,
 		customerSupplierRepo,
 		configRepo,
+		nil,
 		nil,
 	)
 
@@ -119,6 +124,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		customerSupplierRepo,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	anomalousPricesRepo := anomalouspricesrepo.NewRepository(pool)
@@ -127,6 +133,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		configRepo,
 		customerSupplierRepo,
 		nil,
+		nil,
 	)
 
 	contractFragmentationRepo := contractfragmentationrepo.NewRepository(pool)
@@ -134,6 +141,7 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 		contractFragmentationRepo,
 		customerSupplierRepo,
 		configRepo,
+		nil,
 		nil,
 	)
 

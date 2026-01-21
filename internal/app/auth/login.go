@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"strings"
 
 	"connectrpc.com/connect"
 
@@ -10,6 +11,7 @@ import (
 	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/go-playground/validator/v10"
 )
 
@@ -41,6 +43,16 @@ func (i *Implementation) Login(
 		Password: req.Msg.GetPassword(),
 	}, req.Msg.GetRememberMe())
 	if err != nil {
+		// Check if this is an authentication failure (invalid credentials or user not found)
+		errMsg := err.Error()
+		if strings.Contains(errMsg, "invalid credentials") ||
+			strings.Contains(errMsg, "user not found") {
+			logger.Warn(ctx, "Failed login attempt",
+				logger.WithString("username", req.Msg.GetUsername()),
+				logger.WithError(err))
+			return nil, human_error.Unauthorized(err, "Неверное имя пользователя или пароль")
+		}
+		// For other errors, return internal error
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
 			err,

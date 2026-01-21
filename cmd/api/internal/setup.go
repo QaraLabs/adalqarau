@@ -53,6 +53,7 @@ import (
 	adminsvc "github.com/DACA-Project/daca-api/internal/service/admin"
 	anomalousprices "github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/service/auth"
+	"github.com/DACA-Project/daca-api/internal/service/cache"
 	companyindicators "github.com/DACA-Project/daca-api/internal/service/company_indicators"
 	"github.com/DACA-Project/daca-api/internal/service/contract"
 	contract_fragmentation "github.com/DACA-Project/daca-api/internal/service/contract_fragmentation"
@@ -339,29 +340,36 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	// Create token blacklist service
 	tokenBlacklistSvc := token_blacklist.NewService(valkeyClient)
 
+	// Create cache service
+	cacheSvc := cache.New(valkeyClient)
+
 	contractDiffSvc := contract_diff.NewContractDiffService(
 		repos.ContractDiff,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
+		cacheSvc,
 	)
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
 		repos.ContractFragmentation,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
+		cacheSvc,
 	)
 	pairSvc := pair.NewCustomerSupplierPairService(
 		repos.Pair,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
+		cacheSvc,
 	)
 	problematicSvc := problematic.NewProblematicContractService(
 		repos.ProblematicContract,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
+		cacheSvc,
 	)
 	authSvc := auth.NewAuthService(repos.Auth, cfg.AuthSecretKey, tokenBlacklistSvc)
 	contractSvc := contract.NewContractService(repos.Contract, repos.ServiceConfig)
@@ -370,12 +378,14 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
+		cacheSvc,
 	)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
 		repos.MinimalDumping,
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
+		cacheSvc,
 	)
 
 	companyIndicatorsSvc := companyindicators.NewCompanyIndicatorsService(
@@ -388,6 +398,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 		telegramSvc,
+		cacheSvc,
 	)
 
 	adminSvc := adminsvc.NewService(repos.Admin)
@@ -397,9 +408,10 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		repos.ServiceConfig,
 		repos.CustomerSupplier,
 		telegramSvc,
+		cacheSvc,
 	)
 
-	homeService := homesvc.NewService(repos.Home)
+	homeService := homesvc.NewService(repos.Home, cacheSvc)
 
 	unloadExcelSvc := unload_excel.NewUnloadExcelService(
 		repos.UnloadExcel,

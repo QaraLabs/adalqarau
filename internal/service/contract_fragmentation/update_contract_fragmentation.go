@@ -14,6 +14,11 @@ func (s *Service) UpdateContractFragmentation(
 		return err
 	}
 
+	// Invalidate caches
+	_ = s.cache.Invalidate(ctx, "daca:contract_fragmentation:*")
+	_ = s.cache.Invalidate(ctx, "daca:visualization:*")
+	_ = s.cache.Invalidate(ctx, "daca:home:*")
+
 	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
 		return err
 	}

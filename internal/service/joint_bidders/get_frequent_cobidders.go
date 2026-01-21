@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/service/cache"
 )
 
 // GetFrequentCobidders retrieves a paginated list of frequent co-bidder groups.
@@ -14,6 +15,15 @@ func (s *Service) GetFrequentCobidders(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.FrequentCobidder, int, error) {
+	cacheKey := cache.GenerateKey("joint_bidders:get", filter)
+	var cached struct {
+		Cobidders []analysis.FrequentCobidder
+		Count     int
+	}
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached.Cobidders, cached.Count, nil
+	}
+
 	// Get data from appropriate table based on participant count
 	cobidders, err := s.repo.GetFrequentCobidders(ctx, filter)
 	if err != nil {
@@ -30,12 +40,29 @@ func (s *Service) GetFrequentCobidders(
 		return nil, 0, err
 	}
 
+	_ = s.cache.Set(ctx, cacheKey, struct {
+		Cobidders []analysis.FrequentCobidder
+		Count     int
+	}{cobidders, int(totalCount)})
+
 	return cobidders, int(totalCount), nil
 }
 
 // GetAvailableYears returns the list of years with available data.
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	return s.repo.GetAvailableYears(ctx)
+	cacheKey := cache.GenerateKey("joint_bidders:available_years", nil)
+	var cached []int32
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached, nil
+	}
+
+	years, err := s.repo.GetAvailableYears(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = s.cache.Set(ctx, cacheKey, years)
+	return years, nil
 }
 
 //nolint:gocognit // Multiple nil checks for optional participants increase complexity but logic is straightforward

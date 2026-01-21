@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca-api/internal/service/cache"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -48,6 +49,7 @@ type Service struct {
 	customerSupplierRepo CustomerSupplierRepository
 	configRepo           ConfigRepository
 	telegramService      TelegramService
+	cache                *cache.Cache
 }
 
 func NewProblematicContractService(
@@ -55,11 +57,13 @@ func NewProblematicContractService(
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
 	telegramService TelegramService,
+	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repo:                 repo,
 		customerSupplierRepo: customerSupplierRepo,
 		configRepo:           configRepo,
 		telegramService:      telegramService,
+		cache:                cache,
 	}
 }

@@ -233,6 +233,7 @@ func TestService_GetCustomerSupplierPairs(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			gotPairs, gotTotal, err := svc.GetCustomerSupplierPairs(tt.args.ctx, tt.args.filter)

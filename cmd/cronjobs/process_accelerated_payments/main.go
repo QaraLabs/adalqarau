@@ -23,6 +23,7 @@ func RunProblematicContractsCron(ctx context.Context, cfg *config.Config, pool d
 		nil,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	if !cfg.Cron.Jobs.ProcessProblematicContracts.Enabled {

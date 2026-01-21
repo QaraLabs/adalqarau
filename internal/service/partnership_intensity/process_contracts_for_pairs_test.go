@@ -81,6 +81,7 @@ func TestService_ProcessContractsForPairs(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.ProcessContractsForPairs(t.Context())

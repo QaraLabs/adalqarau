@@ -70,6 +70,7 @@ func TestService_ProcessDumpingContracts(t *testing.T) {
 				custRepo,
 				configRepo,
 				telegramService,
+				nil,
 			)
 
 			err := service.ProcessDumpingContracts(t.Context())

@@ -29,6 +29,7 @@ func RunContractFragmentationCron(ctx context.Context, cfg *config.Config, pool 
 		nil,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	logger.Info(ctx, "Processing contract fragmentation...")

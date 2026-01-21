@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca-api/internal/service/cache"
 )
 
 func (s *Service) GetContractFragmentations(
@@ -15,6 +16,16 @@ func (s *Service) GetContractFragmentations(
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractFragmentation, int, error) {
 	const op = "Service.GetContractFragmentations"
+
+	// Try cache first
+	cacheKey := cache.GenerateKey("contract_fragmentation:get", filter)
+	var cached struct {
+		Items []analysis.ContractFragmentation
+		Count int
+	}
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached.Items, cached.Count, nil
+	}
 
 	items, err := s.repo.GetContractFragmentations(ctx, filter)
 	if err != nil {
@@ -64,24 +75,48 @@ func (s *Service) GetContractFragmentations(
 		}
 	}
 
+	// Cache result
+	_ = s.cache.Set(ctx, cacheKey, struct {
+		Items []analysis.ContractFragmentation
+		Count int
+	}{items, int(totalCount)})
+
 	return items, int(totalCount), nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "Service.GetAvailableYears"
+
+	cacheKey := cache.GenerateKey("contract_fragmentation:available_years", nil)
+	var cached []int32
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached, nil
+	}
+
 	years, err := s.repo.GetAvailableYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+
+	_ = s.cache.Set(ctx, cacheKey, years)
 	return years, nil
 }
 
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "Service.GetAvailableFaktTradeMethods"
+
+	cacheKey := cache.GenerateKey("contract_fragmentation:available_trade_methods", nil)
+	var cached []string
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached, nil
+	}
+
 	methods, err := s.repo.GetAvailableFaktTradeMethods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+
+	_ = s.cache.Set(ctx, cacheKey, methods)
 	return methods, nil
 }
 

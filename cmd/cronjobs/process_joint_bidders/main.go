@@ -26,6 +26,7 @@ func RunProcessFrequentCobiddersCron(
 		nil,
 		configRepo,
 		nil,
+		nil,
 	)
 
 	if !cfg.Cron.Jobs.ProcessFrequentCobidders.Enabled {

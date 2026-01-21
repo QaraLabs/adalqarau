@@ -14,6 +14,10 @@ func (s *Service) UpdateProblematicContract(
 		return err
 	}
 
+	_ = s.cache.Invalidate(ctx, "daca:accelerated_payments:*")
+	_ = s.cache.Invalidate(ctx, "daca:visualization:*")
+	_ = s.cache.Invalidate(ctx, "daca:home:*")
+
 	if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
 		return err
 	}

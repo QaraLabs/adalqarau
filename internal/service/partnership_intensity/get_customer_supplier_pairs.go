@@ -5,12 +5,22 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca-api/internal/service/cache"
 )
 
 func (s *Service) GetCustomerSupplierPairs(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.CustomerSupplierPair, int, error) {
+	cacheKey := cache.GenerateKey("partnership_intensity:get", filter)
+	var cached struct {
+		Pairs []analysis.CustomerSupplierPair
+		Count int
+	}
+	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+		return cached.Pairs, cached.Count, nil
+	}
+
 	customerSupplierPairs, err := s.repo.GetCustomerSupplierPairs(ctx, filter)
 	if err != nil {
 		return nil, 0, err
@@ -25,6 +35,11 @@ func (s *Service) GetCustomerSupplierPairs(
 	if err != nil {
 		return nil, 0, err
 	}
+
+	_ = s.cache.Set(ctx, cacheKey, struct {
+		Pairs []analysis.CustomerSupplierPair
+		Count int
+	}{customerSupplierPairs, int(totalCount)})
 
 	return customerSupplierPairs, int(totalCount), nil
 }

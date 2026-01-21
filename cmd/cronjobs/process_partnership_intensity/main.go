@@ -18,7 +18,7 @@ func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool database.
 
 	pairRepo := pairrepo.NewCustomerSupplierPairRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
-	pairService := pairservice.NewCustomerSupplierPairService(pairRepo, nil, configRepo, nil)
+	pairService := pairservice.NewCustomerSupplierPairService(pairRepo, nil, configRepo, nil, nil)
 
 	if !cfg.Cron.Jobs.ProcessPairs.Enabled {
 		logger.Error(ctx, "Cron job disabled: processing contracts for customer-supplier pairs")
