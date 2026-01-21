@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.16.1](https://github.com/DACA-Project/daca-fe/compare/v4.16.0...v4.16.1) (2026-01-21)
+
+
+### Bug Fixes
+
+* handle zero values in log scale charts ([03fc74d](https://github.com/DACA-Project/daca-fe/commit/03fc74d79ba3182df15c4f9872a1b83e7fa5fe2b))
+
 ## [4.16.0](https://github.com/DACA-Project/daca-fe/compare/v4.15.0...v4.16.0) (2026-01-21)
 
 
