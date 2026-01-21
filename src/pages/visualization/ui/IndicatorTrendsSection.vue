@@ -43,6 +43,9 @@ const PARTNERSHIP_INDICATORS = ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"];
 // Normalized toggle for indicator trends
 const showNormalized = ref(false);
 
+// Logarithmic scale toggle
+const showLogScale = ref(false);
+
 // Chart ref for legend reset
 const indicatorTrendsChartRef = ref<InstanceType<typeof BaseChart> | null>(
   null,
@@ -234,10 +237,11 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
       boundaryGap: false,
     },
     yAxis: {
-      type: "value",
+      type: showLogScale.value ? "log" : "value",
       name: canNormalize ? "Нормализовано" : undefined,
       nameLocation: "middle",
       nameGap: 50,
+      min: showLogScale.value ? 1 : undefined,
       axisLabel: {
         formatter: (value: number) => {
           if (!canNormalize && value >= 1000)
@@ -290,6 +294,12 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
             <Switch id="normalized-indicators" v-model="showNormalized" />
             <Label for="normalized-indicators" class="cursor-pointer text-sm">
               Нормализованные значения
+            </Label>
+          </div>
+          <div class="flex items-center gap-2">
+            <Switch id="log-scale-indicators" v-model="showLogScale" />
+            <Label for="log-scale-indicators" class="cursor-pointer text-sm">
+              Лог. шкала
             </Label>
           </div>
         </div>

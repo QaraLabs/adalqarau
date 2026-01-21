@@ -53,6 +53,10 @@ const selectedRegionId = ref<string | undefined>(undefined);
 const showNormalized = ref(false);
 const showTrendsNormalized = ref(false);
 
+// Logarithmic scale toggles
+const showLogScale = ref(false);
+const showTrendsLogScale = ref(false);
+
 // Chart refs for legend reset
 const regionBarChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
 const regionalTrendsChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
@@ -310,10 +314,11 @@ const regionBarChartOption = computed<EChartsOption>(() => {
       },
     },
     yAxis: {
-      type: "value",
+      type: showLogScale.value ? "log" : "value",
       name: showNormalized.value ? "Нормализовано" : undefined,
       nameLocation: "middle",
       nameGap: 50,
+      min: showLogScale.value ? 1 : undefined,
       axisLabel: {
         formatter: (value: number) => {
           if (!showNormalized.value && value >= 1000)
@@ -456,10 +461,11 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
       boundaryGap: false,
     },
     yAxis: {
-      type: "value",
+      type: showTrendsLogScale.value ? "log" : "value",
       name: canNormalize ? "Нормализовано" : undefined,
       nameLocation: "middle",
       nameGap: 50,
+      min: showTrendsLogScale.value ? 1 : undefined,
     },
     series,
   };
@@ -511,6 +517,12 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               <Switch id="normalized-regions" v-model="showNormalized" />
               <Label for="normalized-regions" class="cursor-pointer text-sm">
                 Нормализованные значения
+              </Label>
+            </div>
+            <div class="flex items-center gap-2">
+              <Switch id="log-scale-regions" v-model="showLogScale" />
+              <Label for="log-scale-regions" class="cursor-pointer text-sm">
+                Лог. шкала
               </Label>
             </div>
           </div>
@@ -567,6 +579,12 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
               <Switch id="normalized-trends" v-model="showTrendsNormalized" />
               <Label for="normalized-trends" class="cursor-pointer text-sm">
                 Нормализованные значения
+              </Label>
+            </div>
+            <div class="flex items-center gap-2">
+              <Switch id="log-scale-trends" v-model="showTrendsLogScale" />
+              <Label for="log-scale-trends" class="cursor-pointer text-sm">
+                Лог. шкала
               </Label>
             </div>
             <Select v-model="selectedRegionId">
