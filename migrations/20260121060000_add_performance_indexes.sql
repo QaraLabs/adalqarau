@@ -37,9 +37,15 @@ ON indicators.contract_sum_increase(first_id);
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_contract_sum_increase_last_id
 ON indicators.contract_sum_increase(last_id);
 
--- Indexes for joint_bidders
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_joint_bidders_region_year_status
-ON partnerships.joint_bidders(region_id, year, status) WHERE hidden = false;
+-- Indexes for joint_bidders (group sizes 2, 3, 4)
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_joint_bidders_2_years_region_year_status
+ON partnerships.joint_bidders_2_years(region_id, year, status) WHERE hidden = false;
+
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_joint_bidders_3_years_region_year_status
+ON partnerships.joint_bidders_3_years(region_id, year, status) WHERE hidden = false;
+
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_joint_bidders_4_years_region_year_status
+ON partnerships.joint_bidders_4_years(region_id, year, status) WHERE hidden = false;
 
 -- +goose Down
 -- +goose NO TRANSACTION
@@ -53,4 +59,6 @@ DROP INDEX CONCURRENTLY IF EXISTS public.idx_contracts_region_fin_year;
 DROP INDEX CONCURRENTLY IF EXISTS partnerships.idx_partnership_intensity_years_region_year_status;
 DROP INDEX CONCURRENTLY IF EXISTS indicators.idx_contract_sum_increase_first_id;
 DROP INDEX CONCURRENTLY IF EXISTS indicators.idx_contract_sum_increase_last_id;
-DROP INDEX CONCURRENTLY IF EXISTS partnerships.idx_joint_bidders_region_year_status;
+DROP INDEX CONCURRENTLY IF EXISTS partnerships.idx_joint_bidders_2_years_region_year_status;
+DROP INDEX CONCURRENTLY IF EXISTS partnerships.idx_joint_bidders_3_years_region_year_status;
+DROP INDEX CONCURRENTLY IF EXISTS partnerships.idx_joint_bidders_4_years_region_year_status;
