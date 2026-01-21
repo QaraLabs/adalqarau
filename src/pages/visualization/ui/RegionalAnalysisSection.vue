@@ -256,10 +256,15 @@ const regionBarChartOption = computed<EChartsOption>(() => {
 
       if (showNormalized.value) {
         const base = getRegionNormBase(r, baseType);
-        // If base is not available or is 0, return 0 to avoid division by zero
-        if (!base || base === 0) return 0;
-        return Number(((count / base) * 1000).toFixed(2));
+        // If base is not available or is 0, return null to skip this point
+        if (!base || base === 0) return null;
+        const normalized = Number(((count / base) * 1000).toFixed(2));
+        // For log scale, ensure we don't return 0 (log(0) is undefined)
+        if (showLogScale.value && normalized === 0) return null;
+        return normalized;
       }
+      // For log scale without normalization, skip 0 values
+      if (showLogScale.value && count === 0) return null;
       return count;
     });
 
@@ -404,10 +409,15 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
       const count = Number(yearMap.get(y) || 0);
       if (canNormalize) {
         const base = baseMap.get(y);
-        // If base is not available or is 0, return 0 to avoid division by zero
-        if (!base || base === 0) return 0;
-        return Number(((count / base) * 1000).toFixed(2));
+        // If base is not available or is 0, return null to skip this point
+        if (!base || base === 0) return null;
+        const normalized = Number(((count / base) * 1000).toFixed(2));
+        // For log scale, ensure we don't return 0 (log(0) is undefined)
+        if (showTrendsLogScale.value && normalized === 0) return null;
+        return normalized;
       }
+      // For log scale without normalization, skip 0 values
+      if (showTrendsLogScale.value && count === 0) return null;
       return count;
     });
 
