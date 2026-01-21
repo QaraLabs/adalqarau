@@ -52,24 +52,24 @@ const INDICATOR_ROUTE_MAP: Record<
   string,
   { route: string; searchType: string }
 > = {
-  SORT_INDICATOR_CONTRACT_DIFF: { route: "CONTRACT_DIFF", searchType: "id" },
-  SORT_INDICATOR_DUMPING_CONTRACT: {
+  SORT_INDICATOR_CONTRACT_SUM_INCREASE: { route: "CONTRACT_DIFF", searchType: "id" },
+  SORT_INDICATOR_SUPER_DUMPING: {
     route: "DUMPING_CONTRACT",
     searchType: "id",
   },
-  SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT: {
+  SORT_INDICATOR_MINIMAL_DUMPING: {
     route: "MINIMAL_DUMPING_CONTRACT",
     searchType: "id",
   },
-  SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR: {
+  SORT_INDICATOR_PARTNERSHIP_INTENSITY: {
     route: "CUSTOMER_SUPPLIER_PAIR",
     searchType: "id",
   },
-  SORT_INDICATOR_PROBLEMATIC_CONTRACT: {
+  SORT_INDICATOR_ACCELERATED_PAYMENTS: {
     route: "PROBLEMATIC_CONTRACT",
     searchType: "id",
   },
-  SORT_INDICATOR_FREQUENT_COBIDDERS: {
+  SORT_INDICATOR_JOINT_BIDDERS: {
     route: "FREQUENT_COBIDDERS",
     searchType: "id",
   },
@@ -77,12 +77,12 @@ const INDICATOR_ROUTE_MAP: Record<
 
 // Map summary card key to SortIndicator API value
 const CARD_KEY_TO_INDICATOR: Record<string, SortIndicator> = {
-  contract_diff: "SORT_INDICATOR_CONTRACT_DIFF",
-  problematic: "SORT_INDICATOR_PROBLEMATIC_CONTRACT",
-  customer_supplier: "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR",
-  dumping: "SORT_INDICATOR_DUMPING_CONTRACT",
-  minimal_dumping: "SORT_INDICATOR_MINIMAL_DUMPING_CONTRACT",
-  frequent_cobidders: "SORT_INDICATOR_FREQUENT_COBIDDERS",
+  contract_diff: "SORT_INDICATOR_CONTRACT_SUM_INCREASE",
+  problematic: "SORT_INDICATOR_ACCELERATED_PAYMENTS",
+  customer_supplier: "SORT_INDICATOR_PARTNERSHIP_INTENSITY",
+  dumping: "SORT_INDICATOR_SUPER_DUMPING",
+  minimal_dumping: "SORT_INDICATOR_MINIMAL_DUMPING",
+  frequent_cobidders: "SORT_INDICATOR_JOINT_BIDDERS",
 };
 
 function getIndicatorLabel(indicatorType: string): string {

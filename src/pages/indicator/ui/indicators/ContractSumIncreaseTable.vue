@@ -27,7 +27,7 @@ import {
   type IndicatorStatus,
 } from "@/shared/api";
 
-const indicator: SortIndicator = "SORT_INDICATOR_CONTRACT_DIFF";
+const indicator: SortIndicator = "SORT_INDICATOR_CONTRACT_SUM_INCREASE";
 const unloadIndicator: UnloadIndicator = "INDICATOR_CONTRACT_SUM_INCREASE";
 
 const {

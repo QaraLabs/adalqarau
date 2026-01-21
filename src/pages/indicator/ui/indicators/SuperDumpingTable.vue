@@ -26,7 +26,7 @@ import {
   type IndicatorStatus,
 } from "@/shared/api";
 
-const indicator: SortIndicator = "SORT_INDICATOR_DUMPING_CONTRACT";
+const indicator: SortIndicator = "SORT_INDICATOR_SUPER_DUMPING";
 const unloadIndicator: UnloadIndicator = "INDICATOR_SUPER_DUMPING";
 
 const {

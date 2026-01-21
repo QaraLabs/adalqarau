@@ -26,7 +26,7 @@ import {
   type IndicatorStatus,
 } from "@/shared/api";
 
-const indicator: SortIndicator = "SORT_INDICATOR_PROBLEMATIC_CONTRACT";
+const indicator: SortIndicator = "SORT_INDICATOR_ACCELERATED_PAYMENTS";
 const unloadIndicator: UnloadIndicator = "INDICATOR_ACCELERATED_PAYMENTS";
 
 const {

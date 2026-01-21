@@ -23,7 +23,7 @@ import {
   type IndicatorStatus,
 } from "@/shared/api";
 
-const indicator: SortIndicator = "SORT_INDICATOR_CUSTOMER_SUPPLIER_PAIR";
+const indicator: SortIndicator = "SORT_INDICATOR_PARTNERSHIP_INTENSITY";
 const unloadIndicator: UnloadIndicator = "INDICATOR_PARTNERSHIP_INTENSITY";
 
 const { page, search, searchVariant, status, queryParams, sort, year, clear } =

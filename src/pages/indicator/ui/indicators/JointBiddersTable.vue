@@ -27,7 +27,7 @@ import {
   type SortField,
 } from "@/shared/api";
 
-const indicator: SortIndicator = "SORT_INDICATOR_FREQUENT_COBIDDERS";
+const indicator: SortIndicator = "SORT_INDICATOR_JOINT_BIDDERS";
 const unloadIndicator: UnloadIndicator = "INDICATOR_JOINT_BIDDERS";
 
 const {
