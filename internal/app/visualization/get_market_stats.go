@@ -43,10 +43,14 @@ func (i *Implementation) GetMarketStats(
 	years := make([]*pb.MarketYearStats, 0, len(result.Years))
 	for _, y := range result.Years {
 		years = append(years, &pb.MarketYearStats{
-			Year:            y.Year,
-			ContractCount:   y.ContractCount,
-			UniqueSuppliers: y.UniqueSuppliers,
-			UniqueCustomers: y.UniqueCustomers,
+			Year:                 y.Year,
+			ContractCount:        y.ContractCount,
+			UniqueSuppliers:      y.UniqueSuppliers,
+			UniqueCustomers:      y.UniqueCustomers,
+			Contracts_10MCount:   y.Contracts10MCount,
+			DirectContractsCount: y.DirectContractsCount,
+			Items_100KCount:      y.Items100KCount,
+			UniquePairsCount:     y.UniquePairsCount,
 		})
 	}
 

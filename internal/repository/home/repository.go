@@ -862,10 +862,14 @@ type YearCount struct {
 
 // RegionIndicatorData holds indicator counts for a region.
 type RegionIndicatorData struct {
-	RegionID       int32
-	RegionName     string
-	Indicators     []IndicatorCount
-	TotalContracts int64
+	RegionID             int32
+	RegionName           string
+	Indicators           []IndicatorCount
+	TotalContracts       int64
+	Contracts10MCount    int64
+	DirectContractsCount int64
+	Items100KCount       int64
+	UniquePairsCount     int64
 }
 
 // IndicatorCount holds count for a specific indicator.
@@ -1059,7 +1063,9 @@ func (r *Repository) GetIndicatorsByRegion(
 // tryIndicatorsByRegionFromCache tries to get indicator by region data from cache table.
 func (r *Repository) tryIndicatorsByRegionFromCache(ctx context.Context) []RegionIndicatorData {
 	query := `
-		SELECT region_id, region_name, indicator, label, pending_count, total_contracts
+		SELECT region_id, region_name, indicator, label, pending_count, total_contracts,
+			   COALESCE(contracts_10m_count, 0), COALESCE(direct_contracts_count, 0),
+			   COALESCE(items_100k_count, 0), COALESCE(unique_pairs_count, 0)
 		FROM analytics_indicators_by_region
 		ORDER BY region_id, indicator
 	`
@@ -1078,17 +1084,25 @@ func (r *Repository) tryIndicatorsByRegionFromCache(ctx context.Context) []Regio
 		var regionID int32
 		var regionName, indicator, label string
 		var pendingCount, totalContracts int64
+		var contracts10M, directContracts, items100K, uniquePairs int64
 
-		if scanErr := rows.Scan(&regionID, &regionName, &indicator, &label, &pendingCount, &totalContracts); scanErr != nil {
+		if scanErr := rows.Scan(
+			&regionID, &regionName, &indicator, &label, &pendingCount, &totalContracts,
+			&contracts10M, &directContracts, &items100K, &uniquePairs,
+		); scanErr != nil {
 			return nil
 		}
 
 		if _, exists := regionMap[regionID]; !exists {
 			regionMap[regionID] = &RegionIndicatorData{
-				RegionID:       regionID,
-				RegionName:     regionName,
-				Indicators:     make([]IndicatorCount, 0),
-				TotalContracts: totalContracts,
+				RegionID:             regionID,
+				RegionName:           regionName,
+				Indicators:           make([]IndicatorCount, 0),
+				TotalContracts:       totalContracts,
+				Contracts10MCount:    contracts10M,
+				DirectContractsCount: directContracts,
+				Items100KCount:       items100K,
+				UniquePairsCount:     uniquePairs,
 			}
 			regionOrder = append(regionOrder, regionID)
 		}
@@ -1211,10 +1225,14 @@ func (r *Repository) getRegionContractsCount(
 
 // MarketYearStats holds market statistics for a single year.
 type MarketYearStats struct {
-	Year            int32
-	ContractCount   int64
-	UniqueSuppliers int64
-	UniqueCustomers int64
+	Year                 int32
+	ContractCount        int64
+	UniqueSuppliers      int64
+	UniqueCustomers      int64
+	Contracts10MCount    int64
+	DirectContractsCount int64
+	Items100KCount       int64
+	UniquePairsCount     int64
 }
 
 // MarketStatsResult holds the full market statistics result.
@@ -1294,7 +1312,9 @@ func (r *Repository) tryMarketStatsFromCache(
 	fromYear, toYear int32,
 ) *MarketStatsResult {
 	query := `
-		SELECT fin_year, contract_count, unique_suppliers, unique_customers
+		SELECT fin_year, contract_count, unique_suppliers, unique_customers,
+			   COALESCE(contracts_10m_count, 0), COALESCE(direct_contracts_count, 0),
+			   COALESCE(items_100k_count, 0), COALESCE(unique_pairs_count, 0)
 		FROM analytics_market_stats
 		WHERE fin_year >= $1 AND fin_year <= $2
 		ORDER BY fin_year ASC
@@ -1311,7 +1331,10 @@ func (r *Repository) tryMarketStatsFromCache(
 
 	for rows.Next() {
 		var ys MarketYearStats
-		if scanErr := rows.Scan(&ys.Year, &ys.ContractCount, &ys.UniqueSuppliers, &ys.UniqueCustomers); scanErr != nil {
+		if scanErr := rows.Scan(
+			&ys.Year, &ys.ContractCount, &ys.UniqueSuppliers, &ys.UniqueCustomers,
+			&ys.Contracts10MCount, &ys.DirectContractsCount, &ys.Items100KCount, &ys.UniquePairsCount,
+		); scanErr != nil {
 			return nil
 		}
 		years = append(years, ys)
@@ -1978,10 +2001,14 @@ func (r *Repository) RefreshAnalyticsMaterializedViews(ctx context.Context) erro
 
 // RegionalTrendsResult holds indicator trends and contract counts for a specific region.
 type RegionalTrendsResult struct {
-	RegionID        int32
-	RegionName      string
-	Indicators      []IndicatorYearData
-	ContractsByYear []YearCount
+	RegionID               int32
+	RegionName             string
+	Indicators             []IndicatorYearData
+	ContractsByYear        []YearCount
+	Contracts10MByYears    []YearCount
+	DirectContractsByYears []YearCount
+	Items100KByYears       []YearCount
+	UniquePairsByYears     []YearCount
 }
 
 // GetIndicatorsByYearAndRegion returns aggregated indicator counts by year for a specific region.
@@ -2001,11 +2028,36 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 		return nil, err
 	}
 
+	// Fetch normalization bases
+	contracts10M, err := r.getContracts10MByYearForRegion(ctx, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	directContracts, err := r.getDirectContractsByYearForRegion(ctx, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	items100K, err := r.getItems100KByYearForRegion(ctx, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
+	uniquePairs, err := r.getUniquePairsByYearForRegion(ctx, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+
 	return &RegionalTrendsResult{
-		RegionID:        regionID,
-		RegionName:      r.getRegionName(regionID),
-		Indicators:      indicators,
-		ContractsByYear: contractsByYear,
+		RegionID:               regionID,
+		RegionName:             r.getRegionName(regionID),
+		Indicators:             indicators,
+		ContractsByYear:        contractsByYear,
+		Contracts10MByYears:    contracts10M,
+		DirectContractsByYears: directContracts,
+		Items100KByYears:       items100K,
+		UniquePairsByYears:     uniquePairs,
 	}, nil
 }
 
@@ -2114,6 +2166,99 @@ func (r *Repository) getContractsByYearForRegion(
 		counts = append(counts, yc)
 	}
 
+	return counts, nil
+}
+
+// getContracts10MByYearForRegion returns contracts >= 10M by year for a region.
+func (r *Repository) getContracts10MByYearForRegion(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) ([]YearCount, error) {
+	query := `
+		SELECT fin_year, COUNT(*) as count
+		FROM contracts
+		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
+		  AND (contract_sum >= 10000000 OR fakt_sum >= 10000000)
+		GROUP BY fin_year
+		ORDER BY fin_year ASC
+	`
+	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
+}
+
+// getDirectContractsByYearForRegion returns direct procurement contracts by year for a region.
+func (r *Repository) getDirectContractsByYearForRegion(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) ([]YearCount, error) {
+	query := `
+		SELECT fin_year, COUNT(*) as count
+		FROM contracts
+		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
+		  AND (fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%')
+		GROUP BY fin_year
+		ORDER BY fin_year ASC
+	`
+	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
+}
+
+// getItems100KByYearForRegion returns contract items >= 100K by year for a region.
+func (r *Repository) getItems100KByYearForRegion(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) ([]YearCount, error) {
+	query := `
+		SELECT c.fin_year, COUNT(*) as count
+		FROM contract_plans cp
+		JOIN contracts c ON cp.contract_id = c.id
+		WHERE c.region_id = $1 AND c.fin_year >= $2 AND c.fin_year <= $3
+		  AND cp.price >= 100000
+		GROUP BY c.fin_year
+		ORDER BY c.fin_year ASC
+	`
+	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
+}
+
+// getUniquePairsByYearForRegion returns unique customer-supplier pairs by year for a region.
+func (r *Repository) getUniquePairsByYearForRegion(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) ([]YearCount, error) {
+	query := `
+		SELECT fin_year, COUNT(DISTINCT (customer_bin, supplier_bin)) as count
+		FROM contracts
+		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
+		  AND customer_bin IS NOT NULL AND supplier_bin IS NOT NULL
+		GROUP BY fin_year
+		ORDER BY fin_year ASC
+	`
+	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
+}
+
+// queryYearCounts is a helper to query year counts.
+func (r *Repository) queryYearCounts(
+	ctx context.Context,
+	query string,
+	regionID int32,
+	fromYear, toYear int32,
+) ([]YearCount, error) {
+	rows, err := r.pool.Query(ctx, query, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var counts []YearCount
+	for rows.Next() {
+		var yc YearCount
+		if scanErr := rows.Scan(&yc.Year, &yc.Count); scanErr != nil {
+			return nil, scanErr
+		}
+		counts = append(counts, yc)
+	}
 	return counts, nil
 }
 

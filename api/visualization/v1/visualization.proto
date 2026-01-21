@@ -113,6 +113,15 @@ message MarketYearStats {
   int64 unique_suppliers = 3;
   // Number of unique customers in this year.
   int64 unique_customers = 4;
+  // Normalization bases for fair indicator comparison.
+  // Contracts with sum >= 10M tenge (for main indicators).
+  int64 contracts_10m_count = 5;
+  // Direct procurement contracts (for CONTRACT_FRAGMENTATION).
+  int64 direct_contracts_count = 6;
+  // Contract items with price >= 100K tenge (for ANOMALOUS_PRICES).
+  int64 items_100k_count = 7;
+  // Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY).
+  int64 unique_pairs_count = 8;
 }
 
 // === Tender Competition ===
@@ -192,6 +201,15 @@ message RegionIndicatorData {
   repeated IndicatorCount indicators = 3;
   // Total contracts in this region (for normalization).
   int64 total_contracts = 4;
+  // Normalization bases for fair indicator comparison.
+  // Contracts with sum >= 10M tenge (for main indicators).
+  int64 contracts_10m_count = 5;
+  // Direct procurement contracts (for CONTRACT_FRAGMENTATION).
+  int64 direct_contracts_count = 6;
+  // Contract items with price >= 100K tenge (for ANOMALOUS_PRICES).
+  int64 items_100k_count = 7;
+  // Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY).
+  int64 unique_pairs_count = 8;
 }
 
 message IndicatorCount {
@@ -253,6 +271,15 @@ message GetRegionalTrendsResponse {
   repeated IndicatorYearData indicators = 3;
   // Contract counts by year for normalization.
   repeated YearCount contracts_by_years = 4;
+  // Normalization bases by year for fair indicator comparison.
+  // Contracts with sum >= 10M tenge by year.
+  repeated YearCount contracts_10m_by_years = 5;
+  // Direct procurement contracts by year.
+  repeated YearCount direct_contracts_by_years = 6;
+  // Contract items with price >= 100K tenge by year.
+  repeated YearCount items_100k_by_years = 7;
+  // Unique customer-supplier pairs by year.
+  repeated YearCount unique_pairs_by_years = 8;
 }
 
 // === Procurement by Trade Method ===

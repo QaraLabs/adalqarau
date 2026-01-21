@@ -513,10 +513,14 @@ type YearCount struct {
 
 // RegionIndicatorData holds indicator counts for a region.
 type RegionIndicatorData struct {
-	RegionID       int32
-	RegionName     string
-	Indicators     []IndicatorCount
-	TotalContracts int64
+	RegionID             int32
+	RegionName           string
+	Indicators           []IndicatorCount
+	TotalContracts       int64
+	Contracts10MCount    int64
+	DirectContractsCount int64
+	Items100KCount       int64
+	UniquePairsCount     int64
 }
 
 // IndicatorCount holds count for a specific indicator.
@@ -604,10 +608,14 @@ func (s *Service) GetIndicatorsByRegion(
 			})
 		}
 		result = append(result, RegionIndicatorData{
-			RegionID:       item.RegionID,
-			RegionName:     item.RegionName,
-			Indicators:     indicators,
-			TotalContracts: item.TotalContracts,
+			RegionID:             item.RegionID,
+			RegionName:           item.RegionName,
+			Indicators:           indicators,
+			TotalContracts:       item.TotalContracts,
+			Contracts10MCount:    item.Contracts10MCount,
+			DirectContractsCount: item.DirectContractsCount,
+			Items100KCount:       item.Items100KCount,
+			UniquePairsCount:     item.UniquePairsCount,
 		})
 	}
 
@@ -619,10 +627,14 @@ func (s *Service) GetIndicatorsByRegion(
 
 // MarketYearStats holds market statistics for a single year.
 type MarketYearStats struct {
-	Year            int32
-	ContractCount   int64
-	UniqueSuppliers int64
-	UniqueCustomers int64
+	Year                 int32
+	ContractCount        int64
+	UniqueSuppliers      int64
+	UniqueCustomers      int64
+	Contracts10MCount    int64
+	DirectContractsCount int64
+	Items100KCount       int64
+	UniquePairsCount     int64
 }
 
 // MarketStatsResult holds the full market statistics result.
@@ -655,10 +667,14 @@ func (s *Service) GetMarketStatsByYear(
 	years := make([]MarketYearStats, 0, len(data.Years))
 	for _, y := range data.Years {
 		years = append(years, MarketYearStats{
-			Year:            y.Year,
-			ContractCount:   y.ContractCount,
-			UniqueSuppliers: y.UniqueSuppliers,
-			UniqueCustomers: y.UniqueCustomers,
+			Year:                 y.Year,
+			ContractCount:        y.ContractCount,
+			UniqueSuppliers:      y.UniqueSuppliers,
+			UniqueCustomers:      y.UniqueCustomers,
+			Contracts10MCount:    y.Contracts10MCount,
+			DirectContractsCount: y.DirectContractsCount,
+			Items100KCount:       y.Items100KCount,
+			UniquePairsCount:     y.UniquePairsCount,
 		})
 	}
 
@@ -914,10 +930,14 @@ func (s *Service) GetPartnershipByTradeMethod(
 
 // RegionalTrendsResult holds indicator trends for a specific region.
 type RegionalTrendsResult struct {
-	RegionID        int32
-	RegionName      string
-	Indicators      []IndicatorYearData
-	ContractsByYear []YearCount
+	RegionID               int32
+	RegionName             string
+	Indicators             []IndicatorYearData
+	ContractsByYear        []YearCount
+	Contracts10MByYears    []YearCount
+	DirectContractsByYears []YearCount
+	Items100KByYears       []YearCount
+	UniquePairsByYears     []YearCount
 }
 
 // GetIndicatorsByYearAndRegion returns indicator trends for a specific region.
@@ -965,11 +985,36 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 		})
 	}
 
+	// Map normalization bases
+	contracts10M := make([]YearCount, 0, len(data.Contracts10MByYears))
+	for _, c := range data.Contracts10MByYears {
+		contracts10M = append(contracts10M, YearCount{Year: c.Year, Count: c.Count})
+	}
+
+	directContracts := make([]YearCount, 0, len(data.DirectContractsByYears))
+	for _, c := range data.DirectContractsByYears {
+		directContracts = append(directContracts, YearCount{Year: c.Year, Count: c.Count})
+	}
+
+	items100K := make([]YearCount, 0, len(data.Items100KByYears))
+	for _, c := range data.Items100KByYears {
+		items100K = append(items100K, YearCount{Year: c.Year, Count: c.Count})
+	}
+
+	uniquePairs := make([]YearCount, 0, len(data.UniquePairsByYears))
+	for _, c := range data.UniquePairsByYears {
+		uniquePairs = append(uniquePairs, YearCount{Year: c.Year, Count: c.Count})
+	}
+
 	result := &RegionalTrendsResult{
-		RegionID:        data.RegionID,
-		RegionName:      data.RegionName,
-		Indicators:      indicators,
-		ContractsByYear: contractsByYear,
+		RegionID:               data.RegionID,
+		RegionName:             data.RegionName,
+		Indicators:             indicators,
+		ContractsByYear:        contractsByYear,
+		Contracts10MByYears:    contracts10M,
+		DirectContractsByYears: directContracts,
+		Items100KByYears:       items100K,
+		UniquePairsByYears:     uniquePairs,
 	}
 
 	_ = s.cache.Set(ctx, cacheKey, result)

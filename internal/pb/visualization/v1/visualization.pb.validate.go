@@ -313,6 +313,14 @@ func (m *MarketYearStats) validate(all bool) error {
 
 	// no validation rules for UniqueCustomers
 
+	// no validation rules for Contracts_10MCount
+
+	// no validation rules for DirectContractsCount
+
+	// no validation rules for Items_100KCount
+
+	// no validation rules for UniquePairsCount
+
 	if len(errors) > 0 {
 		return MarketYearStatsMultiError(errors)
 	}
@@ -1409,6 +1417,14 @@ func (m *RegionIndicatorData) validate(all bool) error {
 
 	// no validation rules for TotalContracts
 
+	// no validation rules for Contracts_10MCount
+
+	// no validation rules for DirectContractsCount
+
+	// no validation rules for Items_100KCount
+
+	// no validation rules for UniquePairsCount
+
 	if len(errors) > 0 {
 		return RegionIndicatorDataMultiError(errors)
 	}
@@ -2275,6 +2291,142 @@ func (m *GetRegionalTrendsResponse) validate(all bool) error {
 			if err := v.Validate(); err != nil {
 				return GetRegionalTrendsResponseValidationError{
 					field:  fmt.Sprintf("ContractsByYears[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	for idx, item := range m.GetContracts_10MByYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetRegionalTrendsResponseValidationError{
+						field:  fmt.Sprintf("Contracts_10MByYears[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetRegionalTrendsResponseValidationError{
+						field:  fmt.Sprintf("Contracts_10MByYears[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetRegionalTrendsResponseValidationError{
+					field:  fmt.Sprintf("Contracts_10MByYears[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	for idx, item := range m.GetDirectContractsByYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetRegionalTrendsResponseValidationError{
+						field:  fmt.Sprintf("DirectContractsByYears[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetRegionalTrendsResponseValidationError{
+						field:  fmt.Sprintf("DirectContractsByYears[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetRegionalTrendsResponseValidationError{
+					field:  fmt.Sprintf("DirectContractsByYears[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	for idx, item := range m.GetItems_100KByYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetRegionalTrendsResponseValidationError{
+						field:  fmt.Sprintf("Items_100KByYears[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetRegionalTrendsResponseValidationError{
+						field:  fmt.Sprintf("Items_100KByYears[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetRegionalTrendsResponseValidationError{
+					field:  fmt.Sprintf("Items_100KByYears[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	for idx, item := range m.GetUniquePairsByYears() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetRegionalTrendsResponseValidationError{
+						field:  fmt.Sprintf("UniquePairsByYears[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetRegionalTrendsResponseValidationError{
+						field:  fmt.Sprintf("UniquePairsByYears[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetRegionalTrendsResponseValidationError{
+					field:  fmt.Sprintf("UniquePairsByYears[%v]", idx),
 					reason: "embedded message failed validation",
 					cause:  err,
 				}

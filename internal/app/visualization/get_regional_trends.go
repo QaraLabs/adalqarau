@@ -70,10 +70,41 @@ func (i *Implementation) GetRegionalTrends(
 		})
 	}
 
+	// Map normalization bases
+	contracts10MByYears := make([]*pb.YearCount, 0, len(result.Contracts10MByYears))
+	for _, c := range result.Contracts10MByYears {
+		contracts10MByYears = append(
+			contracts10MByYears,
+			&pb.YearCount{Year: c.Year, Count: c.Count},
+		)
+	}
+
+	directContractsByYears := make([]*pb.YearCount, 0, len(result.DirectContractsByYears))
+	for _, c := range result.DirectContractsByYears {
+		directContractsByYears = append(
+			directContractsByYears,
+			&pb.YearCount{Year: c.Year, Count: c.Count},
+		)
+	}
+
+	items100KByYears := make([]*pb.YearCount, 0, len(result.Items100KByYears))
+	for _, c := range result.Items100KByYears {
+		items100KByYears = append(items100KByYears, &pb.YearCount{Year: c.Year, Count: c.Count})
+	}
+
+	uniquePairsByYears := make([]*pb.YearCount, 0, len(result.UniquePairsByYears))
+	for _, c := range result.UniquePairsByYears {
+		uniquePairsByYears = append(uniquePairsByYears, &pb.YearCount{Year: c.Year, Count: c.Count})
+	}
+
 	return connect.NewResponse(&pb.GetRegionalTrendsResponse{
-		RegionId:         result.RegionID,
-		RegionName:       result.RegionName,
-		Indicators:       indicators,
-		ContractsByYears: contractsByYear,
+		RegionId:               result.RegionID,
+		RegionName:             result.RegionName,
+		Indicators:             indicators,
+		ContractsByYears:       contractsByYear,
+		Contracts_10MByYears:   contracts10MByYears,
+		DirectContractsByYears: directContractsByYears,
+		Items_100KByYears:      items100KByYears,
+		UniquePairsByYears:     uniquePairsByYears,
 	}), nil
 }
