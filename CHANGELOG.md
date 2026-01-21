@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.16.2](https://github.com/DACA-Project/daca-fe/compare/v4.16.1...v4.16.2) (2026-01-21)
+
+
+### Bug Fixes
+
+* correctly apply log scale to normalized values in charts ([93531f6](https://github.com/DACA-Project/daca-fe/commit/93531f68ccf80907b986acacdb15b0ad0ed5e00d))
+
 ## [4.16.1](https://github.com/DACA-Project/daca-fe/compare/v4.16.0...v4.16.1) (2026-01-21)
 
 
