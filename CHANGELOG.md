@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.15.0](https://github.com/DACA-Project/daca-fe/compare/v4.14.2...v4.15.0) (2026-01-21)
+
+
+### Features
+
+* implement fair normalization for indicator charts ([3b4de66](https://github.com/DACA-Project/daca-fe/commit/3b4de662ca019a189142a7ac9819b40793010b0f))
+
 ## [4.14.2](https://github.com/DACA-Project/daca-fe/compare/v4.14.1...v4.14.2) (2026-01-21)
 
 
