@@ -27,7 +27,7 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		prepare func(mc *minimock.Controller) *mocks.TelegramAdapterMock
+		prepare func(mc *minimock.Controller) *mocks.AdapterMock
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
@@ -42,8 +42,8 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 					CreatedAt:   time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC),
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(nil)
 				return adapter
 			},
@@ -62,8 +62,8 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 					Reason:      lo.ToPtr("Duplicate entry"),
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(nil)
 				return adapter
 			},
@@ -81,8 +81,8 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 					CreatedAt:   time.Date(2023, 1, 1, 12, 0, 0, 0, time.UTC),
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(errors.New("telegram error"))
 				return adapter
 			},
@@ -100,8 +100,8 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 					CreatedAt:   time.Date(2023, 2, 1, 10, 30, 0, 0, time.UTC),
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(nil)
 				return adapter
 			},
@@ -115,9 +115,9 @@ func TestService_NotifyCloseIndicator(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
-			repo := mocks.NewTelegramRepositoryMock(mc)
-			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{UserActions: 8})
+			repo := mocks.NewRepositoryMock(mc)
+			kvStore := mocks.NewKeyValueStoreMock(mc)
+			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{UserActions: 8})
 
 			err := service.NotifyCloseIndicator(tt.args.ctx, tt.args.updateReq)
 

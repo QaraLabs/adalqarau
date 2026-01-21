@@ -23,7 +23,7 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		prepare func(mc *minimock.Controller) *mocks.TelegramAdapterMock
+		prepare func(mc *minimock.Controller) *mocks.AdapterMock
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
@@ -37,8 +37,8 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 					Status:    export.UnloadStatusCreated,
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(nil)
 				return adapter
 			},
@@ -55,8 +55,8 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 					Status:    export.UnloadStatusCreated,
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(errors.New("telegram error"))
 				return adapter
 			},
@@ -73,8 +73,8 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 					Status:    export.UnloadStatusCreated,
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(nil)
 				return adapter
 			},
@@ -88,9 +88,9 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
-			repo := mocks.NewTelegramRepositoryMock(mc)
-			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{Unloads: 5})
+			repo := mocks.NewRepositoryMock(mc)
+			kvStore := mocks.NewKeyValueStoreMock(mc)
+			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Unloads: 5})
 
 			err := service.NotifyUnloadCreated(tt.args.ctx, tt.args.unload)
 
@@ -110,7 +110,7 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		prepare func(mc *minimock.Controller) *mocks.TelegramAdapterMock
+		prepare func(mc *minimock.Controller) *mocks.AdapterMock
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
@@ -125,8 +125,8 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 					URL:       "https://example.com/file.xlsx",
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(nil)
 				return adapter
 			},
@@ -144,8 +144,8 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 					URL:       "https://example.com/file.xlsx",
 				},
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageMock.Return(errors.New("telegram error"))
 				return adapter
 			},
@@ -159,9 +159,9 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
-			repo := mocks.NewTelegramRepositoryMock(mc)
-			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{Unloads: 5})
+			repo := mocks.NewRepositoryMock(mc)
+			kvStore := mocks.NewKeyValueStoreMock(mc)
+			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Unloads: 5})
 
 			err := service.NotifyUnloadCompleted(tt.args.ctx, tt.args.unload)
 

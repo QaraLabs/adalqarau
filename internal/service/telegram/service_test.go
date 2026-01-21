@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/adapter/vault"
 	telegramrepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/telegram"
 	"github.com/DACA-Project/daca-api/internal/service/telegram/mocks"
@@ -24,7 +23,7 @@ func TestService_GenerateConnectCode(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		prepare func(mc *minimock.Controller) *mocks.VaultClientMock
+		prepare func(mc *minimock.Controller) *mocks.KeyValueStoreMock
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
@@ -33,25 +32,25 @@ func TestService_GenerateConnectCode(t *testing.T) {
 				ctx:        t.Context(),
 				telegramID: 123456789,
 			},
-			prepare: func(mc *minimock.Controller) *mocks.VaultClientMock {
-				vaultClient := mocks.NewVaultClientMock(mc)
-				vaultClient.GetMock.Return(nil, vault.ErrKeyNotFound)
-				vaultClient.StoreWithTTLMock.Return(nil)
-				return vaultClient
+			prepare: func(mc *minimock.Controller) *mocks.KeyValueStoreMock {
+				kvStore := mocks.NewKeyValueStoreMock(mc)
+				kvStore.GetMock.Return("", nil) // Key not found
+				kvStore.SetMock.Return(nil)
+				return kvStore
 			},
 			wantErr: assert.NoError,
 		},
 		{
-			name: "vault error on code storage",
+			name: "valkey error on code storage",
 			args: args{
 				ctx:        t.Context(),
 				telegramID: 123456789,
 			},
-			prepare: func(mc *minimock.Controller) *mocks.VaultClientMock {
-				vaultClient := mocks.NewVaultClientMock(mc)
-				vaultClient.GetMock.Return(nil, vault.ErrKeyNotFound)
-				vaultClient.StoreWithTTLMock.Return(errors.New("vault error"))
-				return vaultClient
+			prepare: func(mc *minimock.Controller) *mocks.KeyValueStoreMock {
+				kvStore := mocks.NewKeyValueStoreMock(mc)
+				kvStore.GetMock.Return("", nil) // Key not found
+				kvStore.SetMock.Return(errors.New("valkey error"))
+				return kvStore
 			},
 			wantErr: assert.Error,
 		},
@@ -62,10 +61,10 @@ func TestService_GenerateConnectCode(t *testing.T) {
 			t.Parallel()
 
 			mc := minimock.NewController(t)
-			adapter := mocks.NewTelegramAdapterMock(mc)
-			repo := mocks.NewTelegramRepositoryMock(mc)
-			vaultClient := tt.prepare(mc)
-			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{})
+			adapter := mocks.NewAdapterMock(mc)
+			repo := mocks.NewRepositoryMock(mc)
+			kvStore := tt.prepare(mc)
+			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{})
 
 			code, err := service.GenerateConnectCode(tt.args.ctx, tt.args.telegramID)
 
@@ -91,7 +90,7 @@ func TestService_ConnectUser(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		prepare func(mc *minimock.Controller) (*mocks.VaultClientMock, *mocks.TelegramRepositoryMock)
+		prepare func(mc *minimock.Controller) (*mocks.KeyValueStoreMock, *mocks.RepositoryMock)
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
@@ -101,24 +100,22 @@ func TestService_ConnectUser(t *testing.T) {
 				code:     "123456",
 				username: "testuser",
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.VaultClientMock, *mocks.TelegramRepositoryMock) {
-				vaultClient := mocks.NewVaultClientMock(mc)
-				repo := mocks.NewTelegramRepositoryMock(mc)
+			prepare: func(mc *minimock.Controller) (*mocks.KeyValueStoreMock, *mocks.RepositoryMock) {
+				kvStore := mocks.NewKeyValueStoreMock(mc)
+				repo := mocks.NewRepositoryMock(mc)
 
-				vaultClient.GetMock.Set(func(_ context.Context, _ string) (interface{}, error) {
-					return map[string]interface{}{
-						"TelegramID": "123456789",
-						"ExpiresAt":  "2099-01-01T00:00:00Z",
-					}, nil
-				})
-				vaultClient.DeleteMock.Return(nil)
+				kvStore.GetMock.Return(
+					`{"code":"123456","telegram_id":123456789,"expires_at":"2099-01-01T00:00:00Z"}`,
+					nil,
+				)
+				kvStore.DeleteMock.Return(nil)
 
 				repo.GetUserByUsernameMock.Expect(t.Context(), "testuser").
 					Return(&telegramrepo.User{ID: 1, Username: "testuser"}, nil)
 				repo.UpdateUserTelegramIDMock.Expect(t.Context(), "testuser", int64(123456789)).
 					Return(nil)
 
-				return vaultClient, repo
+				return kvStore, repo
 			},
 			wantErr: assert.NoError,
 		},
@@ -129,13 +126,13 @@ func TestService_ConnectUser(t *testing.T) {
 				code:     "invalid",
 				username: "testuser",
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.VaultClientMock, *mocks.TelegramRepositoryMock) {
-				vaultClient := mocks.NewVaultClientMock(mc)
-				repo := mocks.NewTelegramRepositoryMock(mc)
+			prepare: func(mc *minimock.Controller) (*mocks.KeyValueStoreMock, *mocks.RepositoryMock) {
+				kvStore := mocks.NewKeyValueStoreMock(mc)
+				repo := mocks.NewRepositoryMock(mc)
 
-				vaultClient.GetMock.Return(nil, vault.ErrKeyNotFound)
+				kvStore.GetMock.Return("", errors.New("key not found"))
 
-				return vaultClient, repo
+				return kvStore, repo
 			},
 			wantErr: assert.Error,
 		},
@@ -146,22 +143,20 @@ func TestService_ConnectUser(t *testing.T) {
 				code:     "123456",
 				username: "nonexistent",
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.VaultClientMock, *mocks.TelegramRepositoryMock) {
-				vaultClient := mocks.NewVaultClientMock(mc)
-				repo := mocks.NewTelegramRepositoryMock(mc)
+			prepare: func(mc *minimock.Controller) (*mocks.KeyValueStoreMock, *mocks.RepositoryMock) {
+				kvStore := mocks.NewKeyValueStoreMock(mc)
+				repo := mocks.NewRepositoryMock(mc)
 
-				vaultClient.GetMock.Set(func(_ context.Context, _ string) (interface{}, error) {
-					return map[string]interface{}{
-						"TelegramID": "123456789",
-						"ExpiresAt":  "2099-01-01T00:00:00Z",
-					}, nil
-				})
-				vaultClient.DeleteMock.Return(nil)
+				kvStore.GetMock.Return(
+					`{"code":"123456","telegram_id":123456789,"expires_at":"2099-01-01T00:00:00Z"}`,
+					nil,
+				)
+				kvStore.DeleteMock.Return(nil)
 
 				repo.GetUserByUsernameMock.Expect(t.Context(), "nonexistent").
 					Return(&telegramrepo.User{}, errors.New("user not found"))
 
-				return vaultClient, repo
+				return kvStore, repo
 			},
 			wantErr: assert.Error,
 		},
@@ -172,24 +167,22 @@ func TestService_ConnectUser(t *testing.T) {
 				code:     "123456",
 				username: "testuser",
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.VaultClientMock, *mocks.TelegramRepositoryMock) {
-				vaultClient := mocks.NewVaultClientMock(mc)
-				repo := mocks.NewTelegramRepositoryMock(mc)
+			prepare: func(mc *minimock.Controller) (*mocks.KeyValueStoreMock, *mocks.RepositoryMock) {
+				kvStore := mocks.NewKeyValueStoreMock(mc)
+				repo := mocks.NewRepositoryMock(mc)
 
-				vaultClient.GetMock.Set(func(_ context.Context, _ string) (interface{}, error) {
-					return map[string]interface{}{
-						"TelegramID": "123456789",
-						"ExpiresAt":  "2099-01-01T00:00:00Z",
-					}, nil
-				})
-				vaultClient.DeleteMock.Return(nil)
+				kvStore.GetMock.Return(
+					`{"code":"123456","telegram_id":123456789,"expires_at":"2099-01-01T00:00:00Z"}`,
+					nil,
+				)
+				kvStore.DeleteMock.Return(nil)
 
 				repo.GetUserByUsernameMock.Expect(t.Context(), "testuser").
 					Return(&telegramrepo.User{ID: 1, Username: "testuser"}, nil)
 				repo.UpdateUserTelegramIDMock.Expect(t.Context(), "testuser", int64(123456789)).
 					Return(errors.New("update error"))
 
-				return vaultClient, repo
+				return kvStore, repo
 			},
 			wantErr: assert.Error,
 		},
@@ -200,9 +193,9 @@ func TestService_ConnectUser(t *testing.T) {
 			t.Parallel()
 
 			mc := minimock.NewController(t)
-			adapter := mocks.NewTelegramAdapterMock(mc)
-			vaultClient, repo := tt.prepare(mc)
-			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{})
+			adapter := mocks.NewAdapterMock(mc)
+			kvStore, repo := tt.prepare(mc)
+			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{})
 
 			err := service.ConnectUser(tt.args.ctx, tt.args.code, tt.args.username)
 
@@ -224,7 +217,7 @@ func TestService_SendNotificationToUser(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		prepare func(mc *minimock.Controller) (*mocks.TelegramAdapterMock, *mocks.TelegramRepositoryMock)
+		prepare func(mc *minimock.Controller) (*mocks.AdapterMock, *mocks.RepositoryMock)
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
@@ -234,9 +227,9 @@ func TestService_SendNotificationToUser(t *testing.T) {
 				username: "testuser",
 				message:  "Test message",
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.TelegramAdapterMock, *mocks.TelegramRepositoryMock) {
-				adapter := mocks.NewTelegramAdapterMock(mc)
-				repo := mocks.NewTelegramRepositoryMock(mc)
+			prepare: func(mc *minimock.Controller) (*mocks.AdapterMock, *mocks.RepositoryMock) {
+				adapter := mocks.NewAdapterMock(mc)
+				repo := mocks.NewRepositoryMock(mc)
 
 				telegramID := int64(123456789)
 				repo.GetUserByUsernameMock.Expect(t.Context(), "testuser").
@@ -256,9 +249,9 @@ func TestService_SendNotificationToUser(t *testing.T) {
 				username: "nonexistent",
 				message:  "Test message",
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.TelegramAdapterMock, *mocks.TelegramRepositoryMock) {
-				adapter := mocks.NewTelegramAdapterMock(mc)
-				repo := mocks.NewTelegramRepositoryMock(mc)
+			prepare: func(mc *minimock.Controller) (*mocks.AdapterMock, *mocks.RepositoryMock) {
+				adapter := mocks.NewAdapterMock(mc)
+				repo := mocks.NewRepositoryMock(mc)
 
 				repo.GetUserByUsernameMock.Expect(t.Context(), "nonexistent").
 					Return(&telegramrepo.User{}, errors.New("user not found"))
@@ -274,9 +267,9 @@ func TestService_SendNotificationToUser(t *testing.T) {
 				username: "testuser",
 				message:  "Test message",
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.TelegramAdapterMock, *mocks.TelegramRepositoryMock) {
-				adapter := mocks.NewTelegramAdapterMock(mc)
-				repo := mocks.NewTelegramRepositoryMock(mc)
+			prepare: func(mc *minimock.Controller) (*mocks.AdapterMock, *mocks.RepositoryMock) {
+				adapter := mocks.NewAdapterMock(mc)
+				repo := mocks.NewRepositoryMock(mc)
 
 				repo.GetUserByUsernameMock.Expect(t.Context(), "testuser").
 					Return(&telegramrepo.User{ID: 1, Username: "testuser", TelegramID: nil}, nil)
@@ -293,8 +286,8 @@ func TestService_SendNotificationToUser(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter, repo := tt.prepare(mc)
-			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{})
+			kvStore := mocks.NewKeyValueStoreMock(mc)
+			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{})
 
 			err := service.SendNotificationToUser(tt.args.ctx, tt.args.username, tt.args.message)
 
@@ -314,7 +307,7 @@ func TestService_SendNotificationToAdminChat(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		prepare func(mc *minimock.Controller) *mocks.TelegramAdapterMock
+		prepare func(mc *minimock.Controller) *mocks.AdapterMock
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
@@ -323,8 +316,8 @@ func TestService_SendNotificationToAdminChat(t *testing.T) {
 				ctx:     t.Context(),
 				message: "Admin notification test",
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageWithFormatMock.Return(nil)
 				return adapter
 			},
@@ -336,8 +329,8 @@ func TestService_SendNotificationToAdminChat(t *testing.T) {
 				ctx:     t.Context(),
 				message: "Admin notification test",
 			},
-			prepare: func(mc *minimock.Controller) *mocks.TelegramAdapterMock {
-				adapter := mocks.NewTelegramAdapterMock(mc)
+			prepare: func(mc *minimock.Controller) *mocks.AdapterMock {
+				adapter := mocks.NewAdapterMock(mc)
 				adapter.SendMessageWithFormatMock.Return(errors.New("telegram error"))
 				return adapter
 			},
@@ -351,9 +344,9 @@ func TestService_SendNotificationToAdminChat(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
-			repo := mocks.NewTelegramRepositoryMock(mc)
-			vaultClient := mocks.NewVaultClientMock(mc)
-			service := telegram.New(adapter, repo, vaultClient, telegram.TopicIDs{Errors: 2})
+			repo := mocks.NewRepositoryMock(mc)
+			kvStore := mocks.NewKeyValueStoreMock(mc)
+			service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Errors: 2})
 
 			err := service.SendNotificationToAdminChat(tt.args.ctx, tt.args.message)
 
