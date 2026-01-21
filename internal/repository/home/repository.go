@@ -1985,89 +1985,104 @@ type RegionalTrendsResult struct {
 }
 
 // GetIndicatorsByYearAndRegion returns aggregated indicator counts by year for a specific region.
+// Optimized to use a single UNION ALL query instead of N+1 queries.
 func (r *Repository) GetIndicatorsByYearAndRegion(
 	ctx context.Context,
 	regionID int32,
 	fromYear, toYear int32,
 ) (*RegionalTrendsResult, error) {
-	tables := getIndicatorTablesWithYear()
-	indicators := make([]IndicatorYearData, 0, len(tables))
-
-	for _, table := range tables {
-		yearCounts, err := r.getYearCountsForTableByRegion(
-			ctx,
-			table.TableName,
-			regionID,
-			fromYear,
-			toYear,
-		)
-		if err != nil {
-			return nil, err
-		}
-
-		indicators = append(indicators, IndicatorYearData{
-			Indicator: table.Indicator,
-			Label:     table.Label,
-			Years:     yearCounts,
-		})
+	indicators, err := r.getRegionalIndicatorCounts(ctx, regionID, fromYear, toYear)
+	if err != nil {
+		return nil, err
 	}
 
-	// Get contracts by year for this region
 	contractsByYear, err := r.getContractsByYearForRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
 		return nil, err
 	}
 
-	// Get region name
-	regionName := r.getRegionName(regionID)
-
 	return &RegionalTrendsResult{
 		RegionID:        regionID,
-		RegionName:      regionName,
+		RegionName:      r.getRegionName(regionID),
 		Indicators:      indicators,
 		ContractsByYear: contractsByYear,
 	}, nil
 }
 
-// getYearCountsForTableByRegion returns counts by year for a specific indicator table and region.
-func (r *Repository) getYearCountsForTableByRegion(
+// getRegionalIndicatorCounts fetches all indicator counts for a region using a single UNION ALL query.
+func (r *Repository) getRegionalIndicatorCounts(
 	ctx context.Context,
-	tableName string,
 	regionID int32,
 	fromYear, toYear int32,
-) ([]YearCount, error) {
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+) ([]IndicatorYearData, error) {
+	query := getRegionalIndicatorsQuery()
 
-	query := psql.Select("year", "COUNT(*) as count").
-		From(tableName).
-		Where(sq.Eq{"status": StatusPending}).
-		Where(sq.Eq{"region_id": regionID}).
-		Where(sq.GtOrEq{"year": fromYear}).
-		Where(sq.LtOrEq{"year": toYear}).
-		GroupBy("year").
-		OrderBy("year ASC")
-
-	sql, args, err := query.ToSql()
-	if err != nil {
-		return nil, err
-	}
-
-	rows, err := r.pool.Query(ctx, sql, args...)
+	rows, err := r.pool.Query(ctx, query, StatusPending, regionID, fromYear, toYear)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var counts []YearCount
+	indicatorMap := make(map[string]*IndicatorYearData)
 	for rows.Next() {
-		var yc YearCount
-		if scanErr := rows.Scan(&yc.Year, &yc.Count); scanErr != nil {
+		var indicator, label string
+		var year int32
+		var count int64
+		if scanErr := rows.Scan(&indicator, &label, &year, &count); scanErr != nil {
 			return nil, scanErr
 		}
-		counts = append(counts, yc)
+
+		if _, exists := indicatorMap[indicator]; !exists {
+			indicatorMap[indicator] = &IndicatorYearData{
+				Indicator: indicator,
+				Label:     label,
+				Years:     []YearCount{},
+			}
+		}
+		indicatorMap[indicator].Years = append(
+			indicatorMap[indicator].Years,
+			YearCount{Year: year, Count: count},
+		)
 	}
 
-	return counts, nil
+	// Build ordered result
+	indicatorOrder := []string{
+		"CONTRACT_SUM_INCREASE", "SUPER_DUMPING", "MINIMAL_DUMPING",
+		"ACCELERATED_PAYMENTS", "ANOMALOUS_PRICES", "CONTRACT_FRAGMENTATION",
+		"PARTNERSHIP_INTENSITY", "JOINT_BIDDERS",
+	}
+	result := make([]IndicatorYearData, 0, len(indicatorOrder))
+	for _, ind := range indicatorOrder {
+		if data, exists := indicatorMap[ind]; exists {
+			result = append(result, *data)
+		}
+	}
+	return result, nil
+}
+
+// getRegionalIndicatorsQuery returns the UNION ALL query for regional indicator counts.
+func getRegionalIndicatorsQuery() string {
+	return `
+		WITH all_indicators AS (
+			SELECT 'CONTRACT_SUM_INCREASE' as indicator, 'Увеличение суммы договора' as label, year, COUNT(*) as count
+			FROM indicators.contract_sum_increase WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'SUPER_DUMPING', 'Сверх демпинговые договора', year, COUNT(*) FROM indicators.super_dumping WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'MINIMAL_DUMPING', 'Минимальные демпинговые договора', year, COUNT(*) FROM indicators.minimal_dumping WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'ACCELERATED_PAYMENTS', 'Ускоренное согласование оплаты', year, COUNT(*) FROM indicators.accelerated_payments WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'ANOMALOUS_PRICES', 'Аномальные цены', year, COUNT(*) FROM indicators.anomalous_prices WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'CONTRACT_FRAGMENTATION', 'Фрагментация договора', year, COUNT(*) FROM indicators.contract_fragmentation WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'PARTNERSHIP_INTENSITY', 'Анализ интенсивности партнерства', year, COUNT(*) FROM partnerships.partnership_intensity_years WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+			UNION ALL
+			SELECT 'JOINT_BIDDERS', 'Частые совместные участники', year, COUNT(*) FROM partnerships.joint_bidders_2_years WHERE status = $1 AND region_id = $2 AND year >= $3 AND year <= $4 AND hidden = false GROUP BY year
+		)
+		SELECT indicator, label, year, count FROM all_indicators ORDER BY indicator, year
+	`
 }
 
 // getContractsByYearForRegion returns contract counts by year for a specific region.
