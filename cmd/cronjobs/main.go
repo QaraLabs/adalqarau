@@ -19,6 +19,11 @@ import (
 
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/collect_enstru_prices"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/fill_enstru_price_gaps"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/gap_fill_contracts_1"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/gap_fill_contracts_2"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/gap_fill_contracts_3"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/gap_fill_contracts_4"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/gap_fill_contracts_5"
 	process_problematic_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_accelerated_payments"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_anomalous_prices"
 	process_contract_fragmentation "github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_fragmentation"
@@ -314,6 +319,41 @@ func defineCoreJobs(cfg *config.Config) []JobDefinition {
 				)
 			},
 			Config: cfg.Cron.Jobs.ProcessMinimalDumpingContracts,
+		},
+		{
+			Name: "gap_fill_contracts_1",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				gap_fill_contracts_1.RunGapFillContractsCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.GapFillContracts1,
+		},
+		{
+			Name: "gap_fill_contracts_2",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				gap_fill_contracts_2.RunGapFillContractsCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.GapFillContracts2,
+		},
+		{
+			Name: "gap_fill_contracts_3",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				gap_fill_contracts_3.RunGapFillContractsCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.GapFillContracts3,
+		},
+		{
+			Name: "gap_fill_contracts_4",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				gap_fill_contracts_4.RunGapFillContractsCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.GapFillContracts4,
+		},
+		{
+			Name: "gap_fill_contracts_5",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				gap_fill_contracts_5.RunGapFillContractsCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.GapFillContracts5,
 		},
 	}
 }
