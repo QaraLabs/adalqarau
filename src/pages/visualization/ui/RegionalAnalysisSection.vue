@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { api } from "@/shared/api";
+import { getIndicatorColor } from "@/shared/lib/chart-colors";
 
 const props = defineProps<{
   showCurrentYear: boolean;
@@ -31,7 +32,7 @@ const props = defineProps<{
 }>();
 
 // Indicator type filter
-type IndicatorType = "main" | "partnership";
+type IndicatorType = "main" | "partnership" | "all";
 const selectedRegionIndicatorType = ref<IndicatorType>("main");
 const selectedTrendsIndicatorType = ref<IndicatorType>("main");
 
@@ -122,18 +123,6 @@ const regionOptions = computed(() =>
   })),
 );
 
-// Color palette for indicators
-const indicatorColors: Record<string, string> = {
-  CONTRACT_SUM_INCREASE: "#3b82f6",
-  SUPER_DUMPING: "#ef4444",
-  MINIMAL_DUMPING: "#f97316",
-  ACCELERATED_PAYMENTS: "#8b5cf6",
-  ANOMALOUS_PRICES: "#ec4899",
-  JOINT_BIDDERS: "#06b6d4",
-  PARTNERSHIP_INTENSITY: "#10b981",
-  CONTRACT_FRAGMENTATION: "#84cc16",
-};
-
 // Helper to get normalization base for an indicator
 // Each indicator type uses different contract subsets for fair comparison
 const getNormalizationBaseForIndicator = (
@@ -168,9 +157,11 @@ const regionBarChartOption = computed<EChartsOption>(() => {
 
   // Get all unique indicators and filter by selected type
   const allowedIndicators =
-    selectedRegionIndicatorType.value === "main"
-      ? MAIN_INDICATORS
-      : PARTNERSHIP_INDICATORS;
+    selectedRegionIndicatorType.value === "all"
+      ? [...MAIN_INDICATORS, ...PARTNERSHIP_INDICATORS]
+      : selectedRegionIndicatorType.value === "main"
+        ? MAIN_INDICATORS
+        : PARTNERSHIP_INDICATORS;
 
   const allIndicators = new Set<string>();
   regionsData.value.regions.forEach((r) => {
@@ -229,7 +220,9 @@ const regionBarChartOption = computed<EChartsOption>(() => {
         if (isSelected) {
           const count = Number(ind.count || 0);
           if (showNormalized.value) {
-            const baseType = getNormalizationBaseForIndicator(ind.indicator || "");
+            const baseType = getNormalizationBaseForIndicator(
+              ind.indicator || "",
+            );
             const base = getRegionNormBase(region, baseType);
             // If base is not available or is 0, skip this indicator in the total
             if (base && base > 0) {
@@ -274,7 +267,7 @@ const regionBarChartOption = computed<EChartsOption>(() => {
       stack: "total",
       emphasis: { focus: "series" as const },
       data,
-      itemStyle: { color: indicatorColors[indicator] || "#94a3b8" },
+      itemStyle: { color: getIndicatorColor(indicator) },
     };
   });
 
@@ -374,9 +367,11 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
 
   // Filter indicators by selected type
   const allowedTrendsIndicators =
-    selectedTrendsIndicatorType.value === "main"
-      ? MAIN_INDICATORS
-      : PARTNERSHIP_INDICATORS;
+    selectedTrendsIndicatorType.value === "all"
+      ? [...MAIN_INDICATORS, ...PARTNERSHIP_INDICATORS]
+      : selectedTrendsIndicatorType.value === "main"
+        ? MAIN_INDICATORS
+        : PARTNERSHIP_INDICATORS;
 
   const filteredTrendsIndicators = trendsData.value.indicators.filter((ind) =>
     allowedTrendsIndicators.includes(ind.indicator || ""),
@@ -429,7 +424,7 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
       data,
       smooth: true,
       itemStyle: {
-        color: indicatorColors[ind.indicator || ""] || "#94a3b8",
+        color: getIndicatorColor(ind.indicator || ""),
       },
       symbol: "circle",
       symbolSize: 6,
@@ -496,7 +491,9 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
     <div class="grid gap-6">
       <!-- Indicators by Region (with normalized toggle) -->
       <Card>
-        <CardHeader class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader
+          class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div>
             <CardTitle>Индикаторы по регионам</CardTitle>
             <CardDescription>
@@ -510,8 +507,11 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
           <div class="flex flex-wrap items-center gap-3">
             <Tabs v-model="selectedRegionIndicatorType" class="w-auto">
               <TabsList class="h-8">
+                <TabsTrigger value="all" class="px-3 text-xs">
+                  Все
+                </TabsTrigger>
                 <TabsTrigger value="main" class="px-3 text-xs">
-                  Основные
+                  Количественные
                 </TabsTrigger>
                 <TabsTrigger value="partnership" class="px-3 text-xs">
                   Партнерские
@@ -558,7 +558,9 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
 
       <!-- Regional Trends -->
       <Card>
-        <CardHeader class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader
+          class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div>
             <CardTitle>Тренды по региону</CardTitle>
             <CardDescription>
@@ -572,8 +574,11 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
           <div class="flex flex-wrap items-center gap-3">
             <Tabs v-model="selectedTrendsIndicatorType" class="w-auto">
               <TabsList class="h-8">
+                <TabsTrigger value="all" class="px-3 text-xs">
+                  Все
+                </TabsTrigger>
                 <TabsTrigger value="main" class="px-3 text-xs">
-                  Основные
+                  Количественные
                 </TabsTrigger>
                 <TabsTrigger value="partnership" class="px-3 text-xs">
                   Партнерские

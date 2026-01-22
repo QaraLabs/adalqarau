@@ -14,6 +14,7 @@ import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
+import { SEMANTIC_COLORS } from "@/shared/lib/chart-colors";
 
 const props = defineProps<{
   showCurrentYear: boolean;
@@ -110,19 +111,19 @@ const yearlyChartOption = computed<EChartsOption>(() => {
         name: "Договоры",
         type: "bar",
         data: contracts,
-        itemStyle: { color: "#3b82f6" },
+        itemStyle: { color: SEMANTIC_COLORS.contracts },
       },
       {
         name: "Поставщики",
         type: "bar",
         data: suppliers,
-        itemStyle: { color: "#10b981" },
+        itemStyle: { color: SEMANTIC_COLORS.suppliers },
       },
       {
         name: "Заказчики",
         type: "bar",
         data: customers,
-        itemStyle: { color: "#f59e0b" },
+        itemStyle: { color: SEMANTIC_COLORS.customers },
       },
     ],
   };
@@ -192,7 +193,7 @@ const cumulativeChartOption = computed<EChartsOption>(() => {
         type: "line",
         data: contractsCum,
         smooth: true,
-        itemStyle: { color: "#3b82f6" },
+        itemStyle: { color: SEMANTIC_COLORS.contracts },
         areaStyle: { opacity: 0.1 },
       },
       {
@@ -200,7 +201,7 @@ const cumulativeChartOption = computed<EChartsOption>(() => {
         type: "line",
         data: suppliersCum,
         smooth: true,
-        itemStyle: { color: "#10b981" },
+        itemStyle: { color: SEMANTIC_COLORS.suppliers },
         areaStyle: { opacity: 0.1 },
       },
       {
@@ -208,7 +209,7 @@ const cumulativeChartOption = computed<EChartsOption>(() => {
         type: "line",
         data: customersCum,
         smooth: true,
-        itemStyle: { color: "#f59e0b" },
+        itemStyle: { color: SEMANTIC_COLORS.customers },
         areaStyle: { opacity: 0.1 },
       },
     ],

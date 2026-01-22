@@ -52,7 +52,10 @@ const INDICATOR_ROUTE_MAP: Record<
   string,
   { route: string; searchType: string }
 > = {
-  SORT_INDICATOR_CONTRACT_SUM_INCREASE: { route: "CONTRACT_DIFF", searchType: "id" },
+  SORT_INDICATOR_CONTRACT_SUM_INCREASE: {
+    route: "CONTRACT_DIFF",
+    searchType: "id",
+  },
   SORT_INDICATOR_SUPER_DUMPING: {
     route: "DUMPING_CONTRACT",
     searchType: "id",

@@ -148,7 +148,8 @@ const columns = computed<ColumnDef<ContractFragmentation>[]>(() => [
       const desc = row.original.refEnstruDesc;
       const extraDesc = row.original.refEnstruExtraDesc;
       if (!code) return "-";
-      if (!desc && !extraDesc) return h("span", { class: "block truncate" }, code);
+      if (!desc && !extraDesc)
+        return h("span", { class: "block truncate" }, code);
       const formattedContent = h("div", { class: "space-y-2" }, [
         desc
           ? h("div", [

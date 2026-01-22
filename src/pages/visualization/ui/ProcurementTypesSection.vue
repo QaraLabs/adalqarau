@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { FileText, RotateCcw } from "lucide-vue-next";
 import type { EChartsOption } from "echarts";
@@ -13,7 +13,11 @@ import {
 import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Button } from "@/shared/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { Badge } from "@/shared/ui/badge";
 import { api } from "@/shared/api";
+import { generateDistinctColors } from "@/shared/lib/chart-colors";
 
 const props = defineProps<{
   showCurrentYear: boolean;
@@ -26,6 +30,86 @@ const { data, isPending } = useQuery({
   staleTime: 5 * 60 * 1000, // 5 minutes
   gcTime: 30 * 60 * 1000, // 30 minutes
 });
+
+// Selected trade methods for filtering - using reactive object for proper Vue reactivity
+const selectedMethods = reactive<Record<string, boolean>>({});
+
+// Track if initial selection has been done
+const initializedSelection = ref(false);
+
+// Initialize selected methods when data loads
+watch(
+  () => data.value?.tradeMethods,
+  (methods) => {
+    if (methods && !initializedSelection.value) {
+      initializedSelection.value = true;
+      // Select top 10 by total count by default
+      const sorted = [...methods].sort((a, b) => {
+        const totalA =
+          a.years?.reduce((sum, y) => sum + Number(y.count || 0), 0) || 0;
+        const totalB =
+          b.years?.reduce((sum, y) => sum + Number(y.count || 0), 0) || 0;
+        return totalB - totalA;
+      });
+      sorted.slice(0, 10).forEach((m) => {
+        if (m.tradeMethod) selectedMethods[m.tradeMethod] = true;
+      });
+    }
+  },
+  { immediate: true },
+);
+
+// All available trade methods
+const allTradeMethods = computed((): string[] =>
+  (data.value?.tradeMethods || [])
+    .map((m) => m.tradeMethod)
+    .filter((m): m is string => !!m)
+    .sort(),
+);
+
+const toggleMethod = (method: string) => {
+  selectedMethods[method] = !selectedMethods[method];
+};
+
+const selectAllMethods = () => {
+  allTradeMethods.value.forEach((m) => {
+    selectedMethods[m] = true;
+  });
+};
+
+const clearAllMethods = () => {
+  Object.keys(selectedMethods).forEach((m) => {
+    selectedMethods[m] = false;
+  });
+};
+
+// Helper to count selected methods
+const selectedCount = computed(
+  () => Object.values(selectedMethods).filter(Boolean).length,
+);
+
+// Computed properties for selection state
+const isAllSelected = computed(
+  () =>
+    allTradeMethods.value.length > 0 &&
+    selectedCount.value === allTradeMethods.value.length,
+);
+
+const isNoneSelected = computed(() => selectedCount.value === 0);
+
+// Badge display text
+const badgeText = computed(() => {
+  if (isAllSelected.value) return "Все";
+  if (isNoneSelected.value) return "0";
+  return `${selectedCount.value}/${allTradeMethods.value.length}`;
+});
+
+// Filter data by selected methods
+const filteredTradeMethods = computed(() =>
+  (data.value?.tradeMethods || []).filter(
+    (m) => m.tradeMethod && selectedMethods[m.tradeMethod],
+  ),
+);
 
 // Chart refs for legend reset
 const stackedBarChartRef = ref<InstanceType<typeof BaseChart> | null>(null);
@@ -53,26 +137,23 @@ const resetStackedAreaLegend = () => {
   stackedAreaHasSelection.value = false;
 };
 
-// Color palette for trade methods
-const tradeMethodColors = [
-  "#3b82f6", // blue
-  "#10b981", // green
-  "#f59e0b", // amber
-  "#ef4444", // red
-  "#8b5cf6", // violet
-  "#ec4899", // pink
-  "#06b6d4", // cyan
-  "#84cc16", // lime
-  "#f97316", // orange
-  "#6366f1", // indigo
-];
+// Build color map for consistent colors across filtered views
+const methodColorMap = computed(() => {
+  const methods = allTradeMethods.value;
+  const colors = generateDistinctColors(methods.length);
+  const map = new Map<string, string>();
+  methods.forEach((method, i) => {
+    map.set(method, colors[i] || "#888888");
+  });
+  return map;
+});
 
 const stackedBarChartOption = computed<EChartsOption>(() => {
-  if (!data.value?.tradeMethods) return {};
+  if (!filteredTradeMethods.value.length) return {};
 
   // Get all years
   const allYears = new Set<number>();
-  data.value.tradeMethods.forEach((tm) => {
+  filteredTradeMethods.value.forEach((tm) => {
     tm.years?.forEach((y) => {
       if (y.year) allYears.add(y.year);
     });
@@ -84,17 +165,18 @@ const stackedBarChartOption = computed<EChartsOption>(() => {
     years = years.filter((y) => y !== props.currentYear);
   }
 
-  const series = data.value.tradeMethods.map((tm, i) => {
+  const series = filteredTradeMethods.value.map((tm, i) => {
     const yearMap = new Map(tm.years?.map((y) => [y.year, y.count]) || []);
     const seriesData = years.map((y) => Number(yearMap.get(y) || 0));
+    const methodName = tm.tradeMethod || `Способ ${i + 1}`;
 
     return {
-      name: tm.tradeMethod || `Способ ${i + 1}`,
+      name: methodName,
       type: "bar" as const,
       stack: "total",
       emphasis: { focus: "series" as const },
       data: seriesData,
-      itemStyle: { color: tradeMethodColors[i % tradeMethodColors.length] },
+      itemStyle: { color: methodColorMap.value.get(methodName) || "#888888" },
     };
   });
 
@@ -149,11 +231,11 @@ const stackedBarChartOption = computed<EChartsOption>(() => {
 });
 
 const stackedAreaChartOption = computed<EChartsOption>(() => {
-  if (!data.value?.tradeMethods) return {};
+  if (!filteredTradeMethods.value.length) return {};
 
   // Get all years
   const allYears = new Set<number>();
-  data.value.tradeMethods.forEach((tm) => {
+  filteredTradeMethods.value.forEach((tm) => {
     tm.years?.forEach((y) => {
       if (y.year) allYears.add(y.year);
     });
@@ -165,33 +247,34 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
     years = years.filter((y) => y !== props.currentYear);
   }
 
-  // Calculate totals per year for percentage
+  // Calculate totals per year for percentage (only from filtered methods)
   const yearTotals = new Map<number, number>();
   years.forEach((year) => {
     let total = 0;
-    data.value?.tradeMethods?.forEach((tm) => {
+    filteredTradeMethods.value.forEach((tm) => {
       const yData = tm.years?.find((y) => y.year === year);
       total += Number(yData?.count || 0);
     });
     yearTotals.set(year, total);
   });
 
-  const series = data.value.tradeMethods.map((tm, i) => {
+  const series = filteredTradeMethods.value.map((tm, i) => {
     const yearMap = new Map(tm.years?.map((y) => [y.year, y.count]) || []);
     const seriesData = years.map((y) => {
       const count = Number(yearMap.get(y) || 0);
       const total = yearTotals.get(y) || 1;
       return Number(((count / total) * 100).toFixed(2));
     });
+    const methodName = tm.tradeMethod || `Способ ${i + 1}`;
 
     return {
-      name: tm.tradeMethod || `Способ ${i + 1}`,
+      name: methodName,
       type: "line" as const,
       stack: "Total",
       areaStyle: {},
       emphasis: { focus: "series" as const },
       data: seriesData,
-      itemStyle: { color: tradeMethodColors[i % tradeMethodColors.length] },
+      itemStyle: { color: methodColorMap.value.get(methodName) || "#888888" },
     };
   });
 
@@ -247,9 +330,74 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
 
 <template>
   <section>
-    <div class="mb-4 flex items-center gap-2">
-      <FileText class="h-5 w-5 text-primary" />
-      <h2 class="text-lg font-semibold">Способы закупки</h2>
+    <div class="mb-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <FileText class="h-5 w-5 text-primary" />
+        <h2 class="text-lg font-semibold">Способы закупки</h2>
+      </div>
+
+      <!-- Trade method filter -->
+      <div class="flex items-center gap-2">
+        <Popover>
+          <PopoverTrigger as-child>
+            <Button variant="outline" size="sm" class="h-8">
+              Способы закупки
+              <Badge
+                :variant="isAllSelected ? 'default' : 'secondary'"
+                class="ml-2"
+              >
+                {{ badgeText }}
+              </Badge>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent class="w-80 p-0" align="end">
+            <div class="flex items-center justify-between border-b p-3">
+              <span class="text-sm font-medium">Выберите способы</span>
+              <div class="flex gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="h-7 px-2 text-xs"
+                  @click="selectAllMethods"
+                >
+                  Все
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="h-7 px-2 text-xs"
+                  @click="clearAllMethods"
+                >
+                  Очистить
+                </Button>
+              </div>
+            </div>
+            <div
+              v-if="initializedSelection"
+              class="max-h-[300px] overflow-y-auto p-2"
+            >
+              <label
+                v-for="method in allTradeMethods"
+                :key="method"
+                class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted"
+              >
+                <Checkbox
+                  :model-value="!!selectedMethods[method]"
+                  @update:model-value="toggleMethod(method)"
+                />
+                <div
+                  class="h-3 w-3 shrink-0 rounded-sm"
+                  :style="{ backgroundColor: methodColorMap.get(method) }"
+                />
+                <span class="truncate text-sm">{{ method }}</span>
+              </label>
+            </div>
+            <div v-else class="p-4 text-center text-sm text-muted-foreground">
+              Загрузка...
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-2">

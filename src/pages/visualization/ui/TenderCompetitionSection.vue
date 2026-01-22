@@ -14,6 +14,7 @@ import { BaseChart } from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
+import { SEMANTIC_COLORS, CATEGORICAL_COLORS } from "@/shared/lib/chart-colors";
 
 const props = defineProps<{
   showCurrentYear: boolean;
@@ -156,7 +157,7 @@ const competitionChartOption = computed<EChartsOption>(() => {
         type: "line",
         data: allParticipants,
         smooth: true,
-        itemStyle: { color: "#3b82f6" },
+        itemStyle: { color: SEMANTIC_COLORS.allTenders },
         symbol: "circle",
         symbolSize: 8,
       },
@@ -165,7 +166,7 @@ const competitionChartOption = computed<EChartsOption>(() => {
         type: "line",
         data: excludeParticipants,
         smooth: true,
-        itemStyle: { color: "#10b981" },
+        itemStyle: { color: SEMANTIC_COLORS.competitiveTenders },
         symbol: "circle",
         symbolSize: 8,
       },
@@ -220,6 +221,9 @@ const distributionChartOption = computed<EChartsOption>(() => {
         data: labels.map((label, i) => ({
           value: counts[i],
           name: `${label} участн.`,
+          itemStyle: {
+            color: CATEGORICAL_COLORS[i % CATEGORICAL_COLORS.length],
+          },
         })),
       },
     ],
@@ -262,11 +266,13 @@ const distributionBarChartOption = computed<EChartsOption>(() => {
     series: [
       {
         type: "bar",
-        data: counts,
-        itemStyle: {
-          color: "#10b981",
-          borderRadius: [4, 4, 0, 0],
-        },
+        data: counts.map((count, i) => ({
+          value: count,
+          itemStyle: {
+            color: CATEGORICAL_COLORS[i % CATEGORICAL_COLORS.length],
+            borderRadius: [4, 4, 0, 0],
+          },
+        })),
       },
     ],
   };

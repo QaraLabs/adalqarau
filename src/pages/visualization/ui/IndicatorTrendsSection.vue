@@ -17,14 +17,15 @@ import { Switch } from "@/shared/ui/switch";
 import { Label } from "@/shared/ui/label";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
+import { INDICATOR_COLORS, getIndicatorColor } from "@/shared/lib/chart-colors";
 
 const props = defineProps<{
   showCurrentYear: boolean;
   currentYear: number;
 }>();
 
-// Indicator type filter: 'main' for contract indicators, 'partnership' for partnership indicators
-type IndicatorType = "main" | "partnership";
+// Indicator type filter: 'main' for contract indicators, 'partnership' for partnership indicators, 'all' for both
+type IndicatorType = "main" | "partnership" | "all";
 const selectedIndicatorType = ref<IndicatorType>("main");
 
 // Main indicators (contract-level)
@@ -86,18 +87,6 @@ const indicatorsLoading = computed(
   () => indicatorsPending.value || marketPending.value,
 );
 
-// Color palette for indicators
-const indicatorColors = [
-  "#3b82f6", // blue
-  "#10b981", // green
-  "#f59e0b", // amber
-  "#ef4444", // red
-  "#8b5cf6", // violet
-  "#ec4899", // pink
-  "#06b6d4", // cyan
-  "#84cc16", // lime
-];
-
 // Helper to get normalization base for an indicator
 // Each indicator type uses different contract subsets for fair comparison
 const getNormalizationBaseForIndicator = (
@@ -140,6 +129,18 @@ const normalizationBasesByYear = computed(() => {
 const filteredIndicators = computed(() => {
   if (!indicatorsData.value?.indicators) return [];
 
+  if (selectedIndicatorType.value === "all") {
+    // Return all indicators in order: main first, then partnership
+    const allIndicators = [...MAIN_INDICATORS, ...PARTNERSHIP_INDICATORS];
+    return indicatorsData.value.indicators
+      .filter((ind) => allIndicators.includes(ind.indicator || ""))
+      .sort(
+        (a, b) =>
+          allIndicators.indexOf(a.indicator || "") -
+          allIndicators.indexOf(b.indicator || ""),
+      );
+  }
+
   const allowedIndicators =
     selectedIndicatorType.value === "main"
       ? MAIN_INDICATORS
@@ -168,7 +169,8 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
 
   // Check if we can normalize (market data must be loaded)
   const canNormalize =
-    showNormalized.value && normalizationBasesByYear.value.contracts10m.size > 0;
+    showNormalized.value &&
+    normalizationBasesByYear.value.contracts10m.size > 0;
 
   const series = filteredIndicators.value.map((ind, i) => {
     const yearMap = new Map(ind.years?.map((y) => [y.year, y.count]) || []);
@@ -196,7 +198,7 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
       type: "line" as const,
       data,
       smooth: true,
-      itemStyle: { color: indicatorColors[i % indicatorColors.length] },
+      itemStyle: { color: getIndicatorColor(ind.indicator || "") },
       symbol: "circle",
       symbolSize: 6,
     };
@@ -270,7 +272,9 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
     </div>
 
     <Card>
-      <CardHeader class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+      <CardHeader
+        class="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div>
           <CardTitle>Количество индикаторов по годам</CardTitle>
           <CardDescription>
@@ -280,8 +284,9 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
         <div class="flex flex-wrap items-center gap-3">
           <Tabs v-model="selectedIndicatorType" class="w-auto">
             <TabsList class="h-8">
+              <TabsTrigger value="all" class="px-3 text-xs"> Все </TabsTrigger>
               <TabsTrigger value="main" class="px-3 text-xs">
-                Основные
+                Количественные
               </TabsTrigger>
               <TabsTrigger value="partnership" class="px-3 text-xs">
                 Партнерские
