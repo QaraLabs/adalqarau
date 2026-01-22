@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.17.0](https://github.com/DACA-Project/daca-fe/compare/v4.16.2...v4.17.0) (2026-01-22)
+
+
+### Features
+
+* enhance visualization page with chart color system and filters ([6b8f811](https://github.com/DACA-Project/daca-fe/commit/6b8f811c64958ea77a8ed328d1fd61fb036e6e60))
+
 ## [4.16.2](https://github.com/DACA-Project/daca-fe/compare/v4.16.1...v4.16.2) (2026-01-21)
 
 
