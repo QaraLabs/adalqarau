@@ -23,6 +23,13 @@ type RepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
+	funcDeleteCronInfo          func(ctx context.Context, entityType string) (err error)
+	funcDeleteCronInfoOrigin    string
+	inspectFuncDeleteCronInfo   func(ctx context.Context, entityType string)
+	afterDeleteCronInfoCounter  uint64
+	beforeDeleteCronInfoCounter uint64
+	DeleteCronInfoMock          mRepositoryMockDeleteCronInfo
+
 	funcGetAllContractIDs          func(ctx context.Context) (ia1 []int64, err error)
 	funcGetAllContractIDsOrigin    string
 	inspectFuncGetAllContractIDs   func(ctx context.Context)
@@ -50,6 +57,14 @@ type RepositoryMock struct {
 	afterGetContractsCounter  uint64
 	beforeGetContractsCounter uint64
 	GetContractsMock          mRepositoryMockGetContracts
+
+	funcGetExistingContractIDsInRange func(ctx context.Context, startID int64, endID int64) (m1 map[int64]struct {
+	}, err error)
+	funcGetExistingContractIDsInRangeOrigin    string
+	inspectFuncGetExistingContractIDsInRange   func(ctx context.Context, startID int64, endID int64)
+	afterGetExistingContractIDsInRangeCounter  uint64
+	beforeGetExistingContractIDsInRangeCounter uint64
+	GetExistingContractIDsInRangeMock          mRepositoryMockGetExistingContractIDsInRange
 
 	funcGetLastProcessedID          func(ctx context.Context, entityType string) (i1 int64, err error)
 	funcGetLastProcessedIDOrigin    string
@@ -165,6 +180,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 		controller.RegisterMocker(m)
 	}
 
+	m.DeleteCronInfoMock = mRepositoryMockDeleteCronInfo{mock: m}
+	m.DeleteCronInfoMock.callArgs = []*RepositoryMockDeleteCronInfoParams{}
+
 	m.GetAllContractIDsMock = mRepositoryMockGetAllContractIDs{mock: m}
 	m.GetAllContractIDsMock.callArgs = []*RepositoryMockGetAllContractIDsParams{}
 
@@ -176,6 +194,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetContractsMock = mRepositoryMockGetContracts{mock: m}
 	m.GetContractsMock.callArgs = []*RepositoryMockGetContractsParams{}
+
+	m.GetExistingContractIDsInRangeMock = mRepositoryMockGetExistingContractIDsInRange{mock: m}
+	m.GetExistingContractIDsInRangeMock.callArgs = []*RepositoryMockGetExistingContractIDsInRangeParams{}
 
 	m.GetLastProcessedIDMock = mRepositoryMockGetLastProcessedID{mock: m}
 	m.GetLastProcessedIDMock.callArgs = []*RepositoryMockGetLastProcessedIDParams{}
@@ -225,6 +246,348 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	t.Cleanup(m.MinimockFinish)
 
 	return m
+}
+
+type mRepositoryMockDeleteCronInfo struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockDeleteCronInfoExpectation
+	expectations       []*RepositoryMockDeleteCronInfoExpectation
+
+	callArgs []*RepositoryMockDeleteCronInfoParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockDeleteCronInfoExpectation specifies expectation struct of the Repository.DeleteCronInfo
+type RepositoryMockDeleteCronInfoExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockDeleteCronInfoParams
+	paramPtrs          *RepositoryMockDeleteCronInfoParamPtrs
+	expectationOrigins RepositoryMockDeleteCronInfoExpectationOrigins
+	results            *RepositoryMockDeleteCronInfoResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockDeleteCronInfoParams contains parameters of the Repository.DeleteCronInfo
+type RepositoryMockDeleteCronInfoParams struct {
+	ctx        context.Context
+	entityType string
+}
+
+// RepositoryMockDeleteCronInfoParamPtrs contains pointers to parameters of the Repository.DeleteCronInfo
+type RepositoryMockDeleteCronInfoParamPtrs struct {
+	ctx        *context.Context
+	entityType *string
+}
+
+// RepositoryMockDeleteCronInfoResults contains results of the Repository.DeleteCronInfo
+type RepositoryMockDeleteCronInfoResults struct {
+	err error
+}
+
+// RepositoryMockDeleteCronInfoOrigins contains origins of expectations of the Repository.DeleteCronInfo
+type RepositoryMockDeleteCronInfoExpectationOrigins struct {
+	origin           string
+	originCtx        string
+	originEntityType string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) Optional() *mRepositoryMockDeleteCronInfo {
+	mmDeleteCronInfo.optional = true
+	return mmDeleteCronInfo
+}
+
+// Expect sets up expected params for Repository.DeleteCronInfo
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) Expect(ctx context.Context, entityType string) *mRepositoryMockDeleteCronInfo {
+	if mmDeleteCronInfo.mock.funcDeleteCronInfo != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("RepositoryMock.DeleteCronInfo mock is already set by Set")
+	}
+
+	if mmDeleteCronInfo.defaultExpectation == nil {
+		mmDeleteCronInfo.defaultExpectation = &RepositoryMockDeleteCronInfoExpectation{}
+	}
+
+	if mmDeleteCronInfo.defaultExpectation.paramPtrs != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("RepositoryMock.DeleteCronInfo mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteCronInfo.defaultExpectation.params = &RepositoryMockDeleteCronInfoParams{ctx, entityType}
+	mmDeleteCronInfo.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteCronInfo.expectations {
+		if minimock.Equal(e.params, mmDeleteCronInfo.defaultExpectation.params) {
+			mmDeleteCronInfo.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteCronInfo.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteCronInfo
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.DeleteCronInfo
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) ExpectCtxParam1(ctx context.Context) *mRepositoryMockDeleteCronInfo {
+	if mmDeleteCronInfo.mock.funcDeleteCronInfo != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("RepositoryMock.DeleteCronInfo mock is already set by Set")
+	}
+
+	if mmDeleteCronInfo.defaultExpectation == nil {
+		mmDeleteCronInfo.defaultExpectation = &RepositoryMockDeleteCronInfoExpectation{}
+	}
+
+	if mmDeleteCronInfo.defaultExpectation.params != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("RepositoryMock.DeleteCronInfo mock is already set by Expect")
+	}
+
+	if mmDeleteCronInfo.defaultExpectation.paramPtrs == nil {
+		mmDeleteCronInfo.defaultExpectation.paramPtrs = &RepositoryMockDeleteCronInfoParamPtrs{}
+	}
+	mmDeleteCronInfo.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteCronInfo.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteCronInfo
+}
+
+// ExpectEntityTypeParam2 sets up expected param entityType for Repository.DeleteCronInfo
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) ExpectEntityTypeParam2(entityType string) *mRepositoryMockDeleteCronInfo {
+	if mmDeleteCronInfo.mock.funcDeleteCronInfo != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("RepositoryMock.DeleteCronInfo mock is already set by Set")
+	}
+
+	if mmDeleteCronInfo.defaultExpectation == nil {
+		mmDeleteCronInfo.defaultExpectation = &RepositoryMockDeleteCronInfoExpectation{}
+	}
+
+	if mmDeleteCronInfo.defaultExpectation.params != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("RepositoryMock.DeleteCronInfo mock is already set by Expect")
+	}
+
+	if mmDeleteCronInfo.defaultExpectation.paramPtrs == nil {
+		mmDeleteCronInfo.defaultExpectation.paramPtrs = &RepositoryMockDeleteCronInfoParamPtrs{}
+	}
+	mmDeleteCronInfo.defaultExpectation.paramPtrs.entityType = &entityType
+	mmDeleteCronInfo.defaultExpectation.expectationOrigins.originEntityType = minimock.CallerInfo(1)
+
+	return mmDeleteCronInfo
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.DeleteCronInfo
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) Inspect(f func(ctx context.Context, entityType string)) *mRepositoryMockDeleteCronInfo {
+	if mmDeleteCronInfo.mock.inspectFuncDeleteCronInfo != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("Inspect function is already set for RepositoryMock.DeleteCronInfo")
+	}
+
+	mmDeleteCronInfo.mock.inspectFuncDeleteCronInfo = f
+
+	return mmDeleteCronInfo
+}
+
+// Return sets up results that will be returned by Repository.DeleteCronInfo
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) Return(err error) *RepositoryMock {
+	if mmDeleteCronInfo.mock.funcDeleteCronInfo != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("RepositoryMock.DeleteCronInfo mock is already set by Set")
+	}
+
+	if mmDeleteCronInfo.defaultExpectation == nil {
+		mmDeleteCronInfo.defaultExpectation = &RepositoryMockDeleteCronInfoExpectation{mock: mmDeleteCronInfo.mock}
+	}
+	mmDeleteCronInfo.defaultExpectation.results = &RepositoryMockDeleteCronInfoResults{err}
+	mmDeleteCronInfo.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteCronInfo.mock
+}
+
+// Set uses given function f to mock the Repository.DeleteCronInfo method
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) Set(f func(ctx context.Context, entityType string) (err error)) *RepositoryMock {
+	if mmDeleteCronInfo.defaultExpectation != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("Default expectation is already set for the Repository.DeleteCronInfo method")
+	}
+
+	if len(mmDeleteCronInfo.expectations) > 0 {
+		mmDeleteCronInfo.mock.t.Fatalf("Some expectations are already set for the Repository.DeleteCronInfo method")
+	}
+
+	mmDeleteCronInfo.mock.funcDeleteCronInfo = f
+	mmDeleteCronInfo.mock.funcDeleteCronInfoOrigin = minimock.CallerInfo(1)
+	return mmDeleteCronInfo.mock
+}
+
+// When sets expectation for the Repository.DeleteCronInfo which will trigger the result defined by the following
+// Then helper
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) When(ctx context.Context, entityType string) *RepositoryMockDeleteCronInfoExpectation {
+	if mmDeleteCronInfo.mock.funcDeleteCronInfo != nil {
+		mmDeleteCronInfo.mock.t.Fatalf("RepositoryMock.DeleteCronInfo mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockDeleteCronInfoExpectation{
+		mock:               mmDeleteCronInfo.mock,
+		params:             &RepositoryMockDeleteCronInfoParams{ctx, entityType},
+		expectationOrigins: RepositoryMockDeleteCronInfoExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteCronInfo.expectations = append(mmDeleteCronInfo.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.DeleteCronInfo return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockDeleteCronInfoExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockDeleteCronInfoResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.DeleteCronInfo should be invoked
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) Times(n uint64) *mRepositoryMockDeleteCronInfo {
+	if n == 0 {
+		mmDeleteCronInfo.mock.t.Fatalf("Times of RepositoryMock.DeleteCronInfo mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteCronInfo.expectedInvocations, n)
+	mmDeleteCronInfo.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteCronInfo
+}
+
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) invocationsDone() bool {
+	if len(mmDeleteCronInfo.expectations) == 0 && mmDeleteCronInfo.defaultExpectation == nil && mmDeleteCronInfo.mock.funcDeleteCronInfo == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteCronInfo.mock.afterDeleteCronInfoCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteCronInfo.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteCronInfo implements mm_contract.Repository
+func (mmDeleteCronInfo *RepositoryMock) DeleteCronInfo(ctx context.Context, entityType string) (err error) {
+	mm_atomic.AddUint64(&mmDeleteCronInfo.beforeDeleteCronInfoCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteCronInfo.afterDeleteCronInfoCounter, 1)
+
+	mmDeleteCronInfo.t.Helper()
+
+	if mmDeleteCronInfo.inspectFuncDeleteCronInfo != nil {
+		mmDeleteCronInfo.inspectFuncDeleteCronInfo(ctx, entityType)
+	}
+
+	mm_params := RepositoryMockDeleteCronInfoParams{ctx, entityType}
+
+	// Record call args
+	mmDeleteCronInfo.DeleteCronInfoMock.mutex.Lock()
+	mmDeleteCronInfo.DeleteCronInfoMock.callArgs = append(mmDeleteCronInfo.DeleteCronInfoMock.callArgs, &mm_params)
+	mmDeleteCronInfo.DeleteCronInfoMock.mutex.Unlock()
+
+	for _, e := range mmDeleteCronInfo.DeleteCronInfoMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeleteCronInfo.DeleteCronInfoMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteCronInfo.DeleteCronInfoMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteCronInfo.DeleteCronInfoMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteCronInfo.DeleteCronInfoMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockDeleteCronInfoParams{ctx, entityType}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteCronInfo.t.Errorf("RepositoryMock.DeleteCronInfo got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteCronInfo.DeleteCronInfoMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.entityType != nil && !minimock.Equal(*mm_want_ptrs.entityType, mm_got.entityType) {
+				mmDeleteCronInfo.t.Errorf("RepositoryMock.DeleteCronInfo got unexpected parameter entityType, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteCronInfo.DeleteCronInfoMock.defaultExpectation.expectationOrigins.originEntityType, *mm_want_ptrs.entityType, mm_got.entityType, minimock.Diff(*mm_want_ptrs.entityType, mm_got.entityType))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteCronInfo.t.Errorf("RepositoryMock.DeleteCronInfo got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteCronInfo.DeleteCronInfoMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteCronInfo.DeleteCronInfoMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteCronInfo.t.Fatal("No results are set for the RepositoryMock.DeleteCronInfo")
+		}
+		return (*mm_results).err
+	}
+	if mmDeleteCronInfo.funcDeleteCronInfo != nil {
+		return mmDeleteCronInfo.funcDeleteCronInfo(ctx, entityType)
+	}
+	mmDeleteCronInfo.t.Fatalf("Unexpected call to RepositoryMock.DeleteCronInfo. %v %v", ctx, entityType)
+	return
+}
+
+// DeleteCronInfoAfterCounter returns a count of finished RepositoryMock.DeleteCronInfo invocations
+func (mmDeleteCronInfo *RepositoryMock) DeleteCronInfoAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteCronInfo.afterDeleteCronInfoCounter)
+}
+
+// DeleteCronInfoBeforeCounter returns a count of RepositoryMock.DeleteCronInfo invocations
+func (mmDeleteCronInfo *RepositoryMock) DeleteCronInfoBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteCronInfo.beforeDeleteCronInfoCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.DeleteCronInfo.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteCronInfo *mRepositoryMockDeleteCronInfo) Calls() []*RepositoryMockDeleteCronInfoParams {
+	mmDeleteCronInfo.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockDeleteCronInfoParams, len(mmDeleteCronInfo.callArgs))
+	copy(argCopy, mmDeleteCronInfo.callArgs)
+
+	mmDeleteCronInfo.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteCronInfoDone returns true if the count of the DeleteCronInfo invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockDeleteCronInfoDone() bool {
+	if m.DeleteCronInfoMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteCronInfoMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteCronInfoMock.invocationsDone()
+}
+
+// MinimockDeleteCronInfoInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockDeleteCronInfoInspect() {
+	for _, e := range m.DeleteCronInfoMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteCronInfo at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteCronInfoCounter := mm_atomic.LoadUint64(&m.afterDeleteCronInfoCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteCronInfoMock.defaultExpectation != nil && afterDeleteCronInfoCounter < 1 {
+		if m.DeleteCronInfoMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteCronInfo at\n%s", m.DeleteCronInfoMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteCronInfo at\n%s with params: %#v", m.DeleteCronInfoMock.defaultExpectation.expectationOrigins.origin, *m.DeleteCronInfoMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteCronInfo != nil && afterDeleteCronInfoCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.DeleteCronInfo at\n%s", m.funcDeleteCronInfoOrigin)
+	}
+
+	if !m.DeleteCronInfoMock.invocationsDone() && afterDeleteCronInfoCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.DeleteCronInfo at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteCronInfoMock.expectedInvocations), m.DeleteCronInfoMock.expectedInvocationsOrigin, afterDeleteCronInfoCounter)
+	}
 }
 
 type mRepositoryMockGetAllContractIDs struct {
@@ -1505,6 +1868,385 @@ func (m *RepositoryMock) MinimockGetContractsInspect() {
 	if !m.GetContractsMock.invocationsDone() && afterGetContractsCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetContracts at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetContractsMock.expectedInvocations), m.GetContractsMock.expectedInvocationsOrigin, afterGetContractsCounter)
+	}
+}
+
+type mRepositoryMockGetExistingContractIDsInRange struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetExistingContractIDsInRangeExpectation
+	expectations       []*RepositoryMockGetExistingContractIDsInRangeExpectation
+
+	callArgs []*RepositoryMockGetExistingContractIDsInRangeParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetExistingContractIDsInRangeExpectation specifies expectation struct of the Repository.GetExistingContractIDsInRange
+type RepositoryMockGetExistingContractIDsInRangeExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetExistingContractIDsInRangeParams
+	paramPtrs          *RepositoryMockGetExistingContractIDsInRangeParamPtrs
+	expectationOrigins RepositoryMockGetExistingContractIDsInRangeExpectationOrigins
+	results            *RepositoryMockGetExistingContractIDsInRangeResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetExistingContractIDsInRangeParams contains parameters of the Repository.GetExistingContractIDsInRange
+type RepositoryMockGetExistingContractIDsInRangeParams struct {
+	ctx     context.Context
+	startID int64
+	endID   int64
+}
+
+// RepositoryMockGetExistingContractIDsInRangeParamPtrs contains pointers to parameters of the Repository.GetExistingContractIDsInRange
+type RepositoryMockGetExistingContractIDsInRangeParamPtrs struct {
+	ctx     *context.Context
+	startID *int64
+	endID   *int64
+}
+
+// RepositoryMockGetExistingContractIDsInRangeResults contains results of the Repository.GetExistingContractIDsInRange
+type RepositoryMockGetExistingContractIDsInRangeResults struct {
+	m1 map[int64]struct {
+	}
+	err error
+}
+
+// RepositoryMockGetExistingContractIDsInRangeOrigins contains origins of expectations of the Repository.GetExistingContractIDsInRange
+type RepositoryMockGetExistingContractIDsInRangeExpectationOrigins struct {
+	origin        string
+	originCtx     string
+	originStartID string
+	originEndID   string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) Optional() *mRepositoryMockGetExistingContractIDsInRange {
+	mmGetExistingContractIDsInRange.optional = true
+	return mmGetExistingContractIDsInRange
+}
+
+// Expect sets up expected params for Repository.GetExistingContractIDsInRange
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) Expect(ctx context.Context, startID int64, endID int64) *mRepositoryMockGetExistingContractIDsInRange {
+	if mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRange != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Set")
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation == nil {
+		mmGetExistingContractIDsInRange.defaultExpectation = &RepositoryMockGetExistingContractIDsInRangeExpectation{}
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by ExpectParams functions")
+	}
+
+	mmGetExistingContractIDsInRange.defaultExpectation.params = &RepositoryMockGetExistingContractIDsInRangeParams{ctx, startID, endID}
+	mmGetExistingContractIDsInRange.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetExistingContractIDsInRange.expectations {
+		if minimock.Equal(e.params, mmGetExistingContractIDsInRange.defaultExpectation.params) {
+			mmGetExistingContractIDsInRange.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetExistingContractIDsInRange.defaultExpectation.params)
+		}
+	}
+
+	return mmGetExistingContractIDsInRange
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetExistingContractIDsInRange
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetExistingContractIDsInRange {
+	if mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRange != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Set")
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation == nil {
+		mmGetExistingContractIDsInRange.defaultExpectation = &RepositoryMockGetExistingContractIDsInRangeExpectation{}
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation.params != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Expect")
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs == nil {
+		mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs = &RepositoryMockGetExistingContractIDsInRangeParamPtrs{}
+	}
+	mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetExistingContractIDsInRange.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetExistingContractIDsInRange
+}
+
+// ExpectStartIDParam2 sets up expected param startID for Repository.GetExistingContractIDsInRange
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) ExpectStartIDParam2(startID int64) *mRepositoryMockGetExistingContractIDsInRange {
+	if mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRange != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Set")
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation == nil {
+		mmGetExistingContractIDsInRange.defaultExpectation = &RepositoryMockGetExistingContractIDsInRangeExpectation{}
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation.params != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Expect")
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs == nil {
+		mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs = &RepositoryMockGetExistingContractIDsInRangeParamPtrs{}
+	}
+	mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs.startID = &startID
+	mmGetExistingContractIDsInRange.defaultExpectation.expectationOrigins.originStartID = minimock.CallerInfo(1)
+
+	return mmGetExistingContractIDsInRange
+}
+
+// ExpectEndIDParam3 sets up expected param endID for Repository.GetExistingContractIDsInRange
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) ExpectEndIDParam3(endID int64) *mRepositoryMockGetExistingContractIDsInRange {
+	if mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRange != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Set")
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation == nil {
+		mmGetExistingContractIDsInRange.defaultExpectation = &RepositoryMockGetExistingContractIDsInRangeExpectation{}
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation.params != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Expect")
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs == nil {
+		mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs = &RepositoryMockGetExistingContractIDsInRangeParamPtrs{}
+	}
+	mmGetExistingContractIDsInRange.defaultExpectation.paramPtrs.endID = &endID
+	mmGetExistingContractIDsInRange.defaultExpectation.expectationOrigins.originEndID = minimock.CallerInfo(1)
+
+	return mmGetExistingContractIDsInRange
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetExistingContractIDsInRange
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) Inspect(f func(ctx context.Context, startID int64, endID int64)) *mRepositoryMockGetExistingContractIDsInRange {
+	if mmGetExistingContractIDsInRange.mock.inspectFuncGetExistingContractIDsInRange != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetExistingContractIDsInRange")
+	}
+
+	mmGetExistingContractIDsInRange.mock.inspectFuncGetExistingContractIDsInRange = f
+
+	return mmGetExistingContractIDsInRange
+}
+
+// Return sets up results that will be returned by Repository.GetExistingContractIDsInRange
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) Return(m1 map[int64]struct {
+}, err error) *RepositoryMock {
+	if mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRange != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Set")
+	}
+
+	if mmGetExistingContractIDsInRange.defaultExpectation == nil {
+		mmGetExistingContractIDsInRange.defaultExpectation = &RepositoryMockGetExistingContractIDsInRangeExpectation{mock: mmGetExistingContractIDsInRange.mock}
+	}
+	mmGetExistingContractIDsInRange.defaultExpectation.results = &RepositoryMockGetExistingContractIDsInRangeResults{m1, err}
+	mmGetExistingContractIDsInRange.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetExistingContractIDsInRange.mock
+}
+
+// Set uses given function f to mock the Repository.GetExistingContractIDsInRange method
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) Set(f func(ctx context.Context, startID int64, endID int64) (m1 map[int64]struct {
+}, err error)) *RepositoryMock {
+	if mmGetExistingContractIDsInRange.defaultExpectation != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("Default expectation is already set for the Repository.GetExistingContractIDsInRange method")
+	}
+
+	if len(mmGetExistingContractIDsInRange.expectations) > 0 {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("Some expectations are already set for the Repository.GetExistingContractIDsInRange method")
+	}
+
+	mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRange = f
+	mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRangeOrigin = minimock.CallerInfo(1)
+	return mmGetExistingContractIDsInRange.mock
+}
+
+// When sets expectation for the Repository.GetExistingContractIDsInRange which will trigger the result defined by the following
+// Then helper
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) When(ctx context.Context, startID int64, endID int64) *RepositoryMockGetExistingContractIDsInRangeExpectation {
+	if mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRange != nil {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("RepositoryMock.GetExistingContractIDsInRange mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetExistingContractIDsInRangeExpectation{
+		mock:               mmGetExistingContractIDsInRange.mock,
+		params:             &RepositoryMockGetExistingContractIDsInRangeParams{ctx, startID, endID},
+		expectationOrigins: RepositoryMockGetExistingContractIDsInRangeExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetExistingContractIDsInRange.expectations = append(mmGetExistingContractIDsInRange.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetExistingContractIDsInRange return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetExistingContractIDsInRangeExpectation) Then(m1 map[int64]struct {
+}, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetExistingContractIDsInRangeResults{m1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetExistingContractIDsInRange should be invoked
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) Times(n uint64) *mRepositoryMockGetExistingContractIDsInRange {
+	if n == 0 {
+		mmGetExistingContractIDsInRange.mock.t.Fatalf("Times of RepositoryMock.GetExistingContractIDsInRange mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetExistingContractIDsInRange.expectedInvocations, n)
+	mmGetExistingContractIDsInRange.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetExistingContractIDsInRange
+}
+
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) invocationsDone() bool {
+	if len(mmGetExistingContractIDsInRange.expectations) == 0 && mmGetExistingContractIDsInRange.defaultExpectation == nil && mmGetExistingContractIDsInRange.mock.funcGetExistingContractIDsInRange == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetExistingContractIDsInRange.mock.afterGetExistingContractIDsInRangeCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetExistingContractIDsInRange.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetExistingContractIDsInRange implements mm_contract.Repository
+func (mmGetExistingContractIDsInRange *RepositoryMock) GetExistingContractIDsInRange(ctx context.Context, startID int64, endID int64) (m1 map[int64]struct {
+}, err error) {
+	mm_atomic.AddUint64(&mmGetExistingContractIDsInRange.beforeGetExistingContractIDsInRangeCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetExistingContractIDsInRange.afterGetExistingContractIDsInRangeCounter, 1)
+
+	mmGetExistingContractIDsInRange.t.Helper()
+
+	if mmGetExistingContractIDsInRange.inspectFuncGetExistingContractIDsInRange != nil {
+		mmGetExistingContractIDsInRange.inspectFuncGetExistingContractIDsInRange(ctx, startID, endID)
+	}
+
+	mm_params := RepositoryMockGetExistingContractIDsInRangeParams{ctx, startID, endID}
+
+	// Record call args
+	mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.mutex.Lock()
+	mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.callArgs = append(mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.callArgs, &mm_params)
+	mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.mutex.Unlock()
+
+	for _, e := range mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.m1, e.results.err
+		}
+	}
+
+	if mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation.params
+		mm_want_ptrs := mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetExistingContractIDsInRangeParams{ctx, startID, endID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetExistingContractIDsInRange.t.Errorf("RepositoryMock.GetExistingContractIDsInRange got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.startID != nil && !minimock.Equal(*mm_want_ptrs.startID, mm_got.startID) {
+				mmGetExistingContractIDsInRange.t.Errorf("RepositoryMock.GetExistingContractIDsInRange got unexpected parameter startID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation.expectationOrigins.originStartID, *mm_want_ptrs.startID, mm_got.startID, minimock.Diff(*mm_want_ptrs.startID, mm_got.startID))
+			}
+
+			if mm_want_ptrs.endID != nil && !minimock.Equal(*mm_want_ptrs.endID, mm_got.endID) {
+				mmGetExistingContractIDsInRange.t.Errorf("RepositoryMock.GetExistingContractIDsInRange got unexpected parameter endID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation.expectationOrigins.originEndID, *mm_want_ptrs.endID, mm_got.endID, minimock.Diff(*mm_want_ptrs.endID, mm_got.endID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetExistingContractIDsInRange.t.Errorf("RepositoryMock.GetExistingContractIDsInRange got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetExistingContractIDsInRange.GetExistingContractIDsInRangeMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetExistingContractIDsInRange.t.Fatal("No results are set for the RepositoryMock.GetExistingContractIDsInRange")
+		}
+		return (*mm_results).m1, (*mm_results).err
+	}
+	if mmGetExistingContractIDsInRange.funcGetExistingContractIDsInRange != nil {
+		return mmGetExistingContractIDsInRange.funcGetExistingContractIDsInRange(ctx, startID, endID)
+	}
+	mmGetExistingContractIDsInRange.t.Fatalf("Unexpected call to RepositoryMock.GetExistingContractIDsInRange. %v %v %v", ctx, startID, endID)
+	return
+}
+
+// GetExistingContractIDsInRangeAfterCounter returns a count of finished RepositoryMock.GetExistingContractIDsInRange invocations
+func (mmGetExistingContractIDsInRange *RepositoryMock) GetExistingContractIDsInRangeAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetExistingContractIDsInRange.afterGetExistingContractIDsInRangeCounter)
+}
+
+// GetExistingContractIDsInRangeBeforeCounter returns a count of RepositoryMock.GetExistingContractIDsInRange invocations
+func (mmGetExistingContractIDsInRange *RepositoryMock) GetExistingContractIDsInRangeBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetExistingContractIDsInRange.beforeGetExistingContractIDsInRangeCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetExistingContractIDsInRange.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetExistingContractIDsInRange *mRepositoryMockGetExistingContractIDsInRange) Calls() []*RepositoryMockGetExistingContractIDsInRangeParams {
+	mmGetExistingContractIDsInRange.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetExistingContractIDsInRangeParams, len(mmGetExistingContractIDsInRange.callArgs))
+	copy(argCopy, mmGetExistingContractIDsInRange.callArgs)
+
+	mmGetExistingContractIDsInRange.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetExistingContractIDsInRangeDone returns true if the count of the GetExistingContractIDsInRange invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetExistingContractIDsInRangeDone() bool {
+	if m.GetExistingContractIDsInRangeMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetExistingContractIDsInRangeMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetExistingContractIDsInRangeMock.invocationsDone()
+}
+
+// MinimockGetExistingContractIDsInRangeInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetExistingContractIDsInRangeInspect() {
+	for _, e := range m.GetExistingContractIDsInRangeMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetExistingContractIDsInRange at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetExistingContractIDsInRangeCounter := mm_atomic.LoadUint64(&m.afterGetExistingContractIDsInRangeCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetExistingContractIDsInRangeMock.defaultExpectation != nil && afterGetExistingContractIDsInRangeCounter < 1 {
+		if m.GetExistingContractIDsInRangeMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetExistingContractIDsInRange at\n%s", m.GetExistingContractIDsInRangeMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetExistingContractIDsInRange at\n%s with params: %#v", m.GetExistingContractIDsInRangeMock.defaultExpectation.expectationOrigins.origin, *m.GetExistingContractIDsInRangeMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetExistingContractIDsInRange != nil && afterGetExistingContractIDsInRangeCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetExistingContractIDsInRange at\n%s", m.funcGetExistingContractIDsInRangeOrigin)
+	}
+
+	if !m.GetExistingContractIDsInRangeMock.invocationsDone() && afterGetExistingContractIDsInRangeCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetExistingContractIDsInRange at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetExistingContractIDsInRangeMock.expectedInvocations), m.GetExistingContractIDsInRangeMock.expectedInvocationsOrigin, afterGetExistingContractIDsInRangeCounter)
 	}
 }
 
@@ -7046,6 +7788,8 @@ func (m *RepositoryMock) MinimockWithTxInspect() {
 func (m *RepositoryMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
 		if !m.minimockDone() {
+			m.MinimockDeleteCronInfoInspect()
+
 			m.MinimockGetAllContractIDsInspect()
 
 			m.MinimockGetAllRegionsInspect()
@@ -7053,6 +7797,8 @@ func (m *RepositoryMock) MinimockFinish() {
 			m.MinimockGetContractPaymentsInspect()
 
 			m.MinimockGetContractsInspect()
+
+			m.MinimockGetExistingContractIDsInRangeInspect()
 
 			m.MinimockGetLastProcessedIDInspect()
 
@@ -7106,10 +7852,12 @@ func (m *RepositoryMock) MinimockWait(timeout mm_time.Duration) {
 func (m *RepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
+		m.MinimockDeleteCronInfoDone() &&
 		m.MinimockGetAllContractIDsDone() &&
 		m.MinimockGetAllRegionsDone() &&
 		m.MinimockGetContractPaymentsDone() &&
 		m.MinimockGetContractsDone() &&
+		m.MinimockGetExistingContractIDsInRangeDone() &&
 		m.MinimockGetLastProcessedIDDone() &&
 		m.MinimockInsertActDone() &&
 		m.MinimockInsertActTxDone() &&

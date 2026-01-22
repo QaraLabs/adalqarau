@@ -34,6 +34,56 @@ type ConfigCronJobsFillEnstruPriceGaps struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsGapFillContracts1 struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsGapFillContracts2 struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsGapFillContracts3 struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsGapFillContracts4 struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsGapFillContracts5 struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsProcessAnomalousPrices struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -160,6 +210,11 @@ type ConfigCronJobsTelegramBot struct {
 type ConfigCronJobs struct {
 	CollectEnstruPrices            ConfigCronJobsCollectEnstruPrices            `yaml:"collect_enstru_prices"`
 	FillEnstruPriceGaps            ConfigCronJobsFillEnstruPriceGaps            `yaml:"fill_enstru_price_gaps"`
+	GapFillContracts1              ConfigCronJobsGapFillContracts1              `yaml:"gap_fill_contracts_1"`
+	GapFillContracts2              ConfigCronJobsGapFillContracts2              `yaml:"gap_fill_contracts_2"`
+	GapFillContracts3              ConfigCronJobsGapFillContracts3              `yaml:"gap_fill_contracts_3"`
+	GapFillContracts4              ConfigCronJobsGapFillContracts4              `yaml:"gap_fill_contracts_4"`
+	GapFillContracts5              ConfigCronJobsGapFillContracts5              `yaml:"gap_fill_contracts_5"`
 	ProcessAnomalousPrices         ConfigCronJobsProcessAnomalousPrices         `yaml:"process_anomalous_prices"`
 	ProcessContractDiff            ConfigCronJobsProcessContractDiff            `yaml:"process_contract_diff"`
 	ProcessContractFragmentation   ConfigCronJobsProcessContractFragmentation   `yaml:"process_contract_fragmentation"`
@@ -262,6 +317,11 @@ type JobConfig interface {
 
 func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsFillEnstruPriceGaps) IsEnabled() bool            { return c.Enabled }
+func (c ConfigCronJobsGapFillContracts1) IsEnabled() bool              { return c.Enabled }
+func (c ConfigCronJobsGapFillContracts2) IsEnabled() bool              { return c.Enabled }
+func (c ConfigCronJobsGapFillContracts3) IsEnabled() bool              { return c.Enabled }
+func (c ConfigCronJobsGapFillContracts4) IsEnabled() bool              { return c.Enabled }
+func (c ConfigCronJobsGapFillContracts5) IsEnabled() bool              { return c.Enabled }
 func (c ConfigCronJobsProcessAnomalousPrices) IsEnabled() bool         { return c.Enabled }
 func (c ConfigCronJobsProcessContractDiff) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsProcessContractFragmentation) IsEnabled() bool   { return c.Enabled }
