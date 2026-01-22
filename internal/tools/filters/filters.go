@@ -132,7 +132,7 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			},
 			{
-				SortField: "c_last.contract_sum",
+				SortField: "cd.last_contract_sum",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			},
