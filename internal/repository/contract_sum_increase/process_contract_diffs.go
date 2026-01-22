@@ -32,7 +32,10 @@ func (r *Repository) ProcessContractDiffs(
 				root.region_id,
 				root.fin_year AS year,
 				root.fakt_trade_name,
-				(SELECT COUNT(*) FROM contracts c WHERE c.root_id = root.id) AS contract_count
+				(SELECT COUNT(*) FROM contracts c WHERE c.root_id = root.id) AS contract_count,
+				root.contract_sum AS first_contract_sum,
+				leaf.contract_sum AS last_contract_sum,
+				leaf.crdate::date AS last_contract_date
 			FROM contracts root
 			JOIN contracts leaf ON leaf.root_id = root.id
 				AND leaf.parent_id IS NOT NULL
@@ -69,11 +72,13 @@ func (r *Repository) ProcessContractDiffs(
 		inserted AS (
 			INSERT INTO indicators.contract_sum_increase (
 				last_id, first_id, contract_sum_diff_percent, fakt_sum_diff_percent,
-				calculated_at, customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count, hidden
+				calculated_at, customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count,
+				first_contract_sum, last_contract_sum, last_contract_date, hidden
 			)
 			SELECT
 				last_id, first_id, contract_sum_diff_percent, fakt_sum_diff_percent,
-				NOW(), customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count, false
+				NOW(), customer_bin, supplier_bin, region_id, year, fakt_trade_name, contract_count,
+				first_contract_sum, last_contract_sum, last_contract_date, false
 			FROM valid_diffs
 			ON CONFLICT (last_id, first_id) DO UPDATE SET
 				contract_sum_diff_percent = EXCLUDED.contract_sum_diff_percent,
@@ -83,6 +88,9 @@ func (r *Repository) ProcessContractDiffs(
 				year = EXCLUDED.year,
 				fakt_trade_name = EXCLUDED.fakt_trade_name,
 				contract_count = EXCLUDED.contract_count,
+				first_contract_sum = EXCLUDED.first_contract_sum,
+				last_contract_sum = EXCLUDED.last_contract_sum,
+				last_contract_date = EXCLUDED.last_contract_date,
 				hidden = false
 			WHERE
 				indicators.contract_sum_increase.contract_sum_diff_percent IS DISTINCT FROM EXCLUDED.contract_sum_diff_percent OR
@@ -91,6 +99,9 @@ func (r *Repository) ProcessContractDiffs(
 				indicators.contract_sum_increase.year IS DISTINCT FROM EXCLUDED.year OR
 				indicators.contract_sum_increase.fakt_trade_name IS DISTINCT FROM EXCLUDED.fakt_trade_name OR
 				indicators.contract_sum_increase.contract_count IS DISTINCT FROM EXCLUDED.contract_count OR
+				indicators.contract_sum_increase.first_contract_sum IS DISTINCT FROM EXCLUDED.first_contract_sum OR
+				indicators.contract_sum_increase.last_contract_sum IS DISTINCT FROM EXCLUDED.last_contract_sum OR
+				indicators.contract_sum_increase.last_contract_date IS DISTINCT FROM EXCLUDED.last_contract_date OR
 				indicators.contract_sum_increase.hidden IS DISTINCT FROM false
 			RETURNING last_id
 		)

@@ -28,12 +28,11 @@ func (r *Repository) ProcessDumpingContracts(
 				c.region_id,
 				c.fin_year
 			FROM contracts c
-			INNER JOIN (
-				SELECT contract_id, SUM(amount) AS total_planned
-				FROM contract_plans
-				WHERE amount > 0
-				GROUP BY contract_id
-			) p ON p.contract_id = c.id
+			INNER JOIN LATERAL (
+				SELECT SUM(amount) AS total_planned
+				FROM contract_plans cp
+				WHERE cp.contract_id = c.id AND cp.amount > 0
+			) p ON p.total_planned IS NOT NULL
 			WHERE c.id = c.root_id
 				AND (c.contract_sum >= $2 OR c.fakt_sum >= $2)
 				AND c.contract_sum > 0

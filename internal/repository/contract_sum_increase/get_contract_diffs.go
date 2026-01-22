@@ -28,16 +28,14 @@ func (r *Repository) GetContractDiffs(
 		"cd.customer_bin",
 		"cd.supplier_bin",
 		"cd.contract_count",
-		"c_first.contract_sum AS first_contract_sum",
-		"c_last.contract_sum AS last_contract_sum",
+		"cd.first_contract_sum",
+		"cd.last_contract_sum",
 		"cd.status",
 		"cd.reason",
 		"cd.assigned_to",
 		"u.name AS assigned_to_name",
-		"c_last.crdate::text AS last_contract_date",
+		"cd.last_contract_date::text",
 	).From("indicators.contract_sum_increase AS cd").
-		LeftJoin("contracts AS c_first ON cd.first_id = c_first.id").
-		LeftJoin("contracts AS c_last ON cd.last_id = c_last.id").
 		LeftJoin("users AS u ON cd.assigned_to = u.username")
 
 	queryBuilder = r.applyFilters(queryBuilder, filter, "cd.")
