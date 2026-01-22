@@ -201,7 +201,7 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION: {
 			{
-				SortField: "CASE WHEN cf.customer_bin IS NULL OR TRIM(cf.customer_bin) = '' OR cf.supplier_bin IS NULL OR TRIM(cf.supplier_bin) = '' THEN 1 ELSE 0 END",
+				SortField: "cf.has_invalid_bins",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
 			},
