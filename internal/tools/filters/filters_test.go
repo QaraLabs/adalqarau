@@ -29,7 +29,7 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 				},
 				{
-					SortField: "c_last.contract_sum",
+					SortField: "cd.last_contract_sum",
 					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 				},
@@ -268,7 +268,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				Offset: 0,
 				SortCriteria: []string{
 					"CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END ASC NULLS LAST",
-					"c_last.contract_sum DESC NULLS LAST",
+					"cd.last_contract_sum DESC NULLS LAST",
 				}, // default sort
 				IsFetchAll:      false,
 				SearchText:      export.SortOption{},
