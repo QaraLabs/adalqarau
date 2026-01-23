@@ -979,6 +979,7 @@ func (r *Repository) getYearCountsForTable(
 	query := psql.Select("year", "COUNT(*) as count").
 		From(tableName).
 		Where(sq.Eq{"status": StatusPending}).
+		Where(sq.Eq{"hidden": false}).
 		Where(sq.GtOrEq{"year": fromYear}).
 		Where(sq.LtOrEq{"year": toYear}).
 		GroupBy("year").
@@ -1170,11 +1171,12 @@ func (r *Repository) getRegionCountForTable(
 	query := psql.Select("COUNT(*)").
 		From(table.TableName).
 		Where(sq.Eq{"status": StatusPending}).
-		Where(sq.Eq{"region_id": regionID})
+		Where(sq.Eq{"region_id": regionID}).
+		Where(sq.Eq{"hidden": false})
 
-	// For aggregated tables, use year=0 for all-time data and filter hidden
+	// For aggregated tables, use year=0 for all-time data
 	if table.IsAggregated {
-		query = query.Where(sq.Eq{"year": 0}).Where(sq.Eq{"hidden": false})
+		query = query.Where(sq.Eq{"year": 0})
 	} else if year != nil && *year > 0 {
 		query = query.Where(sq.Eq{"year": *year})
 	}
