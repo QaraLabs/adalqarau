@@ -25,10 +25,14 @@ type TableStats struct {
 func (r *Repository) GetTableStats(ctx context.Context) ([]TableStats, error) {
 	query := `
 		SELECT
-			relname AS table_name,
-			n_live_tup AS row_count
-		FROM pg_stat_user_tables
-		ORDER BY relname
+			p.relname AS table_name,
+			p.n_live_tup AS row_count
+		FROM pg_stat_user_tables p
+		INNER JOIN information_schema.tables i
+			ON i.table_name = p.relname
+			AND i.table_schema = 'public'
+			AND i.table_type = 'BASE TABLE'
+		ORDER BY p.relname
 	`
 
 	rows, err := r.pool.Query(ctx, query)
