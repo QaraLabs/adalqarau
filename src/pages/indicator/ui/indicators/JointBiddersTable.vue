@@ -46,15 +46,15 @@ const {
   defaultSearchVariant: "supplier",
 });
 
-// Participant count (2, 3, or 4) - controls which table to query
+// Participant count (2 or 3) - controls which table to query
 const participantCountQuery = useRouteQuery<string>("count", "2");
 const participantCount = computed({
   get: () => {
     const val = parseInt(participantCountQuery.value, 10);
-    if (val >= 2 && val <= 4) return val as 2 | 3 | 4;
+    if (val >= 2 && val <= 3) return val as 2 | 3;
     return 2;
   },
-  set: (val: 2 | 3 | 4) => {
+  set: (val: 2 | 3) => {
     participantCountQuery.value = val.toString();
   },
 });
@@ -66,14 +66,14 @@ watch(participantCountQuery, () => {
 
 // Functions to adjust participant count
 const increaseParticipants = () => {
-  if (participantCount.value < 4) {
-    participantCount.value = (participantCount.value + 1) as 3 | 4;
+  if (participantCount.value < 3) {
+    participantCount.value = 3;
   }
 };
 
 const decreaseParticipants = () => {
   if (participantCount.value > 2) {
-    participantCount.value = (participantCount.value - 1) as 2 | 3;
+    participantCount.value = 2;
   }
 };
 
@@ -120,7 +120,7 @@ const createParticipantHeader = (
   label: string,
 ) => {
   const isLast = participantNum === participantCount.value;
-  const canAdd = participantCount.value < 4 && isLast;
+  const canAdd = participantCount.value < 3 && isLast;
   const canRemove = participantCount.value > 2 && isLast;
 
   return () =>
@@ -227,23 +227,6 @@ const columns = computed<ColumnDef<JointBidder>[]>(() => {
     });
   }
 
-  // Add participant 4 column if count >= 4
-  if (participantCount.value >= 4) {
-    cols.push({
-      id: "participant4",
-      size: 200,
-      header: createParticipantHeader(
-        4,
-        "PARTICIPANT_BIN_4",
-        "БИН Участника 4",
-      ),
-      cell: ({ row }) =>
-        row.original.participant4
-          ? h(BinLabel, { item: row.original.participant4 })
-          : "-",
-    });
-  }
-
   // Joint tender count
   cols.push({
     accessorKey: "jointTenderCount",
@@ -311,27 +294,6 @@ const columns = computed<ColumnDef<JointBidder>[]>(() => {
       cell: ({ row }) =>
         row.original.participant3Percentage !== undefined
           ? formatPercent(row.original.participant3Percentage)
-          : "-",
-    });
-  }
-
-  if (participantCount.value >= 4) {
-    cols.push({
-      accessorKey: "participant4Percentage",
-      size: 130,
-      header: () =>
-        h(
-          DataTableColumnHeader,
-          {
-            field: "PARTICIPANT_4_PERCENTAGE",
-            modelValue: sort.value,
-            "onUpdate:modelValue": (v: string) => (sort.value = v),
-          },
-          () => "Участник 4 (%)",
-        ),
-      cell: ({ row }) =>
-        row.original.participant4Percentage !== undefined
-          ? formatPercent(row.original.participant4Percentage)
           : "-",
     });
   }
