@@ -331,6 +331,7 @@ func refreshIndicatorsByYear(ctx context.Context, pool database.DBPool) error {
 			FROM %s
 			WHERE status = $3
 				AND year >= $4 AND year <= $5
+				AND hidden = false
 			GROUP BY year
 			ORDER BY year
 		`, table.TableName)
