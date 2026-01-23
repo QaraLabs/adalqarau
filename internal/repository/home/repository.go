@@ -2012,7 +2012,7 @@ type RegionalTrendsResult struct {
 }
 
 // GetIndicatorsByYearAndRegion returns aggregated indicator counts by year for a specific region.
-// Optimized to use a single UNION ALL query instead of N+1 queries.
+// Optimized to use cache table for normalization bases.
 func (r *Repository) GetIndicatorsByYearAndRegion(
 	ctx context.Context,
 	regionID int32,
@@ -2023,12 +2023,27 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 		return nil, err
 	}
 
+	// Try cache table first for contract stats (fast path)
+	cached := r.tryRegionalTrendsFromCache(ctx, regionID, fromYear, toYear)
+	if cached != nil {
+		return &RegionalTrendsResult{
+			RegionID:               regionID,
+			RegionName:             r.getRegionName(regionID),
+			Indicators:             indicators,
+			ContractsByYear:        cached.ContractsByYear,
+			Contracts10MByYears:    cached.Contracts10MByYears,
+			DirectContractsByYears: cached.DirectContractsByYears,
+			Items100KByYears:       cached.Items100KByYears,
+			UniquePairsByYears:     cached.UniquePairsByYears,
+		}, nil
+	}
+
+	// Fallback to direct queries (slow path)
 	contractsByYear, err := r.getContractsByYearForRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
 		return nil, err
 	}
 
-	// Fetch normalization bases
 	contracts10M, err := r.getContracts10MByYearForRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
 		return nil, err
@@ -2039,10 +2054,8 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 		return nil, err
 	}
 
-	items100K, err := r.getItems100KByYearForRegion(ctx, regionID, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
+	// Skip items100K in fallback - too slow without cache
+	items100K := []YearCount{}
 
 	uniquePairs, err := r.getUniquePairsByYearForRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
@@ -2059,6 +2072,54 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 		Items100KByYears:       items100K,
 		UniquePairsByYears:     uniquePairs,
 	}, nil
+}
+
+// tryRegionalTrendsFromCache tries to get regional trends from cache table.
+func (r *Repository) tryRegionalTrendsFromCache(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) *RegionalTrendsResult {
+	query := `
+		SELECT fin_year, contracts_count, contracts_10m_count,
+		       direct_contracts_count, items_100k_count, unique_pairs_count
+		FROM analytics_regional_trends
+		WHERE region_id = $1 AND fin_year >= $2 AND fin_year <= $3
+		ORDER BY fin_year ASC
+	`
+
+	rows, err := r.pool.Query(ctx, query, regionID, fromYear, toYear)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+
+	var contractsByYear, contracts10M, directContracts, items100K, uniquePairs []YearCount
+
+	for rows.Next() {
+		var finYear int32
+		var contracts, c10m, direct, i100k, pairs int64
+		if scanErr := rows.Scan(&finYear, &contracts, &c10m, &direct, &i100k, &pairs); scanErr != nil {
+			return nil
+		}
+		contractsByYear = append(contractsByYear, YearCount{Year: finYear, Count: contracts})
+		contracts10M = append(contracts10M, YearCount{Year: finYear, Count: c10m})
+		directContracts = append(directContracts, YearCount{Year: finYear, Count: direct})
+		items100K = append(items100K, YearCount{Year: finYear, Count: i100k})
+		uniquePairs = append(uniquePairs, YearCount{Year: finYear, Count: pairs})
+	}
+
+	if len(contractsByYear) == 0 {
+		return nil
+	}
+
+	return &RegionalTrendsResult{
+		ContractsByYear:        contractsByYear,
+		Contracts10MByYears:    contracts10M,
+		DirectContractsByYears: directContracts,
+		Items100KByYears:       items100K,
+		UniquePairsByYears:     uniquePairs,
+	}
 }
 
 // getRegionalIndicatorCounts fetches all indicator counts for a region using a single UNION ALL query.
@@ -2199,24 +2260,6 @@ func (r *Repository) getDirectContractsByYearForRegion(
 		  AND (fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%')
 		GROUP BY fin_year
 		ORDER BY fin_year ASC
-	`
-	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
-}
-
-// getItems100KByYearForRegion returns contract items >= 100K by year for a region.
-func (r *Repository) getItems100KByYearForRegion(
-	ctx context.Context,
-	regionID int32,
-	fromYear, toYear int32,
-) ([]YearCount, error) {
-	query := `
-		SELECT c.fin_year, COUNT(*) as count
-		FROM contract_plans cp
-		JOIN contracts c ON cp.contract_id = c.id
-		WHERE c.region_id = $1 AND c.fin_year >= $2 AND c.fin_year <= $3
-		  AND cp.price >= 100000
-		GROUP BY c.fin_year
-		ORDER BY c.fin_year ASC
 	`
 	return r.queryYearCounts(ctx, query, regionID, fromYear, toYear)
 }

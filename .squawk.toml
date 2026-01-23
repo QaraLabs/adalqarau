@@ -21,5 +21,6 @@ excluded_rules = [
     "require-concurrent-index-deletion", # Down migrations run in transactions
     "ban-truncate-cascade",         # Intentional truncation during migration resets
     "constraint-missing-not-valid", # Tables are truncated before adding constraints
-    "disallowed-unique-constraint"  # Tables are truncated before adding constraints
+    "disallowed-unique-constraint", # Tables are truncated before adding constraints
+    "adding-field-with-default"     # Generated columns require table rewrite but are needed
 ]
