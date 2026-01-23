@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { HelpCircle, ChevronDown } from "lucide-vue-next";
+import { ref, computed } from "vue";
+import { HelpCircle, ChevronDown, Shield } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import {
   Card,
@@ -14,6 +14,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/shared/ui/collapsible";
+import { useUserStore } from "@/shared/stores/user";
 
 interface FaqItem {
   question: string;
@@ -26,6 +27,12 @@ interface FaqSection {
   description: string;
   items: FaqItem[];
 }
+
+const userStore = useUserStore();
+
+const isAdmin = computed(() =>
+  userStore.user?.roles.includes("USER_ROLE_ADMIN"),
+);
 
 const openItems = ref<Set<string>>(new Set());
 
@@ -299,6 +306,95 @@ const faqSections: FaqSection[] = [
     ],
   },
 ];
+
+const adminFaqSection: FaqSection = {
+  title: "Администрирование системы",
+  description: "Справочник по административным возможностям",
+  items: [
+    {
+      question: "Как создать нового пользователя?",
+      answer:
+        "В разделе «Админ панель» заполните форму регистрации: имя, логин, пароль (минимум 12 символов), тип пользователя и выберите регионы доступа.",
+      details: [
+        "Используйте кнопку генерации для создания безопасного пароля",
+        "Выберите тип: Пользователь, Администратор или Наблюдатель",
+        "Обязательно выберите хотя бы один регион для доступа",
+        "Передайте учётные данные пользователю по защищённому каналу",
+      ],
+    },
+    {
+      question: "Какие типы пользователей существуют?",
+      answer:
+        "Система поддерживает три типа пользователей с разными уровнями доступа.",
+      details: [
+        "Пользователь — базовый доступ к просмотру и работе с индикаторами",
+        "Администратор — полный доступ, включая управление пользователями",
+        "Наблюдатель — доступ только для просмотра без возможности изменений",
+      ],
+    },
+    {
+      question: "Как изменить данные пользователя?",
+      answer:
+        "В списке пользователей нажмите на иконку карандаша для редактирования. Вы можете изменить имя, тип и регионы доступа.",
+      details: [
+        "Нельзя изменить логин пользователя",
+        "Для смены пароля используйте отдельную кнопку (иконка ключа)",
+        "Изменения применяются немедленно",
+      ],
+    },
+    {
+      question: "Как сменить пароль пользователю?",
+      answer:
+        "В списке пользователей нажмите на иконку ключа. Введите новый пароль (минимум 12 символов) или сгенерируйте автоматически.",
+      details: [
+        "Пользователь будет использовать новый пароль при следующем входе",
+        "Рекомендуется сообщить пользователю о смене пароля",
+        "Активные сессии пользователя не прерываются автоматически",
+      ],
+    },
+    {
+      question: "Как удалить пользователя?",
+      answer:
+        "В списке пользователей нажмите на иконку корзины. Подтвердите удаление в диалоговом окне.",
+      details: [
+        "Удаление необратимо",
+        "Нельзя удалить собственную учётную запись",
+        "История действий удалённого пользователя сохраняется в системе",
+      ],
+    },
+    {
+      question: "Что показывает раздел «Последние действия пользователей»?",
+      answer:
+        "Раздел отображает историю изменений статусов индикаторов всеми пользователями системы.",
+      details: [
+        "Видны: пользователь, тип индикатора, новый статус, причина, дата",
+        "Можно фильтровать по логину или имени пользователя",
+        "Для актуальных записей доступна кнопка изменения статуса (иконка шестерёнки)",
+        "Изменение статуса через этот раздел обновляет исходный индикатор",
+      ],
+    },
+    {
+      question: "Что показывает раздел «Статистика базы данных»?",
+      answer:
+        "Раздел отображает количество записей в таблицах базы данных для мониторинга объёма данных.",
+      details: [
+        "Показывает все таблицы системы с количеством записей",
+        "Полезно для оценки роста данных и планирования ресурсов",
+        "Данные можно обновить кнопкой «Обновить»",
+      ],
+    },
+    {
+      question: "Как назначить индикатор на пользователя?",
+      answer:
+        "При изменении статуса индикатора на «В работе» появляется возможность выбрать исполнителя из списка пользователей.",
+      details: [
+        "Назначение необязательно — можно оставить поле пустым",
+        "Назначенный пользователь увидит задачу в своём списке",
+        "Поиск по списку работает по логину и имени",
+      ],
+    },
+  ],
+};
 </script>
 
 <template>
@@ -321,6 +417,64 @@ const faqSections: FaqSection[] = [
 
     <PageContent>
       <div class="space-y-8">
+        <!-- Admin Section -->
+        <Card
+          v-if="isAdmin"
+          class="border-red-500/50 bg-red-500/5 dark:border-red-500/30 dark:bg-red-500/10"
+        >
+          <CardHeader>
+            <div class="flex items-center gap-3">
+              <div
+                class="flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/20"
+              >
+                <Shield class="h-5 w-5 text-red-500" />
+              </div>
+              <div>
+                <CardTitle class="text-red-600 dark:text-red-400">
+                  {{ adminFaqSection.title }}
+                </CardTitle>
+                <CardDescription>
+                  {{ adminFaqSection.description }}
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent class="space-y-2">
+            <Collapsible
+              v-for="(item, itemIndex) in adminFaqSection.items"
+              :key="item.question"
+              :open="openItems.has(`admin-${itemIndex}`)"
+              class="rounded-lg border border-red-500/20 bg-background"
+            >
+              <CollapsibleTrigger
+                class="flex w-full items-center justify-between p-4 text-left font-medium hover:bg-red-500/5"
+                @click="toggleItem(`admin-${itemIndex}`)"
+              >
+                <span>{{ item.question }}</span>
+                <ChevronDown
+                  class="h-4 w-4 shrink-0 transition-transform duration-200"
+                  :class="{
+                    'rotate-180': openItems.has(`admin-${itemIndex}`),
+                  }"
+                />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div class="border-t border-red-500/20 px-4 py-3">
+                  <p class="text-muted-foreground">{{ item.answer }}</p>
+                  <ul
+                    v-if="item.details?.length"
+                    class="mt-3 list-inside list-disc space-y-1 text-sm text-muted-foreground"
+                  >
+                    <li v-for="detail in item.details" :key="detail">
+                      {{ detail }}
+                    </li>
+                  </ul>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </CardContent>
+        </Card>
+
         <Card
           v-for="(section, sectionIndex) in faqSections"
           :key="section.title"

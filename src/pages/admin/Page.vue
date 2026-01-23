@@ -264,9 +264,10 @@ const {
   queryFn: () => api.getTableStats(),
 });
 
-const formatRowCount = (count: string) => {
+const formatRowCount = (count: string | undefined) => {
+  if (!count) return "0";
   const num = parseInt(count, 10);
-  if (isNaN(num)) return count;
+  if (isNaN(num)) return "0";
   return num.toLocaleString("ru-RU");
 };
 
