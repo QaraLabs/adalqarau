@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.17.1](https://github.com/DACA-Project/daca-fe/compare/v4.17.0...v4.17.1) (2026-01-23)
+
+
+### Bug Fixes
+
+* limit joint bidders table to max 3 participants ([d89e4c6](https://github.com/DACA-Project/daca-fe/commit/d89e4c62999c136659f2fb10971626269b670c83))
+
 ## [4.17.0](https://github.com/DACA-Project/daca-fe/compare/v4.16.2...v4.17.0) (2026-01-22)
 
 
