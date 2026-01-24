@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.19.0](https://github.com/DACA-Project/daca-fe/compare/v4.18.0...v4.19.0) (2026-01-24)
+
+
+### Features
+
+* **indicator:** add export button to contract fragmentation page ([e633266](https://github.com/DACA-Project/daca-fe/commit/e6332660c1125b579d0b7045277c756aadee79bb))
+
 ## [4.18.0](https://github.com/DACA-Project/daca-fe/compare/v4.17.1...v4.18.0) (2026-01-23)
 
 
