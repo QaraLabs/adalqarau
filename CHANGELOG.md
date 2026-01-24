@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.18.0](https://github.com/DACA-Project/daca-fe/compare/v4.17.1...v4.18.0) (2026-01-23)
+
+
+### Features
+
+* **admin,faq:** add admin help section and fix table stats display ([8c8cb61](https://github.com/DACA-Project/daca-fe/commit/8c8cb618037198d5e693c9430f1033fc780e548f))
+
 ## [4.17.1](https://github.com/DACA-Project/daca-fe/compare/v4.17.0...v4.17.1) (2026-01-23)
 
 
