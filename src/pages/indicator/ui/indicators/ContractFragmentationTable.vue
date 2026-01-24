@@ -15,6 +15,7 @@ import {
   Search,
   IndicatorActionMenu,
 } from "@/entities/indicator";
+import { CreateUnloadButton } from "@/features/create-unload";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import { Input } from "@/shared/ui/input";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters";
@@ -46,9 +47,11 @@ import {
   type ContractFragmentation,
   type IndicatorStatus,
   type SortIndicator,
+  type UnloadIndicator,
 } from "@/shared/api";
 
 const indicator: SortIndicator = "SORT_INDICATOR_CONTRACT_FRAGMENTATION";
+const unloadIndicator: UnloadIndicator = "INDICATOR_CONTRACT_FRAGMENTATION";
 
 const {
   page,
@@ -59,6 +62,7 @@ const {
   status,
   queryParams: baseQueryParams,
   sort,
+  clear,
 } = useTable({
   indicator,
   defaultSortField: "ID",
@@ -303,6 +307,18 @@ const tableData = computed(() => data.value?.contractFragmentations ?? []);
     </template>
     <template #status>
       <StatusPicker v-model="status" />
+    </template>
+    <template #unload>
+      <CreateUnloadButton
+        :indicator="unloadIndicator"
+        :disabled="isFetching"
+        :page
+        :sort
+        :search
+        :search-variant="searchVariant"
+        :year
+        @reset="clear"
+      />
     </template>
     <DataTable :columns :data="tableData" :disabled="isFetching" />
     <template #pagination>
