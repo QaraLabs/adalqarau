@@ -15,25 +15,31 @@ DACA API provides comprehensive tools for identifying suspicious contract modifi
 
 ### Key Features
 
-- **Contract Analysis** - Diff analysis for contract modifications and amendments
-- **Fraud Detection** - Anti-dumping and problematic contract identification
-- **Supplier Analytics** - Customer-supplier relationship pattern detection
-- **Frequent Cobidders** - Co-bidding pattern detection in tenders
-- **Company Indicators** - Aggregated fraud indicators per company
-- **Data Export** - Excel export with Telegram notifications
-- **Authentication** - JWT-based auth with role-based access control
+- **Contract Sum Increase** - Diff analysis for contract amendments and sum increases
+- **Contract Fragmentation** - Detects split procurements and suspicious partitioning
+- **Dumping Detection** - Super and minimal dumping indicators
+- **Accelerated Payments** - Early payment anomalies and problematic contracts
+- **Anomalous Prices** - ENSTRU-based outlier pricing detection
+- **Partnership Intensity** - Customer-supplier relationship patterns
+- **Joint Bidders** - Frequent co-bidding pattern detection
+- **Company Indicators** - Aggregated indicator history and summaries per company
+- **Dashboards** - Analytics endpoints for market stats and trends
+- **Excel Export** - Asynchronous exports with Telegram notifications
+- **Authentication** - JWT auth with RBAC and regional restrictions
 
 ### Technology Stack
 
 | Component | Technology |
 |-----------|------------|
 | Language | Go 1.24.4 |
-| API | gRPC + gRPC-Gateway |
+| API | gRPC + Vanguard |
 | Database | PostgreSQL (pgx) |
+| Cache | Valkey (Redis-compatible) |
 | Storage | MinIO (S3-compatible) |
 | Secrets | HashiCorp Vault |
 | Notifications | Telegram Bot API |
 | Scheduler | gocron/v2 |
+| Monitoring | Prometheus, Loki, Promtail, Grafana, cAdvisor, node-exporter |
 
 ## Quick Start
 
@@ -50,72 +56,101 @@ git clone https://github.com/DACA-Project/daca-api
 cd daca-api
 
 make setup              # Install dependencies and tools
-cp .env.example.prod .env
+cp .env.example .env
 # Edit .env with your credentials
 
-make generate           # Generate protobuf code
-make build              # Build binaries
-make test               # Run tests
+make generate           # Regenerate protobuf, OpenAPI, and config (optional if unchanged)
+make build              # Build local binaries into ./bin
 ```
 
-### Deployment
+### Local Docker Compose
 
 ```bash
-# Production (ports: 5432, 9000-9001, 8200, 7000, 7003)
-make deploy-databases   # PostgreSQL, MinIO, Vault
-make deploy             # API and background jobs
-
-# Test environment (ports: 6432, 9100-9101, 8300, 7100, 7103)
-make deploy-test
+docker compose up -d --build
 ```
+
+API is exposed on `http://localhost:7000`, Swagger UI on `http://localhost:7003`, and Grafana on `http://localhost:3000`, configurable in `.env`.
 
 ### Essential Commands
 
 | Command | Description |
 |---------|-------------|
-| `make setup` | Complete project setup |
-| `make generate` | Generate protobuf code |
-| `make build` | Build all binaries |
-| `make test` | Run tests with coverage |
-| `make lint` | Run all linters |
-| `make format` | Format code |
-| `make deploy` | Deploy production |
-| `make deploy-test` | Deploy test environment |
+| `make setup` | Install tools and Go dependencies |
+| `make generate` | Regenerate protobufs, OpenAPI, and config |
+| `make build` | Build local binaries into `bin/` |
+| `make test` | Run tests with coverage output |
+| `make test-race` | Run tests with race detector |
+| `make lint` | Run Go, SQL, and protobuf linters |
+| `make format` | Format code and tidy modules |
+| `make up` | Start Docker Compose services |
+| `make down` | Stop Docker Compose services |
+| `make logs` | Tail Docker Compose logs |
+| `make release` | Run generate, format, lint, and test |
+
+## Deployment
+
+Deployments are driven by GitHub Actions:
+
+- `.github/workflows/ci-pipeline.yaml` runs lint and tests on pushes/PRs to `main` and `test`, then triggers deployment.
+- `.github/workflows/deploy.yaml` runs on a self-hosted runner and rebuilds only the application containers.
+
+For a manual server deploy, prepare `.env` on the host and run:
+
+```bash
+docker compose up -d --build --force-recreate api jobs telegram-bot swagger
+```
+
+Infrastructure services (PostgreSQL, MinIO, Vault, Valkey, monitoring) are defined in `docker-compose.yaml` and are expected to persist across deploys.
 
 ## Architecture
 
 ```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   Web Client    │────▶│   API Server    │────▶│   PostgreSQL    │
-└─────────────────┘     │   (gRPC/REST)   │     └─────────────────┘
-                        └─────────────────┘              │
-┌─────────────────┐              │               ┌───────┴───────┐
-│  Telegram Bot   │──────────────┤               │               │
-└─────────────────┘              ▼               ▼               ▼
-                        ┌─────────────────┐  ┌───────┐    ┌─────────┐
-                        │ Background Jobs │  │ MinIO │    │  Vault  │
-                        └─────────────────┘  └───────┘    └─────────┘
+┌─────────────────┐     ┌─────────────────────┐     ┌─────────────────┐
+│   Web Client    │────▶│  Connect API Server │────▶│   PostgreSQL    │
+└─────────────────┘     │ (gRPC/REST + /health)    └─────────────────┘
+                        └─────────────┬─────────┘              │
+                                      │                        │
+                                      ▼                        ▼
+                               ┌─────────────┐          ┌─────────────┐
+                               │ Background  │          │   MinIO     │
+                               │   Jobs      │          └─────────────┘
+                               └─────────────┘
+                                      │
+                                      ▼
+                               ┌─────────────┐
+                               │ Telegram Bot│
+                               └─────────────┘
+
+                 ┌─────────────┐   ┌─────────────┐   ┌─────────────────┐
+                 │   Valkey    │   │    Vault    │   │ Monitoring Stack│
+                 └─────────────┘   └─────────────┘   │ (Prom/Loki/Graf)│
+                                                     └─────────────────┘
 ```
+
+Monitoring components are configured in `monitoring/` and started via `docker-compose.yaml`.
 
 ### Project Structure
 
 ```
 daca-api/
-├── api/                    # Protocol Buffer definitions
+├── api/                    # Protocol Buffer definitions and Swagger output
 ├── cmd/
-│   ├── api/                # Main API server
+│   ├── api/                # Connect API server
 │   └── cronjobs/           # Background job processors
+├── config/                 # Config schema and config.yaml template
 ├── internal/
-│   ├── app/                # gRPC service implementations
+│   ├── app/                # RPC implementations
 │   ├── service/            # Business logic layer
 │   ├── repository/         # Data access layer
 │   ├── model/              # Domain models
-│   ├── middleware/         # HTTP/gRPC middleware
-│   ├── adapter/            # External service adapters
-│   ├── pb/                 # Generated protobuf code
+│   ├── adapter/            # External service adapters (GosZakup, S3, etc.)
+│   ├── middleware/         # HTTP/Connect middleware
+│   ├── pb/                 # Generated protobuf/Connect code
 │   └── tools/              # Utilities
 ├── migrations/             # SQL migrations (goose)
-└── docker-compose.*.yaml   # Container orchestration
+├── monitoring/             # Prometheus/Loki/Promtail/Grafana configs
+├── scripts/                # Code generation helpers
+└── docker-compose.yaml     # Local stack (API, jobs, storage, monitoring)
 ```
 
 ## API Services
@@ -128,17 +163,47 @@ daca-api/
 | `/refresh` | POST | Refresh JWT tokens |
 | `/validate` | POST | Validate access token |
 | `/register` | POST | Create new user (admin) |
+| `/users` | GET | List users (admin) |
+| `/users/search` | GET | Search users (admin) |
+| `/users/{username}` | DELETE | Delete user (admin) |
+| `/users/{username}/roles` | PUT | Update roles (admin) |
+| `/users/{username}/regions` | PUT | Update regions (admin) |
+| `/users/{username}/password` | PUT | Admin password reset |
+| `/users/{username}/name` | PUT | Update display name (admin) |
+| `/change-password` | PUT | Change own password |
 
-### Contract Analysis
+### Admin (`/v1/admin`)
 
-| Service | Endpoint | Description |
-|---------|----------|-------------|
-| Contract Diff | `/v1/contract_diffs` | Contract modification analysis |
-| Customer-Supplier | `/v1/customer_supplier_pairs` | Relationship analysis |
-| Dumping Contracts | `/v1/dumping_contracts` | Anti-dumping violations |
-| Minimal Dumping | `/v1/minimal_dumping_contracts` | Fast dumping analysis |
-| Problematic | `/v1/problematic_contracts` | Contract issue detection |
-| Frequent Cobidders | `/v1/frequent_cobidders` | Co-bidding pattern detection |
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/tables/stats` | GET | Database table statistics |
+| `/user-actions` | GET | Recent user activity |
+
+### Home Dashboard (`/v1/home`)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/indicators-summary` | GET | Summary counts across indicators |
+| `/my-tasks` | GET | Current user's tasks |
+| `/my-activity` | GET | Current user's recent actions |
+| `/recent-decisions` | GET | Recent indicator decisions |
+| `/all-tasks` | GET | All tasks (admin) |
+| `/team-activity` | GET | Team activity summary |
+
+### Contract Analysis and Indicators
+
+| Service | Query | Years | Trade Methods | Update |
+|---------|-------|-------|---------------|--------|
+| Contract Sum Increase | `POST /v1/contract_sum_increase` | `GET /v1/contract_sum_increase/years` | `GET /v1/contract_sum_increase/fakt_trade_methods` | `POST /v1/contract_sum_increase/update` |
+| Contract Fragmentation | `POST /v1/contract_fragmentation` | `GET /v1/contract_fragmentation/years` | `GET /v1/contract_fragmentation/fakt_trade_methods` | `POST /v1/contract_fragmentation/update` |
+| Accelerated Payments | `POST /v1/accelerated_payments` | `GET /v1/accelerated_payments/years` | `GET /v1/accelerated_payments/fakt_trade_methods` | `POST /v1/accelerated_payments/update` |
+| Super Dumping | `POST /v1/super_dumping` | `GET /v1/super_dumping/years` | `GET /v1/super_dumping/fakt_trade_methods` | `POST /v1/super_dumping/update` |
+| Minimal Dumping | `POST /v1/minimal_dumping` | `GET /v1/minimal_dumping/years` | `GET /v1/minimal_dumping/fakt_trade_methods` | `POST /v1/minimal_dumping/update` |
+| Anomalous Prices | `POST /v1/anomalous_prices` | `GET /v1/anomalous_prices/years` | - | `POST /v1/anomalous_prices/update` |
+| Partnership Intensity | `POST /v1/partnership_intensity` | - | - | `POST /v1/partnership_intensity/update` |
+| Joint Bidders | `POST /v1/joint_bidders` | `GET /v1/joint_bidders/years` | - | `POST /v1/joint_bidders/update` |
+
+Contract sum increase also supports bulk lookups via `GET /v1/contract_sum_increase/root_contract_ids`.
 
 ### Company Indicators (`/v1/company_indicators`)
 
@@ -150,38 +215,90 @@ daca-api/
 **Company Roles:**
 - `CUSTOMER` - Company acts as buyer
 - `SUPPLIER` - Company acts as seller
-- `TENDER_PARTICIPANT` - Company participates in tender (for frequent cobidders analysis)
+- `TENDER_PARTICIPANT` - Company participates in tenders (joint bidders)
 
 **Filtering Options:**
 - Filter by indicator status and hidden state
 - Summary counts respect applied filters
 
-### Excel Export (`/v1/unload_excel`)
+### Visualization (`/v1/visualization`)
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/create` | POST | Create export request |
-| `/list` | POST | List user exports |
-| `/download` | GET | Download export file |
+| `/market-stats` | GET | Market statistics summary |
+| `/tender-competition` | GET | Tender competition metrics |
+| `/tender-distribution` | GET | Distribution by tender type |
+| `/indicators-by-region` | GET | Indicator counts by region |
+| `/indicators-by-year` | GET | Indicator counts by year |
+| `/regional-trends` | GET | Regional trends over time |
+| `/procurement-by-trade-method` | GET | Procurement by trade method |
+| `/high-risk-cobidders` | GET | High-risk cobidder clusters |
+| `/indicator-status-distribution` | GET | Status distribution across indicators |
 
-### Background Jobs
+### Excel Export (`/v1/unload`)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/{login}` | GET | List exports for a user |
+| `/all` | GET | List all exports (admin) |
+| `/` | POST | Create export request |
+| `/download/{unload_id}` | GET | Download export file |
+| `/{unload_id}/cancel` | POST | Cancel export request |
+
+### Telegram Integration (`/v1/telegram`)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/auth/connect` | POST | Link Telegram account via code |
+
+Additional HTTP endpoints: `GET /health` for readiness and `GET /short_hash` for build metadata.
+
+## Usage
+
+REST endpoints are served from `http://localhost:7000` (Docker Compose defaults). Swagger UI uses the generated OpenAPI spec at `http://localhost:7003`.
+
+```bash
+# Login
+curl -s http://localhost:7000/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"your_password"}'
+
+# Query contract sum increases (requires Bearer token)
+curl -s http://localhost:7000/v1/contract_sum_increase \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" \
+  -d '{"pagination":{"page":1,"limit":20}}'
+
+# Health check
+curl -s http://localhost:7000/health
+```
+
+## Background Jobs
+
+Job schedules are defined in `config/config.yaml` (6-field cron with seconds). Thresholds and tunables can also be stored in the `service_config` table.
 
 | Job | Schedule | Description |
 |-----|----------|-------------|
-| `sync_contracts` | Every 10 min | Sync procurement data from GosZakup |
-| `sync_direct_contracts` | Every 10 min | Sync direct contracts (<= 3M) for specific trade methods |
+| `sync_contracts` | Every 10 min (`0 0 */10 * * *`) | Sync procurement data from GosZakup |
 | `resync_contracts` | On startup | Full contract resync |
-| `process_contract_diff` | Every 10 min | Analyze contract modifications |
-| `process_pairs` | Every 10 min | Analyze supplier relationships |
-| `process_problematic_contracts` | Every 10 min | Detect contract issues |
-| `process_dumping_contracts` | Every 10 min | Detect anti-dumping violations |
-| `process_minimal_dumping_contracts` | Every 10 min | Fast dumping detection |
-| `process_frequent_cobidders` | Every 10 min | Detect co-bidding patterns |
-| `collect_enstru_prices` | Every 10 min | Sync ENSTRU registry from contract_plans and collect prices |
-| `fill_enstru_price_gaps` | Every 15 min | Fill missing price data gaps for existing ENSTRU codes |
-| `process_anomalous_prices` | Every 10 min | Detect anomalous pricing |
-| `process_unload_requests` | Every 1 min | Process Excel exports |
-| `telegram_bot` | Continuous | Handle Telegram notifications |
+| `gap_fill_contracts_1` | Hourly at :15 (`0 15 * * * *`) | Gap fill worker 1 |
+| `gap_fill_contracts_2` | Hourly at :16 (`0 16 * * * *`) | Gap fill worker 2 |
+| `gap_fill_contracts_3` | Hourly at :17 (`0 17 * * * *`) | Gap fill worker 3 |
+| `gap_fill_contracts_4` | Hourly at :18 (`0 18 * * * *`) | Gap fill worker 4 |
+| `gap_fill_contracts_5` | Hourly at :19 (`0 19 * * * *`) | Gap fill worker 5 |
+| `process_contract_diff` | Every 10 min at :02 (`0 2 */10 * * *`) | Contract sum increase analysis |
+| `process_contract_fragmentation` | Every 10 min at :02 (`0 2 */10 * * *`) | Contract fragmentation analysis |
+| `process_pairs` | Every 10 min at :04 (`0 4 */10 * * *`) | Partnership intensity analysis |
+| `process_frequent_cobidders` | Every 10 min at :04 (`0 4 */10 * * *`) | Joint bidder analysis |
+| `process_problematic_contracts` | Every 10 min at :06 (`0 6 */10 * * *`) | Accelerated payments analysis |
+| `process_dumping_contracts` | Every 10 min at :08 (`0 8 */10 * * *`) | Super dumping analysis |
+| `process_minimal_dumping_contracts` | Every 10 min at :08 (`0 8 */10 * * *`) | Minimal dumping analysis |
+| `collect_enstru_prices` | Every minute (`0 */1 * * * *`) | ENSTRU price collection |
+| `fill_enstru_price_gaps` | Every 15 min at :05 (`0 5 */15 * * *`) | Fill ENSTRU price gaps |
+| `process_anomalous_prices` | Every 10 min at :09 (`0 9 */10 * * *`) | Anomalous price detection |
+| `process_unload_requests` | Every minute (`0 */1 * * * *`) | Excel export processing |
+| `refresh_analytics_cache` | Every 4 hours (`0 0 */4 * * *`) | Refresh analytics caches |
+| `telegram_bot` | Continuous | Telegram notification loop |
 
 ## Development
 
@@ -191,16 +308,18 @@ daca-api/
 make format         # Format code
 make lint           # Run linters
 make test           # Run tests
-make prepare-release # Full validation pipeline
+make test-race      # Run tests with race detector
+make release        # Generate, format, lint, test
 ```
 
 ### Adding New Services
 
-1. Create proto definition: `api/new_service/v1/new_service.proto`
+1. Create proto definition: `api/<service>/v1/<service>.proto`
 2. Generate code: `make generate`
-3. Implement service: `internal/app/new_service/`
-4. Add repository: `internal/repository/new_service/`
-5. Register in gRPC server: `cmd/api/internal/grpc.go`
+3. Implement service: `internal/app/<service>/`
+4. Add repository and business logic: `internal/repository/<service>/`, `internal/service/<service>/`
+5. Register dependencies in `cmd/api/internal/setup.go`
+6. Register handlers in `cmd/api/internal/connect.go` (vanguard, health, reflection)
 
 ### Database Migrations
 
@@ -208,10 +327,10 @@ make prepare-release # Full validation pipeline
 # Create migration
 touch migrations/$(date +%Y%m%d%H%M%S)_description.sql
 
-# Validate
-make lint-migrations
+# Validate SQL (via squawk)
+make lint
 
-# Applied automatically on startup
+# Applied automatically on startup (MIGRATION_PATH can override)
 ```
 
 ### Logger Usage
@@ -229,34 +348,47 @@ func Example(ctx context.Context) {
 
 ## Database Schema
 
-### Core Tables
+Schema is managed by Goose migrations in `migrations/`.
+
+### Core Tables (examples)
 
 | Table | Description |
 |-------|-------------|
 | `contracts` | Main contract data |
+| `contract_plans` | Contract plan line items |
+| `contract_payments` | Payment schedule/history |
 | `acts` | Contract execution records |
-| `payment` | Payment schedule and history |
-| `company` | Company information |
+| `company` | Company reference data |
+| `tender_participants` | Tender participant data |
+| `users` | User accounts and roles |
+| `service_config` | Dynamic thresholds and config |
 
-### Analysis Tables
-
-| Table | Description |
-|-------|-------------|
-| `contract_diffs` | Modification analysis results |
-| `customer_supplier_pairs` | Relationship analysis |
-| `dumping_contracts` | Anti-dumping violations |
-| `minimal_dumping_contracts` | Lightweight dumping analysis |
-| `problematic_contracts` | Contract issue tracking |
-
-### System Tables
+### Indicator Tables (examples)
 
 | Table | Description |
 |-------|-------------|
-| `users` | User accounts with RBAC |
+| `contract_diffs` | Contract sum increase analysis |
+| `problematic_contracts` | Accelerated payments indicators |
+| `dumping_contracts` | Super dumping violations |
+| `minimal_dumping_contracts` | Minimal dumping indicators |
+| `frequent_cobidders` | Joint bidder indicators |
+| `anomalous_prices` | Price anomalies |
+| `indicators.contract_fragmentation` | Contract fragmentation indicators |
+| `partnerships.partnership_intensity` | Partnership intensity indicators |
+
+### Analytics and Ops Tables (examples)
+
+| Table | Description |
+|-------|-------------|
 | `unload_requests` | Export job queue |
-| `regions` | Geographic access control |
+| `cron_info` | Cron job metadata |
+| `job_failures` | Job failure tracking |
+| `job_telemetry` | Job telemetry data |
+| `analytics_*` | Cached dashboard tables |
 
 ## Environment Configuration
+
+Configuration is loaded from `.env` (via `godotenv`) and merged into `config/config.yaml` (default path). You can override with `CONFIG_PATH`. Job schedules and tunables are stored in `config/config.yaml`, with additional dynamic thresholds in the `service_config` table.
 
 ### Port Configuration
 
@@ -266,35 +398,97 @@ func Example(ctx context.Context) {
 | MinIO API | 9000 | 9100 |
 | MinIO Console | 9001 | 9101 |
 | Vault | 8200 | 8300 |
+| Valkey | 6379 | 6379 |
 | API Server | 7000 | 7100 |
 | Swagger UI | 7003 | 7103 |
+| Grafana | 3000 | 3000 |
 
 ### Environment Variables
 
-```bash
-# Database
-DB_USER=daca-admin
-DB_PASSWORD=your_password
-DB_NAME=daca
-DB_HOST=localhost
-DB_PORT=5432
+#### Core
 
-# MinIO
-MINIO_BUCKET=dacadb
-MINIO_ENDPOINT=minio:9000
-MINIO_ACCESS=your_access_key
-MINIO_SECRET=your_secret_key
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `ENVIRONMENT` | yes | Runtime mode (`production` or `test`) |
+| `CONFIG_PATH` | no | Override config file path (default `config/config.yaml`) |
+| `MIGRATION_PATH` | no | Override migrations path (default `./migrations`) |
+| `BUILD_HASH` | no | Build metadata injected into the binary |
 
-# Authentication
-JWT_AUTH_KEY="your_jwt_secret"
+#### GosZakup
 
-# Telegram
-TELEGRAM_BOT_TOKEN=your_bot_token
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `GZ_BASE_URL` | yes | GosZakup API base URL (default `https://ows.goszakup.gov.kz`) |
+| `GZ_TOKEN` | yes | GosZakup API token for sync jobs |
 
-# Vault
-VAULT_ADDR=http://vault:8200
-VAULT_TOKEN=root
-```
+#### Authentication
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `JWT_AUTH_KEY` | yes | Secret for signing JWT tokens |
+
+#### Database (PostgreSQL)
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DB_USER` | yes | PostgreSQL username |
+| `DB_PASSWORD` | yes | PostgreSQL password |
+| `DB_NAME` | yes | Database name |
+| `DB_HOST` | yes | Database host (use `localhost` for local binaries) |
+| `DB_PORT` | yes | Database port (default 5432) |
+
+#### MinIO (S3)
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `MINIO_BUCKET` | yes | Bucket name for exports |
+| `MINIO_ENDPOINT` | yes | MinIO endpoint (default `http://minio:9000`) |
+| `MINIO_ACCESS` | yes | Access key |
+| `MINIO_SECRET` | yes | Secret key |
+| `MINIO_PUBLIC_URL` | yes | Public URL for download links |
+| `MINIO_ROOT_USER` | required for Docker | Root user for MinIO container |
+| `MINIO_ROOT_PASSWORD` | required for Docker | Root password for MinIO container |
+
+#### Vault
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `VAULT_ADDR` | required for Telegram linking | Vault URL (default `http://vault:8200`) |
+| `VAULT_TOKEN` | required for Telegram linking | Vault token for code storage |
+
+#### Valkey (Redis-compatible)
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `VALKEY_ADDR` | yes | Valkey address (default `valkey:6379`) |
+| `VALKEY_PASSWORD` | yes | Valkey password |
+| `VALKEY_PORT` | required for Docker | Exposed Valkey port (default 6379) |
+
+#### Telegram
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `TELEGRAM_BOT_TOKEN` | required for notifications | Bot token |
+| `TELEGRAM_CHAT_ID` | required for notifications | Target chat ID |
+| `TELEGRAM_TOPIC_ERRORS` | no | Topic ID for error notifications (0 disables) |
+| `TELEGRAM_TOPIC_UNLOADS` | no | Topic ID for export notifications (0 disables) |
+| `TELEGRAM_TOPIC_USER_ACTIONS` | no | Topic ID for user action notifications (0 disables) |
+
+#### Docker Compose and Monitoring
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `COMPOSE_PROJECT_NAME` | no | Docker Compose project name |
+| `IMAGE_TAG` | no | Image tag (when building/pulling) |
+| `DB_PORT_EXTERNAL` | no | Exposed PostgreSQL port |
+| `MINIO_PORT_API` | no | Exposed MinIO API port |
+| `MINIO_PORT_CONSOLE` | no | Exposed MinIO console port |
+| `VAULT_PORT` | no | Exposed Vault port |
+| `API_PORT` | no | Exposed API port |
+| `SWAGGER_PORT` | no | Exposed Swagger port |
+| `GRAFANA_PORT` | no | Exposed Grafana port |
+| `GRAFANA_USER` | no | Grafana admin user |
+| `GRAFANA_PASSWORD` | no | Grafana admin password |
 
 ## Security
 
@@ -303,29 +497,21 @@ VAULT_TOKEN=root
 - JWT tokens (1h access, 1 week refresh)
 - bcrypt password hashing
 - Role-based access control (USER, ADMIN, VIEWER)
-- Regional data isolation
+- Regional access restrictions
 
 ### Data Protection
 
 - Protocol Buffer validation (protoc-gen-validate)
-- SQL injection prevention via prepared statements
-- TLS for external communication
+- Token revocation and caching backed by Valkey
 
 ## Testing
 
 ```bash
-# Run all tests
+# Run all tests (writes coverage/coverage.out and coverage/coverage.html)
 make test
 
-# Run specific package
-go test ./internal/service/auth/...
-
 # Run with race detection
-go test -race ./...
-
-# Generate coverage report
-go test -coverprofile=coverage.out ./...
-go tool cover -html=coverage.out
+make test-race
 ```
 
 ## CI/CD
@@ -334,17 +520,8 @@ go tool cover -html=coverage.out
 
 | Workflow | Trigger | Description |
 |----------|---------|-------------|
-| `ci-pipeline.yaml` | Push to main, PRs | Main CI/CD pipeline |
-| `auto-deploy.yaml` | Push to main | Automatic deployment |
-| `manual-deploy.yaml` | Manual | Deploy with tag selection |
-| `rollback.yaml` | Manual | Emergency rollback |
-
-### Quality Gates
-
-- All linters pass (Go, protobuf, SQL)
-- Test coverage >80%
-- Security scans clean
-- Database migrations validated
+| `ci-pipeline.yaml` | Push to `main`/`test`, PRs | Lint and test pipeline, triggers deployment |
+| `deploy.yaml` | Called from CI | Self-hosted deployment via Docker Compose |
 
 ## Troubleshooting
 
@@ -354,28 +531,65 @@ go tool cover -html=coverage.out
 
 ```bash
 sudo lsof -i :7000
-make stop-all-envs
+make down
 ```
 
-**Database connection:**
+**Missing or invalid `.env`:**
 
 ```bash
-docker ps | grep postgres
-docker compose -f docker-compose.databases.yaml logs db
+cp .env.example .env
+# Update required values (DB, Valkey, MinIO, JWT, GZ_TOKEN)
 ```
 
-**Container issues:**
+**Database connection failures:**
 
 ```bash
-docker compose -f docker-compose.apps.yaml logs -f api
-docker ps --format "table {{.Names}}\t{{.Status}}"
+docker compose ps | grep db
+# If running binaries locally, DB_HOST should be localhost
+```
+
+**Valkey authentication errors:**
+
+```bash
+# Ensure VALKEY_PASSWORD is set and matches the container
+# Then restart the stack
+make down
+make up
+```
+
+**Swagger UI shows stale schema:**
+
+```bash
+make generate
+docker compose up -d --build swagger
+```
+
+**Linters or code generation failing:**
+
+```bash
+make setup
+make generate
+```
+
+**Telegram notifications not delivered:**
+
+```bash
+docker compose logs -f telegram-bot
+# Verify TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID
+```
+
+**GosZakup sync jobs failing:**
+
+```bash
+docker compose logs -f jobs
+# Verify GZ_TOKEN and GZ_BASE_URL
 ```
 
 ## Contributing
 
 ### Git Workflow
 
-Default branch is `test` (test environment). Work directly on `test` or create feature branches from it.
+Long-lived branches are `test` (staging) and `main` (production). CI deploys from both; promotion to production is done by merging `test` into `main`.
 
 ```bash
 # Option 1: Work directly on test
@@ -397,7 +611,7 @@ gh pr create --base test
 # Production deployment
 # Create PR: test -> main
 gh pr create --base main --head test
-# After merge to main, auto-deploy to production (api.daca.kz)
+# After merge to main, auto-deploys to production (api.daca.kz)
 ```
 
 ### Code Standards
@@ -409,4 +623,4 @@ gh pr create --base main --head test
 
 ---
 
-_Last Updated: December 25, 2025_ | _Go 1.24.4_ | _gRPC + HTTP Gateway_
+_Last Updated: January 25, 2026_ | _Go 1.24.4_ | _ConnectRPC + Vanguard_
