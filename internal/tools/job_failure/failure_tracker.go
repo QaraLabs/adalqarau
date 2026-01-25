@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
 	"github.com/DACA-Project/daca-api/internal/tools/formatters"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
@@ -41,12 +42,14 @@ type FailureSummary struct {
 // FailureTracker manages job failure tracking and dead-letter parking.
 type FailureTracker struct {
 	mu              sync.RWMutex
-	failures        map[string][]*FailureRecord // key: jobName
-	summaries       map[string]*FailureSummary  // key: jobName
+	failures        map[string][]*FailureRecord // key: jobName (in-memory cache)
+	summaries       map[string]*FailureSummary  // key: jobName (in-memory cache)
 	telegramAdapter *telegram.Adapter
 	summaryInterval time.Duration
 	maxFailureCount int
-	deadLetterJobs  map[string]bool // key: jobName
+	deadLetterJobs  map[string]bool // key: jobName (in-memory cache)
+	repository      *Repository     // persistent storage
+	persistent      bool            // whether persistence is enabled
 }
 
 // Config holds configuration for the failure tracker.
@@ -54,6 +57,7 @@ type Config struct {
 	TelegramAdapter *telegram.Adapter
 	SummaryInterval time.Duration // How often to send summary notifications
 	MaxFailureCount int           // Max failures before dead-lettering
+	Pool            *pgxpool.Pool // Database pool for persistence (optional)
 }
 
 // DefaultConfig returns a default configuration.
@@ -70,14 +74,60 @@ func NewFailureTracker(cfg *Config) *FailureTracker {
 		cfg = DefaultConfig()
 	}
 
-	return &FailureTracker{
+	ft := &FailureTracker{
 		failures:        make(map[string][]*FailureRecord),
 		summaries:       make(map[string]*FailureSummary),
 		telegramAdapter: cfg.TelegramAdapter,
 		summaryInterval: cfg.SummaryInterval,
 		maxFailureCount: cfg.MaxFailureCount,
 		deadLetterJobs:  make(map[string]bool),
+		persistent:      cfg.Pool != nil,
 	}
+
+	if cfg.Pool != nil {
+		ft.repository = NewRepository(cfg.Pool)
+	}
+
+	return ft
+}
+
+// LoadStateFromDB loads failure state from the database on startup.
+// This should be called once when the scheduler starts.
+func (ft *FailureTracker) LoadStateFromDB(ctx context.Context) error {
+	if !ft.persistent || ft.repository == nil {
+		return nil
+	}
+
+	state, err := ft.repository.LoadState(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to load failure state from DB: %w", err)
+	}
+
+	ft.mu.Lock()
+	defer ft.mu.Unlock()
+
+	for jobName, record := range state {
+		// Restore dead-letter status
+		if record.DeadLettered {
+			ft.deadLetterJobs[jobName] = true
+		}
+
+		// Restore summary
+		ft.summaries[jobName] = &FailureSummary{
+			JobName:       record.JobName,
+			FailureCount:  record.FailureCount,
+			FirstFailure:  record.FirstFailureAt,
+			LastFailure:   record.LastFailureAt,
+			Errors:        []string{record.ErrorMessage},
+			DeadLetterred: record.DeadLettered,
+		}
+	}
+
+	logger.Info(ctx, "Loaded job failure state from database",
+		logger.WithInt("dead_lettered_count", len(ft.deadLetterJobs)),
+		logger.WithInt("failure_summaries", len(ft.summaries)))
+
+	return nil
 }
 
 // RecordFailure records a job failure and determines if the job should be dead-lettered.
@@ -92,7 +142,24 @@ func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureReco
 		return true
 	}
 
-	// Add failure record
+	// Persist to database if enabled
+	var failureCount int
+	if ft.persistent && ft.repository != nil {
+		errorMsg := ""
+		if record.Error != nil {
+			errorMsg = record.Error.Error()
+		}
+		dbRecord, err := ft.repository.RecordFailure(ctx, record.JobName, record.JobID, errorMsg)
+		if err != nil {
+			logger.Error(ctx, "Failed to persist job failure to database",
+				logger.WithString("job", record.JobName),
+				logger.WithError(err))
+		} else {
+			failureCount = dbRecord.FailureCount
+		}
+	}
+
+	// Add failure record to in-memory cache
 	if ft.failures[record.JobName] == nil {
 		ft.failures[record.JobName] = make([]*FailureRecord, 0)
 	}
@@ -101,8 +168,13 @@ func (ft *FailureTracker) RecordFailure(ctx context.Context, record *FailureReco
 	// Update summary
 	ft.updateSummary(record)
 
-	// Check if we should dead-letter this job
+	// Use database failure count if available
 	summary := ft.summaries[record.JobName]
+	if ft.persistent && failureCount > 0 {
+		summary.FailureCount = failureCount
+	}
+
+	// Check if we should dead-letter this job
 	if summary.FailureCount >= ft.maxFailureCount && !summary.DeadLetterred {
 		ft.deadLetterJob(ctx, record.JobName)
 		return true
@@ -158,6 +230,15 @@ func (ft *FailureTracker) deadLetterJob(ctx context.Context, jobName string) {
 	ft.deadLetterJobs[jobName] = true
 	summary := ft.summaries[jobName]
 	summary.DeadLetterred = true
+
+	// Persist to database if enabled
+	if ft.persistent && ft.repository != nil {
+		if err := ft.repository.MarkDeadLettered(ctx, jobName); err != nil {
+			logger.Error(ctx, "Failed to persist dead-letter status to database",
+				logger.WithString("job", jobName),
+				logger.WithError(err))
+		}
+	}
 
 	logger.Error(ctx, "Job dead-lettered due to excessive failures",
 		logger.WithString("job", jobName),
@@ -255,6 +336,15 @@ func (ft *FailureTracker) GetAllSummaries() map[string]*FailureSummary {
 func (ft *FailureTracker) ResetJob(ctx context.Context, jobName string) {
 	ft.mu.Lock()
 	defer ft.mu.Unlock()
+
+	// Persist reset to database if enabled
+	if ft.persistent && ft.repository != nil {
+		if err := ft.repository.ResetJob(ctx, jobName); err != nil {
+			logger.Error(ctx, "Failed to persist job reset to database",
+				logger.WithString("job", jobName),
+				logger.WithError(err))
+		}
+	}
 
 	delete(ft.failures, jobName)
 	delete(ft.summaries, jobName)
