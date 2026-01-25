@@ -47,6 +47,7 @@ services:
       PGDATA: /data/postgres
     volumes:
       - db_data:/data/postgres
+    shm_size: '1gb'
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 10s
