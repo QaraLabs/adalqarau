@@ -91,11 +91,18 @@ func main() {
 	telemetryManager := cron.NewJobTelemetryManager(pool.Unwrap())
 	telemetryManager.StartCleanupJob(ctx, 30*24*time.Hour) // 30 days retention
 
-	// Initialize failure tracker
-	failureTracker := initializeFailureTracker(ctx, cfg)
+	// Initialize failure tracker with persistent storage
+	failureTracker := initializeFailureTracker(ctx, cfg, pool)
 
-	// Initialize job wrapper with concurrency limits
-	jobWrapper := cron.NewJobWrapper(cfg.Cron.Scheduler.MaxConcurrentJobs, failureTracker)
+	// Initialize advisory lock manager for distributed singleton enforcement
+	lockManager := cron.NewAdvisoryLockManager(pool.Unwrap())
+
+	// Initialize job wrapper with concurrency limits and distributed locking
+	jobWrapper := cron.NewJobWrapperWithLockManager(
+		cfg.Cron.Scheduler.MaxConcurrentJobs,
+		failureTracker,
+		lockManager,
+	)
 
 	// Start periodic summary for failure tracking
 	if failureTracker != nil {
@@ -116,7 +123,11 @@ func main() {
 	setupGracefulShutdown(ctx, cancel, scheduler, cfg)
 }
 
-func initializeFailureTracker(ctx context.Context, cfg *config.Config) *job_failure.FailureTracker {
+func initializeFailureTracker(
+	ctx context.Context,
+	cfg *config.Config,
+	pool *database.Pool,
+) *job_failure.FailureTracker {
 	// Initialize Telegram adapter if configured
 	var telegramAdapter *telegram.Adapter
 	if cfg.Telegram.ChatId != "" {
@@ -134,15 +145,23 @@ func initializeFailureTracker(ctx context.Context, cfg *config.Config) *job_fail
 		logger.Warn(ctx, "Telegram admin chat ID not configured, job failure notifications will only be logged")
 	}
 
-	// Configure failure tracker
+	// Configure failure tracker with persistent storage
 	trackerCfg := &job_failure.Config{
 		TelegramAdapter: telegramAdapter,
 		SummaryInterval: jobFailureSummaryInterval, // Send summary every 2 hours
 		MaxFailureCount: jobFailureMaxCount,        // Dead-letter after 5 failures
+		Pool:            pool.Unwrap(),             // Enable persistence
 	}
 
 	tracker := job_failure.NewFailureTracker(trackerCfg)
-	logger.Info(ctx, "Job failure tracker initialized",
+
+	// Load existing failure state from database
+	if err := tracker.LoadStateFromDB(ctx); err != nil {
+		logger.Error(ctx, "Failed to load job failure state from database",
+			logger.WithError(err))
+	}
+
+	logger.Info(ctx, "Job failure tracker initialized with persistence",
 		logger.WithString("summary_interval", trackerCfg.SummaryInterval.String()),
 		logger.WithInt("max_failure_count", trackerCfg.MaxFailureCount))
 

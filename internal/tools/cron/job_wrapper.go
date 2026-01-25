@@ -136,6 +136,7 @@ func (cl *ConcurrencyLimiter) isSingleton(jobConfig config.JobConfig) bool {
 type JobWrapper struct {
 	limiter        *ConcurrencyLimiter
 	failureTracker *job_failure.FailureTracker
+	lockManager    *AdvisoryLockManager
 	executions     map[string]*JobExecution
 	mu             sync.RWMutex
 }
@@ -145,6 +146,20 @@ func NewJobWrapper(maxConcurrentJobs int, failureTracker *job_failure.FailureTra
 	return &JobWrapper{
 		limiter:        NewConcurrencyLimiter(maxConcurrentJobs),
 		failureTracker: failureTracker,
+		executions:     make(map[string]*JobExecution),
+	}
+}
+
+// NewJobWrapperWithLockManager creates a new job wrapper with distributed lock support.
+func NewJobWrapperWithLockManager(
+	maxConcurrentJobs int,
+	failureTracker *job_failure.FailureTracker,
+	lockManager *AdvisoryLockManager,
+) *JobWrapper {
+	return &JobWrapper{
+		limiter:        NewConcurrencyLimiter(maxConcurrentJobs),
+		failureTracker: failureTracker,
+		lockManager:    lockManager,
 		executions:     make(map[string]*JobExecution),
 	}
 }
@@ -159,57 +174,208 @@ func (jw *JobWrapper) WrapJobWithLimits(
 	return func(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool) {
 		jobID := uuid.New().String()
 
-		// Check if job is dead-lettered
-		if jw.failureTracker != nil && jw.failureTracker.IsDeadLettered(jobName) {
-			logger.Warn(ctx, "Job is dead-lettered, skipping execution",
-				logger.WithString("job", jobName),
-				logger.WithString("job_id", jobID))
+		// Pre-execution checks
+		if !jw.canExecuteJob(ctx, jobName, jobID, jobConfig) {
 			return
 		}
 
-		// Check concurrency limits
-		if !jw.limiter.CanExecute(jobName, jobConfig) {
-			logger.Warn(ctx, "Job execution skipped due to concurrency limits",
-				logger.WithString("job", jobName),
-				logger.WithString("job_id", jobID),
-				logger.WithInt("running_count", int(jw.limiter.GetRunningCount(jobName))),
-				logger.WithInt("global_running", int(jw.limiter.GetGlobalRunningCount())))
-			return
+		// Acquire distributed lock for singleton jobs
+		lockReleaser := jw.acquireDistributedLock(ctx, jobName, jobID, jobConfig)
+		if lockReleaser == nil && jw.lockManager != nil && jw.limiter.isSingleton(jobConfig) {
+			return // Failed to acquire lock
+		}
+		if lockReleaser != nil {
+			defer lockReleaser()
 		}
 
-		// Acquire slot
+		// Acquire local slot
 		jw.limiter.AcquireSlot(jobName)
 		defer jw.limiter.ReleaseSlot(jobName)
 
-		// Create execution record
-		execution := &JobExecution{
-			JobID:     jobID,
-			JobName:   jobName,
-			StartTime: time.Now(),
-			Status:    JobStatusRunning,
-		}
-
-		jw.mu.Lock()
-		jw.executions[jobID] = execution
-		jw.mu.Unlock()
-
-		defer func() {
-			// Clean up execution record after some time
-			go func() {
-				time.Sleep(ExecutionCleanupDelay) // Keep for 5 minutes
-				jw.mu.Lock()
-				delete(jw.executions, jobID)
-				jw.mu.Unlock()
-			}()
-		}()
+		// Create and track execution
+		execution := jw.createExecution(jobID, jobName)
+		defer jw.scheduleExecutionCleanup(jobID)
 
 		logger.Info(ctx, "Job execution started",
 			logger.WithString("job", jobName),
 			logger.WithString("job_id", jobID),
 			logger.WithString("timeout", timeout.String()))
 
-		// Execute job without timeout
-		jw.executeWithoutTimeout(ctx, jobName, jobID, handler, cfg, pool, execution)
+		// Execute job with timeout enforcement if configured
+		if timeout > 0 {
+			jw.executeWithTimeout(ctx, jobName, jobID, handler, cfg, pool, execution, timeout)
+		} else {
+			jw.executeWithoutTimeout(ctx, jobName, jobID, handler, cfg, pool, execution)
+		}
+	}
+}
+
+// canExecuteJob checks if a job can be executed based on dead-letter and concurrency limits.
+func (jw *JobWrapper) canExecuteJob(
+	ctx context.Context,
+	jobName, jobID string,
+	jobConfig config.JobConfig,
+) bool {
+	// Check if job is dead-lettered
+	if jw.failureTracker != nil && jw.failureTracker.IsDeadLettered(jobName) {
+		logger.Warn(ctx, "Job is dead-lettered, skipping execution",
+			logger.WithString("job", jobName),
+			logger.WithString("job_id", jobID))
+		return false
+	}
+
+	// Check concurrency limits
+	if !jw.limiter.CanExecute(jobName, jobConfig) {
+		logger.Warn(ctx, "Job execution skipped due to concurrency limits",
+			logger.WithString("job", jobName),
+			logger.WithString("job_id", jobID),
+			logger.WithInt("running_count", int(jw.limiter.GetRunningCount(jobName))),
+			logger.WithInt("global_running", int(jw.limiter.GetGlobalRunningCount())))
+		return false
+	}
+
+	return true
+}
+
+// acquireDistributedLock attempts to acquire a distributed lock for singleton jobs.
+// Returns a release function if lock was acquired, nil if lock acquisition failed or wasn't needed.
+func (jw *JobWrapper) acquireDistributedLock(
+	ctx context.Context,
+	jobName, jobID string,
+	jobConfig config.JobConfig,
+) func() {
+	if jw.lockManager == nil || !jw.limiter.isSingleton(jobConfig) {
+		return nil
+	}
+
+	acquired, err := jw.lockManager.TryAcquireLock(ctx, jobName)
+	if err != nil {
+		logger.Error(ctx, "Failed to acquire advisory lock",
+			logger.WithString("job", jobName),
+			logger.WithString("job_id", jobID),
+			logger.WithError(err))
+		return nil
+	}
+	if !acquired {
+		logger.Warn(ctx, "Job execution skipped - advisory lock held by another instance",
+			logger.WithString("job", jobName),
+			logger.WithString("job_id", jobID))
+		return nil
+	}
+
+	// Return release function
+	return func() {
+		if releaseErr := jw.lockManager.ReleaseLock(ctx, jobName); releaseErr != nil {
+			logger.Error(ctx, "Failed to release advisory lock",
+				logger.WithString("job", jobName),
+				logger.WithString("job_id", jobID),
+				logger.WithError(releaseErr))
+		}
+	}
+}
+
+// createExecution creates and registers a new job execution.
+func (jw *JobWrapper) createExecution(jobID, jobName string) *JobExecution {
+	execution := &JobExecution{
+		JobID:     jobID,
+		JobName:   jobName,
+		StartTime: time.Now(),
+		Status:    JobStatusRunning,
+	}
+
+	jw.mu.Lock()
+	jw.executions[jobID] = execution
+	jw.mu.Unlock()
+
+	return execution
+}
+
+// scheduleExecutionCleanup schedules cleanup of an execution record after a delay.
+func (jw *JobWrapper) scheduleExecutionCleanup(jobID string) {
+	go func() {
+		time.Sleep(ExecutionCleanupDelay)
+		jw.mu.Lock()
+		delete(jw.executions, jobID)
+		jw.mu.Unlock()
+	}()
+}
+
+// executeWithTimeout executes a job with timeout enforcement.
+func (jw *JobWrapper) executeWithTimeout(
+	ctx context.Context,
+	jobName, jobID string,
+	handler JobHandler,
+	cfg *config.Config,
+	pool *pgxpool.Pool,
+	execution *JobExecution,
+	timeout time.Duration,
+) {
+	// Create a timeout context
+	timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	// Channel to signal job completion
+	done := make(chan error, 1)
+
+	go func() {
+		var err error
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("job panicked: %v", r)
+				logger.Error(ctx, "Job panicked during execution",
+					logger.WithString("job", jobName),
+					logger.WithString("job_id", jobID),
+					logger.WithString("panic", fmt.Sprintf("%v", r)))
+			}
+			done <- err
+		}()
+
+		handler(timeoutCtx, cfg, pool)
+	}()
+
+	// Wait for job completion or timeout
+	select {
+	case err := <-done:
+		if err != nil {
+			// Record panic/error as failure
+			if jw.failureTracker != nil {
+				record := &job_failure.FailureRecord{
+					JobName:    jobName,
+					JobID:      jobID,
+					Error:      err,
+					Timestamp:  time.Now(),
+					AttemptNum: 1,
+					MaxRetries: 1,
+					IsFinal:    true,
+				}
+				jw.failureTracker.RecordFailure(ctx, record)
+			}
+		}
+		jw.completeExecution(ctx, execution, err)
+
+	case <-timeoutCtx.Done():
+		// Job timed out
+		execution.Status = JobStatusFailed
+		timeoutErr := fmt.Errorf("job timed out after %s", timeout)
+		logger.Error(ctx, "Job execution timed out",
+			logger.WithString("job", jobName),
+			logger.WithString("job_id", jobID),
+			logger.WithString("timeout", timeout.String()))
+
+		// Record timeout as failure
+		if jw.failureTracker != nil {
+			record := &job_failure.FailureRecord{
+				JobName:    jobName,
+				JobID:      jobID,
+				Error:      timeoutErr,
+				Timestamp:  time.Now(),
+				AttemptNum: 1,
+				MaxRetries: 1,
+				IsFinal:    true,
+			}
+			jw.failureTracker.RecordFailure(ctx, record)
+		}
+		jw.completeExecution(ctx, execution, timeoutErr)
 	}
 }
 
