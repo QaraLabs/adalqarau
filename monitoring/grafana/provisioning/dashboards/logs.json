@@ -92,7 +92,7 @@
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum(count_over_time({service=~\"$service\"} |= \"error\" or |= \"ERROR\" [$__range]))",
+          "expr": "sum(count_over_time({service=~\"$service\"} | json | level=~\"error|ERROR\" [$__range]))",
           "refId": "A"
         }
       ],
@@ -133,7 +133,7 @@
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum(count_over_time({service=~\"$service\"} |= \"warn\" or |= \"WARN\" [$__range]))",
+          "expr": "sum(count_over_time({service=~\"$service\"} | json | level=~\"warn|WARN\" [$__range]))",
           "refId": "A"
         }
       ],
@@ -174,7 +174,7 @@
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "sum(count_over_time({service=~\"$service\"} |= \"info\" or |= \"INFO\" [$__range]))",
+          "expr": "sum(count_over_time({service=~\"$service\"} | json | level=~\"info|INFO\" [$__range]))",
           "refId": "A"
         }
       ],
