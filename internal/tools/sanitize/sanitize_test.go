@@ -1,8 +1,9 @@
-package sanitize
+package sanitize_test
 
 import (
 	"testing"
 
+	"github.com/DACA-Project/daca-api/internal/tools/sanitize"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -51,7 +52,7 @@ func TestUTF8String(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := UTF8String(tt.input)
+			result := sanitize.UTF8String(tt.input)
 			assert.Equal(t, tt.expected, result)
 		})
 	}
