@@ -103,7 +103,11 @@ func warmIndicatorsByRegion(ctx context.Context, svc *homesvc.Service, currentYe
 	// Warm with no year filter (all years)
 	_, err := svc.GetIndicatorsByRegion(ctx, nil)
 	if err != nil {
-		logger.Warn(ctx, "Failed to warm indicators by region cache (all years)", logger.WithError(err))
+		logger.Warn(
+			ctx,
+			"Failed to warm indicators by region cache (all years)",
+			logger.WithError(err),
+		)
 	} else {
 		logger.Debug(ctx, "Warmed indicators by region cache (all years)")
 	}
@@ -111,7 +115,11 @@ func warmIndicatorsByRegion(ctx context.Context, svc *homesvc.Service, currentYe
 	// Warm for current year
 	_, err = svc.GetIndicatorsByRegion(ctx, &currentYear)
 	if err != nil {
-		logger.Warn(ctx, "Failed to warm indicators by region cache (current year)", logger.WithError(err))
+		logger.Warn(
+			ctx,
+			"Failed to warm indicators by region cache (current year)",
+			logger.WithError(err),
+		)
 	} else {
 		logger.Debug(ctx, "Warmed indicators by region cache (current year)")
 	}
@@ -121,7 +129,11 @@ func warmIndicatorsSummary(ctx context.Context, svc *homesvc.Service, currentYea
 	// Warm for all regions (empty filter) - current year
 	_, err := svc.GetIndicatorsSummary(ctx, region.Regions{}, currentYear)
 	if err != nil {
-		logger.Warn(ctx, "Failed to warm indicators summary cache (current year)", logger.WithError(err))
+		logger.Warn(
+			ctx,
+			"Failed to warm indicators summary cache (current year)",
+			logger.WithError(err),
+		)
 	} else {
 		logger.Debug(ctx, "Warmed indicators summary cache (current year)")
 	}
@@ -129,7 +141,11 @@ func warmIndicatorsSummary(ctx context.Context, svc *homesvc.Service, currentYea
 	// Warm for all regions - all years (year=0)
 	_, err = svc.GetIndicatorsSummary(ctx, region.Regions{}, 0)
 	if err != nil {
-		logger.Warn(ctx, "Failed to warm indicators summary cache (all years)", logger.WithError(err))
+		logger.Warn(
+			ctx,
+			"Failed to warm indicators summary cache (all years)",
+			logger.WithError(err),
+		)
 	} else {
 		logger.Debug(ctx, "Warmed indicators summary cache (all years)")
 	}
@@ -147,7 +163,11 @@ func warmTenderCompetition(ctx context.Context, svc *homesvc.Service, fromYear, 
 	// Warm excluding direct procurement
 	_, err = svc.GetTenderCompetitionByYear(ctx, fromYear, toYear, true)
 	if err != nil {
-		logger.Warn(ctx, "Failed to warm tender competition cache (excluding direct)", logger.WithError(err))
+		logger.Warn(
+			ctx,
+			"Failed to warm tender competition cache (excluding direct)",
+			logger.WithError(err),
+		)
 	} else {
 		logger.Debug(ctx, "Warmed tender competition cache (excluding direct)")
 	}
@@ -159,7 +179,11 @@ func warmTenderDistribution(ctx context.Context, svc *homesvc.Service, _ int32) 
 	// Warm with no year filter
 	_, err := svc.GetTenderParticipantDistribution(ctx, nil, defaultMaxParticipants, false)
 	if err != nil {
-		logger.Warn(ctx, "Failed to warm tender distribution cache (all years)", logger.WithError(err))
+		logger.Warn(
+			ctx,
+			"Failed to warm tender distribution cache (all years)",
+			logger.WithError(err),
+		)
 	} else {
 		logger.Debug(ctx, "Warmed tender distribution cache (all years)")
 	}
@@ -167,7 +191,11 @@ func warmTenderDistribution(ctx context.Context, svc *homesvc.Service, _ int32) 
 	// Warm excluding direct procurement
 	_, err = svc.GetTenderParticipantDistribution(ctx, nil, defaultMaxParticipants, true)
 	if err != nil {
-		logger.Warn(ctx, "Failed to warm tender distribution cache (excluding direct)", logger.WithError(err))
+		logger.Warn(
+			ctx,
+			"Failed to warm tender distribution cache (excluding direct)",
+			logger.WithError(err),
+		)
 	} else {
 		logger.Debug(ctx, "Warmed tender distribution cache (excluding direct)")
 	}
@@ -177,7 +205,13 @@ func warmHighRiskCobidders(ctx context.Context, svc *homesvc.Service, fromYear, 
 	const defaultThreshold = 70.0
 	const defaultParticipantCount = 2
 
-	_, err := svc.GetHighRiskCobiddersByYear(ctx, fromYear, toYear, defaultThreshold, defaultParticipantCount)
+	_, err := svc.GetHighRiskCobiddersByYear(
+		ctx,
+		fromYear,
+		toYear,
+		defaultThreshold,
+		defaultParticipantCount,
+	)
 	if err != nil {
 		logger.Warn(ctx, "Failed to warm high risk cobidders cache", logger.WithError(err))
 	} else {
@@ -185,7 +219,11 @@ func warmHighRiskCobidders(ctx context.Context, svc *homesvc.Service, fromYear, 
 	}
 }
 
-func warmPartnershipByTradeMethod(ctx context.Context, svc *homesvc.Service, fromYear, toYear int32) {
+func warmPartnershipByTradeMethod(
+	ctx context.Context,
+	svc *homesvc.Service,
+	fromYear, toYear int32,
+) {
 	_, err := svc.GetPartnershipByTradeMethod(ctx, fromYear, toYear)
 	if err != nil {
 		logger.Warn(ctx, "Failed to warm partnership by trade method cache", logger.WithError(err))
