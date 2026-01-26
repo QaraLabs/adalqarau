@@ -173,6 +173,13 @@ type ConfigCronJobsProcessUnloadRequests struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsCacheWarmup struct {
+	Enabled      bool   `yaml:"enabled"`
+	RunAtStartup bool   `yaml:"run_at_startup"`
+	Schedule     string `yaml:"schedule"`
+	Singleton    bool   `yaml:"singleton"`
+}
+
 type ConfigCronJobsRefreshAnalyticsCache struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -208,6 +215,7 @@ type ConfigCronJobsTelegramBot struct {
 }
 
 type ConfigCronJobs struct {
+	CacheWarmup                    ConfigCronJobsCacheWarmup                    `yaml:"cache_warmup"`
 	CollectEnstruPrices            ConfigCronJobsCollectEnstruPrices            `yaml:"collect_enstru_prices"`
 	FillEnstruPriceGaps            ConfigCronJobsFillEnstruPriceGaps            `yaml:"fill_enstru_price_gaps"`
 	GapFillContracts1              ConfigCronJobsGapFillContracts1              `yaml:"gap_fill_contracts_1"`
@@ -315,6 +323,7 @@ type JobConfig interface {
 	IsEnabled() bool
 }
 
+func (c ConfigCronJobsCacheWarmup) IsEnabled() bool                    { return c.Enabled }
 func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsFillEnstruPriceGaps) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsGapFillContracts1) IsEnabled() bool              { return c.Enabled }
