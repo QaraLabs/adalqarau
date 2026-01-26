@@ -154,7 +154,9 @@ func (s *Service) saveContractPlansTx(
 ) error {
 	for _, unit := range contract.ContractUnits {
 		if unit.Plans != nil {
-			if err := s.repo.InsertContractPlanTx(ctx, tx, contract.ID, *unit.Plans); err != nil {
+			plan := *unit.Plans
+			plan.Sanitize()
+			if err := s.repo.InsertContractPlanTx(ctx, tx, contract.ID, plan); err != nil {
 				return fmt.Errorf(
 					"failed to insert contract plan for contract %d: %w",
 					contract.ID,
