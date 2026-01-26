@@ -1,5 +1,7 @@
 package contract
 
+import "github.com/DACA-Project/daca-api/internal/tools/sanitize"
+
 type Plan struct {
 	ID                       int64   `json:"id"                       db:"id"`
 	ContractID               int64   `json:"contractId"               db:"contract_id"`
@@ -31,4 +33,17 @@ type Plan struct {
 	IsDeleted                int     `json:"isDeleted"                db:"is_deleted"`
 	PlnPointYear             int     `json:"plnPointYear"             db:"pln_point_year"`
 	RefAmendmAgreemJustifID  int64   `json:"refAmendmAgreemJustifId"  db:"ref_amendm_agreem_justif_id"`
+}
+
+// Sanitize cleans all string fields by removing null bytes and invalid UTF-8 sequences.
+// This prevents PostgreSQL errors when inserting data from external APIs.
+func (p *Plan) Sanitize() {
+	p.RefUnitsCode = sanitize.UTF8String(p.RefUnitsCode)
+	p.CodeGu = sanitize.UTF8String(p.CodeGu)
+	p.RefEnstruCode = sanitize.UTF8String(p.RefEnstruCode)
+	p.DateCreate = sanitize.UTF8String(p.DateCreate)
+	p.Timestamp = sanitize.UTF8String(p.Timestamp)
+	p.DescRu = sanitize.UTF8String(p.DescRu)
+	p.ExtraDescRu = sanitize.UTF8String(p.ExtraDescRu)
+	p.SupplyDateRu = sanitize.UTF8String(p.SupplyDateRu)
 }
