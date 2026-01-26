@@ -17,6 +17,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/job_failure"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/cache_warmup"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/collect_enstru_prices"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/fill_enstru_price_gaps"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/gap_fill_contracts_1"
@@ -420,6 +421,13 @@ func defineSupportJobs(cfg *config.Config) []JobDefinition {
 				refresh_analytics_cache.RunRefreshAnalyticsCacheCron(ctx, cfg, pool)
 			},
 			Config: cfg.Cron.Jobs.RefreshAnalyticsCache,
+		},
+		{
+			Name: "cache_warmup",
+			Handler: func(ctx context.Context, cfg *config.Config, pool *database.Pool) {
+				cache_warmup.RunCacheWarmupCron(ctx, cfg, pool)
+			},
+			Config: cfg.Cron.Jobs.CacheWarmup,
 		},
 		{
 			Name: "telegram_bot",
