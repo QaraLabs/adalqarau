@@ -18,6 +18,8 @@ const props = withDefaults(
   >(),
   {
     variant: "default",
+    class: undefined,
+    inset: undefined,
   },
 );
 

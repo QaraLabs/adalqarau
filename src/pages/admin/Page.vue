@@ -411,9 +411,9 @@ const { mutate: updateUser, isPending: isUpdatingUser } = useMutation({
     }
     // Update regions if changed
     const regionsChanged =
-      editUser.value.regions.length !== originalEditUser.value.regions.length ||
+      editUser.value.regions.length !== originalEditUser.value?.regions.length ||
       editUser.value.regions.some(
-        (r) => !originalEditUser.value!.regions.includes(r),
+        (r) => !originalEditUser.value?.regions.includes(r),
       );
     if (regionsChanged) {
       await api.updateUserRegions(

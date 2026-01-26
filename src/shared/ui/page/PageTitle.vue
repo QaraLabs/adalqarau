@@ -12,6 +12,7 @@ const props = withDefaults(
   >(),
   {
     as: "h1",
+    class: undefined,
   },
 );
 </script>

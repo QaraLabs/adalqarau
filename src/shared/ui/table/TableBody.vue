@@ -9,6 +9,7 @@ const props = withDefaults(
   }>(),
   {
     disabled: false,
+    class: undefined,
   },
 );
 </script>

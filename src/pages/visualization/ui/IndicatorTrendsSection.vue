@@ -17,7 +17,7 @@ import { Switch } from "@/shared/ui/switch";
 import { Label } from "@/shared/ui/label";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
-import { INDICATOR_COLORS, getIndicatorColor } from "@/shared/lib/chart-colors";
+import { getIndicatorColor } from "@/shared/lib/chart-colors";
 
 const props = defineProps<{
   showCurrentYear: boolean;

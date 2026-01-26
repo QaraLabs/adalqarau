@@ -8,6 +8,7 @@ const props = withDefaults(
   }>(),
   {
     size: 48,
+    class: undefined,
   },
 );
 </script>

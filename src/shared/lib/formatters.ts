@@ -41,7 +41,10 @@ export function formatPercent(value: number) {
   return formatPercentFraction(value / 100);
 }
 
-export function formatCurrency(amount: number) {
+export function formatCurrency(amount: number | undefined | null) {
+  if (amount == null) {
+    return "-";
+  }
   return new Intl.NumberFormat("kk-KZ", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,

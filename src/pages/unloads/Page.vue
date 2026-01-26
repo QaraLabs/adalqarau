@@ -59,8 +59,9 @@ watch(data, (value) => {
   highlightedUnloadId.value = route.query.unloadId as string;
 
   if (value && highlightedUnloadId.value) {
+    const unloadId = highlightedUnloadId.value;
     setTimeout(() => {
-      const el = document.getElementById(highlightedUnloadId.value!);
+      const el = document.getElementById(unloadId);
 
       if (el) {
         el.scrollIntoView({ behavior: "smooth" });
