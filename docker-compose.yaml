@@ -1,5 +1,10 @@
 # DACA-API Docker Compose
 # Configure via .env file (see .env.example)
+#
+# Resource limits: configured to use max 80% of server resources
+# Server: 6 CPU cores, 8GB RAM
+# Total limits: 4.75 CPU (79%), 6.1GB RAM (77%)
+# PostgreSQL gets priority: 2.5 CPU, 4GB RAM
 
 x-app-env: &app-env
   DB_USER: ${DB_USER}
@@ -56,6 +61,11 @@ services:
     restart: unless-stopped
     networks:
       - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2.5'
+          memory: 4G
 
   minio:
     image: quay.io/minio/minio:RELEASE.2025-02-18T16-25-55Z
@@ -77,6 +87,11 @@ services:
     restart: unless-stopped
     networks:
       - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 256M
 
   vault:
     image: hashicorp/vault:1.18
@@ -98,6 +113,11 @@ services:
     restart: unless-stopped
     networks:
       - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 128M
 
   valkey:
     image: valkey/valkey:8.0-alpine
@@ -115,6 +135,11 @@ services:
     restart: unless-stopped
     networks:
       - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 64M
 
   # Application
   api:
@@ -134,6 +159,11 @@ services:
     restart: unless-stopped
     networks:
       - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
 
   jobs:
     build:
@@ -150,6 +180,11 @@ services:
     restart: unless-stopped
     networks:
       - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 128M
 
   telegram-bot:
     build:
@@ -166,6 +201,11 @@ services:
     restart: unless-stopped
     networks:
       - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 64M
 
   # Tools
   swagger:
@@ -185,6 +225,11 @@ services:
     restart: unless-stopped
     networks:
       - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.05'
+          memory: 64M
 
   # Monitoring Stack
   prometheus:
@@ -200,6 +245,11 @@ services:
     networks:
       - daca-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.15'
+          memory: 256M
 
   loki:
     image: grafana/loki:3.4.2
@@ -211,6 +261,11 @@ services:
     networks:
       - daca-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.15'
+          memory: 256M
 
   promtail:
     image: grafana/promtail:3.4.2
@@ -223,6 +278,11 @@ services:
     networks:
       - daca-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 128M
 
   node-exporter:
     image: prom/node-exporter:v1.9.0
@@ -236,6 +296,11 @@ services:
     networks:
       - daca-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.05'
+          memory: 64M
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.52.1
@@ -250,6 +315,11 @@ services:
     networks:
       - daca-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.15'
+          memory: 256M
 
   grafana:
     image: grafana/grafana:11.5.2
@@ -269,6 +339,11 @@ services:
     networks:
       - daca-network
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.15'
+          memory: 256M
 
 volumes:
   db_data:
