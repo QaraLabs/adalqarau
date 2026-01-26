@@ -218,6 +218,8 @@ func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 		return c.Schedule
 	case config.ConfigCronJobsSyncContracts:
 		return c.Schedule
+	case config.ConfigCronJobsCacheWarmup:
+		return c.Schedule
 	default:
 		return ""
 	}
@@ -301,6 +303,8 @@ func (jr *JobRegistry) GetRunAtStartup(jobConfig config.JobConfig) bool {
 	case config.ConfigCronJobsSyncContracts:
 		return c.RunAtStartup
 	case config.ConfigCronJobsTelegramBot:
+		return c.RunAtStartup
+	case config.ConfigCronJobsCacheWarmup:
 		return c.RunAtStartup
 	default:
 		return false
