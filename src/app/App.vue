@@ -30,7 +30,7 @@ const router = useRouter();
 const userStore = useUserStore();
 const { authorized, isValidating } = storeToRefs(userStore);
 
-const { data: health } = useQuery({
+const { data: health, isFetched } = useQuery({
   queryKey: ["health"],
   queryFn: () => api.health(),
 });
@@ -39,6 +39,9 @@ watchEffect(() => {
   // Only show maintenance if status is explicitly DOWN
   // Allow UP, OK, Unavailable (degraded but functional), DEGRADED
   if (health.value && health.value.status === "DOWN") {
+    router.replace({ name: RouteName.Maintenance });
+  }
+  if (isFetched.value && !health.value?.status) {
     router.replace({ name: RouteName.Maintenance });
   }
 });

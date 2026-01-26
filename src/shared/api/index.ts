@@ -37,7 +37,10 @@ class APIClient {
           );
         }
 
-        request.headers.set("Content-Type", "application/json");
+        const method = request.method.toUpperCase();
+        if (method !== "GET" && method !== "HEAD") {
+          request.headers.set("Content-Type", "application/json");
+        }
 
         return request;
       },
