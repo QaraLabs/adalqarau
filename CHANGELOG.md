@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.19.1](https://github.com/DACA-Project/daca-fe/compare/v4.19.0...v4.19.1) (2026-01-27)
+
+
+### Bug Fixes
+
+* handle undefined faktSum in contract history display ([45693b1](https://github.com/DACA-Project/daca-fe/commit/45693b1252b9e7391bb98334af87fcaa2efb0831))
+
 ## [4.19.0](https://github.com/DACA-Project/daca-fe/compare/v4.18.0...v4.19.0) (2026-01-24)
 
 
