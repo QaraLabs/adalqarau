@@ -580,45 +580,43 @@ func (m *ContractSumIncrease) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		copy(dAtA[i:], *m.AssignedToName)
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.AssignedToName)))
 		i--
-		dAtA[i] = 0x1
-		i--
-		dAtA[i] = 0x82
+		dAtA[i] = 0x6a
 	}
 	if m.AssignedTo != nil {
 		i -= len(*m.AssignedTo)
 		copy(dAtA[i:], *m.AssignedTo)
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.AssignedTo)))
 		i--
-		dAtA[i] = 0x7a
+		dAtA[i] = 0x62
 	}
 	if m.Reason != nil {
 		i -= len(*m.Reason)
 		copy(dAtA[i:], *m.Reason)
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.Reason)))
 		i--
-		dAtA[i] = 0x72
+		dAtA[i] = 0x5a
 	}
 	if m.Status != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Status))
 		i--
-		dAtA[i] = 0x68
+		dAtA[i] = 0x50
 	}
 	if len(m.FaktTradeMethod) > 0 {
 		i -= len(m.FaktTradeMethod)
 		copy(dAtA[i:], m.FaktTradeMethod)
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.FaktTradeMethod)))
 		i--
-		dAtA[i] = 0x62
+		dAtA[i] = 0x4a
 	}
 	if m.RegionId != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.RegionId))
 		i--
-		dAtA[i] = 0x58
+		dAtA[i] = 0x40
 	}
 	if m.ContractCount != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ContractCount))
 		i--
-		dAtA[i] = 0x50
+		dAtA[i] = 0x38
 	}
 	if m.Supplier != nil {
 		if vtmsg, ok := interface{}(m.Supplier).(interface {
@@ -640,7 +638,7 @@ func (m *ContractSumIncrease) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 			i = protohelpers.EncodeVarint(dAtA, i, uint64(len(encoded)))
 		}
 		i--
-		dAtA[i] = 0x4a
+		dAtA[i] = 0x32
 	}
 	if m.Customer != nil {
 		if vtmsg, ok := interface{}(m.Customer).(interface {
@@ -662,21 +660,7 @@ func (m *ContractSumIncrease) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 			i = protohelpers.EncodeVarint(dAtA, i, uint64(len(encoded)))
 		}
 		i--
-		dAtA[i] = 0x42
-	}
-	if len(m.SupplierBin) > 0 {
-		i -= len(m.SupplierBin)
-		copy(dAtA[i:], m.SupplierBin)
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.SupplierBin)))
-		i--
-		dAtA[i] = 0x3a
-	}
-	if len(m.CustomerBin) > 0 {
-		i -= len(m.CustomerBin)
-		copy(dAtA[i:], m.CustomerBin)
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.CustomerBin)))
-		i--
-		dAtA[i] = 0x32
+		dAtA[i] = 0x2a
 	}
 	if m.ContractSumDiffPercent != 0 {
 		i -= 8
@@ -1243,14 +1227,6 @@ func (m *ContractSumIncrease) SizeVT() (n int) {
 	if m.ContractSumDiffPercent != 0 {
 		n += 9
 	}
-	l = len(m.CustomerBin)
-	if l > 0 {
-		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
-	}
-	l = len(m.SupplierBin)
-	if l > 0 {
-		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
-	}
 	if m.Customer != nil {
 		if size, ok := interface{}(m.Customer).(interface {
 			SizeVT() int
@@ -1294,7 +1270,7 @@ func (m *ContractSumIncrease) SizeVT() (n int) {
 	}
 	if m.AssignedToName != nil {
 		l = len(*m.AssignedToName)
-		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -2053,71 +2029,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
 			iNdEx += 8
 			m.ContractSumDiffPercent = float64(math.Float64frombits(v))
-		case 6:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field CustomerBin", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.CustomerBin = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 7:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field SupplierBin", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.SupplierBin = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 8:
+		case 5:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Customer", wireType)
 			}
@@ -2161,7 +2073,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			iNdEx = postIndex
-		case 9:
+		case 6:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Supplier", wireType)
 			}
@@ -2205,7 +2117,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			iNdEx = postIndex
-		case 10:
+		case 7:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field ContractCount", wireType)
 			}
@@ -2224,7 +2136,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 11:
+		case 8:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field RegionId", wireType)
 			}
@@ -2243,7 +2155,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 12:
+		case 9:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field FaktTradeMethod", wireType)
 			}
@@ -2275,7 +2187,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 			}
 			m.FaktTradeMethod = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
-		case 13:
+		case 10:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Status", wireType)
 			}
@@ -2294,7 +2206,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 14:
+		case 11:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Reason", wireType)
 			}
@@ -2327,7 +2239,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 			s := string(dAtA[iNdEx:postIndex])
 			m.Reason = &s
 			iNdEx = postIndex
-		case 15:
+		case 12:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field AssignedTo", wireType)
 			}
@@ -2360,7 +2272,7 @@ func (m *ContractSumIncrease) UnmarshalVT(dAtA []byte) error {
 			s := string(dAtA[iNdEx:postIndex])
 			m.AssignedTo = &s
 			iNdEx = postIndex
-		case 16:
+		case 13:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field AssignedToName", wireType)
 			}

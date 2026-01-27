@@ -440,10 +440,6 @@ func (m *ContractFragmentation) validate(all bool) error {
 
 	// no validation rules for Id
 
-	// no validation rules for CustomerBin
-
-	// no validation rules for SupplierBin
-
 	if all {
 		switch v := interface{}(m.GetCustomer()).(type) {
 		case interface{ ValidateAll() error }:

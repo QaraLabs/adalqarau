@@ -64,21 +64,19 @@ message GetPartnershipIntensityResponse {
 
 message PartnershipIntensity {
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  string customer_bin = 2 [(google.api.field_behavior) = REQUIRED];
-  string supplier_bin = 3 [(google.api.field_behavior) = REQUIRED];
-  int32 count = 4 [(google.api.field_behavior) = REQUIRED];
-  double customer_percentage = 5 [(google.api.field_behavior) = REQUIRED];
-  double supplier_percentage = 6 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.Customer customer = 7 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.Supplier supplier = 8 [(google.api.field_behavior) = REQUIRED];
+  int32 count = 2 [(google.api.field_behavior) = REQUIRED];
+  double customer_percentage = 3 [(google.api.field_behavior) = REQUIRED];
+  double supplier_percentage = 4 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 5 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 6 [(google.api.field_behavior) = REQUIRED];
   // Indicator processing status.
-  shared.v1.IndicatorStatus status = 9 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.IndicatorStatus status = 7 [(google.api.field_behavior) = REQUIRED];
   // Reason for status change (required for DONE/CANCELLED).
-  optional string reason = 10 [(google.api.field_behavior) = OPTIONAL];
+  optional string reason = 8 [(google.api.field_behavior) = OPTIONAL];
   // Login of user who took this indicator in progress.
-  optional string assigned_to = 11 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 9 [(google.api.field_behavior) = OPTIONAL];
   // Display name of assigned user.
-  optional string assigned_to_name = 12
+  optional string assigned_to_name = 10
       [(google.api.field_behavior) = OPTIONAL];
 }
 

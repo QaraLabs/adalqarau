@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: 6c5488b
+    version: 5d01644
 paths:
     /v1/accelerated_payments:
         post:
@@ -2862,8 +2862,6 @@ components:
         contract_fragmentation.v1.ContractFragmentation:
             required:
                 - id
-                - customerBin
-                - supplierBin
                 - customer
                 - supplier
                 - refEnstruCode
@@ -2881,10 +2879,6 @@ components:
             type: object
             properties:
                 id:
-                    type: string
-                customerBin:
-                    type: string
-                supplierBin:
                     type: string
                 customer:
                     $ref: '#/components/schemas/shared.v1.Customer'
@@ -3105,8 +3099,6 @@ components:
                 - lastId
                 - firstId
                 - contractSumDiffPercent
-                - customerBin
-                - supplierBin
                 - customer
                 - supplier
                 - contractCount
@@ -3124,10 +3116,6 @@ components:
                 contractSumDiffPercent:
                     type: number
                     format: double
-                customerBin:
-                    type: string
-                supplierBin:
-                    type: string
                 customer:
                     $ref: '#/components/schemas/shared.v1.Customer'
                 supplier:
@@ -3922,8 +3910,6 @@ components:
         partnership_intensity.v1.PartnershipIntensity:
             required:
                 - id
-                - customerBin
-                - supplierBin
                 - count
                 - customerPercentage
                 - supplierPercentage
@@ -3933,10 +3919,6 @@ components:
             type: object
             properties:
                 id:
-                    type: string
-                customerBin:
-                    type: string
-                supplierBin:
                     type: string
                 count:
                     type: integer

@@ -477,33 +477,6 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.RefEnstruExtraDesc != nil {
-		i -= len(*m.RefEnstruExtraDesc)
-		copy(dAtA[i:], *m.RefEnstruExtraDesc)
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.RefEnstruExtraDesc)))
-		i--
-		dAtA[i] = 0x1
-		i--
-		dAtA[i] = 0xca
-	}
-	if m.RefEnstruDesc != nil {
-		i -= len(*m.RefEnstruDesc)
-		copy(dAtA[i:], *m.RefEnstruDesc)
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.RefEnstruDesc)))
-		i--
-		dAtA[i] = 0x1
-		i--
-		dAtA[i] = 0xc2
-	}
-	if m.RefEnstruName != nil {
-		i -= len(*m.RefEnstruName)
-		copy(dAtA[i:], *m.RefEnstruName)
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.RefEnstruName)))
-		i--
-		dAtA[i] = 0x1
-		i--
-		dAtA[i] = 0xba
-	}
 	if len(m.Contracts) > 0 {
 		for iNdEx := len(m.Contracts) - 1; iNdEx >= 0; iNdEx-- {
 			size, err := m.Contracts[iNdEx].MarshalToSizedBufferVT(dAtA[:i])
@@ -515,7 +488,7 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 			i--
 			dAtA[i] = 0x1
 			i--
-			dAtA[i] = 0xb2
+			dAtA[i] = 0xba
 		}
 	}
 	if m.AssignedAt != nil {
@@ -528,7 +501,7 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 		i--
 		dAtA[i] = 0x1
 		i--
-		dAtA[i] = 0xaa
+		dAtA[i] = 0xb2
 	}
 	if m.AssignedToName != nil {
 		i -= len(*m.AssignedToName)
@@ -537,7 +510,7 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 		i--
 		dAtA[i] = 0x1
 		i--
-		dAtA[i] = 0xa2
+		dAtA[i] = 0xaa
 	}
 	if m.AssignedTo != nil {
 		i -= len(*m.AssignedTo)
@@ -546,7 +519,7 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 		i--
 		dAtA[i] = 0x1
 		i--
-		dAtA[i] = 0x9a
+		dAtA[i] = 0xa2
 	}
 	if m.Reason != nil {
 		i -= len(*m.Reason)
@@ -555,14 +528,14 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 		i--
 		dAtA[i] = 0x1
 		i--
-		dAtA[i] = 0x92
+		dAtA[i] = 0x9a
 	}
 	if m.Status != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Status))
 		i--
 		dAtA[i] = 0x1
 		i--
-		dAtA[i] = 0x88
+		dAtA[i] = 0x90
 	}
 	if len(m.MonthSums) > 0 {
 		for k := range m.MonthSums {
@@ -579,64 +552,87 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 			i--
 			dAtA[i] = 0x1
 			i--
-			dAtA[i] = 0x82
+			dAtA[i] = 0x8a
 		}
 	}
 	if m.ContractCount != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.ContractCount))
 		i--
-		dAtA[i] = 0x78
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x80
 	}
 	if m.MonthsCount != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.MonthsCount))
 		i--
-		dAtA[i] = 0x70
+		dAtA[i] = 0x78
 	}
 	if m.AvgMonthSum != 0 {
 		i -= 8
 		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.AvgMonthSum))))
 		i--
-		dAtA[i] = 0x69
+		dAtA[i] = 0x71
 	}
 	if m.TotalSum != 0 {
 		i -= 8
 		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.TotalSum))))
 		i--
-		dAtA[i] = 0x61
+		dAtA[i] = 0x69
 	}
 	if m.MonthEnd != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.MonthEnd))
 		i--
-		dAtA[i] = 0x58
+		dAtA[i] = 0x60
 	}
 	if m.MonthStart != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.MonthStart))
 		i--
-		dAtA[i] = 0x50
+		dAtA[i] = 0x58
 	}
 	if m.Year != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Year))
 		i--
-		dAtA[i] = 0x48
+		dAtA[i] = 0x50
 	}
 	if m.RegionId != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.RegionId))
 		i--
-		dAtA[i] = 0x40
+		dAtA[i] = 0x48
 	}
 	if len(m.FaktTradeMethod) > 0 {
 		i -= len(m.FaktTradeMethod)
 		copy(dAtA[i:], m.FaktTradeMethod)
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.FaktTradeMethod)))
 		i--
+		dAtA[i] = 0x42
+	}
+	if m.RefEnstruExtraDesc != nil {
+		i -= len(*m.RefEnstruExtraDesc)
+		copy(dAtA[i:], *m.RefEnstruExtraDesc)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.RefEnstruExtraDesc)))
+		i--
 		dAtA[i] = 0x3a
+	}
+	if m.RefEnstruDesc != nil {
+		i -= len(*m.RefEnstruDesc)
+		copy(dAtA[i:], *m.RefEnstruDesc)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.RefEnstruDesc)))
+		i--
+		dAtA[i] = 0x32
+	}
+	if m.RefEnstruName != nil {
+		i -= len(*m.RefEnstruName)
+		copy(dAtA[i:], *m.RefEnstruName)
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(*m.RefEnstruName)))
+		i--
+		dAtA[i] = 0x2a
 	}
 	if len(m.RefEnstruCode) > 0 {
 		i -= len(m.RefEnstruCode)
 		copy(dAtA[i:], m.RefEnstruCode)
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.RefEnstruCode)))
 		i--
-		dAtA[i] = 0x32
+		dAtA[i] = 0x22
 	}
 	if m.Supplier != nil {
 		if vtmsg, ok := interface{}(m.Supplier).(interface {
@@ -658,7 +654,7 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 			i = protohelpers.EncodeVarint(dAtA, i, uint64(len(encoded)))
 		}
 		i--
-		dAtA[i] = 0x2a
+		dAtA[i] = 0x1a
 	}
 	if m.Customer != nil {
 		if vtmsg, ok := interface{}(m.Customer).(interface {
@@ -679,20 +675,6 @@ func (m *ContractFragmentation) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 			copy(dAtA[i:], encoded)
 			i = protohelpers.EncodeVarint(dAtA, i, uint64(len(encoded)))
 		}
-		i--
-		dAtA[i] = 0x22
-	}
-	if len(m.SupplierBin) > 0 {
-		i -= len(m.SupplierBin)
-		copy(dAtA[i:], m.SupplierBin)
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.SupplierBin)))
-		i--
-		dAtA[i] = 0x1a
-	}
-	if len(m.CustomerBin) > 0 {
-		i -= len(m.CustomerBin)
-		copy(dAtA[i:], m.CustomerBin)
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(len(m.CustomerBin)))
 		i--
 		dAtA[i] = 0x12
 	}
@@ -1188,14 +1170,6 @@ func (m *ContractFragmentation) SizeVT() (n int) {
 	if m.Id != 0 {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.Id))
 	}
-	l = len(m.CustomerBin)
-	if l > 0 {
-		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
-	}
-	l = len(m.SupplierBin)
-	if l > 0 {
-		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
-	}
 	if m.Customer != nil {
 		if size, ok := interface{}(m.Customer).(interface {
 			SizeVT() int
@@ -1218,6 +1192,18 @@ func (m *ContractFragmentation) SizeVT() (n int) {
 	}
 	l = len(m.RefEnstruCode)
 	if l > 0 {
+		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	if m.RefEnstruName != nil {
+		l = len(*m.RefEnstruName)
+		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	if m.RefEnstruDesc != nil {
+		l = len(*m.RefEnstruDesc)
+		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	if m.RefEnstruExtraDesc != nil {
+		l = len(*m.RefEnstruExtraDesc)
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	l = len(m.FaktTradeMethod)
@@ -1246,7 +1232,7 @@ func (m *ContractFragmentation) SizeVT() (n int) {
 		n += 1 + protohelpers.SizeOfVarint(uint64(m.MonthsCount))
 	}
 	if m.ContractCount != 0 {
-		n += 1 + protohelpers.SizeOfVarint(uint64(m.ContractCount))
+		n += 2 + protohelpers.SizeOfVarint(uint64(m.ContractCount))
 	}
 	if len(m.MonthSums) > 0 {
 		for k, v := range m.MonthSums {
@@ -1280,18 +1266,6 @@ func (m *ContractFragmentation) SizeVT() (n int) {
 			l = e.SizeVT()
 			n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
 		}
-	}
-	if m.RefEnstruName != nil {
-		l = len(*m.RefEnstruName)
-		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
-	}
-	if m.RefEnstruDesc != nil {
-		l = len(*m.RefEnstruDesc)
-		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
-	}
-	if m.RefEnstruExtraDesc != nil {
-		l = len(*m.RefEnstruExtraDesc)
-		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -1941,70 +1915,6 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			}
 		case 2:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field CustomerBin", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.CustomerBin = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 3:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field SupplierBin", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.SupplierBin = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 4:
-			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Customer", wireType)
 			}
 			var msglen int
@@ -2047,7 +1957,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			iNdEx = postIndex
-		case 5:
+		case 3:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Supplier", wireType)
 			}
@@ -2091,7 +2001,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			iNdEx = postIndex
-		case 6:
+		case 4:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field RefEnstruCode", wireType)
 			}
@@ -2123,7 +2033,106 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			}
 			m.RefEnstruCode = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RefEnstruName", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			s := string(dAtA[iNdEx:postIndex])
+			m.RefEnstruName = &s
+			iNdEx = postIndex
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RefEnstruDesc", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			s := string(dAtA[iNdEx:postIndex])
+			m.RefEnstruDesc = &s
+			iNdEx = postIndex
 		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RefEnstruExtraDesc", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			s := string(dAtA[iNdEx:postIndex])
+			m.RefEnstruExtraDesc = &s
+			iNdEx = postIndex
+		case 8:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field FaktTradeMethod", wireType)
 			}
@@ -2155,7 +2164,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			}
 			m.FaktTradeMethod = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
-		case 8:
+		case 9:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field RegionId", wireType)
 			}
@@ -2174,7 +2183,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 9:
+		case 10:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Year", wireType)
 			}
@@ -2193,7 +2202,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 10:
+		case 11:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field MonthStart", wireType)
 			}
@@ -2212,7 +2221,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 11:
+		case 12:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field MonthEnd", wireType)
 			}
@@ -2231,7 +2240,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 12:
+		case 13:
 			if wireType != 1 {
 				return fmt.Errorf("proto: wrong wireType = %d for field TotalSum", wireType)
 			}
@@ -2242,7 +2251,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
 			iNdEx += 8
 			m.TotalSum = float64(math.Float64frombits(v))
-		case 13:
+		case 14:
 			if wireType != 1 {
 				return fmt.Errorf("proto: wrong wireType = %d for field AvgMonthSum", wireType)
 			}
@@ -2253,7 +2262,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
 			iNdEx += 8
 			m.AvgMonthSum = float64(math.Float64frombits(v))
-		case 14:
+		case 15:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field MonthsCount", wireType)
 			}
@@ -2272,7 +2281,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 15:
+		case 16:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field ContractCount", wireType)
 			}
@@ -2291,7 +2300,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 16:
+		case 17:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field MonthSums", wireType)
 			}
@@ -2383,7 +2392,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			}
 			m.MonthSums[mapkey] = mapvalue
 			iNdEx = postIndex
-		case 17:
+		case 18:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Status", wireType)
 			}
@@ -2402,7 +2411,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
-		case 18:
+		case 19:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Reason", wireType)
 			}
@@ -2435,7 +2444,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			s := string(dAtA[iNdEx:postIndex])
 			m.Reason = &s
 			iNdEx = postIndex
-		case 19:
+		case 20:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field AssignedTo", wireType)
 			}
@@ -2468,7 +2477,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			s := string(dAtA[iNdEx:postIndex])
 			m.AssignedTo = &s
 			iNdEx = postIndex
-		case 20:
+		case 21:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field AssignedToName", wireType)
 			}
@@ -2501,7 +2510,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			s := string(dAtA[iNdEx:postIndex])
 			m.AssignedToName = &s
 			iNdEx = postIndex
-		case 21:
+		case 22:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field AssignedAt", wireType)
 			}
@@ -2537,7 +2546,7 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
-		case 22:
+		case 23:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Contracts", wireType)
 			}
@@ -2570,105 +2579,6 @@ func (m *ContractFragmentation) UnmarshalVT(dAtA []byte) error {
 			if err := m.Contracts[len(m.Contracts)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
-			iNdEx = postIndex
-		case 23:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field RefEnstruName", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			s := string(dAtA[iNdEx:postIndex])
-			m.RefEnstruName = &s
-			iNdEx = postIndex
-		case 24:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field RefEnstruDesc", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			s := string(dAtA[iNdEx:postIndex])
-			m.RefEnstruDesc = &s
-			iNdEx = postIndex
-		case 25:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field RefEnstruExtraDesc", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protohelpers.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return protohelpers.ErrInvalidLength
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			s := string(dAtA[iNdEx:postIndex])
-			m.RefEnstruExtraDesc = &s
 			iNdEx = postIndex
 		default:
 			iNdEx = preIndex

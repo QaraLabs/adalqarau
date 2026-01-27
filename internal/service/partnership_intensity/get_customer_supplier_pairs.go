@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/service/cache"
 )
@@ -82,9 +83,13 @@ func (s *Service) EnrichCustomerSupplierPairs(
 	for i, pair := range pairs {
 		if supplier, exists := suppliers[pair.SupplierBIN]; exists {
 			pairs[i].Supplier = *supplier
+		} else if pair.SupplierBIN != "" {
+			pairs[i].Supplier = company.Company{BIN: pair.SupplierBIN}
 		}
 		if customer, exists := customers[pair.CustomerBIN]; exists {
 			pairs[i].Customer = *customer
+		} else if pair.CustomerBIN != "" {
+			pairs[i].Customer = company.Company{BIN: pair.CustomerBIN}
 		}
 
 		// Convert percentages from 0-1 range to 0-100 range

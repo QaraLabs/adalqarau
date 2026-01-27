@@ -37,8 +37,6 @@ func (d *ContractDiff) ToProto() *pb.ContractSumIncrease {
 		LastId:                 d.LastID,
 		FirstId:                d.FirstID,
 		ContractSumDiffPercent: lo.FromPtr(d.ContractSumDiffPercent),
-		CustomerBin:            d.CustomerBIN,
-		SupplierBin:            d.SupplierBIN,
 		Customer:               d.Customer.ToProtoCustomer(),
 		Supplier:               d.Supplier.ToProtoSupplier(),
 		RegionId:               d.RegionID,

@@ -62,8 +62,6 @@ func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
 
 	return &pb.ContractFragmentation{
 		Id:                 c.ID,
-		CustomerBin:        c.CustomerBIN,
-		SupplierBin:        c.SupplierBIN,
 		Customer:           c.Customer.ToProtoCustomer(),
 		Supplier:           c.Supplier.ToProtoSupplier(),
 		RefEnstruCode:      c.RefEnstruCode,

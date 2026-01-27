@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/export"
 	"github.com/DACA-Project/daca-api/internal/service/cache"
 )
@@ -114,9 +115,13 @@ func (s *Service) EnrichProblematicContracts(
 	for i, pair := range contracts {
 		if supplier, exists := suppliers[pair.SupplierBIN]; exists {
 			contracts[i].Supplier = *supplier
+		} else if pair.SupplierBIN != "" {
+			contracts[i].Supplier = company.Company{BIN: pair.SupplierBIN}
 		}
 		if customer, exists := customers[pair.CustomerBIN]; exists {
 			contracts[i].Customer = *customer
+		} else if pair.CustomerBIN != "" {
+			contracts[i].Customer = company.Company{BIN: pair.CustomerBIN}
 		}
 	}
 

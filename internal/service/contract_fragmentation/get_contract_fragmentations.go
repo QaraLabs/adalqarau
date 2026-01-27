@@ -120,6 +120,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 	return methods, nil
 }
 
+//nolint:gocognit // enrichment logic with fallback for missing companies
 func (s *Service) EnrichContractFragmentations(
 	ctx context.Context,
 	items []analysis.ContractFragmentation,
@@ -171,9 +172,13 @@ func (s *Service) EnrichContractFragmentations(
 	for i, item := range items {
 		if supplier, exists := suppliers[item.SupplierBIN]; exists {
 			items[i].Supplier = *supplier
+		} else if item.SupplierBIN != "" {
+			items[i].Supplier = company.Company{BIN: item.SupplierBIN}
 		}
 		if customer, exists := customers[item.CustomerBIN]; exists {
 			items[i].Customer = *customer
+		} else if item.CustomerBIN != "" {
+			items[i].Customer = company.Company{BIN: item.CustomerBIN}
 		}
 	}
 

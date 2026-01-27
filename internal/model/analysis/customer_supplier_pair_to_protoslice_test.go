@@ -47,12 +47,8 @@ func TestCustomerSupplierPair_ToProtoSlice_Multiple(t *testing.T) {
 	require.Len(t, got, 2)
 
 	assert.Equal(t, int64(1), got[0].GetId())
-	assert.Equal(t, "C1", got[0].GetCustomerBin())
-	assert.Equal(t, "S1", got[0].GetSupplierBin())
 	assert.Equal(t, int32(2), got[0].GetCount())
 
 	assert.Equal(t, int64(2), got[1].GetId())
-	assert.Equal(t, "C2", got[1].GetCustomerBin())
-	assert.Equal(t, "S2", got[1].GetSupplierBin())
 	assert.Equal(t, int32(3), got[1].GetCount())
 }
