@@ -1936,8 +1936,6 @@ export interface components {
         };
         "contract_fragmentation.v1.ContractFragmentation": {
             id: string;
-            customerBin: string;
-            supplierBin: string;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
             refEnstruCode: string;
@@ -2065,8 +2063,6 @@ export interface components {
             firstId: string;
             /** Format: double */
             contractSumDiffPercent: number;
-            customerBin: string;
-            supplierBin: string;
             customer: components["schemas"]["shared.v1.Customer"];
             supplier: components["schemas"]["shared.v1.Supplier"];
             /** Format: int32 */
@@ -2568,8 +2564,6 @@ export interface components {
         };
         "partnership_intensity.v1.PartnershipIntensity": {
             id: string;
-            customerBin: string;
-            supplierBin: string;
             /** Format: int32 */
             count: number;
             /** Format: double */
