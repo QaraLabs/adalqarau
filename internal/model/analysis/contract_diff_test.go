@@ -60,8 +60,6 @@ func TestContractDiff_ToProtoSlice_Single(t *testing.T) {
 	assert.Equal(t, int64(3), g.GetLastId())
 	assert.Equal(t, int64(2), g.GetFirstId())
 	assert.InEpsilon(t, 12.34, g.GetContractSumDiffPercent(), 1e-9)
-	assert.Equal(t, "CUSTBIN", g.GetCustomerBin())
-	assert.Equal(t, "SUPPBIN", g.GetSupplierBin())
 	assert.Equal(t, int32(5), g.GetRegionId())
 	assert.Equal(t, "two-stage", g.GetFaktTradeMethod())
 

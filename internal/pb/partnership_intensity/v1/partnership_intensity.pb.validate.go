@@ -568,10 +568,6 @@ func (m *PartnershipIntensity) validate(all bool) error {
 
 	// no validation rules for Id
 
-	// no validation rules for CustomerBin
-
-	// no validation rules for SupplierBin
-
 	// no validation rules for Count
 
 	// no validation rules for CustomerPercentage

@@ -118,26 +118,21 @@ message ContractSumIncrease {
   int64 last_id = 2 [(google.api.field_behavior) = REQUIRED];
   int64 first_id = 3 [(google.api.field_behavior) = REQUIRED];
   double contract_sum_diff_percent = 4 [(google.api.field_behavior) = REQUIRED];
-  // Field 5 was fakt_sum_diff_percent, removed.
-  reserved 5;
-  reserved "fakt_sum_diff_percent";
-  string customer_bin = 6 [(google.api.field_behavior) = REQUIRED];
-  string supplier_bin = 7 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.Customer customer = 8 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.Supplier supplier = 9 [(google.api.field_behavior) = REQUIRED];
-  int32 contract_count = 10 [(google.api.field_behavior) = REQUIRED];
-  int32 region_id = 11 [(google.api.field_behavior) = REQUIRED];
-  string fakt_trade_method = 12 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 5 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 6 [(google.api.field_behavior) = REQUIRED];
+  int32 contract_count = 7 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 8 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 9 [(google.api.field_behavior) = REQUIRED];
   // Indicator processing status.
-  shared.v1.IndicatorStatus status = 13
+  shared.v1.IndicatorStatus status = 10
       [(google.api.field_behavior) = REQUIRED];
   // Reason for status change (required for DONE/CANCELLED).
-  optional string reason = 14
+  optional string reason = 11
       [(google.api.field_behavior) = OPTIONAL];
   // Login of user who took this indicator in progress.
-  optional string assigned_to = 15 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 12 [(google.api.field_behavior) = OPTIONAL];
   // Display name of assigned user.
-  optional string assigned_to_name = 16
+  optional string assigned_to_name = 13
       [(google.api.field_behavior) = OPTIONAL];
 }
 

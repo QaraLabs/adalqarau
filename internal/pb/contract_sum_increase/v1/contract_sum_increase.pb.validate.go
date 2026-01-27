@@ -572,10 +572,6 @@ func (m *ContractSumIncrease) validate(all bool) error {
 
 	// no validation rules for ContractSumDiffPercent
 
-	// no validation rules for CustomerBin
-
-	// no validation rules for SupplierBin
-
 	if all {
 		switch v := interface{}(m.GetCustomer()).(type) {
 		case interface{ ValidateAll() error }:

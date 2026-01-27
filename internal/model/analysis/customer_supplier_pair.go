@@ -27,8 +27,6 @@ type CustomerSupplierPair struct {
 func (p *CustomerSupplierPair) ToProto() *pb.PartnershipIntensity {
 	return &pb.PartnershipIntensity{
 		Id:                 p.ID,
-		CustomerBin:        p.CustomerBIN,
-		SupplierBin:        p.SupplierBIN,
 		Count:              int32(p.Count),
 		CustomerPercentage: p.CustomerPercentage,
 		SupplierPercentage: p.SupplierPercentage,

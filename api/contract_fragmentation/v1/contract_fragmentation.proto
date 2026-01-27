@@ -84,42 +84,40 @@ message GetContractFragmentationsResponse {
 
 message ContractFragmentation {
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  string customer_bin = 2 [(google.api.field_behavior) = REQUIRED];
-  string supplier_bin = 3 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.Customer customer = 4 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.Supplier supplier = 5 [(google.api.field_behavior) = REQUIRED];
-  string ref_enstru_code = 6 [(google.api.field_behavior) = REQUIRED];
-  optional string ref_enstru_name = 23 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 4 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 5 [(google.api.field_behavior) = OPTIONAL];
   // TRU description (desc_ru).
-  optional string ref_enstru_desc = 24 [(google.api.field_behavior) = OPTIONAL];
+  optional string ref_enstru_desc = 6 [(google.api.field_behavior) = OPTIONAL];
   // TRU extra description (extra_desc_ru).
-  optional string ref_enstru_extra_desc = 25
+  optional string ref_enstru_extra_desc = 7
       [(google.api.field_behavior) = OPTIONAL];
-  string fakt_trade_method = 7 [(google.api.field_behavior) = REQUIRED];
-  int32 region_id = 8 [(google.api.field_behavior) = REQUIRED];
-  int32 year = 9 [(google.api.field_behavior) = REQUIRED];
-  int32 month_start = 10 [(google.api.field_behavior) = REQUIRED];
-  int32 month_end = 11 [(google.api.field_behavior) = REQUIRED];
-  double total_sum = 12 [(google.api.field_behavior) = REQUIRED];
-  double avg_month_sum = 13 [(google.api.field_behavior) = REQUIRED];
-  int32 months_count = 14 [(google.api.field_behavior) = REQUIRED];
-  int32 contract_count = 15 [(google.api.field_behavior) = REQUIRED];
-  map<int32, double> month_sums = 16 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 8 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 10 [(google.api.field_behavior) = REQUIRED];
+  int32 month_start = 11 [(google.api.field_behavior) = REQUIRED];
+  int32 month_end = 12 [(google.api.field_behavior) = REQUIRED];
+  double total_sum = 13 [(google.api.field_behavior) = REQUIRED];
+  double avg_month_sum = 14 [(google.api.field_behavior) = REQUIRED];
+  int32 months_count = 15 [(google.api.field_behavior) = REQUIRED];
+  int32 contract_count = 16 [(google.api.field_behavior) = REQUIRED];
+  map<int32, double> month_sums = 17 [(google.api.field_behavior) = REQUIRED];
   // Indicator processing status.
-  shared.v1.IndicatorStatus status = 17
+  shared.v1.IndicatorStatus status = 18
       [(google.api.field_behavior) = REQUIRED];
   // Reason for status change (required for DONE/CANCELLED).
-  optional string reason = 18 [(google.api.field_behavior) = OPTIONAL];
+  optional string reason = 19 [(google.api.field_behavior) = OPTIONAL];
   // Login of user who took this indicator in progress.
-  optional string assigned_to = 19 [(google.api.field_behavior) = OPTIONAL];
+  optional string assigned_to = 20 [(google.api.field_behavior) = OPTIONAL];
   // Display name of assigned user.
-  optional string assigned_to_name = 20
+  optional string assigned_to_name = 21
       [(google.api.field_behavior) = OPTIONAL];
   // Timestamp when the indicator was taken in progress.
-  google.protobuf.Timestamp assigned_at = 21
+  google.protobuf.Timestamp assigned_at = 22
       [(google.api.field_behavior) = OPTIONAL];
   // List of contracts included in this fragmentation record.
-  repeated ContractFragmentationContract contracts = 22
+  repeated ContractFragmentationContract contracts = 23
       [(google.api.field_behavior) = OPTIONAL];
 }
 

@@ -209,8 +209,6 @@ func TestCustomerSupplierPair_ToProto(t *testing.T) {
 	proto := pair.ToProto()
 
 	assert.Equal(t, int64(123), proto.GetId())
-	assert.Equal(t, "123456789123", proto.GetCustomerBin())
-	assert.Equal(t, "987654321987", proto.GetSupplierBin())
 	assert.Equal(t, int32(15), proto.GetCount())
 	assert.InDelta(t, 75.5, proto.GetCustomerPercentage(), 0.001)
 	assert.InDelta(t, 80.2, proto.GetSupplierPercentage(), 0.001)
@@ -238,8 +236,6 @@ func TestCustomerSupplierPair_ToProto_EmptyFields(t *testing.T) {
 	proto := pair.ToProto()
 
 	require.Empty(t, proto.GetId())
-	require.Empty(t, proto.GetCustomerBin())
-	require.Empty(t, proto.GetSupplierBin())
 	require.Empty(t, proto.GetCount())
 	require.Empty(t, proto.GetCustomerPercentage())
 	require.Empty(t, proto.GetSupplierPercentage())

@@ -90,6 +90,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 	return methods, nil
 }
 
+//nolint:gocognit // enrichment logic with fallback for missing companies
 func (s *Service) EnrichContractDiffs(
 	ctx context.Context,
 	contractDiffs []analysis.ContractDiff,
@@ -142,9 +143,13 @@ func (s *Service) EnrichContractDiffs(
 	for i, diff := range contractDiffs {
 		if supplier, exists := suppliers[diff.SupplierBIN]; exists {
 			contractDiffs[i].Supplier = *supplier
+		} else if diff.SupplierBIN != "" {
+			contractDiffs[i].Supplier = company.Company{BIN: diff.SupplierBIN}
 		}
 		if customer, exists := customers[diff.CustomerBIN]; exists {
 			contractDiffs[i].Customer = *customer
+		} else if diff.CustomerBIN != "" {
+			contractDiffs[i].Customer = company.Company{BIN: diff.CustomerBIN}
 		}
 	}
 
@@ -327,9 +332,13 @@ func (s *Service) EnrichSingleContractDiff(
 
 	if supplier != nil {
 		contractDiff.Supplier = *supplier
+	} else if contractDiff.SupplierBIN != "" {
+		contractDiff.Supplier = company.Company{BIN: contractDiff.SupplierBIN}
 	}
 	if customer != nil {
 		contractDiff.Customer = *customer
+	} else if contractDiff.CustomerBIN != "" {
+		contractDiff.Customer = company.Company{BIN: contractDiff.CustomerBIN}
 	}
 
 	logger.Debugf(ctx, "%s: COMPLETE - Finished enriching contract diff ID=%d", op, contractDiff.ID)
