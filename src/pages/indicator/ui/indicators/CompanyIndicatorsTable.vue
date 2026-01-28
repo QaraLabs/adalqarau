@@ -413,10 +413,10 @@ const selectedCardLabel = computed(() => {
     <TooltipProvider>
       <div
         v-if="queryEnabled && (summaryData || isSummaryPending)"
-        class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8"
+        class="flex flex-wrap gap-3"
       >
         <template v-if="isSummaryPending">
-          <Card v-for="i in 6" :key="i" class="animate-pulse">
+          <Card v-for="i in 6" :key="i" class="min-w-32 flex-1 animate-pulse">
             <CardContent class="p-4">
               <Skeleton class="mb-2 h-8 w-8 rounded-lg" />
               <Skeleton class="mb-1 h-6 w-10" />
@@ -429,7 +429,7 @@ const selectedCardLabel = computed(() => {
             <TooltipTrigger as-child>
               <Card
                 :class="[
-                  'cursor-pointer transition-all hover:bg-secondary/50',
+                  'min-w-32 flex-1 cursor-pointer transition-all hover:bg-secondary/50',
                   selectedIndicatorKey === card.key &&
                     'ring-2 ' + card.ringColor,
                 ]"
