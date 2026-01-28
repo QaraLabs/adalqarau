@@ -421,6 +421,21 @@ const updateTripleHiddenAllTime = `
 	WHERE year = 0
 `
 
+// executeTripleStep executes a single step in the triple processing pipeline.
+func (r *Repository) executeTripleStep(
+	ctx context.Context,
+	stepName, query string,
+	args ...interface{},
+) error {
+	stepStart := time.Now()
+	logger.Info(ctx, stepName)
+	if _, err := r.pool.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("%s: %w", stepName, err)
+	}
+	logger.Info(ctx, stepName+" completed", "duration_ms", time.Since(stepStart).Milliseconds())
+	return nil
+}
+
 // ProcessFrequentCobidders3 identifies triples of suppliers that frequently bid together.
 // Uses multi-step approach for better performance (avoids complex CTE timeouts).
 // Data is processed from 2016 (dataStartYear) onwards.
@@ -432,83 +447,54 @@ func (r *Repository) ProcessFrequentCobidders3(
 	start := time.Now()
 
 	// Step 1: Insert base triple data by year.
-	logger.Info(ctx, "Step 1: Inserting base triple data by year")
-	if _, err := r.pool.Exec(ctx, insertBaseTripleDataByYear); err != nil {
-		return fmt.Errorf("step 1 (insert base by year): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 1: Inserting base triple data by year", insertBaseTripleDataByYear); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 1 completed", "duration_ms", time.Since(start).Milliseconds())
 
 	// Step 2: Update totals for by-year data.
-	step2Start := time.Now()
-	logger.Info(ctx, "Step 2: Updating totals by year")
-	if _, err := r.pool.Exec(ctx, updateTripleTotalsByYear); err != nil {
-		return fmt.Errorf("step 2 (update totals by year): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 2: Updating totals by year", updateTripleTotalsByYear); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 2 completed", "duration_ms", time.Since(step2Start).Milliseconds())
 
 	// Step 2b: Update percentages for by-year data.
-	step2bStart := time.Now()
-	logger.Info(ctx, "Step 2b: Updating percentages by year")
-	if _, err := r.pool.Exec(ctx, updateTriplePercentagesByYear); err != nil {
-		return fmt.Errorf("step 2b (update percentages by year): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 2b: Updating percentages by year", updateTriplePercentagesByYear); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 2b completed", "duration_ms", time.Since(step2bStart).Milliseconds())
 
 	// Step 3: Update max_percentage for by-year data.
-	step3Start := time.Now()
-	logger.Info(ctx, "Step 3: Updating max percentage by year")
-	if _, err := r.pool.Exec(ctx, updateTripleMaxPercentageByYear); err != nil {
-		return fmt.Errorf("step 3 (update max pct by year): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 3: Updating max percentage by year", updateTripleMaxPercentageByYear); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 3 completed", "duration_ms", time.Since(step3Start).Milliseconds())
 
 	// Step 4: Update hidden flag for by-year data.
-	step4Start := time.Now()
-	logger.Info(ctx, "Step 4: Updating hidden flag by year")
-	if _, err := r.pool.Exec(ctx, updateTripleHiddenByYear, threshold); err != nil {
-		return fmt.Errorf("step 4 (update hidden by year): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 4: Updating hidden flag by year", updateTripleHiddenByYear, threshold); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 4 completed", "duration_ms", time.Since(step4Start).Milliseconds())
 
 	// Step 5: Insert base triple data for all-time.
-	step5Start := time.Now()
-	logger.Info(ctx, "Step 5: Inserting base triple data all-time")
-	if _, err := r.pool.Exec(ctx, insertBaseTripleDataAllTime); err != nil {
-		return fmt.Errorf("step 5 (insert base all-time): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 5: Inserting base triple data all-time", insertBaseTripleDataAllTime); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 5 completed", "duration_ms", time.Since(step5Start).Milliseconds())
 
 	// Step 6: Update totals for all-time data.
-	step6Start := time.Now()
-	logger.Info(ctx, "Step 6: Updating totals all-time")
-	if _, err := r.pool.Exec(ctx, updateTripleTotalsAndPercentagesAllTime); err != nil {
-		return fmt.Errorf("step 6 (update totals all-time): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 6: Updating totals all-time", updateTripleTotalsAndPercentagesAllTime); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 6 completed", "duration_ms", time.Since(step6Start).Milliseconds())
 
 	// Step 6b: Update percentages for all-time data.
-	step6bStart := time.Now()
-	logger.Info(ctx, "Step 6b: Updating percentages all-time")
-	if _, err := r.pool.Exec(ctx, updateTriplePercentagesAllTime); err != nil {
-		return fmt.Errorf("step 6b (update percentages all-time): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 6b: Updating percentages all-time", updateTriplePercentagesAllTime); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 6b completed", "duration_ms", time.Since(step6bStart).Milliseconds())
 
 	// Step 7: Update max_percentage for all-time data.
-	step7Start := time.Now()
-	logger.Info(ctx, "Step 7: Updating max percentage all-time")
-	if _, err := r.pool.Exec(ctx, updateTripleMaxPercentageAllTime); err != nil {
-		return fmt.Errorf("step 7 (update max pct all-time): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 7: Updating max percentage all-time", updateTripleMaxPercentageAllTime); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 7 completed", "duration_ms", time.Since(step7Start).Milliseconds())
 
 	// Step 8: Update hidden flag for all-time data.
-	step8Start := time.Now()
-	logger.Info(ctx, "Step 8: Updating hidden flag all-time")
-	if _, err := r.pool.Exec(ctx, updateTripleHiddenAllTime, threshold); err != nil {
-		return fmt.Errorf("step 8 (update hidden all-time): %w", err)
+	if err := r.executeTripleStep(ctx, "Step 8: Updating hidden flag all-time", updateTripleHiddenAllTime, threshold); err != nil {
+		return err
 	}
-	logger.Info(ctx, "Step 8 completed", "duration_ms", time.Since(step8Start).Milliseconds())
 
 	logger.Info(ctx, "ProcessFrequentCobidders3 completed",
 		"total_duration_ms", time.Since(start).Milliseconds(),
