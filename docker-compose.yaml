@@ -3,15 +3,16 @@
 #
 # Resource limits: configured to use max 80% of server resources
 # Server: 6 CPU cores, 8GB RAM
-# Total limits: 4.75 CPU (79%), 6.1GB RAM (77%)
-# PostgreSQL gets priority: 2.5 CPU, 4GB RAM
+# Total limits: ~4.8 CPU, ~6.3GB RAM
+# PostgreSQL gets priority: 2.0 CPU, 3.5GB RAM
+# PgBouncer handles connection pooling
 
 x-app-env: &app-env
   DB_USER: ${DB_USER}
   DB_PASSWORD: ${DB_PASSWORD}
   DB_NAME: ${DB_NAME}
-  DB_HOST: db
-  DB_PORT: 5432
+  DB_HOST: pgbouncer
+  DB_PORT: 6432
   MINIO_ACCESS: ${MINIO_ACCESS}
   MINIO_SECRET: ${MINIO_SECRET}
   MINIO_ENDPOINT: http://minio:9000
@@ -29,7 +30,7 @@ x-app-env: &app-env
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
 
 x-app-depends: &app-depends
-  db:
+  pgbouncer:
     condition: service_healthy
   minio:
     condition: service_healthy
@@ -52,6 +53,8 @@ services:
       PGDATA: /data/postgres
     volumes:
       - db_data:/data/postgres
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
     shm_size: '1gb'
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
@@ -64,8 +67,45 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '2.5'
-          memory: 4G
+          cpus: '2.0'
+          memory: 3584M
+
+  # Connection pooler
+  pgbouncer:
+    image: bitnami/pgbouncer:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-pgbouncer
+    ports:
+      - "${PGBOUNCER_PORT:-6432}:6432"
+    environment:
+      POSTGRESQL_HOST: db
+      POSTGRESQL_PORT: 5432
+      POSTGRESQL_USERNAME: ${DB_USER}
+      POSTGRESQL_PASSWORD: ${DB_PASSWORD}
+      POSTGRESQL_DATABASE: ${DB_NAME}
+      PGBOUNCER_DATABASE: ${DB_NAME}
+      PGBOUNCER_POOL_MODE: transaction
+      PGBOUNCER_MAX_CLIENT_CONN: 200
+      PGBOUNCER_DEFAULT_POOL_SIZE: 25
+      PGBOUNCER_MIN_POOL_SIZE: 5
+      PGBOUNCER_RESERVE_POOL_SIZE: 5
+      PGBOUNCER_SERVER_IDLE_TIMEOUT: 600
+      PGBOUNCER_QUERY_WAIT_TIMEOUT: 120
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 6432 -U ${DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 64M
 
   minio:
     image: quay.io/minio/minio:RELEASE.2025-02-18T16-25-55Z
@@ -183,8 +223,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '0.3'
-          memory: 128M
+          cpus: '1.0'
+          memory: 512M
 
   telegram-bot:
     build:
