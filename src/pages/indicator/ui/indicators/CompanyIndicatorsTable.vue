@@ -13,6 +13,8 @@ import {
   Building2,
   ExternalLink,
   X,
+  CircleDollarSign,
+  Scissors,
 } from "lucide-vue-next";
 import {
   Table,
@@ -76,6 +78,14 @@ const INDICATOR_ROUTE_MAP: Record<
     route: "FREQUENT_COBIDDERS",
     searchType: "id",
   },
+  SORT_INDICATOR_ANOMALOUS_PRICES: {
+    route: "ANOMALOUS_PRICES",
+    searchType: "id",
+  },
+  SORT_INDICATOR_CONTRACT_FRAGMENTATION: {
+    route: "CONTRACT_FRAGMENTATION",
+    searchType: "id",
+  },
 };
 
 // Map summary card key to SortIndicator API value
@@ -86,6 +96,8 @@ const CARD_KEY_TO_INDICATOR: Record<string, SortIndicator> = {
   dumping: "SORT_INDICATOR_SUPER_DUMPING",
   minimal_dumping: "SORT_INDICATOR_MINIMAL_DUMPING",
   frequent_cobidders: "SORT_INDICATOR_JOINT_BIDDERS",
+  anomalous_prices: "SORT_INDICATOR_ANOMALOUS_PRICES",
+  contract_fragmentation: "SORT_INDICATOR_CONTRACT_FRAGMENTATION",
 };
 
 function getIndicatorLabel(indicatorType: string): string {
@@ -228,19 +240,23 @@ function formatJointBidders(
 }
 
 // Summary cards config
-const summaryCards = computed(() => {
+const allSummaryCards = computed(() => {
   const summary = summaryData.value?.summary;
 
   // Build tooltip for Partnership Intensity: X (Y) -> "За все время: X, По годам: Y"
-  const partnershipTooltip = summary
-    ? `За все время: ${summary.customerSupplierPairCount}\nПо годам (сумма): ${summary.customerSupplierPairYearlyCount}`
-    : null;
+  const partnershipTooltip =
+    summary?.customerSupplierPairCount != null &&
+    summary?.customerSupplierPairYearlyCount != null
+      ? `За все время: ${summary.customerSupplierPairCount}\nПо годам (сумма): ${summary.customerSupplierPairYearlyCount}`
+      : null;
 
   // Build tooltip for Joint Bidders: X/Y (A,B)
   // "За все время: X пар, Y троек\nПо годам: A пар, B троек"
-  const jointBiddersTooltip = summary
-    ? `За все время: ${summary.frequentCobiddersPairsCount} пар, ${summary.frequentCobiddersTriplesCount} троек\nПо годам (сумма): ${summary.frequentCobiddersPairsYearlyCount} пар, ${summary.frequentCobiddersTriplesYearlyCount} троек`
-    : null;
+  const jointBiddersTooltip =
+    summary?.frequentCobiddersPairsCount != null &&
+    summary?.frequentCobiddersTriplesCount != null
+      ? `За все время: ${summary.frequentCobiddersPairsCount} пар, ${summary.frequentCobiddersTriplesCount} троек\nПо годам (сумма): ${summary.frequentCobiddersPairsYearlyCount ?? 0} пар, ${summary.frequentCobiddersTriplesYearlyCount ?? 0} троек`
+      : null;
 
   return [
     {
@@ -317,13 +333,40 @@ const summaryCards = computed(() => {
       bgColor: "bg-green-500/10",
       ringColor: "ring-green-500",
     },
+    {
+      key: "anomalous_prices",
+      label: "Аномальные суммы",
+      count: summary?.anomalousPricesCount || 0,
+      displayCount: String(summary?.anomalousPricesCount || 0),
+      tooltip: null,
+      icon: CircleDollarSign,
+      color: "text-pink-500",
+      bgColor: "bg-pink-500/10",
+      ringColor: "ring-pink-500",
+    },
+    {
+      key: "contract_fragmentation",
+      label: "Фрагментация",
+      count: summary?.contractFragmentationCount || 0,
+      displayCount: String(summary?.contractFragmentationCount || 0),
+      tooltip: null,
+      icon: Scissors,
+      color: "text-lime-500",
+      bgColor: "bg-lime-500/10",
+      ringColor: "ring-lime-500",
+    },
   ];
 });
+
+// Filtered summary cards - only show cards with count > 0
+const summaryCards = computed(() =>
+  allSummaryCards.value.filter((card) => card.count > 0),
+);
 
 // Get selected card label for badge
 const selectedCardLabel = computed(() => {
   if (!selectedIndicatorKey.value) return null;
-  const card = summaryCards.value.find(
+  const card = allSummaryCards.value.find(
     (c) => c.key === selectedIndicatorKey.value,
   );
   return card?.label || null;
@@ -370,7 +413,7 @@ const selectedCardLabel = computed(() => {
     <TooltipProvider>
       <div
         v-if="queryEnabled && (summaryData || isSummaryPending)"
-        class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+        class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8"
       >
         <template v-if="isSummaryPending">
           <Card v-for="i in 6" :key="i" class="animate-pulse">
@@ -710,6 +753,115 @@ const selectedCardLabel = computed(() => {
                               appearance.details.frequentCobidders
                                 .counterpartyPercentage,
                             )
+                          }}
+                        </span>
+                      </div>
+                    </div>
+                  </template>
+
+                  <!-- Anomalous Prices Details -->
+                  <template v-else-if="appearance.details.anomalousPrices">
+                    <div class="space-y-1.5 rounded-md bg-pink-500/5 p-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="text-muted-foreground">Цена:</span>
+                        <span class="font-semibold text-pink-600">
+                          {{
+                            formatCurrency(
+                              appearance.details.anomalousPrices.actualPrice,
+                            )
+                          }}
+                        </span>
+                      </div>
+                      <div
+                        v-if="
+                          appearance.details.anomalousPrices
+                            .enstruDeviationPercentage != null
+                        "
+                        class="flex items-center justify-between"
+                      >
+                        <span class="text-muted-foreground">Откл. ENS-TRU:</span>
+                        <span class="font-medium">
+                          {{
+                            formatPercent(
+                              appearance.details.anomalousPrices
+                                .enstruDeviationPercentage,
+                            )
+                          }}
+                        </span>
+                      </div>
+                      <div
+                        v-if="
+                          appearance.details.anomalousPrices
+                            .goszakupDeviationPercentage != null
+                        "
+                        class="flex items-center justify-between"
+                      >
+                        <span class="text-muted-foreground">Откл. ГосЗакуп:</span>
+                        <span class="font-medium">
+                          {{
+                            formatPercent(
+                              appearance.details.anomalousPrices
+                                .goszakupDeviationPercentage,
+                            )
+                          }}
+                        </span>
+                      </div>
+                      <div
+                        v-if="appearance.details.anomalousPrices.refEnstruCode"
+                        class="flex items-center justify-between"
+                      >
+                        <span class="text-muted-foreground">Код ТРУ:</span>
+                        <span class="font-mono text-xs">
+                          {{ appearance.details.anomalousPrices.refEnstruCode }}
+                        </span>
+                      </div>
+                    </div>
+                  </template>
+
+                  <!-- Contract Fragmentation Details -->
+                  <template
+                    v-else-if="appearance.details.contractFragmentation"
+                  >
+                    <div class="space-y-1.5 rounded-md bg-lime-500/5 p-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="text-muted-foreground">Период:</span>
+                        <span class="font-semibold text-lime-600">
+                          {{
+                            appearance.details.contractFragmentation.monthStart
+                          }}
+                          -
+                          {{
+                            appearance.details.contractFragmentation.monthEnd
+                          }}
+                          мес.
+                        </span>
+                      </div>
+                      <div
+                        v-if="
+                          appearance.details.contractFragmentation
+                            .faktTradeMethod
+                        "
+                        class="flex items-center justify-between"
+                      >
+                        <span class="text-muted-foreground">Метод закупки:</span>
+                        <span class="text-xs font-medium">
+                          {{
+                            appearance.details.contractFragmentation
+                              .faktTradeMethod
+                          }}
+                        </span>
+                      </div>
+                      <div
+                        v-if="
+                          appearance.details.contractFragmentation.refEnstruCode
+                        "
+                        class="flex items-center justify-between"
+                      >
+                        <span class="text-muted-foreground">Код ТРУ:</span>
+                        <span class="font-mono text-xs">
+                          {{
+                            appearance.details.contractFragmentation
+                              .refEnstruCode
                           }}
                         </span>
                       </div>
