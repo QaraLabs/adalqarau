@@ -37,7 +37,10 @@ function formatPercentFraction(value: number) {
   }).format(value);
 }
 
-export function formatPercent(value: number) {
+export function formatPercent(value: number | undefined | null) {
+  if (value == null) {
+    return "-";
+  }
   return formatPercentFraction(value / 100);
 }
 

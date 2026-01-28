@@ -21,10 +21,15 @@ const years = Array.from(
   (_, i) => i + MIN_YEAR,
 );
 
-const options = years.map((year) => ({
-  value: year.toString(),
-  label: year.toString(),
-}));
+const ALL_OPTION = { value: "", label: "Все" };
+
+const options = [
+  ALL_OPTION,
+  ...years.map((year) => ({
+    value: year.toString(),
+    label: year.toString(),
+  })),
+];
 
 const open = ref(false);
 
@@ -41,11 +46,7 @@ const year = defineModel<string>({ default: "" });
           :aria-expanded="open"
           class="w-[180px] justify-between"
         >
-          {{
-            year
-              ? options.find((option) => option.value === year)?.label
-              : "Год"
-          }}
+          {{ options.find((option) => option.value === year)?.label ?? "Все" }}
 
           <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -81,11 +82,7 @@ const year = defineModel<string>({ default: "" });
       v-if="year"
       variant="outline"
       class="flex w-[50px] items-center gap-1"
-      @click="
-        () => {
-          year = '';
-        }
-      "
+      @click="year = ''"
     >
       <Trash class="h-4 w-4 shrink-0 opacity-50" />
     </Button>
