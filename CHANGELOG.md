@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.20.0](https://github.com/DACA-Project/daca-fe/compare/v4.19.1...v4.20.0) (2026-01-28)
+
+
+### Features
+
+* **indicator:** add anomalous prices and fragmentation cards ([a5e995c](https://github.com/DACA-Project/daca-fe/commit/a5e995cd5fe86756a04c5fc4cf207f6b261859fc))
+
 ## [4.19.1](https://github.com/DACA-Project/daca-fe/compare/v4.19.0...v4.19.1) (2026-01-27)
 
 
