@@ -7,13 +7,12 @@
 package partnership_intensityv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	_ "google.golang.org/genproto/googleapis/api"
+	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	reflect "reflect"
+	sync "sync"
 )
 
 const (
