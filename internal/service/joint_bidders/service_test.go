@@ -24,7 +24,6 @@ type MockRepository struct {
 	updateFrequentCobidder    func(ctx context.Context, updateRequest common.UpdateRequest) error
 	processFrequentCobidders  func(ctx context.Context, threshold float64) error
 	processFrequentCobidders3 func(ctx context.Context, threshold float64) error
-	processFrequentCobidders4 func(ctx context.Context, threshold float64) error
 }
 
 func (m *MockRepository) GetFrequentCobidders(
@@ -80,16 +79,6 @@ func (m *MockRepository) ProcessFrequentCobidders3(
 ) error {
 	if m.processFrequentCobidders3 != nil {
 		return m.processFrequentCobidders3(ctx, threshold)
-	}
-	return errors.New("not implemented")
-}
-
-func (m *MockRepository) ProcessFrequentCobidders4(
-	ctx context.Context,
-	threshold float64,
-) error {
-	if m.processFrequentCobidders4 != nil {
-		return m.processFrequentCobidders4(ctx, threshold)
 	}
 	return errors.New("not implemented")
 }
@@ -770,65 +759,6 @@ func TestService_ProcessFrequentCobidders3_ProcessError(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "process frequent cobidders triples")
-	assert.Contains(t, err.Error(), "process error")
-}
-
-func TestService_ProcessFrequentCobidders4_Success(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	threshold := 5.0
-
-	configRepo := &MockConfigRepository{
-		getBusinessConfig: func(_ context.Context) (serviceconfig.BusinessConfig, error) {
-			return serviceconfig.BusinessConfig{
-				FrequentCobiddersThreshold: threshold,
-			}, nil
-		},
-	}
-
-	repo := &MockRepository{
-		processFrequentCobidders4: func(_ context.Context, th float64) error {
-			assert.InDelta(t, threshold, th, 0.0001)
-			return nil
-		},
-	}
-
-	service := frequent_cobidders.NewService(
-		repo,
-		&MockCompanyRepository{},
-		configRepo,
-		&MockTelegramService{},
-		nil,
-	)
-
-	err := service.ProcessFrequentCobidders4(ctx)
-
-	require.NoError(t, err)
-}
-
-func TestService_ProcessFrequentCobidders4_ProcessError(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	repo := &MockRepository{
-		processFrequentCobidders4: func(_ context.Context, _ float64) error {
-			return errors.New("process error")
-		},
-	}
-
-	service := frequent_cobidders.NewService(
-		repo,
-		&MockCompanyRepository{},
-		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
-
-	err := service.ProcessFrequentCobidders4(ctx)
-
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "process frequent cobidders quadruples")
 	assert.Contains(t, err.Error(), "process error")
 }
 
