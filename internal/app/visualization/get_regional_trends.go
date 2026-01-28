@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
@@ -28,7 +29,7 @@ func (i *Implementation) GetRegionalTrends(
 
 	fromYear := req.Msg.GetFromYear()
 	if fromYear == 0 {
-		fromYear = defaultFromYear
+		fromYear = contract.MinFinYear
 	}
 
 	toYear := req.Msg.GetToYear()
