@@ -5,12 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
-
-// dataStartYear is the first year of available data (2016).
-// Using constant here to avoid import cycle with serviceconfig.
-const dataStartYear = 2016
 
 // processFrequentCobiddersQueryByYear processes frequent cobidders by year.
 const processFrequentCobiddersQueryByYear = `
@@ -183,7 +180,7 @@ func (r *Repository) processFrequentCobiddersWithQueries(
 		"hidden", hiddenCountByYear,
 		"upserted", upsertedCountByYear,
 		"threshold", threshold,
-		"start_year", dataStartYear,
+		"start_year", contract.MinFinYear,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 

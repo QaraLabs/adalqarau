@@ -37,10 +37,6 @@ const (
 	KeyParallelWorkersEnabled = "parallel_workers_enabled"
 )
 
-// DataStartYear is the first year of available data in the system.
-// All historical queries should start from this year.
-const DataStartYear = 2016
-
 // Default configuration values.
 const (
 	DefaultContractDiffPercentageThreshold   = 15.0

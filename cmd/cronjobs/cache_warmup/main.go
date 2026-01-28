@@ -6,6 +6,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	homerepo "github.com/DACA-Project/daca-api/internal/repository/home"
 	"github.com/DACA-Project/daca-api/internal/service/cache"
@@ -13,34 +14,6 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
-
-const (
-	defaultFromYear = 2016
-)
-
-// allRegionIDs contains all valid region IDs in Kazakhstan.
-var allRegionIDs = []int32{ //nolint:gochecknoglobals // static list of region IDs for cache warmup
-	int32(region.Astana),
-	int32(region.Almaty),
-	int32(region.Shymkent),
-	int32(region.Abai),
-	int32(region.Akmola),
-	int32(region.Aktobe),
-	int32(region.AlmatyRegion),
-	int32(region.Atyrau),
-	int32(region.EastKazakhstan),
-	int32(region.Zhambyl),
-	int32(region.Jetisu),
-	int32(region.WestKazakhstan),
-	int32(region.Karaganda),
-	int32(region.Kostanay),
-	int32(region.Kyzylorda),
-	int32(region.Mangystau),
-	int32(region.Pavlodar),
-	int32(region.NorthKazakhstan),
-	int32(region.Turkestan),
-	int32(region.Ulytau),
-}
 
 func RunCacheWarmupCron(
 	ctx context.Context,
@@ -68,15 +41,15 @@ func RunCacheWarmupCron(
 	currentYear := int32(time.Now().Year())
 
 	// Warm all visualization endpoints
-	warmMarketStats(ctx, homeSvc, defaultFromYear, currentYear)
-	warmIndicatorsByYear(ctx, homeSvc, defaultFromYear, currentYear)
+	warmMarketStats(ctx, homeSvc, contract.MinFinYear, currentYear)
+	warmIndicatorsByYear(ctx, homeSvc, contract.MinFinYear, currentYear)
 	warmIndicatorsByRegion(ctx, homeSvc, currentYear)
 	warmIndicatorsSummary(ctx, homeSvc, currentYear)
-	warmTenderCompetition(ctx, homeSvc, defaultFromYear, currentYear)
+	warmTenderCompetition(ctx, homeSvc, contract.MinFinYear, currentYear)
 	warmTenderDistribution(ctx, homeSvc, currentYear)
-	warmHighRiskCobidders(ctx, homeSvc, defaultFromYear, currentYear)
-	warmPartnershipByTradeMethod(ctx, homeSvc, defaultFromYear, currentYear)
-	warmRegionalTrends(ctx, homeSvc, defaultFromYear, currentYear)
+	warmHighRiskCobidders(ctx, homeSvc, contract.MinFinYear, currentYear)
+	warmPartnershipByTradeMethod(ctx, homeSvc, contract.MinFinYear, currentYear)
+	warmRegionalTrends(ctx, homeSvc, contract.MinFinYear, currentYear)
 
 	logger.Info(ctx, "Cron job completed: cache warmup")
 }
@@ -233,7 +206,7 @@ func warmPartnershipByTradeMethod(
 }
 
 func warmRegionalTrends(ctx context.Context, svc *homesvc.Service, fromYear, toYear int32) {
-	for _, regionID := range allRegionIDs {
+	for _, regionID := range region.GetAllRegionsIDs() {
 		_, err := svc.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
 		if err != nil {
 			logger.Warn(ctx, "Failed to warm regional trends cache",

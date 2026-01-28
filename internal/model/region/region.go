@@ -31,6 +31,33 @@ const (
 	Ulytau          = Region(pb.Region_REGION_ULYTAU)
 )
 
+// GetAllRegionsIDs returns all Region IDs.
+func GetAllRegionsIDs() []int32 {
+	return []int32{
+		int32(Unspecified),
+		int32(Astana),
+		int32(Almaty),
+		int32(Shymkent),
+		int32(Abai),
+		int32(Akmola),
+		int32(Aktobe),
+		int32(AlmatyRegion),
+		int32(Atyrau),
+		int32(EastKazakhstan),
+		int32(Zhambyl),
+		int32(Jetisu),
+		int32(WestKazakhstan),
+		int32(Karaganda),
+		int32(Kostanay),
+		int32(Kyzylorda),
+		int32(Mangystau),
+		int32(Pavlodar),
+		int32(NorthKazakhstan),
+		int32(Turkestan),
+		int32(Ulytau),
+	}
+}
+
 // regionNames maps Region enum values to their Russian names.
 var regionNames = map[Region]string{ //nolint:gochecknoglobals // игнорируем, так как мапа для поиска по регионам
 	Unspecified:     "REGION_UNSPECIFIED",

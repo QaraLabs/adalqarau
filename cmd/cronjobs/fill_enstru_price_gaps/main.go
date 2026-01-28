@@ -6,6 +6,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/adapter/goszakup"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/model/ref_enstru_registry"
 	"github.com/DACA-Project/daca-api/internal/repository/enstru_price_data"
 	refEnstruRegistry "github.com/DACA-Project/daca-api/internal/repository/ref_enstru_registry"
@@ -16,7 +17,6 @@ import (
 
 const (
 	defaultBatchSize = 50
-	minYear          = 2016
 )
 
 type processor struct {
@@ -167,7 +167,7 @@ func (p *processor) processUnits(ctx context.Context, enstruCode string, units [
 }
 
 func (p *processor) hasGaps(ctx context.Context, enstruCode, unit string) bool {
-	for year := minYear; year <= p.currentYear; year++ {
+	for year := contract.MinFinYear; year <= p.currentYear; year++ {
 		hasData, err := p.enstruPriceRepo.HasPriceData(p.ctx, enstruCode, unit, year)
 		if err != nil {
 			logger.Error(ctx, "Error checking price data existence",

@@ -3,16 +3,15 @@ package refresh_analytics_cache
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
 const (
-	defaultFromYear = 2016
-	defaultToYear   = 2030
-
 	// Status constants for indicator records.
 	statusPending = 1
 )
@@ -99,7 +98,7 @@ func refreshMarketStats(ctx context.Context, pool database.DBPool) error {
 			updated_at = NOW()
 	`
 
-	_, err := pool.Exec(ctx, query, defaultFromYear, defaultToYear)
+	_, err := pool.Exec(ctx, query, contract.MinFinYear, time.Now().Year())
 	if err != nil {
 		return err
 	}
@@ -120,7 +119,7 @@ func refreshMarketStats(ctx context.Context, pool database.DBPool) error {
 		) sub
 		WHERE m.fin_year = sub.fin_year
 	`
-	_, err = pool.Exec(ctx, query10m, defaultFromYear, defaultToYear)
+	_, err = pool.Exec(ctx, query10m, contract.MinFinYear, time.Now().Year())
 	if err != nil {
 		return fmt.Errorf("update contracts_10m_count: %w", err)
 	}
@@ -138,7 +137,7 @@ func refreshMarketStats(ctx context.Context, pool database.DBPool) error {
 		) sub
 		WHERE m.fin_year = sub.fin_year
 	`
-	_, err = pool.Exec(ctx, queryDirect, defaultFromYear, defaultToYear)
+	_, err = pool.Exec(ctx, queryDirect, contract.MinFinYear, time.Now().Year())
 	if err != nil {
 		return fmt.Errorf("update direct_contracts_count: %w", err)
 	}
@@ -157,7 +156,7 @@ func refreshMarketStats(ctx context.Context, pool database.DBPool) error {
 		) sub
 		WHERE m.fin_year = sub.fin_year
 	`
-	_, err = pool.Exec(ctx, queryItems, defaultFromYear, defaultToYear)
+	_, err = pool.Exec(ctx, queryItems, contract.MinFinYear, time.Now().Year())
 	if err != nil {
 		return fmt.Errorf("update items_100k_count: %w", err)
 	}
@@ -175,7 +174,7 @@ func refreshMarketStats(ctx context.Context, pool database.DBPool) error {
 		) sub
 		WHERE m.fin_year = sub.fin_year
 	`
-	_, err = pool.Exec(ctx, queryPairs, defaultFromYear, defaultToYear)
+	_, err = pool.Exec(ctx, queryPairs, contract.MinFinYear, time.Now().Year())
 	if err != nil {
 		return fmt.Errorf("update unique_pairs_count: %w", err)
 	}
@@ -208,7 +207,7 @@ func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
 			updated_at = NOW()
 	`
 
-	_, err := pool.Exec(ctx, queryAll, defaultFromYear, defaultToYear)
+	_, err := pool.Exec(ctx, queryAll, contract.MinFinYear, time.Now().Year())
 	if err != nil {
 		return err
 	}
@@ -237,7 +236,7 @@ func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
 			updated_at = NOW()
 	`
 
-	_, err = pool.Exec(ctx, queryExcludeDirect, defaultFromYear, defaultToYear)
+	_, err = pool.Exec(ctx, queryExcludeDirect, contract.MinFinYear, time.Now().Year())
 	if err != nil {
 		return err
 	}
@@ -372,8 +371,8 @@ func refreshIndicatorsByYear(ctx context.Context, pool database.DBPool) error {
 			table.Indicator,
 			table.Label,
 			statusPending,
-			defaultFromYear,
-			defaultToYear,
+			contract.MinFinYear,
+			time.Now().Year(),
 		)
 		if err != nil {
 			logger.Error(
@@ -670,7 +669,7 @@ func refreshPartnershipByTradeMethod(ctx context.Context, pool database.DBPool) 
 		ORDER BY fakt_trade_name, year
 	`
 
-	_, err = pool.Exec(ctx, query, defaultFromYear, defaultToYear)
+	_, err = pool.Exec(ctx, query, contract.MinFinYear, time.Now().Year())
 	if err != nil {
 		return err
 	}

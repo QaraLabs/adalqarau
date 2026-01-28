@@ -15,9 +15,8 @@ import (
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 )
 
-const (
-	minFinYear = 2016
-)
+// MinFinYear represents the minimum financial year supported in the system.
+const MinFinYear = 2016
 
 type Contract struct {
 	ID                    int64            `json:"id"                    db:"id"`
@@ -254,7 +253,7 @@ func (c *Contract) ValidateInvariants() error {
 	if c.FinYear <= 0 {
 		return human_error.BadRequest(nil, "финансовый год должен быть положительным")
 	}
-	if c.FinYear < minFinYear || c.FinYear > time.Now().Year() {
+	if c.FinYear < MinFinYear || c.FinYear > time.Now().Year() {
 		return human_error.BadRequest(
 			nil,
 			fmt.Sprintf("финансовый год должен быть между 2016 и %d", time.Now().Year()),
