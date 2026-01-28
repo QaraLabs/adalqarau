@@ -18,6 +18,9 @@ import (
 const (
 	// ExecutionCleanupDelay is how long to keep execution records after completion.
 	ExecutionCleanupDelay = 5 * time.Minute
+	// GracefulShutdownGracePeriod is how long to wait for a job to finish after timeout.
+	// If the job completes cleanly during this period, it's not counted as a failure.
+	GracefulShutdownGracePeriod = 30 * time.Second
 )
 
 // JobExecution represents a single job execution.
@@ -300,6 +303,23 @@ func (jw *JobWrapper) scheduleExecutionCleanup(jobID string) {
 	}()
 }
 
+// recordJobFailure records a job failure if the failure tracker is enabled.
+func (jw *JobWrapper) recordJobFailure(ctx context.Context, jobName, jobID string, err error) {
+	if jw.failureTracker == nil {
+		return
+	}
+	record := &job_failure.FailureRecord{
+		JobName:    jobName,
+		JobID:      jobID,
+		Error:      err,
+		Timestamp:  time.Now(),
+		AttemptNum: 1,
+		MaxRetries: 1,
+		IsFinal:    true,
+	}
+	jw.failureTracker.RecordFailure(ctx, record)
+}
+
 // executeWithTimeout executes a job with timeout enforcement.
 func (jw *JobWrapper) executeWithTimeout(
 	ctx context.Context,
@@ -310,13 +330,10 @@ func (jw *JobWrapper) executeWithTimeout(
 	execution *JobExecution,
 	timeout time.Duration,
 ) {
-	// Create a timeout context
 	timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	// Channel to signal job completion
 	done := make(chan error, 1)
-
 	go func() {
 		var err error
 		defer func() {
@@ -329,52 +346,57 @@ func (jw *JobWrapper) executeWithTimeout(
 			}
 			done <- err
 		}()
-
 		handler(timeoutCtx, cfg, pool)
 	}()
 
-	// Wait for job completion or timeout
 	select {
 	case err := <-done:
 		if err != nil {
-			// Record panic/error as failure
-			if jw.failureTracker != nil {
-				record := &job_failure.FailureRecord{
-					JobName:    jobName,
-					JobID:      jobID,
-					Error:      err,
-					Timestamp:  time.Now(),
-					AttemptNum: 1,
-					MaxRetries: 1,
-					IsFinal:    true,
-				}
-				jw.failureTracker.RecordFailure(ctx, record)
-			}
+			jw.recordJobFailure(ctx, jobName, jobID, err)
 		}
 		jw.completeExecution(ctx, execution, err)
 
 	case <-timeoutCtx.Done():
-		// Job timed out
+		jw.handleJobTimeout(ctx, jobName, jobID, timeout, done, execution)
+	}
+}
+
+// handleJobTimeout handles a job that has exceeded its timeout, giving it a grace period.
+func (jw *JobWrapper) handleJobTimeout(
+	ctx context.Context,
+	jobName, jobID string,
+	timeout time.Duration,
+	done <-chan error,
+	execution *JobExecution,
+) {
+	logger.Warn(ctx, "Job timeout reached, waiting for graceful shutdown",
+		logger.WithString("job", jobName),
+		logger.WithString("job_id", jobID),
+		logger.WithString("timeout", timeout.String()),
+		logger.WithString("grace_period", GracefulShutdownGracePeriod.String()))
+
+	select {
+	case err := <-done:
+		if err == nil {
+			// Job finished cleanly - don't record as failure
+			logger.Info(ctx, "Job completed gracefully after timeout",
+				logger.WithString("job", jobName),
+				logger.WithString("job_id", jobID))
+			jw.completeExecution(ctx, execution, nil)
+			return
+		}
+		jw.recordJobFailure(ctx, jobName, jobID, err)
+		jw.completeExecution(ctx, execution, err)
+
+	case <-time.After(GracefulShutdownGracePeriod):
 		execution.Status = JobStatusFailed
-		timeoutErr := fmt.Errorf("job timed out after %s", timeout)
+		timeoutErr := fmt.Errorf("job timed out after %s (grace period %s exhausted)",
+			timeout, GracefulShutdownGracePeriod)
 		logger.Error(ctx, "Job execution timed out",
 			logger.WithString("job", jobName),
 			logger.WithString("job_id", jobID),
 			logger.WithString("timeout", timeout.String()))
-
-		// Record timeout as failure
-		if jw.failureTracker != nil {
-			record := &job_failure.FailureRecord{
-				JobName:    jobName,
-				JobID:      jobID,
-				Error:      timeoutErr,
-				Timestamp:  time.Now(),
-				AttemptNum: 1,
-				MaxRetries: 1,
-				IsFinal:    true,
-			}
-			jw.failureTracker.RecordFailure(ctx, record)
-		}
+		jw.recordJobFailure(ctx, jobName, jobID, timeoutErr)
 		jw.completeExecution(ctx, execution, timeoutErr)
 	}
 }
@@ -397,20 +419,7 @@ func (jw *JobWrapper) executeWithoutTimeout(
 				logger.WithString("job", jobName),
 				logger.WithString("job_id", jobID),
 				logger.WithString("panic", fmt.Sprintf("%v", r)))
-
-			// Record panic as failure
-			if jw.failureTracker != nil {
-				record := &job_failure.FailureRecord{
-					JobName:    jobName,
-					JobID:      jobID,
-					Error:      err,
-					Timestamp:  time.Now(),
-					AttemptNum: 1,
-					MaxRetries: 1,
-					IsFinal:    true,
-				}
-				jw.failureTracker.RecordFailure(ctx, record)
-			}
+			jw.recordJobFailure(ctx, jobName, jobID, err)
 		}
 		jw.completeExecution(ctx, execution, err)
 	}()
