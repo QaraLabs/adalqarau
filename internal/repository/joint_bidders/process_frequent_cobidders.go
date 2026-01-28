@@ -261,51 +261,51 @@ const insertBaseTripleDataByYear = `
 		updated_at = CURRENT_TIMESTAMP
 `
 
-// Step 2: Update participant totals and percentages for by-year data.
-const updateTripleTotalsAndPercentagesByYear = `
+// Step 2: Update participant totals for by-year data.
+// Uses correlated subqueries to avoid cartesian product issues.
+const updateTripleTotalsByYear = `
 	UPDATE partnerships.joint_bidders_3_years fc
 	SET
-		participant_1_total = COALESCE(st1.total, 0),
-		participant_2_total = COALESCE(st2.total, 0),
-		participant_3_total = COALESCE(st3.total, 0),
-		participant_1_percentage = CASE WHEN COALESCE(st1.total, 0) > 0
-			THEN ROUND((fc.joint_tender_count::numeric / st1.total * 100), 1) ELSE 0 END,
-		participant_2_percentage = CASE WHEN COALESCE(st2.total, 0) > 0
-			THEN ROUND((fc.joint_tender_count::numeric / st2.total * 100), 1) ELSE 0 END,
-		participant_3_percentage = CASE WHEN COALESCE(st3.total, 0) > 0
-			THEN ROUND((fc.joint_tender_count::numeric / st3.total * 100), 1) ELSE 0 END,
+		participant_1_total = (
+			SELECT COALESCE(COUNT(DISTINCT c.trd_buy_id), 0)
+			FROM tender_participants tp
+			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE c.fin_year = fc.year
+				AND COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) = fc.month
+				AND tp.supplier_bin = fc.participant_bin_1
+		),
+		participant_2_total = (
+			SELECT COALESCE(COUNT(DISTINCT c.trd_buy_id), 0)
+			FROM tender_participants tp
+			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE c.fin_year = fc.year
+				AND COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) = fc.month
+				AND tp.supplier_bin = fc.participant_bin_2
+		),
+		participant_3_total = (
+			SELECT COALESCE(COUNT(DISTINCT c.trd_buy_id), 0)
+			FROM tender_participants tp
+			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE c.fin_year = fc.year
+				AND COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) = fc.month
+				AND tp.supplier_bin = fc.participant_bin_3
+		),
 		updated_at = CURRENT_TIMESTAMP
-	FROM (
-		SELECT tp.supplier_bin, c.fin_year,
-			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month,
-			COUNT(DISTINCT c.trd_buy_id) AS total
-		FROM tender_participants tp
-		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin, c.fin_year, COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0)
-	) st1
-	JOIN (
-		SELECT tp.supplier_bin, c.fin_year,
-			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month,
-			COUNT(DISTINCT c.trd_buy_id) AS total
-		FROM tender_participants tp
-		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin, c.fin_year, COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0)
-	) st2 ON st1.fin_year = st2.fin_year AND st1.month = st2.month
-	JOIN (
-		SELECT tp.supplier_bin, c.fin_year,
-			COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0) AS month,
-			COUNT(DISTINCT c.trd_buy_id) AS total
-		FROM tender_participants tp
-		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin, c.fin_year, COALESCE(EXTRACT(MONTH FROM c.crdate)::INTEGER, 0)
-	) st3 ON st1.fin_year = st3.fin_year AND st1.month = st3.month
 	WHERE fc.year > 0
-		AND st1.supplier_bin = fc.participant_bin_1 AND st1.fin_year = fc.year AND st1.month = fc.month
-		AND st2.supplier_bin = fc.participant_bin_2 AND st2.fin_year = fc.year AND st2.month = fc.month
-		AND st3.supplier_bin = fc.participant_bin_3 AND st3.fin_year = fc.year AND st3.month = fc.month
+`
+
+// Step 2b: Update percentages from totals for by-year data.
+const updateTriplePercentagesByYear = `
+	UPDATE partnerships.joint_bidders_3_years
+	SET
+		participant_1_percentage = CASE WHEN participant_1_total > 0
+			THEN ROUND((joint_tender_count::numeric / participant_1_total * 100), 1) ELSE 0 END,
+		participant_2_percentage = CASE WHEN participant_2_total > 0
+			THEN ROUND((joint_tender_count::numeric / participant_2_total * 100), 1) ELSE 0 END,
+		participant_3_percentage = CASE WHEN participant_3_total > 0
+			THEN ROUND((joint_tender_count::numeric / participant_3_total * 100), 1) ELSE 0 END,
+		updated_at = CURRENT_TIMESTAMP
+	WHERE year > 0
 `
 
 // Step 3: Update max_percentage for by-year data.
@@ -363,44 +363,44 @@ const insertBaseTripleDataAllTime = `
 `
 
 // Step 6: Update participant totals and percentages for all-time data.
+// Uses correlated subqueries to avoid cartesian product issues.
 const updateTripleTotalsAndPercentagesAllTime = `
 	UPDATE partnerships.joint_bidders_3_years fc
 	SET
-		participant_1_total = COALESCE(st1.total, 0),
-		participant_2_total = COALESCE(st2.total, 0),
-		participant_3_total = COALESCE(st3.total, 0),
-		participant_1_percentage = CASE WHEN COALESCE(st1.total, 0) > 0
-			THEN ROUND((fc.joint_tender_count::numeric / st1.total * 100), 1) ELSE 0 END,
-		participant_2_percentage = CASE WHEN COALESCE(st2.total, 0) > 0
-			THEN ROUND((fc.joint_tender_count::numeric / st2.total * 100), 1) ELSE 0 END,
-		participant_3_percentage = CASE WHEN COALESCE(st3.total, 0) > 0
-			THEN ROUND((fc.joint_tender_count::numeric / st3.total * 100), 1) ELSE 0 END,
+		participant_1_total = (
+			SELECT COALESCE(COUNT(DISTINCT c.trd_buy_id), 0)
+			FROM tender_participants tp
+			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE c.fin_year >= 2016 AND tp.supplier_bin = fc.participant_bin_1
+		),
+		participant_2_total = (
+			SELECT COALESCE(COUNT(DISTINCT c.trd_buy_id), 0)
+			FROM tender_participants tp
+			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE c.fin_year >= 2016 AND tp.supplier_bin = fc.participant_bin_2
+		),
+		participant_3_total = (
+			SELECT COALESCE(COUNT(DISTINCT c.trd_buy_id), 0)
+			FROM tender_participants tp
+			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
+			WHERE c.fin_year >= 2016 AND tp.supplier_bin = fc.participant_bin_3
+		),
 		updated_at = CURRENT_TIMESTAMP
-	FROM (
-		SELECT tp.supplier_bin, COUNT(DISTINCT c.trd_buy_id) AS total
-		FROM tender_participants tp
-		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin
-	) st1,
-	(
-		SELECT tp.supplier_bin, COUNT(DISTINCT c.trd_buy_id) AS total
-		FROM tender_participants tp
-		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin
-	) st2,
-	(
-		SELECT tp.supplier_bin, COUNT(DISTINCT c.trd_buy_id) AS total
-		FROM tender_participants tp
-		JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= 2016
-		GROUP BY tp.supplier_bin
-	) st3
 	WHERE fc.year = 0
-		AND st1.supplier_bin = fc.participant_bin_1
-		AND st2.supplier_bin = fc.participant_bin_2
-		AND st3.supplier_bin = fc.participant_bin_3
+`
+
+// Step 6b: Update percentages from totals for all-time data.
+const updateTriplePercentagesAllTime = `
+	UPDATE partnerships.joint_bidders_3_years
+	SET
+		participant_1_percentage = CASE WHEN participant_1_total > 0
+			THEN ROUND((joint_tender_count::numeric / participant_1_total * 100), 1) ELSE 0 END,
+		participant_2_percentage = CASE WHEN participant_2_total > 0
+			THEN ROUND((joint_tender_count::numeric / participant_2_total * 100), 1) ELSE 0 END,
+		participant_3_percentage = CASE WHEN participant_3_total > 0
+			THEN ROUND((joint_tender_count::numeric / participant_3_total * 100), 1) ELSE 0 END,
+		updated_at = CURRENT_TIMESTAMP
+	WHERE year = 0
 `
 
 // Step 7: Update max_percentage for all-time data.
@@ -438,13 +438,21 @@ func (r *Repository) ProcessFrequentCobidders3(
 	}
 	logger.Info(ctx, "Step 1 completed", "duration_ms", time.Since(start).Milliseconds())
 
-	// Step 2: Update totals and percentages for by-year data.
+	// Step 2: Update totals for by-year data.
 	step2Start := time.Now()
-	logger.Info(ctx, "Step 2: Updating totals and percentages by year")
-	if _, err := r.pool.Exec(ctx, updateTripleTotalsAndPercentagesByYear); err != nil {
+	logger.Info(ctx, "Step 2: Updating totals by year")
+	if _, err := r.pool.Exec(ctx, updateTripleTotalsByYear); err != nil {
 		return fmt.Errorf("step 2 (update totals by year): %w", err)
 	}
 	logger.Info(ctx, "Step 2 completed", "duration_ms", time.Since(step2Start).Milliseconds())
+
+	// Step 2b: Update percentages for by-year data.
+	step2bStart := time.Now()
+	logger.Info(ctx, "Step 2b: Updating percentages by year")
+	if _, err := r.pool.Exec(ctx, updateTriplePercentagesByYear); err != nil {
+		return fmt.Errorf("step 2b (update percentages by year): %w", err)
+	}
+	logger.Info(ctx, "Step 2b completed", "duration_ms", time.Since(step2bStart).Milliseconds())
 
 	// Step 3: Update max_percentage for by-year data.
 	step3Start := time.Now()
@@ -470,13 +478,21 @@ func (r *Repository) ProcessFrequentCobidders3(
 	}
 	logger.Info(ctx, "Step 5 completed", "duration_ms", time.Since(step5Start).Milliseconds())
 
-	// Step 6: Update totals and percentages for all-time data.
+	// Step 6: Update totals for all-time data.
 	step6Start := time.Now()
-	logger.Info(ctx, "Step 6: Updating totals and percentages all-time")
+	logger.Info(ctx, "Step 6: Updating totals all-time")
 	if _, err := r.pool.Exec(ctx, updateTripleTotalsAndPercentagesAllTime); err != nil {
 		return fmt.Errorf("step 6 (update totals all-time): %w", err)
 	}
 	logger.Info(ctx, "Step 6 completed", "duration_ms", time.Since(step6Start).Milliseconds())
+
+	// Step 6b: Update percentages for all-time data.
+	step6bStart := time.Now()
+	logger.Info(ctx, "Step 6b: Updating percentages all-time")
+	if _, err := r.pool.Exec(ctx, updateTriplePercentagesAllTime); err != nil {
+		return fmt.Errorf("step 6b (update percentages all-time): %w", err)
+	}
+	logger.Info(ctx, "Step 6b completed", "duration_ms", time.Since(step6bStart).Milliseconds())
 
 	// Step 7: Update max_percentage for all-time data.
 	step7Start := time.Now()
