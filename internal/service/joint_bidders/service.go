@@ -32,8 +32,6 @@ type Repository interface {
 	ProcessFrequentCobidders(ctx context.Context, threshold float64) error
 	// ProcessFrequentCobidders3 processes triples of suppliers.
 	ProcessFrequentCobidders3(ctx context.Context, threshold float64) error
-	// ProcessFrequentCobidders4 processes quadruples of suppliers.
-	ProcessFrequentCobidders4(ctx context.Context, threshold float64) error
 }
 
 // CompanyRepository provides company data enrichment.
