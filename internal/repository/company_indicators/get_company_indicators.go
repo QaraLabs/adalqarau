@@ -604,6 +604,7 @@ func (r *Repository) getContractFragmentationAppearances(
 	return appearances, nil
 }
 
+//nolint:funlen // Repository query function with necessary field handling
 func (r *Repository) getCustomerSupplierPairAppearances(
 	ctx context.Context,
 	bin string,
@@ -612,8 +613,8 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "Repository.getCustomerSupplierPairAppearances"
 
-	// partnership_intensity is an all-time aggregated table (no year column)
-	// We select 0 as year placeholder since the model expects a year field
+	// All data is in partnership_intensity_years table
+	// year=0 for all-time, year>0 for yearly data
 	queryBuilder := squirrel.Select(
 		"csp.id",
 		"COALESCE(csp.count, 0)",
@@ -621,9 +622,9 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 		"COALESCE(csp.supplier_percentage, 0)",
 		"csp.customer_bin",
 		"csp.supplier_bin",
-		"0",  // all-time table has no year column
-		"''", // partnership_intensity table doesn't have created_at column
-	).From("partnerships.partnership_intensity csp").
+		"csp.year",
+		"''", // partnership_intensity_years table doesn't have created_at column
+	).From("partnerships.partnership_intensity_years csp").
 		Where(squirrel.Eq{"csp.status": common.InReview}).
 		Where(squirrel.Eq{"csp.hidden": false}).
 		Where(squirrel.Or{
@@ -631,8 +632,14 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 			squirrel.Eq{"csp.supplier_bin": bin},
 		})
 
-	// Note: year filtering is ignored for partnership_intensity since it's all-time data
-	_ = year
+	// Filter by year: year=0 for all-time, specific year for yearly data
+	if year == 0 {
+		// Show all-time data (year=0 in _years tables)
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.year": 0})
+	} else {
+		// Show data for specific year
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"csp.year": year})
+	}
 
 	if limit > 0 {
 		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
@@ -840,10 +847,11 @@ func (r *Repository) getFrequentCobiddersAppearances(
 
 	var allAppearances []company_indicators.IndicatorAppearance
 
-	// Query pairs table
+	// Query pairs table (_years table with year filter)
+	// All data is in _years tables: year=0 for all-time, year>0 for yearly
 	apps1, err := r.getFrequentCobiddersAppearancesForTable(
 		ctx,
-		"partnerships.joint_bidders_2",
+		"partnerships.joint_bidders_2_years",
 		bin,
 		year,
 		common.ParticipantCountPairs,
@@ -855,10 +863,10 @@ func (r *Repository) getFrequentCobiddersAppearances(
 	}
 	allAppearances = append(allAppearances, apps1...)
 
-	// Query triples table
+	// Query triples table (_years table with year filter)
 	apps2, err := r.getFrequentCobiddersAppearancesForTable(
 		ctx,
-		"partnerships.joint_bidders_3",
+		"partnerships.joint_bidders_3_years",
 		bin,
 		year,
 		common.ParticipantCountTriples,
@@ -869,21 +877,6 @@ func (r *Repository) getFrequentCobiddersAppearances(
 		return nil, fmt.Errorf("%s: triples: %w", op, err)
 	}
 	allAppearances = append(allAppearances, apps2...)
-
-	// Query quadruples table
-	apps3, err := r.getFrequentCobiddersAppearancesForTable(
-		ctx,
-		"partnerships.joint_bidders_4",
-		bin,
-		year,
-		common.ParticipantCountQuadruples,
-		0,
-		0,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("%s: quadruples: %w", op, err)
-	}
-	allAppearances = append(allAppearances, apps3...)
 
 	// Apply pagination to combined results
 	if limit > 0 {
@@ -983,12 +976,11 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 	if participantCount >= common.ParticipantCountQuadruples {
 		selectCols = append(selectCols, "fc.participant_4_percentage")
 	}
-	// joint_bidders_2/3/4 are all-time tables without year column
-	// Select 0 as placeholder since model expects year field
+	// _years tables have a real year column
 	selectCols = append(
 		selectCols,
 		"fc.max_percentage",
-		"0", // all-time tables have no year column
+		"fc.year",
 		"COALESCE(fc.created_at::text, '')",
 	)
 
@@ -1010,8 +1002,14 @@ func (r *Repository) buildFrequentCobiddersQueryForTable(
 		Where(squirrel.Eq{"fc.hidden": false}).
 		Where(binConditions)
 
-	// Note: year filtering is ignored for joint_bidders tables since they're all-time
-	_ = year
+	// Filter by year: year=0 for all-time, specific year for yearly data
+	if year == 0 {
+		// Show all-time data (year=0 in _years tables)
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"fc.year": 0})
+	} else {
+		// Show data for specific year
+		queryBuilder = queryBuilder.Where(squirrel.Eq{"fc.year": year})
+	}
 
 	if limit > 0 {
 		queryBuilder = queryBuilder.Limit(limit).Offset(offset)
