@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.20.1](https://github.com/DACA-Project/daca-fe/compare/v4.20.0...v4.20.1) (2026-01-28)
+
+
+### Bug Fixes
+
+* **ui:** improve summary cards layout in CompanyIndicatorsTable ([11227ae](https://github.com/DACA-Project/daca-fe/commit/11227ae6a6a746639bb8cc6e6e819c5b226e93c9))
+
 ## [4.20.0](https://github.com/DACA-Project/daca-fe/compare/v4.19.1...v4.20.0) (2026-01-28)
 
 
