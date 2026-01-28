@@ -12,7 +12,7 @@ x-app-env: &app-env
   DB_PASSWORD: ${DB_PASSWORD}
   DB_NAME: ${DB_NAME}
   DB_HOST: pgbouncer
-  DB_PORT: 6432
+  DB_PORT: 5432
   MINIO_ACCESS: ${MINIO_ACCESS}
   MINIO_SECRET: ${MINIO_SECRET}
   MINIO_ENDPOINT: http://minio:9000
