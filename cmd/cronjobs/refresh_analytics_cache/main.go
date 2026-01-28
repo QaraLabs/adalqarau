@@ -104,50 +104,80 @@ func refreshMarketStats(ctx context.Context, pool database.DBPool) error {
 		return err
 	}
 
-	// Update normalization bases
-	normQuery := `
-		WITH contracts_10m AS (
+	// Update normalization bases - split into individual queries to avoid timeout
+	// Each query is run separately to stay within statement_timeout
+
+	// 1. Update contracts_10m_count
+	query10m := `
+		UPDATE analytics_market_stats m
+		SET contracts_10m_count = COALESCE(sub.cnt, 0), updated_at = NOW()
+		FROM (
 			SELECT fin_year, COUNT(*) as cnt
 			FROM contracts
 			WHERE (contract_sum >= 10000000 OR fakt_sum >= 10000000)
 			  AND fin_year >= $1 AND fin_year <= $2
 			GROUP BY fin_year
-		),
-		direct_contracts AS (
+		) sub
+		WHERE m.fin_year = sub.fin_year
+	`
+	_, err = pool.Exec(ctx, query10m, defaultFromYear, defaultToYear)
+	if err != nil {
+		return fmt.Errorf("update contracts_10m_count: %w", err)
+	}
+
+	// 2. Update direct_contracts_count
+	queryDirect := `
+		UPDATE analytics_market_stats m
+		SET direct_contracts_count = COALESCE(sub.cnt, 0), updated_at = NOW()
+		FROM (
 			SELECT fin_year, COUNT(*) as cnt
 			FROM contracts
 			WHERE (fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%')
 			  AND fin_year >= $1 AND fin_year <= $2
 			GROUP BY fin_year
-		),
-		items_100k AS (
+		) sub
+		WHERE m.fin_year = sub.fin_year
+	`
+	_, err = pool.Exec(ctx, queryDirect, defaultFromYear, defaultToYear)
+	if err != nil {
+		return fmt.Errorf("update direct_contracts_count: %w", err)
+	}
+
+	// 3. Update items_100k_count
+	queryItems := `
+		UPDATE analytics_market_stats m
+		SET items_100k_count = COALESCE(sub.cnt, 0), updated_at = NOW()
+		FROM (
 			SELECT c.fin_year, COUNT(*) as cnt
 			FROM contract_plans cp
 			JOIN contracts c ON cp.contract_id = c.id
 			WHERE cp.price >= 100000
 			  AND c.fin_year >= $1 AND c.fin_year <= $2
 			GROUP BY c.fin_year
-		),
-		unique_pairs AS (
+		) sub
+		WHERE m.fin_year = sub.fin_year
+	`
+	_, err = pool.Exec(ctx, queryItems, defaultFromYear, defaultToYear)
+	if err != nil {
+		return fmt.Errorf("update items_100k_count: %w", err)
+	}
+
+	// 4. Update unique_pairs_count - most expensive query, run last
+	queryPairs := `
+		UPDATE analytics_market_stats m
+		SET unique_pairs_count = COALESCE(sub.cnt, 0), updated_at = NOW()
+		FROM (
 			SELECT fin_year, COUNT(DISTINCT (customer_bin, supplier_bin)) as cnt
 			FROM contracts
 			WHERE customer_bin IS NOT NULL AND supplier_bin IS NOT NULL
 			  AND fin_year >= $1 AND fin_year <= $2
 			GROUP BY fin_year
-		)
-		UPDATE analytics_market_stats m
-		SET
-			contracts_10m_count = COALESCE((SELECT cnt FROM contracts_10m WHERE contracts_10m.fin_year = m.fin_year), 0),
-			direct_contracts_count = COALESCE((SELECT cnt FROM direct_contracts WHERE direct_contracts.fin_year = m.fin_year), 0),
-			items_100k_count = COALESCE((SELECT cnt FROM items_100k WHERE items_100k.fin_year = m.fin_year), 0),
-			unique_pairs_count = COALESCE((SELECT cnt FROM unique_pairs WHERE unique_pairs.fin_year = m.fin_year), 0),
-			updated_at = NOW()
-		WHERE m.fin_year >= $1 AND m.fin_year <= $2
+		) sub
+		WHERE m.fin_year = sub.fin_year
 	`
-
-	_, err = pool.Exec(ctx, normQuery, defaultFromYear, defaultToYear)
+	_, err = pool.Exec(ctx, queryPairs, defaultFromYear, defaultToYear)
 	if err != nil {
-		return err
+		return fmt.Errorf("update unique_pairs_count: %w", err)
 	}
 
 	logger.Info(ctx, "Market stats cache refreshed successfully")
