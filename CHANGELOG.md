@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.20.2](https://github.com/DACA-Project/daca-fe/compare/v4.20.1...v4.20.2) (2026-01-28)
+
+
+### Bug Fixes
+
+* handle null percentages and add 'All' year filter option ([e6bb5fe](https://github.com/DACA-Project/daca-fe/commit/e6bb5fe7c95dc683a29879aa64557720df461b96))
+
 ## [4.20.1](https://github.com/DACA-Project/daca-fe/compare/v4.20.0...v4.20.1) (2026-01-28)
 
 
