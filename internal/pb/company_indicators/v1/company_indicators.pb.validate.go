@@ -2274,3 +2274,579 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = AnomalousPricesDetailsValidationError{}
+
+// Validate checks the field values on SearchCompaniesRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SearchCompaniesRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SearchCompaniesRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SearchCompaniesRequestMultiError, or nil if none found.
+func (m *SearchCompaniesRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SearchCompaniesRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Query
+
+	if all {
+		switch v := interface{}(m.GetPagination()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, SearchCompaniesRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, SearchCompaniesRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPagination()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SearchCompaniesRequestValidationError{
+				field:  "Pagination",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return SearchCompaniesRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// SearchCompaniesRequestMultiError is an error wrapping multiple validation
+// errors returned by SearchCompaniesRequest.ValidateAll() if the designated
+// constraints aren't met.
+type SearchCompaniesRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SearchCompaniesRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SearchCompaniesRequestMultiError) AllErrors() []error { return m }
+
+// SearchCompaniesRequestValidationError is the validation error returned by
+// SearchCompaniesRequest.Validate if the designated constraints aren't met.
+type SearchCompaniesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SearchCompaniesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SearchCompaniesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SearchCompaniesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SearchCompaniesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SearchCompaniesRequestValidationError) ErrorName() string {
+	return "SearchCompaniesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SearchCompaniesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSearchCompaniesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SearchCompaniesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SearchCompaniesRequestValidationError{}
+
+// Validate checks the field values on SearchCompaniesResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *SearchCompaniesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on SearchCompaniesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// SearchCompaniesResponseMultiError, or nil if none found.
+func (m *SearchCompaniesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *SearchCompaniesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetCompanies() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, SearchCompaniesResponseValidationError{
+						field:  fmt.Sprintf("Companies[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, SearchCompaniesResponseValidationError{
+						field:  fmt.Sprintf("Companies[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return SearchCompaniesResponseValidationError{
+					field:  fmt.Sprintf("Companies[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetPage()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, SearchCompaniesResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, SearchCompaniesResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return SearchCompaniesResponseValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return SearchCompaniesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// SearchCompaniesResponseMultiError is an error wrapping multiple validation
+// errors returned by SearchCompaniesResponse.ValidateAll() if the designated
+// constraints aren't met.
+type SearchCompaniesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m SearchCompaniesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m SearchCompaniesResponseMultiError) AllErrors() []error { return m }
+
+// SearchCompaniesResponseValidationError is the validation error returned by
+// SearchCompaniesResponse.Validate if the designated constraints aren't met.
+type SearchCompaniesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e SearchCompaniesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e SearchCompaniesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e SearchCompaniesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e SearchCompaniesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e SearchCompaniesResponseValidationError) ErrorName() string {
+	return "SearchCompaniesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e SearchCompaniesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sSearchCompaniesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = SearchCompaniesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = SearchCompaniesResponseValidationError{}
+
+// Validate checks the field values on CompanyWithIndicators with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *CompanyWithIndicators) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on CompanyWithIndicators with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// CompanyWithIndicatorsMultiError, or nil if none found.
+func (m *CompanyWithIndicators) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CompanyWithIndicators) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetCompany()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CompanyWithIndicatorsValidationError{
+					field:  "Company",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CompanyWithIndicatorsValidationError{
+					field:  "Company",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCompany()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CompanyWithIndicatorsValidationError{
+				field:  "Company",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for TotalIndicatorCount
+
+	if all {
+		switch v := interface{}(m.GetIndicatorCounts()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CompanyWithIndicatorsValidationError{
+					field:  "IndicatorCounts",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CompanyWithIndicatorsValidationError{
+					field:  "IndicatorCounts",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetIndicatorCounts()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CompanyWithIndicatorsValidationError{
+				field:  "IndicatorCounts",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return CompanyWithIndicatorsMultiError(errors)
+	}
+
+	return nil
+}
+
+// CompanyWithIndicatorsMultiError is an error wrapping multiple validation
+// errors returned by CompanyWithIndicators.ValidateAll() if the designated
+// constraints aren't met.
+type CompanyWithIndicatorsMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m CompanyWithIndicatorsMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m CompanyWithIndicatorsMultiError) AllErrors() []error { return m }
+
+// CompanyWithIndicatorsValidationError is the validation error returned by
+// CompanyWithIndicators.Validate if the designated constraints aren't met.
+type CompanyWithIndicatorsValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e CompanyWithIndicatorsValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e CompanyWithIndicatorsValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e CompanyWithIndicatorsValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e CompanyWithIndicatorsValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e CompanyWithIndicatorsValidationError) ErrorName() string {
+	return "CompanyWithIndicatorsValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e CompanyWithIndicatorsValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCompanyWithIndicators.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CompanyWithIndicatorsValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CompanyWithIndicatorsValidationError{}
+
+// Validate checks the field values on IndicatorCounts with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *IndicatorCounts) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on IndicatorCounts with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// IndicatorCountsMultiError, or nil if none found.
+func (m *IndicatorCounts) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *IndicatorCounts) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for ContractSumIncrease
+
+	// no validation rules for PartnershipIntensity
+
+	// no validation rules for AcceleratedPayments
+
+	// no validation rules for SuperDumping
+
+	// no validation rules for MinimalDumping
+
+	// no validation rules for JointBidders
+
+	// no validation rules for AnomalousPrices
+
+	// no validation rules for ContractFragmentation
+
+	if len(errors) > 0 {
+		return IndicatorCountsMultiError(errors)
+	}
+
+	return nil
+}
+
+// IndicatorCountsMultiError is an error wrapping multiple validation errors
+// returned by IndicatorCounts.ValidateAll() if the designated constraints
+// aren't met.
+type IndicatorCountsMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m IndicatorCountsMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m IndicatorCountsMultiError) AllErrors() []error { return m }
+
+// IndicatorCountsValidationError is the validation error returned by
+// IndicatorCounts.Validate if the designated constraints aren't met.
+type IndicatorCountsValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e IndicatorCountsValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e IndicatorCountsValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e IndicatorCountsValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e IndicatorCountsValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e IndicatorCountsValidationError) ErrorName() string { return "IndicatorCountsValidationError" }
+
+// Error satisfies the builtin error interface
+func (e IndicatorCountsValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sIndicatorCounts.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = IndicatorCountsValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = IndicatorCountsValidationError{}

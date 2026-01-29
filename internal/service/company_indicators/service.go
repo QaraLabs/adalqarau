@@ -6,6 +6,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	repocompanyindicators "github.com/DACA-Project/daca-api/internal/repository/company_indicators"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -25,6 +26,13 @@ type Repository interface {
 		bin string,
 		year int32,
 	) (*company_indicators.IndicatorSummary, error)
+
+	SearchCompanies(
+		ctx context.Context,
+		query string,
+		excludedIndicators []pbshared.SortIndicator,
+		limit, offset uint64,
+	) (*repocompanyindicators.SearchCompaniesResult, error)
 }
 
 type CustomerSupplierRepository interface {

@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: f6e70e8
+    version: 8c4e5e3
 paths:
     /v1/accelerated_payments:
         post:
@@ -487,6 +487,70 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/auth.v1.ValidateTokenResponse'
+    /v1/company_indicators/search:
+        get:
+            tags:
+                - CompanyIndicatorsService
+            description: |-
+                SearchCompanies searches for companies by BIN prefix or name.
+                 Returns companies sorted by total indicator count (descending).
+                 Supports filtering by excluding certain indicators from count.
+            operationId: CompanyIndicatorsService_SearchCompanies
+            parameters:
+                - name: query
+                  in: query
+                  description: |-
+                    Search query - BIN prefix (numeric) or company name (fuzzy).
+                     BIN search: prefix matching (e.g., "06014" matches "060140000456").
+                     Name search: fuzzy matching (e.g., "Управление образования").
+                  schema:
+                    type: string
+                - name: pagination.page
+                  in: query
+                  description: |-
+                    Page number to retrieve (1-based).
+                     Default: 1. Minimum: 1. Maximum: unlimited
+                     (but results are bounded by database limits).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pagination.limit
+                  in: query
+                  description: |-
+                    Number of items per page.
+                     Default: 20. Minimum: 1. Maximum: 1000
+                     (enforced to protect database performance).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: excludedIndicators
+                  in: query
+                  description: |-
+                    Indicators to exclude from the count calculation.
+                     By default all indicators are included. Use to filter specific ones.
+                  schema:
+                    type: array
+                    items:
+                        enum:
+                            - SORT_INDICATOR_UNSPECIFIED
+                            - SORT_INDICATOR_CONTRACT_SUM_INCREASE
+                            - SORT_INDICATOR_PARTNERSHIP_INTENSITY
+                            - SORT_INDICATOR_ACCELERATED_PAYMENTS
+                            - SORT_INDICATOR_SUPER_DUMPING
+                            - SORT_INDICATOR_MINIMAL_DUMPING
+                            - SORT_INDICATOR_JOINT_BIDDERS
+                            - SORT_INDICATOR_ANOMALOUS_PRICES
+                            - SORT_INDICATOR_CONTRACT_FRAGMENTATION
+                            - SORT_INDICATOR_ALL
+                        type: string
+                        format: enum
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/company_indicators.v1.SearchCompaniesResponse'
     /v1/company_indicators/{bin}:
         get:
             tags:
@@ -2489,6 +2553,26 @@ components:
                     type: string
                     description: Unique participant identifier (for goszakup.gov.kz links).
             description: CompanyInfo contains basic information about the company.
+        company_indicators.v1.CompanyWithIndicators:
+            required:
+                - company
+                - totalIndicatorCount
+                - indicatorCounts
+            type: object
+            properties:
+                company:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.CompanyInfo'
+                    description: Company information.
+                totalIndicatorCount:
+                    type: integer
+                    description: Total count across all (non-excluded) indicators.
+                    format: int32
+                indicatorCounts:
+                    allOf:
+                        - $ref: '#/components/schemas/company_indicators.v1.IndicatorCounts'
+                    description: Breakdown of counts by indicator type.
+            description: CompanyWithIndicators represents a company with its indicator counts.
         company_indicators.v1.ContractDiffDetails:
             required:
                 - contractSumDiffPercent
@@ -2723,6 +2807,51 @@ components:
             description: |-
                 IndicatorAppearance represents a single appearance of the company
                  in an indicator.
+        company_indicators.v1.IndicatorCounts:
+            required:
+                - contractSumIncrease
+                - partnershipIntensity
+                - acceleratedPayments
+                - superDumping
+                - minimalDumping
+                - jointBidders
+                - anomalousPrices
+                - contractFragmentation
+            type: object
+            properties:
+                contractSumIncrease:
+                    type: integer
+                    description: Count in contract sum increase (contract_diffs) indicator.
+                    format: int32
+                partnershipIntensity:
+                    type: integer
+                    description: Count in partnership intensity (customer_supplier_pairs) indicator.
+                    format: int32
+                acceleratedPayments:
+                    type: integer
+                    description: Count in accelerated payments (problematic_contracts) indicator.
+                    format: int32
+                superDumping:
+                    type: integer
+                    description: Count in super dumping (dumping_contracts) indicator.
+                    format: int32
+                minimalDumping:
+                    type: integer
+                    description: Count in minimal dumping indicator.
+                    format: int32
+                jointBidders:
+                    type: integer
+                    description: Count in joint bidders (frequent_cobidders) indicator.
+                    format: int32
+                anomalousPrices:
+                    type: integer
+                    description: Count in anomalous prices indicator.
+                    format: int32
+                contractFragmentation:
+                    type: integer
+                    description: Count in contract fragmentation indicator.
+                    format: int32
+            description: IndicatorCounts contains the count breakdown by indicator type.
         company_indicators.v1.IndicatorDetails:
             type: object
             properties:
@@ -2859,6 +2988,22 @@ components:
                 faktTradeMethod:
                     type: string
                     description: Actual trade method.
+        company_indicators.v1.SearchCompaniesResponse:
+            required:
+                - companies
+                - page
+            type: object
+            properties:
+                companies:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/company_indicators.v1.CompanyWithIndicators'
+                    description: List of companies matching the search query, sorted by indicator count.
+                page:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    description: Pagination metadata.
+            description: SearchCompaniesResponse is the response message for SearchCompanies.
         contract_fragmentation.v1.ContractFragmentation:
             required:
                 - id

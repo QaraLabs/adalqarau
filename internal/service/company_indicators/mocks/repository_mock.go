@@ -12,6 +12,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	repocompanyindicators "github.com/DACA-Project/daca-api/internal/repository/company_indicators"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -33,6 +34,13 @@ type RepositoryMock struct {
 	afterGetCompanyIndicatorsSummaryCounter  uint64
 	beforeGetCompanyIndicatorsSummaryCounter uint64
 	GetCompanyIndicatorsSummaryMock          mRepositoryMockGetCompanyIndicatorsSummary
+
+	funcSearchCompanies          func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error)
+	funcSearchCompaniesOrigin    string
+	inspectFuncSearchCompanies   func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64)
+	afterSearchCompaniesCounter  uint64
+	beforeSearchCompaniesCounter uint64
+	SearchCompaniesMock          mRepositoryMockSearchCompanies
 }
 
 // NewRepositoryMock returns a mock for mm_company_indicators.Repository
@@ -48,6 +56,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetCompanyIndicatorsSummaryMock = mRepositoryMockGetCompanyIndicatorsSummary{mock: m}
 	m.GetCompanyIndicatorsSummaryMock.callArgs = []*RepositoryMockGetCompanyIndicatorsSummaryParams{}
+
+	m.SearchCompaniesMock = mRepositoryMockSearchCompanies{mock: m}
+	m.SearchCompaniesMock.callArgs = []*RepositoryMockSearchCompaniesParams{}
 
 	t.Cleanup(m.MinimockFinish)
 
@@ -895,6 +906,442 @@ func (m *RepositoryMock) MinimockGetCompanyIndicatorsSummaryInspect() {
 	}
 }
 
+type mRepositoryMockSearchCompanies struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockSearchCompaniesExpectation
+	expectations       []*RepositoryMockSearchCompaniesExpectation
+
+	callArgs []*RepositoryMockSearchCompaniesParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockSearchCompaniesExpectation specifies expectation struct of the Repository.SearchCompanies
+type RepositoryMockSearchCompaniesExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockSearchCompaniesParams
+	paramPtrs          *RepositoryMockSearchCompaniesParamPtrs
+	expectationOrigins RepositoryMockSearchCompaniesExpectationOrigins
+	results            *RepositoryMockSearchCompaniesResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockSearchCompaniesParams contains parameters of the Repository.SearchCompanies
+type RepositoryMockSearchCompaniesParams struct {
+	ctx                context.Context
+	query              string
+	excludedIndicators []pbshared.SortIndicator
+	limit              uint64
+	offset             uint64
+}
+
+// RepositoryMockSearchCompaniesParamPtrs contains pointers to parameters of the Repository.SearchCompanies
+type RepositoryMockSearchCompaniesParamPtrs struct {
+	ctx                *context.Context
+	query              *string
+	excludedIndicators *[]pbshared.SortIndicator
+	limit              *uint64
+	offset             *uint64
+}
+
+// RepositoryMockSearchCompaniesResults contains results of the Repository.SearchCompanies
+type RepositoryMockSearchCompaniesResults struct {
+	sp1 *repocompanyindicators.SearchCompaniesResult
+	err error
+}
+
+// RepositoryMockSearchCompaniesOrigins contains origins of expectations of the Repository.SearchCompanies
+type RepositoryMockSearchCompaniesExpectationOrigins struct {
+	origin                   string
+	originCtx                string
+	originQuery              string
+	originExcludedIndicators string
+	originLimit              string
+	originOffset             string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Optional() *mRepositoryMockSearchCompanies {
+	mmSearchCompanies.optional = true
+	return mmSearchCompanies
+}
+
+// Expect sets up expected params for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Expect(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) *mRepositoryMockSearchCompanies {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	if mmSearchCompanies.defaultExpectation == nil {
+		mmSearchCompanies.defaultExpectation = &RepositoryMockSearchCompaniesExpectation{}
+	}
+
+	if mmSearchCompanies.defaultExpectation.paramPtrs != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by ExpectParams functions")
+	}
+
+	mmSearchCompanies.defaultExpectation.params = &RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, limit, offset}
+	mmSearchCompanies.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmSearchCompanies.expectations {
+		if minimock.Equal(e.params, mmSearchCompanies.defaultExpectation.params) {
+			mmSearchCompanies.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmSearchCompanies.defaultExpectation.params)
+		}
+	}
+
+	return mmSearchCompanies
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectCtxParam1(ctx context.Context) *mRepositoryMockSearchCompanies {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	if mmSearchCompanies.defaultExpectation == nil {
+		mmSearchCompanies.defaultExpectation = &RepositoryMockSearchCompaniesExpectation{}
+	}
+
+	if mmSearchCompanies.defaultExpectation.params != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Expect")
+	}
+
+	if mmSearchCompanies.defaultExpectation.paramPtrs == nil {
+		mmSearchCompanies.defaultExpectation.paramPtrs = &RepositoryMockSearchCompaniesParamPtrs{}
+	}
+	mmSearchCompanies.defaultExpectation.paramPtrs.ctx = &ctx
+	mmSearchCompanies.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmSearchCompanies
+}
+
+// ExpectQueryParam2 sets up expected param query for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectQueryParam2(query string) *mRepositoryMockSearchCompanies {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	if mmSearchCompanies.defaultExpectation == nil {
+		mmSearchCompanies.defaultExpectation = &RepositoryMockSearchCompaniesExpectation{}
+	}
+
+	if mmSearchCompanies.defaultExpectation.params != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Expect")
+	}
+
+	if mmSearchCompanies.defaultExpectation.paramPtrs == nil {
+		mmSearchCompanies.defaultExpectation.paramPtrs = &RepositoryMockSearchCompaniesParamPtrs{}
+	}
+	mmSearchCompanies.defaultExpectation.paramPtrs.query = &query
+	mmSearchCompanies.defaultExpectation.expectationOrigins.originQuery = minimock.CallerInfo(1)
+
+	return mmSearchCompanies
+}
+
+// ExpectExcludedIndicatorsParam3 sets up expected param excludedIndicators for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectExcludedIndicatorsParam3(excludedIndicators []pbshared.SortIndicator) *mRepositoryMockSearchCompanies {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	if mmSearchCompanies.defaultExpectation == nil {
+		mmSearchCompanies.defaultExpectation = &RepositoryMockSearchCompaniesExpectation{}
+	}
+
+	if mmSearchCompanies.defaultExpectation.params != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Expect")
+	}
+
+	if mmSearchCompanies.defaultExpectation.paramPtrs == nil {
+		mmSearchCompanies.defaultExpectation.paramPtrs = &RepositoryMockSearchCompaniesParamPtrs{}
+	}
+	mmSearchCompanies.defaultExpectation.paramPtrs.excludedIndicators = &excludedIndicators
+	mmSearchCompanies.defaultExpectation.expectationOrigins.originExcludedIndicators = minimock.CallerInfo(1)
+
+	return mmSearchCompanies
+}
+
+// ExpectLimitParam4 sets up expected param limit for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectLimitParam4(limit uint64) *mRepositoryMockSearchCompanies {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	if mmSearchCompanies.defaultExpectation == nil {
+		mmSearchCompanies.defaultExpectation = &RepositoryMockSearchCompaniesExpectation{}
+	}
+
+	if mmSearchCompanies.defaultExpectation.params != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Expect")
+	}
+
+	if mmSearchCompanies.defaultExpectation.paramPtrs == nil {
+		mmSearchCompanies.defaultExpectation.paramPtrs = &RepositoryMockSearchCompaniesParamPtrs{}
+	}
+	mmSearchCompanies.defaultExpectation.paramPtrs.limit = &limit
+	mmSearchCompanies.defaultExpectation.expectationOrigins.originLimit = minimock.CallerInfo(1)
+
+	return mmSearchCompanies
+}
+
+// ExpectOffsetParam5 sets up expected param offset for Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) ExpectOffsetParam5(offset uint64) *mRepositoryMockSearchCompanies {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	if mmSearchCompanies.defaultExpectation == nil {
+		mmSearchCompanies.defaultExpectation = &RepositoryMockSearchCompaniesExpectation{}
+	}
+
+	if mmSearchCompanies.defaultExpectation.params != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Expect")
+	}
+
+	if mmSearchCompanies.defaultExpectation.paramPtrs == nil {
+		mmSearchCompanies.defaultExpectation.paramPtrs = &RepositoryMockSearchCompaniesParamPtrs{}
+	}
+	mmSearchCompanies.defaultExpectation.paramPtrs.offset = &offset
+	mmSearchCompanies.defaultExpectation.expectationOrigins.originOffset = minimock.CallerInfo(1)
+
+	return mmSearchCompanies
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Inspect(f func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64)) *mRepositoryMockSearchCompanies {
+	if mmSearchCompanies.mock.inspectFuncSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("Inspect function is already set for RepositoryMock.SearchCompanies")
+	}
+
+	mmSearchCompanies.mock.inspectFuncSearchCompanies = f
+
+	return mmSearchCompanies
+}
+
+// Return sets up results that will be returned by Repository.SearchCompanies
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Return(sp1 *repocompanyindicators.SearchCompaniesResult, err error) *RepositoryMock {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	if mmSearchCompanies.defaultExpectation == nil {
+		mmSearchCompanies.defaultExpectation = &RepositoryMockSearchCompaniesExpectation{mock: mmSearchCompanies.mock}
+	}
+	mmSearchCompanies.defaultExpectation.results = &RepositoryMockSearchCompaniesResults{sp1, err}
+	mmSearchCompanies.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmSearchCompanies.mock
+}
+
+// Set uses given function f to mock the Repository.SearchCompanies method
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Set(f func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error)) *RepositoryMock {
+	if mmSearchCompanies.defaultExpectation != nil {
+		mmSearchCompanies.mock.t.Fatalf("Default expectation is already set for the Repository.SearchCompanies method")
+	}
+
+	if len(mmSearchCompanies.expectations) > 0 {
+		mmSearchCompanies.mock.t.Fatalf("Some expectations are already set for the Repository.SearchCompanies method")
+	}
+
+	mmSearchCompanies.mock.funcSearchCompanies = f
+	mmSearchCompanies.mock.funcSearchCompaniesOrigin = minimock.CallerInfo(1)
+	return mmSearchCompanies.mock
+}
+
+// When sets expectation for the Repository.SearchCompanies which will trigger the result defined by the following
+// Then helper
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) When(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) *RepositoryMockSearchCompaniesExpectation {
+	if mmSearchCompanies.mock.funcSearchCompanies != nil {
+		mmSearchCompanies.mock.t.Fatalf("RepositoryMock.SearchCompanies mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockSearchCompaniesExpectation{
+		mock:               mmSearchCompanies.mock,
+		params:             &RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, limit, offset},
+		expectationOrigins: RepositoryMockSearchCompaniesExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmSearchCompanies.expectations = append(mmSearchCompanies.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.SearchCompanies return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockSearchCompaniesExpectation) Then(sp1 *repocompanyindicators.SearchCompaniesResult, err error) *RepositoryMock {
+	e.results = &RepositoryMockSearchCompaniesResults{sp1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.SearchCompanies should be invoked
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Times(n uint64) *mRepositoryMockSearchCompanies {
+	if n == 0 {
+		mmSearchCompanies.mock.t.Fatalf("Times of RepositoryMock.SearchCompanies mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmSearchCompanies.expectedInvocations, n)
+	mmSearchCompanies.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmSearchCompanies
+}
+
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) invocationsDone() bool {
+	if len(mmSearchCompanies.expectations) == 0 && mmSearchCompanies.defaultExpectation == nil && mmSearchCompanies.mock.funcSearchCompanies == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmSearchCompanies.mock.afterSearchCompaniesCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmSearchCompanies.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// SearchCompanies implements mm_company_indicators.Repository
+func (mmSearchCompanies *RepositoryMock) SearchCompanies(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit uint64, offset uint64) (sp1 *repocompanyindicators.SearchCompaniesResult, err error) {
+	mm_atomic.AddUint64(&mmSearchCompanies.beforeSearchCompaniesCounter, 1)
+	defer mm_atomic.AddUint64(&mmSearchCompanies.afterSearchCompaniesCounter, 1)
+
+	mmSearchCompanies.t.Helper()
+
+	if mmSearchCompanies.inspectFuncSearchCompanies != nil {
+		mmSearchCompanies.inspectFuncSearchCompanies(ctx, query, excludedIndicators, limit, offset)
+	}
+
+	mm_params := RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, limit, offset}
+
+	// Record call args
+	mmSearchCompanies.SearchCompaniesMock.mutex.Lock()
+	mmSearchCompanies.SearchCompaniesMock.callArgs = append(mmSearchCompanies.SearchCompaniesMock.callArgs, &mm_params)
+	mmSearchCompanies.SearchCompaniesMock.mutex.Unlock()
+
+	for _, e := range mmSearchCompanies.SearchCompaniesMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.sp1, e.results.err
+		}
+	}
+
+	if mmSearchCompanies.SearchCompaniesMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmSearchCompanies.SearchCompaniesMock.defaultExpectation.Counter, 1)
+		mm_want := mmSearchCompanies.SearchCompaniesMock.defaultExpectation.params
+		mm_want_ptrs := mmSearchCompanies.SearchCompaniesMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockSearchCompaniesParams{ctx, query, excludedIndicators, limit, offset}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmSearchCompanies.t.Errorf("RepositoryMock.SearchCompanies got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmSearchCompanies.SearchCompaniesMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.query != nil && !minimock.Equal(*mm_want_ptrs.query, mm_got.query) {
+				mmSearchCompanies.t.Errorf("RepositoryMock.SearchCompanies got unexpected parameter query, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmSearchCompanies.SearchCompaniesMock.defaultExpectation.expectationOrigins.originQuery, *mm_want_ptrs.query, mm_got.query, minimock.Diff(*mm_want_ptrs.query, mm_got.query))
+			}
+
+			if mm_want_ptrs.excludedIndicators != nil && !minimock.Equal(*mm_want_ptrs.excludedIndicators, mm_got.excludedIndicators) {
+				mmSearchCompanies.t.Errorf("RepositoryMock.SearchCompanies got unexpected parameter excludedIndicators, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmSearchCompanies.SearchCompaniesMock.defaultExpectation.expectationOrigins.originExcludedIndicators, *mm_want_ptrs.excludedIndicators, mm_got.excludedIndicators, minimock.Diff(*mm_want_ptrs.excludedIndicators, mm_got.excludedIndicators))
+			}
+
+			if mm_want_ptrs.limit != nil && !minimock.Equal(*mm_want_ptrs.limit, mm_got.limit) {
+				mmSearchCompanies.t.Errorf("RepositoryMock.SearchCompanies got unexpected parameter limit, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmSearchCompanies.SearchCompaniesMock.defaultExpectation.expectationOrigins.originLimit, *mm_want_ptrs.limit, mm_got.limit, minimock.Diff(*mm_want_ptrs.limit, mm_got.limit))
+			}
+
+			if mm_want_ptrs.offset != nil && !minimock.Equal(*mm_want_ptrs.offset, mm_got.offset) {
+				mmSearchCompanies.t.Errorf("RepositoryMock.SearchCompanies got unexpected parameter offset, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmSearchCompanies.SearchCompaniesMock.defaultExpectation.expectationOrigins.originOffset, *mm_want_ptrs.offset, mm_got.offset, minimock.Diff(*mm_want_ptrs.offset, mm_got.offset))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmSearchCompanies.t.Errorf("RepositoryMock.SearchCompanies got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmSearchCompanies.SearchCompaniesMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmSearchCompanies.SearchCompaniesMock.defaultExpectation.results
+		if mm_results == nil {
+			mmSearchCompanies.t.Fatal("No results are set for the RepositoryMock.SearchCompanies")
+		}
+		return (*mm_results).sp1, (*mm_results).err
+	}
+	if mmSearchCompanies.funcSearchCompanies != nil {
+		return mmSearchCompanies.funcSearchCompanies(ctx, query, excludedIndicators, limit, offset)
+	}
+	mmSearchCompanies.t.Fatalf("Unexpected call to RepositoryMock.SearchCompanies. %v %v %v %v %v", ctx, query, excludedIndicators, limit, offset)
+	return
+}
+
+// SearchCompaniesAfterCounter returns a count of finished RepositoryMock.SearchCompanies invocations
+func (mmSearchCompanies *RepositoryMock) SearchCompaniesAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmSearchCompanies.afterSearchCompaniesCounter)
+}
+
+// SearchCompaniesBeforeCounter returns a count of RepositoryMock.SearchCompanies invocations
+func (mmSearchCompanies *RepositoryMock) SearchCompaniesBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmSearchCompanies.beforeSearchCompaniesCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.SearchCompanies.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmSearchCompanies *mRepositoryMockSearchCompanies) Calls() []*RepositoryMockSearchCompaniesParams {
+	mmSearchCompanies.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockSearchCompaniesParams, len(mmSearchCompanies.callArgs))
+	copy(argCopy, mmSearchCompanies.callArgs)
+
+	mmSearchCompanies.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockSearchCompaniesDone returns true if the count of the SearchCompanies invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockSearchCompaniesDone() bool {
+	if m.SearchCompaniesMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.SearchCompaniesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.SearchCompaniesMock.invocationsDone()
+}
+
+// MinimockSearchCompaniesInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockSearchCompaniesInspect() {
+	for _, e := range m.SearchCompaniesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.SearchCompanies at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterSearchCompaniesCounter := mm_atomic.LoadUint64(&m.afterSearchCompaniesCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.SearchCompaniesMock.defaultExpectation != nil && afterSearchCompaniesCounter < 1 {
+		if m.SearchCompaniesMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.SearchCompanies at\n%s", m.SearchCompaniesMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.SearchCompanies at\n%s with params: %#v", m.SearchCompaniesMock.defaultExpectation.expectationOrigins.origin, *m.SearchCompaniesMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcSearchCompanies != nil && afterSearchCompaniesCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.SearchCompanies at\n%s", m.funcSearchCompaniesOrigin)
+	}
+
+	if !m.SearchCompaniesMock.invocationsDone() && afterSearchCompaniesCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.SearchCompanies at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.SearchCompaniesMock.expectedInvocations), m.SearchCompaniesMock.expectedInvocationsOrigin, afterSearchCompaniesCounter)
+	}
+}
+
 // MinimockFinish checks that all mocked methods have been called the expected number of times
 func (m *RepositoryMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
@@ -902,6 +1349,8 @@ func (m *RepositoryMock) MinimockFinish() {
 			m.MinimockGetCompanyIndicatorsInspect()
 
 			m.MinimockGetCompanyIndicatorsSummaryInspect()
+
+			m.MinimockSearchCompaniesInspect()
 		}
 	})
 }
@@ -926,5 +1375,6 @@ func (m *RepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockGetCompanyIndicatorsDone() &&
-		m.MinimockGetCompanyIndicatorsSummaryDone()
+		m.MinimockGetCompanyIndicatorsSummaryDone() &&
+		m.MinimockSearchCompaniesDone()
 }
