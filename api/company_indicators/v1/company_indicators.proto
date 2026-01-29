@@ -291,9 +291,10 @@ message AnomalousPricesDetails {
 // SearchCompaniesRequest is the request message for SearchCompanies.
 message SearchCompaniesRequest {
   // Search query - BIN prefix (numeric) or company name (fuzzy).
+  // Empty returns top companies sorted by indicator count.
   // BIN search: prefix matching (e.g., "06014" matches "060140000456").
   // Name search: fuzzy matching (e.g., "Управление образования").
-  string query = 1 [(google.api.field_behavior) = REQUIRED];
+  string query = 1 [(google.api.field_behavior) = OPTIONAL];
   // Pagination parameters (page and limit).
   shared.v1.PaginationRequest pagination = 2 [
     (google.api.field_behavior) = OPTIONAL];
