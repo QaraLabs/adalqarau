@@ -82,6 +82,7 @@ func RunRefreshAnalyticsCacheCron(
 		{"indicators_by_year", refreshIndicatorsByYear},
 		{"indicators_by_region", refreshIndicatorsByRegion},
 		{"partnership_by_trade_method", refreshPartnershipByTradeMethod},
+		{"company_indicator_counts", refreshCompanyIndicatorCounts},
 	}
 
 	for _, r := range refreshers {
@@ -732,5 +733,154 @@ func refreshPartnershipByTradeMethod(ctx context.Context, pool database.DBPool) 
 	}
 
 	logger.Info(ctx, "Partnership by trade method cache refreshed successfully")
+	return nil
+}
+
+func refreshCompanyIndicatorCounts(ctx context.Context, pool database.DBPool) error {
+	tx, err := beginTxWithTimeout(ctx, pool, "30min")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	// Truncate and repopulate for atomic update
+	_, err = tx.Exec(ctx, "TRUNCATE TABLE analytics_company_indicator_counts")
+	if err != nil {
+		return fmt.Errorf("truncate existing data: %w", err)
+	}
+
+	// Aggregate indicator counts per company BIN from all indicator tables
+	// Only counts records with status=1 (pending/in_review) and hidden=false
+	query := `
+		INSERT INTO analytics_company_indicator_counts (
+			bin, contract_sum_increase, partnership_intensity, accelerated_payments,
+			super_dumping, minimal_dumping, joint_bidders, anomalous_prices,
+			contract_fragmentation, total_count, updated_at
+		)
+		SELECT
+			bin,
+			SUM(contract_sum_increase)::int AS contract_sum_increase,
+			SUM(partnership_intensity)::int AS partnership_intensity,
+			SUM(accelerated_payments)::int AS accelerated_payments,
+			SUM(super_dumping)::int AS super_dumping,
+			SUM(minimal_dumping)::int AS minimal_dumping,
+			SUM(joint_bidders)::int AS joint_bidders,
+			SUM(anomalous_prices)::int AS anomalous_prices,
+			SUM(contract_fragmentation)::int AS contract_fragmentation,
+			(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
+			 SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
+			 SUM(anomalous_prices) + SUM(contract_fragmentation))::int AS total_count,
+			NOW()
+		FROM (
+			-- Contract Sum Increase (customer)
+			SELECT customer_bin AS bin, 1 AS contract_sum_increase, 0 AS partnership_intensity,
+				   0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
+				   0 AS joint_bidders, 0 AS anomalous_prices, 0 AS contract_fragmentation
+			FROM indicators.contract_sum_increase WHERE status = $1 AND hidden = false
+			UNION ALL
+			-- Contract Sum Increase (supplier)
+			SELECT supplier_bin, 1, 0, 0, 0, 0, 0, 0, 0
+			FROM indicators.contract_sum_increase WHERE status = $1 AND hidden = false
+
+			UNION ALL
+
+			-- Partnership Intensity (customer, all-time: year=0)
+			SELECT customer_bin, 0, 1, 0, 0, 0, 0, 0, 0
+			FROM partnerships.partnership_intensity_years WHERE status = $1 AND hidden = false AND year = 0
+			UNION ALL
+			-- Partnership Intensity (supplier, all-time: year=0)
+			SELECT supplier_bin, 0, 1, 0, 0, 0, 0, 0, 0
+			FROM partnerships.partnership_intensity_years WHERE status = $1 AND hidden = false AND year = 0
+
+			UNION ALL
+
+			-- Accelerated Payments (customer)
+			SELECT customer_bin, 0, 0, 1, 0, 0, 0, 0, 0
+			FROM indicators.accelerated_payments WHERE status = $1 AND hidden = false
+			UNION ALL
+			-- Accelerated Payments (supplier)
+			SELECT supplier_bin, 0, 0, 1, 0, 0, 0, 0, 0
+			FROM indicators.accelerated_payments WHERE status = $1 AND hidden = false
+
+			UNION ALL
+
+			-- Super Dumping (customer)
+			SELECT customer_bin, 0, 0, 0, 1, 0, 0, 0, 0
+			FROM indicators.super_dumping WHERE status = $1 AND hidden = false
+			UNION ALL
+			-- Super Dumping (supplier)
+			SELECT supplier_bin, 0, 0, 0, 1, 0, 0, 0, 0
+			FROM indicators.super_dumping WHERE status = $1 AND hidden = false
+
+			UNION ALL
+
+			-- Minimal Dumping (customer)
+			SELECT customer_bin, 0, 0, 0, 0, 1, 0, 0, 0
+			FROM indicators.minimal_dumping WHERE status = $1 AND hidden = false
+			UNION ALL
+			-- Minimal Dumping (supplier)
+			SELECT supplier_bin, 0, 0, 0, 0, 1, 0, 0, 0
+			FROM indicators.minimal_dumping WHERE status = $1 AND hidden = false
+
+			UNION ALL
+
+			-- Joint Bidders pairs (participant 1, all-time: year=0)
+			SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 0, 0
+			FROM partnerships.joint_bidders_2_years WHERE status = $1 AND hidden = false AND year = 0
+			UNION ALL
+			-- Joint Bidders pairs (participant 2, all-time: year=0)
+			SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 0, 0
+			FROM partnerships.joint_bidders_2_years WHERE status = $1 AND hidden = false AND year = 0
+			UNION ALL
+			-- Joint Bidders triples (participant 1, all-time: year=0)
+			SELECT participant_bin_1, 0, 0, 0, 0, 0, 1, 0, 0
+			FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year = 0
+			UNION ALL
+			-- Joint Bidders triples (participant 2, all-time: year=0)
+			SELECT participant_bin_2, 0, 0, 0, 0, 0, 1, 0, 0
+			FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year = 0
+			UNION ALL
+			-- Joint Bidders triples (participant 3, all-time: year=0)
+			SELECT participant_bin_3, 0, 0, 0, 0, 0, 1, 0, 0
+			FROM partnerships.joint_bidders_3_years WHERE status = $1 AND hidden = false AND year = 0
+
+			UNION ALL
+
+			-- Anomalous Prices (customer)
+			SELECT customer_bin, 0, 0, 0, 0, 0, 0, 1, 0
+			FROM indicators.anomalous_prices WHERE status = $1 AND hidden = false
+			UNION ALL
+			-- Anomalous Prices (supplier)
+			SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 1, 0
+			FROM indicators.anomalous_prices WHERE status = $1 AND hidden = false
+
+			UNION ALL
+
+			-- Contract Fragmentation (customer)
+			SELECT customer_bin, 0, 0, 0, 0, 0, 0, 0, 1
+			FROM indicators.contract_fragmentation WHERE status = $1 AND hidden = false
+			UNION ALL
+			-- Contract Fragmentation (supplier)
+			SELECT supplier_bin, 0, 0, 0, 0, 0, 0, 0, 1
+			FROM indicators.contract_fragmentation WHERE status = $1 AND hidden = false
+		) AS all_indicators
+		GROUP BY bin
+		HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
+				SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
+				SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
+	`
+
+	_, err = tx.Exec(ctx, query, statusPending)
+	if err != nil {
+		return fmt.Errorf("insert company indicator counts: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
+	}
+
+	logger.Info(ctx, "Company indicator counts cache refreshed successfully")
 	return nil
 }
