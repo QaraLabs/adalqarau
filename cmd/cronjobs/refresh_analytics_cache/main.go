@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -34,6 +35,22 @@ const directProcurementFilter = `
 		'Из одного источника путем прямого заключения договора по питанию обучающихся'
 	)
 `
+
+// beginTxWithTimeout starts a transaction with extended statement timeout for heavy queries.
+func beginTxWithTimeout(ctx context.Context, pool database.DBPool, timeout string) (pgx.Tx, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin transaction: %w", err)
+	}
+
+	_, err = tx.Exec(ctx, fmt.Sprintf("SET LOCAL statement_timeout = '%s'", timeout))
+	if err != nil {
+		_ = tx.Rollback(ctx)
+		return nil, fmt.Errorf("set statement_timeout: %w", err)
+	}
+
+	return tx, nil
+}
 
 func RunRefreshAnalyticsCacheCron(
 	ctx context.Context,
@@ -184,6 +201,14 @@ func refreshMarketStats(ctx context.Context, pool database.DBPool) error {
 }
 
 func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
+	tx, err := beginTxWithTimeout(ctx, pool, "30min")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
 	// Refresh for all tenders (exclude_direct_procurement = FALSE)
 	queryAll := `
 		INSERT INTO analytics_tender_competition (exclude_direct_procurement, fin_year, avg_participants, total_tenders)
@@ -207,9 +232,9 @@ func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
 			updated_at = NOW()
 	`
 
-	_, err := pool.Exec(ctx, queryAll, contract.MinFinYear, time.Now().Year())
+	_, err = tx.Exec(ctx, queryAll, contract.MinFinYear, time.Now().Year())
 	if err != nil {
-		return err
+		return fmt.Errorf("insert all tenders competition: %w", err)
 	}
 
 	// Refresh excluding direct procurement
@@ -236,9 +261,13 @@ func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
 			updated_at = NOW()
 	`
 
-	_, err = pool.Exec(ctx, queryExcludeDirect, contract.MinFinYear, time.Now().Year())
+	_, err = tx.Exec(ctx, queryExcludeDirect, contract.MinFinYear, time.Now().Year())
 	if err != nil {
-		return err
+		return fmt.Errorf("insert exclude direct competition: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
 	}
 
 	logger.Info(ctx, "Tender competition cache refreshed successfully")
@@ -248,10 +277,18 @@ func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
 func refreshParticipantDistribution(ctx context.Context, pool database.DBPool) error {
 	const maxParticipants = 10
 
-	// Clear existing data first
-	_, err := pool.Exec(ctx, "DELETE FROM analytics_participant_distribution")
+	tx, err := beginTxWithTimeout(ctx, pool, "30min")
 	if err != nil {
 		return err
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	// Clear existing data first
+	_, err = tx.Exec(ctx, "DELETE FROM analytics_participant_distribution")
+	if err != nil {
+		return fmt.Errorf("delete existing data: %w", err)
 	}
 
 	// Refresh for all tenders (exclude_direct_procurement = FALSE)
@@ -288,9 +325,9 @@ func refreshParticipantDistribution(ctx context.Context, pool database.DBPool) e
 		ORDER BY bucketed.bucket
 	`
 
-	_, err = pool.Exec(ctx, queryAll, maxParticipants)
+	_, err = tx.Exec(ctx, queryAll, maxParticipants)
 	if err != nil {
-		return err
+		return fmt.Errorf("insert all tenders distribution: %w", err)
 	}
 
 	// Refresh excluding direct procurement
@@ -330,9 +367,13 @@ func refreshParticipantDistribution(ctx context.Context, pool database.DBPool) e
 		ORDER BY bucketed.bucket
 	`
 
-	_, err = pool.Exec(ctx, queryExcludeDirect, maxParticipants)
+	_, err = tx.Exec(ctx, queryExcludeDirect, maxParticipants)
 	if err != nil {
-		return err
+		return fmt.Errorf("insert exclude direct distribution: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
 	}
 
 	logger.Info(ctx, "Participant distribution cache refreshed successfully")
@@ -638,10 +679,18 @@ func getAllIndicatorTables() []indicatorTable {
 }
 
 func refreshPartnershipByTradeMethod(ctx context.Context, pool database.DBPool) error {
-	// Clear existing data
-	_, err := pool.Exec(ctx, "DELETE FROM analytics_partnership_by_trade_method")
+	tx, err := beginTxWithTimeout(ctx, pool, "30min")
 	if err != nil {
 		return err
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	// Clear existing data
+	_, err = tx.Exec(ctx, "DELETE FROM analytics_partnership_by_trade_method")
+	if err != nil {
+		return fmt.Errorf("delete existing data: %w", err)
 	}
 
 	// Query partnership data grouped by trade method and year
@@ -669,9 +718,13 @@ func refreshPartnershipByTradeMethod(ctx context.Context, pool database.DBPool) 
 		ORDER BY fakt_trade_name, year
 	`
 
-	_, err = pool.Exec(ctx, query, contract.MinFinYear, time.Now().Year())
+	_, err = tx.Exec(ctx, query, contract.MinFinYear, time.Now().Year())
 	if err != nil {
-		return err
+		return fmt.Errorf("insert partnership by trade method: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
 	}
 
 	logger.Info(ctx, "Partnership by trade method cache refreshed successfully")
