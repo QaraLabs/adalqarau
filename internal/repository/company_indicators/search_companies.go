@@ -18,7 +18,7 @@ type SearchCompaniesResult struct {
 }
 
 // SearchCompanies searches for companies by BIN prefix or name (fuzzy search)
-// and returns them sorted by indicator count.
+// and returns them sorted by indicator count. If query is empty, returns top companies.
 func (r *Repository) SearchCompanies(
 	ctx context.Context,
 	query string,
@@ -27,12 +27,8 @@ func (r *Repository) SearchCompanies(
 ) (*SearchCompaniesResult, error) {
 	const op = "Repository.SearchCompanies"
 
-	if query == "" {
-		return &SearchCompaniesResult{}, nil
-	}
-
-	// Determine if query is BIN (numeric) or name search
-	isBinSearch := isNumericQuery(query)
+	// Determine if query is BIN (numeric) or name search (empty = no filter)
+	isBinSearch := query != "" && isNumericQuery(query)
 
 	// Build excluded indicators set for filtering in SQL
 	excludedSet := make(map[pbshared.SortIndicator]bool)
@@ -105,10 +101,6 @@ func (r *Repository) buildSearchQuery(
 	excludedSet map[pbshared.SortIndicator]bool,
 	limit, offset uint64,
 ) (string, []interface{}) {
-	// Escape special characters for LIKE patterns
-	escapedQuery := strings.ReplaceAll(query, "%", "\\%")
-	escapedQuery = strings.ReplaceAll(escapedQuery, "_", "\\_")
-
 	// Build indicator count expressions based on exclusions
 	indicatorExprs := buildIndicatorExpressions(excludedSet)
 
@@ -118,17 +110,37 @@ func (r *Repository) buildSearchQuery(
 	var whereClause string
 	var args []interface{}
 
-	if isBinSearch {
-		// BIN prefix search using text_pattern_ops index
-		whereClause = "c.bin LIKE $1"
-		args = append(args, escapedQuery+"%")
+	// Handle search filter (empty query = no filter, returns all companies)
+	if query == "" {
+		// No search filter - return all companies with indicators
+		whereClause = "TRUE"
+		args = append(args, statusInReview, limit, offset)
 	} else {
-		// Name fuzzy search using trigram similarity
-		whereClause = "(c.name_ru ILIKE $1 OR c.full_name_ru ILIKE $1)"
-		args = append(args, "%"+escapedQuery+"%")
+		// Escape special characters for LIKE patterns
+		escapedQuery := strings.ReplaceAll(query, "%", "\\%")
+		escapedQuery = strings.ReplaceAll(escapedQuery, "_", "\\_")
+
+		if isBinSearch {
+			// BIN prefix search using text_pattern_ops index
+			whereClause = "c.bin LIKE $1"
+			args = append(args, escapedQuery+"%")
+		} else {
+			// Name fuzzy search using trigram similarity
+			whereClause = "(c.name_ru ILIKE $1 OR c.full_name_ru ILIKE $1)"
+			args = append(args, "%"+escapedQuery+"%")
+		}
+		args = append(args, statusInReview, limit, offset)
 	}
 
-	args = append(args, statusInReview, limit, offset)
+	// Build SQL with dynamic parameter references
+	statusParam := "$1"
+	limitParam := "$2"
+	offsetParam := "$3"
+	if query != "" {
+		statusParam = "$2"
+		limitParam = "$3"
+		offsetParam = "$4"
+	}
 
 	sql := fmt.Sprintf(`
 WITH indicator_counts AS (
@@ -147,83 +159,83 @@ WITH indicator_counts AS (
         SELECT customer_bin AS bin, 1 AS contract_sum_increase, 0 AS partnership_intensity,
                0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
                0 AS joint_bidders, 0 AS anomalous_prices, 0 AS contract_fragmentation
-        FROM indicators.contract_sum_increase WHERE status = $2 AND hidden = false
+        FROM indicators.contract_sum_increase WHERE status = %s AND hidden = false
         UNION ALL
         SELECT supplier_bin AS bin, 1, 0, 0, 0, 0, 0, 0, 0
-        FROM indicators.contract_sum_increase WHERE status = $2 AND hidden = false
+        FROM indicators.contract_sum_increase WHERE status = %s AND hidden = false
 
         UNION ALL
 
         -- Partnership Intensity (all-time: year=0)
         SELECT customer_bin AS bin, 0, 1, 0, 0, 0, 0, 0, 0
-        FROM partnerships.partnership_intensity_years WHERE status = $2 AND hidden = false AND year = 0
+        FROM partnerships.partnership_intensity_years WHERE status = %s AND hidden = false AND year = 0
         UNION ALL
         SELECT supplier_bin AS bin, 0, 1, 0, 0, 0, 0, 0, 0
-        FROM partnerships.partnership_intensity_years WHERE status = $2 AND hidden = false AND year = 0
+        FROM partnerships.partnership_intensity_years WHERE status = %s AND hidden = false AND year = 0
 
         UNION ALL
 
         -- Accelerated Payments (problematic_contracts)
         SELECT customer_bin AS bin, 0, 0, 1, 0, 0, 0, 0, 0
-        FROM indicators.accelerated_payments WHERE status = $2 AND hidden = false
+        FROM indicators.accelerated_payments WHERE status = %s AND hidden = false
         UNION ALL
         SELECT supplier_bin AS bin, 0, 0, 1, 0, 0, 0, 0, 0
-        FROM indicators.accelerated_payments WHERE status = $2 AND hidden = false
+        FROM indicators.accelerated_payments WHERE status = %s AND hidden = false
 
         UNION ALL
 
         -- Super Dumping
         SELECT customer_bin AS bin, 0, 0, 0, 1, 0, 0, 0, 0
-        FROM indicators.super_dumping WHERE status = $2 AND hidden = false
+        FROM indicators.super_dumping WHERE status = %s AND hidden = false
         UNION ALL
         SELECT supplier_bin AS bin, 0, 0, 0, 1, 0, 0, 0, 0
-        FROM indicators.super_dumping WHERE status = $2 AND hidden = false
+        FROM indicators.super_dumping WHERE status = %s AND hidden = false
 
         UNION ALL
 
         -- Minimal Dumping
         SELECT customer_bin AS bin, 0, 0, 0, 0, 1, 0, 0, 0
-        FROM indicators.minimal_dumping WHERE status = $2 AND hidden = false
+        FROM indicators.minimal_dumping WHERE status = %s AND hidden = false
         UNION ALL
         SELECT supplier_bin AS bin, 0, 0, 0, 0, 1, 0, 0, 0
-        FROM indicators.minimal_dumping WHERE status = $2 AND hidden = false
+        FROM indicators.minimal_dumping WHERE status = %s AND hidden = false
 
         UNION ALL
 
         -- Joint Bidders (pairs, all-time: year=0)
         SELECT participant_bin_1 AS bin, 0, 0, 0, 0, 0, 1, 0, 0
-        FROM partnerships.joint_bidders_2_years WHERE status = $2 AND hidden = false AND year = 0
+        FROM partnerships.joint_bidders_2_years WHERE status = %s AND hidden = false AND year = 0
         UNION ALL
         SELECT participant_bin_2 AS bin, 0, 0, 0, 0, 0, 1, 0, 0
-        FROM partnerships.joint_bidders_2_years WHERE status = $2 AND hidden = false AND year = 0
+        FROM partnerships.joint_bidders_2_years WHERE status = %s AND hidden = false AND year = 0
         UNION ALL
         -- Joint Bidders (triples, all-time: year=0)
         SELECT participant_bin_1 AS bin, 0, 0, 0, 0, 0, 1, 0, 0
-        FROM partnerships.joint_bidders_3_years WHERE status = $2 AND hidden = false AND year = 0
+        FROM partnerships.joint_bidders_3_years WHERE status = %s AND hidden = false AND year = 0
         UNION ALL
         SELECT participant_bin_2 AS bin, 0, 0, 0, 0, 0, 1, 0, 0
-        FROM partnerships.joint_bidders_3_years WHERE status = $2 AND hidden = false AND year = 0
+        FROM partnerships.joint_bidders_3_years WHERE status = %s AND hidden = false AND year = 0
         UNION ALL
         SELECT participant_bin_3 AS bin, 0, 0, 0, 0, 0, 1, 0, 0
-        FROM partnerships.joint_bidders_3_years WHERE status = $2 AND hidden = false AND year = 0
+        FROM partnerships.joint_bidders_3_years WHERE status = %s AND hidden = false AND year = 0
 
         UNION ALL
 
         -- Anomalous Prices
         SELECT customer_bin AS bin, 0, 0, 0, 0, 0, 0, 1, 0
-        FROM indicators.anomalous_prices WHERE status = $2 AND hidden = false
+        FROM indicators.anomalous_prices WHERE status = %s AND hidden = false
         UNION ALL
         SELECT supplier_bin AS bin, 0, 0, 0, 0, 0, 0, 1, 0
-        FROM indicators.anomalous_prices WHERE status = $2 AND hidden = false
+        FROM indicators.anomalous_prices WHERE status = %s AND hidden = false
 
         UNION ALL
 
         -- Contract Fragmentation
         SELECT customer_bin AS bin, 0, 0, 0, 0, 0, 0, 0, 1
-        FROM indicators.contract_fragmentation WHERE status = $2 AND hidden = false
+        FROM indicators.contract_fragmentation WHERE status = %s AND hidden = false
         UNION ALL
         SELECT supplier_bin AS bin, 0, 0, 0, 0, 0, 0, 0, 1
-        FROM indicators.contract_fragmentation WHERE status = $2 AND hidden = false
+        FROM indicators.contract_fragmentation WHERE status = %s AND hidden = false
     ) AS all_indicators
     GROUP BY bin
     HAVING SUM(%s) > 0
@@ -267,8 +279,19 @@ SELECT
     t.cnt::int AS total_count
 FROM matched_companies mc, total t
 ORDER BY mc.total_count DESC, mc.name_ru ASC
-LIMIT $3 OFFSET $4
-`, indicatorExprs.havingExpr, indicatorExprs.totalExpr, whereClause)
+LIMIT %s OFFSET %s
+`,
+		// Status parameters for all indicator tables (19 times)
+		statusParam, statusParam, statusParam, statusParam, statusParam,
+		statusParam, statusParam, statusParam, statusParam, statusParam,
+		statusParam, statusParam, statusParam, statusParam, statusParam,
+		statusParam, statusParam, statusParam, statusParam,
+		// HAVING and total expressions
+		indicatorExprs.havingExpr, indicatorExprs.totalExpr,
+		// WHERE clause
+		whereClause,
+		// LIMIT and OFFSET
+		limitParam, offsetParam)
 
 	return sql, args
 }
