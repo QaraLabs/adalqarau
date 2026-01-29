@@ -17,7 +17,7 @@ const (
 )
 
 // SearchCompanies searches for companies by BIN prefix or name and returns
-// them sorted by total indicator count.
+// them sorted by total indicator count. If query is empty, returns top companies.
 func (s *Service) SearchCompanies(
 	ctx context.Context,
 	req *connect.Request[pb.SearchCompaniesRequest],
@@ -25,7 +25,8 @@ func (s *Service) SearchCompanies(
 	const op = "Service.SearchCompanies"
 
 	query := req.Msg.GetQuery()
-	if len(query) < minQueryLength {
+	// Allow empty query (returns top companies) or query with at least 2 chars
+	if query != "" && len(query) < minQueryLength {
 		return nil, connect.NewError(
 			connect.CodeInvalidArgument,
 			errors.New("query must be at least 2 characters"),
