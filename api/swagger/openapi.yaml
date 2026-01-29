@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: 8c4e5e3
+    version: 9629b6b
 paths:
     /v1/accelerated_payments:
         post:
@@ -501,6 +501,7 @@ paths:
                   in: query
                   description: |-
                     Search query - BIN prefix (numeric) or company name (fuzzy).
+                     Empty returns top companies sorted by indicator count.
                      BIN search: prefix matching (e.g., "06014" matches "060140000456").
                      Name search: fuzzy matching (e.g., "Управление образования").
                   schema:
