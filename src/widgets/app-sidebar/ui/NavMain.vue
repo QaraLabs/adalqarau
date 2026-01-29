@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   Frame,
-  PieChart,
   SquareTerminal,
   ChevronRight,
   HelpCircle,
@@ -91,25 +90,7 @@ const relationshipBasedIndicators = INDICATOR_GROUPS.RELATIONSHIP_BASED.map(
 
       <SidebarSeparator />
 
-      <!-- Company Indicators (by BIN) -->
-      <SidebarMenuItem>
-        <SidebarMenuButton
-          as-child
-          :tooltip="INDICATOR_LABEL.COMPANY_INDICATORS"
-        >
-          <Link
-            :to="{
-              name: RouteName.Indicator,
-              params: { indicator: 'COMPANY_INDICATORS' },
-            }"
-          >
-            <PieChart />
-            <span>{{ INDICATOR_LABEL.COMPANY_INDICATORS }}</span>
-          </Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-
-      <!-- Company Search (by name or BIN prefix) -->
+      <!-- Company Search -->
       <SidebarMenuItem>
         <SidebarMenuButton as-child :tooltip="INDICATOR_LABEL.COMPANY_SEARCH">
           <Link

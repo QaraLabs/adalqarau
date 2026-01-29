@@ -10,12 +10,12 @@ import {
   Users,
   AlertTriangle,
   UserCheck,
-  Search as SearchIcon,
   CircleDollarSign,
   Scissors,
   Building2,
-  ExternalLink,
   ChevronRight,
+  Check,
+  Copy,
 } from "lucide-vue-next";
 import {
   Table,
@@ -27,7 +27,6 @@ import {
 } from "@/shared/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Badge } from "@/shared/ui/badge";
-import { Checkbox } from "@/shared/ui/checkbox";
 import { Button } from "@/shared/ui/button";
 import {
   Tooltip,
@@ -115,7 +114,10 @@ const debouncedQuery = useDebounce(
   500,
 );
 
-const isQueryValid = computed(() => debouncedQuery.value.length >= 2);
+// Query is valid if empty (show all) or has at least 2 chars
+const isQueryValid = computed(
+  () => debouncedQuery.value.length === 0 || debouncedQuery.value.length >= 2,
+);
 const hasAnyInput = computed(() => (query.value || "").trim().length > 0);
 
 watch(
@@ -164,6 +166,7 @@ const excludedIndicators = computed<SortIndicator[]>(() => {
   return excluded;
 });
 
+// Enable query when: (empty OR valid search) AND at least one indicator selected
 const queryEnabled = computed(
   () => isQueryValid.value && enabledIndicators.value.size > 0,
 );
@@ -193,8 +196,8 @@ const { data, isFetching, isPending } = useQuery({
 const companies = computed(() => data.value?.companies || []);
 const pageInfo = computed(() => data.value?.page);
 
-function goToCompanyIndicators(bin: string) {
-  window.location.href = `/indicators/COMPANY_INDICATORS?bin=${bin}`;
+function copyBin(bin: string) {
+  navigator.clipboard.writeText(bin);
 }
 
 const expandedRows = ref<Set<number>>(new Set());
@@ -222,8 +225,8 @@ function getIndicatorCount(
     <Card>
       <CardContent class="py-4">
         <p class="text-sm text-muted-foreground">
-          Поиск компаний по БИН (префикс) или наименованию. Результаты
-          отсортированы по количеству индикаторов.
+          Топ компаний по количеству индикаторов. Используйте поиск по БИН
+          (префикс) или наименованию для фильтрации.
         </p>
       </CardContent>
     </Card>
@@ -259,10 +262,19 @@ function getIndicatorCount(
                   ]"
                   @click="toggleIndicator(key as IndicatorKey)"
                 >
-                  <Checkbox
-                    :checked="enabledIndicators.has(key as IndicatorKey)"
-                    class="pointer-events-none"
-                  />
+                  <div
+                    :class="[
+                      'flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors',
+                      enabledIndicators.has(key as IndicatorKey)
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-input bg-background',
+                    ]"
+                  >
+                    <Check
+                      v-if="enabledIndicators.has(key as IndicatorKey)"
+                      class="h-3 w-3"
+                    />
+                  </div>
                   <component
                     :is="config.icon"
                     :class="['h-4 w-4', config.color]"
@@ -300,18 +312,10 @@ function getIndicatorCount(
 
       <template #default>
         <div
-          v-if="!hasAnyInput"
+          v-if="hasAnyInput && !isQueryValid"
           class="py-12 text-center text-muted-foreground"
         >
-          <SearchIcon class="mx-auto mb-4 h-12 w-12 opacity-50" />
-          <p>Введите БИН или наименование компании для поиска</p>
-        </div>
-
-        <div
-          v-else-if="hasAnyInput && !isQueryValid"
-          class="py-12 text-center text-muted-foreground"
-        >
-          <SearchIcon class="mx-auto mb-4 h-12 w-12 opacity-50" />
+          <AlertTriangle class="mx-auto mb-4 h-12 w-12 opacity-50" />
           <p>Введите минимум 2 символа для поиска</p>
         </div>
 
@@ -320,7 +324,7 @@ function getIndicatorCount(
           class="py-12 text-center text-muted-foreground"
         >
           <AlertTriangle class="mx-auto mb-4 h-12 w-12 opacity-50" />
-          <p>Выберите хотя бы один индикатор для поиска</p>
+          <p>Выберите хотя бы один индикатор</p>
         </div>
 
         <div
@@ -387,16 +391,12 @@ function getIndicatorCount(
                           <Button
                             variant="ghost"
                             size="icon"
-                            @click.stop="
-                              goToCompanyIndicators(company.company?.bin || '')
-                            "
+                            @click.stop="copyBin(company.company?.bin || '')"
                           >
-                            <ExternalLink class="h-4 w-4" />
+                            <Copy class="h-4 w-4" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>
-                          Открыть профиль компании
-                        </TooltipContent>
+                        <TooltipContent> Скопировать БИН </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
                   </TableCell>
