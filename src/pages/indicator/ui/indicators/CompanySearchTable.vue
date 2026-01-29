@@ -292,7 +292,7 @@ function getIndicatorCount(
     </Card>
 
     <!-- Table Wrapper with Search -->
-    <TableWrapper :is-pending="queryEnabled ? isPending && !isFetching : false">
+    <TableWrapper :is-pending="queryEnabled && isPending">
       <template #search>
         <div class="flex items-center gap-2">
           <input
@@ -302,7 +302,13 @@ function getIndicatorCount(
             autocomplete="off"
           />
           <span
-            v-if="hasAnyInput && !isQueryValid"
+            v-if="isFetching && !isPending"
+            class="text-xs text-muted-foreground"
+          >
+            Загрузка...
+          </span>
+          <span
+            v-else-if="hasAnyInput && !isQueryValid"
             class="text-xs text-muted-foreground"
           >
             Введите минимум 2 символа
