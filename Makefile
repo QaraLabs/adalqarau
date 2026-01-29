@@ -42,6 +42,7 @@ PROTOC_GATEWAY   := $(call find-tool,protoc-gen-grpc-gateway)
 PROTOC_VALIDATE  := $(call find-tool,protoc-gen-validate)
 PROTOC_OPENAPI   := $(call find-tool,protoc-gen-openapi)
 PROTOC_VTPROTO   := $(call find-tool,protoc-gen-go-vtproto)
+PROTOC_CONNECT   := $(call find-tool,protoc-gen-connect-go)
 
 # ==============================================================================
 # Help
@@ -169,7 +170,7 @@ _vendor-proto:
 .PHONY: _check-tools
 _check-tools:
 	@MISSING=""; \
-	for tool in protoc-gen-go protoc-gen-grpc-gateway protoc-gen-validate protoc-gen-openapi protoc-gen-go-vtproto; do \
+	for tool in protoc-gen-go protoc-gen-grpc-gateway protoc-gen-validate protoc-gen-openapi protoc-gen-go-vtproto protoc-gen-connect-go; do \
 		command -v $$tool >/dev/null 2>&1 || [ -x "$(BIN_DIR)/$$tool" ] || MISSING="$$MISSING $$tool"; \
 	done; \
 	if [ -n "$$MISSING" ]; then \
@@ -229,6 +230,11 @@ _buf-gen:
 		"    out: internal/pb" \
 		"    opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]" \
 		"    path: $(PROTOC_VTPROTO)" \
+		"    strategy: directory" \
+		"  - name: connect-go" \
+		"    out: internal/pb" \
+		"    opt: paths=source_relative" \
+		"    path: $(PROTOC_CONNECT)" \
 		"    strategy: directory" \
 		> buf.gen.yaml
 	$(BUF) generate $(PROTO_DIR)
@@ -296,6 +302,7 @@ _install-protoc-plugins:
 	GOBIN=$(BIN_DIR) go install github.com/envoyproxy/protoc-gen-validate@latest
 	GOBIN=$(BIN_DIR) go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@latest
 	GOBIN=$(BIN_DIR) go install github.com/google/gnostic/cmd/protoc-gen-openapi@latest
+	GOBIN=$(BIN_DIR) go install connectrpc.com/connect/cmd/protoc-gen-connect-go@latest
 
 .PHONY: _install-tools
 _install-tools:

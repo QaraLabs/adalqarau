@@ -5,13 +5,12 @@
 package company_indicatorsv1connect
 
 import (
+	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
+	v1 "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	http "net/http"
 	strings "strings"
-
-	connect "connectrpc.com/connect"
-	v1 "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 )
 
 // This is a compile-time assertion to ensure that this generated file and the connect package are
@@ -40,6 +39,9 @@ const (
 	// CompanyIndicatorsServiceGetCompanyIndicatorsSummaryProcedure is the fully-qualified name of the
 	// CompanyIndicatorsService's GetCompanyIndicatorsSummary RPC.
 	CompanyIndicatorsServiceGetCompanyIndicatorsSummaryProcedure = "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicatorsSummary"
+	// CompanyIndicatorsServiceSearchCompaniesProcedure is the fully-qualified name of the
+	// CompanyIndicatorsService's SearchCompanies RPC.
+	CompanyIndicatorsServiceSearchCompaniesProcedure = "/company_indicators.v1.CompanyIndicatorsService/SearchCompanies"
 )
 
 // CompanyIndicatorsServiceClient is a client for the company_indicators.v1.CompanyIndicatorsService
@@ -58,6 +60,10 @@ type CompanyIndicatorsServiceClient interface {
 	// GetCompanyIndicatorsSummary provides a summary count of appearances
 	// for a company across all indicators.
 	GetCompanyIndicatorsSummary(context.Context, *connect.Request[v1.GetCompanyIndicatorsSummaryRequest]) (*connect.Response[v1.GetCompanyIndicatorsSummaryResponse], error)
+	// SearchCompanies searches for companies by BIN prefix or name.
+	// Returns companies sorted by total indicator count (descending).
+	// Supports filtering by excluding certain indicators from count.
+	SearchCompanies(context.Context, *connect.Request[v1.SearchCompaniesRequest]) (*connect.Response[v1.SearchCompaniesResponse], error)
 }
 
 // NewCompanyIndicatorsServiceClient constructs a client for the
@@ -84,6 +90,12 @@ func NewCompanyIndicatorsServiceClient(httpClient connect.HTTPClient, baseURL st
 			connect.WithSchema(companyIndicatorsServiceMethods.ByName("GetCompanyIndicatorsSummary")),
 			connect.WithClientOptions(opts...),
 		),
+		searchCompanies: connect.NewClient[v1.SearchCompaniesRequest, v1.SearchCompaniesResponse](
+			httpClient,
+			baseURL+CompanyIndicatorsServiceSearchCompaniesProcedure,
+			connect.WithSchema(companyIndicatorsServiceMethods.ByName("SearchCompanies")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -91,6 +103,7 @@ func NewCompanyIndicatorsServiceClient(httpClient connect.HTTPClient, baseURL st
 type companyIndicatorsServiceClient struct {
 	getCompanyIndicators        *connect.Client[v1.GetCompanyIndicatorsRequest, v1.GetCompanyIndicatorsResponse]
 	getCompanyIndicatorsSummary *connect.Client[v1.GetCompanyIndicatorsSummaryRequest, v1.GetCompanyIndicatorsSummaryResponse]
+	searchCompanies             *connect.Client[v1.SearchCompaniesRequest, v1.SearchCompaniesResponse]
 }
 
 // GetCompanyIndicators calls company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators.
@@ -102,6 +115,11 @@ func (c *companyIndicatorsServiceClient) GetCompanyIndicators(ctx context.Contex
 // company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary.
 func (c *companyIndicatorsServiceClient) GetCompanyIndicatorsSummary(ctx context.Context, req *connect.Request[v1.GetCompanyIndicatorsSummaryRequest]) (*connect.Response[v1.GetCompanyIndicatorsSummaryResponse], error) {
 	return c.getCompanyIndicatorsSummary.CallUnary(ctx, req)
+}
+
+// SearchCompanies calls company_indicators.v1.CompanyIndicatorsService.SearchCompanies.
+func (c *companyIndicatorsServiceClient) SearchCompanies(ctx context.Context, req *connect.Request[v1.SearchCompaniesRequest]) (*connect.Response[v1.SearchCompaniesResponse], error) {
+	return c.searchCompanies.CallUnary(ctx, req)
 }
 
 // CompanyIndicatorsServiceHandler is an implementation of the
@@ -120,6 +138,10 @@ type CompanyIndicatorsServiceHandler interface {
 	// GetCompanyIndicatorsSummary provides a summary count of appearances
 	// for a company across all indicators.
 	GetCompanyIndicatorsSummary(context.Context, *connect.Request[v1.GetCompanyIndicatorsSummaryRequest]) (*connect.Response[v1.GetCompanyIndicatorsSummaryResponse], error)
+	// SearchCompanies searches for companies by BIN prefix or name.
+	// Returns companies sorted by total indicator count (descending).
+	// Supports filtering by excluding certain indicators from count.
+	SearchCompanies(context.Context, *connect.Request[v1.SearchCompaniesRequest]) (*connect.Response[v1.SearchCompaniesResponse], error)
 }
 
 // NewCompanyIndicatorsServiceHandler builds an HTTP handler from the service implementation. It
@@ -141,12 +163,20 @@ func NewCompanyIndicatorsServiceHandler(svc CompanyIndicatorsServiceHandler, opt
 		connect.WithSchema(companyIndicatorsServiceMethods.ByName("GetCompanyIndicatorsSummary")),
 		connect.WithHandlerOptions(opts...),
 	)
+	companyIndicatorsServiceSearchCompaniesHandler := connect.NewUnaryHandler(
+		CompanyIndicatorsServiceSearchCompaniesProcedure,
+		svc.SearchCompanies,
+		connect.WithSchema(companyIndicatorsServiceMethods.ByName("SearchCompanies")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/company_indicators.v1.CompanyIndicatorsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case CompanyIndicatorsServiceGetCompanyIndicatorsProcedure:
 			companyIndicatorsServiceGetCompanyIndicatorsHandler.ServeHTTP(w, r)
 		case CompanyIndicatorsServiceGetCompanyIndicatorsSummaryProcedure:
 			companyIndicatorsServiceGetCompanyIndicatorsSummaryHandler.ServeHTTP(w, r)
+		case CompanyIndicatorsServiceSearchCompaniesProcedure:
+			companyIndicatorsServiceSearchCompaniesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -162,4 +192,8 @@ func (UnimplementedCompanyIndicatorsServiceHandler) GetCompanyIndicators(context
 
 func (UnimplementedCompanyIndicatorsServiceHandler) GetCompanyIndicatorsSummary(context.Context, *connect.Request[v1.GetCompanyIndicatorsSummaryRequest]) (*connect.Response[v1.GetCompanyIndicatorsSummaryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary is not implemented"))
+}
+
+func (UnimplementedCompanyIndicatorsServiceHandler) SearchCompanies(context.Context, *connect.Request[v1.SearchCompaniesRequest]) (*connect.Response[v1.SearchCompaniesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("company_indicators.v1.CompanyIndicatorsService.SearchCompanies is not implemented"))
 }
