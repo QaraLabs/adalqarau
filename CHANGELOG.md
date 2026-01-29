@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.21.0](https://github.com/DACA-Project/daca-fe/compare/v4.20.2...v4.21.0) (2026-01-29)
+
+
+### Features
+
+* add company search page with indicator filtering ([dbb61f1](https://github.com/DACA-Project/daca-fe/commit/dbb61f1d5a060c47ceecd34eecbbfabb710d5d96))
+
 ## [4.20.2](https://github.com/DACA-Project/daca-fe/compare/v4.20.1...v4.20.2) (2026-01-28)
 
 
