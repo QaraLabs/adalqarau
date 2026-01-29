@@ -26,7 +26,7 @@ plugins:
     path: /run/current-system/sw/bin/protoc-gen-openapi
     strategy: all
     opt:
-      - version=f6e70e8
+      - version=8239d6b
       - title=DACA API
       - description=Digital Anti-Corruption Analysis API
       - naming=json
@@ -38,4 +38,9 @@ plugins:
     out: internal/pb
     opt: [features=marshal+unmarshal+size+grpc, paths=source_relative]
     path: /run/current-system/sw/bin/protoc-gen-go-vtproto
+    strategy: directory
+  - name: connect-go
+    out: internal/pb
+    opt: paths=source_relative
+    path: /home/romanv/.local/share/go/bin/protoc-gen-connect-go
     strategy: directory
