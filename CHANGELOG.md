@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.22.0](https://github.com/DACA-Project/daca-fe/compare/v4.21.0...v4.22.0) (2026-01-29)
+
+
+### Features
+
+* show top companies by default and fix checkbox styling ([cffe133](https://github.com/DACA-Project/daca-fe/commit/cffe133bee95236ff54dd9b0863b56e55e525658))
+
 ## [4.21.0](https://github.com/DACA-Project/daca-fe/compare/v4.20.2...v4.21.0) (2026-01-29)
 
 
