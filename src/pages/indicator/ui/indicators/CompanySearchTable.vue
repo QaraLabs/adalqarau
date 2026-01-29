@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Check,
   Copy,
+  Eye,
 } from "lucide-vue-next";
 import {
   Table,
@@ -36,6 +37,7 @@ import {
 } from "@/shared/ui/tooltip";
 import { api, type SortIndicator } from "@/shared/api";
 import { TablePagination, TableWrapper } from "@/entities/indicator";
+import CompanyIndicatorsModal from "./CompanyIndicatorsModal.vue";
 
 const INDICATOR_CONFIG = {
   contractSumIncrease: {
@@ -209,6 +211,18 @@ function toggleRow(index: number) {
     expandedRows.value.add(index);
   }
   expandedRows.value = new Set(expandedRows.value);
+}
+
+// Modal state
+const modalOpen = ref(false);
+const selectedCompany = ref<{ bin: string; name: string } | null>(null);
+
+function openCompanyModal(company: (typeof companies.value)[number]) {
+  selectedCompany.value = {
+    bin: company.company?.bin || "",
+    name: company.company?.name || "",
+  };
+  modalOpen.value = true;
 }
 
 function getIndicatorCount(
@@ -391,20 +405,38 @@ function getIndicatorCount(
                     </Badge>
                   </TableCell>
                   <TableCell class="text-center">
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger as-child>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            @click.stop="copyBin(company.company?.bin || '')"
-                          >
-                            <Copy class="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent> Скопировать БИН </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                    <div class="flex items-center justify-center gap-1">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger as-child>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              @click.stop="openCompanyModal(company)"
+                            >
+                              <Eye class="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            Подробнее об индикаторах
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger as-child>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              @click.stop="copyBin(company.company?.bin || '')"
+                            >
+                              <Copy class="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent> Скопировать БИН </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
                   </TableCell>
                 </TableRow>
                 <TableRow v-if="expandedRows.has(index)">
@@ -456,5 +488,13 @@ function getIndicatorCount(
         />
       </template>
     </TableWrapper>
+
+    <!-- Company Indicators Modal -->
+    <CompanyIndicatorsModal
+      v-if="selectedCompany"
+      v-model:open="modalOpen"
+      :bin="selectedCompany.bin"
+      :company-name="selectedCompany.name"
+    />
   </div>
 </template>
