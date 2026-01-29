@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.23.0](https://github.com/DACA-Project/daca-fe/compare/v4.22.0...v4.23.0) (2026-01-29)
+
+
+### Features
+
+* add company indicators modal with pagination ([3782390](https://github.com/DACA-Project/daca-fe/commit/3782390575fe0646078a55a9f852321707d5f4ee))
+
+
+### Bug Fixes
+
+* correct loading skeleton logic in company search ([92262df](https://github.com/DACA-Project/daca-fe/commit/92262dfa0b7dedfce8a5de41ed2632fe26c42654))
+
 ## [4.22.0](https://github.com/DACA-Project/daca-fe/compare/v4.21.0...v4.22.0) (2026-01-29)
 
 
