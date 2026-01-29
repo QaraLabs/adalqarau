@@ -134,3 +134,20 @@ type ContractFragmentationAppearance struct {
 	Year             int32
 	CreatedAt        string
 }
+
+// CompanyWithIndicatorCounts represents a company with its indicator counts for search results.
+type CompanyWithIndicatorCounts struct {
+	BIN                   string
+	NameRu                string
+	FullNameRu            string
+	PID                   int64
+	TotalCount            int32
+	ContractSumIncrease   int32
+	PartnershipIntensity  int32
+	AcceleratedPayments   int32
+	SuperDumping          int32
+	MinimalDumping        int32
+	JointBidders          int32
+	AnomalousPrices       int32
+	ContractFragmentation int32
+}

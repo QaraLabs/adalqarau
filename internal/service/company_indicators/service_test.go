@@ -9,6 +9,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
 	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	repocompanyindicators "github.com/DACA-Project/daca-api/internal/repository/company_indicators"
 	svc "github.com/DACA-Project/daca-api/internal/service/company_indicators"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,6 +19,7 @@ import (
 type MockRepository struct {
 	getCompanyIndicators        func(ctx context.Context, bin string, year int32, indicatorType *pbshared.SortIndicator, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error)
 	getCompanyIndicatorsSummary func(ctx context.Context, bin string, year int32) (*company_indicators.IndicatorSummary, error)
+	searchCompanies             func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, limit, offset uint64) (*repocompanyindicators.SearchCompaniesResult, error)
 }
 
 func (m *MockRepository) GetCompanyIndicators(
@@ -40,6 +42,18 @@ func (m *MockRepository) GetCompanyIndicatorsSummary(
 ) (*company_indicators.IndicatorSummary, error) {
 	if m.getCompanyIndicatorsSummary != nil {
 		return m.getCompanyIndicatorsSummary(ctx, bin, year)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) SearchCompanies(
+	ctx context.Context,
+	query string,
+	excludedIndicators []pbshared.SortIndicator,
+	limit, offset uint64,
+) (*repocompanyindicators.SearchCompaniesResult, error) {
+	if m.searchCompanies != nil {
+		return m.searchCompanies(ctx, query, excludedIndicators, limit, offset)
 	}
 	return nil, errors.New("not implemented")
 }

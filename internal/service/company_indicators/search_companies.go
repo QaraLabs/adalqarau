@@ -1,0 +1,109 @@
+package company_indicators
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"connectrpc.com/connect"
+	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
+	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+)
+
+const (
+	defaultSearchLimit = 20
+	maxSearchLimit     = 100
+	minQueryLength     = 2
+)
+
+// SearchCompanies searches for companies by BIN prefix or name and returns
+// them sorted by total indicator count.
+func (s *Service) SearchCompanies(
+	ctx context.Context,
+	req *connect.Request[pb.SearchCompaniesRequest],
+) (*connect.Response[pb.SearchCompaniesResponse], error) {
+	const op = "Service.SearchCompanies"
+
+	query := req.Msg.GetQuery()
+	if len(query) < minQueryLength {
+		return nil, connect.NewError(
+			connect.CodeInvalidArgument,
+			errors.New("query must be at least 2 characters"),
+		)
+	}
+
+	// Parse pagination
+	page := int32(1)
+	limit := int32(defaultSearchLimit)
+	if req.Msg.GetPagination() != nil {
+		if req.Msg.GetPagination().GetPage() > 0 {
+			page = req.Msg.GetPagination().GetPage()
+		}
+		if req.Msg.GetPagination().GetLimit() > 0 {
+			limit = req.Msg.GetPagination().GetLimit()
+		}
+	}
+	if limit > maxSearchLimit {
+		limit = maxSearchLimit
+	}
+	offset := (page - 1) * limit
+
+	// Get excluded indicators
+	excludedIndicators := req.Msg.GetExcludedIndicators()
+
+	// Search companies
+	result, err := s.repo.SearchCompanies(
+		ctx,
+		query,
+		excludedIndicators,
+		uint64(limit),
+		uint64(offset),
+	)
+	if err != nil {
+		return nil, connect.NewError(
+			connect.CodeInternal,
+			fmt.Errorf("%s: search: %w", op, err),
+		)
+	}
+
+	// Build response
+	companies := make([]*pb.CompanyWithIndicators, 0, len(result.Companies))
+	for _, c := range result.Companies {
+		companies = append(companies, &pb.CompanyWithIndicators{
+			Company: &pb.CompanyInfo{
+				Bin:      c.BIN,
+				Name:     c.NameRu,
+				FullName: c.FullNameRu,
+				Pid:      c.PID,
+			},
+			TotalIndicatorCount: c.TotalCount,
+			IndicatorCounts: &pb.IndicatorCounts{
+				ContractSumIncrease:   c.ContractSumIncrease,
+				PartnershipIntensity:  c.PartnershipIntensity,
+				AcceleratedPayments:   c.AcceleratedPayments,
+				SuperDumping:          c.SuperDumping,
+				MinimalDumping:        c.MinimalDumping,
+				JointBidders:          c.JointBidders,
+				AnomalousPrices:       c.AnomalousPrices,
+				ContractFragmentation: c.ContractFragmentation,
+			},
+		})
+	}
+
+	totalPages := (result.TotalCount + limit - 1) / limit
+	if totalPages < 1 {
+		totalPages = 1
+	}
+
+	resp := &pb.SearchCompaniesResponse{
+		Companies: companies,
+		Page: &pbshared.PageDescriptor{
+			CurrentPage:  page,
+			TotalPages:   totalPages,
+			TotalCount:   result.TotalCount,
+			CurrentLimit: limit,
+		},
+	}
+
+	return connect.NewResponse(resp), nil
+}

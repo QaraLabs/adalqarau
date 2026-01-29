@@ -38,6 +38,16 @@ service CompanyIndicatorsService {
       get: "/v1/company_indicators/{bin}/summary"
     };
   }
+
+  // SearchCompanies searches for companies by BIN prefix or name.
+  // Returns companies sorted by total indicator count (descending).
+  // Supports filtering by excluding certain indicators from count.
+  rpc SearchCompanies(SearchCompaniesRequest) returns (
+      SearchCompaniesResponse) {
+    option (google.api.http) = {
+      get: "/v1/company_indicators/search"
+    };
+  }
 }
 
 message GetCompanyIndicatorsRequest {
@@ -276,4 +286,58 @@ message AnomalousPricesDetails {
   optional double enstru_deviation_percentage = 4;
   // Percentage deviation from Goszakup median (optional).
   optional double goszakup_deviation_percentage = 5;
+}
+
+// SearchCompaniesRequest is the request message for SearchCompanies.
+message SearchCompaniesRequest {
+  // Search query - BIN prefix (numeric) or company name (fuzzy).
+  // BIN search: prefix matching (e.g., "06014" matches "060140000456").
+  // Name search: fuzzy matching (e.g., "Управление образования").
+  string query = 1 [(google.api.field_behavior) = REQUIRED];
+  // Pagination parameters (page and limit).
+  shared.v1.PaginationRequest pagination = 2 [
+    (google.api.field_behavior) = OPTIONAL];
+  // Indicators to exclude from the count calculation.
+  // By default all indicators are included. Use to filter specific ones.
+  repeated shared.v1.SortIndicator excluded_indicators = 3 [
+    (google.api.field_behavior) = OPTIONAL];
+}
+
+// SearchCompaniesResponse is the response message for SearchCompanies.
+message SearchCompaniesResponse {
+  // List of companies matching the search query, sorted by indicator count.
+  repeated CompanyWithIndicators companies = 1 [
+    (google.api.field_behavior) = REQUIRED];
+  // Pagination metadata.
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CompanyWithIndicators represents a company with its indicator counts.
+message CompanyWithIndicators {
+  // Company information.
+  CompanyInfo company = 1 [(google.api.field_behavior) = REQUIRED];
+  // Total count across all (non-excluded) indicators.
+  int32 total_indicator_count = 2 [(google.api.field_behavior) = REQUIRED];
+  // Breakdown of counts by indicator type.
+  IndicatorCounts indicator_counts = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// IndicatorCounts contains the count breakdown by indicator type.
+message IndicatorCounts {
+  // Count in contract sum increase (contract_diffs) indicator.
+  int32 contract_sum_increase = 1 [(google.api.field_behavior) = REQUIRED];
+  // Count in partnership intensity (customer_supplier_pairs) indicator.
+  int32 partnership_intensity = 2 [(google.api.field_behavior) = REQUIRED];
+  // Count in accelerated payments (problematic_contracts) indicator.
+  int32 accelerated_payments = 3 [(google.api.field_behavior) = REQUIRED];
+  // Count in super dumping (dumping_contracts) indicator.
+  int32 super_dumping = 4 [(google.api.field_behavior) = REQUIRED];
+  // Count in minimal dumping indicator.
+  int32 minimal_dumping = 5 [(google.api.field_behavior) = REQUIRED];
+  // Count in joint bidders (frequent_cobidders) indicator.
+  int32 joint_bidders = 6 [(google.api.field_behavior) = REQUIRED];
+  // Count in anomalous prices indicator.
+  int32 anomalous_prices = 7 [(google.api.field_behavior) = REQUIRED];
+  // Count in contract fragmentation indicator.
+  int32 contract_fragmentation = 8 [(google.api.field_behavior) = REQUIRED];
 }
