@@ -15,6 +15,10 @@ import (
 const (
 	// Status constants for indicator records.
 	statusPending = 1
+
+	// Extended timeout for analytics cache refresh job (2 hours).
+	// This job runs heavy analytics queries that can take longer than the default 60 minutes.
+	extendedJobTimeout = 2 * time.Hour
 )
 
 // indicatorTable defines an indicator table for cache population.
@@ -57,7 +61,7 @@ func RunRefreshAnalyticsCacheCron(
 	cfg *config.Config,
 	pool database.DBPool,
 ) {
-	taskCtx, cancel := context.WithTimeout(ctx, config.MaxCronJobTimeout)
+	taskCtx, cancel := context.WithTimeout(ctx, extendedJobTimeout)
 	defer cancel()
 
 	if !cfg.Cron.Jobs.RefreshAnalyticsCache.Enabled {
