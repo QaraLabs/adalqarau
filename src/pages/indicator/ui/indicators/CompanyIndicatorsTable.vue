@@ -779,7 +779,9 @@ const selectedCardLabel = computed(() => {
                         "
                         class="flex items-center justify-between"
                       >
-                        <span class="text-muted-foreground">Откл. ENS-TRU:</span>
+                        <span class="text-muted-foreground"
+                          >Откл. ENS-TRU:</span
+                        >
                         <span class="font-medium">
                           {{
                             formatPercent(
@@ -796,7 +798,9 @@ const selectedCardLabel = computed(() => {
                         "
                         class="flex items-center justify-between"
                       >
-                        <span class="text-muted-foreground">Откл. ГосЗакуп:</span>
+                        <span class="text-muted-foreground"
+                          >Откл. ГосЗакуп:</span
+                        >
                         <span class="font-medium">
                           {{
                             formatPercent(
@@ -843,7 +847,9 @@ const selectedCardLabel = computed(() => {
                         "
                         class="flex items-center justify-between"
                       >
-                        <span class="text-muted-foreground">Метод закупки:</span>
+                        <span class="text-muted-foreground"
+                          >Метод закупки:</span
+                        >
                         <span class="text-xs font-medium">
                           {{
                             appearance.details.contractFragmentation

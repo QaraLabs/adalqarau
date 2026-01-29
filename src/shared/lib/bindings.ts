@@ -17,6 +17,7 @@ export const INDICATOR_LABEL = {
   PARTNERSHIP_INTENSITY: "Анализ интенсивности партнерства",
   JOINT_BIDDERS: "Частые совместные участия в тендерах",
   COMPANY_INDICATORS: "Поиск по компании",
+  COMPANY_SEARCH: "Поиск компаний",
 } satisfies Record<Indicator, string>;
 
 // Indicators grouped: first group are contract-based, second group are relationship-based

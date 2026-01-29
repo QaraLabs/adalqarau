@@ -11,6 +11,7 @@ import SuperDumpingTable from "./ui/indicators/SuperDumpingTable.vue";
 import MinimalDumpingTable from "./ui/indicators/MinimalDumpingTable.vue";
 import JointBiddersTable from "./ui/indicators/JointBiddersTable.vue";
 import CompanyIndicatorsTable from "./ui/indicators/CompanyIndicatorsTable.vue";
+import CompanySearchTable from "./ui/indicators/CompanySearchTable.vue";
 import AnomalousPricesTable from "./ui/indicators/AnomalousPricesTable.vue";
 import ContractFragmentationTable from "./ui/indicators/ContractFragmentationTable.vue";
 
@@ -40,6 +41,9 @@ const INDICATORS = {
   },
   COMPANY_INDICATORS: {
     component: CompanyIndicatorsTable,
+  },
+  COMPANY_SEARCH: {
+    component: CompanySearchTable,
   },
   ANOMALOUS_PRICES: {
     component: AnomalousPricesTable,

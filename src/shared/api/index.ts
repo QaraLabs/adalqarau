@@ -300,6 +300,16 @@ class APIClient {
     );
   }
 
+  searchCompanies(
+    query: paths["/v1/company_indicators/search"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/company_indicators/search", {
+        params: { query: query || {} },
+      }),
+    );
+  }
+
   getJointBidders(
     body: paths["/v1/joint_bidders"]["post"]["requestBody"]["content"]["application/json"],
   ) {

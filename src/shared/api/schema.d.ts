@@ -393,6 +393,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/company_indicators/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description SearchCompanies searches for companies by BIN prefix or name.
+         *      Returns companies sorted by total indicator count (descending).
+         *      Supports filtering by excluding certain indicators from count. */
+        get: operations["CompanyIndicatorsService_SearchCompanies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/company_indicators/{bin}": {
         parameters: {
             query?: never;
@@ -1670,6 +1689,18 @@ export interface components {
             /** @description Unique participant identifier (for goszakup.gov.kz links). */
             pid: string;
         };
+        /** @description CompanyWithIndicators represents a company with its indicator counts. */
+        "company_indicators.v1.CompanyWithIndicators": {
+            /** @description Company information. */
+            company: components["schemas"]["company_indicators.v1.CompanyInfo"];
+            /**
+             * Format: int32
+             * @description Total count across all (non-excluded) indicators.
+             */
+            totalIndicatorCount: number;
+            /** @description Breakdown of counts by indicator type. */
+            indicatorCounts: components["schemas"]["company_indicators.v1.IndicatorCounts"];
+        };
         "company_indicators.v1.ContractDiffDetails": {
             /**
              * Format: double
@@ -1833,6 +1864,49 @@ export interface components {
             /** @description Creation date of the indicator record. */
             createdAt: string;
         };
+        /** @description IndicatorCounts contains the count breakdown by indicator type. */
+        "company_indicators.v1.IndicatorCounts": {
+            /**
+             * Format: int32
+             * @description Count in contract sum increase (contract_diffs) indicator.
+             */
+            contractSumIncrease: number;
+            /**
+             * Format: int32
+             * @description Count in partnership intensity (customer_supplier_pairs) indicator.
+             */
+            partnershipIntensity: number;
+            /**
+             * Format: int32
+             * @description Count in accelerated payments (problematic_contracts) indicator.
+             */
+            acceleratedPayments: number;
+            /**
+             * Format: int32
+             * @description Count in super dumping (dumping_contracts) indicator.
+             */
+            superDumping: number;
+            /**
+             * Format: int32
+             * @description Count in minimal dumping indicator.
+             */
+            minimalDumping: number;
+            /**
+             * Format: int32
+             * @description Count in joint bidders (frequent_cobidders) indicator.
+             */
+            jointBidders: number;
+            /**
+             * Format: int32
+             * @description Count in anomalous prices indicator.
+             */
+            anomalousPrices: number;
+            /**
+             * Format: int32
+             * @description Count in contract fragmentation indicator.
+             */
+            contractFragmentation: number;
+        };
         /** @description IndicatorDetails contains indicator-specific information. */
         "company_indicators.v1.IndicatorDetails": {
             /** @description For dumping contracts and minimal dumping contracts. */
@@ -1933,6 +2007,13 @@ export interface components {
             paySum: number;
             /** @description Actual trade method. */
             faktTradeMethod: string;
+        };
+        /** @description SearchCompaniesResponse is the response message for SearchCompanies. */
+        "company_indicators.v1.SearchCompaniesResponse": {
+            /** @description List of companies matching the search query, sorted by indicator count. */
+            companies: components["schemas"]["company_indicators.v1.CompanyWithIndicators"][];
+            /** @description Pagination metadata. */
+            page: components["schemas"]["shared.v1.PageDescriptor"];
         };
         "contract_fragmentation.v1.ContractFragmentation": {
             id: string;
@@ -3636,6 +3717,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["auth.v1.ValidateTokenResponse"];
+                };
+            };
+        };
+    };
+    CompanyIndicatorsService_SearchCompanies: {
+        parameters: {
+            query?: {
+                /** @description Search query - BIN prefix (numeric) or company name (fuzzy).
+                 *      BIN search: prefix matching (e.g., "06014" matches "060140000456").
+                 *      Name search: fuzzy matching (e.g., "Управление образования"). */
+                query?: string;
+                /** @description Page number to retrieve (1-based).
+                 *      Default: 1. Minimum: 1. Maximum: unlimited
+                 *      (but results are bounded by database limits). */
+                "pagination.page"?: number;
+                /** @description Number of items per page.
+                 *      Default: 20. Minimum: 1. Maximum: 1000
+                 *      (enforced to protect database performance). */
+                "pagination.limit"?: number;
+                /** @description Indicators to exclude from the count calculation.
+                 *      By default all indicators are included. Use to filter specific ones. */
+                excludedIndicators?: ("SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["company_indicators.v1.SearchCompaniesResponse"];
                 };
             };
         };

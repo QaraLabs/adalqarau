@@ -6,6 +6,7 @@ import {
   ChevronRight,
   HelpCircle,
   BarChart3,
+  Search,
 } from "lucide-vue-next";
 import {
   Collapsible,
@@ -90,7 +91,7 @@ const relationshipBasedIndicators = INDICATOR_GROUPS.RELATIONSHIP_BASED.map(
 
       <SidebarSeparator />
 
-      <!-- Company Search -->
+      <!-- Company Indicators (by BIN) -->
       <SidebarMenuItem>
         <SidebarMenuButton
           as-child
@@ -104,6 +105,21 @@ const relationshipBasedIndicators = INDICATOR_GROUPS.RELATIONSHIP_BASED.map(
           >
             <PieChart />
             <span>{{ INDICATOR_LABEL.COMPANY_INDICATORS }}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+
+      <!-- Company Search (by name or BIN prefix) -->
+      <SidebarMenuItem>
+        <SidebarMenuButton as-child :tooltip="INDICATOR_LABEL.COMPANY_SEARCH">
+          <Link
+            :to="{
+              name: RouteName.Indicator,
+              params: { indicator: 'COMPANY_SEARCH' },
+            }"
+          >
+            <Search />
+            <span>{{ INDICATOR_LABEL.COMPANY_SEARCH }}</span>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
