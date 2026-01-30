@@ -105,7 +105,7 @@ func ProcessGetContracts[T any, C any](
 	getContractsFunc func(context.Context, export.GetIndicatorFilter) ([]C, int, error),
 	contractsToProto func([]C) []*T,
 	responseBuilder func([]*T, *pbshared.PageDescriptor) interface{},
-	notFoundMessage string,
+	_ string, // notFoundMessage - unused, kept for backward compatibility
 ) (interface{}, error) {
 	// Получаем информацию о контексте
 	contextInfo, err := GetContextInfoSafely(ctx, operation)
@@ -173,16 +173,6 @@ func ProcessGetContracts[T any, C any](
 			err,
 			"Не удалось получить контракты",
 			human_error.Internal,
-		)
-	}
-
-	// Проверяем наличие результатов
-	if (len(contracts) == 0 && totalCount == 0) || totalCount == 0 {
-		return nil, human_error.GetHumanErrorOrWrap(
-			operation,
-			nil,
-			notFoundMessage,
-			human_error.NotFound,
 		)
 	}
 
