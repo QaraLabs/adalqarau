@@ -306,7 +306,7 @@ function getIndicatorCount(
     </Card>
 
     <!-- Table Wrapper with Search -->
-    <TableWrapper :is-pending="queryEnabled && isPending">
+    <TableWrapper :is-pending="queryEnabled && isPending" :is-fetching="isFetching">
       <template #search>
         <div class="flex items-center gap-2">
           <input

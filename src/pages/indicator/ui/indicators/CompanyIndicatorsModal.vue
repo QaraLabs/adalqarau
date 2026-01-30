@@ -12,6 +12,7 @@ import {
   Scissors,
   X,
   ExternalLink,
+  Loader2,
 } from "lucide-vue-next";
 import {
   Dialog,
@@ -284,7 +285,7 @@ function closeModal() {
           <p>Индикаторы не найдены</p>
         </div>
 
-        <div v-else class="rounded-md border">
+        <div v-else class="relative rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -346,6 +347,13 @@ function closeModal() {
               </TableRow>
             </TableBody>
           </Table>
+          <!-- Loading overlay for pagination -->
+          <div
+            v-if="isFetching && !isPending"
+            class="absolute inset-0 z-10 flex items-center justify-center rounded-md bg-background/60 backdrop-blur-[1px]"
+          >
+            <Loader2 class="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
         </div>
       </div>
 

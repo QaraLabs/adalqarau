@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { Loader2 } from "lucide-vue-next";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 defineProps<{
   isPending: boolean;
+  isFetching?: boolean;
 }>();
 </script>
 
@@ -53,7 +55,16 @@ defineProps<{
   </template>
 
   <!-- Content -->
-  <slot v-else />
+  <div v-else class="relative">
+    <slot />
+    <!-- Loading overlay for pagination/filtering -->
+    <div
+      v-if="isFetching && !isPending"
+      class="absolute inset-0 z-10 flex items-center justify-center rounded-md bg-background/60 backdrop-blur-[1px]"
+    >
+      <Loader2 class="h-8 w-8 animate-spin text-muted-foreground" />
+    </div>
+  </div>
 
   <div class="my-4" />
 
