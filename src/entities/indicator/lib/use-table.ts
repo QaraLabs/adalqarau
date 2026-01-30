@@ -1,11 +1,16 @@
 import { computed, watch } from "vue";
 import { useRouteQuery } from "@vueuse/router";
+import { useRoute } from "vue-router";
 import type {
   IndicatorStatus,
   SortIndicator,
   SortOrder,
   SortField,
 } from "@/shared/api";
+import {
+  useIndicatorSearchStore,
+  type SearchVariant,
+} from "@/shared/stores/indicator-search";
 
 export const SORT_DELIMETER = "::";
 
@@ -21,14 +26,43 @@ export const useTable = (options: {
     defaultSearchVariant = "id",
   } = options || {};
 
+  const route = useRoute();
+  const searchStore = useIndicatorSearchStore();
+
+  // Check if URL already has search params
+  const hasUrlSearch = !!route.query.search;
+  const hasUrlSearchType = !!route.query.searchType;
+
   const page = useRouteQuery<number>("page", 1, { transform: Number });
 
   const sort = useRouteQuery<string>("sort", "");
 
   const search = useRouteQuery<string>("search", "");
-  const searchVariant = useRouteQuery<string>(
-    "searchType",
-    defaultSearchVariant,
+  const searchVariant = useRouteQuery<string>("searchType", defaultSearchVariant);
+
+  // Apply stored search values to URL if not already present
+  if (!hasUrlSearch && searchStore.search) {
+    search.value = searchStore.search;
+  }
+  if (!hasUrlSearchType && searchStore.searchVariant !== defaultSearchVariant) {
+    searchVariant.value = searchStore.searchVariant;
+  }
+
+  // Sync search state to store for persistence across indicators
+  watch(
+    search,
+    (value) => {
+      searchStore.setSearch(value);
+    },
+    { immediate: true },
+  );
+
+  watch(
+    searchVariant,
+    (value) => {
+      searchStore.setSearchVariant(value as SearchVariant);
+    },
+    { immediate: true },
   );
 
   const year = useRouteQuery<string>("year", "");
