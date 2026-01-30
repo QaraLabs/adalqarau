@@ -436,31 +436,96 @@ func refreshIndicatorsByYear(ctx context.Context, pool database.DBPool) error {
 }
 
 func refreshIndicatorsByRegion(ctx context.Context, pool database.DBPool) error {
-	// Clear existing data
-	_, err := pool.Exec(ctx, "DELETE FROM analytics_indicators_by_region")
-	if err != nil {
-		return err
-	}
-
 	// Get regions
 	regions, err := getRegions(ctx, pool)
 	if err != nil {
 		return err
 	}
 
-	// Pre-compute normalization bases per region
-	normBases := make(map[int32]*regionNormBases)
-	for _, reg := range regions {
-		bases, baseErr := getRegionNormBases(ctx, pool, reg.id)
-		if baseErr != nil {
-			logger.Error(ctx, fmt.Sprintf("Error getting norm bases for region %d", reg.id),
-				logger.WithError(baseErr))
-			continue
-		}
-		normBases[reg.id] = bases
+	// Pre-compute normalization bases for all regions in bulk
+	normBases, err := getAllRegionNormBases(ctx, pool)
+	if err != nil {
+		return err
 	}
 
 	tables := getAllIndicatorTables()
+
+	for _, table := range tables {
+		counts, countErr := fetchIndicatorCountsByRegion(ctx, pool, table)
+		if countErr != nil {
+			logger.Error(ctx, fmt.Sprintf("Error counting indicators for table %s", table.TableName),
+				logger.WithError(countErr))
+			continue
+		}
+
+		if upsertErr := upsertIndicatorsByRegionTable(ctx, pool, table, regions, normBases, counts); upsertErr != nil {
+			logger.Error(ctx, fmt.Sprintf("Error refreshing indicators by region for table %s", table.TableName),
+				logger.WithError(upsertErr))
+			continue
+		}
+	}
+
+	logger.Info(ctx, "Indicators by region cache refreshed successfully")
+	return nil
+}
+
+func fetchIndicatorCountsByRegion(
+	ctx context.Context,
+	pool database.DBPool,
+	table indicatorTable,
+) (map[int32]int64, error) {
+	query := buildIndicatorCountsQuery(table)
+	rows, err := pool.Query(ctx, query, statusPending)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	counts := make(map[int32]int64)
+	for rows.Next() {
+		var regionID int32
+		var pendingCount int64
+		if scanErr := rows.Scan(&regionID, &pendingCount); scanErr != nil {
+			return nil, scanErr
+		}
+		counts[regionID] = pendingCount
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, rowsErr
+	}
+	return counts, nil
+}
+
+func buildIndicatorCountsQuery(table indicatorTable) string {
+	if table.IsAggregated {
+		return fmt.Sprintf(`
+			SELECT region_id, COUNT(*) FROM %s
+			WHERE status = $1 AND year = 0 AND hidden = false
+			GROUP BY region_id
+		`, table.TableName)
+	}
+	return fmt.Sprintf(`
+		SELECT region_id, COUNT(*) FROM %s
+		WHERE status = $1 AND hidden = false
+		GROUP BY region_id
+	`, table.TableName)
+}
+
+func upsertIndicatorsByRegionTable(
+	ctx context.Context,
+	pool database.DBPool,
+	table indicatorTable,
+	regions []regionInfo,
+	normBases map[int32]*regionNormBases,
+	counts map[int32]int64,
+) error {
+	tx, err := beginTxWithTimeout(ctx, pool)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
 
 	for _, reg := range regions {
 		bases := normBases[reg.id]
@@ -468,61 +533,33 @@ func refreshIndicatorsByRegion(ctx context.Context, pool database.DBPool) error 
 			bases = &regionNormBases{}
 		}
 
-		for _, table := range tables {
-			// Count pending indicators for this region
-			// Use different query for aggregated vs regular tables
-			var countQuery string
-			if table.IsAggregated {
-				// Aggregated tables use year=0 for all-time data and filter hidden
-				countQuery = fmt.Sprintf(`
-					SELECT COUNT(*) FROM %s WHERE status = $1 AND region_id = $2 AND year = 0 AND hidden = false
-				`, table.TableName)
-			} else {
-				// Regular tables filter hidden
-				countQuery = fmt.Sprintf(`
-					SELECT COUNT(*) FROM %s WHERE status = $1 AND region_id = $2 AND hidden = false
-				`, table.TableName)
-			}
+		pendingCount := counts[reg.id]
 
-			var pendingCount int64
-			err = pool.QueryRow(ctx, countQuery, statusPending, reg.id).Scan(&pendingCount)
-			if err != nil {
-				logger.Error(
-					ctx,
-					fmt.Sprintf(
-						"Error counting indicators for region %d, table %s",
-						reg.id,
-						table.TableName,
-					),
-					logger.WithError(err),
-				)
-				continue
-			}
-
-			// Insert into cache with normalization bases
-			_, err = pool.Exec(ctx, `
-				INSERT INTO analytics_indicators_by_region
-					(region_id, region_name, indicator, label, pending_count, total_contracts,
-					 contracts_10m_count, direct_contracts_count, items_100k_count, unique_pairs_count)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-			`, reg.id, reg.name, table.Indicator, table.Label, pendingCount, bases.totalContracts,
-				bases.contracts10M, bases.directContracts, bases.items100K, bases.uniquePairs)
-			if err != nil {
-				logger.Error(
-					ctx,
-					fmt.Sprintf(
-						"Error inserting indicator by region cache for %s/%d",
-						table.Indicator,
-						reg.id,
-					),
-					logger.WithError(err),
-				)
-				continue
-			}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO analytics_indicators_by_region
+				(region_id, region_name, indicator, label, pending_count, total_contracts,
+				 contracts_10m_count, direct_contracts_count, items_100k_count, unique_pairs_count, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
+			ON CONFLICT (region_id, indicator) DO UPDATE SET
+				region_name = EXCLUDED.region_name,
+				label = EXCLUDED.label,
+				pending_count = EXCLUDED.pending_count,
+				total_contracts = EXCLUDED.total_contracts,
+				contracts_10m_count = EXCLUDED.contracts_10m_count,
+				direct_contracts_count = EXCLUDED.direct_contracts_count,
+				items_100k_count = EXCLUDED.items_100k_count,
+				unique_pairs_count = EXCLUDED.unique_pairs_count,
+				updated_at = NOW()
+		`, reg.id, reg.name, table.Indicator, table.Label, pendingCount, bases.totalContracts,
+			bases.contracts10M, bases.directContracts, bases.items100K, bases.uniquePairs)
+		if err != nil {
+			return fmt.Errorf("insert indicator by region cache for %s/%d: %w", table.Indicator, reg.id, err)
 		}
 	}
 
-	logger.Info(ctx, "Indicators by region cache refreshed successfully")
+	if commitErr := tx.Commit(ctx); commitErr != nil {
+		return fmt.Errorf("commit indicator cache for %s: %w", table.TableName, commitErr)
+	}
 	return nil
 }
 
@@ -534,32 +571,80 @@ type regionNormBases struct {
 	uniquePairs     int64
 }
 
-func getRegionNormBases(
+func getAllRegionNormBases(
 	ctx context.Context,
 	pool database.DBPool,
-	regionID int32,
-) (*regionNormBases, error) {
-	query := `
+) (map[int32]*regionNormBases, error) {
+	bases := make(map[int32]*regionNormBases)
+
+	queryContracts := `
 		SELECT
-			(SELECT COUNT(*) FROM contracts WHERE region_id = $1) as total_contracts,
-			(SELECT COUNT(*) FROM contracts WHERE region_id = $1 AND (contract_sum >= 10000000 OR fakt_sum >= 10000000)) as contracts_10m,
-			(SELECT COUNT(*) FROM contracts WHERE region_id = $1 AND (fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%')) as direct_contracts,
-			(SELECT COUNT(*) FROM contract_plans cp JOIN contracts c ON cp.contract_id = c.id WHERE c.region_id = $1 AND cp.price >= 100000) as items_100k,
-			(SELECT COUNT(DISTINCT (customer_bin, supplier_bin)) FROM contracts WHERE region_id = $1 AND customer_bin IS NOT NULL AND supplier_bin IS NOT NULL) as unique_pairs
+			region_id,
+			COUNT(*) as total_contracts,
+			COUNT(*) FILTER (WHERE contract_sum >= 10000000 OR fakt_sum >= 10000000) as contracts_10m,
+			COUNT(*) FILTER (WHERE fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%') as direct_contracts,
+			COUNT(DISTINCT (customer_bin, supplier_bin)) FILTER (WHERE customer_bin IS NOT NULL AND supplier_bin IS NOT NULL) as unique_pairs
+		FROM contracts
+		GROUP BY region_id
 	`
 
-	var bases regionNormBases
-	err := pool.QueryRow(ctx, query, regionID).Scan(
-		&bases.totalContracts,
-		&bases.contracts10M,
-		&bases.directContracts,
-		&bases.items100K,
-		&bases.uniquePairs,
-	)
+	rows, err := pool.Query(ctx, queryContracts)
 	if err != nil {
 		return nil, err
 	}
-	return &bases, nil
+	for rows.Next() {
+		var regionID int32
+		var base regionNormBases
+		if scanErr := rows.Scan(
+			&regionID,
+			&base.totalContracts,
+			&base.contracts10M,
+			&base.directContracts,
+			&base.uniquePairs,
+		); scanErr != nil {
+			rows.Close()
+			return nil, scanErr
+		}
+		bases[regionID] = &base
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		rows.Close()
+		return nil, rowsErr
+	}
+	rows.Close()
+
+	queryItems := `
+		SELECT c.region_id, COUNT(*) as items_100k
+		FROM contract_plans cp
+		JOIN contracts c ON cp.contract_id = c.id
+		WHERE cp.price >= 100000
+		GROUP BY c.region_id
+	`
+	rows, err = pool.Query(ctx, queryItems)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var regionID int32
+		var itemsCount int64
+		if scanErr := rows.Scan(&regionID, &itemsCount); scanErr != nil {
+			rows.Close()
+			return nil, scanErr
+		}
+		base := bases[regionID]
+		if base == nil {
+			base = &regionNormBases{}
+			bases[regionID] = base
+		}
+		base.items100K = itemsCount
+	}
+	if rowsErr := rows.Err(); rowsErr != nil {
+		rows.Close()
+		return nil, rowsErr
+	}
+	rows.Close()
+
+	return bases, nil
 }
 
 type regionInfo struct {
