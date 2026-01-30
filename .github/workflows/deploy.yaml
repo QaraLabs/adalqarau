@@ -1,16 +1,14 @@
 name: Deploy
 
 on:
-  workflow_call:
-    inputs:
-      environment:
-        description: "Environment to deploy to (prod or test)"
-        required: true
-        type: string
+  push:
+    branches:
+      - production
 
 jobs:
   deploy:
     runs-on: self-hosted
+    environment: prod
 
     steps:
       # COMMENTED OUT: Not using ghcr.io, building on server instead
@@ -23,13 +21,9 @@ jobs:
 
       - name: Set deployment variables
         run: |
-          ENVIRONMENT="${{ inputs.environment }}"
-          DEPLOY_DIR="/home/vm/daca-api/${ENVIRONMENT}"
+          DEPLOY_DIR="/home/vm/daca-api/prod"
 
-          echo "ENVIRONMENT=${ENVIRONMENT}" >> $GITHUB_ENV
           echo "DEPLOY_DIR=${DEPLOY_DIR}" >> $GITHUB_ENV
-
-          echo "Deploying to ${ENVIRONMENT} environment"
           echo "Deploy directory: ${DEPLOY_DIR}"
 
       - name: Clone/update repository
@@ -53,9 +47,9 @@ jobs:
 
           cd ${{ env.DEPLOY_DIR }}
           git fetch origin
-          git checkout ${{ github.ref_name }}
-          git pull origin ${{ github.ref_name }}
-          git reset --hard origin/${{ github.ref_name }}
+          git checkout production
+          git pull origin production
+          git reset --hard origin/production
 
       - name: Deploy application
         run: |

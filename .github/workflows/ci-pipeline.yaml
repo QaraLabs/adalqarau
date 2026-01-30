@@ -6,12 +6,6 @@ on:
       - main
   pull_request:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      skip_ci:
-        description: "Skip CI and deploy directly"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -25,7 +19,6 @@ jobs:
   # Run lint and test in parallel with fail-fast
   # build-docker temporarily disabled during ConnectRPC migration
   ci:
-    if: ${{ !inputs.skip_ci }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -140,16 +133,3 @@ jobs:
   #           BUILD_HASH=${{ github.sha }}
   #         provenance: false
 
-  # Deploy after CI passes (or skip CI via workflow_dispatch)
-  deploy:
-    needs: [ci]
-    if: |
-      always() &&
-      (needs.ci.result == 'success' || needs.ci.result == 'skipped') &&
-      (
-        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-        (github.event_name == 'workflow_dispatch')
-      )
-    uses: ./.github/workflows/deploy.yaml
-    with:
-      environment: prod
