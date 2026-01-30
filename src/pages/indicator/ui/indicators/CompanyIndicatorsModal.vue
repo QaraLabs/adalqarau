@@ -350,13 +350,7 @@ function closeModal() {
       </div>
 
       <div v-if="pageInfo && appearances.length > 0" class="flex-shrink-0 pt-2">
-        <TablePagination
-          :current-page="pageInfo.currentPage || 1"
-          :total-pages="pageInfo.totalPages || 1"
-          :total-count="pageInfo.totalCount || 0"
-          :current-limit="pageInfo.currentLimit || 10"
-          @update:page="page = $event"
-        />
+        <TablePagination v-model="page" :total="pageInfo?.totalPages" />
       </div>
     </DialogContent>
   </Dialog>

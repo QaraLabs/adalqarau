@@ -478,14 +478,7 @@ function getIndicatorCount(
       </template>
 
       <template #pagination>
-        <TablePagination
-          v-if="pageInfo && companies.length > 0"
-          :current-page="pageInfo.currentPage || 1"
-          :total-pages="pageInfo.totalPages || 1"
-          :total-count="pageInfo.totalCount || 0"
-          :current-limit="pageInfo.currentLimit || 20"
-          @update:page="page = $event"
-        />
+        <TablePagination v-model="page" :total="pageInfo?.totalPages" />
       </template>
     </TableWrapper>
 
