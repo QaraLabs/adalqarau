@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.23.1](https://github.com/DACA-Project/daca-fe/compare/v4.23.0...v4.23.1) (2026-01-30)
+
+
+### Bug Fixes
+
+* format CompanyIndicatorsModal ([529ea5e](https://github.com/DACA-Project/daca-fe/commit/529ea5e1e6b0cee23e9c7d9528bed7274c32e51c))
+
 ## [4.23.0](https://github.com/DACA-Project/daca-fe/compare/v4.22.0...v4.23.0) (2026-01-29)
 
 
