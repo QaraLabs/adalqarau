@@ -210,6 +210,15 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 	time.Sleep(responseBodyCaptureDelay)
 
 	errorMsg := w.extractErrorMessage()
+
+	// Don't notify for context cancellation errors (client disconnected)
+	if isHTTPContextCanceledError(errorMsg) {
+		logger.Debug(notifyCtx, "HTTP 5xx error notification suppressed due to context cancellation",
+			logger.WithString("operation", w.operation),
+			logger.WithString("path", w.request.URL.Path))
+		return
+	}
+
 	rawMessage := formatHTTPErrorMessage(w.request, statusCode, errorMsg)
 
 	shouldSend, processedMessage := w.notificationManager.shouldSendNotification(rawMessage)
@@ -244,6 +253,11 @@ func (w *errorCapturingWriter) extractErrorMessage() string {
 // shouldNotifyTelegram checks if the error should trigger a Telegram notification.
 // Returns true for 5xx-equivalent errors (server errors).
 func shouldNotifyTelegram(err error) bool {
+	// Don't notify for context cancellation errors (client disconnected)
+	if isGRPCContextCanceledError(err) {
+		return false
+	}
+
 	// Check if it's a human_error with 5xx-equivalent status
 	var humanErr *human_error.HumanError
 	if errors.As(err, &humanErr) {
@@ -254,6 +268,62 @@ func shouldNotifyTelegram(err error) bool {
 	// Check if it's a gRPC 5xx-equivalent error
 	if st, ok := status.FromError(err); ok {
 		return is5xxEquivalentGRPCCode(st.Code())
+	}
+
+	return false
+}
+
+// isGRPCContextCanceledError checks if the error is related to context cancellation.
+func isGRPCContextCanceledError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	// Check for direct context errors
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+
+	// Check error message for context-related errors from database pools
+	errMsg := strings.ToLower(err.Error())
+	contextCanceledPatterns := []string{
+		"closed pool",
+		"context canceled",
+		"context deadline exceeded",
+		"connection reset by peer",
+		"broken pipe",
+		"use of closed network connection",
+	}
+
+	for _, pattern := range contextCanceledPatterns {
+		if strings.Contains(errMsg, pattern) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// isHTTPContextCanceledError checks if the error message indicates context cancellation.
+func isHTTPContextCanceledError(errorMsg string) bool {
+	if errorMsg == "" {
+		return false
+	}
+
+	errMsgLower := strings.ToLower(errorMsg)
+	contextCanceledPatterns := []string{
+		"closed pool",
+		"context canceled",
+		"context deadline exceeded",
+		"connection reset by peer",
+		"broken pipe",
+		"use of closed network connection",
+	}
+
+	for _, pattern := range contextCanceledPatterns {
+		if strings.Contains(errMsgLower, pattern) {
+			return true
+		}
 	}
 
 	return false

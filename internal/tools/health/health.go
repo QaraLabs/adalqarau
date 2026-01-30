@@ -10,6 +10,7 @@ import (
 	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca-api/internal/tools/version"
 	"github.com/hellofresh/health-go/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -36,7 +37,7 @@ func NewChecker(
 ) (*Checker, error) {
 	h, err := health.New(health.WithComponent(health.Component{
 		Name:    "daca-api",
-		Version: "1.0.0",
+		Version: version.Full(),
 	}))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create health checker: %w", err)

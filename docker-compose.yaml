@@ -183,7 +183,8 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        BUILD_HASH: ${BUILD_HASH:-local}
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-api
     command: ./daca-api
     ports:
@@ -206,7 +207,8 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        BUILD_HASH: ${BUILD_HASH:-local}
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-jobs
     command: ./daca-jobs
     environment:
@@ -227,7 +229,8 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        BUILD_HASH: ${BUILD_HASH:-local}
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-telegram-bot
     command: ./daca-telegram-bot
     environment:

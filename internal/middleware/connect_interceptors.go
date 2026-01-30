@@ -315,6 +315,11 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 
 // shouldNotifyTelegramConnect checks if the error should trigger a Telegram notification.
 func shouldNotifyTelegramConnect(err error) bool {
+	// Don't notify for context cancellation errors (client disconnected)
+	if isContextCanceledError(err) {
+		return false
+	}
+
 	// Check if it's a human_error with 5xx-equivalent status
 	var humanErr *human_error.HumanError
 	if errors.As(err, &humanErr) {
@@ -326,6 +331,39 @@ func shouldNotifyTelegramConnect(err error) bool {
 	var connectErr *connect.Error
 	if errors.As(err, &connectErr) {
 		return is5xxEquivalentConnectCode(connectErr.Code())
+	}
+
+	return false
+}
+
+// isContextCanceledError checks if the error is related to context cancellation.
+// This includes direct context errors and database pool errors caused by context cancellation.
+func isContextCanceledError(err error) bool {
+	if err == nil {
+		return false
+	}
+
+	// Check for direct context errors
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+
+	// Check error message for context-related errors from database pools
+	// pgxpool returns "closed pool" when context is canceled during query
+	errMsg := strings.ToLower(err.Error())
+	contextCanceledPatterns := []string{
+		"closed pool",
+		"context canceled",
+		"context deadline exceeded",
+		"connection reset by peer",
+		"broken pipe",
+		"use of closed network connection",
+	}
+
+	for _, pattern := range contextCanceledPatterns {
+		if strings.Contains(errMsg, pattern) {
+			return true
+		}
 	}
 
 	return false
