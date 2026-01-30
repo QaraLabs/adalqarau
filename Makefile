@@ -26,6 +26,17 @@ SQUAWK_VERSION        := v2.34.0
 # Test configuration
 TEST_EXCLUDE := vendor.protogen|scripts|config|cmd|internal/pb|internal/app|internal/adapter|internal/middleware|internal/repository|mocks
 
+# Version information (extracted from git)
+GIT_VERSION := $(shell git describe --tags --always 2>/dev/null || echo "dev")
+GIT_COMMIT  := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+BUILD_TIME  := $(shell date -u '+%Y-%m-%dT%H:%M:%SZ')
+
+# ldflags for version injection
+VERSION_PKG := $(PROJECT_MODULE)/internal/tools/version
+LDFLAGS     := -X '$(VERSION_PKG).Version=$(GIT_VERSION)' \
+               -X '$(VERSION_PKG).Commit=$(GIT_COMMIT)' \
+               -X '$(VERSION_PKG).BuildTime=$(BUILD_TIME)'
+
 # ==============================================================================
 # Tool Detection (system PATH preferred, fallback to ./bin)
 # ==============================================================================
@@ -74,10 +85,10 @@ generate: _buf-gen _fix-imports _gen-stubs _gen-config _go-generate ## Generate 
 .PHONY: build
 build: ## Build application binaries
 	@mkdir -p $(BIN_DIR)
-	go build -v -o $(BIN_DIR)/daca-api ./cmd/api
-	go build -v -o $(BIN_DIR)/daca-cronjobs ./cmd/cronjobs
-	go build -v -o $(BIN_DIR)/telegram-bot ./cmd/cronjobs/telegram_bot
-	@echo "✓ Build complete"
+	go build -v -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/daca-api ./cmd/api
+	go build -v -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/daca-cronjobs ./cmd/cronjobs
+	go build -v -ldflags "$(LDFLAGS)" -o $(BIN_DIR)/telegram-bot ./cmd/cronjobs/telegram_bot
+	@echo "✓ Build complete (version: $(GIT_VERSION), commit: $(GIT_COMMIT))"
 
 .PHONY: test
 test: ## Run tests with coverage

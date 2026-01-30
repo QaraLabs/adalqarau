@@ -3,11 +3,14 @@ FROM golang:1.24.4 AS builder
 
 WORKDIR /app
 
-ARG BUILD_HASH
+ARG BUILD_VERSION=dev
+ARG BUILD_COMMIT=unknown
 ARG BUILDKIT_INLINE_CACHE=1
-ENV BUILD_HASH=$BUILD_HASH
 ENV CGO_ENABLED=0
 ENV GOOS=linux
+
+# Version package path for ldflags
+ENV VERSION_PKG=github.com/DACA-Project/daca-api/internal/tools/version
 
 # Copy dependency files first for better caching
 COPY go.mod go.sum ./
@@ -21,9 +24,11 @@ COPY . .
 # Build binaries with optimizations and caching
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go build -ldflags="-w -s -X main.buildHash=${BUILD_HASH}" -a -installsuffix cgo -o daca-api ./cmd/api && \
-    go build -ldflags="-w -s -X main.buildHash=${BUILD_HASH}" -a -installsuffix cgo -o daca-jobs ./cmd/cronjobs && \
-    go build -ldflags="-w -s -X main.buildHash=${BUILD_HASH}" -a -installsuffix cgo -o daca-telegram-bot ./cmd/cronjobs/telegram_bot
+    BUILD_TIME=$(date -u '+%Y-%m-%dT%H:%M:%SZ') && \
+    LDFLAGS="-w -s -X '${VERSION_PKG}.Version=${BUILD_VERSION}' -X '${VERSION_PKG}.Commit=${BUILD_COMMIT}' -X '${VERSION_PKG}.BuildTime=${BUILD_TIME}'" && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-api ./cmd/api && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-jobs ./cmd/cronjobs && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-telegram-bot ./cmd/cronjobs/telegram_bot
 
 # Runtime stage
 FROM alpine:latest
