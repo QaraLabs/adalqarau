@@ -372,11 +372,16 @@ func TestProcessGetContracts_EmptyResult(t *testing.T) {
 	}
 
 	contractsToProto := func(_ []testContract) []*testContractProto {
-		return nil
+		return []*testContractProto{}
 	}
 
-	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
-		return nil
+	type testResponse struct {
+		Contracts []*testContractProto
+		Page      *pbshared.PageDescriptor
+	}
+
+	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+		return &testResponse{Contracts: contracts, Page: page}
 	}
 
 	result, err := ProcessGetContracts(
@@ -390,8 +395,11 @@ func TestProcessGetContracts_EmptyResult(t *testing.T) {
 		"Contracts not found",
 	)
 
-	require.Error(t, err)
-	assert.Nil(t, result)
+	require.NoError(t, err)
+	require.NotNil(t, result)
+	response := result.(*testResponse)
+	assert.Empty(t, response.Contracts)
+	assert.Equal(t, int32(0), response.Page.GetTotalCount())
 }
 
 func TestProcessGetContracts_InvalidSortCriteria(t *testing.T) {
@@ -502,17 +510,26 @@ func TestProcessGetContracts_ZeroTotalCount(t *testing.T) {
 		Limit: 10,
 	}
 
-	// Return contracts but with total count 0
+	// Return contracts but with total count 0 - edge case that should still return data
 	getContractsFunc := func(_ context.Context, _ export.GetIndicatorFilter) ([]testContract, int, error) {
 		return []testContract{{ID: 1, Name: "Contract 1"}}, 0, nil
 	}
 
-	contractsToProto := func(_ []testContract) []*testContractProto {
-		return nil
+	contractsToProto := func(contracts []testContract) []*testContractProto {
+		result := make([]*testContractProto, len(contracts))
+		for i, c := range contracts {
+			result[i] = &testContractProto{ID: c.ID, Name: c.Name}
+		}
+		return result
 	}
 
-	responseBuilder := func(_ []*testContractProto, _ *pbshared.PageDescriptor) interface{} {
-		return nil
+	type testResponse struct {
+		Contracts []*testContractProto
+		Page      *pbshared.PageDescriptor
+	}
+
+	responseBuilder := func(contracts []*testContractProto, page *pbshared.PageDescriptor) interface{} {
+		return &testResponse{Contracts: contracts, Page: page}
 	}
 
 	result, err := ProcessGetContracts(
@@ -526,8 +543,11 @@ func TestProcessGetContracts_ZeroTotalCount(t *testing.T) {
 		"Contracts not found",
 	)
 
-	require.Error(t, err) // Should return not found error
-	assert.Nil(t, result)
+	require.NoError(t, err)
+	require.NotNil(t, result)
+	response := result.(*testResponse)
+	assert.Len(t, response.Contracts, 1)
+	assert.Equal(t, int32(0), response.Page.GetTotalCount())
 }
 
 func TestContractUpdateRequest_Fields(t *testing.T) {
