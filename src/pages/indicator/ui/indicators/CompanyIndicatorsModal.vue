@@ -219,12 +219,12 @@ function closeModal() {
 
 <template>
   <Dialog :open="open" @update:open="emit('update:open', $event)">
-    <DialogContent class="max-w-4xl max-h-[90vh] flex flex-col">
+    <DialogContent class="flex max-h-[90vh] max-w-4xl flex-col">
       <DialogHeader class="flex-shrink-0">
         <div class="flex items-center justify-between">
           <DialogTitle class="text-lg font-semibold">
             {{ companyName }}
-            <span class="ml-2 text-sm font-mono text-muted-foreground">{{
+            <span class="ml-2 font-mono text-sm text-muted-foreground">{{
               bin
             }}</span>
           </DialogTitle>
@@ -234,7 +234,7 @@ function closeModal() {
         </div>
       </DialogHeader>
 
-      <div class="flex-shrink-0 flex items-center gap-4 py-2 border-b">
+      <div class="flex flex-shrink-0 items-center gap-4 border-b py-2">
         <div class="flex items-center gap-2">
           <span class="text-sm text-muted-foreground">Фильтр:</span>
           <Select v-model="indicatorFilter" @update:model-value="page = 1">
@@ -264,14 +264,14 @@ function closeModal() {
           :href="`https://goszakup.gov.kz/ru/registry/company/${data?.company?.pid}`"
           target="_blank"
           rel="noopener noreferrer"
-          class="ml-auto text-sm text-primary hover:underline flex items-center gap-1"
+          class="ml-auto flex items-center gap-1 text-sm text-primary hover:underline"
         >
           Открыть на GosZakup
           <ExternalLink class="h-3 w-3" />
         </a>
       </div>
 
-      <div class="flex-1 overflow-auto min-h-0 py-4">
+      <div class="min-h-0 flex-1 overflow-auto py-4">
         <div v-if="isPending && !isFetching" class="space-y-3">
           <Skeleton v-for="i in 5" :key="i" class="h-16 w-full" />
         </div>
@@ -330,7 +330,7 @@ function closeModal() {
                     <span class="text-sm font-medium">{{
                       appearance.counterparty?.name
                     }}</span>
-                    <span class="text-xs text-muted-foreground font-mono">{{
+                    <span class="font-mono text-xs text-muted-foreground">{{
                       appearance.counterparty?.bin
                     }}</span>
                   </div>
