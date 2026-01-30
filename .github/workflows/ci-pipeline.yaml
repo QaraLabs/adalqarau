@@ -4,22 +4,14 @@ on:
   push:
     branches:
       - main
-      - test
   pull_request:
-    branches: [main, test]
+    branches: [main]
   workflow_dispatch:
     inputs:
       skip_ci:
         description: "Skip CI and deploy directly"
         type: boolean
         default: false
-      environment:
-        description: "Environment to deploy to"
-        type: choice
-        options:
-          - prod
-          - test
-        default: prod
 
 permissions:
   contents: read
@@ -155,9 +147,9 @@ jobs:
       always() &&
       (needs.ci.result == 'success' || needs.ci.result == 'skipped') &&
       (
-        (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test')) ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
         (github.event_name == 'workflow_dispatch')
       )
     uses: ./.github/workflows/deploy.yaml
     with:
-      environment: ${{ inputs.environment || (github.ref == 'refs/heads/main' && 'prod' || 'test') }}
+      environment: prod

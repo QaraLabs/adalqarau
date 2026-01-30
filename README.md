@@ -6,12 +6,13 @@ Contract analysis and fraud detection system for Kazakhstan government procureme
 
 DACA API provides comprehensive tools for identifying suspicious contract modifications, supplier relationships, and anti-dumping violations in government procurement.
 
-### Live Environments
+### Live Environment
 
-| Environment | API | Swagger | S3 Storage |
-|-------------|-----|---------|------------|
-| **Production** | [api.daca.kz](https://api.daca.kz) | [swagger.daca.kz](https://swagger.daca.kz) | [s3.daca.kz](https://s3.daca.kz) |
-| **Test** | [api-test.daca.kz](https://api-test.daca.kz) | [swagger-test.daca.kz](https://swagger-test.daca.kz) | [s3-test.daca.kz](https://s3-test.daca.kz) |
+| Service | URL |
+|---------|-----|
+| API | [api.daca.kz](https://api.daca.kz) |
+| Swagger | [swagger.daca.kz](https://swagger.daca.kz) |
+| S3 Storage | [s3.daca.kz](https://s3.daca.kz) |
 
 ### Key Features
 
@@ -91,7 +92,7 @@ API is exposed on `http://localhost:7000`, Swagger UI on `http://localhost:7003`
 
 Deployments are driven by GitHub Actions:
 
-- `.github/workflows/ci-pipeline.yaml` runs lint and tests on pushes/PRs to `main` and `test`, then triggers deployment.
+- `.github/workflows/ci-pipeline.yaml` runs lint and tests on pushes/PRs to `main`, then triggers deployment.
 - `.github/workflows/deploy.yaml` runs on a self-hosted runner and rebuilds only the application containers.
 
 For a manual server deploy, prepare `.env` on the host and run:
@@ -392,16 +393,16 @@ Configuration is loaded from `.env` (via `godotenv`) and merged into `config/con
 
 ### Port Configuration
 
-| Service | Production | Test |
-|---------|------------|------|
-| PostgreSQL | 5432 | 6432 |
-| MinIO API | 9000 | 9100 |
-| MinIO Console | 9001 | 9101 |
-| Vault | 8200 | 8300 |
-| Valkey | 6379 | 6379 |
-| API Server | 7000 | 7100 |
-| Swagger UI | 7003 | 7103 |
-| Grafana | 3000 | 3000 |
+| Service | Port |
+|---------|------|
+| PostgreSQL | 5432 |
+| MinIO API | 9000 |
+| MinIO Console | 9001 |
+| Vault | 8200 |
+| Valkey | 6379 |
+| API Server | 7000 |
+| Swagger UI | 7003 |
+| Grafana | 3000 |
 
 ### Environment Variables
 
@@ -520,7 +521,7 @@ make test-race
 
 | Workflow | Trigger | Description |
 |----------|---------|-------------|
-| `ci-pipeline.yaml` | Push to `main`/`test`, PRs | Lint and test pipeline, triggers deployment |
+| `ci-pipeline.yaml` | Push to `main`, PRs | Lint and test pipeline, triggers deployment |
 | `deploy.yaml` | Called from CI | Self-hosted deployment via Docker Compose |
 
 ## Troubleshooting
@@ -589,29 +590,23 @@ docker compose logs -f jobs
 
 ### Git Workflow
 
-Long-lived branches are `test` (staging) and `main` (production). CI deploys from both; promotion to production is done by merging `test` into `main`.
-
 ```bash
-# Option 1: Work directly on test
-git checkout test && git pull
-# Make changes
-git commit -am "feat: description"
-git push origin test
-# Auto-deploys to test environment (api-test.daca.kz)
-
-# Option 2: Use feature branches
-git checkout test && git pull
+# Create feature branch
+git checkout main && git pull
 git checkout -b feature/description
+
 # Make changes
 git commit -am "feat: description"
-git push origin feature/description
-# Create PR: feature -> test
-gh pr create --base test
 
-# Production deployment
-# Create PR: test -> main
-gh pr create --base main --head test
+# Run checks locally
+make release
+
+# Push and create PR
+git push origin feature/description
+gh pr create --base main
+
 # After merge to main, auto-deploys to production (api.daca.kz)
+# Then merge release-please PR
 ```
 
 ### Code Standards
@@ -623,4 +618,4 @@ gh pr create --base main --head test
 
 ---
 
-_Last Updated: January 25, 2026_ | _Go 1.24.4_ | _ConnectRPC + Vanguard_
+_Last Updated: January 30, 2026_ | _Go 1.24.4_ | _ConnectRPC + Vanguard_
