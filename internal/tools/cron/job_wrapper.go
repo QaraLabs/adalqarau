@@ -442,6 +442,13 @@ func (jw *JobWrapper) completeExecution(ctx context.Context, execution *JobExecu
 		execution.Status = JobStatusCompleted
 	}
 
+	if err == nil && jw.failureTracker != nil {
+		summary := jw.failureTracker.GetSummary(execution.JobName)
+		if summary != nil && summary.FailureCount > 0 {
+			jw.failureTracker.ResetJob(ctx, execution.JobName)
+		}
+	}
+
 	logger.Info(ctx, "Job execution completed",
 		logger.WithString("job", execution.JobName),
 		logger.WithString("job_id", execution.JobID),
