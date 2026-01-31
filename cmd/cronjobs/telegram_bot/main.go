@@ -17,6 +17,7 @@ import (
 	telegramService "github.com/DACA-Project/daca-api/internal/service/telegram"
 	telegramBotService "github.com/DACA-Project/daca-api/internal/service/telegram_bot"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca-api/internal/tools/job_failure"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -111,9 +112,10 @@ func main() {
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
 	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, valkeyClient, topicIDs)
+	failureRepository := job_failure.NewRepository(pool.Unwrap())
 
 	// Initialize bot service
-	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc)
+	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc, chatID, failureRepository)
 
 	logger.Info(ctx, "Starting Telegram bot", "token", cfg.Telegram.Token[:10]+"...")
 
