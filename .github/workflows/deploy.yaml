@@ -48,7 +48,6 @@ jobs:
           cd ${{ env.DEPLOY_DIR }}
           git fetch origin
           git checkout production
-          git pull origin production
           git reset --hard origin/production
 
       - name: Deploy application
