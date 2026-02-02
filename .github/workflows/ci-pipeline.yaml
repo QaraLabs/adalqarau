@@ -3,7 +3,7 @@ name: CI Pipeline
 on:
   push:
     branches:
-      - release-please--branches--main
+      - release-please--branches--production
 
 permissions:
   contents: read
