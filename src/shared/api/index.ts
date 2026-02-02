@@ -1,5 +1,7 @@
 import createClient from "openapi-fetch";
 import { useUserStore } from "@/shared/stores/user";
+import router from "@/app/router";
+import { RouteName } from "@/shared/router/pages";
 import { API } from "../config";
 import type { paths, components } from "./schema";
 import type {
@@ -45,12 +47,30 @@ class APIClient {
         return request;
       },
       async onResponse({ response }) {
-        if (response.status === 401) {
-          const userStore = useUserStore();
+        const userStore = useUserStore();
 
+        if (response.status === 401) {
           if (userStore.authorized) {
             userStore.logout();
-            return;
+            router.push({ name: RouteName.Login });
+          }
+          return response;
+        }
+
+        // Check for token expiration error in response body
+        if (!response.ok && userStore.authorized) {
+          try {
+            const clonedResponse = response.clone();
+            const body = await clonedResponse.json();
+            if (
+              body?.message?.includes("token is expired") ||
+              body?.message?.includes("token has invalid claims")
+            ) {
+              userStore.logout();
+              router.push({ name: RouteName.Login });
+            }
+          } catch {
+            // Not JSON or parse error - ignore
           }
         }
 
