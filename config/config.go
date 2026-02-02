@@ -239,11 +239,6 @@ type ConfigValkey struct {
 	PoolSize   int    `yaml:"pool_size"`
 }
 
-type ConfigVault struct {
-	Address string `yaml:"address"`
-	Token   string `yaml:"token"`
-}
-
 type Config struct {
 	Api           ConfigApi      `yaml:"api"`
 	AuthSecretKey string         `yaml:"auth_secret_key"`
@@ -252,7 +247,6 @@ type Config struct {
 	Minio         Minio          `yaml:"minio"`
 	Telegram      ConfigTelegram `yaml:"telegram"`
 	Valkey        ConfigValkey   `yaml:"valkey"`
-	Vault         ConfigVault    `yaml:"vault"`
 }
 
 // JobConfig interface defines common methods for all job configurations
