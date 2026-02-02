@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
@@ -16,6 +17,8 @@ type Repository interface {
 	InsertContracts(ctx context.Context, contracts []contract.Contract) error
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
+	GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error)
+	UpdateLastSyncTime(ctx context.Context, entityType string, syncTime time.Time) error
 	InsertAct(ctx context.Context, contractID int64, act contract.Act) error
 	InsertCompanies(ctx context.Context, companies []company.Company) error
 	InsertContractPayment(

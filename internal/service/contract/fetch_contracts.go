@@ -13,8 +13,8 @@ import (
 )
 
 const graphqlQuery = `
-	query Contract($ids: [Int!], $limit: Int, $after: Int) {
-		Contract(filter: { id: $ids }, limit: $limit, after: $after) {
+	query Contract($ids: [Int!], $limit: Int, $after: Int, $lastUpdateDate: [String!]) {
+		Contract(filter: { id: $ids, lastUpdateDate: $lastUpdateDate }, limit: $limit, after: $after) {
 			id
 			contractSum
 			faktSum
@@ -140,9 +140,10 @@ const trdAppQuery = `
 `
 
 type Filter struct {
-	IDs   []int64 `json:"ids,omitempty"`
-	Limit int     `json:"limit,omitempty"`
-	After int64   `json:"after,omitempty"`
+	IDs            []int64  `json:"ids,omitempty"`
+	Limit          int      `json:"limit,omitempty"`
+	After          int64    `json:"after,omitempty"`
+	LastUpdateDate []string `json:"lastUpdateDate,omitempty"`
 }
 
 type GraphQLResponse struct {
@@ -167,6 +168,9 @@ func (s *Service) queryContracts(
 	if filter.After > 0 || len(filter.IDs) == 0 {
 		req.Var("after", filter.After)
 	}
+	if len(filter.LastUpdateDate) > 0 {
+		req.Var("lastUpdateDate", filter.LastUpdateDate)
+	}
 
 	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
 	req.Header.Set("Content-Type", "application/json")
@@ -179,18 +183,135 @@ func (s *Service) queryContracts(
 	return respData.Contract, nil
 }
 
-func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
-	logger.Info(ctx, "Fetching contracts data...")
+const (
+	// contractEntityType is the entity type for contracts in cron_info table.
+	contractEntityType = "contract"
 
-	after, err := s.repo.GetLastProcessedID(ctx, "contract")
+	// syncBufferDays is the number of days to look back when syncing.
+	// This ensures we catch contracts that might have been updated after the last sync.
+	syncBufferDays = 3
+)
+
+func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
+	logger.Info(ctx, "Fetching contracts by lastUpdateDate...")
+
+	// Get last sync time
+	lastSyncTime, err := s.repo.GetLastSyncTime(ctx, contractEntityType)
 	if err != nil {
-		return fmt.Errorf("failed to get last processed ID: %w", err)
+		return fmt.Errorf("failed to get last sync time: %w", err)
 	}
+
+	// Apply buffer to catch any missed updates
+	syncFrom := lastSyncTime.AddDate(0, 0, -syncBufferDays)
+	syncTo := time.Now()
+
+	logger.Info(ctx, "Sync date range",
+		logger.WithString("from", syncFrom.Format("2006-01-02")),
+		logger.WithString("to", syncTo.Format("2006-01-02")))
 
 	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
 
-	return s.fetchContractsLoop(ctx, cfg, after, progress)
+	// Create date filter for API
+	dateFilter := []string{
+		syncFrom.Format("2006-01-02"),
+		syncTo.Format("2006-01-02"),
+	}
+
+	if err = s.fetchContractsByDateLoop(ctx, cfg, dateFilter, progress); err != nil {
+		return err
+	}
+
+	// Update last sync time on success
+	if err = s.repo.UpdateLastSyncTime(ctx, contractEntityType, syncTo); err != nil {
+		return fmt.Errorf("failed to update last sync time: %w", err)
+	}
+
+	logger.Info(ctx, "Sync completed successfully",
+		logger.WithInt("total_synced", progress.totalSynced))
+
+	return nil
+}
+
+func (s *Service) fetchContractsByDateLoop(
+	ctx context.Context,
+	cfg config.Config,
+	dateFilter []string,
+	progress *progressTracker,
+) error {
+	var after int64
+
+	for {
+		select {
+		case <-ctx.Done():
+			logger.Info(ctx, "Cron job canceled")
+			return nil
+		default:
+		}
+
+		contracts, err := s.fetchBatchByDate(ctx, cfg, dateFilter, after)
+		if err != nil {
+			return err
+		}
+
+		if len(contracts) == 0 {
+			logger.Info(ctx, "No more contracts to fetch",
+				logger.WithInt("total_synced", progress.totalSynced))
+			return nil
+		}
+
+		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+			return fmt.Errorf("error saving contracts: %w", err)
+		}
+
+		count := len(contracts)
+		progress.totalSynced += count
+		progress.batchSynced += count
+
+		// Move cursor forward for pagination
+		after = contracts[count-1].ID
+
+		// Check if we got fewer than batch size (last page)
+		businessCfg, _ := s.configRepo.GetBusinessConfig(ctx)
+		if businessCfg.FetchContractsBatchSize == 0 {
+			businessCfg = serviceconfig.DefaultBusinessConfig()
+		}
+		if count < businessCfg.FetchContractsBatchSize {
+			logger.Info(ctx, "Reached last page of contracts",
+				logger.WithInt("total_synced", progress.totalSynced))
+			return nil
+		}
+	}
+}
+
+func (s *Service) fetchBatchByDate(
+	ctx context.Context,
+	cfg config.Config,
+	dateFilter []string,
+	after int64,
+) ([]contract.Contract, error) {
+	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		businessCfg = serviceconfig.DefaultBusinessConfig()
+	}
+
+	filter := Filter{
+		Limit:          businessCfg.FetchContractsBatchSize,
+		After:          after,
+		LastUpdateDate: dateFilter,
+	}
+
+	contracts, err := s.queryContracts(ctx, cfg, filter)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query contracts: %w", err)
+	}
+
+	return contracts, nil
+}
+
+// FetchContractsParallel is deprecated, use FetchContracts instead.
+func (s *Service) FetchContractsParallel(ctx context.Context, cfg config.Config) error {
+	return s.FetchContracts(ctx, cfg)
 }
 
 type progressTracker struct {
@@ -223,175 +344,4 @@ func (s *Service) initProgressTracker(ctx context.Context) *progressTracker {
 	}()
 
 	return progress
-}
-
-func (s *Service) fetchContractsLoop(
-	ctx context.Context,
-	cfg config.Config,
-	after int64,
-	progress *progressTracker,
-) error {
-	for {
-		select {
-		case <-ctx.Done():
-			logger.Info(ctx, "Cron job canceled")
-			return nil
-		default:
-		}
-
-		contracts, shouldBreak, err := s.fetchBatch(ctx, cfg, after)
-		if err != nil {
-			return err
-		}
-
-		if shouldBreak {
-			logger.Info(ctx, "No more contracts to fetch.",
-				logger.WithInt("total_synced", progress.totalSynced))
-			break
-		}
-
-		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
-			return fmt.Errorf("error saving contracts: %w", err)
-		}
-
-		after, shouldBreak, err = s.updateProgress(ctx, contracts, progress)
-		if err != nil {
-			return err
-		}
-
-		if shouldBreak {
-			logger.Info(ctx, "Reached the last page of contracts.",
-				logger.WithInt("total_synced", progress.totalSynced))
-			break
-		}
-	}
-
-	return nil
-}
-
-func (s *Service) fetchBatch(
-	ctx context.Context,
-	cfg config.Config,
-	after int64,
-) ([]contract.Contract, bool, error) {
-	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
-	if err != nil {
-		businessCfg = serviceconfig.DefaultBusinessConfig()
-	}
-
-	filter := Filter{
-		Limit: businessCfg.FetchContractsBatchSize,
-		After: after,
-	}
-
-	contracts, err := s.queryContracts(ctx, cfg, filter)
-	if err != nil {
-		return nil, false, fmt.Errorf("failed to query contracts: %w", err)
-	}
-
-	if len(contracts) == 0 {
-		if err = s.repo.UpdateLastProcessedID(ctx, "contract", 0); err != nil {
-			return nil, false, fmt.Errorf("failed to update last processed ID: %w", err)
-		}
-		return nil, true, nil
-	}
-
-	return contracts, false, nil
-}
-
-func (s *Service) updateProgress(
-	ctx context.Context,
-	contracts []contract.Contract,
-	progress *progressTracker,
-) (int64, bool, error) {
-	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
-	if err != nil {
-		businessCfg = serviceconfig.DefaultBusinessConfig()
-	}
-
-	count := len(contracts)
-	progress.totalSynced += count
-	progress.batchSynced += count
-
-	after := contracts[count-1].ID
-	if err = s.repo.UpdateLastProcessedID(ctx, "contract", after); err != nil {
-		return 0, false, fmt.Errorf("failed to update last processed ID: %w", err)
-	}
-
-	shouldBreak := count < businessCfg.FetchContractsBatchSize
-	return after, shouldBreak, nil
-}
-
-func (s *Service) ResyncContracts(ctx context.Context, cfg config.Config) error {
-	logger.Info(ctx, "Resyncing contracts data...")
-
-	ids, err := s.repo.GetAllContractIDs(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to fetch contract IDs: %w", err)
-	}
-
-	if len(ids) == 0 {
-		logger.Info(ctx, "No contracts found for resync.")
-		return nil
-	}
-
-	progress := s.initProgressTracker(ctx)
-	defer close(progress.done)
-
-	return s.resyncContractsBatch(ctx, cfg, ids, progress)
-}
-
-func (s *Service) resyncContractsBatch(
-	ctx context.Context,
-	cfg config.Config,
-	ids []int64,
-	progress *progressTracker,
-) error {
-	const batchSize = 50
-
-	for i := 0; i < len(ids); i += batchSize {
-		select {
-		case <-ctx.Done():
-			logger.Info(ctx, "Cron job canceled")
-			return nil
-		default:
-		}
-
-		if err := s.processBatchForResync(ctx, cfg, ids, i, batchSize, progress); err != nil {
-			return err
-		}
-	}
-
-	logger.Info(ctx, "Resync finished",
-		logger.WithInt("total_resynced", progress.totalSynced))
-	return nil
-}
-
-func (s *Service) processBatchForResync(
-	ctx context.Context,
-	cfg config.Config,
-	ids []int64,
-	start, batchSize int,
-	progress *progressTracker,
-) error {
-	end := start + batchSize
-	if end > len(ids) {
-		end = len(ids)
-	}
-
-	filter := Filter{IDs: ids[start:end]}
-	contracts, err := s.queryContracts(ctx, cfg, filter)
-	if err != nil {
-		return fmt.Errorf("failed to query contracts: %w", err)
-	}
-
-	if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
-		return fmt.Errorf("error saving resynced contracts: %w", err)
-	}
-
-	count := len(contracts)
-	progress.totalSynced += count
-	progress.batchSynced += count
-
-	return nil
 }

@@ -140,13 +140,6 @@ type ConfigCronJobsRefreshAnalyticsCache struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsResyncContracts struct {
-	Enabled      bool   `yaml:"enabled"`
-	RunAtStartup bool   `yaml:"run_at_startup"`
-	Singleton    bool   `yaml:"singleton"`
-	Timeout      string `yaml:"timeout"`
-}
-
 type ConfigCronJobsSyncContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -178,7 +171,6 @@ type ConfigCronJobs struct {
 	ProcessProblematicContracts    ConfigCronJobsProcessProblematicContracts    `yaml:"process_problematic_contracts"`
 	ProcessUnloadRequests          ConfigCronJobsProcessUnloadRequests          `yaml:"process_unload_requests"`
 	RefreshAnalyticsCache          ConfigCronJobsRefreshAnalyticsCache          `yaml:"refresh_analytics_cache"`
-	ResyncContracts                ConfigCronJobsResyncContracts                `yaml:"resync_contracts"`
 	SyncContracts                  ConfigCronJobsSyncContracts                  `yaml:"sync_contracts"`
 	TelegramBot                    ConfigCronJobsTelegramBot                    `yaml:"telegram_bot"`
 }
@@ -281,7 +273,6 @@ func (c ConfigCronJobsProcessPairs) IsEnabled() bool                   { return 
 func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool    { return c.Enabled }
 func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return c.Enabled }
 func (c ConfigCronJobsRefreshAnalyticsCache) IsEnabled() bool          { return c.Enabled }
-func (c ConfigCronJobsResyncContracts) IsEnabled() bool                { return c.Enabled }
 func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
 func (c ConfigCronJobsTelegramBot) IsEnabled() bool                    { return c.Enabled }
 func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }

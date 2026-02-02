@@ -190,11 +190,6 @@ func TestConcurrencyLimiter_isSingleton_AllJobTypes(t *testing.T) {
 			singleton: true,
 		},
 		{
-			name:      "ResyncContracts singleton",
-			config:    config.ConfigCronJobsResyncContracts{Singleton: true},
-			singleton: true,
-		},
-		{
 			name:      "SyncContracts singleton",
 			config:    config.ConfigCronJobsSyncContracts{Singleton: true},
 			singleton: true,

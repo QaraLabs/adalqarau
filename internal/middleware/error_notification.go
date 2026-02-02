@@ -213,9 +213,12 @@ func (w *errorCapturingWriter) sendErrorNotification(statusCode int) {
 
 	// Don't notify for context cancellation errors (client disconnected)
 	if isHTTPContextCanceledError(errorMsg) {
-		logger.Debug(notifyCtx, "HTTP 5xx error notification suppressed due to context cancellation",
+		logger.Debug(
+			notifyCtx,
+			"HTTP 5xx error notification suppressed due to context cancellation",
 			logger.WithString("operation", w.operation),
-			logger.WithString("path", w.request.URL.Path))
+			logger.WithString("path", w.request.URL.Path),
+		)
 		return
 	}
 
