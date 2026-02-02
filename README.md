@@ -280,13 +280,7 @@ Job schedules are defined in `config/config.yaml` (6-field cron with seconds). T
 
 | Job | Schedule | Description |
 |-----|----------|-------------|
-| `sync_contracts` | Every 10 min (`0 0 */10 * * *`) | Sync procurement data from GosZakup |
-| `resync_contracts` | On startup | Full contract resync |
-| `gap_fill_contracts_1` | Hourly at :15 (`0 15 * * * *`) | Gap fill worker 1 |
-| `gap_fill_contracts_2` | Hourly at :16 (`0 16 * * * *`) | Gap fill worker 2 |
-| `gap_fill_contracts_3` | Hourly at :17 (`0 17 * * * *`) | Gap fill worker 3 |
-| `gap_fill_contracts_4` | Hourly at :18 (`0 18 * * * *`) | Gap fill worker 4 |
-| `gap_fill_contracts_5` | Hourly at :19 (`0 19 * * * *`) | Gap fill worker 5 |
+| `sync_contracts` | Every hour (`0 0 * * * *`) | Sync contracts by lastUpdateDate from GosZakup |
 | `process_contract_diff` | Every 10 min at :02 (`0 2 */10 * * *`) | Contract sum increase analysis |
 | `process_contract_fragmentation` | Every 10 min at :02 (`0 2 */10 * * *`) | Contract fragmentation analysis |
 | `process_pairs` | Every 10 min at :04 (`0 4 */10 * * *`) | Partnership intensity analysis |

@@ -17,7 +17,6 @@ import (
 	process_dumping_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_super_dumping"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_unload_requests"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/refresh_analytics_cache"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/resync_contracts"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
@@ -44,11 +43,6 @@ func defineCoreJobs(cfg *config.Config) []JobDefinition {
 			Name:    "sync_contracts",
 			Handler: sync_contracts.RunSyncContractsCron,
 			Config:  cfg.Cron.Jobs.SyncContracts,
-		},
-		{
-			Name:    "resync_contracts",
-			Handler: resync_contracts.RunResyncContractsCron,
-			Config:  cfg.Cron.Jobs.ResyncContracts,
 		},
 		{
 			Name:    "process_contract_diff",

@@ -252,8 +252,6 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsRefreshAnalyticsCache:
 		timeoutStr = c.Timeout
-	case config.ConfigCronJobsResyncContracts:
-		timeoutStr = c.Timeout
 	case config.ConfigCronJobsSyncContracts:
 		timeoutStr = c.Timeout
 	default:
@@ -297,8 +295,6 @@ func (jr *JobRegistry) GetRunAtStartup(jobConfig config.JobConfig) bool {
 	case config.ConfigCronJobsProcessProblematicContracts:
 		return c.RunAtStartup
 	case config.ConfigCronJobsRefreshAnalyticsCache:
-		return c.RunAtStartup
-	case config.ConfigCronJobsResyncContracts:
 		return c.RunAtStartup
 	case config.ConfigCronJobsSyncContracts:
 		return c.RunAtStartup

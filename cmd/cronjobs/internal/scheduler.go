@@ -218,14 +218,6 @@ func (sw *SchedulerWrapper) scheduleJob(
 
 func (sw *SchedulerWrapper) buildJobSchedule(metadata *cron.JobMetadata) gocron.JobDefinition {
 	switch jobConfig := metadata.Config.(type) {
-	case config.ConfigCronJobsResyncContracts:
-		if jobConfig.RunAtStartup {
-			return gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())
-		}
-		logger.Warn(sw.ctx, "Job has no schedule or startup flag, skipping",
-			logger.WithString("job", metadata.Name))
-		return nil
-
 	case config.ConfigCronJobsTelegramBot:
 		if jobConfig.RunAtStartup {
 			return gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())

@@ -124,8 +124,6 @@ func (cl *ConcurrencyLimiter) isSingleton(jobConfig config.JobConfig) bool {
 		return c.Singleton
 	case config.ConfigCronJobsProcessUnloadRequests:
 		return c.Singleton
-	case config.ConfigCronJobsResyncContracts:
-		return c.Singleton
 	case config.ConfigCronJobsSyncContracts:
 		return c.Singleton
 	case config.ConfigCronJobsTelegramBot:

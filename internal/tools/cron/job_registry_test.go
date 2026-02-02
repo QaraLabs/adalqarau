@@ -462,11 +462,6 @@ func TestJobRegistry_parseTimeout_AllJobTypes(t *testing.T) {
 			expectTimeout: 2 * time.Hour,
 		},
 		{
-			name:          "ResyncContracts",
-			config:        config.ConfigCronJobsResyncContracts{Timeout: "4h"},
-			expectTimeout: 4 * time.Hour,
-		},
-		{
 			name:          "SyncContracts",
 			config:        config.ConfigCronJobsSyncContracts{Timeout: "3h"},
 			expectTimeout: 3 * time.Hour,

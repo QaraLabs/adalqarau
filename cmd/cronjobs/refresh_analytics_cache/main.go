@@ -453,14 +453,20 @@ func refreshIndicatorsByRegion(ctx context.Context, pool database.DBPool) error 
 	for _, table := range tables {
 		counts, countErr := fetchIndicatorCountsByRegion(ctx, pool, table)
 		if countErr != nil {
-			logger.Error(ctx, fmt.Sprintf("Error counting indicators for table %s", table.TableName),
-				logger.WithError(countErr))
+			logger.Error(
+				ctx,
+				fmt.Sprintf("Error counting indicators for table %s", table.TableName),
+				logger.WithError(countErr),
+			)
 			continue
 		}
 
 		if upsertErr := upsertIndicatorsByRegionTable(ctx, pool, table, regions, normBases, counts); upsertErr != nil {
-			logger.Error(ctx, fmt.Sprintf("Error refreshing indicators by region for table %s", table.TableName),
-				logger.WithError(upsertErr))
+			logger.Error(
+				ctx,
+				fmt.Sprintf("Error refreshing indicators by region for table %s", table.TableName),
+				logger.WithError(upsertErr),
+			)
 			continue
 		}
 	}
@@ -553,7 +559,12 @@ func upsertIndicatorsByRegionTable(
 		`, reg.id, reg.name, table.Indicator, table.Label, pendingCount, bases.totalContracts,
 			bases.contracts10M, bases.directContracts, bases.items100K, bases.uniquePairs)
 		if err != nil {
-			return fmt.Errorf("insert indicator by region cache for %s/%d: %w", table.Indicator, reg.id, err)
+			return fmt.Errorf(
+				"insert indicator by region cache for %s/%d: %w",
+				table.Indicator,
+				reg.id,
+				err,
+			)
 		}
 	}
 
