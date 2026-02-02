@@ -2,6 +2,9 @@ package sync_contracts
 
 import (
 	"context"
+	"fmt"
+	"sync"
+	"time"
 
 	"github.com/DACA-Project/daca-api/config"
 	contractrepo "github.com/DACA-Project/daca-api/internal/repository/contract"
@@ -11,27 +14,177 @@ import (
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
 
+const (
+	startYear     = 2016
+	currentYear   = 2026
+	checkInterval = 1 * time.Minute
+	syncBuffer    = 3 * 24 * time.Hour // 3 days buffer to catch missed updates
+)
+
+type yearSyncer struct {
+	ctx           context.Context
+	year          int
+	cfg           *config.Config
+	service       *contract.Service
+	repo          *contractrepo.Repository
+	entityType    string
+	yearStart     time.Time
+	yearEnd       time.Time
+	isCurrentYear bool
+	ticker        *time.Ticker
+}
+
+// RunSyncContractsCron runs the contract sync as a long-running process.
+// It spawns a goroutine for each year from 2016 to 2026, and each goroutine
+// syncs contracts for its year independently, tracking progress in cron_info.
 func RunSyncContractsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
+	if !cfg.Cron.Jobs.SyncContracts.Enabled {
+		logger.Info(ctx, "Cron job disabled: sync_contracts")
+		return
+	}
+
 	contractRepo := contractrepo.NewContractRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
 	contractService := contract.NewContractService(contractRepo, configRepo)
 
-	if !cfg.Cron.Jobs.SyncContracts.Enabled {
-		logger.Info(ctx, "Cron job disabled: fetching contracts")
-		return
+	logger.Info(ctx, "Starting yearly contract sync",
+		logger.WithInt("start_year", startYear),
+		logger.WithInt("end_year", currentYear))
+
+	var wg sync.WaitGroup
+	for year := startYear; year <= currentYear; year++ {
+		wg.Add(1)
+		go runYearSync(ctx, year, cfg, contractService, contractRepo, &wg)
 	}
 
-	logger.Info(ctx, "Cron job started: fetching contracts")
+	wg.Wait()
+	logger.Info(ctx, "All yearly sync goroutines completed")
+}
 
-	businessCfg, _ := configRepo.GetBusinessConfig(ctx)
-	if businessCfg.ParallelWorkersEnabled {
-		logger.Info(ctx, "Parallel workers enabled, starting parallel sync")
-		if err := contractService.FetchContractsParallel(ctx, *cfg); err != nil {
-			logger.Error(ctx, "Error in parallel fetch", logger.WithError(err))
+func runYearSync(
+	ctx context.Context,
+	year int,
+	cfg *config.Config,
+	service *contract.Service,
+	repo *contractrepo.Repository,
+	wg *sync.WaitGroup,
+) {
+	defer wg.Done()
+
+	syncer := &yearSyncer{
+		ctx:           ctx,
+		year:          year,
+		cfg:           cfg,
+		service:       service,
+		repo:          repo,
+		entityType:    fmt.Sprintf("contract_%d", year),
+		yearStart:     time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC),
+		yearEnd:       time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC),
+		isCurrentYear: year == currentYear,
+		ticker:        time.NewTicker(checkInterval),
+	}
+	defer syncer.ticker.Stop()
+
+	logger.Info(ctx, "Starting sync goroutine",
+		logger.WithInt("year", year),
+		logger.WithString("entity_type", syncer.entityType))
+
+	syncer.run()
+}
+
+func (s *yearSyncer) run() {
+	for {
+		if s.isContextDone() {
+			logger.Info(s.ctx, "Sync goroutine shutting down", logger.WithInt("year", s.year))
+			return
 		}
-	} else {
-		if err := contractService.FetchContracts(ctx, *cfg); err != nil {
-			logger.Error(ctx, "Error fetching contracts", logger.WithError(err))
+
+		if !s.syncIteration() {
+			s.waitForNextCheck()
 		}
+	}
+}
+
+func (s *yearSyncer) isContextDone() bool {
+	select {
+	case <-s.ctx.Done():
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *yearSyncer) syncIteration() bool {
+	lastSyncTime, err := s.repo.GetLastSyncTime(s.ctx, s.entityType)
+	if err != nil {
+		logger.Error(s.ctx, "Failed to get last sync time",
+			logger.WithInt("year", s.year),
+			logger.WithError(err))
+		return false
+	}
+
+	lastSyncTime = s.clampToYearStart(lastSyncTime)
+	endDate := s.getEndDate()
+
+	if !lastSyncTime.Before(endDate) {
+		return false
+	}
+
+	syncFrom := s.getSyncFrom(lastSyncTime)
+	s.logSyncStart(syncFrom, endDate)
+
+	if err = s.service.FetchContractsForDateRange(s.ctx, *s.cfg, syncFrom, endDate); err != nil {
+		logger.Error(s.ctx, "Failed to sync contracts",
+			logger.WithInt("year", s.year),
+			logger.WithError(err))
+		return false
+	}
+
+	if err = s.repo.UpdateLastSyncTime(s.ctx, s.entityType, endDate); err != nil {
+		logger.Error(s.ctx, "Failed to update sync time",
+			logger.WithInt("year", s.year),
+			logger.WithError(err))
+	}
+
+	logger.Info(s.ctx, "Sync iteration completed",
+		logger.WithInt("year", s.year),
+		logger.WithString("synced_to", endDate.Format("2006-01-02")))
+
+	return true
+}
+
+func (s *yearSyncer) clampToYearStart(t time.Time) time.Time {
+	if t.Before(s.yearStart) {
+		return s.yearStart
+	}
+	return t
+}
+
+func (s *yearSyncer) getEndDate() time.Time {
+	if s.isCurrentYear {
+		return time.Now().UTC()
+	}
+	return s.yearEnd
+}
+
+func (s *yearSyncer) getSyncFrom(lastSyncTime time.Time) time.Time {
+	syncFrom := lastSyncTime.Add(-syncBuffer)
+	if syncFrom.Before(s.yearStart) {
+		return s.yearStart
+	}
+	return syncFrom
+}
+
+func (s *yearSyncer) logSyncStart(syncFrom, endDate time.Time) {
+	logger.Info(s.ctx, "Syncing contracts",
+		logger.WithInt("year", s.year),
+		logger.WithString("from", syncFrom.Format("2006-01-02")),
+		logger.WithString("to", endDate.Format("2006-01-02")))
+}
+
+func (s *yearSyncer) waitForNextCheck() {
+	select {
+	case <-s.ctx.Done():
+	case <-s.ticker.C:
 	}
 }

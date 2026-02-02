@@ -314,6 +314,36 @@ func (s *Service) FetchContractsParallel(ctx context.Context, cfg config.Config)
 	return s.FetchContracts(ctx, cfg)
 }
 
+// FetchContractsForDateRange syncs contracts for a specific date range.
+// It fetches all contracts updated between syncFrom and syncTo dates.
+func (s *Service) FetchContractsForDateRange(
+	ctx context.Context,
+	cfg config.Config,
+	syncFrom time.Time,
+	syncTo time.Time,
+) error {
+	logger.Info(ctx, "Fetching contracts for date range",
+		logger.WithString("from", syncFrom.Format("2006-01-02")),
+		logger.WithString("to", syncTo.Format("2006-01-02")))
+
+	progress := s.initProgressTracker(ctx)
+	defer close(progress.done)
+
+	dateFilter := []string{
+		syncFrom.Format("2006-01-02"),
+		syncTo.Format("2006-01-02"),
+	}
+
+	if err := s.fetchContractsByDateLoop(ctx, cfg, dateFilter, progress); err != nil {
+		return err
+	}
+
+	logger.Info(ctx, "Date range sync completed",
+		logger.WithInt("total_synced", progress.totalSynced))
+
+	return nil
+}
+
 type progressTracker struct {
 	totalSynced int
 	batchSynced int
