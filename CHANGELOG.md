@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.24.0](https://github.com/DACA-Project/daca-fe/compare/v4.23.1...v4.24.0) (2026-02-02)
+
+
+### Features
+
+* **indicators:** persist search state across indicator navigation ([8787d2f](https://github.com/DACA-Project/daca-fe/commit/8787d2fab4662b3dda922a9a7d9b38098089b7fa))
+* **ui:** add loading overlay for pagination ([5e4452b](https://github.com/DACA-Project/daca-fe/commit/5e4452b0028a62b6aa6e5c89665a590d3eb266df))
+
+
+### Bug Fixes
+
+* **auth:** redirect to login on expired token error ([3403df9](https://github.com/DACA-Project/daca-fe/commit/3403df9affed53a5d75c58336058659f87dbc1f7))
+* **ui:** correct pagination props in company search tables ([d49d57c](https://github.com/DACA-Project/daca-fe/commit/d49d57c1629ca0ff75d3235a55f7da1bbbb6273c))
+
 ## [4.23.1](https://github.com/DACA-Project/daca-fe/compare/v4.23.0...v4.23.1) (2026-01-30)
 
 
