@@ -73,7 +73,8 @@ const { mutate: submit, isPending } = useMutation({
     userStore.login(data.accessToken, data.refreshToken, data.user);
   },
   onError: (error) => {
-    const errorMessage = error instanceof Error ? error.message : "Неизвестная ошибка";
+    const errorMessage =
+      error instanceof Error ? error.message : "Неизвестная ошибка";
     toast({
       title: "Ошибка входа",
       description: errorMessage || "Проверьте правильность введенных данных",

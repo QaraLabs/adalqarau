@@ -38,7 +38,10 @@ export const useTable = (options: {
   const sort = useRouteQuery<string>("sort", "");
 
   const search = useRouteQuery<string>("search", "");
-  const searchVariant = useRouteQuery<string>("searchType", defaultSearchVariant);
+  const searchVariant = useRouteQuery<string>(
+    "searchType",
+    defaultSearchVariant,
+  );
 
   // Apply stored search values to URL if not already present
   if (!hasUrlSearch && searchStore.search) {
