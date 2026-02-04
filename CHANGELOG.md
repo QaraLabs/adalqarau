@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.24.1](https://github.com/DACA-Project/daca-fe/compare/v4.24.0...v4.24.1) (2026-02-04)
+
+
+### Bug Fixes
+
+* improve navigation and pagination in indicator components ([ab77817](https://github.com/DACA-Project/daca-fe/commit/ab778170dec7517c9d68dace69c522c6b54de1dd))
+
 ## [4.24.0](https://github.com/DACA-Project/daca-fe/compare/v4.23.1...v4.24.0) (2026-02-02)
 
 
