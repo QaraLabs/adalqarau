@@ -62,12 +62,22 @@ const { mutate: submit, isPending } = useMutation({
     rememberMe: boolean;
   }) => api.authLogin(form),
   onSuccess: (data) => {
+    if (!data || !data.accessToken || !data.refreshToken || !data.user) {
+      toast({
+        title: "Ошибка авторизации",
+        description: "Получены неполные данные от сервера. Попробуйте снова.",
+        variant: "destructive",
+      });
+      return;
+    }
     userStore.login(data.accessToken, data.refreshToken, data.user);
   },
-  onError: () => {
+  onError: (error) => {
+    const errorMessage = error instanceof Error ? error.message : "Неизвестная ошибка";
     toast({
-      title: "Неправильный логин или пароль",
-      description: "Пожалуйста проверьте правильность введенных вами данных",
+      title: "Ошибка входа",
+      description: errorMessage || "Проверьте правильность введенных данных",
+      variant: "destructive",
     });
   },
 });

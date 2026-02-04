@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useQuery, keepPreviousData } from "@tanstack/vue-query";
 import { useRouteQuery } from "@vueuse/router";
 import { useDebounce } from "@vueuse/core";
+import { useRouter } from "vue-router";
 import {
   FileWarning,
   TrendingDown,
@@ -37,7 +38,6 @@ import {
 } from "@/shared/ui/tooltip";
 import { api, type SortIndicator } from "@/shared/api";
 import { TablePagination, TableWrapper } from "@/entities/indicator";
-import CompanyIndicatorsModal from "./CompanyIndicatorsModal.vue";
 
 const INDICATOR_CONFIG = {
   contractSumIncrease: {
@@ -213,16 +213,16 @@ function toggleRow(index: number) {
   expandedRows.value = new Set(expandedRows.value);
 }
 
-// Modal state
-const modalOpen = ref(false);
-const selectedCompany = ref<{ bin: string; name: string } | null>(null);
+const router = useRouter();
 
 function openCompanyModal(company: (typeof companies.value)[number]) {
-  selectedCompany.value = {
-    bin: company.company?.bin || "",
-    name: company.company?.name || "",
-  };
-  modalOpen.value = true;
+  const bin = company.company?.bin || "";
+  if (bin) {
+    router.push({
+      path: "/indicators/COMPANY_INDICATORS",
+      query: { bin },
+    });
+  }
 }
 
 function getIndicatorCount(
@@ -481,13 +481,5 @@ function getIndicatorCount(
         <TablePagination v-model="page" :total="pageInfo?.totalPages" />
       </template>
     </TableWrapper>
-
-    <!-- Company Indicators Modal -->
-    <CompanyIndicatorsModal
-      v-if="selectedCompany"
-      v-model:open="modalOpen"
-      :bin="selectedCompany.bin"
-      :company-name="selectedCompany.name"
-    />
   </div>
 </template>

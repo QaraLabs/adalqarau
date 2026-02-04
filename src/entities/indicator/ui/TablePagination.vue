@@ -30,7 +30,7 @@ const page = defineModel<number>({ default: 1 });
     v-model:page="page"
     :total="total"
     :sibling-count="siblingCount"
-    :items-per-page="3"
+    :items-per-page="1"
     show-edges
   >
     <PaginationContent v-slot="{ items }">
