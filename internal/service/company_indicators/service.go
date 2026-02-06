@@ -2,6 +2,7 @@ package company_indicators
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
@@ -33,6 +34,7 @@ type Repository interface {
 		excludedIndicators []pbshared.SortIndicator,
 		limit, offset uint64,
 	) (*repocompanyindicators.SearchCompaniesResult, error)
+	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
 }
 
 type CustomerSupplierRepository interface {

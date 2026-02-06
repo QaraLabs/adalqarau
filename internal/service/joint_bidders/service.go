@@ -2,6 +2,7 @@ package joint_bidders
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/common"
@@ -32,6 +33,7 @@ type Repository interface {
 	ProcessFrequentCobidders(ctx context.Context, threshold float64) error
 	// ProcessFrequentCobidders3 processes triples of suppliers.
 	ProcessFrequentCobidders3(ctx context.Context, threshold float64) error
+	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
 }
 
 // CompanyRepository provides company data enrichment.

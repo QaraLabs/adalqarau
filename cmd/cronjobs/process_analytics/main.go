@@ -1,4 +1,4 @@
-package refresh_analytics_cache
+package process_analytics
 
 import (
 	"context"
@@ -56,7 +56,7 @@ func beginTxWithTimeout(ctx context.Context, pool database.DBPool) (pgx.Tx, erro
 	return tx, nil
 }
 
-func RunRefreshAnalyticsCacheCron(
+func RunProcessAnalyticsCron(
 	ctx context.Context,
 	cfg *config.Config,
 	pool database.DBPool,
@@ -64,12 +64,12 @@ func RunRefreshAnalyticsCacheCron(
 	taskCtx, cancel := context.WithTimeout(ctx, extendedJobTimeout)
 	defer cancel()
 
-	if !cfg.Cron.Jobs.RefreshAnalyticsCache.Enabled {
-		logger.Error(ctx, "Cron job disabled: refresh analytics cache")
+	if !cfg.Cron.Jobs.ProcessAnalytics.Enabled {
+		logger.Error(ctx, "Cron job disabled: process analytics")
 		return
 	}
 
-	logger.Info(ctx, "Cron job started: refresh analytics cache")
+	logger.Info(ctx, "Cron job started: process analytics")
 
 	// Refresh all cache tables
 	refreshers := []struct {
@@ -97,7 +97,7 @@ func RunRefreshAnalyticsCacheCron(
 		}
 	}
 
-	logger.Info(ctx, "Cron job completed: refresh analytics cache")
+	logger.Info(ctx, "Cron job completed: process analytics")
 }
 
 func refreshMarketStats(ctx context.Context, pool database.DBPool) error {

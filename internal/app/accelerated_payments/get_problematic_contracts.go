@@ -39,8 +39,9 @@ func (i *Implementation) GetAcceleratedPayments(
 		new(analysis.ProblematicContract).ToProtoSlice,
 		func(pbContracts []*pb.AcceleratedPayment, page *pbshared.PageDescriptor) interface{} {
 			return &pb.GetAcceleratedPaymentsResponse{
-				Payments: pbContracts,
-				Page:     page,
+				Payments:    pbContracts,
+				Page:        page,
+				LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
 			}
 		},
 		"Нет доступных 'Ускоренное согласование оплаты'",

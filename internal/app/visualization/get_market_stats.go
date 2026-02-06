@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -56,5 +57,6 @@ func (i *Implementation) GetMarketStats(
 		TotalContracts: result.TotalContracts,
 		TotalCustomers: result.TotalCustomers,
 		TotalSuppliers: result.TotalSuppliers,
+		LastUpdated:    handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

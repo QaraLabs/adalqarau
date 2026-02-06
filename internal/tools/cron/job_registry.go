@@ -214,11 +214,7 @@ func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 		return c.Schedule
 	case config.ConfigCronJobsProcessUnloadRequests:
 		return c.Schedule
-	case config.ConfigCronJobsRefreshAnalyticsCache:
-		return c.Schedule
-	case config.ConfigCronJobsSyncContracts:
-		return c.Schedule
-	case config.ConfigCronJobsCacheWarmup:
+	case config.ConfigCronJobsProcessAnalytics:
 		return c.Schedule
 	default:
 		return ""
@@ -250,9 +246,7 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessUnloadRequests:
 		timeoutStr = c.Timeout
-	case config.ConfigCronJobsRefreshAnalyticsCache:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsSyncContracts:
+	case config.ConfigCronJobsProcessAnalytics:
 		timeoutStr = c.Timeout
 	default:
 		return 0
@@ -294,13 +288,7 @@ func (jr *JobRegistry) GetRunAtStartup(jobConfig config.JobConfig) bool {
 		return c.RunAtStartup
 	case config.ConfigCronJobsProcessProblematicContracts:
 		return c.RunAtStartup
-	case config.ConfigCronJobsRefreshAnalyticsCache:
-		return c.RunAtStartup
-	case config.ConfigCronJobsSyncContracts:
-		return c.RunAtStartup
-	case config.ConfigCronJobsTelegramBot:
-		return c.RunAtStartup
-	case config.ConfigCronJobsCacheWarmup:
+	case config.ConfigCronJobsProcessAnalytics:
 		return c.RunAtStartup
 	default:
 		return false

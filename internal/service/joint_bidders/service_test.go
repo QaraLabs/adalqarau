@@ -83,6 +83,11 @@ func (m *MockRepository) ProcessFrequentCobidders3(
 	return errors.New("not implemented")
 }
 
+func (m *MockRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
+	zero := time.Time{}
+	return &zero, nil
+}
+
 // MockCompanyRepository mocks the company repository.
 type MockCompanyRepository struct {
 	getCompaniesByBINs func(ctx context.Context, bins []string) (map[string]*company.Company, error)

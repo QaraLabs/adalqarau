@@ -4,6 +4,7 @@ package company_indicators.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
 
 import "shared/v1/shared.proto";
 
@@ -71,6 +72,7 @@ message GetCompanyIndicatorsResponse {
       (google.api.field_behavior) = REQUIRED];
   // Pagination metadata.
   shared.v1.PageDescriptor page = 3 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 4;
 }
 
 message GetCompanyIndicatorsSummaryRequest {
@@ -85,6 +87,7 @@ message GetCompanyIndicatorsSummaryResponse {
   CompanyInfo company = 1 [(google.api.field_behavior) = REQUIRED];
   // Summary of appearances by indicator type.
   IndicatorSummary summary = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
 }
 
 // CompanyInfo contains basic information about the company.
@@ -308,9 +311,10 @@ message SearchCompaniesRequest {
 message SearchCompaniesResponse {
   // List of companies matching the search query, sorted by indicator count.
   repeated CompanyWithIndicators companies = 1 [
-    (google.api.field_behavior) = REQUIRED];
+      (google.api.field_behavior) = REQUIRED];
   // Pagination metadata.
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
 }
 
 // CompanyWithIndicators represents a company with its indicator counts.

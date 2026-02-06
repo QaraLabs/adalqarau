@@ -39,8 +39,9 @@ func (i *Implementation) GetPartnershipIntensities(
 		new(analysis.CustomerSupplierPair).ToProtoSlice,
 		func(pbPairs []*pb.PartnershipIntensity, page *pbshared.PageDescriptor) interface{} {
 			return &pb.GetPartnershipIntensitiesResponse{
-				Pairs: pbPairs,
-				Page:  page,
+				Pairs:       pbPairs,
+				Page:        page,
+				LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
 			}
 		},
 		"Нет пар 'Заказчик - Поставщик' для указанных параметров",

@@ -4,6 +4,7 @@ package super_dumping.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
 
 import "shared/v1/shared.proto";
 
@@ -77,6 +78,7 @@ message GetSuperDumpingContractsResponse {
   repeated SuperDumpingContract contracts = 1 [
       (google.api.field_behavior) = REQUIRED];
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
 }
 
 message GetSuperDumpingContractResponse {

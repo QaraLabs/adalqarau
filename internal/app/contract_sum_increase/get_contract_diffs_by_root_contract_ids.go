@@ -8,6 +8,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
@@ -95,7 +96,8 @@ func (i *Implementation) GetContractSumIncreasesByRootContractIds(
 	)
 
 	return connect.NewResponse(&pb.GetContractSumIncreasesByRootContractIdsResponse{
-		Contracts: responseItems,
+		Contracts:   responseItems,
+		LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
 	}), nil
 }
 

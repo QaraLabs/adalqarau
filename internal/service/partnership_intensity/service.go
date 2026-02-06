@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/common"
@@ -26,6 +27,7 @@ type Repository interface {
 		filter export.GetIndicatorFilter,
 	) (int64, error)
 	UpdateCustomerSupplierPair(ctx context.Context, updateRequest common.UpdateRequest) error
+	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
 }
 
 type CustomerSupplierRepository interface {

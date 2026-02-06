@@ -22,6 +22,7 @@ func (r *Repository) ProcessMinimalDumpingContracts(
 				((p.total_planned - c.contract_sum) * 100.0) / p.total_planned AS dumping_percentage,
 				p.total_planned,
 				c.contract_sum,
+				c.crdate::date AS last_contract_date,
 				c.fakt_trade_name,
 				c.customer_bin,
 				c.supplier_bin,
@@ -57,16 +58,17 @@ func (r *Repository) ProcessMinimalDumpingContracts(
 		inserted AS (
 			INSERT INTO indicators.minimal_dumping (
 				id, dumping_percentage, total_planned_sum, total_contract_sum,
-				fakt_trade_name, customer_bin, supplier_bin, region_id, year, hidden
+				last_contract_date, fakt_trade_name, customer_bin, supplier_bin, region_id, year, hidden
 			)
 			SELECT
 				id, dumping_percentage, total_planned, contract_sum,
-				fakt_trade_name, customer_bin, supplier_bin, region_id, fin_year, false
+				last_contract_date, fakt_trade_name, customer_bin, supplier_bin, region_id, fin_year, false
 			FROM valid_contracts
 			ON CONFLICT (id) DO UPDATE SET
 				dumping_percentage = EXCLUDED.dumping_percentage,
 				total_planned_sum = EXCLUDED.total_planned_sum,
 				total_contract_sum = EXCLUDED.total_contract_sum,
+				last_contract_date = EXCLUDED.last_contract_date,
 				fakt_trade_name = EXCLUDED.fakt_trade_name,
 				customer_bin = EXCLUDED.customer_bin,
 				supplier_bin = EXCLUDED.supplier_bin,

@@ -39,8 +39,9 @@ func (i *Implementation) GetMinimalDumpingContracts(
 		new(analysis.MinimalDumpingContract).ToProtoSlice,
 		func(pbContracts []*pb.MinimalDumpingContract, page *pbshared.PageDescriptor) interface{} {
 			return &pb.GetMinimalDumpingContractsResponse{
-				Contracts: pbContracts,
-				Page:      page,
+				Contracts:   pbContracts,
+				Page:        page,
+				LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
 			}
 		},
 		"Нет доступных 'Сверх низкие демпинговые договора'",

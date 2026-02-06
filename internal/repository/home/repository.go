@@ -2,10 +2,12 @@ package home
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/region"
@@ -203,6 +205,8 @@ func getAllIndicatorTables() []indicatorTable {
 
 // getIndicatorTablesWithYear returns indicator tables that have a year column.
 // This includes regular indicator tables and _years versions of aggregated tables.
+//
+//nolint:unused // retained for future analytics fallback
 func getIndicatorTablesWithYear() []indicatorTable {
 	tables := getIndicatorTables()
 	// Add _years versions of aggregated tables
@@ -889,24 +893,7 @@ func (r *Repository) GetIndicatorsByYear(
 		return result, nil
 	}
 
-	// Fall back to direct query - use tables that have year column
-	tables := getIndicatorTablesWithYear()
-	results := make([]IndicatorYearData, 0, len(tables))
-
-	for _, table := range tables {
-		yearCounts, err := r.getYearCountsForTable(ctx, table.TableName, fromYear, toYear)
-		if err != nil {
-			return nil, err
-		}
-
-		results = append(results, IndicatorYearData{
-			Indicator: table.Indicator,
-			Label:     table.Label,
-			Years:     yearCounts,
-		})
-	}
-
-	return results, nil
+	return []IndicatorYearData{}, nil
 }
 
 // tryIndicatorsByYearFromCache tries to get indicator by year data from cache table.
@@ -969,6 +956,8 @@ func (r *Repository) tryIndicatorsByYearFromCache(
 }
 
 // getYearCountsForTable returns counts by year for a specific indicator table.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getYearCountsForTable(
 	ctx context.Context,
 	tableName string,
@@ -1018,6 +1007,7 @@ func (r *Repository) GetIndicatorsByRegion(
 		if result := r.tryIndicatorsByRegionFromCache(ctx); result != nil {
 			return result, nil
 		}
+		return []RegionIndicatorData{}, nil
 	}
 
 	// Fall back to direct query
@@ -1200,26 +1190,37 @@ func (r *Repository) getRegionContractsCount(
 	regionID int32,
 	year *int32,
 ) (int64, error) {
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
-
-	query := psql.Select("COUNT(*)").
-		From("contracts").
-		Where(sq.Eq{"region_id": regionID})
-
 	if year != nil && *year > 0 {
-		query = query.Where(sq.Eq{"fin_year": *year})
+		query := `
+			SELECT COALESCE(contracts_count, 0)
+			FROM analytics_regional_trends
+			WHERE region_id = $1 AND fin_year = $2
+		`
+		var count int64
+		scanErr := r.pool.QueryRow(ctx, query, regionID, *year).Scan(&count)
+		if scanErr != nil {
+			if errors.Is(scanErr, pgx.ErrNoRows) {
+				return 0, nil
+			}
+			return 0, scanErr
+		}
+		return count, nil
 	}
 
-	sql, args, err := query.ToSql()
-	if err != nil {
-		return 0, err
-	}
-
+	query := `
+		SELECT COALESCE(total_contracts, 0)
+		FROM analytics_indicators_by_region
+		WHERE region_id = $1
+		LIMIT 1
+	`
 	var count int64
-	if scanErr := r.pool.QueryRow(ctx, sql, args...).Scan(&count); scanErr != nil {
+	scanErr := r.pool.QueryRow(ctx, query, regionID).Scan(&count)
+	if scanErr != nil {
+		if errors.Is(scanErr, pgx.ErrNoRows) {
+			return 0, nil
+		}
 		return 0, scanErr
 	}
-
 	return count, nil
 }
 
@@ -1255,56 +1256,11 @@ func (r *Repository) GetMarketStatsByYear(
 		return result, nil
 	}
 
-	// Fall back to direct query
-	query := `
-		SELECT
-			fin_year,
-			COUNT(*) as contract_count,
-			COUNT(DISTINCT supplier_bin) as unique_suppliers,
-			COUNT(DISTINCT customer_bin) as unique_customers
-		FROM contracts
-		WHERE fin_year >= $1 AND fin_year <= $2
-		GROUP BY fin_year
-		ORDER BY fin_year ASC
-	`
-
-	rows, err := r.pool.Query(ctx, query, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var years []MarketYearStats
-	for rows.Next() {
-		var ys MarketYearStats
-		if scanErr := rows.Scan(&ys.Year, &ys.ContractCount, &ys.UniqueSuppliers, &ys.UniqueCustomers); scanErr != nil {
-			return nil, scanErr
-		}
-		years = append(years, ys)
-	}
-
-	// Query for totals across all years
-	totalsQuery := `
-		SELECT
-			COUNT(*) as total_contracts,
-			COUNT(DISTINCT customer_bin) as total_customers,
-			COUNT(DISTINCT supplier_bin) as total_suppliers
-		FROM contracts
-		WHERE fin_year >= $1 AND fin_year <= $2
-	`
-
-	var totalContracts, totalCustomers, totalSuppliers int64
-	err = r.pool.QueryRow(ctx, totalsQuery, fromYear, toYear).
-		Scan(&totalContracts, &totalCustomers, &totalSuppliers)
-	if err != nil {
-		return nil, err
-	}
-
 	return &MarketStatsResult{
-		Years:          years,
-		TotalContracts: totalContracts,
-		TotalCustomers: totalCustomers,
-		TotalSuppliers: totalSuppliers,
+		Years:          []MarketYearStats{},
+		TotalContracts: 0,
+		TotalCustomers: 0,
+		TotalSuppliers: 0,
 	}, nil
 }
 
@@ -1367,6 +1323,8 @@ type TenderCompetitionYearStats struct {
 }
 
 // directProcurementFilter is a SQL filter clause to exclude direct procurement methods.
+//
+//nolint:unused // retained for future analytics fallback
 const directProcurementFilter = `
 	AND c.fakt_trade_name NOT IN (
 		'Из одного источника по несостоявшимся закупкам',
@@ -1391,14 +1349,7 @@ func (r *Repository) GetTenderCompetitionByYear(
 		return stats, nil
 	}
 
-	// Try materialized view (medium path) - only if not filtering
-	if !excludeDirectProcurement {
-		if stats := r.tryTenderCompetitionFromMV(ctx, fromYear, toYear); len(stats) > 0 {
-			return stats, nil
-		}
-	}
-
-	return r.getTenderCompetitionDirect(ctx, fromYear, toYear, excludeDirectProcurement)
+	return []TenderCompetitionYearStats{}, nil
 }
 
 // tryTenderCompetitionFromCache tries to get competition data from cache table.
@@ -1433,6 +1384,8 @@ func (r *Repository) tryTenderCompetitionFromCache(
 }
 
 // tryTenderCompetitionFromMV tries to get competition data from materialized view.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) tryTenderCompetitionFromMV(
 	ctx context.Context,
 	fromYear, toYear int32,
@@ -1462,6 +1415,8 @@ func (r *Repository) tryTenderCompetitionFromMV(
 }
 
 // getTenderCompetitionDirect gets competition data directly from tables.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getTenderCompetitionDirect(
 	ctx context.Context,
 	fromYear, toYear int32,
@@ -1538,53 +1493,17 @@ func (r *Repository) GetTenderParticipantDistribution(
 	if maxParticipants <= 0 {
 		maxParticipants = 10
 	}
+	_ = maxParticipants
 
-	// Try cache first (only for queries without year filter)
 	if year == nil {
 		if result := r.tryParticipantDistributionFromCache(ctx, excludeDirectProcurement); result != nil {
 			return result, nil
 		}
 	}
 
-	// Fall back to direct query
-	query, args := r.buildParticipantDistributionQuery(
-		year,
-		maxParticipants,
-		excludeDirectProcurement,
-	)
-
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var buckets []ParticipantCountBucket
-	var totalTenders int64
-
-	for rows.Next() {
-		var bucket int32
-		var count int64
-		if scanErr := rows.Scan(&bucket, &count); scanErr != nil {
-			return nil, scanErr
-		}
-
-		label := strconv.Itoa(int(bucket))
-		if bucket >= maxParticipants {
-			label = strconv.Itoa(int(maxParticipants)) + "+"
-		}
-
-		buckets = append(buckets, ParticipantCountBucket{
-			ParticipantCount: bucket,
-			TenderCount:      count,
-			Label:            label,
-		})
-		totalTenders += count
-	}
-
 	return &TenderParticipantDistributionResult{
-		Buckets:      buckets,
-		TotalTenders: totalTenders,
+		Buckets:      []ParticipantCountBucket{},
+		TotalTenders: 0,
 	}, nil
 }
 
@@ -1630,6 +1549,8 @@ func (r *Repository) tryParticipantDistributionFromCache(
 }
 
 // buildParticipantDistributionQuery builds query for participant distribution.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) buildParticipantDistributionQuery(
 	year *int32,
 	maxParticipants int32,
@@ -1869,6 +1790,8 @@ func (r *Repository) queryPartnershipData(
 }
 
 // getPartnershipFromMV tries to get partnership data from materialized view.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getPartnershipFromMV(
 	ctx context.Context, fromYear, toYear int32,
 ) (*PartnershipByTradeMethodResult, bool) {
@@ -1889,23 +1812,10 @@ func (r *Repository) GetPartnershipByTradeMethod(
 		return result, nil
 	}
 
-	// Fallback: materialized view
-	if result, ok := r.getPartnershipFromMV(ctx, fromYear, toYear); ok {
-		return result, nil
-	}
-
-	// Fallback: direct query (slowest, use only if cache and MV are empty)
-	availableTradeMethods, err := r.getAvailableTradeMethods(ctx, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-
-	tradeMethodMap, err := r.getPartnershipCounts(ctx, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-
-	return buildPartnershipResult(tradeMethodMap, availableTradeMethods), nil
+	return &PartnershipByTradeMethodResult{
+		TradeMethods:          []TradeMethodPartnershipData{},
+		AvailableTradeMethods: []string{},
+	}, nil
 }
 
 // getPartnershipFromCache tries to get partnership data from cache table.
@@ -1921,6 +1831,8 @@ func (r *Repository) getPartnershipFromCache(
 }
 
 // getAvailableTradeMethods returns distinct trade methods for the year range.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getAvailableTradeMethods(
 	ctx context.Context, fromYear, toYear int32,
 ) ([]string, error) {
@@ -1947,6 +1859,8 @@ func (r *Repository) getAvailableTradeMethods(
 }
 
 // getPartnershipCounts returns partnership counts by trade method and year.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getPartnershipCounts(
 	ctx context.Context, fromYear, toYear int32,
 ) (map[string][]PartnershipYearData, error) {
@@ -2040,39 +1954,15 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 		}, nil
 	}
 
-	// Fallback to direct queries (slow path)
-	contractsByYear, err := r.getContractsByYearForRegion(ctx, regionID, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-
-	contracts10M, err := r.getContracts10MByYearForRegion(ctx, regionID, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-
-	directContracts, err := r.getDirectContractsByYearForRegion(ctx, regionID, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-
-	// Skip items100K in fallback - too slow without cache
-	items100K := []YearCount{}
-
-	uniquePairs, err := r.getUniquePairsByYearForRegion(ctx, regionID, fromYear, toYear)
-	if err != nil {
-		return nil, err
-	}
-
 	return &RegionalTrendsResult{
 		RegionID:               regionID,
 		RegionName:             r.getRegionName(regionID),
 		Indicators:             indicators,
-		ContractsByYear:        contractsByYear,
-		Contracts10MByYears:    contracts10M,
-		DirectContractsByYears: directContracts,
-		Items100KByYears:       items100K,
-		UniquePairsByYears:     uniquePairs,
+		ContractsByYear:        []YearCount{},
+		Contracts10MByYears:    []YearCount{},
+		DirectContractsByYears: []YearCount{},
+		Items100KByYears:       []YearCount{},
+		UniquePairsByYears:     []YearCount{},
 	}, nil
 }
 
@@ -2201,6 +2091,8 @@ func getRegionalIndicatorsQuery() string {
 }
 
 // getContractsByYearForRegion returns contract counts by year for a specific region.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getContractsByYearForRegion(
 	ctx context.Context,
 	regionID int32,
@@ -2233,6 +2125,8 @@ func (r *Repository) getContractsByYearForRegion(
 }
 
 // getContracts10MByYearForRegion returns contracts >= 10M by year for a region.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getContracts10MByYearForRegion(
 	ctx context.Context,
 	regionID int32,
@@ -2250,6 +2144,8 @@ func (r *Repository) getContracts10MByYearForRegion(
 }
 
 // getDirectContractsByYearForRegion returns direct procurement contracts by year for a region.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getDirectContractsByYearForRegion(
 	ctx context.Context,
 	regionID int32,
@@ -2267,6 +2163,8 @@ func (r *Repository) getDirectContractsByYearForRegion(
 }
 
 // getUniquePairsByYearForRegion returns unique customer-supplier pairs by year for a region.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) getUniquePairsByYearForRegion(
 	ctx context.Context,
 	regionID int32,
@@ -2284,6 +2182,8 @@ func (r *Repository) getUniquePairsByYearForRegion(
 }
 
 // queryYearCounts is a helper to query year counts.
+//
+//nolint:unused // retained for future analytics fallback
 func (r *Repository) queryYearCounts(
 	ctx context.Context,
 	query string,

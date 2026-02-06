@@ -2,6 +2,7 @@ package joint_bidders
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
@@ -63,6 +64,10 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	_ = s.cache.Set(ctx, cacheKey, years)
 	return years, nil
+}
+
+func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return s.repo.GetLastUpdatedAt(ctx)
 }
 
 //nolint:gocognit // Multiple nil checks for optional participants increase complexity but logic is straightforward

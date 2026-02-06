@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/company"
@@ -98,4 +99,8 @@ func (s *Service) EnrichCustomerSupplierPairs(
 	}
 
 	return pairs, nil
+}
+
+func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return s.repo.GetLastUpdatedAt(ctx)
 }

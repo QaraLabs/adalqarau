@@ -393,14 +393,9 @@ func TestJobRegistry_getJobSchedule_AllJobTypes(t *testing.T) {
 			expectSchedule: "0 */2 * * * *",
 		},
 		{
-			name:           "SyncContracts",
-			config:         config.ConfigCronJobsSyncContracts{Schedule: "0 0 0 * * *"},
-			expectSchedule: "0 0 0 * * *",
-		},
-		{
-			name:           "TelegramBot no schedule",
-			config:         config.ConfigCronJobsTelegramBot{},
-			expectSchedule: "",
+			name:           "ProcessAnalytics",
+			config:         config.ConfigCronJobsProcessAnalytics{Schedule: "0 0 23 * * *"},
+			expectSchedule: "0 0 23 * * *",
 		},
 	}
 
@@ -462,8 +457,8 @@ func TestJobRegistry_parseTimeout_AllJobTypes(t *testing.T) {
 			expectTimeout: 2 * time.Hour,
 		},
 		{
-			name:          "SyncContracts",
-			config:        config.ConfigCronJobsSyncContracts{Timeout: "3h"},
+			name:          "ProcessAnalytics",
+			config:        config.ConfigCronJobsProcessAnalytics{Timeout: "3h"},
 			expectTimeout: 3 * time.Hour,
 		},
 		{

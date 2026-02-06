@@ -2,12 +2,10 @@ package internal
 
 import (
 	"context"
-	"time"
 
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/cache_warmup"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/collect_enstru_prices"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/fill_enstru_price_gaps"
 	process_problematic_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_accelerated_payments"
+	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_analytics"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_anomalous_prices"
 	process_contract_fragmentation "github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_fragmentation"
 	process_contract_diff "github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_sum_increase"
@@ -16,14 +14,9 @@ import (
 	process_pairs "github.com/DACA-Project/daca-api/cmd/cronjobs/process_partnership_intensity"
 	process_dumping_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_super_dumping"
 	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_unload_requests"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/refresh_analytics_cache"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/sync_contracts"
 	"github.com/DACA-Project/daca-api/config"
 	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
 )
-
-const telegramBotSleepInterval = 30 * time.Second
 
 // JobDefinition defines a cron job with its handler and configuration.
 type JobDefinition struct {
@@ -39,11 +32,6 @@ func DefineAllJobs(cfg *config.Config) []JobDefinition {
 
 func defineCoreJobs(cfg *config.Config) []JobDefinition {
 	return []JobDefinition{
-		{
-			Name:    "sync_contracts",
-			Handler: sync_contracts.RunSyncContractsCron,
-			Config:  cfg.Cron.Jobs.SyncContracts,
-		},
 		{
 			Name:    "process_contract_diff",
 			Handler: process_contract_diff.RunContractDiffCron,
@@ -90,11 +78,6 @@ func defineSupportJobs(cfg *config.Config) []JobDefinition {
 			Config:  cfg.Cron.Jobs.CollectEnstruPrices,
 		},
 		{
-			Name:    "fill_enstru_price_gaps",
-			Handler: fill_enstru_price_gaps.RunFillEnstruPriceGapsCron,
-			Config:  cfg.Cron.Jobs.FillEnstruPriceGaps,
-		},
-		{
 			Name:    "process_anomalous_prices",
 			Handler: process_anomalous_prices.RunProcessAnomalousPricesCron,
 			Config:  cfg.Cron.Jobs.ProcessAnomalousPrices,
@@ -105,34 +88,9 @@ func defineSupportJobs(cfg *config.Config) []JobDefinition {
 			Config:  cfg.Cron.Jobs.ProcessUnloadRequests,
 		},
 		{
-			Name:    "refresh_analytics_cache",
-			Handler: refresh_analytics_cache.RunRefreshAnalyticsCacheCron,
-			Config:  cfg.Cron.Jobs.RefreshAnalyticsCache,
+			Name:    "process_analytics",
+			Handler: process_analytics.RunProcessAnalyticsCron,
+			Config:  cfg.Cron.Jobs.ProcessAnalytics,
 		},
-		{
-			Name:    "cache_warmup",
-			Handler: cache_warmup.RunCacheWarmupCron,
-			Config:  cfg.Cron.Jobs.CacheWarmup,
-		},
-		{
-			Name:    "telegram_bot",
-			Handler: runTelegramBot,
-			Config:  cfg.Cron.Jobs.TelegramBot,
-		},
-	}
-}
-
-// runTelegramBot runs the Telegram bot as a long-running process.
-func runTelegramBot(ctx context.Context, _ *config.Config, _ database.DBPool) {
-	logger.Info(ctx, "Starting Telegram bot runner as a job")
-
-	for {
-		select {
-		case <-ctx.Done():
-			logger.Info(ctx, "Telegram bot shutting down")
-			return
-		case <-time.After(telegramBotSleepInterval):
-			logger.Debug(ctx, "Telegram bot is running...")
-		}
 	}
 }

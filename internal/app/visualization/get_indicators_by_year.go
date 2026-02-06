@@ -8,6 +8,7 @@ import (
 	"github.com/DACA-Project/daca-api/internal/model/contract"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -55,6 +56,7 @@ func (i *Implementation) GetIndicatorsByYear(
 	}
 
 	return connect.NewResponse(&pb.GetIndicatorsByYearResponse{
-		Indicators: indicators,
+		Indicators:  indicators,
+		LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

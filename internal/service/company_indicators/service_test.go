@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/company"
 	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
@@ -56,6 +57,11 @@ func (m *MockRepository) SearchCompanies(
 		return m.searchCompanies(ctx, query, excludedIndicators, limit, offset)
 	}
 	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
+	zero := time.Time{}
+	return &zero, nil
 }
 
 // MockCustomerSupplierRepository mocks the customer supplier repository.

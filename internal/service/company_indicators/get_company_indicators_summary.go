@@ -4,6 +4,7 @@ import (
 	"context"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -33,6 +34,8 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		return nil, human_error.Internal(err, "Не удалось получить сводку по компании")
 	}
 
+	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
+
 	return &pb.GetCompanyIndicatorsSummaryResponse{
 		Company: &pb.CompanyInfo{
 			Bin:      companyInfo.BIN,
@@ -56,5 +59,6 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			FrequentCobiddersPairsYearlyCount:   summary.FrequentCobiddersPairsYearlyCount,
 			FrequentCobiddersTriplesYearlyCount: summary.FrequentCobiddersTriplesYearlyCount,
 		},
+		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
 	}, nil
 }

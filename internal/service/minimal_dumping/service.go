@@ -2,6 +2,7 @@ package minimal_dumping
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/common"
@@ -28,6 +29,7 @@ type Repository interface {
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error)
 	UpdateMinimalDumpingContract(ctx context.Context, updateRequest common.UpdateRequest) error
+	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
 }
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"

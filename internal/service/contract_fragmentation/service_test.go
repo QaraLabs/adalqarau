@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/common"
@@ -121,6 +122,11 @@ func (m *fullRepositoryMock) GetMaxContractID(ctx context.Context) (int64, error
 		return m.getMaxContractIDFunc(ctx)
 	}
 	return 0, nil
+}
+
+func (m *fullRepositoryMock) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
+	zero := time.Time{}
+	return &zero, nil
 }
 
 type fullCustomerSupplierMock struct {

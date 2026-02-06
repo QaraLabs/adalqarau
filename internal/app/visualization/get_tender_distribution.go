@@ -6,6 +6,7 @@ import (
 	"connectrpc.com/connect"
 
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -55,5 +56,6 @@ func (i *Implementation) GetTenderDistribution(
 	return connect.NewResponse(&pb.GetTenderDistributionResponse{
 		Buckets:      buckets,
 		TotalTenders: result.TotalTenders,
+		LastUpdated:  handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

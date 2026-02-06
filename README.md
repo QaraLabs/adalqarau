@@ -280,20 +280,20 @@ Job schedules are defined in `config/config.yaml` (6-field cron with seconds). T
 
 | Job | Schedule | Description |
 |-----|----------|-------------|
-| `sync_contracts` | Every hour (`0 0 * * * *`) | Sync contracts by lastUpdateDate from GosZakup |
-| `process_contract_diff` | Every 10 min at :02 (`0 2 */10 * * *`) | Contract sum increase analysis |
-| `process_contract_fragmentation` | Every 10 min at :02 (`0 2 */10 * * *`) | Contract fragmentation analysis |
-| `process_pairs` | Every 10 min at :04 (`0 4 */10 * * *`) | Partnership intensity analysis |
-| `process_frequent_cobidders` | Every 10 min at :04 (`0 4 */10 * * *`) | Joint bidder analysis |
-| `process_problematic_contracts` | Every 10 min at :06 (`0 6 */10 * * *`) | Accelerated payments analysis |
-| `process_dumping_contracts` | Every 10 min at :08 (`0 8 */10 * * *`) | Super dumping analysis |
-| `process_minimal_dumping_contracts` | Every 10 min at :08 (`0 8 */10 * * *`) | Minimal dumping analysis |
-| `collect_enstru_prices` | Every minute (`0 */1 * * * *`) | ENSTRU price collection |
-| `fill_enstru_price_gaps` | Every 15 min at :05 (`0 5 */15 * * *`) | Fill ENSTRU price gaps |
-| `process_anomalous_prices` | Every 10 min at :09 (`0 9 */10 * * *`) | Anomalous price detection |
+| `process_contract_diff` | Night window (`0 2 20 * * *`) | Contract sum increase analysis |
+| `process_contract_fragmentation` | Night window (`0 6 20 * * *`) | Contract fragmentation analysis |
+| `process_pairs` | Night window (`0 10 20 * * *`) | Partnership intensity analysis |
+| `process_frequent_cobidders` | Night window (`0 14 20 * * *`) | Joint bidder analysis |
+| `process_problematic_contracts` | Night window (`0 18 20 * * *`) | Accelerated payments analysis |
+| `process_dumping_contracts` | Night window (`0 22 20 * * *`) | Super dumping analysis |
+| `process_minimal_dumping_contracts` | Night window (`0 26 20 * * *`) | Minimal dumping analysis |
+| `collect_enstru_prices` | Night window (`0 */5 20-23 * * *`) | ENSTRU price collection |
+| `process_anomalous_prices` | Night window (`0 30 20 * * *`) | Anomalous price detection |
 | `process_unload_requests` | Every minute (`0 */1 * * * *`) | Excel export processing |
-| `refresh_analytics_cache` | Every 4 hours (`0 0 */4 * * *`) | Refresh analytics caches |
-| `telegram_bot` | Continuous | Telegram notification loop |
+| `process_analytics` | Night window (`0 0 23 * * *`) | Refresh analytics caches |
+
+Standalone commands:
+`cmd/sync_contracts` (continuous contract sync) and `cmd/telegram_bot` (Telegram notification bot).
 
 ## Development
 
