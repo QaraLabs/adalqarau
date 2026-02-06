@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.25.0](https://github.com/DACA-Project/daca-fe/compare/v4.24.1...v4.25.0) (2026-02-06)
+
+
+### Features
+
+* show data freshness in indicator and visualization views ([490c454](https://github.com/DACA-Project/daca-fe/commit/490c454ae8283d074ea1e9e01624f291b1f59f0b))
+
+
+### Bug Fixes
+
+* guard last-updated access in views ([f59934b](https://github.com/DACA-Project/daca-fe/commit/f59934b2dab5e30193d9e110c70812fc03e5bd90))
+
 ## [4.24.1](https://github.com/DACA-Project/daca-fe/compare/v4.24.0...v4.24.1) (2026-02-04)
 
 
