@@ -37,6 +37,7 @@ func (i *Implementation) GetJointBidders(
 			return &pb.GetJointBiddersResponse{
 				JointBidders: pbCobidders,
 				Page:         page,
+				LastUpdated:  handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
 			}
 		},
 		"Нет доступных 'Частых совместных участников'",

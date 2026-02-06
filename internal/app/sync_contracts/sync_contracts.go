@@ -32,17 +32,13 @@ type yearSyncer struct {
 	yearEnd       time.Time
 	isCurrentYear bool
 	ticker        *time.Ticker
+	limiter       chan struct{}
 }
 
-// RunSyncContractsCron runs the contract sync as a long-running process.
+// RunSyncContracts runs the contract sync as a long-running process.
 // It spawns a goroutine for each year from 2016 to 2026, and each goroutine
 // syncs contracts for its year independently, tracking progress in cron_info.
-func RunSyncContractsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {
-	if !cfg.Cron.Jobs.SyncContracts.Enabled {
-		logger.Info(ctx, "Cron job disabled: sync_contracts")
-		return
-	}
-
+func RunSyncContracts(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	contractRepo := contractrepo.NewContractRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
 	contractService := contract.NewContractService(contractRepo, configRepo)
@@ -51,10 +47,11 @@ func RunSyncContractsCron(ctx context.Context, cfg *config.Config, pool database
 		logger.WithInt("start_year", startYear),
 		logger.WithInt("end_year", currentYear))
 
+	syncLimiter := make(chan struct{}, 1)
 	var wg sync.WaitGroup
 	for year := startYear; year <= currentYear; year++ {
 		wg.Add(1)
-		go runYearSync(ctx, year, cfg, contractService, contractRepo, &wg)
+		go runYearSync(ctx, year, cfg, contractService, contractRepo, syncLimiter, &wg)
 	}
 
 	wg.Wait()
@@ -67,6 +64,7 @@ func runYearSync(
 	cfg *config.Config,
 	service *contract.Service,
 	repo *contractrepo.Repository,
+	limiter chan struct{},
 	wg *sync.WaitGroup,
 ) {
 	defer wg.Done()
@@ -82,6 +80,7 @@ func runYearSync(
 		yearEnd:       time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC),
 		isCurrentYear: year == currentYear,
 		ticker:        time.NewTicker(checkInterval),
+		limiter:       limiter,
 	}
 	defer syncer.ticker.Stop()
 
@@ -99,9 +98,8 @@ func (s *yearSyncer) run() {
 			return
 		}
 
-		if !s.syncIteration() {
-			s.waitForNextCheck()
-		}
+		_ = s.syncIteration()
+		s.waitForNextCheck()
 	}
 }
 
@@ -133,6 +131,9 @@ func (s *yearSyncer) syncIteration() bool {
 	syncFrom := s.getSyncFrom(lastSyncTime)
 	s.logSyncStart(syncFrom, endDate)
 
+	s.acquireSyncSlot()
+	defer s.releaseSyncSlot()
+
 	if err = s.service.FetchContractsForDateRange(s.ctx, *s.cfg, syncFrom, endDate); err != nil {
 		logger.Error(s.ctx, "Failed to sync contracts",
 			logger.WithInt("year", s.year),
@@ -151,6 +152,20 @@ func (s *yearSyncer) syncIteration() bool {
 		logger.WithString("synced_to", endDate.Format("2006-01-02")))
 
 	return true
+}
+
+func (s *yearSyncer) acquireSyncSlot() {
+	select {
+	case s.limiter <- struct{}{}:
+	case <-s.ctx.Done():
+	}
+}
+
+func (s *yearSyncer) releaseSyncSlot() {
+	select {
+	case <-s.limiter:
+	default:
+	}
 }
 
 func (s *yearSyncer) clampToYearStart(t time.Time) time.Time {

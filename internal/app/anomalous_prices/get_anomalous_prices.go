@@ -12,6 +12,7 @@ import (
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	repoap "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -80,6 +81,7 @@ func (i *Implementation) GetAnomalousPrices(
 	return connect.NewResponse(&pb.GetAnomalousPricesResponse{
 		AnomalousPrices: pbResults,
 		Page:            page,
+		LastUpdated:     handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
 	}), nil
 }
 

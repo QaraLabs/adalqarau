@@ -41,6 +41,7 @@ func (i *Implementation) GetContractSumIncreases(
 			return &pb.GetContractSumIncreasesResponse{
 				ContractSumIncreases: pbContractDiffs,
 				Page:                 page,
+				LastUpdated:          handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
 			}
 		},
 		"Не удалось найти 'Увеличение суммы договора' по указанным критериям",

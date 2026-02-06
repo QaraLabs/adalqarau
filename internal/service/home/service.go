@@ -90,6 +90,7 @@ type Repository interface {
 		regionID int32,
 		fromYear, toYear int32,
 	) (*homerepo.RegionalTrendsResult, error)
+	GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error)
 }
 
 // Service provides business logic for home/dashboard functionality.
@@ -101,6 +102,10 @@ type Service struct {
 // NewService creates a new home service instance.
 func NewService(repo Repository, cache *cache.Cache) *Service {
 	return &Service{repo: repo, cache: cache}
+}
+
+func (s *Service) GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return s.repo.GetAnalyticsLastUpdatedAt(ctx)
 }
 
 // IndicatorSummary represents summary data for an indicator.

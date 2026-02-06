@@ -2,10 +2,12 @@ package company_indicators
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
 	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -91,6 +93,8 @@ func (s *Service) GetCompanyIndicators(
 		CurrentLimit: limit,
 	}
 
+	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
+
 	return &pb.GetCompanyIndicatorsResponse{
 		Company: &pb.CompanyInfo{
 			Bin:      companyInfo.BIN,
@@ -100,6 +104,7 @@ func (s *Service) GetCompanyIndicators(
 		},
 		Appearances: pbAppearances,
 		Page:        pageDescriptor,
+		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
 	}, nil
 }
 
@@ -256,4 +261,8 @@ func (s *Service) calculateTotalCount(
 		return summary.TotalCount
 	}
 	return summary.TotalCount
+}
+
+func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return s.repo.GetLastUpdatedAt(ctx)
 }

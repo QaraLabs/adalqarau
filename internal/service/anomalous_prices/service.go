@@ -3,6 +3,7 @@ package anomalous_prices
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/common"
 	"github.com/DACA-Project/daca-api/internal/model/company"
@@ -209,6 +210,10 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	_ = s.cache.Set(ctx, cacheKey, years)
 	return years, nil
+}
+
+func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return s.repo.GetLastUpdatedAt(ctx)
 }
 
 // GetAnomalousPricesForExport returns anomalous prices without company enrichment.

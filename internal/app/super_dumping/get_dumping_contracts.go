@@ -39,8 +39,9 @@ func (i *Implementation) GetSuperDumpingContracts(
 		new(analysis.DumpingContract).ToProtoSlice,
 		func(pbContracts []*pb.SuperDumpingContract, page *pbshared.PageDescriptor) interface{} {
 			return &pb.GetSuperDumpingContractsResponse{
-				Contracts: pbContracts,
-				Page:      page,
+				Contracts:   pbContracts,
+				Page:        page,
+				LastUpdated: handlers.ResolveLastUpdated(ctx, i.svc.GetLastUpdatedAt, op),
 			}
 		},
 		"Нет доступных 'Сверх демпинговых договоров'",

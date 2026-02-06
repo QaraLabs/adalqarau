@@ -35,11 +35,10 @@ func (r *Repository) GetMinimalDumpingContracts(
 		"mdc.assigned_to",
 		"u.name AS assigned_to_name",
 		"mdc.created_at",
-		"c.crdate::text AS last_contract_date",
+		"mdc.last_contract_date::text AS last_contract_date",
 		"COALESCE(customer.name_ru, '') AS customer_name",
 		"COALESCE(supplier.name_ru, '') AS supplier_name",
 	).From("indicators.minimal_dumping mdc").
-		LeftJoin("contracts c ON c.id = mdc.id").
 		LeftJoin("company customer ON customer.bin = mdc.customer_bin").
 		LeftJoin("company supplier ON supplier.bin = mdc.supplier_bin").
 		LeftJoin("users u ON mdc.assigned_to = u.username")

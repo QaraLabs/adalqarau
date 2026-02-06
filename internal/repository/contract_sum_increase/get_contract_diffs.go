@@ -251,10 +251,9 @@ func (r *Repository) GetContractsByRootID(
 	logger.Debugf(ctx, "%s: START - Querying contracts for root_id=%d", op, rootContractID)
 
 	queryBuilder := squirrel.Select(
-		"c.id",
+		"c.contract_id",
 		"c.contract_sum",
 		"c.fakt_sum",
-		"c.fakt_trade_name",
 		"c.root_id",
 		"c.parent_id",
 		"c.customer_bin",
@@ -262,9 +261,9 @@ func (r *Repository) GetContractsByRootID(
 		"c.crdate::text",
 		"c.last_update_date::text",
 		"c.fin_year",
-	).From("contracts AS c").
+	).From("indicators.contract_sum_increase_contracts AS c").
 		Where(squirrel.Eq{"c.root_id": rootContractID}).
-		OrderBy("c.id")
+		OrderBy("c.contract_id")
 
 	query, args, err := queryBuilder.PlaceholderFormat(squirrel.Dollar).ToSql()
 	if err != nil {
@@ -298,7 +297,6 @@ func (r *Repository) GetContractsByRootID(
 			&c.ID,
 			&c.ContractSum,
 			&c.FaktSum,
-			&c.FaktTradeName,
 			&c.RootID,
 			&c.ParentID,
 			&c.CustomerBIN,

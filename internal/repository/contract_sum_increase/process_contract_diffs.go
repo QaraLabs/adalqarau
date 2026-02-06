@@ -49,6 +49,47 @@ func (r *Repository) ProcessContractDiffs(
 					ELSE 0
 				END > $1
 		),
+		root_contracts AS (
+			SELECT DISTINCT first_id AS root_id
+			FROM valid_diffs
+		),
+		contract_chain AS (
+			INSERT INTO indicators.contract_sum_increase_contracts (
+				root_id,
+				contract_id,
+				contract_sum,
+				fakt_sum,
+				parent_id,
+				customer_bin,
+				supplier_bin,
+				crdate,
+				last_update_date,
+				fin_year
+			)
+			SELECT
+				c.root_id,
+				c.id,
+				c.contract_sum,
+				c.fakt_sum,
+				c.parent_id,
+				c.customer_bin,
+				c.supplier_bin,
+				c.crdate,
+				c.last_update_date,
+				c.fin_year
+			FROM contracts c
+			JOIN root_contracts rc ON rc.root_id = c.root_id
+			ON CONFLICT (root_id, contract_id) DO UPDATE SET
+				contract_sum = EXCLUDED.contract_sum,
+				fakt_sum = EXCLUDED.fakt_sum,
+				parent_id = EXCLUDED.parent_id,
+				customer_bin = EXCLUDED.customer_bin,
+				supplier_bin = EXCLUDED.supplier_bin,
+				crdate = EXCLUDED.crdate,
+				last_update_date = EXCLUDED.last_update_date,
+				fin_year = EXCLUDED.fin_year
+			RETURNING contract_id
+		),
 		hidden AS (
 			UPDATE indicators.contract_sum_increase cd
 			SET hidden = true

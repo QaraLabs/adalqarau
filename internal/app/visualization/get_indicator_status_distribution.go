@@ -7,6 +7,7 @@ import (
 
 	"github.com/DACA-Project/daca-api/internal/model/region"
 	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
 )
 
@@ -58,5 +59,6 @@ func (i *Implementation) GetIndicatorStatusDistribution(
 		Resolved:     totalResolved,
 		Rejected:     totalRejected,
 		ByIndicators: byIndicator,
+		LastUpdated:  handlers.ResolveLastUpdated(ctx, i.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

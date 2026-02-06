@@ -1,0 +1,73 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca-api/internal/app/sync_contracts"
+	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const (
+	maxConnectionLifetime  = 30 * time.Minute
+	maxConnectionIdleTime  = 5 * time.Minute
+	databaseConnectTimeout = 10 * time.Second
+)
+
+func main() {
+	ctx := context.Background()
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		panic(fmt.Sprintf("Failed to load config: %v", err))
+	}
+
+	ctx = logger.InitLogger(ctx, cfg.IsLocal())
+
+	hostPort := net.JoinHostPort(cfg.Database.Host, cfg.Database.Port)
+	dsn := fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable",
+		cfg.Database.User, cfg.Database.Password, hostPort, cfg.Database.DbName)
+
+	parseConfig, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		logger.Fatal(ctx, "Failed to parse database config", logger.WithError(err))
+	}
+
+	parseConfig.MaxConnLifetime = maxConnectionLifetime
+	parseConfig.MaxConnIdleTime = maxConnectionIdleTime
+	parseConfig.HealthCheckPeriod = 1 * time.Minute
+	parseConfig.ConnConfig.ConnectTimeout = databaseConnectTimeout
+
+	pgxPool, err := pgxpool.NewWithConfig(ctx, parseConfig)
+	if err != nil {
+		logger.Fatal(ctx, "Failed to connect to database", logger.WithError(err))
+	}
+	pool := database.NewPool(pgxPool)
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		sync_contracts.RunSyncContracts(ctx, cfg, pool)
+	}()
+
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+	<-sigChan
+
+	logger.Info(ctx, "Shutting down contract sync...")
+	cancel()
+	<-done
+	pool.Close()
+
+	logger.Info(ctx, "Contract sync shutdown completed")
+}

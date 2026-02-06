@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/tools/context_info"
 
@@ -11,7 +12,9 @@ import (
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca-api/internal/tools/filters"
 	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca-api/internal/tools/logger"
 	"github.com/DACA-Project/daca-api/internal/tools/pagination"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // GetContextInfoSafely извлекает информацию о контексте с обработкой ошибок.
@@ -181,4 +184,28 @@ func HandleFaktTradeMethodsRequest[T any](
 	}
 
 	return responseBuilder(faktTradeMethods), nil
+}
+
+// ToProtoTimestamp converts optional time to protobuf timestamp.
+func ToProtoTimestamp(value *time.Time) *timestamppb.Timestamp {
+	if value == nil || value.IsZero() {
+		return nil
+	}
+	return timestamppb.New(*value)
+}
+
+// ResolveLastUpdated fetches last updated timestamp and logs on failure.
+func ResolveLastUpdated(
+	ctx context.Context,
+	fetch func(context.Context) (*time.Time, error),
+	operation string,
+) *timestamppb.Timestamp {
+	updatedAt, err := fetch(ctx)
+	if err != nil {
+		logger.Warn(ctx, "Failed to load last updated timestamp",
+			logger.WithString("operation", operation),
+			logger.WithError(err))
+		return nil
+	}
+	return ToProtoTimestamp(updatedAt)
 }

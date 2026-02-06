@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/samber/lo"
 
@@ -80,6 +81,11 @@ func (m *repositoryMock) UpdateLastProcessedID(context.Context, string, int64) e
 
 func (m *repositoryMock) GetMaxContractID(context.Context) (int64, error) {
 	return 0, nil
+}
+
+func (m *repositoryMock) GetLastUpdatedAt(context.Context) (*time.Time, error) {
+	zero := time.Time{}
+	return &zero, nil
 }
 
 type customerSupplierRepositoryMock struct{}

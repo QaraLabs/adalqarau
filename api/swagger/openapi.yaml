@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: v1.7.0-10-g0f04bb3
+    version: v1.7.0-11-gc3ca0c4
 paths:
     /v1/accelerated_payments:
         post:
@@ -1733,6 +1733,9 @@ components:
                         $ref: '#/components/schemas/accelerated_payments.v1.AcceleratedPayment'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                lastUpdated:
+                    type: string
+                    format: date-time
         accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse:
             type: object
             properties:
@@ -2022,6 +2025,9 @@ components:
                         $ref: '#/components/schemas/anomalous_prices.v1.AnomalousPrice'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                lastUpdated:
+                    type: string
+                    format: date-time
         anomalous_prices.v1.GetAnomalousPricesYearsResponse:
             type: object
             properties:
@@ -2738,6 +2744,9 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PageDescriptor'
                     description: Pagination metadata.
+                lastUpdated:
+                    type: string
+                    format: date-time
         company_indicators.v1.GetCompanyIndicatorsSummaryResponse:
             required:
                 - company
@@ -2752,6 +2761,9 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/company_indicators.v1.IndicatorSummary'
                     description: Summary of appearances by indicator type.
+                lastUpdated:
+                    type: string
+                    format: date-time
         company_indicators.v1.IndicatorAppearance:
             required:
                 - id
@@ -3004,6 +3016,9 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/shared.v1.PageDescriptor'
                     description: Pagination metadata.
+                lastUpdated:
+                    type: string
+                    format: date-time
             description: SearchCompaniesResponse is the response message for SearchCompanies.
         contract_fragmentation.v1.ContractFragmentation:
             required:
@@ -3214,6 +3229,9 @@ components:
                         $ref: '#/components/schemas/contract_fragmentation.v1.ContractFragmentation'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                lastUpdated:
+                    type: string
+                    format: date-time
         contract_fragmentation.v1.UpdateContractFragmentationRequest:
             required:
                 - id
@@ -3334,6 +3352,9 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse'
+                lastUpdated:
+                    type: string
+                    format: date-time
         contract_sum_increase.v1.GetContractSumIncreasesRequest:
             type: object
             properties:
@@ -3387,6 +3408,9 @@ components:
                         $ref: '#/components/schemas/contract_sum_increase.v1.ContractSumIncrease'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                lastUpdated:
+                    type: string
+                    format: date-time
         contract_sum_increase.v1.UpdateContractSumIncreaseRequest:
             required:
                 - id
@@ -3714,6 +3738,9 @@ components:
                         $ref: '#/components/schemas/joint_bidders.v1.JointBidder'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                lastUpdated:
+                    type: string
+                    format: date-time
         joint_bidders.v1.JointBidder:
             required:
                 - id
@@ -3914,6 +3941,9 @@ components:
                         $ref: '#/components/schemas/minimal_dumping.v1.MinimalDumpingContract'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                lastUpdated:
+                    type: string
+                    format: date-time
         minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse:
             type: object
             properties:
@@ -4053,6 +4083,9 @@ components:
                         $ref: '#/components/schemas/partnership_intensity.v1.PartnershipIntensity'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                lastUpdated:
+                    type: string
+                    format: date-time
         partnership_intensity.v1.PartnershipIntensity:
             required:
                 - id
@@ -4368,6 +4401,9 @@ components:
                         $ref: '#/components/schemas/super_dumping.v1.SuperDumpingContract'
                 page:
                     $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                lastUpdated:
+                    type: string
+                    format: date-time
         super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse:
             type: object
             properties:
@@ -4683,6 +4719,9 @@ components:
                     type: number
                     description: Threshold used in query.
                     format: double
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetIndicatorStatusDistributionResponse:
             type: object
             properties:
@@ -4703,6 +4742,9 @@ components:
                     items:
                         $ref: '#/components/schemas/visualization.v1.IndicatorStatusCounts'
                     description: Breakdown by indicator type.
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetIndicatorsByRegionResponse:
             type: object
             properties:
@@ -4711,6 +4753,9 @@ components:
                     items:
                         $ref: '#/components/schemas/visualization.v1.RegionIndicatorData'
                     description: Data for each region.
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetIndicatorsByYearResponse:
             type: object
             properties:
@@ -4719,6 +4764,9 @@ components:
                     items:
                         $ref: '#/components/schemas/visualization.v1.IndicatorYearData'
                     description: Data for each indicator type.
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetMarketStatsResponse:
             type: object
             properties:
@@ -4736,6 +4784,9 @@ components:
                 totalSuppliers:
                     type: string
                     description: Total unique suppliers across all years.
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetProcurementByTradeMethodResponse:
             type: object
             properties:
@@ -4749,6 +4800,9 @@ components:
                     items:
                         type: string
                     description: List of all available trade method names.
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetRegionalTrendsResponse:
             type: object
             properties:
@@ -4791,6 +4845,9 @@ components:
                     items:
                         $ref: '#/components/schemas/visualization.v1.YearCount'
                     description: Unique customer-supplier pairs by year.
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetTenderCompetitionResponse:
             type: object
             properties:
@@ -4799,6 +4856,9 @@ components:
                     items:
                         $ref: '#/components/schemas/visualization.v1.TenderCompetitionYearStats'
                     description: Competition stats broken down by year.
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetTenderDistributionResponse:
             type: object
             properties:
@@ -4810,6 +4870,9 @@ components:
                 totalTenders:
                     type: string
                     description: Total tenders in distribution.
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.HighRiskYearStats:
             type: object
             properties:

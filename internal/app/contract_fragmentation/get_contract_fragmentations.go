@@ -42,6 +42,11 @@ func (i *Implementation) GetContractFragmentations(
 			return &pb.GetContractFragmentationsResponse{
 				ContractFragmentations: pbItems,
 				Page:                   page,
+				LastUpdated: handlers.ResolveLastUpdated(
+					ctx,
+					i.svc.GetLastUpdatedAt,
+					op,
+				),
 			}
 		},
 		"Нет доступных 'Фрагментация договора'",

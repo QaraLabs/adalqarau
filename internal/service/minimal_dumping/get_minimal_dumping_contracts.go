@@ -3,6 +3,7 @@ package minimal_dumping
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/export"
@@ -75,6 +76,10 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 	_ = s.cache.Set(ctx, cacheKey, methods)
 	return methods, nil
+}
+
+func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return s.repo.GetLastUpdatedAt(ctx)
 }
 
 func (s *Service) EnrichMinimalDumpingContracts(

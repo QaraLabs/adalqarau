@@ -1,0 +1,14 @@
+package repository
+
+import (
+	"context"
+	"time"
+
+	"github.com/DACA-Project/daca-api/internal/repository/telemetry"
+)
+
+const acceleratedPaymentsJobName = "process_problematic_contracts"
+
+func (r *Repository) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return telemetry.GetLastCompletedJobTime(ctx, r.pool, acceleratedPaymentsJobName)
+}

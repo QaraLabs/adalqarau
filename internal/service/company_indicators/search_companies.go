@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
 	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca-api/internal/tools/handlers"
 )
 
 const (
@@ -96,6 +97,8 @@ func (s *Service) SearchCompanies(
 		totalPages = 1
 	}
 
+	lastUpdated, _ := s.repo.GetLastUpdatedAt(ctx)
+
 	resp := &pb.SearchCompaniesResponse{
 		Companies: companies,
 		Page: &pbshared.PageDescriptor{
@@ -104,6 +107,7 @@ func (s *Service) SearchCompanies(
 			TotalCount:   result.TotalCount,
 			CurrentLimit: limit,
 		},
+		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
 	}
 
 	return connect.NewResponse(resp), nil

@@ -8,6 +8,7 @@ import (
 	"context"
 	"sync"
 	mm_atomic "sync/atomic"
+	"time"
 	mm_time "time"
 
 	"github.com/DACA-Project/daca-api/internal/model/region"
@@ -26,6 +27,13 @@ type RepositoryMock struct {
 	afterGetAllTasksCounter  uint64
 	beforeGetAllTasksCounter uint64
 	GetAllTasksMock          mRepositoryMockGetAllTasks
+
+	funcGetAnalyticsLastUpdatedAt          func(ctx context.Context) (tp1 *time.Time, err error)
+	funcGetAnalyticsLastUpdatedAtOrigin    string
+	inspectFuncGetAnalyticsLastUpdatedAt   func(ctx context.Context)
+	afterGetAnalyticsLastUpdatedAtCounter  uint64
+	beforeGetAnalyticsLastUpdatedAtCounter uint64
+	GetAnalyticsLastUpdatedAtMock          mRepositoryMockGetAnalyticsLastUpdatedAt
 
 	funcGetAvailableYears          func(ctx context.Context) (ia1 []int32, err error)
 	funcGetAvailableYearsOrigin    string
@@ -136,6 +144,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetAllTasksMock = mRepositoryMockGetAllTasks{mock: m}
 	m.GetAllTasksMock.callArgs = []*RepositoryMockGetAllTasksParams{}
+
+	m.GetAnalyticsLastUpdatedAtMock = mRepositoryMockGetAnalyticsLastUpdatedAt{mock: m}
+	m.GetAnalyticsLastUpdatedAtMock.callArgs = []*RepositoryMockGetAnalyticsLastUpdatedAtParams{}
 
 	m.GetAvailableYearsMock = mRepositoryMockGetAvailableYears{mock: m}
 	m.GetAvailableYearsMock.callArgs = []*RepositoryMockGetAvailableYearsParams{}
@@ -587,6 +598,318 @@ func (m *RepositoryMock) MinimockGetAllTasksInspect() {
 	if !m.GetAllTasksMock.invocationsDone() && afterGetAllTasksCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetAllTasks at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetAllTasksMock.expectedInvocations), m.GetAllTasksMock.expectedInvocationsOrigin, afterGetAllTasksCounter)
+	}
+}
+
+type mRepositoryMockGetAnalyticsLastUpdatedAt struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetAnalyticsLastUpdatedAtExpectation
+	expectations       []*RepositoryMockGetAnalyticsLastUpdatedAtExpectation
+
+	callArgs []*RepositoryMockGetAnalyticsLastUpdatedAtParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetAnalyticsLastUpdatedAtExpectation specifies expectation struct of the Repository.GetAnalyticsLastUpdatedAt
+type RepositoryMockGetAnalyticsLastUpdatedAtExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetAnalyticsLastUpdatedAtParams
+	paramPtrs          *RepositoryMockGetAnalyticsLastUpdatedAtParamPtrs
+	expectationOrigins RepositoryMockGetAnalyticsLastUpdatedAtExpectationOrigins
+	results            *RepositoryMockGetAnalyticsLastUpdatedAtResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetAnalyticsLastUpdatedAtParams contains parameters of the Repository.GetAnalyticsLastUpdatedAt
+type RepositoryMockGetAnalyticsLastUpdatedAtParams struct {
+	ctx context.Context
+}
+
+// RepositoryMockGetAnalyticsLastUpdatedAtParamPtrs contains pointers to parameters of the Repository.GetAnalyticsLastUpdatedAt
+type RepositoryMockGetAnalyticsLastUpdatedAtParamPtrs struct {
+	ctx *context.Context
+}
+
+// RepositoryMockGetAnalyticsLastUpdatedAtResults contains results of the Repository.GetAnalyticsLastUpdatedAt
+type RepositoryMockGetAnalyticsLastUpdatedAtResults struct {
+	tp1 *time.Time
+	err error
+}
+
+// RepositoryMockGetAnalyticsLastUpdatedAtOrigins contains origins of expectations of the Repository.GetAnalyticsLastUpdatedAt
+type RepositoryMockGetAnalyticsLastUpdatedAtExpectationOrigins struct {
+	origin    string
+	originCtx string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) Optional() *mRepositoryMockGetAnalyticsLastUpdatedAt {
+	mmGetAnalyticsLastUpdatedAt.optional = true
+	return mmGetAnalyticsLastUpdatedAt
+}
+
+// Expect sets up expected params for Repository.GetAnalyticsLastUpdatedAt
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) Expect(ctx context.Context) *mRepositoryMockGetAnalyticsLastUpdatedAt {
+	if mmGetAnalyticsLastUpdatedAt.mock.funcGetAnalyticsLastUpdatedAt != nil {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetAnalyticsLastUpdatedAt mock is already set by Set")
+	}
+
+	if mmGetAnalyticsLastUpdatedAt.defaultExpectation == nil {
+		mmGetAnalyticsLastUpdatedAt.defaultExpectation = &RepositoryMockGetAnalyticsLastUpdatedAtExpectation{}
+	}
+
+	if mmGetAnalyticsLastUpdatedAt.defaultExpectation.paramPtrs != nil {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetAnalyticsLastUpdatedAt mock is already set by ExpectParams functions")
+	}
+
+	mmGetAnalyticsLastUpdatedAt.defaultExpectation.params = &RepositoryMockGetAnalyticsLastUpdatedAtParams{ctx}
+	mmGetAnalyticsLastUpdatedAt.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetAnalyticsLastUpdatedAt.expectations {
+		if minimock.Equal(e.params, mmGetAnalyticsLastUpdatedAt.defaultExpectation.params) {
+			mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetAnalyticsLastUpdatedAt.defaultExpectation.params)
+		}
+	}
+
+	return mmGetAnalyticsLastUpdatedAt
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetAnalyticsLastUpdatedAt
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetAnalyticsLastUpdatedAt {
+	if mmGetAnalyticsLastUpdatedAt.mock.funcGetAnalyticsLastUpdatedAt != nil {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetAnalyticsLastUpdatedAt mock is already set by Set")
+	}
+
+	if mmGetAnalyticsLastUpdatedAt.defaultExpectation == nil {
+		mmGetAnalyticsLastUpdatedAt.defaultExpectation = &RepositoryMockGetAnalyticsLastUpdatedAtExpectation{}
+	}
+
+	if mmGetAnalyticsLastUpdatedAt.defaultExpectation.params != nil {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetAnalyticsLastUpdatedAt mock is already set by Expect")
+	}
+
+	if mmGetAnalyticsLastUpdatedAt.defaultExpectation.paramPtrs == nil {
+		mmGetAnalyticsLastUpdatedAt.defaultExpectation.paramPtrs = &RepositoryMockGetAnalyticsLastUpdatedAtParamPtrs{}
+	}
+	mmGetAnalyticsLastUpdatedAt.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetAnalyticsLastUpdatedAt.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetAnalyticsLastUpdatedAt
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetAnalyticsLastUpdatedAt
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) Inspect(f func(ctx context.Context)) *mRepositoryMockGetAnalyticsLastUpdatedAt {
+	if mmGetAnalyticsLastUpdatedAt.mock.inspectFuncGetAnalyticsLastUpdatedAt != nil {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetAnalyticsLastUpdatedAt")
+	}
+
+	mmGetAnalyticsLastUpdatedAt.mock.inspectFuncGetAnalyticsLastUpdatedAt = f
+
+	return mmGetAnalyticsLastUpdatedAt
+}
+
+// Return sets up results that will be returned by Repository.GetAnalyticsLastUpdatedAt
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) Return(tp1 *time.Time, err error) *RepositoryMock {
+	if mmGetAnalyticsLastUpdatedAt.mock.funcGetAnalyticsLastUpdatedAt != nil {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetAnalyticsLastUpdatedAt mock is already set by Set")
+	}
+
+	if mmGetAnalyticsLastUpdatedAt.defaultExpectation == nil {
+		mmGetAnalyticsLastUpdatedAt.defaultExpectation = &RepositoryMockGetAnalyticsLastUpdatedAtExpectation{mock: mmGetAnalyticsLastUpdatedAt.mock}
+	}
+	mmGetAnalyticsLastUpdatedAt.defaultExpectation.results = &RepositoryMockGetAnalyticsLastUpdatedAtResults{tp1, err}
+	mmGetAnalyticsLastUpdatedAt.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetAnalyticsLastUpdatedAt.mock
+}
+
+// Set uses given function f to mock the Repository.GetAnalyticsLastUpdatedAt method
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) Set(f func(ctx context.Context) (tp1 *time.Time, err error)) *RepositoryMock {
+	if mmGetAnalyticsLastUpdatedAt.defaultExpectation != nil {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("Default expectation is already set for the Repository.GetAnalyticsLastUpdatedAt method")
+	}
+
+	if len(mmGetAnalyticsLastUpdatedAt.expectations) > 0 {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("Some expectations are already set for the Repository.GetAnalyticsLastUpdatedAt method")
+	}
+
+	mmGetAnalyticsLastUpdatedAt.mock.funcGetAnalyticsLastUpdatedAt = f
+	mmGetAnalyticsLastUpdatedAt.mock.funcGetAnalyticsLastUpdatedAtOrigin = minimock.CallerInfo(1)
+	return mmGetAnalyticsLastUpdatedAt.mock
+}
+
+// When sets expectation for the Repository.GetAnalyticsLastUpdatedAt which will trigger the result defined by the following
+// Then helper
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) When(ctx context.Context) *RepositoryMockGetAnalyticsLastUpdatedAtExpectation {
+	if mmGetAnalyticsLastUpdatedAt.mock.funcGetAnalyticsLastUpdatedAt != nil {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetAnalyticsLastUpdatedAt mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetAnalyticsLastUpdatedAtExpectation{
+		mock:               mmGetAnalyticsLastUpdatedAt.mock,
+		params:             &RepositoryMockGetAnalyticsLastUpdatedAtParams{ctx},
+		expectationOrigins: RepositoryMockGetAnalyticsLastUpdatedAtExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetAnalyticsLastUpdatedAt.expectations = append(mmGetAnalyticsLastUpdatedAt.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetAnalyticsLastUpdatedAt return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetAnalyticsLastUpdatedAtExpectation) Then(tp1 *time.Time, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetAnalyticsLastUpdatedAtResults{tp1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetAnalyticsLastUpdatedAt should be invoked
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) Times(n uint64) *mRepositoryMockGetAnalyticsLastUpdatedAt {
+	if n == 0 {
+		mmGetAnalyticsLastUpdatedAt.mock.t.Fatalf("Times of RepositoryMock.GetAnalyticsLastUpdatedAt mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetAnalyticsLastUpdatedAt.expectedInvocations, n)
+	mmGetAnalyticsLastUpdatedAt.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetAnalyticsLastUpdatedAt
+}
+
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) invocationsDone() bool {
+	if len(mmGetAnalyticsLastUpdatedAt.expectations) == 0 && mmGetAnalyticsLastUpdatedAt.defaultExpectation == nil && mmGetAnalyticsLastUpdatedAt.mock.funcGetAnalyticsLastUpdatedAt == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetAnalyticsLastUpdatedAt.mock.afterGetAnalyticsLastUpdatedAtCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetAnalyticsLastUpdatedAt.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetAnalyticsLastUpdatedAt implements mm_home.Repository
+func (mmGetAnalyticsLastUpdatedAt *RepositoryMock) GetAnalyticsLastUpdatedAt(ctx context.Context) (tp1 *time.Time, err error) {
+	mm_atomic.AddUint64(&mmGetAnalyticsLastUpdatedAt.beforeGetAnalyticsLastUpdatedAtCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetAnalyticsLastUpdatedAt.afterGetAnalyticsLastUpdatedAtCounter, 1)
+
+	mmGetAnalyticsLastUpdatedAt.t.Helper()
+
+	if mmGetAnalyticsLastUpdatedAt.inspectFuncGetAnalyticsLastUpdatedAt != nil {
+		mmGetAnalyticsLastUpdatedAt.inspectFuncGetAnalyticsLastUpdatedAt(ctx)
+	}
+
+	mm_params := RepositoryMockGetAnalyticsLastUpdatedAtParams{ctx}
+
+	// Record call args
+	mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.mutex.Lock()
+	mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.callArgs = append(mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.callArgs, &mm_params)
+	mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.mutex.Unlock()
+
+	for _, e := range mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.tp1, e.results.err
+		}
+	}
+
+	if mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.defaultExpectation.params
+		mm_want_ptrs := mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetAnalyticsLastUpdatedAtParams{ctx}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetAnalyticsLastUpdatedAt.t.Errorf("RepositoryMock.GetAnalyticsLastUpdatedAt got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetAnalyticsLastUpdatedAt.t.Errorf("RepositoryMock.GetAnalyticsLastUpdatedAt got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetAnalyticsLastUpdatedAt.GetAnalyticsLastUpdatedAtMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetAnalyticsLastUpdatedAt.t.Fatal("No results are set for the RepositoryMock.GetAnalyticsLastUpdatedAt")
+		}
+		return (*mm_results).tp1, (*mm_results).err
+	}
+	if mmGetAnalyticsLastUpdatedAt.funcGetAnalyticsLastUpdatedAt != nil {
+		return mmGetAnalyticsLastUpdatedAt.funcGetAnalyticsLastUpdatedAt(ctx)
+	}
+	mmGetAnalyticsLastUpdatedAt.t.Fatalf("Unexpected call to RepositoryMock.GetAnalyticsLastUpdatedAt. %v", ctx)
+	return
+}
+
+// GetAnalyticsLastUpdatedAtAfterCounter returns a count of finished RepositoryMock.GetAnalyticsLastUpdatedAt invocations
+func (mmGetAnalyticsLastUpdatedAt *RepositoryMock) GetAnalyticsLastUpdatedAtAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetAnalyticsLastUpdatedAt.afterGetAnalyticsLastUpdatedAtCounter)
+}
+
+// GetAnalyticsLastUpdatedAtBeforeCounter returns a count of RepositoryMock.GetAnalyticsLastUpdatedAt invocations
+func (mmGetAnalyticsLastUpdatedAt *RepositoryMock) GetAnalyticsLastUpdatedAtBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetAnalyticsLastUpdatedAt.beforeGetAnalyticsLastUpdatedAtCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetAnalyticsLastUpdatedAt.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetAnalyticsLastUpdatedAt *mRepositoryMockGetAnalyticsLastUpdatedAt) Calls() []*RepositoryMockGetAnalyticsLastUpdatedAtParams {
+	mmGetAnalyticsLastUpdatedAt.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetAnalyticsLastUpdatedAtParams, len(mmGetAnalyticsLastUpdatedAt.callArgs))
+	copy(argCopy, mmGetAnalyticsLastUpdatedAt.callArgs)
+
+	mmGetAnalyticsLastUpdatedAt.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetAnalyticsLastUpdatedAtDone returns true if the count of the GetAnalyticsLastUpdatedAt invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetAnalyticsLastUpdatedAtDone() bool {
+	if m.GetAnalyticsLastUpdatedAtMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetAnalyticsLastUpdatedAtMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetAnalyticsLastUpdatedAtMock.invocationsDone()
+}
+
+// MinimockGetAnalyticsLastUpdatedAtInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetAnalyticsLastUpdatedAtInspect() {
+	for _, e := range m.GetAnalyticsLastUpdatedAtMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetAnalyticsLastUpdatedAt at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetAnalyticsLastUpdatedAtCounter := mm_atomic.LoadUint64(&m.afterGetAnalyticsLastUpdatedAtCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetAnalyticsLastUpdatedAtMock.defaultExpectation != nil && afterGetAnalyticsLastUpdatedAtCounter < 1 {
+		if m.GetAnalyticsLastUpdatedAtMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetAnalyticsLastUpdatedAt at\n%s", m.GetAnalyticsLastUpdatedAtMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetAnalyticsLastUpdatedAt at\n%s with params: %#v", m.GetAnalyticsLastUpdatedAtMock.defaultExpectation.expectationOrigins.origin, *m.GetAnalyticsLastUpdatedAtMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetAnalyticsLastUpdatedAt != nil && afterGetAnalyticsLastUpdatedAtCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetAnalyticsLastUpdatedAt at\n%s", m.funcGetAnalyticsLastUpdatedAtOrigin)
+	}
+
+	if !m.GetAnalyticsLastUpdatedAtMock.invocationsDone() && afterGetAnalyticsLastUpdatedAtCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetAnalyticsLastUpdatedAt at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetAnalyticsLastUpdatedAtMock.expectedInvocations), m.GetAnalyticsLastUpdatedAtMock.expectedInvocationsOrigin, afterGetAnalyticsLastUpdatedAtCounter)
 	}
 }
 
@@ -5926,6 +6249,8 @@ func (m *RepositoryMock) MinimockFinish() {
 		if !m.minimockDone() {
 			m.MinimockGetAllTasksInspect()
 
+			m.MinimockGetAnalyticsLastUpdatedAtInspect()
+
 			m.MinimockGetAvailableYearsInspect()
 
 			m.MinimockGetHighRiskCobiddersByYearInspect()
@@ -5977,6 +6302,7 @@ func (m *RepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockGetAllTasksDone() &&
+		m.MinimockGetAnalyticsLastUpdatedAtDone() &&
 		m.MinimockGetAvailableYearsDone() &&
 		m.MinimockGetHighRiskCobiddersByYearDone() &&
 		m.MinimockGetIndicatorsByRegionDone() &&

@@ -8,6 +8,7 @@ import (
 	"context"
 	"sync"
 	mm_atomic "sync/atomic"
+	"time"
 	mm_time "time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
@@ -34,6 +35,13 @@ type RepositoryMock struct {
 	afterGetFrequentCobiddersCounter  uint64
 	beforeGetFrequentCobiddersCounter uint64
 	GetFrequentCobiddersMock          mRepositoryMockGetFrequentCobidders
+
+	funcGetLastUpdatedAt          func(ctx context.Context) (tp1 *time.Time, err error)
+	funcGetLastUpdatedAtOrigin    string
+	inspectFuncGetLastUpdatedAt   func(ctx context.Context)
+	afterGetLastUpdatedAtCounter  uint64
+	beforeGetLastUpdatedAtCounter uint64
+	GetLastUpdatedAtMock          mRepositoryMockGetLastUpdatedAt
 
 	funcGetTotalCount          func(ctx context.Context, filter export.GetIndicatorFilter) (i1 int64, err error)
 	funcGetTotalCountOrigin    string
@@ -77,6 +85,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetFrequentCobiddersMock = mRepositoryMockGetFrequentCobidders{mock: m}
 	m.GetFrequentCobiddersMock.callArgs = []*RepositoryMockGetFrequentCobiddersParams{}
+
+	m.GetLastUpdatedAtMock = mRepositoryMockGetLastUpdatedAt{mock: m}
+	m.GetLastUpdatedAtMock.callArgs = []*RepositoryMockGetLastUpdatedAtParams{}
 
 	m.GetTotalCountMock = mRepositoryMockGetTotalCount{mock: m}
 	m.GetTotalCountMock.callArgs = []*RepositoryMockGetTotalCountParams{}
@@ -747,6 +758,318 @@ func (m *RepositoryMock) MinimockGetFrequentCobiddersInspect() {
 	if !m.GetFrequentCobiddersMock.invocationsDone() && afterGetFrequentCobiddersCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetFrequentCobidders at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetFrequentCobiddersMock.expectedInvocations), m.GetFrequentCobiddersMock.expectedInvocationsOrigin, afterGetFrequentCobiddersCounter)
+	}
+}
+
+type mRepositoryMockGetLastUpdatedAt struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetLastUpdatedAtExpectation
+	expectations       []*RepositoryMockGetLastUpdatedAtExpectation
+
+	callArgs []*RepositoryMockGetLastUpdatedAtParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetLastUpdatedAtExpectation specifies expectation struct of the Repository.GetLastUpdatedAt
+type RepositoryMockGetLastUpdatedAtExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetLastUpdatedAtParams
+	paramPtrs          *RepositoryMockGetLastUpdatedAtParamPtrs
+	expectationOrigins RepositoryMockGetLastUpdatedAtExpectationOrigins
+	results            *RepositoryMockGetLastUpdatedAtResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetLastUpdatedAtParams contains parameters of the Repository.GetLastUpdatedAt
+type RepositoryMockGetLastUpdatedAtParams struct {
+	ctx context.Context
+}
+
+// RepositoryMockGetLastUpdatedAtParamPtrs contains pointers to parameters of the Repository.GetLastUpdatedAt
+type RepositoryMockGetLastUpdatedAtParamPtrs struct {
+	ctx *context.Context
+}
+
+// RepositoryMockGetLastUpdatedAtResults contains results of the Repository.GetLastUpdatedAt
+type RepositoryMockGetLastUpdatedAtResults struct {
+	tp1 *time.Time
+	err error
+}
+
+// RepositoryMockGetLastUpdatedAtOrigins contains origins of expectations of the Repository.GetLastUpdatedAt
+type RepositoryMockGetLastUpdatedAtExpectationOrigins struct {
+	origin    string
+	originCtx string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) Optional() *mRepositoryMockGetLastUpdatedAt {
+	mmGetLastUpdatedAt.optional = true
+	return mmGetLastUpdatedAt
+}
+
+// Expect sets up expected params for Repository.GetLastUpdatedAt
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) Expect(ctx context.Context) *mRepositoryMockGetLastUpdatedAt {
+	if mmGetLastUpdatedAt.mock.funcGetLastUpdatedAt != nil {
+		mmGetLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetLastUpdatedAt mock is already set by Set")
+	}
+
+	if mmGetLastUpdatedAt.defaultExpectation == nil {
+		mmGetLastUpdatedAt.defaultExpectation = &RepositoryMockGetLastUpdatedAtExpectation{}
+	}
+
+	if mmGetLastUpdatedAt.defaultExpectation.paramPtrs != nil {
+		mmGetLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetLastUpdatedAt mock is already set by ExpectParams functions")
+	}
+
+	mmGetLastUpdatedAt.defaultExpectation.params = &RepositoryMockGetLastUpdatedAtParams{ctx}
+	mmGetLastUpdatedAt.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetLastUpdatedAt.expectations {
+		if minimock.Equal(e.params, mmGetLastUpdatedAt.defaultExpectation.params) {
+			mmGetLastUpdatedAt.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetLastUpdatedAt.defaultExpectation.params)
+		}
+	}
+
+	return mmGetLastUpdatedAt
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetLastUpdatedAt
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetLastUpdatedAt {
+	if mmGetLastUpdatedAt.mock.funcGetLastUpdatedAt != nil {
+		mmGetLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetLastUpdatedAt mock is already set by Set")
+	}
+
+	if mmGetLastUpdatedAt.defaultExpectation == nil {
+		mmGetLastUpdatedAt.defaultExpectation = &RepositoryMockGetLastUpdatedAtExpectation{}
+	}
+
+	if mmGetLastUpdatedAt.defaultExpectation.params != nil {
+		mmGetLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetLastUpdatedAt mock is already set by Expect")
+	}
+
+	if mmGetLastUpdatedAt.defaultExpectation.paramPtrs == nil {
+		mmGetLastUpdatedAt.defaultExpectation.paramPtrs = &RepositoryMockGetLastUpdatedAtParamPtrs{}
+	}
+	mmGetLastUpdatedAt.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetLastUpdatedAt.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetLastUpdatedAt
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetLastUpdatedAt
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) Inspect(f func(ctx context.Context)) *mRepositoryMockGetLastUpdatedAt {
+	if mmGetLastUpdatedAt.mock.inspectFuncGetLastUpdatedAt != nil {
+		mmGetLastUpdatedAt.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetLastUpdatedAt")
+	}
+
+	mmGetLastUpdatedAt.mock.inspectFuncGetLastUpdatedAt = f
+
+	return mmGetLastUpdatedAt
+}
+
+// Return sets up results that will be returned by Repository.GetLastUpdatedAt
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) Return(tp1 *time.Time, err error) *RepositoryMock {
+	if mmGetLastUpdatedAt.mock.funcGetLastUpdatedAt != nil {
+		mmGetLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetLastUpdatedAt mock is already set by Set")
+	}
+
+	if mmGetLastUpdatedAt.defaultExpectation == nil {
+		mmGetLastUpdatedAt.defaultExpectation = &RepositoryMockGetLastUpdatedAtExpectation{mock: mmGetLastUpdatedAt.mock}
+	}
+	mmGetLastUpdatedAt.defaultExpectation.results = &RepositoryMockGetLastUpdatedAtResults{tp1, err}
+	mmGetLastUpdatedAt.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetLastUpdatedAt.mock
+}
+
+// Set uses given function f to mock the Repository.GetLastUpdatedAt method
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) Set(f func(ctx context.Context) (tp1 *time.Time, err error)) *RepositoryMock {
+	if mmGetLastUpdatedAt.defaultExpectation != nil {
+		mmGetLastUpdatedAt.mock.t.Fatalf("Default expectation is already set for the Repository.GetLastUpdatedAt method")
+	}
+
+	if len(mmGetLastUpdatedAt.expectations) > 0 {
+		mmGetLastUpdatedAt.mock.t.Fatalf("Some expectations are already set for the Repository.GetLastUpdatedAt method")
+	}
+
+	mmGetLastUpdatedAt.mock.funcGetLastUpdatedAt = f
+	mmGetLastUpdatedAt.mock.funcGetLastUpdatedAtOrigin = minimock.CallerInfo(1)
+	return mmGetLastUpdatedAt.mock
+}
+
+// When sets expectation for the Repository.GetLastUpdatedAt which will trigger the result defined by the following
+// Then helper
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) When(ctx context.Context) *RepositoryMockGetLastUpdatedAtExpectation {
+	if mmGetLastUpdatedAt.mock.funcGetLastUpdatedAt != nil {
+		mmGetLastUpdatedAt.mock.t.Fatalf("RepositoryMock.GetLastUpdatedAt mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetLastUpdatedAtExpectation{
+		mock:               mmGetLastUpdatedAt.mock,
+		params:             &RepositoryMockGetLastUpdatedAtParams{ctx},
+		expectationOrigins: RepositoryMockGetLastUpdatedAtExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetLastUpdatedAt.expectations = append(mmGetLastUpdatedAt.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetLastUpdatedAt return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetLastUpdatedAtExpectation) Then(tp1 *time.Time, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetLastUpdatedAtResults{tp1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetLastUpdatedAt should be invoked
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) Times(n uint64) *mRepositoryMockGetLastUpdatedAt {
+	if n == 0 {
+		mmGetLastUpdatedAt.mock.t.Fatalf("Times of RepositoryMock.GetLastUpdatedAt mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetLastUpdatedAt.expectedInvocations, n)
+	mmGetLastUpdatedAt.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetLastUpdatedAt
+}
+
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) invocationsDone() bool {
+	if len(mmGetLastUpdatedAt.expectations) == 0 && mmGetLastUpdatedAt.defaultExpectation == nil && mmGetLastUpdatedAt.mock.funcGetLastUpdatedAt == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetLastUpdatedAt.mock.afterGetLastUpdatedAtCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetLastUpdatedAt.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetLastUpdatedAt implements mm_joint_bidders.Repository
+func (mmGetLastUpdatedAt *RepositoryMock) GetLastUpdatedAt(ctx context.Context) (tp1 *time.Time, err error) {
+	mm_atomic.AddUint64(&mmGetLastUpdatedAt.beforeGetLastUpdatedAtCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetLastUpdatedAt.afterGetLastUpdatedAtCounter, 1)
+
+	mmGetLastUpdatedAt.t.Helper()
+
+	if mmGetLastUpdatedAt.inspectFuncGetLastUpdatedAt != nil {
+		mmGetLastUpdatedAt.inspectFuncGetLastUpdatedAt(ctx)
+	}
+
+	mm_params := RepositoryMockGetLastUpdatedAtParams{ctx}
+
+	// Record call args
+	mmGetLastUpdatedAt.GetLastUpdatedAtMock.mutex.Lock()
+	mmGetLastUpdatedAt.GetLastUpdatedAtMock.callArgs = append(mmGetLastUpdatedAt.GetLastUpdatedAtMock.callArgs, &mm_params)
+	mmGetLastUpdatedAt.GetLastUpdatedAtMock.mutex.Unlock()
+
+	for _, e := range mmGetLastUpdatedAt.GetLastUpdatedAtMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.tp1, e.results.err
+		}
+	}
+
+	if mmGetLastUpdatedAt.GetLastUpdatedAtMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetLastUpdatedAt.GetLastUpdatedAtMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetLastUpdatedAt.GetLastUpdatedAtMock.defaultExpectation.params
+		mm_want_ptrs := mmGetLastUpdatedAt.GetLastUpdatedAtMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetLastUpdatedAtParams{ctx}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetLastUpdatedAt.t.Errorf("RepositoryMock.GetLastUpdatedAt got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetLastUpdatedAt.GetLastUpdatedAtMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetLastUpdatedAt.t.Errorf("RepositoryMock.GetLastUpdatedAt got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetLastUpdatedAt.GetLastUpdatedAtMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetLastUpdatedAt.GetLastUpdatedAtMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetLastUpdatedAt.t.Fatal("No results are set for the RepositoryMock.GetLastUpdatedAt")
+		}
+		return (*mm_results).tp1, (*mm_results).err
+	}
+	if mmGetLastUpdatedAt.funcGetLastUpdatedAt != nil {
+		return mmGetLastUpdatedAt.funcGetLastUpdatedAt(ctx)
+	}
+	mmGetLastUpdatedAt.t.Fatalf("Unexpected call to RepositoryMock.GetLastUpdatedAt. %v", ctx)
+	return
+}
+
+// GetLastUpdatedAtAfterCounter returns a count of finished RepositoryMock.GetLastUpdatedAt invocations
+func (mmGetLastUpdatedAt *RepositoryMock) GetLastUpdatedAtAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetLastUpdatedAt.afterGetLastUpdatedAtCounter)
+}
+
+// GetLastUpdatedAtBeforeCounter returns a count of RepositoryMock.GetLastUpdatedAt invocations
+func (mmGetLastUpdatedAt *RepositoryMock) GetLastUpdatedAtBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetLastUpdatedAt.beforeGetLastUpdatedAtCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetLastUpdatedAt.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetLastUpdatedAt *mRepositoryMockGetLastUpdatedAt) Calls() []*RepositoryMockGetLastUpdatedAtParams {
+	mmGetLastUpdatedAt.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetLastUpdatedAtParams, len(mmGetLastUpdatedAt.callArgs))
+	copy(argCopy, mmGetLastUpdatedAt.callArgs)
+
+	mmGetLastUpdatedAt.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetLastUpdatedAtDone returns true if the count of the GetLastUpdatedAt invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetLastUpdatedAtDone() bool {
+	if m.GetLastUpdatedAtMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetLastUpdatedAtMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetLastUpdatedAtMock.invocationsDone()
+}
+
+// MinimockGetLastUpdatedAtInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetLastUpdatedAtInspect() {
+	for _, e := range m.GetLastUpdatedAtMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetLastUpdatedAt at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetLastUpdatedAtCounter := mm_atomic.LoadUint64(&m.afterGetLastUpdatedAtCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetLastUpdatedAtMock.defaultExpectation != nil && afterGetLastUpdatedAtCounter < 1 {
+		if m.GetLastUpdatedAtMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetLastUpdatedAt at\n%s", m.GetLastUpdatedAtMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetLastUpdatedAt at\n%s with params: %#v", m.GetLastUpdatedAtMock.defaultExpectation.expectationOrigins.origin, *m.GetLastUpdatedAtMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetLastUpdatedAt != nil && afterGetLastUpdatedAtCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetLastUpdatedAt at\n%s", m.funcGetLastUpdatedAtOrigin)
+	}
+
+	if !m.GetLastUpdatedAtMock.invocationsDone() && afterGetLastUpdatedAtCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetLastUpdatedAt at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetLastUpdatedAtMock.expectedInvocations), m.GetLastUpdatedAtMock.expectedInvocationsOrigin, afterGetLastUpdatedAtCounter)
 	}
 }
 
@@ -2127,6 +2450,8 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetFrequentCobiddersInspect()
 
+			m.MinimockGetLastUpdatedAtInspect()
+
 			m.MinimockGetTotalCountInspect()
 
 			m.MinimockProcessFrequentCobiddersInspect()
@@ -2159,6 +2484,7 @@ func (m *RepositoryMock) minimockDone() bool {
 	return done &&
 		m.MinimockGetAvailableYearsDone() &&
 		m.MinimockGetFrequentCobiddersDone() &&
+		m.MinimockGetLastUpdatedAtDone() &&
 		m.MinimockGetTotalCountDone() &&
 		m.MinimockProcessFrequentCobiddersDone() &&
 		m.MinimockProcessFrequentCobidders3Done() &&

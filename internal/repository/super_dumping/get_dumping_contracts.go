@@ -30,9 +30,8 @@ func (r *Repository) GetDumpingContracts(
 		"COALESCE(dc.reason,'')",
 		"dc.assigned_to",
 		"u.name AS assigned_to_name",
-		"c.crdate::text AS last_contract_date",
+		"dc.last_contract_date::text AS last_contract_date",
 	).From("indicators.super_dumping dc").
-		LeftJoin("contracts c ON dc.id = c.id").
 		LeftJoin("users u ON dc.assigned_to = u.username")
 
 	queryBuilder = r.applyFilters(queryBuilder, filter, "dc.")

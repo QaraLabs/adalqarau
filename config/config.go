@@ -14,13 +14,6 @@ type ConfigApi struct {
 	Token   string `yaml:"token"`
 }
 
-type ConfigCronJobsCacheWarmup struct {
-	Enabled      bool   `yaml:"enabled"`
-	RunAtStartup bool   `yaml:"run_at_startup"`
-	Schedule     string `yaml:"schedule"`
-	Singleton    bool   `yaml:"singleton"`
-}
-
 type ConfigCronJobsCollectEnstruPrices struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -31,7 +24,7 @@ type ConfigCronJobsCollectEnstruPrices struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsFillEnstruPriceGaps struct {
+type ConfigCronJobsProcessAnalytics struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
@@ -130,37 +123,9 @@ type ConfigCronJobsProcessUnloadRequests struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsRefreshAnalyticsCache struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	RunAtStartup  bool   `yaml:"run_at_startup"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsSyncContracts struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	RunAtStartup  bool   `yaml:"run_at_startup"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsTelegramBot struct {
-	Enabled          bool `yaml:"enabled"`
-	RestartOnFailure bool `yaml:"restart_on_failure"`
-	RunAtStartup     bool `yaml:"run_at_startup"`
-	Singleton        bool `yaml:"singleton"`
-}
-
 type ConfigCronJobs struct {
-	CacheWarmup                    ConfigCronJobsCacheWarmup                    `yaml:"cache_warmup"`
 	CollectEnstruPrices            ConfigCronJobsCollectEnstruPrices            `yaml:"collect_enstru_prices"`
-	FillEnstruPriceGaps            ConfigCronJobsFillEnstruPriceGaps            `yaml:"fill_enstru_price_gaps"`
+	ProcessAnalytics               ConfigCronJobsProcessAnalytics               `yaml:"process_analytics"`
 	ProcessAnomalousPrices         ConfigCronJobsProcessAnomalousPrices         `yaml:"process_anomalous_prices"`
 	ProcessContractDiff            ConfigCronJobsProcessContractDiff            `yaml:"process_contract_diff"`
 	ProcessContractFragmentation   ConfigCronJobsProcessContractFragmentation   `yaml:"process_contract_fragmentation"`
@@ -170,9 +135,6 @@ type ConfigCronJobs struct {
 	ProcessPairs                   ConfigCronJobsProcessPairs                   `yaml:"process_pairs"`
 	ProcessProblematicContracts    ConfigCronJobsProcessProblematicContracts    `yaml:"process_problematic_contracts"`
 	ProcessUnloadRequests          ConfigCronJobsProcessUnloadRequests          `yaml:"process_unload_requests"`
-	RefreshAnalyticsCache          ConfigCronJobsRefreshAnalyticsCache          `yaml:"refresh_analytics_cache"`
-	SyncContracts                  ConfigCronJobsSyncContracts                  `yaml:"sync_contracts"`
-	TelegramBot                    ConfigCronJobsTelegramBot                    `yaml:"telegram_bot"`
 }
 
 type ConfigCronScheduler struct {
@@ -254,9 +216,8 @@ type JobConfig interface {
 	IsEnabled() bool
 }
 
-func (c ConfigCronJobsCacheWarmup) IsEnabled() bool                    { return c.Enabled }
 func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool            { return c.Enabled }
-func (c ConfigCronJobsFillEnstruPriceGaps) IsEnabled() bool            { return c.Enabled }
+func (c ConfigCronJobsProcessAnalytics) IsEnabled() bool               { return c.Enabled }
 func (c ConfigCronJobsProcessAnomalousPrices) IsEnabled() bool         { return c.Enabled }
 func (c ConfigCronJobsProcessContractDiff) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsProcessContractFragmentation) IsEnabled() bool   { return c.Enabled }
@@ -266,9 +227,6 @@ func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool { return 
 func (c ConfigCronJobsProcessPairs) IsEnabled() bool                   { return c.Enabled }
 func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool    { return c.Enabled }
 func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return c.Enabled }
-func (c ConfigCronJobsRefreshAnalyticsCache) IsEnabled() bool          { return c.Enabled }
-func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
-func (c ConfigCronJobsTelegramBot) IsEnabled() bool                    { return c.Enabled }
 func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }
 
 // IsLocal determines if the application is running in local development mode

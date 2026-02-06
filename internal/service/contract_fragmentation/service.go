@@ -2,6 +2,7 @@ package contract_fragmentation
 
 import (
 	"context"
+	"time"
 
 	"github.com/DACA-Project/daca-api/internal/model/analysis"
 	"github.com/DACA-Project/daca-api/internal/model/common"
@@ -38,6 +39,7 @@ type Repository interface {
 	GetLastProcessedID(ctx context.Context, entityType string) (int64, error)
 	UpdateLastProcessedID(ctx context.Context, entityType string, lastID int64) error
 	GetMaxContractID(ctx context.Context) (int64, error)
+	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
 }
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"

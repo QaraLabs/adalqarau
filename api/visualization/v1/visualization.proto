@@ -4,6 +4,7 @@ package visualization.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
 
 option go_package =
     "github.com/DACA-Project/daca-api/internal/pb/visualization/v1";
@@ -102,6 +103,7 @@ message GetMarketStatsResponse {
   int64 total_customers = 3;
   // Total unique suppliers across all years.
   int64 total_suppliers = 4;
+  google.protobuf.Timestamp last_updated = 5;
 }
 
 message MarketYearStats {
@@ -140,6 +142,7 @@ message GetTenderCompetitionRequest {
 message GetTenderCompetitionResponse {
   // Competition stats broken down by year.
   repeated TenderCompetitionYearStats years = 1;
+  google.protobuf.Timestamp last_updated = 2;
 }
 
 message TenderCompetitionYearStats {
@@ -169,6 +172,7 @@ message GetTenderDistributionResponse {
   repeated ParticipantCountBucket buckets = 1;
   // Total tenders in distribution.
   int64 total_tenders = 2;
+  google.protobuf.Timestamp last_updated = 3;
 }
 
 message ParticipantCountBucket {
@@ -190,6 +194,7 @@ message GetIndicatorsByRegionRequest {
 message GetIndicatorsByRegionResponse {
   // Data for each region.
   repeated RegionIndicatorData regions = 1;
+  google.protobuf.Timestamp last_updated = 2;
 }
 
 message RegionIndicatorData {
@@ -233,6 +238,7 @@ message GetIndicatorsByYearRequest {
 message GetIndicatorsByYearResponse {
   // Data for each indicator type.
   repeated IndicatorYearData indicators = 1;
+  google.protobuf.Timestamp last_updated = 2;
 }
 
 message IndicatorYearData {
@@ -280,6 +286,7 @@ message GetRegionalTrendsResponse {
   repeated YearCount items_100k_by_years = 7;
   // Unique customer-supplier pairs by year.
   repeated YearCount unique_pairs_by_years = 8;
+  google.protobuf.Timestamp last_updated = 9;
 }
 
 // === Procurement by Trade Method ===
@@ -296,6 +303,7 @@ message GetProcurementByTradeMethodResponse {
   repeated TradeMethodData trade_methods = 1;
   // List of all available trade method names.
   repeated string available_trade_methods = 2;
+  google.protobuf.Timestamp last_updated = 3;
 }
 
 message TradeMethodData {
@@ -325,6 +333,7 @@ message GetHighRiskCobiddersResponse {
   int32 participant_count = 2;
   // Threshold used in query.
   double threshold = 3;
+  google.protobuf.Timestamp last_updated = 4;
 }
 
 message HighRiskYearStats {
@@ -352,6 +361,7 @@ message GetIndicatorStatusDistributionResponse {
   int64 rejected = 4;
   // Breakdown by indicator type.
   repeated IndicatorStatusCounts by_indicators = 5;
+  google.protobuf.Timestamp last_updated = 6;
 }
 
 message IndicatorStatusCounts {

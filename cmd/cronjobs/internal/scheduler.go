@@ -217,29 +217,18 @@ func (sw *SchedulerWrapper) scheduleJob(
 }
 
 func (sw *SchedulerWrapper) buildJobSchedule(metadata *cron.JobMetadata) gocron.JobDefinition {
-	switch jobConfig := metadata.Config.(type) {
-	case config.ConfigCronJobsTelegramBot:
-		if jobConfig.RunAtStartup {
-			return gocron.OneTimeJob(gocron.OneTimeJobStartImmediately())
-		}
-		logger.Warn(sw.ctx, "Telegram bot is disabled",
+	if metadata.Schedule == nil {
+		logger.Warn(sw.ctx, "Job has no schedule, skipping",
 			logger.WithString("job", metadata.Name))
 		return nil
-
-	default:
-		if metadata.Schedule == nil {
-			logger.Warn(sw.ctx, "Job has no schedule, skipping",
-				logger.WithString("job", metadata.Name))
-			return nil
-		}
-
-		scheduleExpr := metadata.Schedule.WithJitter
-		if scheduleExpr == "" {
-			scheduleExpr = metadata.Schedule.Original
-		}
-		scheduleExpr = convertTo5FieldCron(scheduleExpr)
-		return gocron.CronJob(scheduleExpr, false)
 	}
+
+	scheduleExpr := metadata.Schedule.WithJitter
+	if scheduleExpr == "" {
+		scheduleExpr = metadata.Schedule.Original
+	}
+	scheduleExpr = convertTo5FieldCron(scheduleExpr)
+	return gocron.CronJob(scheduleExpr, false)
 }
 
 func (sw *SchedulerWrapper) buildJobOptions(metadata *cron.JobMetadata) []gocron.JobOption {
