@@ -18,6 +18,7 @@ import { CreateUnloadButton } from "@/features/create-unload";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import { Button } from "@/shared/ui/button";
 import { formatPercent } from "@/shared/lib/formatters";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import { Plus, Minus } from "lucide-vue-next";
 import {
   api,
@@ -334,7 +335,7 @@ const tableData = computed(() => data.value?.jointBidders ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="data?.lastUpdated">
+  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
     <template #search>
       <div class="flex items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />

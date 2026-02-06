@@ -24,6 +24,7 @@ import {
   HoverCardTrigger,
 } from "@/shared/ui/hover-card";
 import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   api,
@@ -299,7 +300,7 @@ const tableData = computed(() => data.value?.anomalousPrices ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="data?.lastUpdated">
+  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
     <template #search>
       <div class="flex items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />

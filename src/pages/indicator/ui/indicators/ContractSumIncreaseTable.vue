@@ -19,6 +19,7 @@ import { ContractSumIncreaseLabel } from "@/entities/contract";
 import { Link } from "@/shared/ui/link";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import { formatPercent } from "@/shared/lib/formatters";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import { createContractURL } from "@/shared/lib/goszakup";
 import {
   api,
@@ -206,7 +207,7 @@ const tableData = computed(() => data.value?.contractSumIncreases ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="data?.lastUpdated">
+  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>

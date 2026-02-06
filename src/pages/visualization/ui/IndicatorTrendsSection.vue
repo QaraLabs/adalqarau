@@ -18,6 +18,7 @@ import { Label } from "@/shared/ui/label";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 import { getIndicatorColor } from "@/shared/lib/chart-colors";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
@@ -89,7 +90,8 @@ const indicatorsLoading = computed(
 );
 
 const lastUpdated = computed(
-  () => indicatorsData.value?.lastUpdated ?? marketData.value?.lastUpdated,
+  () =>
+    getLastUpdated(indicatorsData.value) ?? getLastUpdated(marketData.value),
 );
 
 // Helper to get normalization base for an indicator

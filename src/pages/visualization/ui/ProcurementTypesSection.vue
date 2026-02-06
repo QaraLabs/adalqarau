@@ -18,6 +18,7 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Badge } from "@/shared/ui/badge";
 import { api } from "@/shared/api";
 import { generateDistinctColors } from "@/shared/lib/chart-colors";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
@@ -339,7 +340,7 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
 
       <!-- Trade method filter -->
       <div class="flex items-center gap-2">
-        <LastUpdatedLabel :value="data?.lastUpdated" />
+        <LastUpdatedLabel :value="getLastUpdated(data)" />
         <Popover>
           <PopoverTrigger as-child>
             <Button variant="outline" size="sm" class="h-8">

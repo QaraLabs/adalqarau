@@ -15,6 +15,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 import { SEMANTIC_COLORS } from "@/shared/lib/chart-colors";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
@@ -230,7 +231,7 @@ const formatNumber = (n: number | string | undefined) => {
         <TrendingUp class="h-5 w-5 text-primary" />
         <h2 class="text-lg font-semibold">Рост рынка</h2>
       </div>
-      <LastUpdatedLabel :value="data?.lastUpdated" />
+      <LastUpdatedLabel :value="getLastUpdated(data)" />
     </div>
 
     <!-- Stats Cards -->

@@ -36,6 +36,7 @@ import {
 import { api, type SortIndicator } from "@/shared/api";
 import { SORT_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatCurrency, formatPercent } from "@/shared/lib/formatters";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import {
   TablePagination,
   TableWrapper,
@@ -465,7 +466,7 @@ const selectedCardLabel = computed(() => {
     <!-- Table -->
   <TableWrapper
     :is-pending="queryEnabled ? isPending : false"
-    :last-updated="data?.lastUpdated"
+    :last-updated="getLastUpdated(data)"
   >
       <template #search>
         <div class="flex items-center gap-2">

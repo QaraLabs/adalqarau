@@ -19,6 +19,7 @@ import { CreateUnloadButton } from "@/features/create-unload";
 import { DataTable, DataTableColumnHeader } from "@/shared/ui/data-table";
 import { Input } from "@/shared/ui/input";
 import { formatCurrency, formatDate } from "@/shared/lib/formatters";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import { Link } from "@/shared/ui/link";
 import {
   Dialog,
@@ -292,7 +293,7 @@ const tableData = computed(() => data.value?.contractFragmentations ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="data?.lastUpdated">
+  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
     <template #search>
       <div class="flex items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />

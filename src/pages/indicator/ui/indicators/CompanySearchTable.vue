@@ -37,6 +37,7 @@ import {
   TooltipTrigger,
 } from "@/shared/ui/tooltip";
 import { api, type SortIndicator } from "@/shared/api";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import { TablePagination, TableWrapper } from "@/entities/indicator";
 
 const INDICATOR_CONFIG = {
@@ -309,7 +310,7 @@ function getIndicatorCount(
     <TableWrapper
       :is-pending="queryEnabled && isPending"
       :is-fetching="isFetching"
-      :last-updated="data?.lastUpdated"
+      :last-updated="getLastUpdated(data)"
     >
       <template #search>
         <div class="flex items-center gap-2">

@@ -15,6 +15,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 import { SEMANTIC_COLORS, CATEGORICAL_COLORS } from "@/shared/lib/chart-colors";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
@@ -56,7 +57,7 @@ const competitionPending = computed(
 );
 
 const lastUpdated = computed(
-  () => allData.value?.lastUpdated ?? distAllData.value?.lastUpdated,
+  () => getLastUpdated(allData.value) ?? getLastUpdated(distAllData.value),
 );
 
 // Chart refs for legend reset

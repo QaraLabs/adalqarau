@@ -25,6 +25,7 @@ import {
 } from "@/shared/ui/select";
 import { api } from "@/shared/api";
 import { getIndicatorColor } from "@/shared/lib/chart-colors";
+import { getLastUpdated } from "@/shared/lib/last-updated";
 import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
@@ -111,7 +112,7 @@ const { data: trendsData, isPending: trendsPending } = useQuery({
 });
 
 const lastUpdated = computed(
-  () => regionsData.value?.lastUpdated ?? trendsData.value?.lastUpdated,
+  () => getLastUpdated(regionsData.value) ?? getLastUpdated(trendsData.value),
 );
 
 // Set default region when data loads
