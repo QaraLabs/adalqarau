@@ -3725,6 +3725,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Search query - BIN prefix (numeric) or company name (fuzzy).
+                 *      Empty returns top companies sorted by indicator count.
                  *      BIN search: prefix matching (e.g., "06014" matches "060140000456").
                  *      Name search: fuzzy matching (e.g., "Управление образования"). */
                 query?: string;

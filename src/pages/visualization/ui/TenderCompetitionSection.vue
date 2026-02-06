@@ -15,6 +15,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 import { SEMANTIC_COLORS, CATEGORICAL_COLORS } from "@/shared/lib/chart-colors";
+import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
   showCurrentYear: boolean;
@@ -52,6 +53,10 @@ const { data: distExcludeData, isPending: distExcludePending } = useQuery({
 // Loading state for competition chart (needs both all and exclude data)
 const competitionPending = computed(
   () => allPending.value || excludePending.value,
+);
+
+const lastUpdated = computed(
+  () => allData.value?.lastUpdated ?? distAllData.value?.lastUpdated,
 );
 
 // Chart refs for legend reset
@@ -281,9 +286,12 @@ const distributionBarChartOption = computed<EChartsOption>(() => {
 
 <template>
   <section>
-    <div class="mb-4 flex items-center gap-2">
-      <Users class="h-5 w-5 text-primary" />
-      <h2 class="text-lg font-semibold">Конкуренция в тендерах</h2>
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <Users class="h-5 w-5 text-primary" />
+        <h2 class="text-lg font-semibold">Конкуренция в тендерах</h2>
+      </div>
+      <LastUpdatedLabel :value="lastUpdated" />
     </div>
 
     <div class="grid gap-6 lg:grid-cols-2">

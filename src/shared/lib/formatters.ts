@@ -2,6 +2,7 @@ import { dayjs, type TDate } from "./dayjs";
 
 const DATE_FORMAT_OPTIONS = {
   short: "L, LT",
+  dateTimeSeconds: "L, LTS",
   medium: "lll",
   long: "LLL Z",
   full: "LLLL",

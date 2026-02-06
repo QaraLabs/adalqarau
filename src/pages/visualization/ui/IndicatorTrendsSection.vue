@@ -18,6 +18,7 @@ import { Label } from "@/shared/ui/label";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 import { getIndicatorColor } from "@/shared/lib/chart-colors";
+import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
   showCurrentYear: boolean;
@@ -85,6 +86,10 @@ const { data: marketData, isPending: marketPending } = useQuery({
 // Loading state for normalized toggle (needs both indicators and market data)
 const indicatorsLoading = computed(
   () => indicatorsPending.value || marketPending.value,
+);
+
+const lastUpdated = computed(
+  () => indicatorsData.value?.lastUpdated ?? marketData.value?.lastUpdated,
 );
 
 // Helper to get normalization base for an indicator
@@ -266,9 +271,12 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
 
 <template>
   <section>
-    <div class="mb-4 flex items-center gap-2">
-      <AlertTriangle class="h-5 w-5 text-primary" />
-      <h2 class="text-lg font-semibold">Тренды индикаторов</h2>
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <AlertTriangle class="h-5 w-5 text-primary" />
+        <h2 class="text-lg font-semibold">Тренды индикаторов</h2>
+      </div>
+      <LastUpdatedLabel :value="lastUpdated" />
     </div>
 
     <Card>

@@ -15,6 +15,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { Button } from "@/shared/ui/button";
 import { api } from "@/shared/api";
 import { SEMANTIC_COLORS } from "@/shared/lib/chart-colors";
+import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
   showCurrentYear: boolean;
@@ -224,9 +225,12 @@ const formatNumber = (n: number | string | undefined) => {
 
 <template>
   <section>
-    <div class="mb-4 flex items-center gap-2">
-      <TrendingUp class="h-5 w-5 text-primary" />
-      <h2 class="text-lg font-semibold">Рост рынка</h2>
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <TrendingUp class="h-5 w-5 text-primary" />
+        <h2 class="text-lg font-semibold">Рост рынка</h2>
+      </div>
+      <LastUpdatedLabel :value="data?.lastUpdated" />
     </div>
 
     <!-- Stats Cards -->

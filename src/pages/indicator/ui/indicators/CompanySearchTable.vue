@@ -309,6 +309,7 @@ function getIndicatorCount(
     <TableWrapper
       :is-pending="queryEnabled && isPending"
       :is-fetching="isFetching"
+      :last-updated="data?.lastUpdated"
     >
       <template #search>
         <div class="flex items-center gap-2">

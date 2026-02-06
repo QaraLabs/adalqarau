@@ -25,6 +25,7 @@ import {
 } from "@/shared/ui/select";
 import { api } from "@/shared/api";
 import { getIndicatorColor } from "@/shared/lib/chart-colors";
+import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 const props = defineProps<{
   showCurrentYear: boolean;
@@ -108,6 +109,10 @@ const { data: trendsData, isPending: trendsPending } = useQuery({
   enabled: computed(() => !!selectedRegionId.value),
   ...cacheConfig,
 });
+
+const lastUpdated = computed(
+  () => regionsData.value?.lastUpdated ?? trendsData.value?.lastUpdated,
+);
 
 // Set default region when data loads
 watch(regionsData, (data) => {
@@ -483,9 +488,12 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
 
 <template>
   <section>
-    <div class="mb-4 flex items-center gap-2">
-      <MapPin class="h-5 w-5 text-primary" />
-      <h2 class="text-lg font-semibold">Региональный анализ</h2>
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <MapPin class="h-5 w-5 text-primary" />
+        <h2 class="text-lg font-semibold">Региональный анализ</h2>
+      </div>
+      <LastUpdatedLabel :value="lastUpdated" />
     </div>
 
     <div class="grid gap-6">

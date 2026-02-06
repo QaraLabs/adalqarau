@@ -206,7 +206,7 @@ const tableData = computed(() => data.value?.payments ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending>
+  <TableWrapper :is-pending :last-updated="data?.lastUpdated">
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Loader2 } from "lucide-vue-next";
 import { Skeleton } from "@/shared/ui/skeleton";
+import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 defineProps<{
   isPending: boolean;
   isFetching?: boolean;
+  lastUpdated?: string | number | Date | null;
 }>();
 </script>
 
@@ -21,7 +23,10 @@ defineProps<{
     </div>
     <slot name="status" />
     <div class="flex-1" />
-    <slot name="unload" />
+    <div class="flex flex-col items-end gap-1">
+      <slot name="unload" />
+      <LastUpdatedLabel :value="lastUpdated" />
+    </div>
   </div>
 
   <div class="my-4" />
