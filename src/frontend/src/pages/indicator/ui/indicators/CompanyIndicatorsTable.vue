@@ -464,10 +464,10 @@ const selectedCardLabel = computed(() => {
     </TooltipProvider>
 
     <!-- Table -->
-  <TableWrapper
-    :is-pending="queryEnabled ? isPending : false"
-    :last-updated="getLastUpdated(data)"
-  >
+    <TableWrapper
+      :is-pending="queryEnabled ? isPending : false"
+      :last-updated="getLastUpdated(data)"
+    >
       <template #search>
         <div class="flex items-center gap-2">
           <input
