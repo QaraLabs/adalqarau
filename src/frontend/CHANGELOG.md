@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.25.2](https://github.com/DACA-Project/daca/compare/frontend-v4.25.1...frontend-v4.25.2) (2026-02-07)
+
+
+### Miscellaneous Chores
+
+* clean up frontend ([6e17214](https://github.com/DACA-Project/daca/commit/6e172140817b28f73ef8b74e853f88cd2c733a2f))
+
 ## [4.25.1](https://github.com/DACA-Project/daca/compare/frontend-v4.25.0...frontend-v4.25.1) (2026-02-07)
 
 
