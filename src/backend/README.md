@@ -1,4 +1,4 @@
-# DACA API
+# DACA
 
 Contract analysis and fraud detection system for Kazakhstan government procurement data.
 
