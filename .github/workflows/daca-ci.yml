@@ -22,17 +22,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
       - name: Install commitlint
-        run: npm install -D @commitlint/cli @commitlint/config-conventional
+        run: pnpm install -D @commitlint/cli @commitlint/config-conventional
       - name: Print versions
         run: |
           git --version
           node --version
-          npm --version
-          npx commitlint --version
+          pnpm --version
+          pnpm commitlint --version
 
       - name: Validate PR title with commitlint
-        run: echo "${{ github.event.pull_request.title }}" | npx commitlint --config .commitlint/commitlint.config.js
+        run: echo "${{ github.event.pull_request.title }}" | pnpm commitlint --config .commitlint/commitlint.config.js
 
   ci:
     name: CI
