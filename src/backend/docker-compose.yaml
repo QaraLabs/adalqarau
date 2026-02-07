@@ -1,3 +1,5 @@
+name: daca-prod
+
 # DACA-API Docker Compose
 # Configure via .env file (see .env.example)
 #
