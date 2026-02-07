@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.5](https://github.com/DACA-Project/daca/compare/backend-v1.9.4...backend-v1.9.5) (2026-02-07)
+
+
+### Miscellaneous Chores
+
+* cleanup backend and add codeowners ([c30fad0](https://github.com/DACA-Project/daca/commit/c30fad0a57e8028b8f2c9a67c3155f106e8ad8a1))
+* consolidate monorepo and update backend stack ([27bd325](https://github.com/DACA-Project/daca/commit/27bd325e3f96c209f8defdacd8217ae24c21afb1))
+
 ## [1.9.4](https://github.com/DACA-Project/daca/compare/backend-v1.9.3...backend-v1.9.4) (2026-02-07)
 
 
