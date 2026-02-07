@@ -34,7 +34,7 @@ jobs:
 
           cd "${{ env.DEPLOY_DIR }}"
           git fetch origin --tags
-          git checkout "${{ github.ref_name }}" --force
+          git checkout "tags/${{ github.ref_name }}" --force
 
           echo "Checked out: ${{ github.ref_name }}"
           echo "Commit: $(git rev-parse HEAD)"
