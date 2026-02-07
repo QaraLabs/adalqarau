@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.25.1](https://github.com/DACA-Project/daca/compare/frontend-v4.25.0...frontend-v4.25.1) (2026-02-07)
+
+
+### Miscellaneous Chores
+
+* setup monorepo ([f833c33](https://github.com/DACA-Project/daca/commit/f833c339936f8ec9f4ca6d3be77586bb08d8e519))
+
 ## [4.25.0](https://github.com/DACA-Project/daca-fe/compare/v4.24.1...v4.25.0) (2026-02-06)
 
 
