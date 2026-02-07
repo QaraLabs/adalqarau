@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import vueDevTools from "vite-plugin-vue-devtools";
 import { ValidateEnv } from "@julr/vite-plugin-validate-env";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import packageJson from "./package.json";
 
 export default defineConfig((config) => {
@@ -22,6 +23,7 @@ export default defineConfig((config) => {
       vueDevTools(),
       tailwindcss(),
       ValidateEnv({ configFile: "env" }),
+      cloudflare()
     ],
     resolve: {
       alias: {

@@ -1,0 +1,112 @@
+name: "CI"
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  pull-requests: read
+  contents: read
+
+jobs:
+  commitlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install commitlint
+        run: npm install -D @commitlint/cli @commitlint/config-conventional
+      - name: Print versions
+        run: |
+          git --version
+          node --version
+          npm --version
+          npx commitlint --version
+
+      - name: Validate PR title with commitlint
+        run: echo "${{ github.event.pull_request.title }}" | npx commitlint --config .commitlint/commitlint.config.js
+
+  ci:
+    name: CI
+    runs-on: ubuntu-latest
+    outputs:
+      require_backend_checks: ${{ steps.filter.outputs.backend }}
+      require_frontend_checks: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          list-files: shell
+          filters: |
+            backend:
+              - "src/backend/**"
+            frontend:
+              - "src/frontend/**"
+
+  backend_checks:
+    name: Backend Mandatory Checks
+    needs: ci
+    runs-on: ubuntu-latest
+    if: needs.ci.outputs.require_backend_checks == 'true'
+    defaults:
+      run:
+        working-directory: src/backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: src/backend/go.sum
+
+      - name: Lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: v1.64.8
+          working-directory: src/backend
+          args: --config=.golangci.pipeline.yaml --timeout=5m
+
+      - name: Test
+        run: go test -race -count=1 ./...
+
+      - name: Build
+        run: go build ./...
+
+
+  frontend_checks:
+    name: Frontend Mandatory Checks
+    needs: ci
+    runs-on: ubuntu-latest
+    if: needs.ci.outputs.require_frontend_checks == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+          cache-dependency-path: "src/frontend/pnpm-lock.yaml"
+
+      - name: Install dependencies
+        run: cd smpldo/frontend && pnpm install
+
+      - name: Check types
+        run: cd smpldo/frontend && pnpm type-check
+
+      - name: Lint
+        run: cd smpldo/frontend && pnpm lint
+
+      - name: Check formatting
+        run: cd smpldo/frontend && pnpm format-check
+
