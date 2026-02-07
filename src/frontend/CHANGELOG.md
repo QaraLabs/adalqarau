@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.25.3](https://github.com/DACA-Project/daca/compare/frontend-v4.25.2...frontend-v4.25.3) (2026-02-07)
+
+
+### Miscellaneous Chores
+
+* consolidate monorepo and update backend stack ([27bd325](https://github.com/DACA-Project/daca/commit/27bd325e3f96c209f8defdacd8217ae24c21afb1))
+
 ## [4.25.2](https://github.com/DACA-Project/daca/compare/frontend-v4.25.1...frontend-v4.25.2) (2026-02-07)
 
 
