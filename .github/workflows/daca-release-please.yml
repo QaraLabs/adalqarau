@@ -11,9 +11,28 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      backend-release-created: ${{ steps.release.outputs['backend--release_created'] }}
+      backend-version: ${{ steps.release.outputs['backend--version'] }}
+      frontend-release-created: ${{ steps.release.outputs['frontend--release_created'] }}
+      frontend-version: ${{ steps.release.outputs['frontend--version'] }}
     steps:
       - uses: googleapis/release-please-action@v4
         id: release
         with:
           config-file: .release-please/config.json
           manifest-file: .release-please/manifest.json
+
+  push-to-production-branch:
+    runs-on: ubuntu-latest
+    needs: release-please
+    if: ${{ needs.release-please.outputs.frontend-release-created }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push to production branch
+        uses: ad-m/github-push-action@master
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          branch: frontend-production
+          force: true
+          force_with_lease: false
