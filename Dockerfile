@@ -28,7 +28,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     LDFLAGS="-w -s -X '${VERSION_PKG}.Version=${BUILD_VERSION}' -X '${VERSION_PKG}.Commit=${BUILD_COMMIT}' -X '${VERSION_PKG}.BuildTime=${BUILD_TIME}'" && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-api ./cmd/api && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-jobs ./cmd/cronjobs && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-telegram-bot ./cmd/cronjobs/telegram_bot
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o daca-telegram-bot ./cmd/telegram_bot
 
 # Runtime stage
 FROM alpine:latest
