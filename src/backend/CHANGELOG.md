@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1](https://github.com/DACA-Project/daca/compare/backend-v1.9.0...backend-v1.9.1) (2026-02-07)
+
+
+### Documentation
+
+* change project title from 'DACA API' to 'DACA' ([627ae38](https://github.com/DACA-Project/daca/commit/627ae387f4cf52c3e466c065dca4cc6f2b42ad32))
+
 ## [1.7.0](https://github.com/DACA-Project/daca-api/compare/v1.6.0...v1.7.0) (2026-01-30)
 
 
