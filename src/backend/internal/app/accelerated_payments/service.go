@@ -1,8 +1,8 @@
 package accelerated_payments
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1/accelerated_paymentsv1connect"
-	problematic "github.com/DACA-Project/daca-api/internal/service/accelerated_payments"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/accelerated_payments/v1/accelerated_paymentsv1connect"
+	problematic "github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments"
 )
 
 type Implementation struct {

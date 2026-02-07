@@ -3,7 +3,7 @@ package contract
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )

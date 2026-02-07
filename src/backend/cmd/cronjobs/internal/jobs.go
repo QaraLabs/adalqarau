@@ -3,19 +3,19 @@ package internal
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/collect_enstru_prices"
-	process_problematic_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_accelerated_payments"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_analytics"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_anomalous_prices"
-	process_contract_fragmentation "github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_fragmentation"
-	process_contract_diff "github.com/DACA-Project/daca-api/cmd/cronjobs/process_contract_sum_increase"
-	process_frequent_cobidders "github.com/DACA-Project/daca-api/cmd/cronjobs/process_joint_bidders"
-	process_minimal_dumping_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_minimal_dumping"
-	process_pairs "github.com/DACA-Project/daca-api/cmd/cronjobs/process_partnership_intensity"
-	process_dumping_contracts "github.com/DACA-Project/daca-api/cmd/cronjobs/process_super_dumping"
-	"github.com/DACA-Project/daca-api/cmd/cronjobs/process_unload_requests"
-	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/cmd/cronjobs/collect_enstru_prices"
+	process_problematic_contracts "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_accelerated_payments"
+	"github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_analytics"
+	"github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_anomalous_prices"
+	process_contract_fragmentation "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_contract_fragmentation"
+	process_contract_diff "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_contract_sum_increase"
+	process_frequent_cobidders "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_joint_bidders"
+	process_minimal_dumping_contracts "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_minimal_dumping"
+	process_pairs "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_partnership_intensity"
+	process_dumping_contracts "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_super_dumping"
+	"github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_unload_requests"
+	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 )
 
 // JobDefinition defines a cron job with its handler and configuration.

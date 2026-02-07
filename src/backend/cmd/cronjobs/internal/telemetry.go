@@ -5,11 +5,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/adapter/telegram"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/job_failure"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/DACA-Project/daca/src/backend/internal/adapter/telegram"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/job_failure"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 const (

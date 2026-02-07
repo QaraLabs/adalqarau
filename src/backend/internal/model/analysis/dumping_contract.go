@@ -2,8 +2,8 @@
 package analysis
 
 import (
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	pb "github.com/DACA-Project/daca-api/internal/pb/super_dumping/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/super_dumping/v1"
 )
 
 type DumpingContract struct {

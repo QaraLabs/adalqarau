@@ -9,7 +9,7 @@ import "google/protobuf/timestamp.proto";
 import "shared/v1/shared.proto";
 
 option go_package =
-  "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1";
+  "github.com/DACA-Project/daca/src/backend/internal/pb/anomalous_prices/v1";
 
 // AnomalousPricesService analyzes contract prices against market median
 // prices. Identifies potential fraud through significant price deviations

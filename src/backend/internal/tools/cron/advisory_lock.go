@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"hash/fnv"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

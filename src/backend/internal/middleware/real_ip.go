@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 const (

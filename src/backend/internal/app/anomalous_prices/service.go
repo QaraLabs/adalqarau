@@ -1,8 +1,8 @@
 package anomalous_prices
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1/anomalous_pricesv1connect"
-	"github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/anomalous_prices/v1/anomalous_pricesv1connect"
+	"github.com/DACA-Project/daca/src/backend/internal/service/anomalous_prices"
 )
 
 type Implementation struct {

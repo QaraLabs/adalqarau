@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

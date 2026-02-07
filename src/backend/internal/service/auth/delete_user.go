@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 // DeleteUser removes a user from the system.

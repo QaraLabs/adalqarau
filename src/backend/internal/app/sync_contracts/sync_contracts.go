@@ -6,12 +6,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/DACA-Project/daca-api/config"
-	contractrepo "github.com/DACA-Project/daca-api/internal/repository/contract"
-	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
-	"github.com/DACA-Project/daca-api/internal/service/contract"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	contractrepo "github.com/DACA-Project/daca/src/backend/internal/repository/contract"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 const (

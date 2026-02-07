@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/model/region"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 )
 
 type ContextKey string

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	adminrepo "github.com/DACA-Project/daca-api/internal/repository/admin"
-	"github.com/DACA-Project/daca-api/internal/service/admin"
+	adminrepo "github.com/DACA-Project/daca/src/backend/internal/repository/admin"
+	"github.com/DACA-Project/daca/src/backend/internal/service/admin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 )
 
 // SearchCompaniesResult contains the search results and total count.

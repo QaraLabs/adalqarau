@@ -6,7 +6,9 @@ import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/home/v1";
+option go_package =
+  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "home/v1";
 
 // HomeService provides the main dashboard/workbench functionality.
 // Returns aggregated statistics, user tasks, activity history,

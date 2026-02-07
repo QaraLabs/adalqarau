@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/service/telegram"
-	"github.com/DACA-Project/daca-api/internal/service/telegram/mocks"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/service/telegram"
+	"github.com/DACA-Project/daca/src/backend/internal/service/telegram/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

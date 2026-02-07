@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

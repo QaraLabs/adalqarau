@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
 	"github.com/Masterminds/squirrel"
 )
 

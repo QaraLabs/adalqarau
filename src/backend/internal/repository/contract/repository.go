@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/retry/postgres"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/retry/postgres"
 	"github.com/jackc/pgx/v5"
 )
 

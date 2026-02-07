@@ -5,12 +5,12 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/handlers"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_fragmentation/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) GetContractFragmentations(

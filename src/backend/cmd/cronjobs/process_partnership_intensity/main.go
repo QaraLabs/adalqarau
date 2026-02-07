@@ -3,13 +3,13 @@ package process_partnership_intensity
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 
-	"github.com/DACA-Project/daca-api/config"
-	pairrepo "github.com/DACA-Project/daca-api/internal/repository/partnership_intensity"
-	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
-	pairservice "github.com/DACA-Project/daca-api/internal/service/partnership_intensity"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/config"
+	pairrepo "github.com/DACA-Project/daca/src/backend/internal/repository/partnership_intensity"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	pairservice "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 )
 
 func RunProcessPairsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {

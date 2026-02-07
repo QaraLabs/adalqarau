@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	s3Adapter "github.com/DACA-Project/daca-api/internal/adapter/s3"
-	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
-	"github.com/DACA-Project/daca-api/internal/tools/version"
+	s3Adapter "github.com/DACA-Project/daca/src/backend/internal/adapter/s3"
+	valkeyAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/valkey"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/version"
 	"github.com/hellofresh/health-go/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

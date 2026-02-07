@@ -6,7 +6,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 
-	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
 )
 
 type AnomalousPrice struct {

@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/contract"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

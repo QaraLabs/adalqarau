@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
-	pb "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 )

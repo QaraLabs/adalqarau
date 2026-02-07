@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/indicator"
+	"github.com/DACA-Project/daca/src/backend/internal/model/indicator"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

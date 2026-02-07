@@ -3,12 +3,12 @@ package process_anomalous_prices
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/config"
-	anomalousrepo "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
-	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
-	anomalousPrices "github.com/DACA-Project/daca-api/internal/service/anomalous_prices"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	anomalousrepo "github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	anomalousPrices "github.com/DACA-Project/daca/src/backend/internal/service/anomalous_prices"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 func RunProcessAnomalousPricesCron(

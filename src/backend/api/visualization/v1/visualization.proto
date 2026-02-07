@@ -7,7 +7,7 @@ import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package =
-    "github.com/DACA-Project/daca-api/internal/pb/visualization/v1";
+    "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1";
 
 // VisualizationService provides analytics data for dashboard charts.
 // All endpoints are admin-only and return aggregated data.

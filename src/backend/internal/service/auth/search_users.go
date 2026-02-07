@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 // SearchUsers returns a filtered list of users (admin only).

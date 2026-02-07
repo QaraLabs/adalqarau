@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/contract.Repository -o repository_mock.go -n RepositoryMock -p mocks
+//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/contract.Repository -o repository_mock.go -n RepositoryMock -p mocks
 
 import (
 	"context"
@@ -11,10 +11,10 @@ import (
 	"time"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	"github.com/DACA-Project/daca-api/internal/model/contract"
-	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
 	"github.com/gojuno/minimock/v3"
 	"github.com/jackc/pgx/v5"
 )

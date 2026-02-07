@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/telegram.KeyValueStore -o key_value_store_mock.go -n KeyValueStoreMock -p mocks
+//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/telegram.KeyValueStore -o key_value_store_mock.go -n KeyValueStoreMock -p mocks
 
 import (
 	"context"

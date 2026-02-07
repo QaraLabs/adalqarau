@@ -5,13 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	contractmodel "github.com/DACA-Project/daca-api/internal/model/contract"
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/model/region"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	contractmodel "github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 
-	"github.com/DACA-Project/daca-api/internal/service/contract"
-	"github.com/DACA-Project/daca-api/internal/service/contract/mocks"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

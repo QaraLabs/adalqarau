@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/home.Repository -o repository_mock.go -n RepositoryMock -p mocks
+//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/home.Repository -o repository_mock.go -n RepositoryMock -p mocks
 
 import (
 	"context"
@@ -11,8 +11,8 @@ import (
 	"time"
 	mm_time "time"
 
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	homerepo "github.com/DACA-Project/daca-api/internal/repository/home"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	homerepo "github.com/DACA-Project/daca/src/backend/internal/repository/home"
 	"github.com/gojuno/minimock/v3"
 )
 

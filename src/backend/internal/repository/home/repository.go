@@ -9,9 +9,9 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 )
 
 // Status constants for indicator records.

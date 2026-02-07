@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/adapter/goszakup"
+	"github.com/DACA-Project/daca/src/backend/internal/adapter/goszakup"
 )
 
 // EnstruPriceData represents price data for an ENSTRU code.

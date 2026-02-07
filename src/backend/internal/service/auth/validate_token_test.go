@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	authmodel "github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/model/region"
+	authmodel "github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 
-	"github.com/DACA-Project/daca-api/internal/service/auth"
-	"github.com/DACA-Project/daca-api/internal/service/auth/mocks"
+	"github.com/DACA-Project/daca/src/backend/internal/service/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/service/auth/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/assert"

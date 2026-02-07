@@ -3,12 +3,12 @@ package process_contract_sum_increase
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/config"
-	contractdiffrepo "github.com/DACA-Project/daca-api/internal/repository/contract_sum_increase"
-	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
-	contract_diff "github.com/DACA-Project/daca-api/internal/service/contract_sum_increase"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	contractdiffrepo "github.com/DACA-Project/daca/src/backend/internal/repository/contract_sum_increase"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	contract_diff "github.com/DACA-Project/daca/src/backend/internal/service/contract_sum_increase"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 func RunContractDiffCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {

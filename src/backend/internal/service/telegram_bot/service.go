@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/telegram"
-	telegramService "github.com/DACA-Project/daca-api/internal/service/telegram"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/model/telegram"
+	telegramService "github.com/DACA-Project/daca/src/backend/internal/service/telegram"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 const telegramPollingInterval = 5 * time.Second

@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/jackc/pgx/v5"
 )
 

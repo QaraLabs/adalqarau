@@ -7,12 +7,12 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	contract_diff "github.com/DACA-Project/daca-api/internal/service/contract_sum_increase"
-	"github.com/DACA-Project/daca-api/internal/service/contract_sum_increase/mocks"
+	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	contract_diff "github.com/DACA-Project/daca/src/backend/internal/service/contract_sum_increase"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract_sum_increase/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

@@ -1,8 +1,8 @@
 package unload_excel
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/unload_excel/v1/unload_excelv1connect"
-	"github.com/DACA-Project/daca-api/internal/service/unload_excel"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
+	"github.com/DACA-Project/daca/src/backend/internal/service/unload_excel"
 )
 
 type Implementation struct {

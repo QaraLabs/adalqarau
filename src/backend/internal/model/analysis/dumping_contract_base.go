@@ -3,7 +3,7 @@ package analysis
 import (
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
 )
 
 // DumpingContractBase contains common fields and methods for dumping contracts.

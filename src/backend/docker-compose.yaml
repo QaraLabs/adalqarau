@@ -3,17 +3,17 @@ name: daca-prod
 # DACA-API Docker Compose
 # Configure via .env file (see .env.example)
 #
-# Resource limits: configured to use max 80% of server resources
+# Resource limits: configured to use max 5.5 CPU, 7.5GB RAM
 # Server: 6 CPU cores, 8GB RAM
-# Total limits: ~4.8 CPU, ~6.3GB RAM
+# Current total limits: ~4.1 CPU, ~4.8GB RAM
 # PostgreSQL gets priority: 2.0 CPU, 3.5GB RAM
-# PgBouncer handles connection pooling
+# Direct connections to PostgreSQL (no PgBouncer)
 
 x-app-env: &app-env
   DB_USER: ${DB_USER}
   DB_PASSWORD: ${DB_PASSWORD}
   DB_NAME: ${DB_NAME}
-  DB_HOST: pgbouncer
+  DB_HOST: db
   DB_PORT: 5432
   MINIO_ACCESS: ${MINIO_ACCESS}
   MINIO_SECRET: ${MINIO_SECRET}
@@ -30,7 +30,7 @@ x-app-env: &app-env
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
 
 x-app-depends: &app-depends
-  pgbouncer:
+  db:
     condition: service_healthy
   minio:
     condition: service_healthy
@@ -68,38 +68,6 @@ services:
           cpus: '2.0'
           memory: 3584M
 
-  # Connection pooler
-  pgbouncer:
-    image: edoburu/pgbouncer:latest
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-pgbouncer
-    ports:
-      - "${PGBOUNCER_PORT:-6432}:6432"
-    environment:
-      DATABASE_URL: postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
-      AUTH_TYPE: scram-sha-256
-      POOL_MODE: transaction
-      MAX_CLIENT_CONN: 200
-      DEFAULT_POOL_SIZE: 25
-      MIN_POOL_SIZE: 5
-      RESERVE_POOL_SIZE: 5
-      SERVER_IDLE_TIMEOUT: 600
-      QUERY_WAIT_TIMEOUT: 120
-    depends_on:
-      db:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U ${DB_USER} -d ${DB_NAME}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-    networks:
-      - daca-network
-    deploy:
-      resources:
-        limits:
-          cpus: '0.1'
-          memory: 64M
 
   minio:
     image: quay.io/minio/minio:RELEASE.2025-02-18T16-25-55Z
@@ -242,127 +210,11 @@ services:
           cpus: '0.05'
           memory: 64M
 
-  # Monitoring Stack
-  prometheus:
-    image: prom/prometheus:v3.2.1
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--storage.tsdb.retention.time=30d'
-    volumes:
-      - ./monitoring/prometheus:/etc/prometheus:ro
-      - prometheus_data:/prometheus
-    networks:
-      - daca-network
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '0.15'
-          memory: 256M
-
-  loki:
-    image: grafana/loki:3.4.2
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-loki
-    command: -config.file=/etc/loki/loki-config.yaml
-    volumes:
-      - ./monitoring/loki:/etc/loki:ro
-      - loki_data:/loki
-    networks:
-      - daca-network
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '0.15'
-          memory: 256M
-
-  promtail:
-    image: grafana/promtail:3.4.2
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-promtail
-    command: -config.file=/etc/promtail/promtail-config.yaml
-    volumes:
-      - ./monitoring/promtail:/etc/promtail:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      - daca-network
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '0.1'
-          memory: 128M
-
-  node-exporter:
-    image: prom/node-exporter:v1.9.0
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-node-exporter
-    command:
-      - '--path.rootfs=/host'
-      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
-    volumes:
-      - /:/host:ro,rslave
-    pid: host
-    networks:
-      - daca-network
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '0.05'
-          memory: 64M
-
-  cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.52.1
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-cadvisor
-    privileged: true
-    volumes:
-      - /:/rootfs:ro
-      - /var/run:/var/run:ro
-      - /sys:/sys:ro
-      - /var/lib/docker/:/var/lib/docker:ro
-      - /dev/disk/:/dev/disk:ro
-    networks:
-      - daca-network
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '0.15'
-          memory: 256M
-
-  grafana:
-    image: grafana/grafana:11.5.2
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-grafana
-    ports:
-      - "${GRAFANA_PORT:-3000}:3000"
-    environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
-      GF_USERS_ALLOW_SIGN_UP: "false"
-    volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - grafana_data:/var/lib/grafana
-    depends_on:
-      - prometheus
-      - loki
-    networks:
-      - daca-network
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: '0.15'
-          memory: 256M
 
 volumes:
   db_data:
   minio_data:
   valkey_data:
-  prometheus_data:
-  loki_data:
-  grafana_data:
 
 networks:
   daca-network:

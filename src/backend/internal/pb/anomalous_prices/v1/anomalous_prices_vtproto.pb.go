@@ -11,7 +11,7 @@ import (
 	io "io"
 	math "math"
 
-	v1 "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	timestamppb "github.com/planetscale/vtprotobuf/types/known/timestamppb"
 	grpc "google.golang.org/grpc"

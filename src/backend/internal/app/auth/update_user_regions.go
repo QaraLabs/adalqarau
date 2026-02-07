@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) UpdateUserRegions(

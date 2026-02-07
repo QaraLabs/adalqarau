@@ -3,8 +3,8 @@ package telegram
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/pb/telegram/v1/telegramv1connect"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/telegram/v1/telegramv1connect"
 )
 
 type NotificationService interface {

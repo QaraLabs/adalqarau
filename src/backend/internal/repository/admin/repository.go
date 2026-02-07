@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 )
 
 type Repository struct {

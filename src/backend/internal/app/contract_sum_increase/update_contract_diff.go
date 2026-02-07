@@ -6,12 +6,12 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/handlers"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_sum_increase/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) UpdateContractSumIncrease(

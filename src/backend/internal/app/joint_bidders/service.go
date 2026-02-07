@@ -1,8 +1,8 @@
 package joint_bidders
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1/joint_biddersv1connect"
-	"github.com/DACA-Project/daca-api/internal/service/joint_bidders"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/joint_bidders/v1/joint_biddersv1connect"
+	"github.com/DACA-Project/daca/src/backend/internal/service/joint_bidders"
 )
 
 type Implementation struct {

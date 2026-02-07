@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	pb "github.com/DACA-Project/daca-api/internal/pb/home/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/home/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

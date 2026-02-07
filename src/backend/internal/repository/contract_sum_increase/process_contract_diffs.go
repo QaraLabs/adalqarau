@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 //nolint:funlen // SQL query with multiple CTEs for soft delete logic

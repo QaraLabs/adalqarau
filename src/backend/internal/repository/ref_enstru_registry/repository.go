@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/ref_enstru_registry"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/model/ref_enstru_registry"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 )

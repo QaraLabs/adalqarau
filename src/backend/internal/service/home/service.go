@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	homerepo "github.com/DACA-Project/daca-api/internal/repository/home"
-	"github.com/DACA-Project/daca-api/internal/service/cache"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	homerepo "github.com/DACA-Project/daca/src/backend/internal/repository/home"
+	"github.com/DACA-Project/daca/src/backend/internal/service/cache"
 )
 
 // Limit constants for API responses.

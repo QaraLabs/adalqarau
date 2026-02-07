@@ -2,7 +2,7 @@ version: v1
 managed:
   enabled: true
   go_package_prefix:
-    default: github.com/DACA-Project/daca-api/internal/pb
+    default: github.com/DACA-Project/daca/src/backend/internal/pb
     override:
       buf.build/vendor/protogen: google.golang.org/genproto/googleapis
 plugins:
@@ -26,7 +26,7 @@ plugins:
     path: /run/current-system/sw/bin/protoc-gen-openapi
     strategy: all
     opt:
-      - version=v1.7.0-13-geb57a8d
+      - version=backend-v1.9.4-1-gc30fad0a
       - title=DACA API
       - description=Digital Anti-Corruption Analysis API
       - naming=json
@@ -42,5 +42,5 @@ plugins:
   - name: connect-go
     out: internal/pb
     opt: paths=source_relative
-    path: /home/romanv/Documents/Development/DACA/daca-api/bin/protoc-gen-connect-go
+    path: /run/current-system/sw/bin/protoc-gen-connect-go
     strategy: directory

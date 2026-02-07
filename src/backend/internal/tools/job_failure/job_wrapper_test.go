@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/job_failure"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/job_failure"
 	"github.com/stretchr/testify/assert"
 )
 

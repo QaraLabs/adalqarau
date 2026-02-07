@@ -3,9 +3,9 @@ package analysis_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/accelerated_payments/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/accelerated_payments/v1"
 	"github.com/stretchr/testify/assert"
 )
 

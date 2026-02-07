@@ -14,10 +14,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
-	"github.com/DACA-Project/daca-api/internal/tools/excel"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/excel"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 const (

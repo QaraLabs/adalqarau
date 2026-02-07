@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 // UpdateUserName updates the display name for a specific user (admin only).

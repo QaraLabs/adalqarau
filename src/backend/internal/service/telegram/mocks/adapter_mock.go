@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/telegram.Adapter -o adapter_mock.go -n AdapterMock -p mocks
+//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/telegram.Adapter -o adapter_mock.go -n AdapterMock -p mocks
 
 import (
 	"context"

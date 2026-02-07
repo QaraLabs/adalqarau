@@ -1,6 +1,6 @@
 package contract
 
-import "github.com/DACA-Project/daca-api/internal/tools/sanitize"
+import "github.com/DACA-Project/daca/src/backend/internal/tools/sanitize"
 
 type Plan struct {
 	ID                       int64   `json:"id"                       db:"id"`

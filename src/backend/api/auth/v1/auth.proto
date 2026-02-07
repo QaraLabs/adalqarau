@@ -7,7 +7,9 @@ import "google/api/field_behavior.proto";
 
 import "shared/v1/shared.proto";
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/auth/v1";
+option go_package =
+  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "auth/v1";
 
 // AuthService provides user authentication, authorization, and account
 // management. Supports JWT-based authentication with role-based access

@@ -3,13 +3,13 @@ package collect_enstru_prices
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/adapter/goszakup"
-	"github.com/DACA-Project/daca-api/internal/repository/enstru_price_data"
-	"github.com/DACA-Project/daca-api/internal/repository/ref_enstru_registry"
-	"github.com/DACA-Project/daca-api/internal/service/enstru_price_collector"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/DACA-Project/daca/src/backend/internal/adapter/goszakup"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/enstru_price_data"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/ref_enstru_registry"
+	"github.com/DACA-Project/daca/src/backend/internal/service/enstru_price_collector"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 const defaultBatchSize = 20

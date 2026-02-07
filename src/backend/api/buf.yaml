@@ -6,7 +6,7 @@ deps:
 
 lint:
   use:
-    - DEFAULT
+    - STANDARD
   except:
     - PACKAGE_VERSION_SUFFIX
   rpc_allow_google_protobuf_empty_requests: true

@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
 
-	customersupplierpair "github.com/DACA-Project/daca-api/internal/service/partnership_intensity"
+	customersupplierpair "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
 	"github.com/stretchr/testify/assert"
 )
 

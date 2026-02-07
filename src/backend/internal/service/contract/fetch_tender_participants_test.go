@@ -3,8 +3,8 @@ package contract //nolint:testpackage // whitebox testing for internal functions
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	contractModel "github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	contractModel "github.com/DACA-Project/daca/src/backend/internal/model/contract"
 	"github.com/stretchr/testify/assert"
 )
 

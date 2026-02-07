@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -1,8 +1,8 @@
 package admin
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/admin/v1/adminv1connect"
-	"github.com/DACA-Project/daca-api/internal/service/admin"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1/adminv1connect"
+	"github.com/DACA-Project/daca/src/backend/internal/service/admin"
 )
 
 type Implementation struct {

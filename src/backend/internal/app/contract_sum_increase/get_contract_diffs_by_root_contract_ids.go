@@ -6,11 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca-api/internal/model/contract"
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/handlers"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_sum_increase/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 //nolint:revive // Method name matches proto definition

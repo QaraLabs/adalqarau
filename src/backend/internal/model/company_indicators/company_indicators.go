@@ -1,8 +1,8 @@
 package company_indicators
 
 import (
-	pbcompanyindicators "github.com/DACA-Project/daca-api/internal/pb/company_indicators/v1"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbcompanyindicators "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 )
 
 // IndicatorAppearance represents a single appearance of a company in an indicator.

@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/retry"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/retry"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 
-	"github.com/DACA-Project/daca-api/config"
+	"github.com/DACA-Project/daca/src/backend/config"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"

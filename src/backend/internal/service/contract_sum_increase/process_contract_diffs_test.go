@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
-	contract_diff "github.com/DACA-Project/daca-api/internal/service/contract_sum_increase"
-	"github.com/DACA-Project/daca-api/internal/service/contract_sum_increase/mocks"
+	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
+	contract_diff "github.com/DACA-Project/daca/src/backend/internal/service/contract_sum_increase"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract_sum_increase/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

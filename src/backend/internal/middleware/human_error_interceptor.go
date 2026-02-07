@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"google.golang.org/grpc"
 )
 

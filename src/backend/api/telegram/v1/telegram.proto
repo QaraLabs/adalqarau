@@ -5,7 +5,9 @@ package telegram.v1;
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 
-option go_package = "github.com/DACA-Project/daca-api/internal/pb/telegram/v1";
+option go_package =
+  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "telegram/v1";
 
 // TelegramService manages integration between DACA users and Telegram bot.
 // Enables secure account linking using temporary codes and provides
