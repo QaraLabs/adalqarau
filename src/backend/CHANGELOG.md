@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.2](https://github.com/DACA-Project/daca/compare/backend-v1.9.1...backend-v1.9.2) (2026-02-07)
+
+
+### Documentation
+
+* update README to clarify project focus ([#6](https://github.com/DACA-Project/daca/issues/6)) ([236d87c](https://github.com/DACA-Project/daca/commit/236d87c7306e2c356488709868d1d27973d15e06))
+
 ## [1.9.1](https://github.com/DACA-Project/daca/compare/backend-v1.9.0...backend-v1.9.1) (2026-02-07)
 
 
