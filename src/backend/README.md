@@ -1,4 +1,4 @@
-# DACA Backend
+# DACA
 
 Contract analysis and fraud detection system for Kazakhstan government procurement data.
 
@@ -8,11 +8,11 @@ DACA API provides comprehensive tools for identifying suspicious contract modifi
 
 ### Live Environment
 
-| Service | URL |
-|---------|-----|
-| API | [api.daca.kz](https://api.daca.kz) |
-| Swagger | [swagger.daca.kz](https://swagger.daca.kz) |
-| S3 Storage | [s3.daca.kz](https://s3.daca.kz) |
+| Service    | URL                                        |
+| ---------- | ------------------------------------------ |
+| API        | [api.daca.kz](https://api.daca.kz)         |
+| Swagger    | [swagger.daca.kz](https://swagger.daca.kz) |
+| S3 Storage | [s3.daca.kz](https://s3.daca.kz)           |
 
 ### Key Features
 
@@ -30,17 +30,17 @@ DACA API provides comprehensive tools for identifying suspicious contract modifi
 
 ### Technology Stack
 
-| Component | Technology |
-|-----------|------------|
-| Language | Go 1.24.4 |
-| API | gRPC + Vanguard |
-| Database | PostgreSQL (pgx) |
-| Cache | Valkey (Redis-compatible) |
-| Storage | MinIO (S3-compatible) |
-| Secrets | HashiCorp Vault |
-| Notifications | Telegram Bot API |
-| Scheduler | gocron/v2 |
-| Monitoring | Prometheus, Loki, Promtail, Grafana, cAdvisor, node-exporter |
+| Component     | Technology                                                   |
+| ------------- | ------------------------------------------------------------ |
+| Language      | Go 1.24.4                                                    |
+| API           | gRPC + Vanguard                                              |
+| Database      | PostgreSQL (pgx)                                             |
+| Cache         | Valkey (Redis-compatible)                                    |
+| Storage       | MinIO (S3-compatible)                                        |
+| Secrets       | HashiCorp Vault                                              |
+| Notifications | Telegram Bot API                                             |
+| Scheduler     | gocron/v2                                                    |
+| Monitoring    | Prometheus, Loki, Promtail, Grafana, cAdvisor, node-exporter |
 
 ## Quick Start
 
@@ -74,19 +74,19 @@ API is exposed on `http://localhost:7000`, Swagger UI on `http://localhost:7003`
 
 ### Essential Commands
 
-| Command | Description |
-|---------|-------------|
-| `make setup` | Install tools and Go dependencies |
-| `make generate` | Regenerate protobufs, OpenAPI, and config |
-| `make build` | Build local binaries into `bin/` |
-| `make test` | Run tests with coverage output |
-| `make test-race` | Run tests with race detector |
-| `make lint` | Run Go, SQL, and protobuf linters |
-| `make format` | Format code and tidy modules |
-| `make up` | Start Docker Compose services |
-| `make down` | Stop Docker Compose services |
-| `make logs` | Tail Docker Compose logs |
-| `make release` | Run generate, format, lint, and test |
+| Command          | Description                               |
+| ---------------- | ----------------------------------------- |
+| `make setup`     | Install tools and Go dependencies         |
+| `make generate`  | Regenerate protobufs, OpenAPI, and config |
+| `make build`     | Build local binaries into `bin/`          |
+| `make test`      | Run tests with coverage output            |
+| `make test-race` | Run tests with race detector              |
+| `make lint`      | Run Go, SQL, and protobuf linters         |
+| `make format`    | Format code and tidy modules              |
+| `make up`        | Start Docker Compose services             |
+| `make down`      | Stop Docker Compose services              |
+| `make logs`      | Tail Docker Compose logs                  |
+| `make release`   | Run generate, format, lint, and test      |
 
 ## Deployment
 
@@ -158,99 +158,101 @@ daca-api/
 
 ### Authentication (`/v1/auth`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/login` | POST | Authenticate user |
-| `/refresh` | POST | Refresh JWT tokens |
-| `/validate` | POST | Validate access token |
-| `/register` | POST | Create new user (admin) |
-| `/users` | GET | List users (admin) |
-| `/users/search` | GET | Search users (admin) |
-| `/users/{username}` | DELETE | Delete user (admin) |
-| `/users/{username}/roles` | PUT | Update roles (admin) |
-| `/users/{username}/regions` | PUT | Update regions (admin) |
-| `/users/{username}/password` | PUT | Admin password reset |
-| `/users/{username}/name` | PUT | Update display name (admin) |
-| `/change-password` | PUT | Change own password |
+| Endpoint                     | Method | Description                 |
+| ---------------------------- | ------ | --------------------------- |
+| `/login`                     | POST   | Authenticate user           |
+| `/refresh`                   | POST   | Refresh JWT tokens          |
+| `/validate`                  | POST   | Validate access token       |
+| `/register`                  | POST   | Create new user (admin)     |
+| `/users`                     | GET    | List users (admin)          |
+| `/users/search`              | GET    | Search users (admin)        |
+| `/users/{username}`          | DELETE | Delete user (admin)         |
+| `/users/{username}/roles`    | PUT    | Update roles (admin)        |
+| `/users/{username}/regions`  | PUT    | Update regions (admin)      |
+| `/users/{username}/password` | PUT    | Admin password reset        |
+| `/users/{username}/name`     | PUT    | Update display name (admin) |
+| `/change-password`           | PUT    | Change own password         |
 
 ### Admin (`/v1/admin`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/tables/stats` | GET | Database table statistics |
-| `/user-actions` | GET | Recent user activity |
+| Endpoint        | Method | Description               |
+| --------------- | ------ | ------------------------- |
+| `/tables/stats` | GET    | Database table statistics |
+| `/user-actions` | GET    | Recent user activity      |
 
 ### Home Dashboard (`/v1/home`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/indicators-summary` | GET | Summary counts across indicators |
-| `/my-tasks` | GET | Current user's tasks |
-| `/my-activity` | GET | Current user's recent actions |
-| `/recent-decisions` | GET | Recent indicator decisions |
-| `/all-tasks` | GET | All tasks (admin) |
-| `/team-activity` | GET | Team activity summary |
+| Endpoint              | Method | Description                      |
+| --------------------- | ------ | -------------------------------- |
+| `/indicators-summary` | GET    | Summary counts across indicators |
+| `/my-tasks`           | GET    | Current user's tasks             |
+| `/my-activity`        | GET    | Current user's recent actions    |
+| `/recent-decisions`   | GET    | Recent indicator decisions       |
+| `/all-tasks`          | GET    | All tasks (admin)                |
+| `/team-activity`      | GET    | Team activity summary            |
 
 ### Contract Analysis and Indicators
 
-| Service | Query | Years | Trade Methods | Update |
-|---------|-------|-------|---------------|--------|
-| Contract Sum Increase | `POST /v1/contract_sum_increase` | `GET /v1/contract_sum_increase/years` | `GET /v1/contract_sum_increase/fakt_trade_methods` | `POST /v1/contract_sum_increase/update` |
+| Service                | Query                             | Years                                  | Trade Methods                                       | Update                                   |
+| ---------------------- | --------------------------------- | -------------------------------------- | --------------------------------------------------- | ---------------------------------------- |
+| Contract Sum Increase  | `POST /v1/contract_sum_increase`  | `GET /v1/contract_sum_increase/years`  | `GET /v1/contract_sum_increase/fakt_trade_methods`  | `POST /v1/contract_sum_increase/update`  |
 | Contract Fragmentation | `POST /v1/contract_fragmentation` | `GET /v1/contract_fragmentation/years` | `GET /v1/contract_fragmentation/fakt_trade_methods` | `POST /v1/contract_fragmentation/update` |
-| Accelerated Payments | `POST /v1/accelerated_payments` | `GET /v1/accelerated_payments/years` | `GET /v1/accelerated_payments/fakt_trade_methods` | `POST /v1/accelerated_payments/update` |
-| Super Dumping | `POST /v1/super_dumping` | `GET /v1/super_dumping/years` | `GET /v1/super_dumping/fakt_trade_methods` | `POST /v1/super_dumping/update` |
-| Minimal Dumping | `POST /v1/minimal_dumping` | `GET /v1/minimal_dumping/years` | `GET /v1/minimal_dumping/fakt_trade_methods` | `POST /v1/minimal_dumping/update` |
-| Anomalous Prices | `POST /v1/anomalous_prices` | `GET /v1/anomalous_prices/years` | - | `POST /v1/anomalous_prices/update` |
-| Partnership Intensity | `POST /v1/partnership_intensity` | - | - | `POST /v1/partnership_intensity/update` |
-| Joint Bidders | `POST /v1/joint_bidders` | `GET /v1/joint_bidders/years` | - | `POST /v1/joint_bidders/update` |
+| Accelerated Payments   | `POST /v1/accelerated_payments`   | `GET /v1/accelerated_payments/years`   | `GET /v1/accelerated_payments/fakt_trade_methods`   | `POST /v1/accelerated_payments/update`   |
+| Super Dumping          | `POST /v1/super_dumping`          | `GET /v1/super_dumping/years`          | `GET /v1/super_dumping/fakt_trade_methods`          | `POST /v1/super_dumping/update`          |
+| Minimal Dumping        | `POST /v1/minimal_dumping`        | `GET /v1/minimal_dumping/years`        | `GET /v1/minimal_dumping/fakt_trade_methods`        | `POST /v1/minimal_dumping/update`        |
+| Anomalous Prices       | `POST /v1/anomalous_prices`       | `GET /v1/anomalous_prices/years`       | -                                                   | `POST /v1/anomalous_prices/update`       |
+| Partnership Intensity  | `POST /v1/partnership_intensity`  | -                                      | -                                                   | `POST /v1/partnership_intensity/update`  |
+| Joint Bidders          | `POST /v1/joint_bidders`          | `GET /v1/joint_bidders/years`          | -                                                   | `POST /v1/joint_bidders/update`          |
 
 Contract sum increase also supports bulk lookups via `GET /v1/contract_sum_increase/root_contract_ids`.
 
 ### Company Indicators (`/v1/company_indicators`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/{bin}` | GET | All indicator appearances for a company |
-| `/{bin}/summary` | GET | Summary counts by indicator type |
+| Endpoint         | Method | Description                             |
+| ---------------- | ------ | --------------------------------------- |
+| `/{bin}`         | GET    | All indicator appearances for a company |
+| `/{bin}/summary` | GET    | Summary counts by indicator type        |
 
 **Company Roles:**
+
 - `CUSTOMER` - Company acts as buyer
 - `SUPPLIER` - Company acts as seller
 - `TENDER_PARTICIPANT` - Company participates in tenders (joint bidders)
 
 **Filtering Options:**
+
 - Filter by indicator status and hidden state
 - Summary counts respect applied filters
 
 ### Visualization (`/v1/visualization`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/market-stats` | GET | Market statistics summary |
-| `/tender-competition` | GET | Tender competition metrics |
-| `/tender-distribution` | GET | Distribution by tender type |
-| `/indicators-by-region` | GET | Indicator counts by region |
-| `/indicators-by-year` | GET | Indicator counts by year |
-| `/regional-trends` | GET | Regional trends over time |
-| `/procurement-by-trade-method` | GET | Procurement by trade method |
-| `/high-risk-cobidders` | GET | High-risk cobidder clusters |
-| `/indicator-status-distribution` | GET | Status distribution across indicators |
+| Endpoint                         | Method | Description                           |
+| -------------------------------- | ------ | ------------------------------------- |
+| `/market-stats`                  | GET    | Market statistics summary             |
+| `/tender-competition`            | GET    | Tender competition metrics            |
+| `/tender-distribution`           | GET    | Distribution by tender type           |
+| `/indicators-by-region`          | GET    | Indicator counts by region            |
+| `/indicators-by-year`            | GET    | Indicator counts by year              |
+| `/regional-trends`               | GET    | Regional trends over time             |
+| `/procurement-by-trade-method`   | GET    | Procurement by trade method           |
+| `/high-risk-cobidders`           | GET    | High-risk cobidder clusters           |
+| `/indicator-status-distribution` | GET    | Status distribution across indicators |
 
 ### Excel Export (`/v1/unload`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/{login}` | GET | List exports for a user |
-| `/all` | GET | List all exports (admin) |
-| `/` | POST | Create export request |
-| `/download/{unload_id}` | GET | Download export file |
-| `/{unload_id}/cancel` | POST | Cancel export request |
+| Endpoint                | Method | Description              |
+| ----------------------- | ------ | ------------------------ |
+| `/{login}`              | GET    | List exports for a user  |
+| `/all`                  | GET    | List all exports (admin) |
+| `/`                     | POST   | Create export request    |
+| `/download/{unload_id}` | GET    | Download export file     |
+| `/{unload_id}/cancel`   | POST   | Cancel export request    |
 
 ### Telegram Integration (`/v1/telegram`)
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/auth/connect` | POST | Link Telegram account via code |
+| Endpoint        | Method | Description                    |
+| --------------- | ------ | ------------------------------ |
+| `/auth/connect` | POST   | Link Telegram account via code |
 
 Additional HTTP endpoints: `GET /health` for readiness and `GET /short_hash` for build metadata.
 
@@ -278,19 +280,19 @@ curl -s http://localhost:7000/health
 
 Job schedules are defined in `config/config.yaml` (6-field cron with seconds). Thresholds and tunables can also be stored in the `service_config` table.
 
-| Job | Schedule | Description |
-|-----|----------|-------------|
-| `process_contract_diff` | Night window (`0 2 20 * * *`) | Contract sum increase analysis |
-| `process_contract_fragmentation` | Night window (`0 6 20 * * *`) | Contract fragmentation analysis |
-| `process_pairs` | Night window (`0 10 20 * * *`) | Partnership intensity analysis |
-| `process_frequent_cobidders` | Night window (`0 14 20 * * *`) | Joint bidder analysis |
-| `process_problematic_contracts` | Night window (`0 18 20 * * *`) | Accelerated payments analysis |
-| `process_dumping_contracts` | Night window (`0 22 20 * * *`) | Super dumping analysis |
-| `process_minimal_dumping_contracts` | Night window (`0 26 20 * * *`) | Minimal dumping analysis |
-| `collect_enstru_prices` | Night window (`0 */5 20-23 * * *`) | ENSTRU price collection |
-| `process_anomalous_prices` | Night window (`0 30 20 * * *`) | Anomalous price detection |
-| `process_unload_requests` | Every minute (`0 */1 * * * *`) | Excel export processing |
-| `process_analytics` | Night window (`0 0 23 * * *`) | Refresh analytics caches |
+| Job                                 | Schedule                           | Description                     |
+| ----------------------------------- | ---------------------------------- | ------------------------------- |
+| `process_contract_diff`             | Night window (`0 2 20 * * *`)      | Contract sum increase analysis  |
+| `process_contract_fragmentation`    | Night window (`0 6 20 * * *`)      | Contract fragmentation analysis |
+| `process_pairs`                     | Night window (`0 10 20 * * *`)     | Partnership intensity analysis  |
+| `process_frequent_cobidders`        | Night window (`0 14 20 * * *`)     | Joint bidder analysis           |
+| `process_problematic_contracts`     | Night window (`0 18 20 * * *`)     | Accelerated payments analysis   |
+| `process_dumping_contracts`         | Night window (`0 22 20 * * *`)     | Super dumping analysis          |
+| `process_minimal_dumping_contracts` | Night window (`0 26 20 * * *`)     | Minimal dumping analysis        |
+| `collect_enstru_prices`             | Night window (`0 */5 20-23 * * *`) | ENSTRU price collection         |
+| `process_anomalous_prices`          | Night window (`0 30 20 * * *`)     | Anomalous price detection       |
+| `process_unload_requests`           | Every minute (`0 */1 * * * *`)     | Excel export processing         |
+| `process_analytics`                 | Night window (`0 0 23 * * *`)      | Refresh analytics caches        |
 
 Standalone commands:
 `cmd/sync_contracts` (continuous contract sync) and `cmd/telegram_bot` (Telegram notification bot).
@@ -347,39 +349,39 @@ Schema is managed by Goose migrations in `migrations/`.
 
 ### Core Tables (examples)
 
-| Table | Description |
-|-------|-------------|
-| `contracts` | Main contract data |
-| `contract_plans` | Contract plan line items |
-| `contract_payments` | Payment schedule/history |
-| `acts` | Contract execution records |
-| `company` | Company reference data |
-| `tender_participants` | Tender participant data |
-| `users` | User accounts and roles |
-| `service_config` | Dynamic thresholds and config |
+| Table                 | Description                   |
+| --------------------- | ----------------------------- |
+| `contracts`           | Main contract data            |
+| `contract_plans`      | Contract plan line items      |
+| `contract_payments`   | Payment schedule/history      |
+| `acts`                | Contract execution records    |
+| `company`             | Company reference data        |
+| `tender_participants` | Tender participant data       |
+| `users`               | User accounts and roles       |
+| `service_config`      | Dynamic thresholds and config |
 
 ### Indicator Tables (examples)
 
-| Table | Description |
-|-------|-------------|
-| `contract_diffs` | Contract sum increase analysis |
-| `problematic_contracts` | Accelerated payments indicators |
-| `dumping_contracts` | Super dumping violations |
-| `minimal_dumping_contracts` | Minimal dumping indicators |
-| `frequent_cobidders` | Joint bidder indicators |
-| `anomalous_prices` | Price anomalies |
-| `indicators.contract_fragmentation` | Contract fragmentation indicators |
-| `partnerships.partnership_intensity` | Partnership intensity indicators |
+| Table                                | Description                       |
+| ------------------------------------ | --------------------------------- |
+| `contract_diffs`                     | Contract sum increase analysis    |
+| `problematic_contracts`              | Accelerated payments indicators   |
+| `dumping_contracts`                  | Super dumping violations          |
+| `minimal_dumping_contracts`          | Minimal dumping indicators        |
+| `frequent_cobidders`                 | Joint bidder indicators           |
+| `anomalous_prices`                   | Price anomalies                   |
+| `indicators.contract_fragmentation`  | Contract fragmentation indicators |
+| `partnerships.partnership_intensity` | Partnership intensity indicators  |
 
 ### Analytics and Ops Tables (examples)
 
-| Table | Description |
-|-------|-------------|
-| `unload_requests` | Export job queue |
-| `cron_info` | Cron job metadata |
-| `job_failures` | Job failure tracking |
-| `job_telemetry` | Job telemetry data |
-| `analytics_*` | Cached dashboard tables |
+| Table             | Description             |
+| ----------------- | ----------------------- |
+| `unload_requests` | Export job queue        |
+| `cron_info`       | Cron job metadata       |
+| `job_failures`    | Job failure tracking    |
+| `job_telemetry`   | Job telemetry data      |
+| `analytics_*`     | Cached dashboard tables |
 
 ## Environment Configuration
 
@@ -387,103 +389,103 @@ Configuration is loaded from `.env` (via `godotenv`) and merged into `config/con
 
 ### Port Configuration
 
-| Service | Port |
-|---------|------|
-| PostgreSQL | 5432 |
-| MinIO API | 9000 |
+| Service       | Port |
+| ------------- | ---- |
+| PostgreSQL    | 5432 |
+| MinIO API     | 9000 |
 | MinIO Console | 9001 |
-| Vault | 8200 |
-| Valkey | 6379 |
-| API Server | 7000 |
-| Swagger UI | 7003 |
-| Grafana | 3000 |
+| Vault         | 8200 |
+| Valkey        | 6379 |
+| API Server    | 7000 |
+| Swagger UI    | 7003 |
+| Grafana       | 3000 |
 
 ### Environment Variables
 
 #### Core
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `ENVIRONMENT` | yes | Runtime mode (`production` or `test`) |
-| `CONFIG_PATH` | no | Override config file path (default `config/config.yaml`) |
-| `MIGRATION_PATH` | no | Override migrations path (default `./migrations`) |
-| `BUILD_HASH` | no | Build metadata injected into the binary |
+| Variable         | Required | Description                                              |
+| ---------------- | -------- | -------------------------------------------------------- |
+| `ENVIRONMENT`    | yes      | Runtime mode (`production` or `test`)                    |
+| `CONFIG_PATH`    | no       | Override config file path (default `config/config.yaml`) |
+| `MIGRATION_PATH` | no       | Override migrations path (default `./migrations`)        |
+| `BUILD_HASH`     | no       | Build metadata injected into the binary                  |
 
 #### GosZakup
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `GZ_BASE_URL` | yes | GosZakup API base URL (default `https://ows.goszakup.gov.kz`) |
-| `GZ_TOKEN` | yes | GosZakup API token for sync jobs |
+| Variable      | Required | Description                                                   |
+| ------------- | -------- | ------------------------------------------------------------- |
+| `GZ_BASE_URL` | yes      | GosZakup API base URL (default `https://ows.goszakup.gov.kz`) |
+| `GZ_TOKEN`    | yes      | GosZakup API token for sync jobs                              |
 
 #### Authentication
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `JWT_AUTH_KEY` | yes | Secret for signing JWT tokens |
+| Variable       | Required | Description                   |
+| -------------- | -------- | ----------------------------- |
+| `JWT_AUTH_KEY` | yes      | Secret for signing JWT tokens |
 
 #### Database (PostgreSQL)
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DB_USER` | yes | PostgreSQL username |
-| `DB_PASSWORD` | yes | PostgreSQL password |
-| `DB_NAME` | yes | Database name |
-| `DB_HOST` | yes | Database host (use `localhost` for local binaries) |
-| `DB_PORT` | yes | Database port (default 5432) |
+| Variable      | Required | Description                                        |
+| ------------- | -------- | -------------------------------------------------- |
+| `DB_USER`     | yes      | PostgreSQL username                                |
+| `DB_PASSWORD` | yes      | PostgreSQL password                                |
+| `DB_NAME`     | yes      | Database name                                      |
+| `DB_HOST`     | yes      | Database host (use `localhost` for local binaries) |
+| `DB_PORT`     | yes      | Database port (default 5432)                       |
 
 #### MinIO (S3)
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `MINIO_BUCKET` | yes | Bucket name for exports |
-| `MINIO_ENDPOINT` | yes | MinIO endpoint (default `http://minio:9000`) |
-| `MINIO_ACCESS` | yes | Access key |
-| `MINIO_SECRET` | yes | Secret key |
-| `MINIO_PUBLIC_URL` | yes | Public URL for download links |
-| `MINIO_ROOT_USER` | required for Docker | Root user for MinIO container |
-| `MINIO_ROOT_PASSWORD` | required for Docker | Root password for MinIO container |
+| Variable              | Required            | Description                                  |
+| --------------------- | ------------------- | -------------------------------------------- |
+| `MINIO_BUCKET`        | yes                 | Bucket name for exports                      |
+| `MINIO_ENDPOINT`      | yes                 | MinIO endpoint (default `http://minio:9000`) |
+| `MINIO_ACCESS`        | yes                 | Access key                                   |
+| `MINIO_SECRET`        | yes                 | Secret key                                   |
+| `MINIO_PUBLIC_URL`    | yes                 | Public URL for download links                |
+| `MINIO_ROOT_USER`     | required for Docker | Root user for MinIO container                |
+| `MINIO_ROOT_PASSWORD` | required for Docker | Root password for MinIO container            |
 
 #### Vault
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `VAULT_ADDR` | required for Telegram linking | Vault URL (default `http://vault:8200`) |
-| `VAULT_TOKEN` | required for Telegram linking | Vault token for code storage |
+| Variable      | Required                      | Description                             |
+| ------------- | ----------------------------- | --------------------------------------- |
+| `VAULT_ADDR`  | required for Telegram linking | Vault URL (default `http://vault:8200`) |
+| `VAULT_TOKEN` | required for Telegram linking | Vault token for code storage            |
 
 #### Valkey (Redis-compatible)
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `VALKEY_ADDR` | yes | Valkey address (default `valkey:6379`) |
-| `VALKEY_PASSWORD` | yes | Valkey password |
-| `VALKEY_PORT` | required for Docker | Exposed Valkey port (default 6379) |
+| Variable          | Required            | Description                            |
+| ----------------- | ------------------- | -------------------------------------- |
+| `VALKEY_ADDR`     | yes                 | Valkey address (default `valkey:6379`) |
+| `VALKEY_PASSWORD` | yes                 | Valkey password                        |
+| `VALKEY_PORT`     | required for Docker | Exposed Valkey port (default 6379)     |
 
 #### Telegram
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `TELEGRAM_BOT_TOKEN` | required for notifications | Bot token |
-| `TELEGRAM_CHAT_ID` | required for notifications | Target chat ID |
-| `TELEGRAM_TOPIC_ERRORS` | no | Topic ID for error notifications (0 disables) |
-| `TELEGRAM_TOPIC_UNLOADS` | no | Topic ID for export notifications (0 disables) |
-| `TELEGRAM_TOPIC_USER_ACTIONS` | no | Topic ID for user action notifications (0 disables) |
+| Variable                      | Required                   | Description                                         |
+| ----------------------------- | -------------------------- | --------------------------------------------------- |
+| `TELEGRAM_BOT_TOKEN`          | required for notifications | Bot token                                           |
+| `TELEGRAM_CHAT_ID`            | required for notifications | Target chat ID                                      |
+| `TELEGRAM_TOPIC_ERRORS`       | no                         | Topic ID for error notifications (0 disables)       |
+| `TELEGRAM_TOPIC_UNLOADS`      | no                         | Topic ID for export notifications (0 disables)      |
+| `TELEGRAM_TOPIC_USER_ACTIONS` | no                         | Topic ID for user action notifications (0 disables) |
 
 #### Docker Compose and Monitoring
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `COMPOSE_PROJECT_NAME` | no | Docker Compose project name |
-| `IMAGE_TAG` | no | Image tag (when building/pulling) |
-| `DB_PORT_EXTERNAL` | no | Exposed PostgreSQL port |
-| `MINIO_PORT_API` | no | Exposed MinIO API port |
-| `MINIO_PORT_CONSOLE` | no | Exposed MinIO console port |
-| `VAULT_PORT` | no | Exposed Vault port |
-| `API_PORT` | no | Exposed API port |
-| `SWAGGER_PORT` | no | Exposed Swagger port |
-| `GRAFANA_PORT` | no | Exposed Grafana port |
-| `GRAFANA_USER` | no | Grafana admin user |
-| `GRAFANA_PASSWORD` | no | Grafana admin password |
+| Variable               | Required | Description                       |
+| ---------------------- | -------- | --------------------------------- |
+| `COMPOSE_PROJECT_NAME` | no       | Docker Compose project name       |
+| `IMAGE_TAG`            | no       | Image tag (when building/pulling) |
+| `DB_PORT_EXTERNAL`     | no       | Exposed PostgreSQL port           |
+| `MINIO_PORT_API`       | no       | Exposed MinIO API port            |
+| `MINIO_PORT_CONSOLE`   | no       | Exposed MinIO console port        |
+| `VAULT_PORT`           | no       | Exposed Vault port                |
+| `API_PORT`             | no       | Exposed API port                  |
+| `SWAGGER_PORT`         | no       | Exposed Swagger port              |
+| `GRAFANA_PORT`         | no       | Exposed Grafana port              |
+| `GRAFANA_USER`         | no       | Grafana admin user                |
+| `GRAFANA_PASSWORD`     | no       | Grafana admin password            |
 
 ## Security
 
@@ -513,10 +515,10 @@ make test-race
 
 ### GitHub Actions Workflows
 
-| Workflow | Trigger | Description |
-|----------|---------|-------------|
+| Workflow           | Trigger             | Description                                 |
+| ------------------ | ------------------- | ------------------------------------------- |
 | `ci-pipeline.yaml` | Push to `main`, PRs | Lint and test pipeline, triggers deployment |
-| `deploy.yaml` | Called from CI | Self-hosted deployment via Docker Compose |
+| `deploy.yaml`      | Called from CI      | Self-hosted deployment via Docker Compose   |
 
 ## Troubleshooting
 
