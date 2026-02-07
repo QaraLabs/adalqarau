@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/DACA-Project/daca-api/config"
@@ -35,24 +36,10 @@ func DefaultCORSConfig() *CORSConfig {
 			http.MethodPatch,
 		},
 		AllowedHeaders: []string{
-			"Accept",
-			"Authorization",
-			"Content-Type",
-			"X-CSRF-Token",
-			"X-Request-ID",
-			"X-Correlation-ID",
-			"Accept-Language",
-			"Cache-Control",
-			"Pragma",
-			"grpcgateway-*", // gRPC-Gateway specific headers
+			"*", // Allow all headers for maximum compatibility with HTTP and gRPC
 		},
 		ExposedHeaders: []string{
-			"X-Request-ID",
-			"X-Correlation-ID",
-			"X-RateLimit-Limit",
-			"X-RateLimit-Remaining",
-			"X-RateLimit-Reset",
-			"Link", // For pagination links
+			"*", // Expose all headers including gRPC-specific ones (grpc-status, grpc-message)
 		},
 		AllowCredentials: false,        // Set to true if using cookies/auth
 		MaxAge:           dayInSeconds, // 24 hours in seconds
@@ -91,21 +78,50 @@ func setCORSHeaders(w http.ResponseWriter, r *http.Request, cfg *CORSConfig) {
 		w.Header().Set("Access-Control-Allow-Methods", strings.Join(cfg.AllowedMethods, ", "))
 	}
 
-	if len(cfg.AllowedHeaders) > 0 {
-		w.Header().Set("Access-Control-Allow-Headers", strings.Join(cfg.AllowedHeaders, ", "))
-	}
-
-	if len(cfg.ExposedHeaders) > 0 {
-		w.Header().Set("Access-Control-Expose-Headers", strings.Join(cfg.ExposedHeaders, ", "))
-	}
+	setAllowedHeaders(w, r, cfg.AllowedHeaders)
+	setExposedHeaders(w, cfg.ExposedHeaders)
 
 	if cfg.AllowCredentials {
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 	}
 
 	if cfg.MaxAge > 0 {
-		w.Header().Set("Access-Control-Max-Age", http.StatusText(cfg.MaxAge))
+		w.Header().Set("Access-Control-Max-Age", strconv.Itoa(cfg.MaxAge))
 	}
+}
+
+// setAllowedHeaders sets Access-Control-Allow-Headers with wildcard support.
+func setAllowedHeaders(w http.ResponseWriter, r *http.Request, allowedHeaders []string) {
+	if len(allowedHeaders) == 0 {
+		return
+	}
+
+	if contains(allowedHeaders, "*") {
+		// For wildcard, echo back requested headers or use wildcard
+		requestedHeaders := r.Header.Get("Access-Control-Request-Headers")
+		if requestedHeaders != "" {
+			w.Header().Set("Access-Control-Allow-Headers", requestedHeaders)
+		} else {
+			w.Header().Set("Access-Control-Allow-Headers", "*")
+		}
+		return
+	}
+
+	w.Header().Set("Access-Control-Allow-Headers", strings.Join(allowedHeaders, ", "))
+}
+
+// setExposedHeaders sets Access-Control-Expose-Headers with wildcard support.
+func setExposedHeaders(w http.ResponseWriter, exposedHeaders []string) {
+	if len(exposedHeaders) == 0 {
+		return
+	}
+
+	if contains(exposedHeaders, "*") {
+		w.Header().Set("Access-Control-Expose-Headers", "*")
+		return
+	}
+
+	w.Header().Set("Access-Control-Expose-Headers", strings.Join(exposedHeaders, ", "))
 }
 
 // setOriginHeader sets the Access-Control-Allow-Origin header.
