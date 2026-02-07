@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.4](https://github.com/DACA-Project/daca/compare/backend-v1.9.3...backend-v1.9.4) (2026-02-07)
+
+
+### Miscellaneous Chores
+
+* update docs ([63a57fc](https://github.com/DACA-Project/daca/commit/63a57fc088c17fafaab05d5ddac99d6896c9ccf7))
+
 ## [1.9.3](https://github.com/DACA-Project/daca/compare/backend-v1.9.2...backend-v1.9.3) (2026-02-07)
 
 
