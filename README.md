@@ -197,10 +197,6 @@ pnpm dev
   - `stores/` - Pinia stores (`user`, `settings`).
   - `assets/` - Base Tailwind theme and global styles.
 
-## Документация
-
-- **[📋 Implementation Plan](Plan.md)** - Complete v2.0 roadmap with phases and tasks
-
 ---
 
 _Last Updated: February 7, 2026_
