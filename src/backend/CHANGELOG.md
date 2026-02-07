@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.3](https://github.com/DACA-Project/daca/compare/backend-v1.9.2...backend-v1.9.3) (2026-02-07)
+
+
+### Miscellaneous Chores
+
+* update docker compose ([051c533](https://github.com/DACA-Project/daca/commit/051c533dcaf3e6cb433b1c38c3e0015106800877))
+
 ## [1.9.2](https://github.com/DACA-Project/daca/compare/backend-v1.9.1...backend-v1.9.2) (2026-02-07)
 
 
