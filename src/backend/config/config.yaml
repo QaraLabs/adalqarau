@@ -1,0 +1,165 @@
+database:
+  user: "${DB_USER}"
+  password: "${DB_PASSWORD}"
+  host: "${DB_HOST}"
+  port: ${DB_PORT}
+  db_name: "${DB_NAME}"
+
+minio:
+  bucket: "${MINIO_BUCKET}"
+  endpoint: "${MINIO_ENDPOINT}"
+  access_key: "${MINIO_ACCESS}"
+  secret_key: "${MINIO_SECRET}"
+  public_url: "${MINIO_PUBLIC_URL}"
+
+api:
+  base_url: "${GZ_BASE_URL}"
+  token: "${GZ_TOKEN}"
+
+cron:
+  jobs:
+    # Contract diff (night window 01:00-04:00 UTC+5)
+    process_contract_diff:
+      enabled: true
+      schedule: "0 2 20 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
+    # Fragmentation (night window 01:00-04:00 UTC+5)
+    process_contract_fragmentation:
+      enabled: true
+      schedule: "0 6 20 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
+    # Pairs (night window 01:00-04:00 UTC+5)
+    process_pairs:
+      enabled: true
+      schedule: "0 10 20 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
+    # Cobidders (night window 01:00-04:00 UTC+5)
+    process_frequent_cobidders:
+      enabled: true
+      schedule: "0 14 20 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
+    # Problematic contracts (night window 01:00-04:00 UTC+5)
+    process_problematic_contracts:
+      enabled: true
+      schedule: "0 18 20 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
+    # Dumping (night window 01:00-04:00 UTC+5)
+    process_dumping_contracts:
+      enabled: true
+      schedule: "0 22 20 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
+    # Minimal dumping (night window 01:00-04:00 UTC+5)
+    process_minimal_dumping_contracts:
+      enabled: true
+      schedule: "0 26 20 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
+    # Enstru prices (night window 01:00-04:00 UTC+5)
+    collect_enstru_prices:
+      enabled: true
+      schedule: "0 */5 20-23 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "1h"
+
+    # Anomalous prices (night window 01:00-04:00 UTC+5)
+    process_anomalous_prices:
+      enabled: true
+      schedule: "0 30 20 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "1h"
+
+    # Unload requests (every minute)
+    process_unload_requests:
+      enabled: true
+      schedule: "0 */1 * * * *"
+      retry_attempts: 5
+      retry_delay: "10s"
+      singleton: true
+      timeout: "1h"
+
+    # Analytics processing (night window 01:00-04:00 UTC+5)
+    process_analytics:
+      enabled: true
+      schedule: "0 0 23 * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "1h"
+
+  scheduler:
+    timezone: "UTC"
+    max_concurrent_jobs: 2
+    graceful_shutdown_timeout: "30s"
+    event_listeners: true
+
+  fetch_contracts_batch_size: 30
+  save_contracts_batch_size: 30
+  contract_diff_percentage_threshold: 15.0
+  dumping_percentage_threshold: 30.0
+  minimal_dumping_percentage_threshold: 5.0
+  indicator_sum_threshold: 10000000.0
+  anomalous_price_min_price: 100000.0
+
+auth_secret_key: "${JWT_AUTH_KEY}"
+
+telegram:
+  token: "${TELEGRAM_BOT_TOKEN}"
+  chat_id: "${TELEGRAM_CHAT_ID}"
+  topics:
+    errors: ${TELEGRAM_TOPIC_ERRORS:-0}
+    unloads: ${TELEGRAM_TOPIC_UNLOADS:-0}
+    user_actions: ${TELEGRAM_TOPIC_USER_ACTIONS:-0}
+  error_notifications:
+    enabled: true
+    rate_limit_window: "1m" # Window for rate limiting (5 minutes)
+    max_errors_per_window: 10 # Maximum errors allowed per window
+    deduplication_window: "10s" # Time to deduplicate identical errors
+    max_error_body_size: 1000 # Maximum characters for error body
+
+valkey:
+  address: "${VALKEY_ADDR}"
+  password: "${VALKEY_PASSWORD}"
+  db: 0
+  max_retries: 3
+  pool_size: 10
