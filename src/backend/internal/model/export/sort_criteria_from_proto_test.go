@@ -3,8 +3,8 @@ package export_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

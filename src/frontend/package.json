@@ -17,7 +17,7 @@
     "postinstall": "stale-dep -u",
     "openapi": "openapi-typescript https://swagger.daca.kz/openapi.yaml -o ./src/shared/api/schema.d.ts",
     "openapi-test": "openapi-typescript https://test.swagger.daca.kz/openapi.yaml -o ./src/shared/api/schema.d.ts",
-    "openapi-local": "openapi-typescript ../daca-api/api/swagger/openapi.yaml -o ./src/shared/api/schema.d.ts"
+    "openapi-local": "openapi-typescript ../backend/api/swagger/openapi.yaml -o ./src/shared/api/schema.d.ts"
   },
   "dependencies": {
     "@radix-icons/vue": "^1.0.0",

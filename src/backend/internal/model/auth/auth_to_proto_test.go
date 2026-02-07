@@ -3,10 +3,10 @@ package auth_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	pbauth "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 )
 

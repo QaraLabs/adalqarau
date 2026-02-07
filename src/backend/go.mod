@@ -1,4 +1,4 @@
-module github.com/DACA-Project/daca-api
+module github.com/DACA-Project/daca/src/backend
 
 go 1.24.4
 

@@ -6,12 +6,12 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/go-playground/validator/v10"
 )
 

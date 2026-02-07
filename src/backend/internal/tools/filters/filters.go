@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 )
 
 // Pagination constants.

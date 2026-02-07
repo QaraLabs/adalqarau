@@ -3,8 +3,8 @@ package contract_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/service/contract"
-	"github.com/DACA-Project/daca-api/internal/service/contract/mocks"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract/mocks"
 	"github.com/gojuno/minimock/v3"
 )
 

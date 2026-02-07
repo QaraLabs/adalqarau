@@ -1,147 +1,206 @@
-# AdalQarau
+# DACA
 
-> **Адал Қарау** (каз. "честный взгляд") — система анализа государственных закупок Республики Казахстан с функциями выявления коррупционных рисков.
+> DACA — **Адал Қарау** (каз. "честный взгляд") — система анализа государственных закупок Республики Казахстан с функциями выявления коррупционных рисков.
 
-## 🎯 Целевые метрики v2.0
+## Репозиторий (монорепо)
 
-| Метрика               | v1.x     | v2.0 Target   |
-| --------------------- | -------- | ------------- |
-| API Response (p95)    | 500ms+   | < 100ms       |
-| Аналитические запросы | 130-270s | < 1s          |
-| Поиск                 | 2-3s     | < 50ms        |
-| Uptime                | ~95%     | 99.9%         |
-| Fraud Detection       | Нет      | 8 индикаторов |
-| Архитектура           | Монолит  | Микросервисы  |
+```
+daca/
+├── src/backend/   # Go API, jobs, миграции, Docker Compose
+└── src/frontend/  # Vue 3 SPA (Vite, Tailwind v4)
+```
 
-## 🏗️ Архитектура
+## Быстрый старт
 
-- **Repository Structure:** Monorepo
-- **Backend:** Go 1.24, Connect RPC + REST Gateway, 3-layer architecture
-- **Frontend:** TypeScript, Vite, Tailwind CSS v4, Vue 3
-- **Databases:** PostgreSQL (OLTP), ClickHouse (OLAP), Neo4j (Graph), Meilisearch (Search), Dragonfly (Cache)
-- **Messaging:** Redpanda (Kafka-compatible)
-- **Infrastructure:** K3s (Kubernetes), Gitea, Woodpecker CI, ArgoCD
-
-## 🚀 Quick Start
-
-### Prerequisites
+### Требования
 
 - Go 1.24+
 - Node.js 24+
-- pnpm 9+
+- pnpm
 - Docker & Docker Compose
-- just (command runner)
+- just (опционально, для общего запуска команд)
 
-### First Time Setup
+### Локальный запуск
+
+Backend (Docker Compose):
 
 ```bash
-# Clone repository
-git clone git@github.com:DACA-Project/adalqarau.git
-cd adalqarau
-
-# Bootstrap project (installs deps, starts databases, runs migrations)
-just bootstrap
-
-# Start development
-just dev
+cd src/backend
+cp .env.example .env
+docker compose up -d --build
 ```
 
-### Development
+Frontend:
 
 ```bash
-# Backend only
-just backend-dev
+cd src/frontend
+pnpm install
+pnpm dev
+```
 
-# Frontend only
-just frontend-dev
+### Общие команды (из корня репозитория)
 
-# Run tests
-just test
-
-# Generate code (proto, types)
-just gen
-
-# Lint & format
+```bash
+just --list
+just generate
 just lint
 just format
+just build
+just test
+just release
 ```
 
-## 📁 Monorepo Structure
+Backend/Frontend отдельно:
 
-```
-adalqarau/
-├── backend/          # Go microservices
-│   ├── proto/        # Protobuf definitions
-│   ├── pkg/          # Shared Go packages
-│   ├── services/     # Microservices
-│   └── migrations/   # Database migrations
-├── frontend/         # Vue 3 SPA
-│   └── src/          # Feature-Sliced Design structure
-├── infra/            # Terraform, Ansible, K8s
-├── helm/             # Helm charts
-├── docs/             # Documentation
-└── scripts/          # Utility scripts
+```bash
+just backend-build
+just backend-test
+just frontend-dev
+just frontend-build
 ```
 
-## 📚 Documentation
+## Backend
+
+Contract analysis and fraud detection system for Kazakhstan government procurement data.
+
+### Технологии
+
+| Component     | Technology                              |
+| ------------- | --------------------------------------- |
+| Language      | Go 1.24.4                               |
+| API           | gRPC + Vanguard                         |
+| Database      | PostgreSQL (pgx)                        |
+| Cache         | Valkey (Redis-compatible)               |
+| Storage       | MinIO (S3-compatible)                   |
+| Secrets       | HashiCorp Vault                         |
+| Notifications | Telegram Bot API                        |
+| Scheduler     | gocron/v2                               |
+
+### Local Docker Compose
+
+```bash
+cd src/backend
+docker compose up -d --build
+```
+
+API is exposed on `http://localhost:7000`, Swagger UI on `http://localhost:7003`, configurable in `.env`.
+
+### Backend commands (monorepo)
+
+| Command                 | Description                               |
+| ----------------------- | ----------------------------------------- |
+| `just backend-generate` | Regenerate protobufs and config           |
+| `just backend-build`    | Build local binaries into `bin/`          |
+| `just backend-test`     | Run tests with coverage output            |
+| `just backend-test-race`| Run tests with race detector              |
+| `just backend-lint`     | Run Go, SQL, and protobuf linters         |
+| `just backend-format`   | Format code and tidy modules              |
+
+### Environment Variables (core)
+
+| Variable         | Required | Description                                              |
+| ---------------- | -------- | -------------------------------------------------------- |
+| `ENVIRONMENT`    | yes      | Runtime mode (`production` or `test`)                    |
+| `CONFIG_PATH`    | no       | Override config file path (default `config/config.yaml`) |
+| `MIGRATION_PATH` | no       | Override migrations path (default `./migrations`)        |
+| `BUILD_HASH`     | no       | Build metadata injected into the binary                  |
+
+Database:
+
+| Variable      | Required | Description                                        |
+| ------------- | -------- | -------------------------------------------------- |
+| `DB_USER`     | yes      | PostgreSQL username                                |
+| `DB_PASSWORD` | yes      | PostgreSQL password                                |
+| `DB_NAME`     | yes      | Database name                                      |
+| `DB_HOST`     | yes      | Database host (use `localhost` for local binaries) |
+| `DB_PORT`     | yes      | Database port (default 5432)                       |
+
+MinIO:
+
+| Variable              | Required            | Description                                  |
+| --------------------- | ------------------- | -------------------------------------------- |
+| `MINIO_BUCKET`        | yes                 | Bucket name for exports                      |
+| `MINIO_ENDPOINT`      | yes                 | MinIO endpoint (default `http://minio:9000`) |
+| `MINIO_ACCESS`        | yes                 | Access key                                   |
+| `MINIO_SECRET`        | yes                 | Secret key                                   |
+| `MINIO_PUBLIC_URL`    | yes                 | Public URL for download links                |
+| `MINIO_ROOT_USER`     | required for Docker | Root user for MinIO container                |
+| `MINIO_ROOT_PASSWORD` | required for Docker | Root password for MinIO container            |
+
+### Project Structure (backend)
+
+```
+src/backend/
+├── api/                    # Protocol Buffer definitions and Swagger output
+├── cmd/
+│   ├── api/                # Connect API server
+│   └── cronjobs/           # Background job processors
+├── config/                 # Config schema and config.yaml template
+├── internal/
+│   ├── app/                # RPC implementations
+│   ├── service/            # Business logic layer
+│   ├── repository/         # Data access layer
+│   ├── model/              # Domain models
+│   ├── adapter/            # External service adapters
+│   ├── middleware/         # HTTP/Connect middleware
+│   ├── pb/                 # Generated protobuf/Connect code
+│   └── tools/              # Utilities
+├── migrations/             # SQL migrations (goose)
+├── scripts/                # Code generation helpers
+└── docker-compose.yaml     # Local stack (API, jobs, storage)
+```
+
+## Frontend
+
+This is the frontend for DACA, built with Vue 3 and Vite. It uses a feature-sliced
+structure (app/pages/widgets/features/entities/shared), Tailwind CSS v4, Pinia for
+state, and TanStack Vue Query for server data.
+
+### Quick start
+
+```bash
+cd src/frontend
+pnpm install
+pnpm dev
+```
+
+### Frontend commands (monorepo)
+
+| Command               | Description                     |
+| --------------------- | ------------------------------- |
+| `just frontend-dev`   | Start Vite dev server           |
+| `just frontend-build` | Type-check + production build   |
+| `just frontend-lint`  | Run oxlint + eslint             |
+| `just frontend-format`| Prettier formatting             |
+| `just frontend-openapi` | Generate API types from backend |
+
+### Environment and configuration
+
+- `VITE_SERVER_URL` (optional): Overrides API base URL.
+  - Default: `https://api.daca.kz/`
+  - Set in `.env` or your shell environment.
+
+### Project structure (frontend)
+
+- `src/app` - App shell and top-level composition.
+  - `App.vue` wires auth redirects, global UI (toasts/devtools), and router view.
+  - `router/index.ts` defines routes and auth guards.
+  - `layouts/` contains layout shells (dashboard).
+- `src/pages` - Route-level pages (Home, Indicators, Unloads, etc).
+- `src/widgets` - Page sections/layout widgets (header, sidebar, footer).
+- `src/features` - User flows and interactive features (login, filters, tools).
+- `src/entities` - Domain-level UI pieces (indicator, contract, unload).
+- `src/shared` - Reusable UI, utilities, assets, and infra:
+  - `api/` - OpenAPI client, models, and schema.
+  - `ui/` - Shared UI components (shadcn-vue/reka-ui based).
+  - `lib/` - Utilities (formatters, dates, bindings, query client, posthog).
+  - `stores/` - Pinia stores (`user`, `settings`).
+  - `assets/` - Base Tailwind theme and global styles.
+
+## Документация
 
 - **[📋 Implementation Plan](Plan.md)** - Complete v2.0 roadmap with phases and tasks
-- [Architecture Decisions](docs/architecture/decisions/)
-- [Development Guide](docs/development/getting-started.md)
-- [API Documentation](docs/api/)
-- [Deployment Guide](docs/operations/deployment.md)
 
-## 🔧 Backend Services
+---
 
-- **auth-svc** - JWT authentication & user management
-- **core-api** - CRUD for contracts, companies, tenders
-- **analytics-api** - Dashboards, aggregations, exports (ClickHouse)
-- **fraud-api** - Risk scoring, pattern detection (Neo4j)
-- **search-api** - Full-text search, autocomplete (Meilisearch)
-- **sync-jobs** - goszakup.gov.kz synchronization
-- **notification-svc** - Telegram/email notifications
-
-## 🎨 Frontend Features
-
-- Real-time search with fuzzy matching
-- Interactive company network visualization
-- Fraud risk indicators dashboard
-- Advanced filtering and analytics
-- Multi-format data export (XLSX, CSV)
-- Dark/Light theme support
-
-## 📊 Key Features
-
-### Fraud Detection (8 Indicators)
-
-1. **Contract Sum Increase** - Увеличение суммы договора
-2. **Partnership Intensity** - Интенсивность партнерства
-3. **Accelerated Payments** - Ускоренные платежи
-4. **Super Dumping** - Суперпадение цены
-5. **Minimal Dumping** - Минимальное падение
-6. **Joint Bidders** - Совместные участники
-7. **Anomalous Prices** - Аномальные цены
-8. **Contract Fragmentation** - Дробление договоров
-
-## 👥 Team
-
-| Role                 | Responsibility                                 |
-| -------------------- | ---------------------------------------------- |
-| Тимлид               | Архитектура, backend (Go), DevOps, координация |
-| Backend-разработчик  | Go-разработка, API, интеграции                 |
-| Frontend-разработчик | TypeScript, UI/UX, компоненты                  |
-| Аналитик             | Требования, тестирование, документация         |
-
-## 📝 Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development workflow and coding standards.
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) for details.
-
-## 🔗 Links
-
-- [Project Plan](Plan.md)
-- [Issues](https://github.com/DACA-Project/adalqarau/issues)
-- [Milestones](https://github.com/DACA-Project/adalqarau/milestones)
+_Last Updated: February 7, 2026_

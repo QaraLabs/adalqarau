@@ -5,11 +5,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/DACA-Project/daca-api/internal/model/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/handlers"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) GetRegionalTrends(

@@ -3,7 +3,7 @@ package contract
 import (
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
 )
 
 // TenderParticipant represents a supplier who submitted an application for a tender.

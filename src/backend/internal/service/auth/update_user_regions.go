@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 // UpdateUserRegions updates the authorized regions for a specific user (admin only).

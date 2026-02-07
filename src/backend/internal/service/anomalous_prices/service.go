@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
-	"github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
-	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
-	"github.com/DACA-Project/daca-api/internal/service/cache"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
-	"github.com/DACA-Project/daca-api/internal/tools/retry"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	"github.com/DACA-Project/daca/src/backend/internal/service/cache"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/retry"
 )
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"

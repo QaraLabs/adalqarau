@@ -1,8 +1,8 @@
 package home
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/home/v1/homev1connect"
-	"github.com/DACA-Project/daca-api/internal/service/home"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/home/v1/homev1connect"
+	"github.com/DACA-Project/daca/src/backend/internal/service/home"
 )
 
 type Implementation struct {

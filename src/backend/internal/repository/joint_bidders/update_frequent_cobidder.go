@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
 )
 
 // UpdateFrequentCobidder updates the status and reason for a frequent co-bidder group.

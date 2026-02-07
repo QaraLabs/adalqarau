@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/visualization/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/handlers"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 const defaultMaxParticipants = 10

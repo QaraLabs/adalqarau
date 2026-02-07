@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 // Step 1: Insert base pair data by year (count and region only).

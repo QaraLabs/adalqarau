@@ -3,8 +3,8 @@ package auth_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/model/region"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 
 	"github.com/stretchr/testify/assert"
 )

@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	"github.com/DACA-Project/daca-api/internal/model/company_indicators"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	repocompanyindicators "github.com/DACA-Project/daca-api/internal/repository/company_indicators"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	repocompanyindicators "github.com/DACA-Project/daca/src/backend/internal/repository/company_indicators"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"

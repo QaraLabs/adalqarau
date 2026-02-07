@@ -1,8 +1,8 @@
 package partnership_intensity
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/partnership_intensity/v1/partnership_intensityv1connect"
-	pair "github.com/DACA-Project/daca-api/internal/service/partnership_intensity"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/partnership_intensity/v1/partnership_intensityv1connect"
+	pair "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
 )
 
 type Implementation struct {

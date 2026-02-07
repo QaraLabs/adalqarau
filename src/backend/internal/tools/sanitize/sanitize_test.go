@@ -3,7 +3,7 @@ package sanitize_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/tools/sanitize"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/sanitize"
 	"github.com/stretchr/testify/assert"
 )
 

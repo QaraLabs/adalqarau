@@ -1305,6 +1305,8 @@ export interface components {
         "accelerated_payments.v1.GetAcceleratedPaymentsResponse": {
             payments: components["schemas"]["accelerated_payments.v1.AcceleratedPayment"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse": {
             years?: number[];
@@ -1471,6 +1473,8 @@ export interface components {
         "anomalous_prices.v1.GetAnomalousPricesResponse": {
             anomalousPrices: components["schemas"]["anomalous_prices.v1.AnomalousPrice"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "anomalous_prices.v1.GetAnomalousPricesYearsResponse": {
             years?: number[];
@@ -1828,12 +1832,16 @@ export interface components {
             appearances: components["schemas"]["company_indicators.v1.IndicatorAppearance"][];
             /** @description Pagination metadata. */
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "company_indicators.v1.GetCompanyIndicatorsSummaryResponse": {
             /** @description Company information. */
             company: components["schemas"]["company_indicators.v1.CompanyInfo"];
             /** @description Summary of appearances by indicator type. */
             summary: components["schemas"]["company_indicators.v1.IndicatorSummary"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         /** @description IndicatorAppearance represents a single appearance of the company
          *      in an indicator. */
@@ -2014,6 +2022,8 @@ export interface components {
             companies: components["schemas"]["company_indicators.v1.CompanyWithIndicators"][];
             /** @description Pagination metadata. */
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "contract_fragmentation.v1.ContractFragmentation": {
             id: string;
@@ -2125,6 +2135,8 @@ export interface components {
         "contract_fragmentation.v1.GetContractFragmentationsResponse": {
             contractFragmentations: components["schemas"]["contract_fragmentation.v1.ContractFragmentation"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "contract_fragmentation.v1.UpdateContractFragmentationRequest": {
             id: string;
@@ -2177,6 +2189,8 @@ export interface components {
         };
         "contract_sum_increase.v1.GetContractSumIncreasesByRootContractIdsResponse": {
             contracts: components["schemas"]["contract_sum_increase.v1.ContractSumIncreasesByRootContractIdResponse"][];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "contract_sum_increase.v1.GetContractSumIncreasesRequest": {
             /**
@@ -2212,6 +2226,8 @@ export interface components {
         "contract_sum_increase.v1.GetContractSumIncreasesResponse": {
             contractSumIncreases: components["schemas"]["contract_sum_increase.v1.ContractSumIncrease"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "contract_sum_increase.v1.UpdateContractSumIncreaseRequest": {
             id: string;
@@ -2419,6 +2435,8 @@ export interface components {
         "joint_bidders.v1.GetJointBiddersResponse": {
             jointBidders: components["schemas"]["joint_bidders.v1.JointBidder"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         /** @description JointBidder represents a pair of companies that frequently bid together. */
         "joint_bidders.v1.JointBidder": {
@@ -2564,6 +2582,8 @@ export interface components {
         "minimal_dumping.v1.GetMinimalDumpingContractsResponse": {
             contracts: components["schemas"]["minimal_dumping.v1.MinimalDumpingContract"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
@@ -2642,6 +2662,8 @@ export interface components {
         "partnership_intensity.v1.GetPartnershipIntensitiesResponse": {
             pairs: components["schemas"]["partnership_intensity.v1.PartnershipIntensity"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "partnership_intensity.v1.PartnershipIntensity": {
             id: string;
@@ -2841,6 +2863,8 @@ export interface components {
         "super_dumping.v1.GetSuperDumpingContractsResponse": {
             contracts: components["schemas"]["super_dumping.v1.SuperDumpingContract"][];
             page: components["schemas"]["shared.v1.PageDescriptor"];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse": {
             faktTradeMethods?: string[];
@@ -3017,6 +3041,8 @@ export interface components {
              * @description Threshold used in query.
              */
             threshold?: number;
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.GetIndicatorStatusDistributionResponse": {
             /** @description Total count of pending records. */
@@ -3029,14 +3055,20 @@ export interface components {
             rejected?: string;
             /** @description Breakdown by indicator type. */
             byIndicators?: components["schemas"]["visualization.v1.IndicatorStatusCounts"][];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.GetIndicatorsByRegionResponse": {
             /** @description Data for each region. */
             regions?: components["schemas"]["visualization.v1.RegionIndicatorData"][];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.GetIndicatorsByYearResponse": {
             /** @description Data for each indicator type. */
             indicators?: components["schemas"]["visualization.v1.IndicatorYearData"][];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.GetMarketStatsResponse": {
             /** @description Statistics broken down by year. */
@@ -3047,12 +3079,16 @@ export interface components {
             totalCustomers?: string;
             /** @description Total unique suppliers across all years. */
             totalSuppliers?: string;
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.GetProcurementByTradeMethodResponse": {
             /** @description Data for each trade method. */
             tradeMethods?: components["schemas"]["visualization.v1.TradeMethodData"][];
             /** @description List of all available trade method names. */
             availableTradeMethods?: string[];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.GetRegionalTrendsResponse": {
             /**
@@ -3075,16 +3111,22 @@ export interface components {
             items100kByYears?: components["schemas"]["visualization.v1.YearCount"][];
             /** @description Unique customer-supplier pairs by year. */
             uniquePairsByYears?: components["schemas"]["visualization.v1.YearCount"][];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.GetTenderCompetitionResponse": {
             /** @description Competition stats broken down by year. */
             years?: components["schemas"]["visualization.v1.TenderCompetitionYearStats"][];
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.GetTenderDistributionResponse": {
             /** @description Distribution buckets. */
             buckets?: components["schemas"]["visualization.v1.ParticipantCountBucket"][];
             /** @description Total tenders in distribution. */
             totalTenders?: string;
+            /** Format: date-time */
+            lastUpdated?: string;
         };
         "visualization.v1.HighRiskYearStats": {
             /**

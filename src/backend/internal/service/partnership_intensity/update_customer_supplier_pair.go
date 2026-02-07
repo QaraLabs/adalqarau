@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
 )
 
 func (s *Service) UpdateCustomerSupplierPair(ctx context.Context, req common.UpdateRequest) error {

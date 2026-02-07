@@ -3,12 +3,12 @@ package process_super_dumping
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/config"
-	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
-	dumpingrepo "github.com/DACA-Project/daca-api/internal/repository/super_dumping"
-	dumping "github.com/DACA-Project/daca-api/internal/service/super_dumping"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	dumpingrepo "github.com/DACA-Project/daca/src/backend/internal/repository/super_dumping"
+	dumping "github.com/DACA-Project/daca/src/backend/internal/service/super_dumping"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 func RunProcessDumpingContractsCron(

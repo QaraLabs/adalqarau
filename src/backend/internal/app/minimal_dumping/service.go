@@ -1,8 +1,8 @@
 package minimal_dumping
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/minimal_dumping/v1/minimal_dumpingv1connect"
-	minimaldumping "github.com/DACA-Project/daca-api/internal/service/minimal_dumping"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/minimal_dumping/v1/minimal_dumpingv1connect"
+	minimaldumping "github.com/DACA-Project/daca/src/backend/internal/service/minimal_dumping"
 )
 
 type Implementation struct {

@@ -10,12 +10,12 @@ import (
 	"connectrpc.com/connect"
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-	"github.com/DACA-Project/daca-api/internal/tools/formatters"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/formatters"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 // ValidateTokenFunc is the function signature for token validation.

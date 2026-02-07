@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"github.com/golang-jwt/jwt/v5"
 )
 

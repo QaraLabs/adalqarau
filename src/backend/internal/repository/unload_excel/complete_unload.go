@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
 )
 
 func (r *Repository) CompleteUnload(ctx context.Context, id int64, url string) error {

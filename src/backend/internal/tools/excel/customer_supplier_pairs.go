@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
+	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
 
 	"github.com/xuri/excelize/v2"
 )

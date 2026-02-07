@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
-	dumping_contracts "github.com/DACA-Project/daca-api/internal/service/super_dumping"
-	"github.com/DACA-Project/daca-api/internal/service/super_dumping/mocks"
+	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
+	dumping_contracts "github.com/DACA-Project/daca/src/backend/internal/service/super_dumping"
+	"github.com/DACA-Project/daca/src/backend/internal/service/super_dumping/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

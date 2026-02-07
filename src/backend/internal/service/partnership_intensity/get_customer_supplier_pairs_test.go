@@ -5,12 +5,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	custsupp "github.com/DACA-Project/daca-api/internal/service/partnership_intensity"
-	"github.com/DACA-Project/daca-api/internal/service/partnership_intensity/mocks"
+	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	custsupp "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
+	"github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/repository/telemetry"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/telemetry"
 )
 
 const minimalDumpingJobName = "process_minimal_dumping_contracts"

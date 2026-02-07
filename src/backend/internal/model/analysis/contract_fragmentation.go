@@ -3,10 +3,10 @@ package analysis
 import (
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	pb "github.com/DACA-Project/daca-api/internal/pb/contract_fragmentation/v1"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/contract_fragmentation/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

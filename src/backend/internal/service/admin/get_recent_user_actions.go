@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/DACA-Project/daca-api/internal/repository/admin"
+	"github.com/DACA-Project/daca/src/backend/internal/repository/admin"
 )
 
 // UserAction represents a user action with all details.

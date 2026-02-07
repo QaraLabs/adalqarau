@@ -385,7 +385,7 @@ func generateServiceFile(filename string, service ServiceInfo) error {
 		ServiceDirName: serviceDirName,
 		GoPackage:      service.GoPackage,
 		ServiceImport: fmt.Sprintf(
-			"github.com/DACA-Project/daca-api/internal/service/%s",
+			"github.com/DACA-Project/daca/src/backend/internal/service/%s",
 			serviceDirName,
 		),
 	}
@@ -399,7 +399,7 @@ import (
 	"context"
 
 	pb "{{.GoPackage}}"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) {{.MethodName}}(

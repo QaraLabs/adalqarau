@@ -3,13 +3,13 @@ package process_accelerated_payments
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 
-	"github.com/DACA-Project/daca-api/config"
-	problematicrepo "github.com/DACA-Project/daca-api/internal/repository/accelerated_payments"
-	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
-	problematicservice "github.com/DACA-Project/daca-api/internal/service/accelerated_payments"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/config"
+	problematicrepo "github.com/DACA-Project/daca/src/backend/internal/repository/accelerated_payments"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	problematicservice "github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 )
 
 func RunProblematicContractsCron(ctx context.Context, cfg *config.Config, pool database.DBPool) {

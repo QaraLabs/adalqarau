@@ -1,8 +1,8 @@
 package contract_sum_increase
 
 import (
-	"github.com/DACA-Project/daca-api/internal/pb/contract_sum_increase/v1/contract_sum_increasev1connect"
-	"github.com/DACA-Project/daca-api/internal/service/contract_sum_increase"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/contract_sum_increase/v1/contract_sum_increasev1connect"
+	"github.com/DACA-Project/daca/src/backend/internal/service/contract_sum_increase"
 )
 
 type Implementation struct {

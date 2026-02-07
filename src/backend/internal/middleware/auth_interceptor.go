@@ -6,13 +6,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 
-	authservice "github.com/DACA-Project/daca-api/internal/service/auth"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	authservice "github.com/DACA-Project/daca/src/backend/internal/service/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 )

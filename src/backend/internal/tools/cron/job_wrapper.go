@@ -7,9 +7,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/DACA-Project/daca-api/config"
-	"github.com/DACA-Project/daca-api/internal/tools/job_failure"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/job_failure"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

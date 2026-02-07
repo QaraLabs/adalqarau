@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/DACA-Project/daca-api/internal/pb/joint_bidders/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/handlers"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/joint_bidders/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) GetAvailableYears(

@@ -6,11 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca-api/internal/model/auth"
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	pb "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-	"github.com/DACA-Project/daca-api/internal/tools/handlers"
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/anomalous_prices/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) UpdateAnomalousPrice(

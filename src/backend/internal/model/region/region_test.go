@@ -3,8 +3,8 @@ package region_test
 import (
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	pb "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 )
 

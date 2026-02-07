@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/DACA-Project/daca-api/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
 )
 
 // GetCompaniesByBINs retrieves multiple companies by their BINs in a single query.

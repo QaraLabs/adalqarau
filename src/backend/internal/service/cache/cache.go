@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"time"
 
-	valkeyAdapter "github.com/DACA-Project/daca-api/internal/adapter/valkey"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	valkeyAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/valkey"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 const (

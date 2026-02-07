@@ -3,12 +3,12 @@ package process_joint_bidders
 import (
 	"context"
 
-	"github.com/DACA-Project/daca-api/config"
-	frequentcobiddersrepo "github.com/DACA-Project/daca-api/internal/repository/joint_bidders"
-	serviceconfigrepo "github.com/DACA-Project/daca-api/internal/repository/serviceconfig"
-	frequentcobidders "github.com/DACA-Project/daca-api/internal/service/joint_bidders"
-	"github.com/DACA-Project/daca-api/internal/tools/database"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	"github.com/DACA-Project/daca/src/backend/config"
+	frequentcobiddersrepo "github.com/DACA-Project/daca/src/backend/internal/repository/joint_bidders"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
+	frequentcobidders "github.com/DACA-Project/daca/src/backend/internal/service/joint_bidders"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 func RunProcessFrequentCobiddersCron(

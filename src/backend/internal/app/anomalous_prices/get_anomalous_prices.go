@@ -6,14 +6,14 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	pb "github.com/DACA-Project/daca-api/internal/pb/anomalous_prices/v1"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
-	repoap "github.com/DACA-Project/daca-api/internal/repository/anomalous_prices"
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-	"github.com/DACA-Project/daca-api/internal/tools/handlers"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/anomalous_prices/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	repoap "github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/handlers"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 )
 
 const defaultLimit = 20

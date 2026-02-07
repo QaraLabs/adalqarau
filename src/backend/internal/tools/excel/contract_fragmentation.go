@@ -8,9 +8,9 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	"github.com/DACA-Project/daca-api/internal/tools/formatters"
+	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/formatters"
 )
 
 func GenerateContractFragmentationExcelStream(

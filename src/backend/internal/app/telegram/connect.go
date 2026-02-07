@@ -6,10 +6,10 @@ import (
 	"connectrpc.com/connect"
 	"github.com/go-playground/validator/v10"
 
-	telegramPb "github.com/DACA-Project/daca-api/internal/pb/telegram/v1"
-	"github.com/DACA-Project/daca-api/internal/tools/context_info"
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
-	"github.com/DACA-Project/daca-api/internal/tools/logger"
+	telegramPb "github.com/DACA-Project/daca/src/backend/internal/pb/telegram/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 // ConnectRequest validation struct.

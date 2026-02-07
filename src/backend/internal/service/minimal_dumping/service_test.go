@@ -7,14 +7,14 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/DACA-Project/daca-api/internal/model/analysis"
-	"github.com/DACA-Project/daca-api/internal/model/common"
-	"github.com/DACA-Project/daca-api/internal/model/company"
-	"github.com/DACA-Project/daca-api/internal/model/export"
-	"github.com/DACA-Project/daca-api/internal/model/serviceconfig"
+	"github.com/DACA-Project/daca/src/backend/internal/model/analysis"
+	"github.com/DACA-Project/daca/src/backend/internal/model/common"
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
 
-	minimal_dumping_contracts "github.com/DACA-Project/daca-api/internal/service/minimal_dumping"
-	"github.com/DACA-Project/daca-api/internal/service/minimal_dumping/mocks"
+	minimal_dumping_contracts "github.com/DACA-Project/daca/src/backend/internal/service/minimal_dumping"
+	"github.com/DACA-Project/daca/src/backend/internal/service/minimal_dumping/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

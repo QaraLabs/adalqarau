@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DACA-Project/daca-api/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

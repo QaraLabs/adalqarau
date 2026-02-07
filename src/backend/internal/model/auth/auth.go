@@ -3,9 +3,9 @@ package auth
 import (
 	"slices"
 
-	"github.com/DACA-Project/daca-api/internal/model/region"
-	pbauth "github.com/DACA-Project/daca-api/internal/pb/auth/v1"
-	pbshared "github.com/DACA-Project/daca-api/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
+	pbauth "github.com/DACA-Project/daca/src/backend/internal/pb/auth/v1"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 )
 
 // UserRole представляет роль пользователя в системе.

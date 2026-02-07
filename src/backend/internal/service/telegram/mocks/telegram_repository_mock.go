@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/DACA-Project/daca-api/internal/service/telegram.TelegramRepository -o telegram_repository_mock.go -n TelegramRepositoryMock -p mocks
+//go:generate minimock -i github.com/DACA-Project/daca/src/backend/internal/service/telegram.TelegramRepository -o telegram_repository_mock.go -n TelegramRepositoryMock -p mocks
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	telegramRepo "github.com/DACA-Project/daca-api/internal/repository/telegram"
+	telegramRepo "github.com/DACA-Project/daca/src/backend/internal/repository/telegram"
 	"github.com/gojuno/minimock/v3"
 )
 
