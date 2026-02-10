@@ -28,7 +28,7 @@ export function partition<T, U extends string>(
 }
 
 export function getStorageKey(key: string, storageVersion?: number) {
-  return `daca-${key}` + (storageVersion ? `-${storageVersion}` : "");
+  return `aq-${key}` + (storageVersion ? `-${storageVersion}` : "");
 }
 
 /**
