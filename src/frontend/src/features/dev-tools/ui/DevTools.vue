@@ -21,8 +21,7 @@ const devSettings = useLocalStorage(getDevToolsKey, getDevSettings());
 
 const AVAILABLE_HOSTS = {
   local: "http://localhost:7000/",
-  test: "https://api-test.daca.kz/",
-  production: "https://api.daca.kz/",
+  production: "https://api.adalqarau.kz/",
 } as const;
 
 const API_LIST: Record<string, string> = {

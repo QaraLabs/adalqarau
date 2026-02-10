@@ -20,7 +20,7 @@ DACA - **Адал Қарау** (каз. "честный взгляд") - сис�
 
 ## Test Credentials
 
-For testing the live system at <https://daca.kz>, use credentials from `.env` file in the root directory:
+For testing the live system at <https://adalqarau.kz>, use credentials from `.env` file in the root directory:
 
 - **Username:** `$DACA_USERNAME`
 - **Password:** `$DACA_PASSWORD`
