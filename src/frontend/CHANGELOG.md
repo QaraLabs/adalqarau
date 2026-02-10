@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.25.5](https://github.com/DACA-Project/daca/compare/frontend-v4.25.4...frontend-v4.25.5) (2026-02-10)
+
+
+### Bug Fixes
+
+* rename storage key prefix from 'aq' to 'adalq' ([548de24](https://github.com/DACA-Project/daca/commit/548de2455635aeaef31c476f8e756d160d8f26ab))
+
 ## [4.25.4](https://github.com/DACA-Project/daca/compare/frontend-v4.25.3...frontend-v4.25.4) (2026-02-10)
 
 
