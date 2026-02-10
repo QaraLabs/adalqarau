@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.25.4](https://github.com/DACA-Project/daca/compare/frontend-v4.25.3...frontend-v4.25.4) (2026-02-10)
+
+
+### Miscellaneous Chores
+
+* delete src/frontend/.env ([f2de773](https://github.com/DACA-Project/daca/commit/f2de773c660a4335e5d9e68bbd35e7898bde5b11))
+
 ## [4.25.3](https://github.com/DACA-Project/daca/compare/frontend-v4.25.2...frontend-v4.25.3) (2026-02-07)
 
 
