@@ -177,7 +177,7 @@ pnpm dev
 ### Environment and configuration
 
 - `VITE_SERVER_URL` (optional): Overrides API base URL.
-  - Default: `https://api.daca.kz/`
+  - Default: `https://api.adalqarau.kz/`
   - Set in `.env` or your shell environment.
 
 ### Project structure (frontend)

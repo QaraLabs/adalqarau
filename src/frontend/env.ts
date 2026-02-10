@@ -8,6 +8,6 @@ export default defineConfig({
       .string()
       .url()
       .optional()
-      .default("https://api.daca.kz/"),
+      .default("https://api.adalqarau.kz/"),
   },
 });
