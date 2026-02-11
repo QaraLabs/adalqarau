@@ -33,17 +33,35 @@ type CompanyGraphFilter struct {
 	ParticipantCnt int32
 }
 
+// percentageDivisor converts user-facing percentages (0-100) to DB fractions (0-1).
+const percentageDivisor = 100.0
+
 // GetPartnershipGraphEdges returns partnership intensity edges for graph visualization.
+// Partnership percentages are stored as fractions (0-1) in DB; we convert to 0-100 on output.
 func (r *Repository) GetPartnershipGraphEdges(
 	ctx context.Context,
 	filter CompanyGraphFilter,
 ) ([]CompanyGraphEdge, error) {
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
+	var edges []CompanyGraphEdge
+	var err error
 	if filter.Year != nil {
-		return r.getPartnershipGraphEdgesByYear(ctx, psql, filter)
+		edges, err = r.getPartnershipGraphEdgesByYear(ctx, psql, filter)
+	} else {
+		edges, err = r.getPartnershipGraphEdgesAllYears(ctx, psql, filter)
 	}
-	return r.getPartnershipGraphEdgesAllYears(ctx, psql, filter)
+	if err != nil {
+		return nil, err
+	}
+
+	// Convert fractions (0-1) stored in DB to percentages (0-100)
+	for i := range edges {
+		edges[i].CustomerPercentage *= percentageDivisor
+		edges[i].SupplierPercentage *= percentageDivisor
+	}
+
+	return edges, nil
 }
 
 // getPartnershipGraphEdgesByYear queries a single year from partnership_intensity_years.
@@ -66,7 +84,7 @@ func (r *Repository) getPartnershipGraphEdgesByYear(
 	if filter.MinPercentage > 0 {
 		query = query.Where(
 			"GREATEST(COALESCE(customer_percentage, 0), COALESCE(supplier_percentage, 0)) >= ?",
-			filter.MinPercentage,
+			filter.MinPercentage/percentageDivisor,
 		)
 	}
 
@@ -104,7 +122,7 @@ func (r *Repository) getPartnershipGraphEdgesAllYears(
 	if filter.MinPercentage > 0 {
 		query = query.Having(
 			"GREATEST(AVG(COALESCE(customer_percentage, 0)), AVG(COALESCE(supplier_percentage, 0))) >= ?",
-			filter.MinPercentage,
+			filter.MinPercentage/percentageDivisor,
 		)
 	}
 
