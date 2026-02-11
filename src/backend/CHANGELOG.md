@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/DACA-Project/daca/compare/backend-v1.12.0...backend-v1.12.1) (2026-02-11)
+
+
+### Bug Fixes
+
+* **backend:** let frontend control minPercentage default ([75d189d](https://github.com/DACA-Project/daca/commit/75d189df2b6600ba83b99da87f1f3b9c99405f75))
+
 ## [1.12.0](https://github.com/DACA-Project/daca/compare/backend-v1.11.0...backend-v1.12.0) (2026-02-11)
 
 
