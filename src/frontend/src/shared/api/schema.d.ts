@@ -1103,6 +1103,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/visualization/company-graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GetCompanyGraph returns graph data for relationship visualization. */
+        post: operations["VisualizationService_GetCompanyGraph"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/visualization/high-risk-cobidders": {
         parameters: {
             query?: never;
@@ -3054,6 +3071,70 @@ export interface components {
              */
             indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES" | "INDICATOR_CONTRACT_FRAGMENTATION";
         };
+        "visualization.v1.EdgeMetadata": {
+            /** @description Indicator ID for this edge (from source table). */
+            indicatorId?: string;
+            /** @description Status of the indicator. */
+            status?: string;
+            /** @description Risk level: "low", "medium", "high". */
+            riskLevel?: string;
+            /**
+             * Format: double
+             * @description Customer percentage (for partnership intensity).
+             */
+            customerPercentage?: number;
+            /**
+             * Format: double
+             * @description Supplier percentage (for partnership intensity).
+             */
+            supplierPercentage?: number;
+        };
+        "visualization.v1.GetCompanyGraphRequest": {
+            /**
+             * Format: enum
+             * @description Type of graph to generate.
+             * @enum {string}
+             */
+            graphType: "GRAPH_TYPE_UNSPECIFIED" | "GRAPH_TYPE_PARTNERSHIP" | "GRAPH_TYPE_JOINT_BIDDERS";
+            /**
+             * Format: int32
+             * @description Filter by specific year. If not set, aggregates all years.
+             */
+            year?: number;
+            /**
+             * Format: int32
+             * @description Minimum number of contracts/joint tenders for an edge.
+             *      Default: 5 for single year, 20 for all years.
+             */
+            minEdgeWeight?: number;
+            /**
+             * Format: double
+             * @description Minimum percentage for joint bidders. Default: 50.
+             */
+            minPercentage?: number;
+            /**
+             * Format: int32
+             * @description Participant count for joint bidders: 2=pairs, 3=triples. Default: 2.
+             */
+            participantCount?: number;
+            /**
+             * Format: int32
+             * @description Maximum number of edges to return. Default: 3000.
+             */
+            maxEdges?: number;
+            /** @description BINs to focus on (ego network). If set, only shows their connections. */
+            focusBins?: string[];
+        };
+        "visualization.v1.GetCompanyGraphResponse": {
+            /** @description Graph nodes (companies). */
+            nodes?: components["schemas"]["visualization.v1.GraphNode"][];
+            /** @description Graph edges (relationships). */
+            edges?: components["schemas"]["visualization.v1.GraphEdge"][];
+            /** @description Graph metadata (truncation info, stats). */
+            metadata?: components["schemas"]["visualization.v1.GraphMetadata"];
+            /** Format: date-time */
+            lastUpdated?: string;
+        };
         "visualization.v1.GetHighRiskCobiddersResponse": {
             /** @description Counts broken down by year. */
             years?: components["schemas"]["visualization.v1.HighRiskYearStats"][];
@@ -3154,6 +3235,52 @@ export interface components {
             /** Format: date-time */
             lastUpdated?: string;
         };
+        "visualization.v1.GraphEdge": {
+            /** @description Source company BIN. */
+            source?: string;
+            /** @description Target company BIN. */
+            target?: string;
+            /** @description Number of contracts/joint tenders. */
+            weight?: string;
+            /**
+             * Format: double
+             * @description Percentage (for joint bidders).
+             */
+            percentage?: number;
+            /** @description Additional metadata. */
+            metadata?: components["schemas"]["visualization.v1.EdgeMetadata"];
+        };
+        "visualization.v1.GraphMetadata": {
+            /** @description Total edges before truncation. */
+            totalEdges?: string;
+            /** @description Returned edges count. */
+            returnedEdges?: string;
+            /** @description Total nodes before truncation. */
+            totalNodes?: string;
+            /** @description Returned nodes count. */
+            returnedNodes?: string;
+            /** @description Whether the graph was truncated. */
+            truncated?: boolean;
+            /** @description User's region IDs (for display). */
+            userRegionIds?: number[];
+        };
+        "visualization.v1.GraphNode": {
+            /** @description Company BIN. */
+            id?: string;
+            /** @description Company name. */
+            name?: string;
+            /** @description Node type: "customer", "supplier", "both". */
+            nodeType?: string;
+            /** @description Total contract count (for sizing). */
+            value?: string;
+            /**
+             * Format: int32
+             * @description Region ID.
+             */
+            regionId?: number;
+            /** @description Additional metadata. */
+            metadata?: components["schemas"]["visualization.v1.NodeMetadata"];
+        };
         "visualization.v1.HighRiskYearStats": {
             /**
              * Format: int32
@@ -3214,6 +3341,14 @@ export interface components {
             items100kCount?: string;
             /** @description Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY). */
             uniquePairsCount?: string;
+        };
+        "visualization.v1.NodeMetadata": {
+            /** @description Contracts count as customer. */
+            customerContracts?: string;
+            /** @description Contracts count as supplier. */
+            supplierContracts?: string;
+            /** @description Unique partners count. */
+            uniquePartners?: string;
         };
         "visualization.v1.ParticipantCountBucket": {
             /**
@@ -4688,6 +4823,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["unload_excel.v1.CancelUnloadResponse"];
+                };
+            };
+        };
+    };
+    VisualizationService_GetCompanyGraph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["visualization.v1.GetCompanyGraphRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["visualization.v1.GetCompanyGraphResponse"];
                 };
             };
         };

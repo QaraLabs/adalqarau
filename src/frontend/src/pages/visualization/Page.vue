@@ -9,6 +9,7 @@ import TenderCompetitionSection from "./ui/TenderCompetitionSection.vue";
 import IndicatorTrendsSection from "./ui/IndicatorTrendsSection.vue";
 import RegionalAnalysisSection from "./ui/RegionalAnalysisSection.vue";
 import ProcurementTypesSection from "./ui/ProcurementTypesSection.vue";
+import CompanyGraphSection from "./ui/CompanyGraphSection.vue";
 
 // Current year toggle - by default OFF (hide current year)
 const currentYear = new Date().getFullYear();
@@ -68,6 +69,12 @@ const showCurrentYear = ref(false);
 
       <!-- Procurement Types Section -->
       <ProcurementTypesSection
+        :show-current-year="showCurrentYear"
+        :current-year="currentYear"
+      />
+
+      <!-- Company Graph Section -->
+      <CompanyGraphSection
         :show-current-year="showCurrentYear"
         :current-year="currentYear"
       />

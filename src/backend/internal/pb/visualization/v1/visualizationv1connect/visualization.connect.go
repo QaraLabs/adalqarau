@@ -61,6 +61,9 @@ const (
 	// VisualizationServiceGetIndicatorStatusDistributionProcedure is the fully-qualified name of the
 	// VisualizationService's GetIndicatorStatusDistribution RPC.
 	VisualizationServiceGetIndicatorStatusDistributionProcedure = "/visualization.v1.VisualizationService/GetIndicatorStatusDistribution"
+	// VisualizationServiceGetCompanyGraphProcedure is the fully-qualified name of the
+	// VisualizationService's GetCompanyGraph RPC.
+	VisualizationServiceGetCompanyGraphProcedure = "/visualization.v1.VisualizationService/GetCompanyGraph"
 )
 
 // VisualizationServiceClient is a client for the visualization.v1.VisualizationService service.
@@ -83,6 +86,8 @@ type VisualizationServiceClient interface {
 	GetHighRiskCobidders(context.Context, *connect.Request[v1.GetHighRiskCobiddersRequest]) (*connect.Response[v1.GetHighRiskCobiddersResponse], error)
 	// GetIndicatorStatusDistribution returns status breakdown.
 	GetIndicatorStatusDistribution(context.Context, *connect.Request[v1.GetIndicatorStatusDistributionRequest]) (*connect.Response[v1.GetIndicatorStatusDistributionResponse], error)
+	// GetCompanyGraph returns graph data for relationship visualization.
+	GetCompanyGraph(context.Context, *connect.Request[v1.GetCompanyGraphRequest]) (*connect.Response[v1.GetCompanyGraphResponse], error)
 }
 
 // NewVisualizationServiceClient constructs a client for the visualization.v1.VisualizationService
@@ -150,6 +155,12 @@ func NewVisualizationServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(visualizationServiceMethods.ByName("GetIndicatorStatusDistribution")),
 			connect.WithClientOptions(opts...),
 		),
+		getCompanyGraph: connect.NewClient[v1.GetCompanyGraphRequest, v1.GetCompanyGraphResponse](
+			httpClient,
+			baseURL+VisualizationServiceGetCompanyGraphProcedure,
+			connect.WithSchema(visualizationServiceMethods.ByName("GetCompanyGraph")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -164,6 +175,7 @@ type visualizationServiceClient struct {
 	getProcurementByTradeMethod    *connect.Client[v1.GetProcurementByTradeMethodRequest, v1.GetProcurementByTradeMethodResponse]
 	getHighRiskCobidders           *connect.Client[v1.GetHighRiskCobiddersRequest, v1.GetHighRiskCobiddersResponse]
 	getIndicatorStatusDistribution *connect.Client[v1.GetIndicatorStatusDistributionRequest, v1.GetIndicatorStatusDistributionResponse]
+	getCompanyGraph                *connect.Client[v1.GetCompanyGraphRequest, v1.GetCompanyGraphResponse]
 }
 
 // GetMarketStats calls visualization.v1.VisualizationService.GetMarketStats.
@@ -213,6 +225,11 @@ func (c *visualizationServiceClient) GetIndicatorStatusDistribution(ctx context.
 	return c.getIndicatorStatusDistribution.CallUnary(ctx, req)
 }
 
+// GetCompanyGraph calls visualization.v1.VisualizationService.GetCompanyGraph.
+func (c *visualizationServiceClient) GetCompanyGraph(ctx context.Context, req *connect.Request[v1.GetCompanyGraphRequest]) (*connect.Response[v1.GetCompanyGraphResponse], error) {
+	return c.getCompanyGraph.CallUnary(ctx, req)
+}
+
 // VisualizationServiceHandler is an implementation of the visualization.v1.VisualizationService
 // service.
 type VisualizationServiceHandler interface {
@@ -234,6 +251,8 @@ type VisualizationServiceHandler interface {
 	GetHighRiskCobidders(context.Context, *connect.Request[v1.GetHighRiskCobiddersRequest]) (*connect.Response[v1.GetHighRiskCobiddersResponse], error)
 	// GetIndicatorStatusDistribution returns status breakdown.
 	GetIndicatorStatusDistribution(context.Context, *connect.Request[v1.GetIndicatorStatusDistributionRequest]) (*connect.Response[v1.GetIndicatorStatusDistributionResponse], error)
+	// GetCompanyGraph returns graph data for relationship visualization.
+	GetCompanyGraph(context.Context, *connect.Request[v1.GetCompanyGraphRequest]) (*connect.Response[v1.GetCompanyGraphResponse], error)
 }
 
 // NewVisualizationServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -297,6 +316,12 @@ func NewVisualizationServiceHandler(svc VisualizationServiceHandler, opts ...con
 		connect.WithSchema(visualizationServiceMethods.ByName("GetIndicatorStatusDistribution")),
 		connect.WithHandlerOptions(opts...),
 	)
+	visualizationServiceGetCompanyGraphHandler := connect.NewUnaryHandler(
+		VisualizationServiceGetCompanyGraphProcedure,
+		svc.GetCompanyGraph,
+		connect.WithSchema(visualizationServiceMethods.ByName("GetCompanyGraph")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/visualization.v1.VisualizationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case VisualizationServiceGetMarketStatsProcedure:
@@ -317,6 +342,8 @@ func NewVisualizationServiceHandler(svc VisualizationServiceHandler, opts ...con
 			visualizationServiceGetHighRiskCobiddersHandler.ServeHTTP(w, r)
 		case VisualizationServiceGetIndicatorStatusDistributionProcedure:
 			visualizationServiceGetIndicatorStatusDistributionHandler.ServeHTTP(w, r)
+		case VisualizationServiceGetCompanyGraphProcedure:
+			visualizationServiceGetCompanyGraphHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -360,4 +387,8 @@ func (UnimplementedVisualizationServiceHandler) GetHighRiskCobidders(context.Con
 
 func (UnimplementedVisualizationServiceHandler) GetIndicatorStatusDistribution(context.Context, *connect.Request[v1.GetIndicatorStatusDistributionRequest]) (*connect.Response[v1.GetIndicatorStatusDistributionResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("visualization.v1.VisualizationService.GetIndicatorStatusDistribution is not implemented"))
+}
+
+func (UnimplementedVisualizationServiceHandler) GetCompanyGraph(context.Context, *connect.Request[v1.GetCompanyGraphRequest]) (*connect.Response[v1.GetCompanyGraphResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("visualization.v1.VisualizationService.GetCompanyGraph is not implemented"))
 }

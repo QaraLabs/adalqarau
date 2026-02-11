@@ -91,6 +91,18 @@ type Repository interface {
 		fromYear, toYear int32,
 	) (*homerepo.RegionalTrendsResult, error)
 	GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error)
+	GetPartnershipGraphEdges(
+		ctx context.Context,
+		filter homerepo.CompanyGraphFilter,
+	) ([]homerepo.CompanyGraphEdge, error)
+	GetJointBiddersGraphEdges(
+		ctx context.Context,
+		filter homerepo.CompanyGraphFilter,
+	) ([]homerepo.CompanyGraphEdge, error)
+	GetCompanyNames(
+		ctx context.Context,
+		bins []string,
+	) (map[string]string, error)
 }
 
 // Service provides business logic for home/dashboard functionality.
