@@ -63,6 +63,13 @@ func (r *Repository) getPartnershipGraphEdgesByYear(
 		Where(sq.GtOrEq{"count": filter.MinEdgeWeight}).
 		OrderBy("count DESC")
 
+	if filter.MinPercentage > 0 {
+		query = query.Where(
+			"GREATEST(COALESCE(customer_percentage, 0), COALESCE(supplier_percentage, 0)) >= ?",
+			filter.MinPercentage,
+		)
+	}
+
 	query = applyGraphRegionFilter(query, filter.Regions)
 	query = applyGraphFocusBINsFilter(query, filter.FocusBINs, "customer_bin", "supplier_bin")
 
@@ -93,6 +100,13 @@ func (r *Repository) getPartnershipGraphEdgesAllYears(
 		GroupBy("customer_bin", "supplier_bin").
 		Having(sq.GtOrEq{"SUM(count)": filter.MinEdgeWeight}).
 		OrderBy("total_count DESC")
+
+	if filter.MinPercentage > 0 {
+		query = query.Having(
+			"GREATEST(AVG(COALESCE(customer_percentage, 0)), AVG(COALESCE(supplier_percentage, 0))) >= ?",
+			filter.MinPercentage,
+		)
+	}
 
 	query = applyGraphRegionFilter(query, filter.Regions)
 	query = applyGraphFocusBINsFilter(query, filter.FocusBINs, "customer_bin", "supplier_bin")
@@ -219,18 +233,9 @@ func (r *Repository) GetCompanyNames(
 		return map[string]string{}, nil
 	}
 
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
+	const rawSQL = "SELECT DISTINCT ON (bin) bin, COALESCE(name_ru, '') FROM company WHERE bin = ANY($1)"
 
-	query := psql.Select("bin", "COALESCE(name_ru, '')").
-		From("companies").
-		Where(sq.Eq{"bin": bins})
-
-	sql, args, err := query.ToSql()
-	if err != nil {
-		return nil, err
-	}
-
-	rows, err := r.pool.Query(ctx, sql, args...)
+	rows, err := r.pool.Query(ctx, rawSQL, bins)
 	if err != nil {
 		return nil, err
 	}
