@@ -33,8 +33,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # Runtime stage
 FROM alpine:latest
 
-# Install runtime dependencies and Unicode fonts for PDF reports
-RUN apk --no-cache add ca-certificates tzdata ttf-dejavu
+# Install runtime dependencies
+RUN apk --no-cache add ca-certificates tzdata
 
 WORKDIR /app
 

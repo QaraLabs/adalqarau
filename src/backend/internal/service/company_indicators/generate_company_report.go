@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
-	"codeberg.org/go-pdf/fpdf"
+	"github.com/gomutex/godocx"
+	"github.com/gomutex/godocx/docx"
 
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
@@ -22,23 +22,10 @@ const (
 	reportPageLimit      = int32(200)
 	reportMaxRowsPerType = 30
 
-	pdfMarginMM       = 12.0
-	pdfBottomMarginMM = 12.0
+	reportContentTypeDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
-	pdfTitleFontSize       = 16.0
-	pdfSectionTitleSize    = 13.0
-	pdfSubsectionTitleSize = 12.0
-	pdfBodyFontSize        = 11.0
-	pdfSmallFontSize       = 10.0
-
-	pdfTitleLineHeight   = 8.0
-	pdfSectionLineHeight = 7.0
-	pdfBodyLineHeight    = 6.0
-	pdfSmallLineHeight   = 5.0
-	pdfDefaultSpacingMM  = 2.0
-
-	pdfFontDejaVu     = "DejaVu"
-	pdfFontDejaVuBold = "DejaVuBold"
+	reportSectionHeadingLevel   = uint(2)
+	reportIndicatorHeadingLevel = uint(3)
 )
 
 func (s *Service) GenerateCompanyReport(
@@ -72,22 +59,22 @@ func (s *Service) GenerateCompanyReport(
 		author = info.Username
 	}
 
-	pdfBytes, err := buildCompanyReportPDF(summaryResp, appearances, author)
+	reportBytes, err := buildCompanyReportDOCX(summaryResp, appearances, author)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось сформировать PDF-отчет")
+		return nil, human_error.Internal(err, "Не удалось сформировать DOCX-отчет")
 	}
 
 	bucket := s.reportStorage.GetBucket()
 	timestamp := time.Now().UTC().Format("20060102_150405")
-	key := fmt.Sprintf("reports/company/%s/company_report_%s_%s.pdf", bin, bin, timestamp)
+	key := fmt.Sprintf("reports/company/%s/company_report_%s_%s.docx", bin, bin, timestamp)
 
-	if _, err = s.reportStorage.UploadFile(ctx, bucket, key, pdfBytes, "application/pdf"); err != nil {
-		return nil, human_error.Internal(err, "Не удалось сохранить PDF-отчет")
+	if _, err = s.reportStorage.UploadFile(ctx, bucket, key, reportBytes, reportContentTypeDOCX); err != nil {
+		return nil, human_error.Internal(err, "Не удалось сохранить DOCX-отчет")
 	}
 
 	url, err := s.reportStorage.GetPermanentFileURL(bucket, key)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить ссылку на PDF-отчет")
+		return nil, human_error.Internal(err, "Не удалось получить ссылку на DOCX-отчет")
 	}
 
 	return &pb.GenerateCompanyReportResponse{Url: url}, nil
@@ -129,151 +116,97 @@ func (s *Service) getAllAppearancesForReport(
 	return all, nil
 }
 
-func buildCompanyReportPDF(
+func buildCompanyReportDOCX(
 	summaryResp *pb.GetCompanyIndicatorsSummaryResponse,
 	appearances []*pb.IndicatorAppearance,
 	author string,
 ) ([]byte, error) {
-	pdf := fpdf.New("P", "mm", "A4", "")
-	pdf.SetMargins(pdfMarginMM, pdfMarginMM, pdfMarginMM)
-	pdf.SetAutoPageBreak(true, pdfBottomMarginMM)
-	pdf.AddPage()
+	doc, err := godocx.NewDocument()
+	if err != nil {
+		return nil, fmt.Errorf("create docx document: %w", err)
+	}
+	defer func() {
+		_ = doc.Close()
+	}()
 
-	fontFamily, boldFamily := registerReportFonts(pdf)
+	if _, err = doc.AddHeading("Отчет по индикаторам коррупционных рисков", 1); err != nil {
+		return nil, fmt.Errorf("add report title: %w", err)
+	}
 
-	pdf.SetFont(boldFamily, "", pdfTitleFontSize)
-	pdf.MultiCell(
-		0,
-		pdfTitleLineHeight,
-		"Отчет по индикаторам коррупционных рисков",
-		"",
-		"L",
-		false,
-	)
-	pdf.Ln(1)
+	doc.AddParagraph(fmt.Sprintf("БИН: %s", summaryResp.GetCompany().GetBin()))
+	doc.AddParagraph(fmt.Sprintf("Организация: %s", summaryResp.GetCompany().GetFullName()))
+	doc.AddParagraph(fmt.Sprintf("Дата формирования: %s", time.Now().Format("2006-01-02 15:04")))
+	doc.AddParagraph(fmt.Sprintf("Автор: %s", author))
+	doc.AddEmptyParagraph()
 
-	pdf.SetFont(fontFamily, "", pdfBodyFontSize)
-	pdf.MultiCell(
-		0,
-		pdfBodyLineHeight,
-		fmt.Sprintf("БИН: %s", summaryResp.GetCompany().GetBin()),
-		"",
-		"L",
-		false,
-	)
-	pdf.MultiCell(
-		0,
-		pdfBodyLineHeight,
-		fmt.Sprintf("Организация: %s", summaryResp.GetCompany().GetFullName()),
-		"",
-		"L",
-		false,
-	)
-	pdf.MultiCell(
-		0,
-		pdfBodyLineHeight,
-		fmt.Sprintf("Дата формирования: %s", time.Now().Format("2006-01-02 15:04")),
-		"",
-		"L",
-		false,
-	)
-	pdf.MultiCell(0, pdfBodyLineHeight, fmt.Sprintf("Автор: %s", author), "", "L", false)
-	pdf.Ln(pdfDefaultSpacingMM)
+	if err = writeSummarySection(doc, summaryResp.GetSummary()); err != nil {
+		return nil, err
+	}
 
-	writeSummarySection(pdf, fontFamily, boldFamily, summaryResp.GetSummary())
-	writeIndicatorSections(pdf, fontFamily, boldFamily, appearances)
+	if err = writeIndicatorSections(doc, appearances); err != nil {
+		return nil, err
+	}
 
 	var buf bytes.Buffer
-	if err := pdf.Output(&buf); err != nil {
-		return nil, fmt.Errorf("generate pdf output: %w", err)
+	if _, err = doc.WriteTo(&buf); err != nil {
+		return nil, fmt.Errorf("write docx output: %w", err)
 	}
 
 	return buf.Bytes(), nil
 }
 
-func registerReportFonts(pdf *fpdf.Fpdf) (string, string) {
-	regularCandidates := []string{
-		"/usr/share/fonts/TTF/DejaVuSans.ttf",
-		"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-	}
-	boldCandidates := []string{
-		"/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
-		"/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+func writeSummarySection(doc *docx.RootDoc, summary *pb.IndicatorSummary) error {
+	if _, err := doc.AddHeading("Общая статистика", reportSectionHeadingLevel); err != nil {
+		return fmt.Errorf("add summary heading: %w", err)
 	}
 
-	regularPath := firstExistingPath(regularCandidates)
-	boldPath := firstExistingPath(boldCandidates)
-	if regularPath == "" {
-		return "Helvetica", "Helvetica"
+	table := doc.AddTable()
+	table.Style("TableGrid")
+
+	header := table.AddRow()
+	header.AddCell().AddParagraph("Индикатор").AddText("Индикатор").Bold(true)
+	header.AddCell().AddParagraph("Количество").AddText("Количество").Bold(true)
+
+	rows := []struct {
+		name  string
+		count int32
+	}{
+		{name: "Супер демпинг", count: summary.GetDumpingContractsCount()},
+		{name: "Минимальный демпинг", count: summary.GetMinimalDumpingContractsCount()},
+		{name: "Увеличение суммы контракта", count: summary.GetContractDiffCount()},
+		{name: "Фрагментация контрактов", count: summary.GetContractFragmentationCount()},
+		{name: "Интенсивность партнерства", count: summary.GetCustomerSupplierPairCount()},
+		{name: "Ускоренные оплаты", count: summary.GetProblematicContractsCount()},
+		{name: "Совместные участники", count: summary.GetFrequentCobiddersCount()},
+		{name: "Аномальные цены", count: summary.GetAnomalousPricesCount()},
 	}
 
-	pdf.AddUTF8Font(pdfFontDejaVu, "", regularPath)
-	if boldPath != "" {
-		pdf.AddUTF8Font(pdfFontDejaVuBold, "", boldPath)
-		return pdfFontDejaVu, pdfFontDejaVuBold
+	for _, row := range rows {
+		tableRow := table.AddRow()
+		tableRow.AddCell().AddParagraph(row.name)
+		tableRow.AddCell().AddParagraph(strconv.Itoa(int(row.count)))
 	}
 
-	return pdfFontDejaVu, pdfFontDejaVu
+	totalRow := table.AddRow()
+	totalLabel := totalRow.AddCell().AddParagraph("ИТОГО")
+	totalLabel.AddText("ИТОГО").Bold(true)
+	totalCountValue := strconv.Itoa(int(summary.GetTotalCount()))
+	totalCount := totalRow.AddCell().AddParagraph(totalCountValue)
+	totalCount.AddText(totalCountValue).Bold(true)
+
+	doc.AddEmptyParagraph()
+
+	return nil
 }
 
-func firstExistingPath(candidates []string) string {
-	for _, candidate := range candidates {
-		if candidate == "" {
-			continue
-		}
-		if _, err := os.Stat(filepath.Clean(candidate)); err == nil {
-			return candidate
-		}
-	}
-	return ""
-}
-
-func writeSummarySection(
-	pdf *fpdf.Fpdf,
-	fontFamily string,
-	boldFamily string,
-	summary *pb.IndicatorSummary,
-) {
-	pdf.SetFont(boldFamily, "", pdfSectionTitleSize)
-	pdf.MultiCell(0, pdfSectionLineHeight, "Общая статистика", "", "L", false)
-	pdf.Ln(1)
-
-	lines := []string{
-		fmt.Sprintf("Всего индикаторов: %d", summary.GetTotalCount()),
-		fmt.Sprintf("Супер демпинг: %d", summary.GetDumpingContractsCount()),
-		fmt.Sprintf("Минимальный демпинг: %d", summary.GetMinimalDumpingContractsCount()),
-		fmt.Sprintf("Увеличение суммы контракта: %d", summary.GetContractDiffCount()),
-		fmt.Sprintf("Фрагментация контрактов: %d", summary.GetContractFragmentationCount()),
-		fmt.Sprintf("Интенсивность партнерства: %d", summary.GetCustomerSupplierPairCount()),
-		fmt.Sprintf("Ускоренные оплаты: %d", summary.GetProblematicContractsCount()),
-		fmt.Sprintf("Совместные участники: %d", summary.GetFrequentCobiddersCount()),
-		fmt.Sprintf("Аномальные цены: %d", summary.GetAnomalousPricesCount()),
+func writeIndicatorSections(doc *docx.RootDoc, appearances []*pb.IndicatorAppearance) error {
+	if _, err := doc.AddHeading("Детализация по индикаторам", reportSectionHeadingLevel); err != nil {
+		return fmt.Errorf("add details heading: %w", err)
 	}
 
-	pdf.SetFont(fontFamily, "", pdfBodyFontSize)
-	for _, line := range lines {
-		pdf.MultiCell(0, pdfBodyLineHeight, "- "+line, "", "L", false)
-	}
-	pdf.Ln(pdfDefaultSpacingMM)
-}
-
-func writeIndicatorSections(
-	pdf *fpdf.Fpdf,
-	fontFamily string,
-	boldFamily string,
-	appearances []*pb.IndicatorAppearance,
-) {
 	if len(appearances) == 0 {
-		pdf.SetFont(fontFamily, "", pdfBodyFontSize)
-		pdf.MultiCell(
-			0,
-			pdfBodyLineHeight,
-			"По компании не найдено детальных вхождений индикаторов.",
-			"",
-			"L",
-			false,
-		)
-		return
+		doc.AddParagraph("По компании не найдено детальных вхождений индикаторов.")
+		return nil
 	}
 
 	grouped := map[pbshared.SortIndicator][]*pb.IndicatorAppearance{}
@@ -291,49 +224,36 @@ func writeIndicatorSections(
 		return indicatorLabel(keys[i]) < indicatorLabel(keys[j])
 	})
 
-	pdf.SetFont(boldFamily, "", pdfSectionTitleSize)
-	pdf.MultiCell(0, pdfSectionLineHeight, "Детализация по индикаторам", "", "L", false)
-	pdf.Ln(1)
-
 	for _, key := range keys {
 		items := grouped[key]
 		sort.Slice(items, func(i, j int) bool {
 			return items[i].GetCreatedAt() > items[j].GetCreatedAt()
 		})
 
+		if _, err := doc.AddHeading(
+			fmt.Sprintf("%s (%d)", indicatorLabel(key), len(items)),
+			reportIndicatorHeadingLevel,
+		); err != nil {
+			return fmt.Errorf("add indicator heading: %w", err)
+		}
+
 		limit := len(items)
 		if limit > reportMaxRowsPerType {
 			limit = reportMaxRowsPerType
 		}
 
-		pdf.SetFont(boldFamily, "", pdfSubsectionTitleSize)
-		pdf.MultiCell(
-			0,
-			pdfBodyLineHeight,
-			fmt.Sprintf("%s (%d)", indicatorLabel(key), len(items)),
-			"",
-			"L",
-			false,
-		)
-
-		pdf.SetFont(fontFamily, "", pdfSmallFontSize)
 		for idx := range limit {
-			line := formatAppearanceLine(items[idx])
-			pdf.MultiCell(0, pdfSmallLineHeight, fmt.Sprintf("%d) %s", idx+1, line), "", "L", false)
+			doc.AddParagraph(fmt.Sprintf("%d) %s", idx+1, formatAppearanceLine(items[idx])))
 		}
 
 		if len(items) > limit {
-			pdf.MultiCell(
-				0,
-				pdfSmallLineHeight,
-				fmt.Sprintf("... и еще %d записей", len(items)-limit),
-				"",
-				"L",
-				false,
-			)
+			doc.AddParagraph(fmt.Sprintf("... и еще %d записей", len(items)-limit))
 		}
-		pdf.Ln(pdfDefaultSpacingMM)
+
+		doc.AddEmptyParagraph()
 	}
+
+	return nil
 }
 
 func indicatorLabel(indicator pbshared.SortIndicator) string {
