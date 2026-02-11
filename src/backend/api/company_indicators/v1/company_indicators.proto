@@ -56,7 +56,7 @@ service CompanyIndicatorsService {
       GenerateCompanyReportResponse) {
     option (google.api.http) = {
       post: "/v1/company_indicators/{bin}/report"
-      body: "*"
+      body: "body"
     };
   }
 }
@@ -64,6 +64,15 @@ service CompanyIndicatorsService {
 message GenerateCompanyReportRequest {
   // Business Identification Number (BIN) of the company.
   string bin = 1 [(google.api.field_behavior) = REQUIRED];
+  // Report request body.
+  GenerateCompanyReportBody body = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GenerateCompanyReportBody {
+  // Optional indicator filter for report content.
+  // If empty (or contains SORT_INDICATOR_ALL), all indicators are included.
+  repeated shared.v1.SortIndicator indicators = 1 [
+      (google.api.field_behavior) = OPTIONAL];
 }
 
 message GenerateCompanyReportResponse {

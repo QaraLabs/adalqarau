@@ -28,6 +28,17 @@ const (
 	reportIndicatorHeadingLevel = uint(3)
 )
 
+var reportIndicatorsInOrder = []pbshared.SortIndicator{
+	pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+	pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+	pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+	pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+	pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+	pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+	pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+	pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+}
+
 func (s *Service) GenerateCompanyReport(
 	ctx context.Context,
 	req *pb.GenerateCompanyReportRequest,
@@ -41,6 +52,11 @@ func (s *Service) GenerateCompanyReport(
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
 
+	selectedIndicators := normalizeRequestedIndicators(nil)
+	if req.GetBody() != nil {
+		selectedIndicators = normalizeRequestedIndicators(req.GetBody().GetIndicators())
+	}
+
 	summaryResp, err := s.GetCompanyIndicatorsSummary(
 		ctx,
 		&pb.GetCompanyIndicatorsSummaryRequest{Bin: bin},
@@ -49,7 +65,7 @@ func (s *Service) GenerateCompanyReport(
 		return nil, err
 	}
 
-	appearances, err := s.getAllAppearancesForReport(ctx, bin)
+	appearances, err := s.getAllAppearancesForReport(ctx, bin, selectedIndicators)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +75,12 @@ func (s *Service) GenerateCompanyReport(
 		author = info.Username
 	}
 
-	reportBytes, err := buildCompanyReportDOCX(summaryResp, appearances, author)
+	reportBytes, err := buildCompanyReportDOCX(
+		summaryResp,
+		appearances,
+		author,
+		selectedIndicators,
+	)
 	if err != nil {
 		return nil, human_error.Internal(err, "Не удалось сформировать DOCX-отчет")
 	}
@@ -83,33 +104,39 @@ func (s *Service) GenerateCompanyReport(
 func (s *Service) getAllAppearancesForReport(
 	ctx context.Context,
 	bin string,
+	indicators []pbshared.SortIndicator,
 ) ([]*pb.IndicatorAppearance, error) {
 	all := make([]*pb.IndicatorAppearance, 0, reportPageLimit)
 
-	for page := int32(1); ; page++ {
-		resp, err := s.GetCompanyIndicators(
-			ctx,
-			&pb.GetCompanyIndicatorsRequest{
-				Bin: bin,
-				Pagination: &pbshared.PaginationRequest{
-					Page:  page,
-					Limit: reportPageLimit,
+	for _, indicator := range indicators {
+		indicator := indicator
+
+		for page := int32(1); ; page++ {
+			resp, err := s.GetCompanyIndicators(
+				ctx,
+				&pb.GetCompanyIndicatorsRequest{
+					Bin:           bin,
+					IndicatorType: &indicator,
+					Pagination: &pbshared.PaginationRequest{
+						Page:  page,
+						Limit: reportPageLimit,
+					},
 				},
-			},
-		)
-		if err != nil {
-			return nil, err
-		}
+			)
+			if err != nil {
+				return nil, err
+			}
 
-		all = append(all, resp.GetAppearances()...)
+			all = append(all, resp.GetAppearances()...)
 
-		totalPages := int32(1)
-		if resp.GetPage() != nil && resp.GetPage().GetTotalPages() > 0 {
-			totalPages = resp.GetPage().GetTotalPages()
-		}
+			totalPages := int32(1)
+			if resp.GetPage() != nil && resp.GetPage().GetTotalPages() > 0 {
+				totalPages = resp.GetPage().GetTotalPages()
+			}
 
-		if page >= totalPages {
-			break
+			if page >= totalPages {
+				break
+			}
 		}
 	}
 
@@ -120,6 +147,7 @@ func buildCompanyReportDOCX(
 	summaryResp *pb.GetCompanyIndicatorsSummaryResponse,
 	appearances []*pb.IndicatorAppearance,
 	author string,
+	selectedIndicators []pbshared.SortIndicator,
 ) ([]byte, error) {
 	doc, err := godocx.NewDocument()
 	if err != nil {
@@ -139,7 +167,7 @@ func buildCompanyReportDOCX(
 	doc.AddParagraph(fmt.Sprintf("Автор: %s", author))
 	doc.AddEmptyParagraph()
 
-	if err = writeSummarySection(doc, summaryResp.GetSummary()); err != nil {
+	if err = writeSummarySection(doc, summaryResp.GetSummary(), selectedIndicators); err != nil {
 		return nil, err
 	}
 
@@ -155,7 +183,11 @@ func buildCompanyReportDOCX(
 	return buf.Bytes(), nil
 }
 
-func writeSummarySection(doc *docx.RootDoc, summary *pb.IndicatorSummary) error {
+func writeSummarySection(
+	doc *docx.RootDoc,
+	summary *pb.IndicatorSummary,
+	selectedIndicators []pbshared.SortIndicator,
+) error {
 	if _, err := doc.AddHeading("Общая статистика", reportSectionHeadingLevel); err != nil {
 		return fmt.Errorf("add summary heading: %w", err)
 	}
@@ -167,19 +199,7 @@ func writeSummarySection(doc *docx.RootDoc, summary *pb.IndicatorSummary) error 
 	header.AddCell().AddParagraph("Индикатор").AddText("Индикатор").Bold(true)
 	header.AddCell().AddParagraph("Количество").AddText("Количество").Bold(true)
 
-	rows := []struct {
-		name  string
-		count int32
-	}{
-		{name: "Супер демпинг", count: summary.GetDumpingContractsCount()},
-		{name: "Минимальный демпинг", count: summary.GetMinimalDumpingContractsCount()},
-		{name: "Увеличение суммы контракта", count: summary.GetContractDiffCount()},
-		{name: "Фрагментация контрактов", count: summary.GetContractFragmentationCount()},
-		{name: "Интенсивность партнерства", count: summary.GetCustomerSupplierPairCount()},
-		{name: "Ускоренные оплаты", count: summary.GetProblematicContractsCount()},
-		{name: "Совместные участники", count: summary.GetFrequentCobiddersCount()},
-		{name: "Аномальные цены", count: summary.GetAnomalousPricesCount()},
-	}
+	rows, totalForSelected := buildSummaryRows(summary, selectedIndicators)
 
 	for _, row := range rows {
 		tableRow := table.AddRow()
@@ -190,13 +210,151 @@ func writeSummarySection(doc *docx.RootDoc, summary *pb.IndicatorSummary) error 
 	totalRow := table.AddRow()
 	totalLabel := totalRow.AddCell().AddParagraph("ИТОГО")
 	totalLabel.AddText("ИТОГО").Bold(true)
-	totalCountValue := strconv.Itoa(int(summary.GetTotalCount()))
+	totalCountValue := strconv.Itoa(int(totalForSelected))
 	totalCount := totalRow.AddCell().AddParagraph(totalCountValue)
 	totalCount.AddText(totalCountValue).Bold(true)
 
 	doc.AddEmptyParagraph()
 
 	return nil
+}
+
+func normalizeRequestedIndicators(requested []pbshared.SortIndicator) []pbshared.SortIndicator {
+	if len(requested) == 0 {
+		return append([]pbshared.SortIndicator(nil), reportIndicatorsInOrder...)
+	}
+
+	if containsSortIndicator(requested, pbshared.SortIndicator_SORT_INDICATOR_ALL) {
+		return append([]pbshared.SortIndicator(nil), reportIndicatorsInOrder...)
+	}
+
+	allowed := make(map[pbshared.SortIndicator]struct{}, len(requested))
+	for _, indicator := range requested {
+		if !isReportIndicatorSupported(indicator) {
+			continue
+		}
+
+		allowed[indicator] = struct{}{}
+	}
+
+	if len(allowed) == 0 {
+		return append([]pbshared.SortIndicator(nil), reportIndicatorsInOrder...)
+	}
+
+	result := make([]pbshared.SortIndicator, 0, len(allowed))
+	for _, indicator := range reportIndicatorsInOrder {
+		if _, ok := allowed[indicator]; ok {
+			result = append(result, indicator)
+		}
+	}
+
+	return result
+}
+
+func containsSortIndicator(
+	values []pbshared.SortIndicator,
+	target pbshared.SortIndicator,
+) bool {
+	for _, value := range values {
+		if value == target {
+			return true
+		}
+	}
+
+	return false
+}
+
+func isReportIndicatorSupported(indicator pbshared.SortIndicator) bool {
+	switch indicator { //nolint:exhaustive // unknown values are treated as unsupported
+	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+		return true
+	default:
+		return false
+	}
+}
+
+type reportSummaryRow struct {
+	name  string
+	count int32
+}
+
+func buildSummaryRows(
+	summary *pb.IndicatorSummary,
+	selectedIndicators []pbshared.SortIndicator,
+) ([]reportSummaryRow, int32) {
+	rows := make([]reportSummaryRow, 0, len(selectedIndicators))
+	var total int32
+
+	for _, indicator := range selectedIndicators {
+		row := reportSummaryRow{
+			name:  summaryLabel(indicator),
+			count: indicatorCountFromSummary(summary, indicator),
+		}
+		rows = append(rows, row)
+		total += row.count
+	}
+
+	return rows, total
+}
+
+func summaryLabel(indicator pbshared.SortIndicator) string {
+	switch indicator { //nolint:exhaustive // fallback to generic label for unknown values
+	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
+		return "Супер демпинг"
+	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
+		return "Минимальный демпинг"
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
+		return "Увеличение суммы контракта"
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+		return "Фрагментация контрактов"
+	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
+		return "Интенсивность партнерства"
+	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
+		return "Ускоренные оплаты"
+	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
+		return "Совместные участники"
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+		return "Аномальные цены"
+	default:
+		return indicatorLabel(indicator)
+	}
+}
+
+func indicatorCountFromSummary(
+	summary *pb.IndicatorSummary,
+	indicator pbshared.SortIndicator,
+) int32 {
+	if summary == nil {
+		return 0
+	}
+
+	switch indicator { //nolint:exhaustive // unknown values have 0 count
+	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
+		return summary.GetDumpingContractsCount()
+	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
+		return summary.GetMinimalDumpingContractsCount()
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
+		return summary.GetContractDiffCount()
+	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+		return summary.GetContractFragmentationCount()
+	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
+		return summary.GetCustomerSupplierPairCount()
+	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
+		return summary.GetProblematicContractsCount()
+	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
+		return summary.GetFrequentCobiddersCount()
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+		return summary.GetAnomalousPricesCount()
+	default:
+		return 0
+	}
 }
 
 func writeIndicatorSections(doc *docx.RootDoc, appearances []*pb.IndicatorAppearance) error {
