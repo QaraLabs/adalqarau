@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.12.0](https://github.com/DACA-Project/daca/compare/backend-v1.11.0...backend-v1.12.0) (2026-02-11)
+
+
+### Features
+
+* **backend:** add percentage filtering for partnership graph ([ce7a4b8](https://github.com/DACA-Project/daca/commit/ce7a4b8a7c6f104a4376dc7f3712cbb4cf6ca0f0))
+
+
+### Bug Fixes
+
+* **frontend:** prevent browser freeze on large company graphs ([1af0660](https://github.com/DACA-Project/daca/commit/1af0660d027b10f9f887b3923982861c9d3e7bd7))
+
 ## [1.11.0](https://github.com/DACA-Project/daca/compare/backend-v1.10.0...backend-v1.11.0) (2026-02-11)
 
 
