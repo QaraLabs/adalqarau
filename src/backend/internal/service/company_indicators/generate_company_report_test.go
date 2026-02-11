@@ -1,11 +1,19 @@
 package company_indicators
 
 import (
+	"context"
+	"fmt"
 	"testing"
+	"time"
 
+	"github.com/DACA-Project/daca/src/backend/internal/model/company"
+	modelcompanyindicators "github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	repocompanyindicators "github.com/DACA-Project/daca/src/backend/internal/repository/company_indicators"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestNormalizeRequestedIndicators(t *testing.T) {
@@ -94,4 +102,322 @@ func TestBuildSummaryRows(t *testing.T) {
 		}, rows)
 		assert.Equal(t, int32(0), total)
 	})
+}
+
+func TestGenerateCompanyReport_CacheHit(t *testing.T) {
+	t.Parallel()
+
+	cache := &stubReportCacheRepo{
+		getDailyCompanyReport: func(
+			_ context.Context,
+			_ string,
+			_ time.Time,
+			_ string,
+			_ string,
+		) (string, string, error) {
+			return "reports-bucket", "reports/company/123/cached.docx", nil
+		},
+	}
+
+	storage := &stubReportStorage{
+		bucket: "reports-bucket",
+	}
+
+	service := &Service{
+		reportStorage:   storage,
+		reportCacheRepo: cache,
+	}
+
+	ctx := context.Background()
+	ctx = context.WithValue(ctx, context_info.RegionsContextKey, []int32{3, 1, 3, 2})
+
+	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
+		Bin: "971240017311",
+		Body: &pb.GenerateCompanyReportBody{
+			Indicators: []pbshared.SortIndicator{
+				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+				pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			},
+		},
+	})
+
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(
+		t,
+		"https://example.local/reports-bucket/reports/company/123/cached.docx",
+		resp.GetUrl(),
+	)
+	assert.Equal(t, 0, storage.uploadCalls)
+
+	assert.Equal(t, "971240017311", cache.capturedBin)
+	assert.Equal(t, "1,2,3", cache.capturedRegionsScope)
+	assert.Equal(
+		t,
+		indicatorsScopeKey([]pbshared.SortIndicator{
+			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+		}),
+		cache.capturedIndicatorsScope,
+	)
+}
+
+func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
+	t.Parallel()
+
+	repo := &stubRepository{
+		getCompanyIndicators: func(
+			_ context.Context,
+			_ string,
+			_ int32,
+			_ *pbshared.SortIndicator,
+			_, _ uint64,
+		) ([]modelcompanyindicators.IndicatorAppearance, error) {
+			return []modelcompanyindicators.IndicatorAppearance{}, nil
+		},
+		getCompanyIndicatorsSummary: func(
+			_ context.Context,
+			_ string,
+			_ int32,
+		) (*modelcompanyindicators.IndicatorSummary, error) {
+			return &modelcompanyindicators.IndicatorSummary{}, nil
+		},
+	}
+
+	customers := &stubCustomerSupplierRepository{
+		getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
+			return &company.Company{
+				BIN:        bin,
+				NameRu:     "Test",
+				FullNameRu: "Test Company",
+			}, nil
+		},
+		getCompaniesByBINs: func(_ context.Context, _ []string) (map[string]*company.Company, error) {
+			return map[string]*company.Company{}, nil
+		},
+	}
+
+	cache := &stubReportCacheRepo{
+		getDailyCompanyReport: func(
+			_ context.Context,
+			_ string,
+			_ time.Time,
+			_ string,
+			_ string,
+		) (string, string, error) {
+			return "", "", nil
+		},
+	}
+
+	storage := &stubReportStorage{
+		bucket: "reports-bucket",
+	}
+
+	service := &Service{
+		repo:                 repo,
+		customerSupplierRepo: customers,
+		reportStorage:        storage,
+		reportCacheRepo:      cache,
+	}
+
+	ctx := context.Background()
+	ctx = context.WithValue(ctx, context_info.UserIDContextKey, int32(1))
+	ctx = context.WithValue(ctx, context_info.UsernameContextKey, "tester")
+	ctx = context.WithValue(ctx, context_info.RegionsContextKey, []int32{2, 1, 2})
+
+	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
+		Bin: "971240017311",
+		Body: &pb.GenerateCompanyReportBody{
+			Indicators: []pbshared.SortIndicator{
+				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			},
+		},
+	})
+
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	assert.Equal(t, 1, storage.uploadCalls)
+	assert.Equal(t, 1, cache.upsertCalls)
+	assert.Equal(t, "971240017311", cache.capturedBin)
+	assert.Equal(t, "1,2", cache.capturedRegionsScope)
+	assert.Equal(
+		t,
+		indicatorsScopeKey([]pbshared.SortIndicator{
+			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		}),
+		cache.capturedIndicatorsScope,
+	)
+
+	dateKey := currentUTCDate().Format("20060102")
+	expectedHash := reportScopeHash(cache.capturedRegionsScope, cache.capturedIndicatorsScope)
+	assert.Contains(
+		t,
+		storage.uploadedKey,
+		fmt.Sprintf("reports/company/971240017311/%s/", dateKey),
+	)
+	assert.Contains(t, storage.uploadedKey, expectedHash)
+}
+
+type stubReportStorage struct {
+	bucket      string
+	uploadCalls int
+	uploadedKey string
+}
+
+func (s *stubReportStorage) UploadFile(
+	_ context.Context,
+	_ string,
+	key string,
+	_ []byte,
+	_ string,
+) (string, error) {
+	s.uploadCalls++
+	s.uploadedKey = key
+
+	return key, nil
+}
+
+func (s *stubReportStorage) GetPermanentFileURL(bucket, key string) (string, error) {
+	return "https://example.local/" + bucket + "/" + key, nil
+}
+
+func (s *stubReportStorage) GetBucket() string {
+	return s.bucket
+}
+
+type stubReportCacheRepo struct {
+	getDailyCompanyReport func(
+		ctx context.Context,
+		bin string,
+		reportDate time.Time,
+		regionsScope string,
+		indicatorsScope string,
+	) (bucket string, objectKey string, err error)
+
+	capturedBin             string
+	capturedRegionsScope    string
+	capturedIndicatorsScope string
+
+	upsertCalls int
+}
+
+func (s *stubReportCacheRepo) GetDailyCompanyReport(
+	ctx context.Context,
+	bin string,
+	reportDate time.Time,
+	regionsScope string,
+	indicatorsScope string,
+) (bucket string, objectKey string, err error) {
+	s.capturedBin = bin
+	s.capturedRegionsScope = regionsScope
+	s.capturedIndicatorsScope = indicatorsScope
+
+	if s.getDailyCompanyReport != nil {
+		return s.getDailyCompanyReport(ctx, bin, reportDate, regionsScope, indicatorsScope)
+	}
+
+	return "", "", nil
+}
+
+func (s *stubReportCacheRepo) UpsertDailyCompanyReport(
+	_ context.Context,
+	bin string,
+	_ time.Time,
+	regionsScope string,
+	indicatorsScope string,
+	_ string,
+	_ string,
+	_ string,
+) error {
+	s.upsertCalls++
+	s.capturedBin = bin
+	s.capturedRegionsScope = regionsScope
+	s.capturedIndicatorsScope = indicatorsScope
+
+	return nil
+}
+
+type stubRepository struct {
+	getCompanyIndicators func(
+		ctx context.Context,
+		bin string,
+		year int32,
+		indicatorType *pbshared.SortIndicator,
+		limit, offset uint64,
+	) ([]modelcompanyindicators.IndicatorAppearance, error)
+	getCompanyIndicatorsSummary func(
+		ctx context.Context,
+		bin string,
+		year int32,
+	) (*modelcompanyindicators.IndicatorSummary, error)
+}
+
+func (s *stubRepository) GetCompanyIndicators(
+	ctx context.Context,
+	bin string,
+	year int32,
+	indicatorType *pbshared.SortIndicator,
+	limit, offset uint64,
+) ([]modelcompanyindicators.IndicatorAppearance, error) {
+	if s.getCompanyIndicators != nil {
+		return s.getCompanyIndicators(ctx, bin, year, indicatorType, limit, offset)
+	}
+
+	return nil, nil
+}
+
+func (s *stubRepository) GetCompanyIndicatorsSummary(
+	ctx context.Context,
+	bin string,
+	year int32,
+) (*modelcompanyindicators.IndicatorSummary, error) {
+	if s.getCompanyIndicatorsSummary != nil {
+		return s.getCompanyIndicatorsSummary(ctx, bin, year)
+	}
+
+	return &modelcompanyindicators.IndicatorSummary{}, nil
+}
+
+func (s *stubRepository) SearchCompanies(
+	_ context.Context,
+	_ string,
+	_ []pbshared.SortIndicator,
+	_, _ uint64,
+) (*repocompanyindicators.SearchCompaniesResult, error) {
+	return nil, nil
+}
+
+func (s *stubRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
+	now := time.Now().UTC()
+	return &now, nil
+}
+
+type stubCustomerSupplierRepository struct {
+	getCompanyByBIN    func(ctx context.Context, bin string) (*company.Company, error)
+	getCompaniesByBINs func(
+		ctx context.Context,
+		bins []string,
+	) (map[string]*company.Company, error)
+}
+
+func (s *stubCustomerSupplierRepository) GetCompanyByBIN(
+	ctx context.Context,
+	bin string,
+) (*company.Company, error) {
+	if s.getCompanyByBIN != nil {
+		return s.getCompanyByBIN(ctx, bin)
+	}
+
+	return nil, nil
+}
+
+func (s *stubCustomerSupplierRepository) GetCompaniesByBINs(
+	ctx context.Context,
+	bins []string,
+) (map[string]*company.Company, error) {
+	if s.getCompaniesByBINs != nil {
+		return s.getCompaniesByBINs(ctx, bins)
+	}
+
+	return map[string]*company.Company{}, nil
 }
