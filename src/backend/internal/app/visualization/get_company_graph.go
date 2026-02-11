@@ -17,7 +17,6 @@ import (
 const (
 	defaultMinEdgeWeightYear     int32 = 5
 	defaultMinEdgeWeightAllYears int32 = 20
-	defaultMinPercentage               = 70.0
 	defaultMaxEdgesYear          int32 = 1000
 	defaultMaxEdgesAllYears      int32 = 5000
 )
@@ -65,9 +64,6 @@ func (i *Implementation) GetCompanyGraph(
 	}
 
 	minPercentage := req.Msg.GetMinPercentage()
-	if minPercentage == 0 {
-		minPercentage = defaultMinPercentage
-	}
 
 	maxEdges := req.Msg.GetMaxEdges()
 	if maxEdges == 0 {
