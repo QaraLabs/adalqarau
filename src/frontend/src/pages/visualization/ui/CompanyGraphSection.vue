@@ -148,7 +148,7 @@ const graphNodes = computed<NetworkNode[]>(() => {
     const name = n.name || id;
     return {
       id,
-      label: name,
+      label: id,
       group: n.nodeType || "both",
       value: val,
       title: `<b>${name}</b><br>БИН: ${id}<br>Контракты: ${val}<br>Партнёры: ${Number(n.metadata?.uniquePartners || 0)}`,
