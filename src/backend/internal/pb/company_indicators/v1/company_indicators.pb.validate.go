@@ -63,6 +63,35 @@ func (m *GenerateCompanyReportRequest) validate(all bool) error {
 
 	// no validation rules for Bin
 
+	if all {
+		switch v := interface{}(m.GetBody()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GenerateCompanyReportRequestValidationError{
+					field:  "Body",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GenerateCompanyReportRequestValidationError{
+					field:  "Body",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetBody()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GenerateCompanyReportRequestValidationError{
+				field:  "Body",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
 	if len(errors) > 0 {
 		return GenerateCompanyReportRequestMultiError(errors)
 	}
@@ -77,7 +106,7 @@ type GenerateCompanyReportRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GenerateCompanyReportRequestMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -144,6 +173,108 @@ var _ interface {
 	ErrorName() string
 } = GenerateCompanyReportRequestValidationError{}
 
+// Validate checks the field values on GenerateCompanyReportBody with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GenerateCompanyReportBody) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GenerateCompanyReportBody with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GenerateCompanyReportBodyMultiError, or nil if none found.
+func (m *GenerateCompanyReportBody) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GenerateCompanyReportBody) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return GenerateCompanyReportBodyMultiError(errors)
+	}
+
+	return nil
+}
+
+// GenerateCompanyReportBodyMultiError is an error wrapping multiple validation
+// errors returned by GenerateCompanyReportBody.ValidateAll() if the
+// designated constraints aren't met.
+type GenerateCompanyReportBodyMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GenerateCompanyReportBodyMultiError) Error() string {
+	var msgs []string
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GenerateCompanyReportBodyMultiError) AllErrors() []error { return m }
+
+// GenerateCompanyReportBodyValidationError is the validation error returned by
+// GenerateCompanyReportBody.Validate if the designated constraints aren't met.
+type GenerateCompanyReportBodyValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GenerateCompanyReportBodyValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GenerateCompanyReportBodyValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GenerateCompanyReportBodyValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GenerateCompanyReportBodyValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GenerateCompanyReportBodyValidationError) ErrorName() string {
+	return "GenerateCompanyReportBodyValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GenerateCompanyReportBodyValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGenerateCompanyReportBody.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GenerateCompanyReportBodyValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GenerateCompanyReportBodyValidationError{}
+
 // Validate checks the field values on GenerateCompanyReportResponse with the
 // rules defined in the proto definition for this message. If any rules are
 // violated, the first error encountered is returned, or nil if there are no violations.
@@ -182,7 +313,7 @@ type GenerateCompanyReportResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GenerateCompanyReportResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -324,7 +455,7 @@ type GetCompanyIndicatorsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCompanyIndicatorsRequestMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -548,7 +679,7 @@ type GetCompanyIndicatorsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCompanyIndicatorsResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -659,7 +790,7 @@ type GetCompanyIndicatorsSummaryRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCompanyIndicatorsSummaryRequestMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -851,7 +982,7 @@ type GetCompanyIndicatorsSummaryResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCompanyIndicatorsSummaryResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -961,7 +1092,7 @@ type CompanyInfoMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CompanyInfoMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1129,7 +1260,7 @@ type IndicatorAppearanceMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m IndicatorAppearanceMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1259,7 +1390,7 @@ type IndicatorSummaryMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m IndicatorSummaryMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1362,7 +1493,7 @@ type CounterpartyMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CounterpartyMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1693,7 +1824,7 @@ type IndicatorDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m IndicatorDetailsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1801,7 +1932,7 @@ type DumpingContractDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m DumpingContractDetailsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1909,7 +2040,7 @@ type ContractDiffDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ContractDiffDetailsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2027,7 +2158,7 @@ type ContractFragmentationDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ContractFragmentationDetailsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2136,7 +2267,7 @@ type CustomerSupplierPairDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CustomerSupplierPairDetailsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2249,7 +2380,7 @@ type ProblematicContractDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ProblematicContractDetailsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2361,7 +2492,7 @@ type FrequentCobiddersDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m FrequentCobiddersDetailsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2477,7 +2608,7 @@ type AnomalousPricesDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m AnomalousPricesDetailsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2610,7 +2741,7 @@ type SearchCompaniesRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m SearchCompaniesRequestMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2804,7 +2935,7 @@ type SearchCompaniesResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m SearchCompaniesResponseMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2966,7 +3097,7 @@ type CompanyWithIndicatorsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CompanyWithIndicatorsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -3084,7 +3215,7 @@ type IndicatorCountsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m IndicatorCountsMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
+	var msgs []string
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
