@@ -102,8 +102,8 @@ const isJointBidders = computed(() => props.graphType === "joint_bidders");
       />
     </div>
 
-    <!-- Min percentage (joint bidders only) -->
-    <div v-if="isJointBidders" class="w-[200px] space-y-1.5">
+    <!-- Min percentage -->
+    <div class="w-[200px] space-y-1.5">
       <Label class="text-xs"> Мин. процент: {{ minPercentage }}% </Label>
       <input
         type="range"
