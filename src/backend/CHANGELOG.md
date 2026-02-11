@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.6](https://github.com/DACA-Project/daca/compare/backend-v1.9.5...backend-v1.9.6) (2026-02-11)
+
+
+### Bug Fixes
+
+* **backend:** include build type in release-please changelog config ([68cafd3](https://github.com/DACA-Project/daca/commit/68cafd3403b162aae79addd0cb7a76e21396f2cc))
+
 ## [1.9.5](https://github.com/DACA-Project/daca/compare/backend-v1.9.4...backend-v1.9.5) (2026-02-07)
 
 
