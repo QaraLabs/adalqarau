@@ -3,6 +3,8 @@ package company_indicators
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"sort"
 	"strconv"
@@ -12,10 +14,12 @@ import (
 	"github.com/gomutex/godocx"
 	"github.com/gomutex/godocx/docx"
 
+	"github.com/DACA-Project/daca/src/backend/internal/model/region"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 const (
@@ -57,6 +61,44 @@ func (s *Service) GenerateCompanyReport(
 		selectedIndicators = normalizeRequestedIndicators(req.GetBody().GetIndicators())
 	}
 
+	author, regionsScope := reportRequestContext(ctx)
+	indicatorsScope := indicatorsScopeKey(selectedIndicators)
+	reportDate := currentUTCDate()
+	defaultBucket := s.reportStorage.GetBucket()
+
+	if s.reportCacheRepo != nil {
+		cachedBucket, cachedObjectKey, cacheErr := s.reportCacheRepo.GetDailyCompanyReport(
+			ctx,
+			bin,
+			reportDate,
+			regionsScope,
+			indicatorsScope,
+		)
+		if cacheErr != nil {
+			logger.Warn(
+				ctx,
+				"Failed to read cached company report, generating a new one",
+				logger.WithError(cacheErr),
+				logger.WithSafeString("bin", bin),
+			)
+		} else if strings.TrimSpace(cachedObjectKey) != "" {
+			bucket := defaultBucket
+			if strings.TrimSpace(cachedBucket) != "" {
+				bucket = cachedBucket
+			}
+
+			url, err := s.reportStorage.GetPermanentFileURL(bucket, cachedObjectKey)
+			if err != nil {
+				return nil, human_error.Internal(
+					err,
+					"Не удалось получить ссылку на кэшированный DOCX-отчет",
+				)
+			}
+
+			return &pb.GenerateCompanyReportResponse{Url: url}, nil
+		}
+	}
+
 	summaryResp, err := s.GetCompanyIndicatorsSummary(
 		ctx,
 		&pb.GetCompanyIndicatorsSummaryRequest{Bin: bin},
@@ -70,11 +112,6 @@ func (s *Service) GenerateCompanyReport(
 		return nil, err
 	}
 
-	author := "system"
-	if info, infoErr := context_info.GetContextInfo(ctx); infoErr == nil && info != nil {
-		author = info.Username
-	}
-
 	reportBytes, err := buildCompanyReportDOCX(
 		summaryResp,
 		appearances,
@@ -85,12 +122,40 @@ func (s *Service) GenerateCompanyReport(
 		return nil, human_error.Internal(err, "Не удалось сформировать DOCX-отчет")
 	}
 
-	bucket := s.reportStorage.GetBucket()
-	timestamp := time.Now().UTC().Format("20060102_150405")
-	key := fmt.Sprintf("reports/company/%s/company_report_%s_%s.docx", bin, bin, timestamp)
+	bucket := defaultBucket
+	dateKey := reportDate.Format("20060102")
+	scopeHash := reportScopeHash(regionsScope, indicatorsScope)
+	key := fmt.Sprintf(
+		"reports/company/%s/%s/company_report_%s_%s_%s.docx",
+		bin,
+		dateKey,
+		bin,
+		dateKey,
+		scopeHash,
+	)
 
 	if _, err = s.reportStorage.UploadFile(ctx, bucket, key, reportBytes, reportContentTypeDOCX); err != nil {
 		return nil, human_error.Internal(err, "Не удалось сохранить DOCX-отчет")
+	}
+
+	if s.reportCacheRepo != nil {
+		if cacheErr := s.reportCacheRepo.UpsertDailyCompanyReport(
+			ctx,
+			bin,
+			reportDate,
+			regionsScope,
+			indicatorsScope,
+			bucket,
+			key,
+			author,
+		); cacheErr != nil {
+			logger.Warn(
+				ctx,
+				"Failed to save company report cache entry",
+				logger.WithError(cacheErr),
+				logger.WithSafeString("bin", bin),
+			)
+		}
 	}
 
 	url, err := s.reportStorage.GetPermanentFileURL(bucket, key)
@@ -99,6 +164,91 @@ func (s *Service) GenerateCompanyReport(
 	}
 
 	return &pb.GenerateCompanyReportResponse{Url: url}, nil
+}
+
+func reportRequestContext(ctx context.Context) (author string, regionsScope string) {
+	author = "system"
+
+	if info, infoErr := context_info.GetContextInfo(ctx); infoErr == nil && info != nil {
+		if strings.TrimSpace(info.Username) != "" {
+			author = info.Username
+		}
+
+		regionsScope = regionsScopeKey(info.Regions.ToInt32s())
+	} else {
+		regionsScope = regionsScopeFromContext(ctx)
+	}
+
+	if regionsScope == "" {
+		regionsScope = "no_regions"
+	}
+
+	return author, regionsScope
+}
+
+func regionsScopeFromContext(ctx context.Context) string {
+	regionsValue := ctx.Value(context_info.RegionsContextKey)
+	if regionsValue == nil {
+		return ""
+	}
+
+	switch typedRegions := regionsValue.(type) {
+	case []int32:
+		return regionsScopeKey(typedRegions)
+	case region.Regions:
+		return regionsScopeKey(typedRegions.ToInt32s())
+	default:
+		return ""
+	}
+}
+
+func regionsScopeKey(regions []int32) string {
+	if len(regions) == 0 {
+		return ""
+	}
+
+	unique := make(map[int32]struct{}, len(regions))
+	for _, regionID := range regions {
+		unique[regionID] = struct{}{}
+	}
+
+	sortedRegions := make([]int32, 0, len(unique))
+	for regionID := range unique {
+		sortedRegions = append(sortedRegions, regionID)
+	}
+	sort.Slice(sortedRegions, func(i, j int) bool {
+		return sortedRegions[i] < sortedRegions[j]
+	})
+
+	parts := make([]string, 0, len(sortedRegions))
+	for _, regionID := range sortedRegions {
+		parts = append(parts, strconv.FormatInt(int64(regionID), 10))
+	}
+
+	return strings.Join(parts, ",")
+}
+
+func indicatorsScopeKey(indicators []pbshared.SortIndicator) string {
+	if len(indicators) == 0 {
+		return "all"
+	}
+
+	parts := make([]string, 0, len(indicators))
+	for _, indicator := range indicators {
+		parts = append(parts, strconv.FormatInt(int64(indicator), 10))
+	}
+
+	return strings.Join(parts, ",")
+}
+
+func reportScopeHash(regionsScope string, indicatorsScope string) string {
+	sum := sha256.Sum256([]byte(regionsScope + "|" + indicatorsScope))
+	return hex.EncodeToString(sum[:8])
+}
+
+func currentUTCDate() time.Time {
+	now := time.Now().UTC()
+	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 func (s *Service) getAllAppearancesForReport(
