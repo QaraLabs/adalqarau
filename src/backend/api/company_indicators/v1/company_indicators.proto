@@ -49,6 +49,26 @@ service CompanyIndicatorsService {
       get: "/v1/company_indicators/search"
     };
   }
+
+  // GenerateCompanyReport generates a PDF report for a company by BIN,
+  // uploads it to S3-compatible storage, and returns a download URL.
+  rpc GenerateCompanyReport(GenerateCompanyReportRequest) returns (
+      GenerateCompanyReportResponse) {
+    option (google.api.http) = {
+      post: "/v1/company_indicators/{bin}/report"
+      body: "*"
+    };
+  }
+}
+
+message GenerateCompanyReportRequest {
+  // Business Identification Number (BIN) of the company.
+  string bin = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GenerateCompanyReportResponse {
+  // Permanent URL to the generated PDF report in object storage.
+  string url = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetCompanyIndicatorsRequest {

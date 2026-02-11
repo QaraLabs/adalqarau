@@ -43,6 +43,9 @@ const (
 	// CompanyIndicatorsServiceSearchCompaniesProcedure is the fully-qualified name of the
 	// CompanyIndicatorsService's SearchCompanies RPC.
 	CompanyIndicatorsServiceSearchCompaniesProcedure = "/company_indicators.v1.CompanyIndicatorsService/SearchCompanies"
+	// CompanyIndicatorsServiceGenerateCompanyReportProcedure is the fully-qualified name of the
+	// CompanyIndicatorsService's GenerateCompanyReport RPC.
+	CompanyIndicatorsServiceGenerateCompanyReportProcedure = "/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport"
 )
 
 // CompanyIndicatorsServiceClient is a client for the company_indicators.v1.CompanyIndicatorsService
@@ -65,6 +68,9 @@ type CompanyIndicatorsServiceClient interface {
 	// Returns companies sorted by total indicator count (descending).
 	// Supports filtering by excluding certain indicators from count.
 	SearchCompanies(context.Context, *connect.Request[v1.SearchCompaniesRequest]) (*connect.Response[v1.SearchCompaniesResponse], error)
+	// GenerateCompanyReport generates a PDF report for a company by BIN,
+	// uploads it to S3-compatible storage, and returns a download URL.
+	GenerateCompanyReport(context.Context, *connect.Request[v1.GenerateCompanyReportRequest]) (*connect.Response[v1.GenerateCompanyReportResponse], error)
 }
 
 // NewCompanyIndicatorsServiceClient constructs a client for the
@@ -97,6 +103,12 @@ func NewCompanyIndicatorsServiceClient(httpClient connect.HTTPClient, baseURL st
 			connect.WithSchema(companyIndicatorsServiceMethods.ByName("SearchCompanies")),
 			connect.WithClientOptions(opts...),
 		),
+		generateCompanyReport: connect.NewClient[v1.GenerateCompanyReportRequest, v1.GenerateCompanyReportResponse](
+			httpClient,
+			baseURL+CompanyIndicatorsServiceGenerateCompanyReportProcedure,
+			connect.WithSchema(companyIndicatorsServiceMethods.ByName("GenerateCompanyReport")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -105,6 +117,7 @@ type companyIndicatorsServiceClient struct {
 	getCompanyIndicators        *connect.Client[v1.GetCompanyIndicatorsRequest, v1.GetCompanyIndicatorsResponse]
 	getCompanyIndicatorsSummary *connect.Client[v1.GetCompanyIndicatorsSummaryRequest, v1.GetCompanyIndicatorsSummaryResponse]
 	searchCompanies             *connect.Client[v1.SearchCompaniesRequest, v1.SearchCompaniesResponse]
+	generateCompanyReport       *connect.Client[v1.GenerateCompanyReportRequest, v1.GenerateCompanyReportResponse]
 }
 
 // GetCompanyIndicators calls company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators.
@@ -121,6 +134,11 @@ func (c *companyIndicatorsServiceClient) GetCompanyIndicatorsSummary(ctx context
 // SearchCompanies calls company_indicators.v1.CompanyIndicatorsService.SearchCompanies.
 func (c *companyIndicatorsServiceClient) SearchCompanies(ctx context.Context, req *connect.Request[v1.SearchCompaniesRequest]) (*connect.Response[v1.SearchCompaniesResponse], error) {
 	return c.searchCompanies.CallUnary(ctx, req)
+}
+
+// GenerateCompanyReport calls company_indicators.v1.CompanyIndicatorsService.GenerateCompanyReport.
+func (c *companyIndicatorsServiceClient) GenerateCompanyReport(ctx context.Context, req *connect.Request[v1.GenerateCompanyReportRequest]) (*connect.Response[v1.GenerateCompanyReportResponse], error) {
+	return c.generateCompanyReport.CallUnary(ctx, req)
 }
 
 // CompanyIndicatorsServiceHandler is an implementation of the
@@ -143,6 +161,9 @@ type CompanyIndicatorsServiceHandler interface {
 	// Returns companies sorted by total indicator count (descending).
 	// Supports filtering by excluding certain indicators from count.
 	SearchCompanies(context.Context, *connect.Request[v1.SearchCompaniesRequest]) (*connect.Response[v1.SearchCompaniesResponse], error)
+	// GenerateCompanyReport generates a PDF report for a company by BIN,
+	// uploads it to S3-compatible storage, and returns a download URL.
+	GenerateCompanyReport(context.Context, *connect.Request[v1.GenerateCompanyReportRequest]) (*connect.Response[v1.GenerateCompanyReportResponse], error)
 }
 
 // NewCompanyIndicatorsServiceHandler builds an HTTP handler from the service implementation. It
@@ -170,6 +191,12 @@ func NewCompanyIndicatorsServiceHandler(svc CompanyIndicatorsServiceHandler, opt
 		connect.WithSchema(companyIndicatorsServiceMethods.ByName("SearchCompanies")),
 		connect.WithHandlerOptions(opts...),
 	)
+	companyIndicatorsServiceGenerateCompanyReportHandler := connect.NewUnaryHandler(
+		CompanyIndicatorsServiceGenerateCompanyReportProcedure,
+		svc.GenerateCompanyReport,
+		connect.WithSchema(companyIndicatorsServiceMethods.ByName("GenerateCompanyReport")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/company_indicators.v1.CompanyIndicatorsService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case CompanyIndicatorsServiceGetCompanyIndicatorsProcedure:
@@ -178,6 +205,8 @@ func NewCompanyIndicatorsServiceHandler(svc CompanyIndicatorsServiceHandler, opt
 			companyIndicatorsServiceGetCompanyIndicatorsSummaryHandler.ServeHTTP(w, r)
 		case CompanyIndicatorsServiceSearchCompaniesProcedure:
 			companyIndicatorsServiceSearchCompaniesHandler.ServeHTTP(w, r)
+		case CompanyIndicatorsServiceGenerateCompanyReportProcedure:
+			companyIndicatorsServiceGenerateCompanyReportHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -197,4 +226,8 @@ func (UnimplementedCompanyIndicatorsServiceHandler) GetCompanyIndicatorsSummary(
 
 func (UnimplementedCompanyIndicatorsServiceHandler) SearchCompanies(context.Context, *connect.Request[v1.SearchCompaniesRequest]) (*connect.Response[v1.SearchCompaniesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("company_indicators.v1.CompanyIndicatorsService.SearchCompanies is not implemented"))
+}
+
+func (UnimplementedCompanyIndicatorsServiceHandler) GenerateCompanyReport(context.Context, *connect.Request[v1.GenerateCompanyReportRequest]) (*connect.Response[v1.GenerateCompanyReportResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("company_indicators.v1.CompanyIndicatorsService.GenerateCompanyReport is not implemented"))
 }

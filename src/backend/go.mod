@@ -3,6 +3,7 @@ module github.com/DACA-Project/daca/src/backend
 go 1.24.4
 
 require (
+	codeberg.org/go-pdf/fpdf v0.11.1
 	connectrpc.com/connect v1.19.1
 	connectrpc.com/grpchealth v1.4.0
 	connectrpc.com/grpcreflect v1.3.0

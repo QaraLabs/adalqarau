@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.9.4-1-gc30fad0a
+    version: backend-v1.9.5-10-ga91a9bd9
 paths:
     /v1/accelerated_payments:
         post:
@@ -622,6 +622,34 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/company_indicators.v1.GetCompanyIndicatorsResponse'
+    /v1/company_indicators/{bin}/report:
+        post:
+            tags:
+                - CompanyIndicatorsService
+            description: |-
+                GenerateCompanyReport generates a PDF report for a company by BIN,
+                 uploads it to S3-compatible storage, and returns a download URL.
+            operationId: CompanyIndicatorsService_GenerateCompanyReport
+            parameters:
+                - name: bin
+                  in: path
+                  description: Business Identification Number (BIN) of the company.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/company_indicators.v1.GenerateCompanyReportRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/company_indicators.v1.GenerateCompanyReportResponse'
     /v1/company_indicators/{bin}/summary:
         get:
             tags:
@@ -2724,6 +2752,22 @@ components:
                     type: number
                     description: Maximum percentage between the two.
                     format: double
+        company_indicators.v1.GenerateCompanyReportRequest:
+            required:
+                - bin
+            type: object
+            properties:
+                bin:
+                    type: string
+                    description: Business Identification Number (BIN) of the company.
+        company_indicators.v1.GenerateCompanyReportResponse:
+            required:
+                - url
+            type: object
+            properties:
+                url:
+                    type: string
+                    description: Permanent URL to the generated PDF report in object storage.
         company_indicators.v1.GetCompanyIndicatorsResponse:
             required:
                 - company
