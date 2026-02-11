@@ -122,10 +122,12 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	storage := &stubReportStorage{
 		bucket: "reports-bucket",
 	}
+	notifier := &stubCompanyReportNotifier{}
 
 	service := &Service{
 		reportStorage:   storage,
 		reportCacheRepo: cache,
+		reportNotifier:  notifier,
 	}
 
 	ctx := context.Background()
@@ -159,6 +161,14 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 		}),
 		cache.capturedIndicatorsScope,
+	)
+	assert.Equal(t, 1, notifier.calls)
+	assert.Equal(t, "system", notifier.username)
+	assert.Equal(t, "971240017311", notifier.bin)
+	assert.Equal(
+		t,
+		"https://example.local/reports-bucket/reports/company/123/cached.docx",
+		notifier.url,
 	)
 }
 
@@ -212,12 +222,14 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	storage := &stubReportStorage{
 		bucket: "reports-bucket",
 	}
+	notifier := &stubCompanyReportNotifier{}
 
 	service := &Service{
 		repo:                 repo,
 		customerSupplierRepo: customers,
 		reportStorage:        storage,
 		reportCacheRepo:      cache,
+		reportNotifier:       notifier,
 	}
 
 	ctx := context.Background()
@@ -256,6 +268,10 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 		fmt.Sprintf("reports/company/971240017311/%s/", dateKey),
 	)
 	assert.Contains(t, storage.uploadedKey, expectedHash)
+	assert.Equal(t, 1, notifier.calls)
+	assert.Equal(t, "tester", notifier.username)
+	assert.Equal(t, "971240017311", notifier.bin)
+	assert.Equal(t, resp.GetUrl(), notifier.url)
 }
 
 type stubReportStorage struct {
@@ -398,6 +414,26 @@ type stubCustomerSupplierRepository struct {
 		ctx context.Context,
 		bins []string,
 	) (map[string]*company.Company, error)
+}
+
+type stubCompanyReportNotifier struct {
+	calls    int
+	username string
+	bin      string
+	url      string
+}
+
+func (s *stubCompanyReportNotifier) NotifyCompanyReportGenerated(
+	_ context.Context,
+	username string,
+	bin string,
+	url string,
+) error {
+	s.calls++
+	s.username = username
+	s.bin = bin
+	s.url = url
+	return nil
 }
 
 func (s *stubCustomerSupplierRepository) GetCompanyByBIN(

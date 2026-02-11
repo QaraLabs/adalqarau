@@ -47,6 +47,7 @@ type Service struct {
 	customerSupplierRepo CustomerSupplierRepository
 	reportStorage        ReportStorage
 	reportCacheRepo      ReportCacheRepository
+	reportNotifier       CompanyReportNotifier
 }
 
 //go:generate minimock -i ReportStorage -o ./mocks -s "_mock.go"
@@ -81,6 +82,10 @@ type ReportCacheRepository interface {
 	) error
 }
 
+type CompanyReportNotifier interface {
+	NotifyCompanyReportGenerated(ctx context.Context, username, bin, url string) error
+}
+
 func NewCompanyIndicatorsService(
 	repo Repository,
 	customerSupplierRepo CustomerSupplierRepository,
@@ -102,4 +107,9 @@ func NewCompanyIndicatorsService(
 		reportStorage:        storage,
 		reportCacheRepo:      cacheRepo,
 	}
+}
+
+func (s *Service) WithCompanyReportNotifier(notifier CompanyReportNotifier) *Service {
+	s.reportNotifier = notifier
+	return s
 }

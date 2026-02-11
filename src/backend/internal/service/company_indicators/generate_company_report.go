@@ -95,6 +95,8 @@ func (s *Service) GenerateCompanyReport(
 				)
 			}
 
+			s.notifyCompanyReportGenerated(ctx, author, bin, url)
+
 			return &pb.GenerateCompanyReportResponse{Url: url}, nil
 		}
 	}
@@ -163,7 +165,29 @@ func (s *Service) GenerateCompanyReport(
 		return nil, human_error.Internal(err, "Не удалось получить ссылку на DOCX-отчет")
 	}
 
+	s.notifyCompanyReportGenerated(ctx, author, bin, url)
+
 	return &pb.GenerateCompanyReportResponse{Url: url}, nil
+}
+
+func (s *Service) notifyCompanyReportGenerated(
+	ctx context.Context,
+	author string,
+	bin string,
+	url string,
+) {
+	if s.reportNotifier == nil {
+		return
+	}
+
+	if err := s.reportNotifier.NotifyCompanyReportGenerated(ctx, author, bin, url); err != nil {
+		logger.Error(
+			ctx,
+			"Failed to send telegram notification for company report generation",
+			logger.WithError(err),
+			logger.WithSafeString("bin", bin),
+		)
+	}
 }
 
 func reportRequestContext(ctx context.Context) (author string, regionsScope string) {

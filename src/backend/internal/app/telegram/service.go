@@ -11,6 +11,7 @@ type NotificationService interface {
 	NotifyUnloadCreated(ctx context.Context, unload export.Unload) error
 	NotifyUnloadCompleted(ctx context.Context, unload export.Unload) error
 	NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error
+	NotifyCompanyReportGenerated(ctx context.Context, username, bin, url string) error
 	GenerateConnectCode(ctx context.Context, telegramID int64) (string, error)
 	ConnectUser(ctx context.Context, code string, username string) error
 }
@@ -46,4 +47,13 @@ func (i *Service) ConnectUser(ctx context.Context, code string, username string)
 
 func (i *Service) NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error {
 	return i.telegramService.NotifyUserUnloadCompleted(ctx, unload)
+}
+
+func (i *Service) NotifyCompanyReportGenerated(
+	ctx context.Context,
+	username string,
+	bin string,
+	url string,
+) error {
+	return i.telegramService.NotifyCompanyReportGenerated(ctx, username, bin, url)
 }
