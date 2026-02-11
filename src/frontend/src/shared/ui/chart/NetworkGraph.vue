@@ -211,9 +211,20 @@ function initNetwork() {
     }
   });
 
-  // Stabilize then disable physics for smooth drag
+  // After stabilization, keep physics but reduce velocity for calmer layout
   network.once("stabilizationIterationsDone", () => {
-    network?.setOptions({ physics: { enabled: false } });
+    network?.setOptions({ physics: { maxVelocity: 30, minVelocity: 0.75 } });
+  });
+
+  // Re-enable active physics on drag, settle after release
+  network.on("dragStart", () => {
+    network?.setOptions({ physics: { enabled: true } });
+  });
+  network.on("dragEnd", () => {
+    // Let the graph settle briefly, then calm down
+    setTimeout(() => {
+      network?.setOptions({ physics: { maxVelocity: 30, minVelocity: 0.75 } });
+    }, 1500);
   });
 }
 
