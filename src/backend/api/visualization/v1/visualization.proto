@@ -83,6 +83,15 @@ service VisualizationService {
       get: "/v1/visualization/indicator-status-distribution"
     };
   }
+
+  // GetCompanyGraph returns graph data for relationship visualization.
+  rpc GetCompanyGraph(GetCompanyGraphRequest)
+      returns (GetCompanyGraphResponse) {
+    option (google.api.http) = {
+      post: "/v1/visualization/company-graph"
+      body: "*"
+    };
+  }
 }
 
 // === Market Stats ===
@@ -377,4 +386,106 @@ message IndicatorStatusCounts {
   int64 resolved = 5;
   // Count of rejected records.
   int64 rejected = 6;
+}
+
+// === Company Graph ===
+
+// GraphType determines which relationship data to visualize.
+enum GraphType {
+  GRAPH_TYPE_UNSPECIFIED = 0;
+  GRAPH_TYPE_PARTNERSHIP = 1;
+  GRAPH_TYPE_JOINT_BIDDERS = 2;
+}
+
+message GetCompanyGraphRequest {
+  // Type of graph to generate.
+  GraphType graph_type = 1 [(google.api.field_behavior) = REQUIRED];
+  // Filter by specific year. If not set, aggregates all years.
+  optional int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum number of contracts/joint tenders for an edge.
+  // Default: 5 for single year, 20 for all years.
+  int32 min_edge_weight = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum percentage for joint bidders. Default: 50.
+  double min_percentage = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Participant count for joint bidders: 2=pairs, 3=triples. Default: 2.
+  int32 participant_count = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Maximum number of edges to return. Default: 3000.
+  int32 max_edges = 6 [(google.api.field_behavior) = OPTIONAL];
+  // BINs to focus on (ego network). If set, only shows their connections.
+  repeated string focus_bins = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetCompanyGraphResponse {
+  // Graph nodes (companies).
+  repeated GraphNode nodes = 1;
+  // Graph edges (relationships).
+  repeated GraphEdge edges = 2;
+  // Graph metadata (truncation info, stats).
+  GraphMetadata metadata = 3;
+  google.protobuf.Timestamp last_updated = 4;
+}
+
+message GraphNode {
+  // Company BIN.
+  string id = 1;
+  // Company name.
+  string name = 2;
+  // Node type: "customer", "supplier", "both".
+  string node_type = 3;
+  // Total contract count (for sizing).
+  int64 value = 4;
+  // Region ID.
+  int32 region_id = 5;
+  // Additional metadata.
+  NodeMetadata metadata = 6;
+}
+
+message GraphEdge {
+  // Source company BIN.
+  string source = 1;
+  // Target company BIN.
+  string target = 2;
+  // Number of contracts/joint tenders.
+  int64 weight = 3;
+  // Percentage (for joint bidders).
+  double percentage = 4;
+  // Additional metadata.
+  EdgeMetadata metadata = 5;
+}
+
+message GraphMetadata {
+  // Total edges before truncation.
+  int64 total_edges = 1;
+  // Returned edges count.
+  int64 returned_edges = 2;
+  // Total nodes before truncation.
+  int64 total_nodes = 3;
+  // Returned nodes count.
+  int64 returned_nodes = 4;
+  // Whether the graph was truncated.
+  bool truncated = 5;
+  // User's region IDs (for display).
+  repeated int32 user_region_ids = 6;
+}
+
+message NodeMetadata {
+  // Contracts count as customer.
+  int64 customer_contracts = 1;
+  // Contracts count as supplier.
+  int64 supplier_contracts = 2;
+  // Unique partners count.
+  int64 unique_partners = 3;
+}
+
+message EdgeMetadata {
+  // Indicator ID for this edge (from source table).
+  int64 indicator_id = 1;
+  // Status of the indicator.
+  string status = 2;
+  // Risk level: "low", "medium", "high".
+  string risk_level = 3;
+  // Customer percentage (for partnership intensity).
+  double customer_percentage = 4;
+  // Supplier percentage (for partnership intensity).
+  double supplier_percentage = 5;
 }

@@ -3888,3 +3888,945 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = IndicatorStatusCountsValidationError{}
+
+// Validate checks the field values on GetCompanyGraphRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetCompanyGraphRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetCompanyGraphRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetCompanyGraphRequestMultiError, or nil if none found.
+func (m *GetCompanyGraphRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetCompanyGraphRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for GraphType
+
+	// no validation rules for MinEdgeWeight
+
+	// no validation rules for MinPercentage
+
+	// no validation rules for ParticipantCount
+
+	// no validation rules for MaxEdges
+
+	if m.Year != nil {
+		// no validation rules for Year
+	}
+
+	if len(errors) > 0 {
+		return GetCompanyGraphRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetCompanyGraphRequestMultiError is an error wrapping multiple validation
+// errors returned by GetCompanyGraphRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetCompanyGraphRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetCompanyGraphRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetCompanyGraphRequestMultiError) AllErrors() []error { return m }
+
+// GetCompanyGraphRequestValidationError is the validation error returned by
+// GetCompanyGraphRequest.Validate if the designated constraints aren't met.
+type GetCompanyGraphRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetCompanyGraphRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetCompanyGraphRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetCompanyGraphRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetCompanyGraphRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetCompanyGraphRequestValidationError) ErrorName() string {
+	return "GetCompanyGraphRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetCompanyGraphRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetCompanyGraphRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetCompanyGraphRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetCompanyGraphRequestValidationError{}
+
+// Validate checks the field values on GetCompanyGraphResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetCompanyGraphResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetCompanyGraphResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetCompanyGraphResponseMultiError, or nil if none found.
+func (m *GetCompanyGraphResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetCompanyGraphResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetNodes() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetCompanyGraphResponseValidationError{
+						field:  fmt.Sprintf("Nodes[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetCompanyGraphResponseValidationError{
+						field:  fmt.Sprintf("Nodes[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetCompanyGraphResponseValidationError{
+					field:  fmt.Sprintf("Nodes[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	for idx, item := range m.GetEdges() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetCompanyGraphResponseValidationError{
+						field:  fmt.Sprintf("Edges[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetCompanyGraphResponseValidationError{
+						field:  fmt.Sprintf("Edges[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetCompanyGraphResponseValidationError{
+					field:  fmt.Sprintf("Edges[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetMetadata()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetCompanyGraphResponseValidationError{
+					field:  "Metadata",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetCompanyGraphResponseValidationError{
+					field:  "Metadata",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetMetadata()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetCompanyGraphResponseValidationError{
+				field:  "Metadata",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetLastUpdated()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetCompanyGraphResponseValidationError{
+					field:  "LastUpdated",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetCompanyGraphResponseValidationError{
+					field:  "LastUpdated",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetLastUpdated()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetCompanyGraphResponseValidationError{
+				field:  "LastUpdated",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetCompanyGraphResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetCompanyGraphResponseMultiError is an error wrapping multiple validation
+// errors returned by GetCompanyGraphResponse.ValidateAll() if the designated
+// constraints aren't met.
+type GetCompanyGraphResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetCompanyGraphResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetCompanyGraphResponseMultiError) AllErrors() []error { return m }
+
+// GetCompanyGraphResponseValidationError is the validation error returned by
+// GetCompanyGraphResponse.Validate if the designated constraints aren't met.
+type GetCompanyGraphResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetCompanyGraphResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetCompanyGraphResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetCompanyGraphResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetCompanyGraphResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetCompanyGraphResponseValidationError) ErrorName() string {
+	return "GetCompanyGraphResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetCompanyGraphResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetCompanyGraphResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetCompanyGraphResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetCompanyGraphResponseValidationError{}
+
+// Validate checks the field values on GraphNode with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *GraphNode) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GraphNode with the rules defined in
+// the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in GraphNodeMultiError, or nil
+// if none found.
+func (m *GraphNode) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GraphNode) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for Name
+
+	// no validation rules for NodeType
+
+	// no validation rules for Value
+
+	// no validation rules for RegionId
+
+	if all {
+		switch v := interface{}(m.GetMetadata()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GraphNodeValidationError{
+					field:  "Metadata",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GraphNodeValidationError{
+					field:  "Metadata",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetMetadata()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GraphNodeValidationError{
+				field:  "Metadata",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GraphNodeMultiError(errors)
+	}
+
+	return nil
+}
+
+// GraphNodeMultiError is an error wrapping multiple validation errors returned
+// by GraphNode.ValidateAll() if the designated constraints aren't met.
+type GraphNodeMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GraphNodeMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GraphNodeMultiError) AllErrors() []error { return m }
+
+// GraphNodeValidationError is the validation error returned by
+// GraphNode.Validate if the designated constraints aren't met.
+type GraphNodeValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GraphNodeValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GraphNodeValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GraphNodeValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GraphNodeValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GraphNodeValidationError) ErrorName() string { return "GraphNodeValidationError" }
+
+// Error satisfies the builtin error interface
+func (e GraphNodeValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGraphNode.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GraphNodeValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GraphNodeValidationError{}
+
+// Validate checks the field values on GraphEdge with the rules defined in the
+// proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *GraphEdge) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GraphEdge with the rules defined in
+// the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in GraphEdgeMultiError, or nil
+// if none found.
+func (m *GraphEdge) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GraphEdge) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Source
+
+	// no validation rules for Target
+
+	// no validation rules for Weight
+
+	// no validation rules for Percentage
+
+	if all {
+		switch v := interface{}(m.GetMetadata()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GraphEdgeValidationError{
+					field:  "Metadata",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GraphEdgeValidationError{
+					field:  "Metadata",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetMetadata()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GraphEdgeValidationError{
+				field:  "Metadata",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GraphEdgeMultiError(errors)
+	}
+
+	return nil
+}
+
+// GraphEdgeMultiError is an error wrapping multiple validation errors returned
+// by GraphEdge.ValidateAll() if the designated constraints aren't met.
+type GraphEdgeMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GraphEdgeMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GraphEdgeMultiError) AllErrors() []error { return m }
+
+// GraphEdgeValidationError is the validation error returned by
+// GraphEdge.Validate if the designated constraints aren't met.
+type GraphEdgeValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GraphEdgeValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GraphEdgeValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GraphEdgeValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GraphEdgeValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GraphEdgeValidationError) ErrorName() string { return "GraphEdgeValidationError" }
+
+// Error satisfies the builtin error interface
+func (e GraphEdgeValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGraphEdge.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GraphEdgeValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GraphEdgeValidationError{}
+
+// Validate checks the field values on GraphMetadata with the rules defined in
+// the proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *GraphMetadata) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GraphMetadata with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in GraphMetadataMultiError, or
+// nil if none found.
+func (m *GraphMetadata) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GraphMetadata) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for TotalEdges
+
+	// no validation rules for ReturnedEdges
+
+	// no validation rules for TotalNodes
+
+	// no validation rules for ReturnedNodes
+
+	// no validation rules for Truncated
+
+	if len(errors) > 0 {
+		return GraphMetadataMultiError(errors)
+	}
+
+	return nil
+}
+
+// GraphMetadataMultiError is an error wrapping multiple validation errors
+// returned by GraphMetadata.ValidateAll() if the designated constraints
+// aren't met.
+type GraphMetadataMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GraphMetadataMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GraphMetadataMultiError) AllErrors() []error { return m }
+
+// GraphMetadataValidationError is the validation error returned by
+// GraphMetadata.Validate if the designated constraints aren't met.
+type GraphMetadataValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GraphMetadataValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GraphMetadataValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GraphMetadataValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GraphMetadataValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GraphMetadataValidationError) ErrorName() string { return "GraphMetadataValidationError" }
+
+// Error satisfies the builtin error interface
+func (e GraphMetadataValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGraphMetadata.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GraphMetadataValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GraphMetadataValidationError{}
+
+// Validate checks the field values on NodeMetadata with the rules defined in
+// the proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *NodeMetadata) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on NodeMetadata with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in NodeMetadataMultiError, or
+// nil if none found.
+func (m *NodeMetadata) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *NodeMetadata) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for CustomerContracts
+
+	// no validation rules for SupplierContracts
+
+	// no validation rules for UniquePartners
+
+	if len(errors) > 0 {
+		return NodeMetadataMultiError(errors)
+	}
+
+	return nil
+}
+
+// NodeMetadataMultiError is an error wrapping multiple validation errors
+// returned by NodeMetadata.ValidateAll() if the designated constraints aren't met.
+type NodeMetadataMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m NodeMetadataMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m NodeMetadataMultiError) AllErrors() []error { return m }
+
+// NodeMetadataValidationError is the validation error returned by
+// NodeMetadata.Validate if the designated constraints aren't met.
+type NodeMetadataValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e NodeMetadataValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e NodeMetadataValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e NodeMetadataValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e NodeMetadataValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e NodeMetadataValidationError) ErrorName() string { return "NodeMetadataValidationError" }
+
+// Error satisfies the builtin error interface
+func (e NodeMetadataValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sNodeMetadata.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = NodeMetadataValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = NodeMetadataValidationError{}
+
+// Validate checks the field values on EdgeMetadata with the rules defined in
+// the proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *EdgeMetadata) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on EdgeMetadata with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in EdgeMetadataMultiError, or
+// nil if none found.
+func (m *EdgeMetadata) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *EdgeMetadata) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for IndicatorId
+
+	// no validation rules for Status
+
+	// no validation rules for RiskLevel
+
+	// no validation rules for CustomerPercentage
+
+	// no validation rules for SupplierPercentage
+
+	if len(errors) > 0 {
+		return EdgeMetadataMultiError(errors)
+	}
+
+	return nil
+}
+
+// EdgeMetadataMultiError is an error wrapping multiple validation errors
+// returned by EdgeMetadata.ValidateAll() if the designated constraints aren't met.
+type EdgeMetadataMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m EdgeMetadataMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m EdgeMetadataMultiError) AllErrors() []error { return m }
+
+// EdgeMetadataValidationError is the validation error returned by
+// EdgeMetadata.Validate if the designated constraints aren't met.
+type EdgeMetadataValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e EdgeMetadataValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e EdgeMetadataValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e EdgeMetadataValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e EdgeMetadataValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e EdgeMetadataValidationError) ErrorName() string { return "EdgeMetadataValidationError" }
+
+// Error satisfies the builtin error interface
+func (e EdgeMetadataValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sEdgeMetadata.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = EdgeMetadataValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = EdgeMetadataValidationError{}

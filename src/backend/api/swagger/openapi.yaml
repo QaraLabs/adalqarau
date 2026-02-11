@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.9.5-12-g68cafd34
+    version: backend-v1.10.0-1-gf35b1498
 paths:
     /v1/accelerated_payments:
         post:
@@ -1391,6 +1391,25 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/unload_excel.v1.CancelUnloadResponse'
+    /v1/visualization/company-graph:
+        post:
+            tags:
+                - VisualizationService
+            description: GetCompanyGraph returns graph data for relationship visualization.
+            operationId: VisualizationService_GetCompanyGraph
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/visualization.v1.GetCompanyGraphRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/visualization.v1.GetCompanyGraphResponse'
     /v1/visualization/high-risk-cobidders:
         get:
             tags:
@@ -4747,6 +4766,86 @@ components:
                     description: Type of analysis data being exported.
                     format: enum
             description: UnloadInfo contains comprehensive details about an export request.
+        visualization.v1.EdgeMetadata:
+            type: object
+            properties:
+                indicatorId:
+                    type: string
+                    description: Indicator ID for this edge (from source table).
+                status:
+                    type: string
+                    description: Status of the indicator.
+                riskLevel:
+                    type: string
+                    description: 'Risk level: "low", "medium", "high".'
+                customerPercentage:
+                    type: number
+                    description: Customer percentage (for partnership intensity).
+                    format: double
+                supplierPercentage:
+                    type: number
+                    description: Supplier percentage (for partnership intensity).
+                    format: double
+        visualization.v1.GetCompanyGraphRequest:
+            required:
+                - graphType
+            type: object
+            properties:
+                graphType:
+                    enum:
+                        - GRAPH_TYPE_UNSPECIFIED
+                        - GRAPH_TYPE_PARTNERSHIP
+                        - GRAPH_TYPE_JOINT_BIDDERS
+                    type: string
+                    description: Type of graph to generate.
+                    format: enum
+                year:
+                    type: integer
+                    description: Filter by specific year. If not set, aggregates all years.
+                    format: int32
+                minEdgeWeight:
+                    type: integer
+                    description: |-
+                        Minimum number of contracts/joint tenders for an edge.
+                         Default: 5 for single year, 20 for all years.
+                    format: int32
+                minPercentage:
+                    type: number
+                    description: 'Minimum percentage for joint bidders. Default: 50.'
+                    format: double
+                participantCount:
+                    type: integer
+                    description: 'Participant count for joint bidders: 2=pairs, 3=triples. Default: 2.'
+                    format: int32
+                maxEdges:
+                    type: integer
+                    description: 'Maximum number of edges to return. Default: 3000.'
+                    format: int32
+                focusBins:
+                    type: array
+                    items:
+                        type: string
+                    description: BINs to focus on (ego network). If set, only shows their connections.
+        visualization.v1.GetCompanyGraphResponse:
+            type: object
+            properties:
+                nodes:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.GraphNode'
+                    description: Graph nodes (companies).
+                edges:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/visualization.v1.GraphEdge'
+                    description: Graph edges (relationships).
+                metadata:
+                    allOf:
+                        - $ref: '#/components/schemas/visualization.v1.GraphMetadata'
+                    description: Graph metadata (truncation info, stats).
+                lastUpdated:
+                    type: string
+                    format: date-time
         visualization.v1.GetHighRiskCobiddersResponse:
             type: object
             properties:
@@ -4917,6 +5016,73 @@ components:
                 lastUpdated:
                     type: string
                     format: date-time
+        visualization.v1.GraphEdge:
+            type: object
+            properties:
+                source:
+                    type: string
+                    description: Source company BIN.
+                target:
+                    type: string
+                    description: Target company BIN.
+                weight:
+                    type: string
+                    description: Number of contracts/joint tenders.
+                percentage:
+                    type: number
+                    description: Percentage (for joint bidders).
+                    format: double
+                metadata:
+                    allOf:
+                        - $ref: '#/components/schemas/visualization.v1.EdgeMetadata'
+                    description: Additional metadata.
+        visualization.v1.GraphMetadata:
+            type: object
+            properties:
+                totalEdges:
+                    type: string
+                    description: Total edges before truncation.
+                returnedEdges:
+                    type: string
+                    description: Returned edges count.
+                totalNodes:
+                    type: string
+                    description: Total nodes before truncation.
+                returnedNodes:
+                    type: string
+                    description: Returned nodes count.
+                truncated:
+                    type: boolean
+                    description: Whether the graph was truncated.
+                userRegionIds:
+                    type: array
+                    items:
+                        type: integer
+                        format: int32
+                    description: User's region IDs (for display).
+        visualization.v1.GraphNode:
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Company BIN.
+                name:
+                    type: string
+                    description: Company name.
+                nodeType:
+                    type: string
+                    description: 'Node type: "customer", "supplier", "both".'
+                value:
+                    type: string
+                    description: Total contract count (for sizing).
+                regionId:
+                    type: integer
+                    description: Region ID.
+                    format: int32
+                metadata:
+                    allOf:
+                        - $ref: '#/components/schemas/visualization.v1.NodeMetadata'
+                    description: Additional metadata.
         visualization.v1.HighRiskYearStats:
             type: object
             properties:
@@ -5004,6 +5170,18 @@ components:
                 uniquePairsCount:
                     type: string
                     description: Unique customer-supplier pairs (for PARTNERSHIP_INTENSITY).
+        visualization.v1.NodeMetadata:
+            type: object
+            properties:
+                customerContracts:
+                    type: string
+                    description: Contracts count as customer.
+                supplierContracts:
+                    type: string
+                    description: Contracts count as supplier.
+                uniquePartners:
+                    type: string
+                    description: Unique partners count.
         visualization.v1.ParticipantCountBucket:
             type: object
             properties:

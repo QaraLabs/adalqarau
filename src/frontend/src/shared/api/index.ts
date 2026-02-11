@@ -586,6 +586,14 @@ class APIClient {
       }),
     );
   }
+
+  getCompanyGraph(
+    body: paths["/v1/visualization/company-graph"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/visualization/company-graph", { body }),
+    );
+  }
 }
 
 export const api = new APIClient();

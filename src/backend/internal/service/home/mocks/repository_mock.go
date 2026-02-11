@@ -42,6 +42,13 @@ type RepositoryMock struct {
 	beforeGetAvailableYearsCounter uint64
 	GetAvailableYearsMock          mRepositoryMockGetAvailableYears
 
+	funcGetCompanyNames          func(ctx context.Context, bins []string) (m1 map[string]string, err error)
+	funcGetCompanyNamesOrigin    string
+	inspectFuncGetCompanyNames   func(ctx context.Context, bins []string)
+	afterGetCompanyNamesCounter  uint64
+	beforeGetCompanyNamesCounter uint64
+	GetCompanyNamesMock          mRepositoryMockGetCompanyNames
+
 	funcGetHighRiskCobiddersByYear          func(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32) (ha1 []homerepo.HighRiskCobiddersYearStats, err error)
 	funcGetHighRiskCobiddersByYearOrigin    string
 	inspectFuncGetHighRiskCobiddersByYear   func(ctx context.Context, fromYear int32, toYear int32, threshold float64, participantCount int32)
@@ -77,6 +84,13 @@ type RepositoryMock struct {
 	beforeGetIndicatorsSummaryCounter uint64
 	GetIndicatorsSummaryMock          mRepositoryMockGetIndicatorsSummary
 
+	funcGetJointBiddersGraphEdges          func(ctx context.Context, filter homerepo.CompanyGraphFilter) (ca1 []homerepo.CompanyGraphEdge, err error)
+	funcGetJointBiddersGraphEdgesOrigin    string
+	inspectFuncGetJointBiddersGraphEdges   func(ctx context.Context, filter homerepo.CompanyGraphFilter)
+	afterGetJointBiddersGraphEdgesCounter  uint64
+	beforeGetJointBiddersGraphEdgesCounter uint64
+	GetJointBiddersGraphEdgesMock          mRepositoryMockGetJointBiddersGraphEdges
+
 	funcGetMarketStatsByYear          func(ctx context.Context, fromYear int32, toYear int32) (mp1 *homerepo.MarketStatsResult, err error)
 	funcGetMarketStatsByYearOrigin    string
 	inspectFuncGetMarketStatsByYear   func(ctx context.Context, fromYear int32, toYear int32)
@@ -104,6 +118,13 @@ type RepositoryMock struct {
 	afterGetPartnershipByTradeMethodCounter  uint64
 	beforeGetPartnershipByTradeMethodCounter uint64
 	GetPartnershipByTradeMethodMock          mRepositoryMockGetPartnershipByTradeMethod
+
+	funcGetPartnershipGraphEdges          func(ctx context.Context, filter homerepo.CompanyGraphFilter) (ca1 []homerepo.CompanyGraphEdge, err error)
+	funcGetPartnershipGraphEdgesOrigin    string
+	inspectFuncGetPartnershipGraphEdges   func(ctx context.Context, filter homerepo.CompanyGraphFilter)
+	afterGetPartnershipGraphEdgesCounter  uint64
+	beforeGetPartnershipGraphEdgesCounter uint64
+	GetPartnershipGraphEdgesMock          mRepositoryMockGetPartnershipGraphEdges
 
 	funcGetRecentDecisions          func(ctx context.Context, regions region.Regions, limit int32) (da1 []homerepo.DecisionItem, err error)
 	funcGetRecentDecisionsOrigin    string
@@ -151,6 +172,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	m.GetAvailableYearsMock = mRepositoryMockGetAvailableYears{mock: m}
 	m.GetAvailableYearsMock.callArgs = []*RepositoryMockGetAvailableYearsParams{}
 
+	m.GetCompanyNamesMock = mRepositoryMockGetCompanyNames{mock: m}
+	m.GetCompanyNamesMock.callArgs = []*RepositoryMockGetCompanyNamesParams{}
+
 	m.GetHighRiskCobiddersByYearMock = mRepositoryMockGetHighRiskCobiddersByYear{mock: m}
 	m.GetHighRiskCobiddersByYearMock.callArgs = []*RepositoryMockGetHighRiskCobiddersByYearParams{}
 
@@ -166,6 +190,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	m.GetIndicatorsSummaryMock = mRepositoryMockGetIndicatorsSummary{mock: m}
 	m.GetIndicatorsSummaryMock.callArgs = []*RepositoryMockGetIndicatorsSummaryParams{}
 
+	m.GetJointBiddersGraphEdgesMock = mRepositoryMockGetJointBiddersGraphEdges{mock: m}
+	m.GetJointBiddersGraphEdgesMock.callArgs = []*RepositoryMockGetJointBiddersGraphEdgesParams{}
+
 	m.GetMarketStatsByYearMock = mRepositoryMockGetMarketStatsByYear{mock: m}
 	m.GetMarketStatsByYearMock.callArgs = []*RepositoryMockGetMarketStatsByYearParams{}
 
@@ -177,6 +204,9 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 
 	m.GetPartnershipByTradeMethodMock = mRepositoryMockGetPartnershipByTradeMethod{mock: m}
 	m.GetPartnershipByTradeMethodMock.callArgs = []*RepositoryMockGetPartnershipByTradeMethodParams{}
+
+	m.GetPartnershipGraphEdgesMock = mRepositoryMockGetPartnershipGraphEdges{mock: m}
+	m.GetPartnershipGraphEdgesMock.callArgs = []*RepositoryMockGetPartnershipGraphEdgesParams{}
 
 	m.GetRecentDecisionsMock = mRepositoryMockGetRecentDecisions{mock: m}
 	m.GetRecentDecisionsMock.callArgs = []*RepositoryMockGetRecentDecisionsParams{}
@@ -1222,6 +1252,349 @@ func (m *RepositoryMock) MinimockGetAvailableYearsInspect() {
 	if !m.GetAvailableYearsMock.invocationsDone() && afterGetAvailableYearsCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetAvailableYears at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetAvailableYearsMock.expectedInvocations), m.GetAvailableYearsMock.expectedInvocationsOrigin, afterGetAvailableYearsCounter)
+	}
+}
+
+type mRepositoryMockGetCompanyNames struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetCompanyNamesExpectation
+	expectations       []*RepositoryMockGetCompanyNamesExpectation
+
+	callArgs []*RepositoryMockGetCompanyNamesParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetCompanyNamesExpectation specifies expectation struct of the Repository.GetCompanyNames
+type RepositoryMockGetCompanyNamesExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetCompanyNamesParams
+	paramPtrs          *RepositoryMockGetCompanyNamesParamPtrs
+	expectationOrigins RepositoryMockGetCompanyNamesExpectationOrigins
+	results            *RepositoryMockGetCompanyNamesResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetCompanyNamesParams contains parameters of the Repository.GetCompanyNames
+type RepositoryMockGetCompanyNamesParams struct {
+	ctx  context.Context
+	bins []string
+}
+
+// RepositoryMockGetCompanyNamesParamPtrs contains pointers to parameters of the Repository.GetCompanyNames
+type RepositoryMockGetCompanyNamesParamPtrs struct {
+	ctx  *context.Context
+	bins *[]string
+}
+
+// RepositoryMockGetCompanyNamesResults contains results of the Repository.GetCompanyNames
+type RepositoryMockGetCompanyNamesResults struct {
+	m1  map[string]string
+	err error
+}
+
+// RepositoryMockGetCompanyNamesOrigins contains origins of expectations of the Repository.GetCompanyNames
+type RepositoryMockGetCompanyNamesExpectationOrigins struct {
+	origin     string
+	originCtx  string
+	originBins string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) Optional() *mRepositoryMockGetCompanyNames {
+	mmGetCompanyNames.optional = true
+	return mmGetCompanyNames
+}
+
+// Expect sets up expected params for Repository.GetCompanyNames
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) Expect(ctx context.Context, bins []string) *mRepositoryMockGetCompanyNames {
+	if mmGetCompanyNames.mock.funcGetCompanyNames != nil {
+		mmGetCompanyNames.mock.t.Fatalf("RepositoryMock.GetCompanyNames mock is already set by Set")
+	}
+
+	if mmGetCompanyNames.defaultExpectation == nil {
+		mmGetCompanyNames.defaultExpectation = &RepositoryMockGetCompanyNamesExpectation{}
+	}
+
+	if mmGetCompanyNames.defaultExpectation.paramPtrs != nil {
+		mmGetCompanyNames.mock.t.Fatalf("RepositoryMock.GetCompanyNames mock is already set by ExpectParams functions")
+	}
+
+	mmGetCompanyNames.defaultExpectation.params = &RepositoryMockGetCompanyNamesParams{ctx, bins}
+	mmGetCompanyNames.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetCompanyNames.expectations {
+		if minimock.Equal(e.params, mmGetCompanyNames.defaultExpectation.params) {
+			mmGetCompanyNames.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetCompanyNames.defaultExpectation.params)
+		}
+	}
+
+	return mmGetCompanyNames
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetCompanyNames
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetCompanyNames {
+	if mmGetCompanyNames.mock.funcGetCompanyNames != nil {
+		mmGetCompanyNames.mock.t.Fatalf("RepositoryMock.GetCompanyNames mock is already set by Set")
+	}
+
+	if mmGetCompanyNames.defaultExpectation == nil {
+		mmGetCompanyNames.defaultExpectation = &RepositoryMockGetCompanyNamesExpectation{}
+	}
+
+	if mmGetCompanyNames.defaultExpectation.params != nil {
+		mmGetCompanyNames.mock.t.Fatalf("RepositoryMock.GetCompanyNames mock is already set by Expect")
+	}
+
+	if mmGetCompanyNames.defaultExpectation.paramPtrs == nil {
+		mmGetCompanyNames.defaultExpectation.paramPtrs = &RepositoryMockGetCompanyNamesParamPtrs{}
+	}
+	mmGetCompanyNames.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetCompanyNames.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetCompanyNames
+}
+
+// ExpectBinsParam2 sets up expected param bins for Repository.GetCompanyNames
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) ExpectBinsParam2(bins []string) *mRepositoryMockGetCompanyNames {
+	if mmGetCompanyNames.mock.funcGetCompanyNames != nil {
+		mmGetCompanyNames.mock.t.Fatalf("RepositoryMock.GetCompanyNames mock is already set by Set")
+	}
+
+	if mmGetCompanyNames.defaultExpectation == nil {
+		mmGetCompanyNames.defaultExpectation = &RepositoryMockGetCompanyNamesExpectation{}
+	}
+
+	if mmGetCompanyNames.defaultExpectation.params != nil {
+		mmGetCompanyNames.mock.t.Fatalf("RepositoryMock.GetCompanyNames mock is already set by Expect")
+	}
+
+	if mmGetCompanyNames.defaultExpectation.paramPtrs == nil {
+		mmGetCompanyNames.defaultExpectation.paramPtrs = &RepositoryMockGetCompanyNamesParamPtrs{}
+	}
+	mmGetCompanyNames.defaultExpectation.paramPtrs.bins = &bins
+	mmGetCompanyNames.defaultExpectation.expectationOrigins.originBins = minimock.CallerInfo(1)
+
+	return mmGetCompanyNames
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetCompanyNames
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) Inspect(f func(ctx context.Context, bins []string)) *mRepositoryMockGetCompanyNames {
+	if mmGetCompanyNames.mock.inspectFuncGetCompanyNames != nil {
+		mmGetCompanyNames.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetCompanyNames")
+	}
+
+	mmGetCompanyNames.mock.inspectFuncGetCompanyNames = f
+
+	return mmGetCompanyNames
+}
+
+// Return sets up results that will be returned by Repository.GetCompanyNames
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) Return(m1 map[string]string, err error) *RepositoryMock {
+	if mmGetCompanyNames.mock.funcGetCompanyNames != nil {
+		mmGetCompanyNames.mock.t.Fatalf("RepositoryMock.GetCompanyNames mock is already set by Set")
+	}
+
+	if mmGetCompanyNames.defaultExpectation == nil {
+		mmGetCompanyNames.defaultExpectation = &RepositoryMockGetCompanyNamesExpectation{mock: mmGetCompanyNames.mock}
+	}
+	mmGetCompanyNames.defaultExpectation.results = &RepositoryMockGetCompanyNamesResults{m1, err}
+	mmGetCompanyNames.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetCompanyNames.mock
+}
+
+// Set uses given function f to mock the Repository.GetCompanyNames method
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) Set(f func(ctx context.Context, bins []string) (m1 map[string]string, err error)) *RepositoryMock {
+	if mmGetCompanyNames.defaultExpectation != nil {
+		mmGetCompanyNames.mock.t.Fatalf("Default expectation is already set for the Repository.GetCompanyNames method")
+	}
+
+	if len(mmGetCompanyNames.expectations) > 0 {
+		mmGetCompanyNames.mock.t.Fatalf("Some expectations are already set for the Repository.GetCompanyNames method")
+	}
+
+	mmGetCompanyNames.mock.funcGetCompanyNames = f
+	mmGetCompanyNames.mock.funcGetCompanyNamesOrigin = minimock.CallerInfo(1)
+	return mmGetCompanyNames.mock
+}
+
+// When sets expectation for the Repository.GetCompanyNames which will trigger the result defined by the following
+// Then helper
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) When(ctx context.Context, bins []string) *RepositoryMockGetCompanyNamesExpectation {
+	if mmGetCompanyNames.mock.funcGetCompanyNames != nil {
+		mmGetCompanyNames.mock.t.Fatalf("RepositoryMock.GetCompanyNames mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetCompanyNamesExpectation{
+		mock:               mmGetCompanyNames.mock,
+		params:             &RepositoryMockGetCompanyNamesParams{ctx, bins},
+		expectationOrigins: RepositoryMockGetCompanyNamesExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetCompanyNames.expectations = append(mmGetCompanyNames.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetCompanyNames return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetCompanyNamesExpectation) Then(m1 map[string]string, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetCompanyNamesResults{m1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetCompanyNames should be invoked
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) Times(n uint64) *mRepositoryMockGetCompanyNames {
+	if n == 0 {
+		mmGetCompanyNames.mock.t.Fatalf("Times of RepositoryMock.GetCompanyNames mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetCompanyNames.expectedInvocations, n)
+	mmGetCompanyNames.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetCompanyNames
+}
+
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) invocationsDone() bool {
+	if len(mmGetCompanyNames.expectations) == 0 && mmGetCompanyNames.defaultExpectation == nil && mmGetCompanyNames.mock.funcGetCompanyNames == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetCompanyNames.mock.afterGetCompanyNamesCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetCompanyNames.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetCompanyNames implements mm_home.Repository
+func (mmGetCompanyNames *RepositoryMock) GetCompanyNames(ctx context.Context, bins []string) (m1 map[string]string, err error) {
+	mm_atomic.AddUint64(&mmGetCompanyNames.beforeGetCompanyNamesCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetCompanyNames.afterGetCompanyNamesCounter, 1)
+
+	mmGetCompanyNames.t.Helper()
+
+	if mmGetCompanyNames.inspectFuncGetCompanyNames != nil {
+		mmGetCompanyNames.inspectFuncGetCompanyNames(ctx, bins)
+	}
+
+	mm_params := RepositoryMockGetCompanyNamesParams{ctx, bins}
+
+	// Record call args
+	mmGetCompanyNames.GetCompanyNamesMock.mutex.Lock()
+	mmGetCompanyNames.GetCompanyNamesMock.callArgs = append(mmGetCompanyNames.GetCompanyNamesMock.callArgs, &mm_params)
+	mmGetCompanyNames.GetCompanyNamesMock.mutex.Unlock()
+
+	for _, e := range mmGetCompanyNames.GetCompanyNamesMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.m1, e.results.err
+		}
+	}
+
+	if mmGetCompanyNames.GetCompanyNamesMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetCompanyNames.GetCompanyNamesMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetCompanyNames.GetCompanyNamesMock.defaultExpectation.params
+		mm_want_ptrs := mmGetCompanyNames.GetCompanyNamesMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetCompanyNamesParams{ctx, bins}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetCompanyNames.t.Errorf("RepositoryMock.GetCompanyNames got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetCompanyNames.GetCompanyNamesMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.bins != nil && !minimock.Equal(*mm_want_ptrs.bins, mm_got.bins) {
+				mmGetCompanyNames.t.Errorf("RepositoryMock.GetCompanyNames got unexpected parameter bins, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetCompanyNames.GetCompanyNamesMock.defaultExpectation.expectationOrigins.originBins, *mm_want_ptrs.bins, mm_got.bins, minimock.Diff(*mm_want_ptrs.bins, mm_got.bins))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetCompanyNames.t.Errorf("RepositoryMock.GetCompanyNames got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetCompanyNames.GetCompanyNamesMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetCompanyNames.GetCompanyNamesMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetCompanyNames.t.Fatal("No results are set for the RepositoryMock.GetCompanyNames")
+		}
+		return (*mm_results).m1, (*mm_results).err
+	}
+	if mmGetCompanyNames.funcGetCompanyNames != nil {
+		return mmGetCompanyNames.funcGetCompanyNames(ctx, bins)
+	}
+	mmGetCompanyNames.t.Fatalf("Unexpected call to RepositoryMock.GetCompanyNames. %v %v", ctx, bins)
+	return
+}
+
+// GetCompanyNamesAfterCounter returns a count of finished RepositoryMock.GetCompanyNames invocations
+func (mmGetCompanyNames *RepositoryMock) GetCompanyNamesAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetCompanyNames.afterGetCompanyNamesCounter)
+}
+
+// GetCompanyNamesBeforeCounter returns a count of RepositoryMock.GetCompanyNames invocations
+func (mmGetCompanyNames *RepositoryMock) GetCompanyNamesBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetCompanyNames.beforeGetCompanyNamesCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetCompanyNames.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetCompanyNames *mRepositoryMockGetCompanyNames) Calls() []*RepositoryMockGetCompanyNamesParams {
+	mmGetCompanyNames.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetCompanyNamesParams, len(mmGetCompanyNames.callArgs))
+	copy(argCopy, mmGetCompanyNames.callArgs)
+
+	mmGetCompanyNames.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetCompanyNamesDone returns true if the count of the GetCompanyNames invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetCompanyNamesDone() bool {
+	if m.GetCompanyNamesMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetCompanyNamesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetCompanyNamesMock.invocationsDone()
+}
+
+// MinimockGetCompanyNamesInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetCompanyNamesInspect() {
+	for _, e := range m.GetCompanyNamesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetCompanyNames at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetCompanyNamesCounter := mm_atomic.LoadUint64(&m.afterGetCompanyNamesCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetCompanyNamesMock.defaultExpectation != nil && afterGetCompanyNamesCounter < 1 {
+		if m.GetCompanyNamesMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetCompanyNames at\n%s", m.GetCompanyNamesMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetCompanyNames at\n%s with params: %#v", m.GetCompanyNamesMock.defaultExpectation.expectationOrigins.origin, *m.GetCompanyNamesMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetCompanyNames != nil && afterGetCompanyNamesCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetCompanyNames at\n%s", m.funcGetCompanyNamesOrigin)
+	}
+
+	if !m.GetCompanyNamesMock.invocationsDone() && afterGetCompanyNamesCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetCompanyNames at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetCompanyNamesMock.expectedInvocations), m.GetCompanyNamesMock.expectedInvocationsOrigin, afterGetCompanyNamesCounter)
 	}
 }
 
@@ -3157,6 +3530,349 @@ func (m *RepositoryMock) MinimockGetIndicatorsSummaryInspect() {
 	}
 }
 
+type mRepositoryMockGetJointBiddersGraphEdges struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetJointBiddersGraphEdgesExpectation
+	expectations       []*RepositoryMockGetJointBiddersGraphEdgesExpectation
+
+	callArgs []*RepositoryMockGetJointBiddersGraphEdgesParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetJointBiddersGraphEdgesExpectation specifies expectation struct of the Repository.GetJointBiddersGraphEdges
+type RepositoryMockGetJointBiddersGraphEdgesExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetJointBiddersGraphEdgesParams
+	paramPtrs          *RepositoryMockGetJointBiddersGraphEdgesParamPtrs
+	expectationOrigins RepositoryMockGetJointBiddersGraphEdgesExpectationOrigins
+	results            *RepositoryMockGetJointBiddersGraphEdgesResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetJointBiddersGraphEdgesParams contains parameters of the Repository.GetJointBiddersGraphEdges
+type RepositoryMockGetJointBiddersGraphEdgesParams struct {
+	ctx    context.Context
+	filter homerepo.CompanyGraphFilter
+}
+
+// RepositoryMockGetJointBiddersGraphEdgesParamPtrs contains pointers to parameters of the Repository.GetJointBiddersGraphEdges
+type RepositoryMockGetJointBiddersGraphEdgesParamPtrs struct {
+	ctx    *context.Context
+	filter *homerepo.CompanyGraphFilter
+}
+
+// RepositoryMockGetJointBiddersGraphEdgesResults contains results of the Repository.GetJointBiddersGraphEdges
+type RepositoryMockGetJointBiddersGraphEdgesResults struct {
+	ca1 []homerepo.CompanyGraphEdge
+	err error
+}
+
+// RepositoryMockGetJointBiddersGraphEdgesOrigins contains origins of expectations of the Repository.GetJointBiddersGraphEdges
+type RepositoryMockGetJointBiddersGraphEdgesExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originFilter string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) Optional() *mRepositoryMockGetJointBiddersGraphEdges {
+	mmGetJointBiddersGraphEdges.optional = true
+	return mmGetJointBiddersGraphEdges
+}
+
+// Expect sets up expected params for Repository.GetJointBiddersGraphEdges
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) Expect(ctx context.Context, filter homerepo.CompanyGraphFilter) *mRepositoryMockGetJointBiddersGraphEdges {
+	if mmGetJointBiddersGraphEdges.mock.funcGetJointBiddersGraphEdges != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("RepositoryMock.GetJointBiddersGraphEdges mock is already set by Set")
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation == nil {
+		mmGetJointBiddersGraphEdges.defaultExpectation = &RepositoryMockGetJointBiddersGraphEdgesExpectation{}
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation.paramPtrs != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("RepositoryMock.GetJointBiddersGraphEdges mock is already set by ExpectParams functions")
+	}
+
+	mmGetJointBiddersGraphEdges.defaultExpectation.params = &RepositoryMockGetJointBiddersGraphEdgesParams{ctx, filter}
+	mmGetJointBiddersGraphEdges.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetJointBiddersGraphEdges.expectations {
+		if minimock.Equal(e.params, mmGetJointBiddersGraphEdges.defaultExpectation.params) {
+			mmGetJointBiddersGraphEdges.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetJointBiddersGraphEdges.defaultExpectation.params)
+		}
+	}
+
+	return mmGetJointBiddersGraphEdges
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetJointBiddersGraphEdges
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetJointBiddersGraphEdges {
+	if mmGetJointBiddersGraphEdges.mock.funcGetJointBiddersGraphEdges != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("RepositoryMock.GetJointBiddersGraphEdges mock is already set by Set")
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation == nil {
+		mmGetJointBiddersGraphEdges.defaultExpectation = &RepositoryMockGetJointBiddersGraphEdgesExpectation{}
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation.params != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("RepositoryMock.GetJointBiddersGraphEdges mock is already set by Expect")
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation.paramPtrs == nil {
+		mmGetJointBiddersGraphEdges.defaultExpectation.paramPtrs = &RepositoryMockGetJointBiddersGraphEdgesParamPtrs{}
+	}
+	mmGetJointBiddersGraphEdges.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetJointBiddersGraphEdges.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetJointBiddersGraphEdges
+}
+
+// ExpectFilterParam2 sets up expected param filter for Repository.GetJointBiddersGraphEdges
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) ExpectFilterParam2(filter homerepo.CompanyGraphFilter) *mRepositoryMockGetJointBiddersGraphEdges {
+	if mmGetJointBiddersGraphEdges.mock.funcGetJointBiddersGraphEdges != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("RepositoryMock.GetJointBiddersGraphEdges mock is already set by Set")
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation == nil {
+		mmGetJointBiddersGraphEdges.defaultExpectation = &RepositoryMockGetJointBiddersGraphEdgesExpectation{}
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation.params != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("RepositoryMock.GetJointBiddersGraphEdges mock is already set by Expect")
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation.paramPtrs == nil {
+		mmGetJointBiddersGraphEdges.defaultExpectation.paramPtrs = &RepositoryMockGetJointBiddersGraphEdgesParamPtrs{}
+	}
+	mmGetJointBiddersGraphEdges.defaultExpectation.paramPtrs.filter = &filter
+	mmGetJointBiddersGraphEdges.defaultExpectation.expectationOrigins.originFilter = minimock.CallerInfo(1)
+
+	return mmGetJointBiddersGraphEdges
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetJointBiddersGraphEdges
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) Inspect(f func(ctx context.Context, filter homerepo.CompanyGraphFilter)) *mRepositoryMockGetJointBiddersGraphEdges {
+	if mmGetJointBiddersGraphEdges.mock.inspectFuncGetJointBiddersGraphEdges != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetJointBiddersGraphEdges")
+	}
+
+	mmGetJointBiddersGraphEdges.mock.inspectFuncGetJointBiddersGraphEdges = f
+
+	return mmGetJointBiddersGraphEdges
+}
+
+// Return sets up results that will be returned by Repository.GetJointBiddersGraphEdges
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) Return(ca1 []homerepo.CompanyGraphEdge, err error) *RepositoryMock {
+	if mmGetJointBiddersGraphEdges.mock.funcGetJointBiddersGraphEdges != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("RepositoryMock.GetJointBiddersGraphEdges mock is already set by Set")
+	}
+
+	if mmGetJointBiddersGraphEdges.defaultExpectation == nil {
+		mmGetJointBiddersGraphEdges.defaultExpectation = &RepositoryMockGetJointBiddersGraphEdgesExpectation{mock: mmGetJointBiddersGraphEdges.mock}
+	}
+	mmGetJointBiddersGraphEdges.defaultExpectation.results = &RepositoryMockGetJointBiddersGraphEdgesResults{ca1, err}
+	mmGetJointBiddersGraphEdges.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetJointBiddersGraphEdges.mock
+}
+
+// Set uses given function f to mock the Repository.GetJointBiddersGraphEdges method
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) Set(f func(ctx context.Context, filter homerepo.CompanyGraphFilter) (ca1 []homerepo.CompanyGraphEdge, err error)) *RepositoryMock {
+	if mmGetJointBiddersGraphEdges.defaultExpectation != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("Default expectation is already set for the Repository.GetJointBiddersGraphEdges method")
+	}
+
+	if len(mmGetJointBiddersGraphEdges.expectations) > 0 {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("Some expectations are already set for the Repository.GetJointBiddersGraphEdges method")
+	}
+
+	mmGetJointBiddersGraphEdges.mock.funcGetJointBiddersGraphEdges = f
+	mmGetJointBiddersGraphEdges.mock.funcGetJointBiddersGraphEdgesOrigin = minimock.CallerInfo(1)
+	return mmGetJointBiddersGraphEdges.mock
+}
+
+// When sets expectation for the Repository.GetJointBiddersGraphEdges which will trigger the result defined by the following
+// Then helper
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) When(ctx context.Context, filter homerepo.CompanyGraphFilter) *RepositoryMockGetJointBiddersGraphEdgesExpectation {
+	if mmGetJointBiddersGraphEdges.mock.funcGetJointBiddersGraphEdges != nil {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("RepositoryMock.GetJointBiddersGraphEdges mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetJointBiddersGraphEdgesExpectation{
+		mock:               mmGetJointBiddersGraphEdges.mock,
+		params:             &RepositoryMockGetJointBiddersGraphEdgesParams{ctx, filter},
+		expectationOrigins: RepositoryMockGetJointBiddersGraphEdgesExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetJointBiddersGraphEdges.expectations = append(mmGetJointBiddersGraphEdges.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetJointBiddersGraphEdges return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetJointBiddersGraphEdgesExpectation) Then(ca1 []homerepo.CompanyGraphEdge, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetJointBiddersGraphEdgesResults{ca1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetJointBiddersGraphEdges should be invoked
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) Times(n uint64) *mRepositoryMockGetJointBiddersGraphEdges {
+	if n == 0 {
+		mmGetJointBiddersGraphEdges.mock.t.Fatalf("Times of RepositoryMock.GetJointBiddersGraphEdges mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetJointBiddersGraphEdges.expectedInvocations, n)
+	mmGetJointBiddersGraphEdges.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetJointBiddersGraphEdges
+}
+
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) invocationsDone() bool {
+	if len(mmGetJointBiddersGraphEdges.expectations) == 0 && mmGetJointBiddersGraphEdges.defaultExpectation == nil && mmGetJointBiddersGraphEdges.mock.funcGetJointBiddersGraphEdges == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetJointBiddersGraphEdges.mock.afterGetJointBiddersGraphEdgesCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetJointBiddersGraphEdges.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetJointBiddersGraphEdges implements mm_home.Repository
+func (mmGetJointBiddersGraphEdges *RepositoryMock) GetJointBiddersGraphEdges(ctx context.Context, filter homerepo.CompanyGraphFilter) (ca1 []homerepo.CompanyGraphEdge, err error) {
+	mm_atomic.AddUint64(&mmGetJointBiddersGraphEdges.beforeGetJointBiddersGraphEdgesCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetJointBiddersGraphEdges.afterGetJointBiddersGraphEdgesCounter, 1)
+
+	mmGetJointBiddersGraphEdges.t.Helper()
+
+	if mmGetJointBiddersGraphEdges.inspectFuncGetJointBiddersGraphEdges != nil {
+		mmGetJointBiddersGraphEdges.inspectFuncGetJointBiddersGraphEdges(ctx, filter)
+	}
+
+	mm_params := RepositoryMockGetJointBiddersGraphEdgesParams{ctx, filter}
+
+	// Record call args
+	mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.mutex.Lock()
+	mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.callArgs = append(mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.callArgs, &mm_params)
+	mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.mutex.Unlock()
+
+	for _, e := range mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ca1, e.results.err
+		}
+	}
+
+	if mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.defaultExpectation.params
+		mm_want_ptrs := mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetJointBiddersGraphEdgesParams{ctx, filter}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetJointBiddersGraphEdges.t.Errorf("RepositoryMock.GetJointBiddersGraphEdges got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.filter != nil && !minimock.Equal(*mm_want_ptrs.filter, mm_got.filter) {
+				mmGetJointBiddersGraphEdges.t.Errorf("RepositoryMock.GetJointBiddersGraphEdges got unexpected parameter filter, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.defaultExpectation.expectationOrigins.originFilter, *mm_want_ptrs.filter, mm_got.filter, minimock.Diff(*mm_want_ptrs.filter, mm_got.filter))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetJointBiddersGraphEdges.t.Errorf("RepositoryMock.GetJointBiddersGraphEdges got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetJointBiddersGraphEdges.GetJointBiddersGraphEdgesMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetJointBiddersGraphEdges.t.Fatal("No results are set for the RepositoryMock.GetJointBiddersGraphEdges")
+		}
+		return (*mm_results).ca1, (*mm_results).err
+	}
+	if mmGetJointBiddersGraphEdges.funcGetJointBiddersGraphEdges != nil {
+		return mmGetJointBiddersGraphEdges.funcGetJointBiddersGraphEdges(ctx, filter)
+	}
+	mmGetJointBiddersGraphEdges.t.Fatalf("Unexpected call to RepositoryMock.GetJointBiddersGraphEdges. %v %v", ctx, filter)
+	return
+}
+
+// GetJointBiddersGraphEdgesAfterCounter returns a count of finished RepositoryMock.GetJointBiddersGraphEdges invocations
+func (mmGetJointBiddersGraphEdges *RepositoryMock) GetJointBiddersGraphEdgesAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetJointBiddersGraphEdges.afterGetJointBiddersGraphEdgesCounter)
+}
+
+// GetJointBiddersGraphEdgesBeforeCounter returns a count of RepositoryMock.GetJointBiddersGraphEdges invocations
+func (mmGetJointBiddersGraphEdges *RepositoryMock) GetJointBiddersGraphEdgesBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetJointBiddersGraphEdges.beforeGetJointBiddersGraphEdgesCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetJointBiddersGraphEdges.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetJointBiddersGraphEdges *mRepositoryMockGetJointBiddersGraphEdges) Calls() []*RepositoryMockGetJointBiddersGraphEdgesParams {
+	mmGetJointBiddersGraphEdges.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetJointBiddersGraphEdgesParams, len(mmGetJointBiddersGraphEdges.callArgs))
+	copy(argCopy, mmGetJointBiddersGraphEdges.callArgs)
+
+	mmGetJointBiddersGraphEdges.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetJointBiddersGraphEdgesDone returns true if the count of the GetJointBiddersGraphEdges invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetJointBiddersGraphEdgesDone() bool {
+	if m.GetJointBiddersGraphEdgesMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetJointBiddersGraphEdgesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetJointBiddersGraphEdgesMock.invocationsDone()
+}
+
+// MinimockGetJointBiddersGraphEdgesInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetJointBiddersGraphEdgesInspect() {
+	for _, e := range m.GetJointBiddersGraphEdgesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetJointBiddersGraphEdges at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetJointBiddersGraphEdgesCounter := mm_atomic.LoadUint64(&m.afterGetJointBiddersGraphEdgesCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetJointBiddersGraphEdgesMock.defaultExpectation != nil && afterGetJointBiddersGraphEdgesCounter < 1 {
+		if m.GetJointBiddersGraphEdgesMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetJointBiddersGraphEdges at\n%s", m.GetJointBiddersGraphEdgesMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetJointBiddersGraphEdges at\n%s with params: %#v", m.GetJointBiddersGraphEdgesMock.defaultExpectation.expectationOrigins.origin, *m.GetJointBiddersGraphEdgesMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetJointBiddersGraphEdges != nil && afterGetJointBiddersGraphEdgesCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetJointBiddersGraphEdges at\n%s", m.funcGetJointBiddersGraphEdgesOrigin)
+	}
+
+	if !m.GetJointBiddersGraphEdgesMock.invocationsDone() && afterGetJointBiddersGraphEdgesCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetJointBiddersGraphEdges at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetJointBiddersGraphEdgesMock.expectedInvocations), m.GetJointBiddersGraphEdgesMock.expectedInvocationsOrigin, afterGetJointBiddersGraphEdgesCounter)
+	}
+}
+
 type mRepositoryMockGetMarketStatsByYear struct {
 	optional           bool
 	mock               *RepositoryMock
@@ -4682,6 +5398,349 @@ func (m *RepositoryMock) MinimockGetPartnershipByTradeMethodInspect() {
 	if !m.GetPartnershipByTradeMethodMock.invocationsDone() && afterGetPartnershipByTradeMethodCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.GetPartnershipByTradeMethod at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.GetPartnershipByTradeMethodMock.expectedInvocations), m.GetPartnershipByTradeMethodMock.expectedInvocationsOrigin, afterGetPartnershipByTradeMethodCounter)
+	}
+}
+
+type mRepositoryMockGetPartnershipGraphEdges struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetPartnershipGraphEdgesExpectation
+	expectations       []*RepositoryMockGetPartnershipGraphEdgesExpectation
+
+	callArgs []*RepositoryMockGetPartnershipGraphEdgesParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetPartnershipGraphEdgesExpectation specifies expectation struct of the Repository.GetPartnershipGraphEdges
+type RepositoryMockGetPartnershipGraphEdgesExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetPartnershipGraphEdgesParams
+	paramPtrs          *RepositoryMockGetPartnershipGraphEdgesParamPtrs
+	expectationOrigins RepositoryMockGetPartnershipGraphEdgesExpectationOrigins
+	results            *RepositoryMockGetPartnershipGraphEdgesResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetPartnershipGraphEdgesParams contains parameters of the Repository.GetPartnershipGraphEdges
+type RepositoryMockGetPartnershipGraphEdgesParams struct {
+	ctx    context.Context
+	filter homerepo.CompanyGraphFilter
+}
+
+// RepositoryMockGetPartnershipGraphEdgesParamPtrs contains pointers to parameters of the Repository.GetPartnershipGraphEdges
+type RepositoryMockGetPartnershipGraphEdgesParamPtrs struct {
+	ctx    *context.Context
+	filter *homerepo.CompanyGraphFilter
+}
+
+// RepositoryMockGetPartnershipGraphEdgesResults contains results of the Repository.GetPartnershipGraphEdges
+type RepositoryMockGetPartnershipGraphEdgesResults struct {
+	ca1 []homerepo.CompanyGraphEdge
+	err error
+}
+
+// RepositoryMockGetPartnershipGraphEdgesOrigins contains origins of expectations of the Repository.GetPartnershipGraphEdges
+type RepositoryMockGetPartnershipGraphEdgesExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originFilter string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) Optional() *mRepositoryMockGetPartnershipGraphEdges {
+	mmGetPartnershipGraphEdges.optional = true
+	return mmGetPartnershipGraphEdges
+}
+
+// Expect sets up expected params for Repository.GetPartnershipGraphEdges
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) Expect(ctx context.Context, filter homerepo.CompanyGraphFilter) *mRepositoryMockGetPartnershipGraphEdges {
+	if mmGetPartnershipGraphEdges.mock.funcGetPartnershipGraphEdges != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("RepositoryMock.GetPartnershipGraphEdges mock is already set by Set")
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation == nil {
+		mmGetPartnershipGraphEdges.defaultExpectation = &RepositoryMockGetPartnershipGraphEdgesExpectation{}
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation.paramPtrs != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("RepositoryMock.GetPartnershipGraphEdges mock is already set by ExpectParams functions")
+	}
+
+	mmGetPartnershipGraphEdges.defaultExpectation.params = &RepositoryMockGetPartnershipGraphEdgesParams{ctx, filter}
+	mmGetPartnershipGraphEdges.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetPartnershipGraphEdges.expectations {
+		if minimock.Equal(e.params, mmGetPartnershipGraphEdges.defaultExpectation.params) {
+			mmGetPartnershipGraphEdges.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetPartnershipGraphEdges.defaultExpectation.params)
+		}
+	}
+
+	return mmGetPartnershipGraphEdges
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetPartnershipGraphEdges
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetPartnershipGraphEdges {
+	if mmGetPartnershipGraphEdges.mock.funcGetPartnershipGraphEdges != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("RepositoryMock.GetPartnershipGraphEdges mock is already set by Set")
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation == nil {
+		mmGetPartnershipGraphEdges.defaultExpectation = &RepositoryMockGetPartnershipGraphEdgesExpectation{}
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation.params != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("RepositoryMock.GetPartnershipGraphEdges mock is already set by Expect")
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipGraphEdges.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipGraphEdgesParamPtrs{}
+	}
+	mmGetPartnershipGraphEdges.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetPartnershipGraphEdges.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetPartnershipGraphEdges
+}
+
+// ExpectFilterParam2 sets up expected param filter for Repository.GetPartnershipGraphEdges
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) ExpectFilterParam2(filter homerepo.CompanyGraphFilter) *mRepositoryMockGetPartnershipGraphEdges {
+	if mmGetPartnershipGraphEdges.mock.funcGetPartnershipGraphEdges != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("RepositoryMock.GetPartnershipGraphEdges mock is already set by Set")
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation == nil {
+		mmGetPartnershipGraphEdges.defaultExpectation = &RepositoryMockGetPartnershipGraphEdgesExpectation{}
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation.params != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("RepositoryMock.GetPartnershipGraphEdges mock is already set by Expect")
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation.paramPtrs == nil {
+		mmGetPartnershipGraphEdges.defaultExpectation.paramPtrs = &RepositoryMockGetPartnershipGraphEdgesParamPtrs{}
+	}
+	mmGetPartnershipGraphEdges.defaultExpectation.paramPtrs.filter = &filter
+	mmGetPartnershipGraphEdges.defaultExpectation.expectationOrigins.originFilter = minimock.CallerInfo(1)
+
+	return mmGetPartnershipGraphEdges
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetPartnershipGraphEdges
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) Inspect(f func(ctx context.Context, filter homerepo.CompanyGraphFilter)) *mRepositoryMockGetPartnershipGraphEdges {
+	if mmGetPartnershipGraphEdges.mock.inspectFuncGetPartnershipGraphEdges != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetPartnershipGraphEdges")
+	}
+
+	mmGetPartnershipGraphEdges.mock.inspectFuncGetPartnershipGraphEdges = f
+
+	return mmGetPartnershipGraphEdges
+}
+
+// Return sets up results that will be returned by Repository.GetPartnershipGraphEdges
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) Return(ca1 []homerepo.CompanyGraphEdge, err error) *RepositoryMock {
+	if mmGetPartnershipGraphEdges.mock.funcGetPartnershipGraphEdges != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("RepositoryMock.GetPartnershipGraphEdges mock is already set by Set")
+	}
+
+	if mmGetPartnershipGraphEdges.defaultExpectation == nil {
+		mmGetPartnershipGraphEdges.defaultExpectation = &RepositoryMockGetPartnershipGraphEdgesExpectation{mock: mmGetPartnershipGraphEdges.mock}
+	}
+	mmGetPartnershipGraphEdges.defaultExpectation.results = &RepositoryMockGetPartnershipGraphEdgesResults{ca1, err}
+	mmGetPartnershipGraphEdges.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipGraphEdges.mock
+}
+
+// Set uses given function f to mock the Repository.GetPartnershipGraphEdges method
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) Set(f func(ctx context.Context, filter homerepo.CompanyGraphFilter) (ca1 []homerepo.CompanyGraphEdge, err error)) *RepositoryMock {
+	if mmGetPartnershipGraphEdges.defaultExpectation != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("Default expectation is already set for the Repository.GetPartnershipGraphEdges method")
+	}
+
+	if len(mmGetPartnershipGraphEdges.expectations) > 0 {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("Some expectations are already set for the Repository.GetPartnershipGraphEdges method")
+	}
+
+	mmGetPartnershipGraphEdges.mock.funcGetPartnershipGraphEdges = f
+	mmGetPartnershipGraphEdges.mock.funcGetPartnershipGraphEdgesOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipGraphEdges.mock
+}
+
+// When sets expectation for the Repository.GetPartnershipGraphEdges which will trigger the result defined by the following
+// Then helper
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) When(ctx context.Context, filter homerepo.CompanyGraphFilter) *RepositoryMockGetPartnershipGraphEdgesExpectation {
+	if mmGetPartnershipGraphEdges.mock.funcGetPartnershipGraphEdges != nil {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("RepositoryMock.GetPartnershipGraphEdges mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetPartnershipGraphEdgesExpectation{
+		mock:               mmGetPartnershipGraphEdges.mock,
+		params:             &RepositoryMockGetPartnershipGraphEdgesParams{ctx, filter},
+		expectationOrigins: RepositoryMockGetPartnershipGraphEdgesExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetPartnershipGraphEdges.expectations = append(mmGetPartnershipGraphEdges.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetPartnershipGraphEdges return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetPartnershipGraphEdgesExpectation) Then(ca1 []homerepo.CompanyGraphEdge, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetPartnershipGraphEdgesResults{ca1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetPartnershipGraphEdges should be invoked
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) Times(n uint64) *mRepositoryMockGetPartnershipGraphEdges {
+	if n == 0 {
+		mmGetPartnershipGraphEdges.mock.t.Fatalf("Times of RepositoryMock.GetPartnershipGraphEdges mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetPartnershipGraphEdges.expectedInvocations, n)
+	mmGetPartnershipGraphEdges.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetPartnershipGraphEdges
+}
+
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) invocationsDone() bool {
+	if len(mmGetPartnershipGraphEdges.expectations) == 0 && mmGetPartnershipGraphEdges.defaultExpectation == nil && mmGetPartnershipGraphEdges.mock.funcGetPartnershipGraphEdges == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetPartnershipGraphEdges.mock.afterGetPartnershipGraphEdgesCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetPartnershipGraphEdges.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetPartnershipGraphEdges implements mm_home.Repository
+func (mmGetPartnershipGraphEdges *RepositoryMock) GetPartnershipGraphEdges(ctx context.Context, filter homerepo.CompanyGraphFilter) (ca1 []homerepo.CompanyGraphEdge, err error) {
+	mm_atomic.AddUint64(&mmGetPartnershipGraphEdges.beforeGetPartnershipGraphEdgesCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetPartnershipGraphEdges.afterGetPartnershipGraphEdgesCounter, 1)
+
+	mmGetPartnershipGraphEdges.t.Helper()
+
+	if mmGetPartnershipGraphEdges.inspectFuncGetPartnershipGraphEdges != nil {
+		mmGetPartnershipGraphEdges.inspectFuncGetPartnershipGraphEdges(ctx, filter)
+	}
+
+	mm_params := RepositoryMockGetPartnershipGraphEdgesParams{ctx, filter}
+
+	// Record call args
+	mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.mutex.Lock()
+	mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.callArgs = append(mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.callArgs, &mm_params)
+	mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.mutex.Unlock()
+
+	for _, e := range mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ca1, e.results.err
+		}
+	}
+
+	if mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.defaultExpectation.params
+		mm_want_ptrs := mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetPartnershipGraphEdgesParams{ctx, filter}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetPartnershipGraphEdges.t.Errorf("RepositoryMock.GetPartnershipGraphEdges got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.filter != nil && !minimock.Equal(*mm_want_ptrs.filter, mm_got.filter) {
+				mmGetPartnershipGraphEdges.t.Errorf("RepositoryMock.GetPartnershipGraphEdges got unexpected parameter filter, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.defaultExpectation.expectationOrigins.originFilter, *mm_want_ptrs.filter, mm_got.filter, minimock.Diff(*mm_want_ptrs.filter, mm_got.filter))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetPartnershipGraphEdges.t.Errorf("RepositoryMock.GetPartnershipGraphEdges got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetPartnershipGraphEdges.GetPartnershipGraphEdgesMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetPartnershipGraphEdges.t.Fatal("No results are set for the RepositoryMock.GetPartnershipGraphEdges")
+		}
+		return (*mm_results).ca1, (*mm_results).err
+	}
+	if mmGetPartnershipGraphEdges.funcGetPartnershipGraphEdges != nil {
+		return mmGetPartnershipGraphEdges.funcGetPartnershipGraphEdges(ctx, filter)
+	}
+	mmGetPartnershipGraphEdges.t.Fatalf("Unexpected call to RepositoryMock.GetPartnershipGraphEdges. %v %v", ctx, filter)
+	return
+}
+
+// GetPartnershipGraphEdgesAfterCounter returns a count of finished RepositoryMock.GetPartnershipGraphEdges invocations
+func (mmGetPartnershipGraphEdges *RepositoryMock) GetPartnershipGraphEdgesAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPartnershipGraphEdges.afterGetPartnershipGraphEdgesCounter)
+}
+
+// GetPartnershipGraphEdgesBeforeCounter returns a count of RepositoryMock.GetPartnershipGraphEdges invocations
+func (mmGetPartnershipGraphEdges *RepositoryMock) GetPartnershipGraphEdgesBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetPartnershipGraphEdges.beforeGetPartnershipGraphEdgesCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetPartnershipGraphEdges.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetPartnershipGraphEdges *mRepositoryMockGetPartnershipGraphEdges) Calls() []*RepositoryMockGetPartnershipGraphEdgesParams {
+	mmGetPartnershipGraphEdges.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetPartnershipGraphEdgesParams, len(mmGetPartnershipGraphEdges.callArgs))
+	copy(argCopy, mmGetPartnershipGraphEdges.callArgs)
+
+	mmGetPartnershipGraphEdges.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetPartnershipGraphEdgesDone returns true if the count of the GetPartnershipGraphEdges invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetPartnershipGraphEdgesDone() bool {
+	if m.GetPartnershipGraphEdgesMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetPartnershipGraphEdgesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetPartnershipGraphEdgesMock.invocationsDone()
+}
+
+// MinimockGetPartnershipGraphEdgesInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetPartnershipGraphEdgesInspect() {
+	for _, e := range m.GetPartnershipGraphEdgesMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipGraphEdges at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetPartnershipGraphEdgesCounter := mm_atomic.LoadUint64(&m.afterGetPartnershipGraphEdgesCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetPartnershipGraphEdgesMock.defaultExpectation != nil && afterGetPartnershipGraphEdgesCounter < 1 {
+		if m.GetPartnershipGraphEdgesMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipGraphEdges at\n%s", m.GetPartnershipGraphEdgesMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetPartnershipGraphEdges at\n%s with params: %#v", m.GetPartnershipGraphEdgesMock.defaultExpectation.expectationOrigins.origin, *m.GetPartnershipGraphEdgesMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetPartnershipGraphEdges != nil && afterGetPartnershipGraphEdgesCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetPartnershipGraphEdges at\n%s", m.funcGetPartnershipGraphEdgesOrigin)
+	}
+
+	if !m.GetPartnershipGraphEdgesMock.invocationsDone() && afterGetPartnershipGraphEdgesCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetPartnershipGraphEdges at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetPartnershipGraphEdgesMock.expectedInvocations), m.GetPartnershipGraphEdgesMock.expectedInvocationsOrigin, afterGetPartnershipGraphEdgesCounter)
 	}
 }
 
@@ -6253,6 +7312,8 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetAvailableYearsInspect()
 
+			m.MinimockGetCompanyNamesInspect()
+
 			m.MinimockGetHighRiskCobiddersByYearInspect()
 
 			m.MinimockGetIndicatorsByRegionInspect()
@@ -6263,6 +7324,8 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetIndicatorsSummaryInspect()
 
+			m.MinimockGetJointBiddersGraphEdgesInspect()
+
 			m.MinimockGetMarketStatsByYearInspect()
 
 			m.MinimockGetMyActivityInspect()
@@ -6270,6 +7333,8 @@ func (m *RepositoryMock) MinimockFinish() {
 			m.MinimockGetMyTasksInspect()
 
 			m.MinimockGetPartnershipByTradeMethodInspect()
+
+			m.MinimockGetPartnershipGraphEdgesInspect()
 
 			m.MinimockGetRecentDecisionsInspect()
 
@@ -6304,15 +7369,18 @@ func (m *RepositoryMock) minimockDone() bool {
 		m.MinimockGetAllTasksDone() &&
 		m.MinimockGetAnalyticsLastUpdatedAtDone() &&
 		m.MinimockGetAvailableYearsDone() &&
+		m.MinimockGetCompanyNamesDone() &&
 		m.MinimockGetHighRiskCobiddersByYearDone() &&
 		m.MinimockGetIndicatorsByRegionDone() &&
 		m.MinimockGetIndicatorsByYearDone() &&
 		m.MinimockGetIndicatorsByYearAndRegionDone() &&
 		m.MinimockGetIndicatorsSummaryDone() &&
+		m.MinimockGetJointBiddersGraphEdgesDone() &&
 		m.MinimockGetMarketStatsByYearDone() &&
 		m.MinimockGetMyActivityDone() &&
 		m.MinimockGetMyTasksDone() &&
 		m.MinimockGetPartnershipByTradeMethodDone() &&
+		m.MinimockGetPartnershipGraphEdgesDone() &&
 		m.MinimockGetRecentDecisionsDone() &&
 		m.MinimockGetTeamActivityDone() &&
 		m.MinimockGetTenderCompetitionByYearDone() &&
