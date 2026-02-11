@@ -3,7 +3,6 @@ module github.com/DACA-Project/daca/src/backend
 go 1.24.4
 
 require (
-	codeberg.org/go-pdf/fpdf v0.11.1
 	connectrpc.com/connect v1.19.1
 	connectrpc.com/grpchealth v1.4.0
 	connectrpc.com/grpcreflect v1.3.0
@@ -18,6 +17,7 @@ require (
 	github.com/go-playground/validator/v10 v10.22.1
 	github.com/gojuno/minimock/v3 v3.4.5
 	github.com/golang-jwt/jwt/v5 v5.2.2
+	github.com/gomutex/godocx v0.1.5
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.22.0
 	github.com/hellofresh/health-go/v5 v5.5.3
@@ -59,6 +59,7 @@ require (
 	go.opentelemetry.io/otel v1.30.0 // indirect
 	go.opentelemetry.io/otel/trace v1.30.0 // indirect
 	golang.org/x/exp v0.0.0-20240909161429-701f63a606c0 // indirect
+	golang.org/x/image v0.15.0 // indirect
 )
 
 require (
