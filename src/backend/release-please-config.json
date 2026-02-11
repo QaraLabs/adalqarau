@@ -15,6 +15,7 @@
         { "type": "style", "section": "Styles", "hidden": true },
         { "type": "test", "section": "Tests", "hidden": true },
         { "type": "chore", "section": "Miscellaneous", "hidden": true },
+        { "type": "build", "section": "Build", "hidden": true },
         { "type": "ci", "section": "CI/CD", "hidden": true }
       ]
     }

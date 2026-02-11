@@ -85,6 +85,23 @@ just frontend-type-check   # Run TypeScript type checking
 6. Wait for CI on `trunk` (~60s) - check status with `gh run list`
 7. If pipeline fails: fix directly in `trunk` and push
 
+### Release-please Commit Rules (IMPORTANT)
+
+release-please only includes commits that follow Conventional Commits.
+
+- Use format: `type(scope): message`
+- For backend changes, use scope `backend` (example: `fix(backend): ...`)
+- For frontend changes, use scope `frontend` (example: `feat(frontend): ...`)
+- Supported useful types: `feat`, `fix`, `perf`, `refactor`, `build`, `chore`, `ci`, `docs`, `test`, `style`
+- Avoid plain messages like `update stuff` or `some fixes` - they are ignored by release-please parser
+- If release-please reports `commit could not be parsed`, create a follow-up conventional commit for the affected path
+
+### Backend OpenAPI Version Tagging
+
+- `just backend-generate` writes OpenAPI version into `src/backend/buf.gen.yaml` and `src/backend/api/swagger/openapi.yaml`
+- The version must come from backend tags (`backend-v*`), not frontend tags
+- Do not edit these generated version values manually; regenerate with `just backend-generate`
+
 ### Deployment
 
 1. Create PR from `trunk` to `frontend-production` or `backend-production`
