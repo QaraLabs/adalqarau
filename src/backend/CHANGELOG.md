@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/DACA-Project/daca/compare/backend-v1.10.0...backend-v1.11.0) (2026-02-11)
+
+
+### Features
+
+* **backend:** add company relationship graph visualization API ([d77fbcc](https://github.com/DACA-Project/daca/commit/d77fbcce6bf4c5fd7973f0ed0baaeb1c671772bb))
+
 ## [1.10.0](https://github.com/DACA-Project/daca/compare/backend-v1.9.6...backend-v1.10.0) (2026-02-11)
 
 
