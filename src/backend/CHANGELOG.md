@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.2](https://github.com/DACA-Project/daca/compare/backend-v1.12.1...backend-v1.12.2) (2026-02-11)
+
+
+### Bug Fixes
+
+* **backend:** convert partnership percentages from fractions to 0-100 ([1edbaaa](https://github.com/DACA-Project/daca/commit/1edbaaa6069b0f884170aadbfe0a5a8931379233))
+
 ## [1.12.1](https://github.com/DACA-Project/daca/compare/backend-v1.12.0...backend-v1.12.1) (2026-02-11)
 
 
