@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/DACA-Project/daca/compare/backend-v1.9.6...backend-v1.10.0) (2026-02-11)
+
+
+### Features
+
+* **backend:** generate company reports as DOCX using godocx ([83ba091](https://github.com/DACA-Project/daca/commit/83ba091efb4e22d8415b9316fe7a73a727bf49b2))
+
 ## [1.9.6](https://github.com/DACA-Project/daca/compare/backend-v1.9.5...backend-v1.9.6) (2026-02-11)
 
 
