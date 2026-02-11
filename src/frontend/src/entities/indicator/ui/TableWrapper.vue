@@ -12,20 +12,42 @@ defineProps<{
 
 <template>
   <!-- Filters toolbar -->
-  <div
-    class="flex flex-wrap items-center gap-3 rounded-lg border bg-card/50 p-3"
-  >
-    <slot name="search" />
-    <div class="flex flex-col">
-      <slot name="year" />
-      <slot name="method" />
-      <slot name="deviation-type" />
-    </div>
-    <slot name="status" />
-    <div class="flex-1" />
-    <div class="flex flex-col items-end gap-1">
-      <slot name="unload" />
-      <LastUpdatedLabel :value="lastUpdated" />
+  <div class="rounded-lg border bg-card/50 p-3 shadow-sm">
+    <div
+      class="grid gap-3 lg:grid-cols-[minmax(360px,1fr)_auto] lg:items-stretch"
+    >
+      <div class="min-w-0">
+        <div class="flex min-w-0 flex-col gap-3">
+          <div class="min-w-0">
+            <slot name="search" />
+          </div>
+
+          <div
+            v-if="
+              $slots.year ||
+              $slots.method ||
+              $slots['deviation-type'] ||
+              $slots.status
+            "
+            class="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center"
+          >
+            <slot name="year" />
+            <slot name="method" />
+            <slot name="deviation-type" />
+            <slot name="status" />
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-if="$slots.unload || lastUpdated"
+        class="flex w-full flex-col items-end gap-1.5 lg:w-auto"
+      >
+        <div class="flex w-full justify-end sm:w-auto">
+          <slot name="unload" />
+        </div>
+        <LastUpdatedLabel :value="lastUpdated" />
+      </div>
     </div>
   </div>
 

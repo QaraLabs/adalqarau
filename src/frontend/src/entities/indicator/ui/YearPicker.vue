@@ -44,9 +44,13 @@ const year = defineModel<string>({ default: "" });
           variant="outline"
           role="combobox"
           :aria-expanded="open"
-          class="w-[180px] justify-between"
+          class="w-full justify-between sm:w-[180px]"
         >
-          {{ options.find((option) => option.value === year)?.label ?? "Все" }}
+          <span class="truncate">
+            {{
+              options.find((option) => option.value === year)?.label ?? "Все"
+            }}
+          </span>
 
           <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -81,7 +85,8 @@ const year = defineModel<string>({ default: "" });
     <Button
       v-if="year"
       variant="outline"
-      class="flex w-[50px] items-center gap-1"
+      size="icon"
+      aria-label="Сбросить год"
       @click="year = ''"
     >
       <Trash class="h-4 w-4 shrink-0 opacity-50" />

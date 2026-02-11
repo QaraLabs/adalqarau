@@ -57,9 +57,9 @@ const selectedLabel = () => {
           variant="outline"
           role="combobox"
           :aria-expanded="open"
-          class="w-[220px] justify-between"
+          class="w-full justify-between sm:w-[260px]"
         >
-          {{ selectedLabel() }}
+          <span class="truncate">{{ selectedLabel() }}</span>
           <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -92,7 +92,8 @@ const selectedLabel = () => {
     <Button
       v-if="status && status !== 'INDICATOR_STATUS_IN_REVIEW'"
       variant="outline"
-      class="flex w-[50px] items-center gap-1"
+      size="icon"
+      aria-label="Сбросить статус"
       @click="
         () => {
           status = 'INDICATOR_STATUS_IN_REVIEW';

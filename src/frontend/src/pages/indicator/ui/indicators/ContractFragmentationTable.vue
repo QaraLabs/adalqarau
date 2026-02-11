@@ -295,9 +295,13 @@ const tableData = computed(() => data.value?.contractFragmentations ?? []);
 <template>
   <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
     <template #search>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />
-        <Input v-model="truCode" class="h-9 w-40" placeholder="Код ТРУ" />
+        <Input
+          v-model="truCode"
+          class="h-9 w-full min-w-40 flex-1 sm:w-40 sm:flex-none"
+          placeholder="Код ТРУ"
+        />
       </div>
     </template>
     <template #year>

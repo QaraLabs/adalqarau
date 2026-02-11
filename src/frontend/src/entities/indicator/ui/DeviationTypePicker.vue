@@ -37,7 +37,7 @@ const selectedLabel = computed(() => {
           variant="outline"
           role="combobox"
           :aria-expanded="open"
-          class="w-[180px] justify-between"
+          class="w-full justify-between sm:w-[180px]"
         >
           <p class="truncate">{{ selectedLabel }}</p>
           <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -78,7 +78,8 @@ const selectedLabel = computed(() => {
     <Button
       v-if="deviationType !== 0"
       variant="outline"
-      class="flex w-[50px] items-center gap-1"
+      size="icon"
+      aria-label="Сбросить тип отклонения"
       @click="deviationType = 0"
     >
       <Trash class="h-4 w-4 shrink-0 opacity-50" />

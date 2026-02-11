@@ -152,7 +152,7 @@ const features = [
     <div
       class="relative flex w-full flex-col items-center justify-between p-8 lg:w-1/3 lg:border-l"
     >
-      <!-- Theme Switcher (only on production, dev uses DevTools) -->
+      <!-- Theme Switcher -->
       <DropdownMenu v-if="IS_PROD">
         <DropdownMenuTrigger as-child>
           <Button variant="ghost" size="icon" class="absolute top-4 right-4">
