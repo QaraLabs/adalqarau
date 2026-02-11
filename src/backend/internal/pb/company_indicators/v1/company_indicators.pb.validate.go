@@ -39,6 +39,216 @@ var (
 	_ = sharedv1.SortIndicator(0)
 )
 
+// Validate checks the field values on GenerateCompanyReportRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GenerateCompanyReportRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GenerateCompanyReportRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GenerateCompanyReportRequestMultiError, or nil if none found.
+func (m *GenerateCompanyReportRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GenerateCompanyReportRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Bin
+
+	if len(errors) > 0 {
+		return GenerateCompanyReportRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GenerateCompanyReportRequestMultiError is an error wrapping multiple
+// validation errors returned by GenerateCompanyReportRequest.ValidateAll() if
+// the designated constraints aren't met.
+type GenerateCompanyReportRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GenerateCompanyReportRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GenerateCompanyReportRequestMultiError) AllErrors() []error { return m }
+
+// GenerateCompanyReportRequestValidationError is the validation error returned
+// by GenerateCompanyReportRequest.Validate if the designated constraints
+// aren't met.
+type GenerateCompanyReportRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GenerateCompanyReportRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GenerateCompanyReportRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GenerateCompanyReportRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GenerateCompanyReportRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GenerateCompanyReportRequestValidationError) ErrorName() string {
+	return "GenerateCompanyReportRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GenerateCompanyReportRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGenerateCompanyReportRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GenerateCompanyReportRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GenerateCompanyReportRequestValidationError{}
+
+// Validate checks the field values on GenerateCompanyReportResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GenerateCompanyReportResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GenerateCompanyReportResponse with
+// the rules defined in the proto definition for this message. If any rules
+// are violated, the result is a list of violation errors wrapped in
+// GenerateCompanyReportResponseMultiError, or nil if none found.
+func (m *GenerateCompanyReportResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GenerateCompanyReportResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Url
+
+	if len(errors) > 0 {
+		return GenerateCompanyReportResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GenerateCompanyReportResponseMultiError is an error wrapping multiple
+// validation errors returned by GenerateCompanyReportResponse.ValidateAll()
+// if the designated constraints aren't met.
+type GenerateCompanyReportResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GenerateCompanyReportResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GenerateCompanyReportResponseMultiError) AllErrors() []error { return m }
+
+// GenerateCompanyReportResponseValidationError is the validation error
+// returned by GenerateCompanyReportResponse.Validate if the designated
+// constraints aren't met.
+type GenerateCompanyReportResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GenerateCompanyReportResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GenerateCompanyReportResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GenerateCompanyReportResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GenerateCompanyReportResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GenerateCompanyReportResponseValidationError) ErrorName() string {
+	return "GenerateCompanyReportResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GenerateCompanyReportResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGenerateCompanyReportResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GenerateCompanyReportResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GenerateCompanyReportResponseValidationError{}
+
 // Validate checks the field values on GetCompanyIndicatorsRequest with the
 // rules defined in the proto definition for this message. If any rules are
 // violated, the first error encountered is returned, or nil if there are no violations.

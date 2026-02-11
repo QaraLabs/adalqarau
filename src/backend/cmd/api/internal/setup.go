@@ -385,6 +385,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 	companyIndicatorsSvc := companyindicators.NewCompanyIndicatorsService(
 		repos.CompanyIndicators,
 		repos.CustomerSupplier,
+		s3,
 	)
 
 	frequentCobiddersSvc := frequentcobidders.NewService(

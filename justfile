@@ -228,7 +228,7 @@ _buf-gen:
     PROTOC_OPENAPI=$(command -v protoc-gen-openapi 2>/dev/null || echo "bin/protoc-gen-openapi")
     PROTOC_VTPROTO=$(command -v protoc-gen-go-vtproto 2>/dev/null || echo "bin/protoc-gen-go-vtproto")
     PROTOC_CONNECT=$(command -v protoc-gen-connect-go 2>/dev/null || echo "bin/protoc-gen-connect-go")
-    VERSION=$(git describe --tags --always 2>/dev/null || echo "dev")
+    VERSION=$(git describe --tags --match 'backend-v*' --always 2>/dev/null || git describe --tags --always 2>/dev/null || echo "dev")
     printf '%s\n' \
     "version: v1" \
     "managed:" \

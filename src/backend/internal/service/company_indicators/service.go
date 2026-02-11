@@ -45,14 +45,34 @@ type CustomerSupplierRepository interface {
 type Service struct {
 	repo                 Repository
 	customerSupplierRepo CustomerSupplierRepository
+	reportStorage        ReportStorage
+}
+
+//go:generate minimock -i ReportStorage -o ./mocks -s "_mock.go"
+type ReportStorage interface {
+	UploadFile(
+		ctx context.Context,
+		bucket, key string,
+		data []byte,
+		contentType string,
+	) (string, error)
+	GetPermanentFileURL(bucket, key string) (string, error)
+	GetBucket() string
 }
 
 func NewCompanyIndicatorsService(
 	repo Repository,
 	customerSupplierRepo CustomerSupplierRepository,
+	reportStorage ...ReportStorage,
 ) *Service {
+	var storage ReportStorage
+	if len(reportStorage) > 0 {
+		storage = reportStorage[0]
+	}
+
 	return &Service{
 		repo:                 repo,
 		customerSupplierRepo: customerSupplierRepo,
+		reportStorage:        storage,
 	}
 }
