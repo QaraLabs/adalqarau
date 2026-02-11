@@ -114,7 +114,7 @@ const nodeTypeBadge = computed(() => {
             size="sm"
             class="flex-1"
             as="a"
-            :href="`/company/${node.id}`"
+            :href="`/indicators/COMPANY_INDICATORS?bin=${node.id}`"
             target="_blank"
           >
             <ExternalLink class="mr-1.5 h-3.5 w-3.5" />

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
-import { Network, AlertTriangle, Info, X } from "lucide-vue-next";
+import { Network, AlertTriangle, X, ZoomIn, Search } from "lucide-vue-next";
 import {
   Card,
   CardHeader,
@@ -9,10 +9,21 @@ import {
   CardDescription,
   CardContent,
 } from "@/shared/ui/card";
-import { GraphChart } from "@/shared/ui/chart";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import {
+  NetworkGraph,
+  type NetworkNode,
+  type NetworkEdge,
+} from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 import { api } from "@/shared/api";
 import { getLastUpdated } from "@/shared/lib/last-updated";
 import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
@@ -33,16 +44,19 @@ const defaultYear = computed(() =>
 );
 const selectedYear = ref(String(defaultYear.value));
 const minEdgeWeight = ref(15);
-const minPercentage = ref(50);
+const minPercentage = ref(70);
 const participantCount = ref(2);
 const focusBins = ref<string[]>([]);
 const focusCompanyName = ref("");
 const selectedNode = ref<GraphNodeData | null>(null);
 const showNodeModal = ref(false);
+const selectedEdge = ref<Record<string, unknown> | null>(null);
+const showEdgeModal = ref(false);
+const graphRef = ref<InstanceType<typeof NetworkGraph> | null>(null);
 
 // Debounce timer
 const debouncedMinEdgeWeight = ref(15);
-const debouncedMinPercentage = ref(50);
+const debouncedMinPercentage = ref(70);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 watch(minEdgeWeight, (val) => {
@@ -98,10 +112,7 @@ const { data, isPending } = useQuery({
       year:
         selectedYear.value !== "all" ? Number(selectedYear.value) : undefined,
       minEdgeWeight: debouncedMinEdgeWeight.value,
-      minPercentage:
-        graphType.value === "joint_bidders"
-          ? debouncedMinPercentage.value
-          : undefined,
+      minPercentage: debouncedMinPercentage.value,
       participantCount:
         graphType.value === "joint_bidders"
           ? participantCount.value
@@ -120,162 +131,88 @@ const edgeCount = computed(() =>
   Number(data.value?.metadata?.returnedEdges || 0),
 );
 const isTruncated = computed(() => data.value?.metadata?.truncated === true);
-const isLargeGraph = computed(() => nodeCount.value > 300);
 
-// Build ECharts graph options
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const chartOption = computed<any>(() => {
-  if (!data.value?.nodes?.length) return {};
+// Build vis-network data
+const riskColors: Record<string, string> = {
+  high: "#ef4444",
+  medium: "#f97316",
+  low: "#94a3b8",
+};
 
-  const nodes = data.value.nodes;
-  const edges = data.value.edges || [];
+const graphNodes = computed<NetworkNode[]>(() => {
+  if (!data.value?.nodes?.length) return [];
 
-  // Compute value threshold for labels (top 20%)
-  const values = nodes.map((n) => Number(n.value || 0)).sort((a, b) => b - a);
-  const labelThreshold = values[Math.floor(values.length * 0.2)] || 0;
-
-  const categoryMap: Record<string, number> = {
-    customer: 0,
-    supplier: 1,
-    both: 2,
-  };
-
-  const categories = [
-    { name: "Заказчик", itemStyle: { color: "#f59e0b" } },
-    { name: "Поставщик", itemStyle: { color: "#10b981" } },
-    { name: "Заказчик/Поставщик", itemStyle: { color: "#3b82f6" } },
-  ];
-
-  const totalNodes = nodes.length;
-  const useForceLayout = totalNodes <= 300;
-  const disableAnimation = totalNodes > 300;
-
-  const chartNodes = nodes.map((n) => {
+  return data.value.nodes.map((n) => {
     const val = Number(n.value || 0);
+    const id = n.id ?? "";
+    const name = n.name || id;
     return {
-      id: n.id,
-      name: n.name || n.id,
+      id,
+      label: name,
+      group: n.nodeType || "both",
       value: val,
-      symbolSize: Math.max(8, Math.sqrt(val) * 2),
-      category: categoryMap[n.nodeType || "both"] ?? 2,
-      label: {
-        show: val > labelThreshold,
-      },
-      // Store full data for click handling
-      nodeData: {
-        id: n.id,
-        name: n.name || n.id,
+      title: `<b>${name}</b><br>БИН: ${id}<br>Контракты: ${val}<br>Партнёры: ${Number(n.metadata?.uniquePartners || 0)}`,
+      data: {
+        id,
+        name,
         nodeType: n.nodeType || "both",
         value: val,
         regionId: n.regionId,
         customerContracts: Number(n.metadata?.customerContracts || 0),
         supplierContracts: Number(n.metadata?.supplierContracts || 0),
         uniquePartners: Number(n.metadata?.uniquePartners || 0),
-      } as GraphNodeData,
+      } satisfies GraphNodeData,
     };
   });
+});
 
-  const riskColors: Record<string, string> = {
-    high: "#ef4444",
-    medium: "#f97316",
-    low: "#94a3b8",
-  };
+const graphEdges = computed<NetworkEdge[]>(() => {
+  if (!data.value?.edges?.length) return [];
 
-  const chartEdges = edges.map((e) => ({
-    source: e.source,
-    target: e.target,
+  return data.value.edges.map((e) => ({
+    from: e.source!,
+    to: e.target!,
     value: Number(e.weight || 0),
-    lineStyle: {
-      width: Math.max(1, Math.log(Number(e.weight || 1)) * 1.5),
-      color: riskColors[e.metadata?.riskLevel || "low"] || "#94a3b8",
-      curveness: 0.1,
-    },
-    edgeData: {
+    color: riskColors[e.metadata?.riskLevel || "low"] || "#94a3b8",
+    title: `${e.source} → ${e.target}<br>Контрактов: ${e.weight}${e.percentage ? `<br>Процент: ${Number(e.percentage).toFixed(1)}%` : ""}`,
+    data: {
+      source: e.source,
+      target: e.target,
       weight: Number(e.weight || 0),
       percentage: e.percentage || 0,
       riskLevel: e.metadata?.riskLevel || "low",
-      status: e.metadata?.status || "",
       customerPercentage: e.metadata?.customerPercentage || 0,
       supplierPercentage: e.metadata?.supplierPercentage || 0,
     },
   }));
-
-  return {
-    tooltip: {
-      trigger: "item",
-      formatter: (params: Record<string, unknown>) => {
-        const data = params.data as Record<string, unknown>;
-        if (params.dataType === "node") {
-          const nd = data.nodeData as GraphNodeData | undefined;
-          if (!nd) return "";
-          return `<b>${nd.name}</b><br/>
-            БИН: ${nd.id}<br/>
-            Контракты: ${nd.value}<br/>
-            Партнёры: ${nd.uniquePartners}`;
-        }
-        if (params.dataType === "edge") {
-          const ed = data.edgeData as Record<string, unknown> | undefined;
-          if (!ed) return "";
-          const src = (data.source as string) || "";
-          const tgt = (data.target as string) || "";
-          return `${src} → ${tgt}<br/>
-            Контрактов: ${ed.weight}<br/>
-            ${ed.percentage ? `Процент: ${Number(ed.percentage).toFixed(1)}%` : ""}`;
-        }
-        return "";
-      },
-    },
-    legend: {
-      data: categories.map((c) => c.name),
-      bottom: 0,
-    },
-    animationDuration: disableAnimation ? 0 : 1000,
-    series: [
-      {
-        type: "graph",
-        layout: useForceLayout ? "force" : "circular",
-        circular: useForceLayout ? undefined : { rotateLabel: true },
-        data: chartNodes,
-        edges: chartEdges,
-        categories,
-        roam: true,
-        draggable: true,
-        label: {
-          show: true,
-          position: "right",
-          fontSize: 10,
-        },
-        labelLayout: {
-          hideOverlap: true,
-        },
-        emphasis: {
-          focus: "adjacency",
-          lineStyle: {
-            width: 4,
-          },
-        },
-        force: useForceLayout
-          ? {
-              repulsion: 100,
-              edgeLength: [50, 150],
-              gravity: 0.1,
-              friction: 0.6,
-              layoutAnimation: true,
-            }
-          : undefined,
-      },
-    ],
-  };
 });
 
 // Click handler
-const handleChartClick = (params: Record<string, unknown>) => {
-  if (params.dataType === "node") {
-    const data = params.data as { nodeData?: GraphNodeData };
-    if (data?.nodeData) {
-      selectedNode.value = data.nodeData;
-      showNodeModal.value = true;
-    }
+const handleNodeClick = (
+  _nodeId: string,
+  nodeData: Record<string, unknown> | undefined,
+) => {
+  if (nodeData) {
+    selectedNode.value = nodeData as unknown as GraphNodeData;
+    showNodeModal.value = true;
+  }
+};
+
+// Edge click handler
+const handleEdgeClick = (
+  _edgeId: string,
+  edgeData: Record<string, unknown> | undefined,
+) => {
+  if (edgeData) {
+    // Enrich with company names
+    const srcNode = data.value?.nodes?.find((n) => n.id === edgeData.source);
+    const tgtNode = data.value?.nodes?.find((n) => n.id === edgeData.target);
+    selectedEdge.value = {
+      ...edgeData,
+      sourceName: srcNode?.name || edgeData.source,
+      targetName: tgtNode?.name || edgeData.target,
+    };
+    showEdgeModal.value = true;
   }
 };
 
@@ -298,11 +235,40 @@ const handleReset = () => {
   selectedYear.value = String(defaultYear.value);
   minEdgeWeight.value = 15;
   debouncedMinEdgeWeight.value = 15;
-  minPercentage.value = 50;
-  debouncedMinPercentage.value = 50;
+  minPercentage.value = 70;
+  debouncedMinPercentage.value = 70;
   participantCount.value = 2;
   focusBins.value = [];
   focusCompanyName.value = "";
+};
+
+const handleFitGraph = () => {
+  graphRef.value?.fit();
+};
+
+// Search
+const searchQuery = ref("");
+const searchResults = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q || q.length < 3 || !data.value?.nodes?.length) return [];
+  return data.value.nodes
+    .filter(
+      (n) =>
+        n.id?.toLowerCase().includes(q) || n.name?.toLowerCase().includes(q),
+    )
+    .slice(0, 8);
+});
+
+const handleSearchSelect = (bin: string) => {
+  searchQuery.value = "";
+  const net = graphRef.value?.network();
+  if (net) {
+    net.selectNodes([bin], true);
+    net.focus(bin, {
+      scale: 1.5,
+      animation: { duration: 500, easingFunction: "easeInOutQuad" },
+    });
+  }
 };
 </script>
 
@@ -372,18 +338,6 @@ const handleReset = () => {
         </span>
       </div>
 
-      <div
-        v-if="isLargeGraph && !isPending"
-        class="flex items-center gap-2 rounded-lg border px-4 py-3 text-sm text-muted-foreground"
-      >
-        <Info class="h-4 w-4 shrink-0" />
-        <span>
-          Большой граф ({{ nodeCount }} узлов) — используется круговая
-          раскладка. Увеличьте минимум контрактов для графа с физикой (&le;300
-          узлов).
-        </span>
-      </div>
-
       <!-- Ego network banner -->
       <div
         v-if="focusBins.length > 0"
@@ -399,17 +353,56 @@ const handleReset = () => {
         </Button>
       </div>
 
-      <!-- Chart -->
+      <!-- Graph -->
       <div v-if="isPending" class="flex items-center justify-center py-20">
-        <Skeleton class="h-[600px] w-full rounded-xl" />
+        <Skeleton class="h-[700px] w-full rounded-xl" />
       </div>
 
-      <GraphChart
-        v-else-if="chartOption.series"
-        :option="chartOption"
-        height="600px"
-        @click="handleChartClick"
-      />
+      <template v-else-if="graphNodes.length > 0">
+        <div class="flex items-end justify-between gap-4">
+          <!-- Search -->
+          <div class="relative w-72">
+            <div class="relative">
+              <Search
+                class="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                v-model="searchQuery"
+                placeholder="Поиск по БИН или названию..."
+                class="pl-9"
+              />
+            </div>
+            <div
+              v-if="searchResults.length > 0"
+              class="absolute z-20 mt-1 w-full rounded-md border bg-popover p-1 shadow-md"
+            >
+              <button
+                v-for="result in searchResults"
+                :key="result.id"
+                class="flex w-full flex-col items-start rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent"
+                @click="handleSearchSelect(result.id!)"
+              >
+                <span class="font-medium">{{ result.name }}</span>
+                <span class="text-xs text-muted-foreground">{{
+                  result.id
+                }}</span>
+              </button>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" @click="handleFitGraph">
+            <ZoomIn class="mr-1.5 h-3.5 w-3.5" />
+            Вписать в экран
+          </Button>
+        </div>
+        <NetworkGraph
+          ref="graphRef"
+          :nodes="graphNodes"
+          :edges="graphEdges"
+          height="700px"
+          @node-click="handleNodeClick"
+          @edge-click="handleEdgeClick"
+        />
+      </template>
 
       <div
         v-else
@@ -426,4 +419,49 @@ const handleReset = () => {
     :node="selectedNode"
     @filter-to-company="handleFilterToCompany"
   />
+
+  <!-- Edge details modal -->
+  <Dialog :open="showEdgeModal" @update:open="showEdgeModal = $event">
+    <DialogContent class="max-w-md">
+      <DialogHeader>
+        <DialogTitle class="text-base">Связь между компаниями</DialogTitle>
+      </DialogHeader>
+      <div v-if="selectedEdge" class="space-y-4">
+        <div class="space-y-2">
+          <div class="rounded-lg border p-3">
+            <div class="text-xs text-muted-foreground">Заказчик</div>
+            <div class="font-medium">{{ selectedEdge.sourceName }}</div>
+            <code class="text-xs text-muted-foreground">{{
+              selectedEdge.source
+            }}</code>
+          </div>
+          <div class="rounded-lg border p-3">
+            <div class="text-xs text-muted-foreground">Поставщик</div>
+            <div class="font-medium">{{ selectedEdge.targetName }}</div>
+            <code class="text-xs text-muted-foreground">{{
+              selectedEdge.target
+            }}</code>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-lg border p-3 text-center">
+            <div class="text-2xl font-bold">{{ selectedEdge.weight }}</div>
+            <div class="text-xs text-muted-foreground">Контрактов</div>
+          </div>
+          <div class="rounded-lg border p-3 text-center">
+            <div class="text-2xl font-bold">
+              {{ Number(selectedEdge.customerPercentage).toFixed(1) }}%
+            </div>
+            <div class="text-xs text-muted-foreground">% заказчика</div>
+          </div>
+          <div class="rounded-lg border p-3 text-center">
+            <div class="text-2xl font-bold">
+              {{ Number(selectedEdge.supplierPercentage).toFixed(1) }}%
+            </div>
+            <div class="text-xs text-muted-foreground">% поставщика</div>
+          </div>
+        </div>
+      </div>
+    </DialogContent>
+  </Dialog>
 </template>
