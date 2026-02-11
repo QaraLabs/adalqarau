@@ -18,8 +18,8 @@ const (
 	defaultMinEdgeWeightYear     int32 = 5
 	defaultMinEdgeWeightAllYears int32 = 20
 	defaultMinPercentage               = 50.0
-	defaultMaxEdgesYear          int32 = 3000
-	defaultMaxEdgesAllYears      int32 = 15000
+	defaultMaxEdgesYear          int32 = 1000
+	defaultMaxEdgesAllYears      int32 = 5000
 )
 
 func (i *Implementation) GetCompanyGraph(

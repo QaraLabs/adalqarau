@@ -32,7 +32,7 @@ const defaultYear = computed(() =>
   props.showCurrentYear ? props.currentYear : props.currentYear - 1,
 );
 const selectedYear = ref(String(defaultYear.value));
-const minEdgeWeight = ref(5);
+const minEdgeWeight = ref(15);
 const minPercentage = ref(50);
 const participantCount = ref(2);
 const focusBins = ref<string[]>([]);
@@ -41,7 +41,7 @@ const selectedNode = ref<GraphNodeData | null>(null);
 const showNodeModal = ref(false);
 
 // Debounce timer
-const debouncedMinEdgeWeight = ref(5);
+const debouncedMinEdgeWeight = ref(15);
 const debouncedMinPercentage = ref(50);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -70,8 +70,8 @@ watch(selectedYear, (val) => {
     minEdgeWeight.value = 20;
     debouncedMinEdgeWeight.value = 20;
   } else {
-    minEdgeWeight.value = 5;
-    debouncedMinEdgeWeight.value = 5;
+    minEdgeWeight.value = 15;
+    debouncedMinEdgeWeight.value = 15;
   }
 });
 
@@ -120,7 +120,7 @@ const edgeCount = computed(() =>
   Number(data.value?.metadata?.returnedEdges || 0),
 );
 const isTruncated = computed(() => data.value?.metadata?.truncated === true);
-const isLargeGraph = computed(() => nodeCount.value > 3000);
+const isLargeGraph = computed(() => nodeCount.value > 300);
 
 // Build ECharts graph options
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -146,7 +146,9 @@ const chartOption = computed<any>(() => {
     { name: "Заказчик/Поставщик", itemStyle: { color: "#3b82f6" } },
   ];
 
-  const disableAnimation = nodeCount.value > 2000;
+  const totalNodes = nodes.length;
+  const useForceLayout = totalNodes <= 300;
+  const disableAnimation = totalNodes > 300;
 
   const chartNodes = nodes.map((n) => {
     const val = Number(n.value || 0);
@@ -231,7 +233,8 @@ const chartOption = computed<any>(() => {
     series: [
       {
         type: "graph",
-        layout: "force",
+        layout: useForceLayout ? "force" : "circular",
+        circular: useForceLayout ? undefined : { rotateLabel: true },
         data: chartNodes,
         edges: chartEdges,
         categories,
@@ -251,12 +254,15 @@ const chartOption = computed<any>(() => {
             width: 4,
           },
         },
-        force: {
-          repulsion: nodeCount.value > 2000 ? 200 : 100,
-          edgeLength: [50, 150],
-          gravity: 0.1,
-          layoutAnimation: !disableAnimation,
-        },
+        force: useForceLayout
+          ? {
+              repulsion: 100,
+              edgeLength: [50, 150],
+              gravity: 0.1,
+              friction: 0.6,
+              layoutAnimation: true,
+            }
+          : undefined,
       },
     ],
   };
@@ -290,8 +296,8 @@ const clearFocusBins = () => {
 const handleReset = () => {
   graphType.value = "partnership";
   selectedYear.value = String(defaultYear.value);
-  minEdgeWeight.value = 5;
-  debouncedMinEdgeWeight.value = 5;
+  minEdgeWeight.value = 15;
+  debouncedMinEdgeWeight.value = 15;
   minPercentage.value = 50;
   debouncedMinPercentage.value = 50;
   participantCount.value = 2;
@@ -372,8 +378,9 @@ const handleReset = () => {
       >
         <Info class="h-4 w-4 shrink-0" />
         <span>
-          Большой граф ({{ nodeCount }} узлов) может работать медленно.
-          Рекомендуем применить фильтры.
+          Большой граф ({{ nodeCount }} узлов) — используется круговая
+          раскладка. Увеличьте минимум контрактов для графа с физикой (&le;300
+          узлов).
         </span>
       </div>
 
