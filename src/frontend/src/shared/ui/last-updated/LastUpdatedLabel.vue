@@ -13,7 +13,10 @@ const label = computed(() => {
 </script>
 
 <template>
-  <div v-if="label" class="text-xs text-muted-foreground">
+  <div
+    v-if="label"
+    class="text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+  >
     Обновлено: {{ label }}
   </div>
 </template>

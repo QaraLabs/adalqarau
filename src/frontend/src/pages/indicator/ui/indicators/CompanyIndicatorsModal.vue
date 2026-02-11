@@ -235,11 +235,13 @@ function closeModal() {
         </div>
       </DialogHeader>
 
-      <div class="flex flex-shrink-0 items-center gap-4 border-b py-2">
-        <div class="flex items-center gap-2">
+      <div
+        class="flex flex-shrink-0 flex-wrap items-center gap-3 border-b py-2"
+      >
+        <div class="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <span class="text-sm text-muted-foreground">Фильтр:</span>
           <Select v-model="indicatorFilter" @update:model-value="page = 1">
-            <SelectTrigger class="w-56">
+            <SelectTrigger class="w-full sm:w-56">
               <SelectValue placeholder="Все индикаторы" />
             </SelectTrigger>
             <SelectContent>
@@ -265,7 +267,7 @@ function closeModal() {
           :href="`https://goszakup.gov.kz/ru/registry/company/${data?.company?.pid}`"
           target="_blank"
           rel="noopener noreferrer"
-          class="ml-auto flex items-center gap-1 text-sm text-primary hover:underline"
+          class="flex w-full items-center justify-end gap-1 text-sm text-primary hover:underline sm:ml-auto sm:w-auto"
         >
           Открыть на GosZakup
           <ExternalLink class="h-3 w-3" />

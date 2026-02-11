@@ -337,7 +337,7 @@ const tableData = computed(() => data.value?.jointBidders ?? []);
 <template>
   <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
     <template #search>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />
       </div>
     </template>

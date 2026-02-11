@@ -236,6 +236,15 @@ class APIClient {
     );
   }
 
+  createCompanyReport(bin: string) {
+    return this.request<{ url: string }>(
+      this.client.POST("/v1/company_indicators/{bin}/report", {
+        params: { path: { bin } },
+        body: { bin },
+      }),
+    );
+  }
+
   getSuperDumpingContracts(
     body: paths["/v1/super_dumping"]["post"]["requestBody"]["content"]["application/json"],
   ) {

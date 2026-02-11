@@ -19,32 +19,34 @@ const selectedVariant = computed(() => {
 </script>
 
 <template>
-  <div class="flex items-center gap-3">
-    <div class="flex flex-col">
+  <div class="flex w-full min-w-0 flex-wrap items-center gap-2">
+    <div
+      class="inline-flex w-full overflow-hidden rounded-md border border-input bg-background/30 sm:w-auto"
+    >
       <template v-for="(label, value, index) in SEARCH_VARIANTS" :key="value">
         <button
           type="button"
           :data-state="variant === value ? 'on' : 'off'"
           :class="[
-            'inline-flex h-9 items-center justify-start border border-input bg-transparent px-4 text-sm font-medium shadow-xs transition-colors',
+            'inline-flex h-9 flex-1 items-center justify-center px-3 text-sm font-medium transition-colors sm:flex-none',
             'hover:bg-accent hover:text-accent-foreground',
             'data-[state=on]:bg-accent data-[state=on]:text-accent-foreground',
             'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-            index === 0 && 'rounded-t-md',
-            index === Object.keys(SEARCH_VARIANTS).length - 1 && 'rounded-b-md',
-            index !== 0 && 'border-t-0',
+            index !== Object.keys(SEARCH_VARIANTS).length - 1 &&
+              'border-r border-input',
           ]"
           @click="variant = value"
         >
-          {{ label }}
+          <span class="truncate">{{ label }}</span>
         </button>
       </template>
     </div>
+
     <Input
       v-model.lazy="model"
       type="text"
       :placeholder="`Поиск по ${selectedVariant}...`"
-      class="h-9 w-full min-w-40 md:w-64"
+      class="h-9 w-full min-w-40 flex-1 sm:w-[280px] lg:w-[340px]"
     />
   </div>
 </template>

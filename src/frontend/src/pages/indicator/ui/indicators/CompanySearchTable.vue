@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useQuery, keepPreviousData } from "@tanstack/vue-query";
+import { useQuery, keepPreviousData, useMutation } from "@tanstack/vue-query";
 import { useRouteQuery } from "@vueuse/router";
 import { useDebounce } from "@vueuse/core";
 import { useRouter } from "vue-router";
@@ -18,6 +18,8 @@ import {
   Check,
   Copy,
   Eye,
+  Download,
+  Loader2,
 } from "lucide-vue-next";
 import {
   Table,
@@ -203,6 +205,43 @@ function copyBin(bin: string) {
   navigator.clipboard.writeText(bin);
 }
 
+const activeReportBin = ref<string | null>(null);
+
+const { mutate: createCompanyReport } = useMutation({
+  mutationFn: async (bin: string) => {
+    activeReportBin.value = bin;
+    return api.createCompanyReport(bin);
+  },
+  onSuccess: async (data) => {
+    await startDownloadFromURL(data.url);
+  },
+  onSettled: () => {
+    activeReportBin.value = null;
+  },
+});
+
+async function startDownloadFromURL(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error("Не удалось скачать файл отчета");
+  }
+
+  const blob = await response.blob();
+  const objectURL = URL.createObjectURL(blob);
+
+  const pathname = new URL(url).pathname;
+  const fallbackName = "company-report.docx";
+  const fileName = pathname.split("/").pop() || fallbackName;
+
+  const link = document.createElement("a");
+  link.href = objectURL;
+  link.download = fileName;
+  link.rel = "noopener noreferrer";
+  link.click();
+
+  URL.revokeObjectURL(objectURL);
+}
+
 const expandedRows = ref<Set<number>>(new Set());
 
 function toggleRow(index: number) {
@@ -313,10 +352,10 @@ function getIndicatorCount(
       :last-updated="getLastUpdated(data)"
     >
       <template #search>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <input
             v-model="query"
-            class="h-9 w-80 rounded-md border bg-background px-3 text-sm"
+            class="h-9 w-full min-w-40 flex-1 rounded-md border bg-background px-3 text-sm sm:w-80"
             placeholder="БИН или наименование компании..."
             autocomplete="off"
           />
@@ -424,6 +463,33 @@ function getIndicatorCount(
                           </TooltipTrigger>
                           <TooltipContent>
                             Подробнее об индикаторах
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger as-child>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              :disabled="
+                                !company.company?.bin ||
+                                activeReportBin === company.company?.bin
+                              "
+                              @click.stop="
+                                company.company?.bin &&
+                                createCompanyReport(company.company.bin)
+                              "
+                            >
+                              <Loader2
+                                v-if="activeReportBin === company.company?.bin"
+                                class="h-4 w-4 animate-spin"
+                              />
+                              <Download v-else class="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            Сформировать и скачать DOCX-отчет
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>

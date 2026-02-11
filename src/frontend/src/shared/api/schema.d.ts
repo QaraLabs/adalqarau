@@ -437,6 +437,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/company_indicators/{bin}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description GenerateCompanyReport generates a PDF report for a company by BIN,
+         *      uploads it to S3-compatible storage, and returns a download URL. */
+        post: operations["CompanyIndicatorsService_GenerateCompanyReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/company_indicators/{bin}/summary": {
         parameters: {
             query?: never;
@@ -1824,6 +1842,14 @@ export interface components {
              * @description Maximum percentage between the two.
              */
             maxPercentage: number;
+        };
+        "company_indicators.v1.GenerateCompanyReportRequest": {
+            /** @description Business Identification Number (BIN) of the company. */
+            bin: string;
+        };
+        "company_indicators.v1.GenerateCompanyReportResponse": {
+            /** @description Permanent URL to the generated PDF report in object storage. */
+            url: string;
         };
         "company_indicators.v1.GetCompanyIndicatorsResponse": {
             /** @description Company information. */
@@ -3832,6 +3858,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["company_indicators.v1.GetCompanyIndicatorsResponse"];
+                };
+            };
+        };
+    };
+    CompanyIndicatorsService_GenerateCompanyReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Business Identification Number (BIN) of the company. */
+                bin: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["company_indicators.v1.GenerateCompanyReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["company_indicators.v1.GenerateCompanyReportResponse"];
                 };
             };
         };

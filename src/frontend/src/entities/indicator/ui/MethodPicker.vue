@@ -53,7 +53,7 @@ const method = defineModel<string>({ default: "" });
           variant="outline"
           role="combobox"
           :aria-expanded="open"
-          class="w-[180px] justify-between"
+          class="w-full justify-between sm:w-[200px]"
         >
           <p class="truncate">
             {{
@@ -67,7 +67,7 @@ const method = defineModel<string>({ default: "" });
           <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent class="w-[420px] p-0">
+      <PopoverContent class="w-[calc(100vw-2rem)] p-0 sm:w-[420px]">
         <Command v-model="method">
           <CommandInput placeholder="Поиск..." />
           <CommandEmpty>No option found.</CommandEmpty>
@@ -97,7 +97,8 @@ const method = defineModel<string>({ default: "" });
     <Button
       v-if="method"
       variant="outline"
-      class="flex w-[50px] items-center gap-1"
+      size="icon"
+      aria-label="Сбросить метод"
       @click="
         () => {
           method = '';

@@ -131,45 +131,6 @@ const columns = computed<ColumnDef<AnomalousPrice>[]>(() => [
     cell: ({ row }) => formatCurrency(row.original.actualPrice),
   },
   {
-    id: "enstruMedian",
-    size: 200,
-    header: () =>
-      h(
-        DataTableColumnHeader,
-        {
-          field: "ENSTRU_MEDIAN_PRICE",
-          modelValue: sort.value,
-          "onUpdate:modelValue": (v: string) => (sort.value = v),
-        },
-        () => "Медиана ЕНС-ТРУ",
-      ),
-    cell: ({ row }) => {
-      const median = row.original.enstruMedianPrice;
-      const deviation = row.original.enstruDeviationPercentage;
-      if (!median) return h("span", { class: "text-muted-foreground" }, "—");
-      const actualPrice = row.original.actualPrice;
-      const isOverpriced = actualPrice >= median;
-      const sign = isOverpriced ? "+" : "-";
-      const deviationText = deviation
-        ? ` (${sign}${formatPercent(deviation)})`
-        : "";
-      return h("span", { class: "flex flex-col" }, [
-        h("span", formatCurrency(median)),
-        deviation
-          ? h(
-              "span",
-              {
-                class: isOverpriced
-                  ? "text-red-600 text-xs"
-                  : "text-blue-600 text-xs",
-              },
-              deviationText,
-            )
-          : null,
-      ]);
-    },
-  },
-  {
     id: "goszakupMedian",
     size: 200,
     header: () =>
@@ -302,9 +263,13 @@ const tableData = computed(() => data.value?.anomalousPrices ?? []);
 <template>
   <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
     <template #search>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />
-        <Input v-model="truCode" class="h-9 w-40" placeholder="Код ТРУ" />
+        <Input
+          v-model="truCode"
+          class="h-9 w-full min-w-40 flex-1 sm:w-40 sm:flex-none"
+          placeholder="Код ТРУ"
+        />
       </div>
     </template>
     <template #year>

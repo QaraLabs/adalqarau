@@ -469,10 +469,10 @@ const selectedCardLabel = computed(() => {
       :last-updated="getLastUpdated(data)"
     >
       <template #search>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <input
             v-model="bin"
-            class="h-9 w-64 rounded-md border bg-background px-3 text-sm"
+            class="h-9 w-full min-w-40 flex-1 rounded-md border bg-background px-3 text-sm sm:w-64"
             placeholder="Введите BIN (12 цифр)"
             inputmode="numeric"
             autocomplete="off"

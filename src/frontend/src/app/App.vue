@@ -5,7 +5,6 @@ import { VueQueryDevtools } from "@tanstack/vue-query-devtools";
 import { watch } from "vue";
 import { storeToRefs } from "pinia";
 import { RouterView, useRoute, useRouter } from "vue-router";
-import { DevTools } from "@/features/dev-tools";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
 import { Toaster } from "@/shared/ui/toast";
@@ -74,6 +73,5 @@ watch(authorized, async (now, was) => {
   <LoginPageSkeleton v-if="isValidating" />
   <RouterView v-else />
   <Toaster />
-  <DevTools />
   <VueQueryDevtools />
 </template>
