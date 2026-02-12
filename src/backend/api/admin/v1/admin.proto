@@ -33,6 +33,26 @@ service AdminService {
       get: "/v1/admin/user-actions"
     };
   }
+
+  // DeleteCompanyReport deletes a generated company report file
+  // and marks it as deleted in database metadata.
+  // Requires ADMIN role to access.
+  rpc DeleteCompanyReport (DeleteCompanyReportRequest)
+    returns (DeleteCompanyReportResponse) {
+    option (google.api.http) = {
+      delete: "/v1/admin/company-reports/{id}"
+    };
+  }
+
+  // GetCompanyReports returns generated company reports with pagination.
+  // Supports filtering by BIN and deletion flag.
+  // Requires ADMIN role to access.
+  rpc GetCompanyReports (GetCompanyReportsRequest)
+    returns (GetCompanyReportsResponse) {
+    option (google.api.http) = {
+      get: "/v1/admin/company-reports"
+    };
+  }
 }
 
 // GetTableStatsRequest is the request message for getting table statistics.
@@ -90,6 +110,63 @@ message UserAction {
 message GetRecentUserActionsResponse {
   // List of user actions.
   repeated UserAction actions = 1 [(google.api.field_behavior) = REQUIRED];
+  // Pagination metadata.
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteCompanyReportRequest is the request for deleting a report by ID.
+message DeleteCompanyReportRequest {
+  // Report identifier in company_reports table.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteCompanyReportResponse contains the operation result.
+message DeleteCompanyReportResponse {
+  // Human-readable success message.
+  string message = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetCompanyReportsRequest is the request for listing generated reports.
+message GetCompanyReportsRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [
+    (google.api.field_behavior) = OPTIONAL];
+  // Optional BIN filter (partial match).
+  string bin = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Optional exact filter by deletion flag.
+  optional bool is_deleted = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// CompanyReport represents report metadata entry.
+message CompanyReport {
+  // Report identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Company BIN.
+  string bin = 2 [(google.api.field_behavior) = REQUIRED];
+  // Report date in YYYY-MM-DD format.
+  string report_date = 3 [(google.api.field_behavior) = REQUIRED];
+  // Regions scope hash input.
+  string regions_scope = 4 [(google.api.field_behavior) = REQUIRED];
+  // Indicators scope hash input.
+  string indicators_scope = 5 [(google.api.field_behavior) = REQUIRED];
+  // Storage bucket.
+  string bucket = 6 [(google.api.field_behavior) = REQUIRED];
+  // Storage object key.
+  string object_key = 7 [(google.api.field_behavior) = REQUIRED];
+  // Report creator login.
+  string created_by = 8 [(google.api.field_behavior) = REQUIRED];
+  // Creation timestamp.
+  string created_at = 9 [(google.api.field_behavior) = REQUIRED];
+  // Last update timestamp.
+  string updated_at = 10 [(google.api.field_behavior) = REQUIRED];
+  // Soft-deletion flag.
+  bool is_deleted = 11 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetCompanyReportsResponse contains paginated report list.
+message GetCompanyReportsResponse {
+  // Report entries.
+  repeated CompanyReport reports = 1 [(google.api.field_behavior) = REQUIRED];
   // Pagination metadata.
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }

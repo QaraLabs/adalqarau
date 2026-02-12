@@ -396,7 +396,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		cacheSvc,
 	)
 
-	adminSvc := adminsvc.NewService(repos.Admin)
+	adminSvc := adminsvc.NewService(repos.Admin, s3)
 
 	anomalousPricesSvc := anomalousprices.NewService(
 		repos.AnomalousPrices,

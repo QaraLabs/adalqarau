@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.12.2-1-g5b6cd8fa
+    version: backend-v1.12.2-5-ga7a7689a
 paths:
     /v1/accelerated_payments:
         post:
@@ -79,6 +79,74 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse'
+    /v1/admin/company-reports:
+        get:
+            tags:
+                - AdminService
+            description: |-
+                GetCompanyReports returns generated company reports with pagination.
+                 Supports filtering by BIN and deletion flag.
+                 Requires ADMIN role to access.
+            operationId: AdminService_GetCompanyReports
+            parameters:
+                - name: pagination.page
+                  in: query
+                  description: |-
+                    Page number to retrieve (1-based).
+                     Default: 1. Minimum: 1. Maximum: unlimited
+                     (but results are bounded by database limits).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pagination.limit
+                  in: query
+                  description: |-
+                    Number of items per page.
+                     Default: 20. Minimum: 1. Maximum: 1000
+                     (enforced to protect database performance).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: bin
+                  in: query
+                  description: Optional BIN filter (partial match).
+                  schema:
+                    type: string
+                - name: isDeleted
+                  in: query
+                  description: Optional exact filter by deletion flag.
+                  schema:
+                    type: boolean
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admin.v1.GetCompanyReportsResponse'
+    /v1/admin/company-reports/{id}:
+        delete:
+            tags:
+                - AdminService
+            description: |-
+                DeleteCompanyReport deletes a generated company report file
+                 and marks it as deleted in database metadata.
+                 Requires ADMIN role to access.
+            operationId: AdminService_DeleteCompanyReport
+            parameters:
+                - name: id
+                  in: path
+                  description: Report identifier in company_reports table.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admin.v1.DeleteCompanyReportResponse'
     /v1/admin/tables/stats:
         get:
             tags:
@@ -1816,6 +1884,80 @@ components:
         accelerated_payments.v1.UpdateAcceleratedPaymentResponse:
             type: object
             properties: {}
+        admin.v1.CompanyReport:
+            required:
+                - id
+                - bin
+                - reportDate
+                - regionsScope
+                - indicatorsScope
+                - bucket
+                - objectKey
+                - createdBy
+                - createdAt
+                - updatedAt
+                - isDeleted
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Report identifier.
+                bin:
+                    type: string
+                    description: Company BIN.
+                reportDate:
+                    type: string
+                    description: Report date in YYYY-MM-DD format.
+                regionsScope:
+                    type: string
+                    description: Regions scope hash input.
+                indicatorsScope:
+                    type: string
+                    description: Indicators scope hash input.
+                bucket:
+                    type: string
+                    description: Storage bucket.
+                objectKey:
+                    type: string
+                    description: Storage object key.
+                createdBy:
+                    type: string
+                    description: Report creator login.
+                createdAt:
+                    type: string
+                    description: Creation timestamp.
+                updatedAt:
+                    type: string
+                    description: Last update timestamp.
+                isDeleted:
+                    type: boolean
+                    description: Soft-deletion flag.
+            description: CompanyReport represents report metadata entry.
+        admin.v1.DeleteCompanyReportResponse:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Human-readable success message.
+            description: DeleteCompanyReportResponse contains the operation result.
+        admin.v1.GetCompanyReportsResponse:
+            required:
+                - reports
+                - page
+            type: object
+            properties:
+                reports:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/admin.v1.CompanyReport'
+                    description: Report entries.
+                page:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    description: Pagination metadata.
+            description: GetCompanyReportsResponse contains paginated report list.
         admin.v1.GetRecentUserActionsResponse:
             required:
                 - actions

@@ -1,0 +1,31 @@
+package admin
+
+import (
+	"context"
+
+	"connectrpc.com/connect"
+
+	pb "github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+)
+
+func (i *Implementation) DeleteCompanyReport(
+	ctx context.Context,
+	req *connect.Request[pb.DeleteCompanyReportRequest],
+) (*connect.Response[pb.DeleteCompanyReportResponse], error) {
+	const op = "DeleteCompanyReport"
+
+	err := i.svc.DeleteCompanyReport(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось удалить файл отчета компании",
+			human_error.Internal,
+		)
+	}
+
+	return connect.NewResponse(&pb.DeleteCompanyReportResponse{
+		Message: "Отчет успешно удален",
+	}), nil
+}
