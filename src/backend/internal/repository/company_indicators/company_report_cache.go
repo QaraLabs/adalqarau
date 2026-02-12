@@ -20,11 +20,12 @@ func (r *Repository) GetDailyCompanyReport(
 
 	query := `
 		SELECT bucket, object_key
-		FROM company_reports_cache
+		FROM company_reports
 		WHERE bin = $1
 		  AND report_date = $2
 		  AND regions_scope = $3
 		  AND indicators_scope = $4
+		  AND is_deleted = FALSE
 		LIMIT 1`
 
 	var (
@@ -63,22 +64,24 @@ func (r *Repository) UpsertDailyCompanyReport(
 	const op = "company_indicators.Repository.UpsertDailyCompanyReport"
 
 	query := `
-		INSERT INTO company_reports_cache (
+		INSERT INTO company_reports (
 			bin,
 			report_date,
 			regions_scope,
 			indicators_scope,
 			bucket,
 			object_key,
+			is_deleted,
 			created_by,
 			created_at,
 			updated_at
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+		VALUES ($1, $2, $3, $4, $5, $6, FALSE, $7, NOW(), NOW())
 		ON CONFLICT (bin, report_date, regions_scope, indicators_scope)
 		DO UPDATE SET
 			bucket = EXCLUDED.bucket,
 			object_key = EXCLUDED.object_key,
+			is_deleted = FALSE,
 			created_by = EXCLUDED.created_by,
 			updated_at = NOW()`
 

@@ -1,0 +1,69 @@
+package admin
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
+	"github.com/jackc/pgx/v5"
+)
+
+func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error {
+	const op = "Service.DeleteCompanyReport"
+
+	if reportID <= 0 {
+		return human_error.BadRequest(nil, "Некорректный идентификатор отчета")
+	}
+
+	ctxInfo, err := context_info.GetContextInfo(ctx)
+	if err != nil {
+		return human_error.AccessDenied(err, "Доступ запрещен: требуется аутентификация")
+	}
+
+	if !ctxInfo.Roles.IsAdmin() {
+		return human_error.AccessDenied(
+			nil,
+			"Доступ запрещен: требуются права администратора",
+		)
+	}
+
+	if s.reportStorage == nil {
+		return human_error.Internal(nil, "Хранилище отчетов не настроено")
+	}
+
+	report, err := s.repo.GetCompanyReportByID(ctx, reportID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return human_error.NotFound(err, "Отчет не найден")
+		}
+		return fmt.Errorf("%s: get report metadata: %w", op, err)
+	}
+
+	if report.IsDeleted {
+		return nil
+	}
+
+	bucket := strings.TrimSpace(report.Bucket)
+	if bucket == "" {
+		bucket = s.reportStorage.GetBucket()
+	}
+
+	objectKey := strings.TrimSpace(report.ObjectKey)
+	if objectKey != "" {
+		if err = s.reportStorage.DeleteFile(ctx, bucket, objectKey); err != nil {
+			return fmt.Errorf("%s: delete report file: %w", op, err)
+		}
+	}
+
+	if err = s.repo.MarkCompanyReportDeleted(ctx, reportID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return human_error.NotFound(err, "Отчет не найден")
+		}
+		return fmt.Errorf("%s: mark report as deleted: %w", op, err)
+	}
+
+	return nil
+}

@@ -16,6 +16,10 @@ import (
 type MockRepository struct {
 	getTableStats        func(ctx context.Context) ([]adminrepo.TableStats, error)
 	getRecentUserActions func(ctx context.Context, filter adminrepo.UserActionsFilter) ([]adminrepo.UserAction, int64, error)
+	getCompanyReports    func(ctx context.Context, filter adminrepo.CompanyReportsFilter) ([]adminrepo.CompanyReport, error)
+	countCompanyReports  func(ctx context.Context, filter adminrepo.CompanyReportsFilter) (int64, error)
+	getCompanyReportByID func(ctx context.Context, reportID int64) (*adminrepo.CompanyReport, error)
+	markReportDeleted    func(ctx context.Context, reportID int64) error
 }
 
 func (m *MockRepository) GetTableStats(ctx context.Context) ([]adminrepo.TableStats, error) {
@@ -33,6 +37,46 @@ func (m *MockRepository) GetRecentUserActions(
 		return m.getRecentUserActions(ctx, filter)
 	}
 	return nil, 0, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetCompanyReports(
+	ctx context.Context,
+	filter adminrepo.CompanyReportsFilter,
+) ([]adminrepo.CompanyReport, error) {
+	if m.getCompanyReports != nil {
+		return m.getCompanyReports(ctx, filter)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) CountCompanyReports(
+	ctx context.Context,
+	filter adminrepo.CompanyReportsFilter,
+) (int64, error) {
+	if m.countCompanyReports != nil {
+		return m.countCompanyReports(ctx, filter)
+	}
+	return 0, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetCompanyReportByID(
+	ctx context.Context,
+	reportID int64,
+) (*adminrepo.CompanyReport, error) {
+	if m.getCompanyReportByID != nil {
+		return m.getCompanyReportByID(ctx, reportID)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) MarkCompanyReportDeleted(
+	ctx context.Context,
+	reportID int64,
+) error {
+	if m.markReportDeleted != nil {
+		return m.markReportDeleted(ctx, reportID)
+	}
+	return errors.New("not implemented")
 }
 
 func TestNewService(t *testing.T) {

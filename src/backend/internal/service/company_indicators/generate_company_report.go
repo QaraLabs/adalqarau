@@ -425,8 +425,10 @@ func writeSummarySection(
 	table.Style("TableGrid")
 
 	header := table.AddRow()
-	header.AddCell().AddParagraph("Индикатор").AddText("Индикатор").Bold(true)
-	header.AddCell().AddParagraph("Количество").AddText("Количество").Bold(true)
+	headerIndicator := header.AddCell().AddParagraph("")
+	headerIndicator.AddText("Индикатор").Bold(true)
+	headerCount := header.AddCell().AddParagraph("")
+	headerCount.AddText("Количество").Bold(true)
 
 	rows, totalForSelected := buildSummaryRows(summary, selectedIndicators)
 
@@ -437,10 +439,10 @@ func writeSummarySection(
 	}
 
 	totalRow := table.AddRow()
-	totalLabel := totalRow.AddCell().AddParagraph("ИТОГО")
+	totalLabel := totalRow.AddCell().AddParagraph("")
 	totalLabel.AddText("ИТОГО").Bold(true)
 	totalCountValue := strconv.Itoa(int(totalForSelected))
-	totalCount := totalRow.AddCell().AddParagraph(totalCountValue)
+	totalCount := totalRow.AddCell().AddParagraph("")
 	totalCount.AddText(totalCountValue).Bold(true)
 
 	doc.AddEmptyParagraph()

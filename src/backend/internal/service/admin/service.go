@@ -15,14 +15,35 @@ type Repository interface {
 		ctx context.Context,
 		filter adminrepo.UserActionsFilter,
 	) ([]adminrepo.UserAction, int64, error)
+	GetCompanyReports(
+		ctx context.Context,
+		filter adminrepo.CompanyReportsFilter,
+	) ([]adminrepo.CompanyReport, error)
+	CountCompanyReports(ctx context.Context, filter adminrepo.CompanyReportsFilter) (int64, error)
+	GetCompanyReportByID(ctx context.Context, reportID int64) (*adminrepo.CompanyReport, error)
+	MarkCompanyReportDeleted(ctx context.Context, reportID int64) error
+}
+
+type ReportStorage interface {
+	DeleteFile(ctx context.Context, bucket, key string) error
+	GetBucket() string
 }
 
 type Service struct {
-	repo Repository
+	repo          Repository
+	reportStorage ReportStorage
 }
 
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo}
+func NewService(repo Repository, reportStorage ...ReportStorage) *Service {
+	var storage ReportStorage
+	if len(reportStorage) > 0 {
+		storage = reportStorage[0]
+	}
+
+	return &Service{
+		repo:          repo,
+		reportStorage: storage,
+	}
 }
 
 // TableStats represents statistics for a database table.

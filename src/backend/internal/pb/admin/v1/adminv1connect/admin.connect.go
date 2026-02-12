@@ -5,13 +5,12 @@
 package adminv1connect
 
 import (
+	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
+	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1"
 	http "net/http"
 	strings "strings"
-
-	connect "connectrpc.com/connect"
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/admin/v1"
 )
 
 // This is a compile-time assertion to ensure that this generated file and the connect package are
@@ -40,6 +39,12 @@ const (
 	// AdminServiceGetRecentUserActionsProcedure is the fully-qualified name of the AdminService's
 	// GetRecentUserActions RPC.
 	AdminServiceGetRecentUserActionsProcedure = "/admin.v1.AdminService/GetRecentUserActions"
+	// AdminServiceDeleteCompanyReportProcedure is the fully-qualified name of the AdminService's
+	// DeleteCompanyReport RPC.
+	AdminServiceDeleteCompanyReportProcedure = "/admin.v1.AdminService/DeleteCompanyReport"
+	// AdminServiceGetCompanyReportsProcedure is the fully-qualified name of the AdminService's
+	// GetCompanyReports RPC.
+	AdminServiceGetCompanyReportsProcedure = "/admin.v1.AdminService/GetCompanyReports"
 )
 
 // AdminServiceClient is a client for the admin.v1.AdminService service.
@@ -52,6 +57,14 @@ type AdminServiceClient interface {
 	// Supports pagination and optional filtering by username.
 	// Requires ADMIN role to access.
 	GetRecentUserActions(context.Context, *connect.Request[v1.GetRecentUserActionsRequest]) (*connect.Response[v1.GetRecentUserActionsResponse], error)
+	// DeleteCompanyReport deletes a generated company report file
+	// and marks it as deleted in database metadata.
+	// Requires ADMIN role to access.
+	DeleteCompanyReport(context.Context, *connect.Request[v1.DeleteCompanyReportRequest]) (*connect.Response[v1.DeleteCompanyReportResponse], error)
+	// GetCompanyReports returns generated company reports with pagination.
+	// Supports filtering by BIN and deletion flag.
+	// Requires ADMIN role to access.
+	GetCompanyReports(context.Context, *connect.Request[v1.GetCompanyReportsRequest]) (*connect.Response[v1.GetCompanyReportsResponse], error)
 }
 
 // NewAdminServiceClient constructs a client for the admin.v1.AdminService service. By default, it
@@ -77,6 +90,18 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(adminServiceMethods.ByName("GetRecentUserActions")),
 			connect.WithClientOptions(opts...),
 		),
+		deleteCompanyReport: connect.NewClient[v1.DeleteCompanyReportRequest, v1.DeleteCompanyReportResponse](
+			httpClient,
+			baseURL+AdminServiceDeleteCompanyReportProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("DeleteCompanyReport")),
+			connect.WithClientOptions(opts...),
+		),
+		getCompanyReports: connect.NewClient[v1.GetCompanyReportsRequest, v1.GetCompanyReportsResponse](
+			httpClient,
+			baseURL+AdminServiceGetCompanyReportsProcedure,
+			connect.WithSchema(adminServiceMethods.ByName("GetCompanyReports")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -84,6 +109,8 @@ func NewAdminServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 type adminServiceClient struct {
 	getTableStats        *connect.Client[v1.GetTableStatsRequest, v1.GetTableStatsResponse]
 	getRecentUserActions *connect.Client[v1.GetRecentUserActionsRequest, v1.GetRecentUserActionsResponse]
+	deleteCompanyReport  *connect.Client[v1.DeleteCompanyReportRequest, v1.DeleteCompanyReportResponse]
+	getCompanyReports    *connect.Client[v1.GetCompanyReportsRequest, v1.GetCompanyReportsResponse]
 }
 
 // GetTableStats calls admin.v1.AdminService.GetTableStats.
@@ -96,6 +123,16 @@ func (c *adminServiceClient) GetRecentUserActions(ctx context.Context, req *conn
 	return c.getRecentUserActions.CallUnary(ctx, req)
 }
 
+// DeleteCompanyReport calls admin.v1.AdminService.DeleteCompanyReport.
+func (c *adminServiceClient) DeleteCompanyReport(ctx context.Context, req *connect.Request[v1.DeleteCompanyReportRequest]) (*connect.Response[v1.DeleteCompanyReportResponse], error) {
+	return c.deleteCompanyReport.CallUnary(ctx, req)
+}
+
+// GetCompanyReports calls admin.v1.AdminService.GetCompanyReports.
+func (c *adminServiceClient) GetCompanyReports(ctx context.Context, req *connect.Request[v1.GetCompanyReportsRequest]) (*connect.Response[v1.GetCompanyReportsResponse], error) {
+	return c.getCompanyReports.CallUnary(ctx, req)
+}
+
 // AdminServiceHandler is an implementation of the admin.v1.AdminService service.
 type AdminServiceHandler interface {
 	// GetTableStats returns row counts for all database tables.
@@ -106,6 +143,14 @@ type AdminServiceHandler interface {
 	// Supports pagination and optional filtering by username.
 	// Requires ADMIN role to access.
 	GetRecentUserActions(context.Context, *connect.Request[v1.GetRecentUserActionsRequest]) (*connect.Response[v1.GetRecentUserActionsResponse], error)
+	// DeleteCompanyReport deletes a generated company report file
+	// and marks it as deleted in database metadata.
+	// Requires ADMIN role to access.
+	DeleteCompanyReport(context.Context, *connect.Request[v1.DeleteCompanyReportRequest]) (*connect.Response[v1.DeleteCompanyReportResponse], error)
+	// GetCompanyReports returns generated company reports with pagination.
+	// Supports filtering by BIN and deletion flag.
+	// Requires ADMIN role to access.
+	GetCompanyReports(context.Context, *connect.Request[v1.GetCompanyReportsRequest]) (*connect.Response[v1.GetCompanyReportsResponse], error)
 }
 
 // NewAdminServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -127,12 +172,28 @@ func NewAdminServiceHandler(svc AdminServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(adminServiceMethods.ByName("GetRecentUserActions")),
 		connect.WithHandlerOptions(opts...),
 	)
+	adminServiceDeleteCompanyReportHandler := connect.NewUnaryHandler(
+		AdminServiceDeleteCompanyReportProcedure,
+		svc.DeleteCompanyReport,
+		connect.WithSchema(adminServiceMethods.ByName("DeleteCompanyReport")),
+		connect.WithHandlerOptions(opts...),
+	)
+	adminServiceGetCompanyReportsHandler := connect.NewUnaryHandler(
+		AdminServiceGetCompanyReportsProcedure,
+		svc.GetCompanyReports,
+		connect.WithSchema(adminServiceMethods.ByName("GetCompanyReports")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/admin.v1.AdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AdminServiceGetTableStatsProcedure:
 			adminServiceGetTableStatsHandler.ServeHTTP(w, r)
 		case AdminServiceGetRecentUserActionsProcedure:
 			adminServiceGetRecentUserActionsHandler.ServeHTTP(w, r)
+		case AdminServiceDeleteCompanyReportProcedure:
+			adminServiceDeleteCompanyReportHandler.ServeHTTP(w, r)
+		case AdminServiceGetCompanyReportsProcedure:
+			adminServiceGetCompanyReportsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -148,4 +209,12 @@ func (UnimplementedAdminServiceHandler) GetTableStats(context.Context, *connect.
 
 func (UnimplementedAdminServiceHandler) GetRecentUserActions(context.Context, *connect.Request[v1.GetRecentUserActionsRequest]) (*connect.Response[v1.GetRecentUserActionsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.GetRecentUserActions is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) DeleteCompanyReport(context.Context, *connect.Request[v1.DeleteCompanyReportRequest]) (*connect.Response[v1.DeleteCompanyReportResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.DeleteCompanyReport is not implemented"))
+}
+
+func (UnimplementedAdminServiceHandler) GetCompanyReports(context.Context, *connect.Request[v1.GetCompanyReportsRequest]) (*connect.Response[v1.GetCompanyReportsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("admin.v1.AdminService.GetCompanyReports is not implemented"))
 }
