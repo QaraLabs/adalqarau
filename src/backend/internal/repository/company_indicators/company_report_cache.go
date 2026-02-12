@@ -15,7 +15,7 @@ func (r *Repository) GetDailyCompanyReport(
 	reportDate time.Time,
 	regionsScope string,
 	indicatorsScope string,
-) (bucket string, objectKey string, err error) {
+) (string, string, error) {
 	const op = "company_indicators.Repository.GetDailyCompanyReport"
 
 	query := `
@@ -27,7 +27,12 @@ func (r *Repository) GetDailyCompanyReport(
 		  AND indicators_scope = $4
 		LIMIT 1`
 
-	err = r.pool.QueryRow(
+	var (
+		bucket    string
+		objectKey string
+	)
+
+	err := r.pool.QueryRow(
 		ctx,
 		query,
 		bin,

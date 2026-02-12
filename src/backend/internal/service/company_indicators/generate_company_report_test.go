@@ -1,3 +1,4 @@
+//nolint:testpackage // Tests validate internal report helpers that are not exported.
 package company_indicators
 
 import (
@@ -23,7 +24,7 @@ func TestNormalizeRequestedIndicators(t *testing.T) {
 		t.Parallel()
 
 		got := normalizeRequestedIndicators(nil)
-		assert.Equal(t, reportIndicatorsInOrder, got)
+		assert.Equal(t, reportIndicatorsInOrder(), got)
 	})
 
 	t.Run("all indicator returns all indicators", func(t *testing.T) {
@@ -34,7 +35,7 @@ func TestNormalizeRequestedIndicators(t *testing.T) {
 			pbshared.SortIndicator_SORT_INDICATOR_ALL,
 		})
 
-		assert.Equal(t, reportIndicatorsInOrder, got)
+		assert.Equal(t, reportIndicatorsInOrder(), got)
 	})
 
 	t.Run("keeps only supported values with stable order and dedupe", func(t *testing.T) {
@@ -60,7 +61,7 @@ func TestNormalizeRequestedIndicators(t *testing.T) {
 			pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		})
 
-		assert.Equal(t, reportIndicatorsInOrder, got)
+		assert.Equal(t, reportIndicatorsInOrder(), got)
 	})
 }
 
@@ -130,7 +131,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 		reportNotifier:  notifier,
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 	ctx = context.WithValue(ctx, context_info.RegionsContextKey, []int32{3, 1, 3, 2})
 
 	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
@@ -232,7 +233,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 		reportNotifier:       notifier,
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 	ctx = context.WithValue(ctx, context_info.UserIDContextKey, int32(1))
 	ctx = context.WithValue(ctx, context_info.UsernameContextKey, "tester")
 	ctx = context.WithValue(ctx, context_info.RegionsContextKey, []int32{2, 1, 2})
@@ -308,7 +309,7 @@ type stubReportCacheRepo struct {
 		reportDate time.Time,
 		regionsScope string,
 		indicatorsScope string,
-	) (bucket string, objectKey string, err error)
+	) (string, string, error)
 
 	capturedBin             string
 	capturedRegionsScope    string
@@ -323,7 +324,7 @@ func (s *stubReportCacheRepo) GetDailyCompanyReport(
 	reportDate time.Time,
 	regionsScope string,
 	indicatorsScope string,
-) (bucket string, objectKey string, err error) {
+) (string, string, error) {
 	s.capturedBin = bin
 	s.capturedRegionsScope = regionsScope
 	s.capturedIndicatorsScope = indicatorsScope
@@ -400,7 +401,7 @@ func (s *stubRepository) SearchCompanies(
 	_ []pbshared.SortIndicator,
 	_, _ uint64,
 ) (*repocompanyindicators.SearchCompaniesResult, error) {
-	return nil, nil
+	return &repocompanyindicators.SearchCompaniesResult{}, nil
 }
 
 func (s *stubRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
@@ -444,7 +445,7 @@ func (s *stubCustomerSupplierRepository) GetCompanyByBIN(
 		return s.getCompanyByBIN(ctx, bin)
 	}
 
-	return nil, nil
+	return &company.Company{}, nil
 }
 
 func (s *stubCustomerSupplierRepository) GetCompaniesByBINs(

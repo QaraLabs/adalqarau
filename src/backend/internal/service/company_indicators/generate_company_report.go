@@ -23,8 +23,7 @@ import (
 )
 
 const (
-	reportPageLimit      = int32(200)
-	reportMaxRowsPerType = 30
+	reportPageLimit = int32(200)
 
 	reportContentTypeDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -32,15 +31,17 @@ const (
 	reportIndicatorHeadingLevel = uint(3)
 )
 
-var reportIndicatorsInOrder = []pbshared.SortIndicator{
-	pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-	pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
-	pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-	pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
-	pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-	pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-	pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-	pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+func reportIndicatorsInOrder() []pbshared.SortIndicator {
+	return []pbshared.SortIndicator{
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+	}
 }
 
 func (s *Service) GenerateCompanyReport(
@@ -56,49 +57,27 @@ func (s *Service) GenerateCompanyReport(
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
 
-	selectedIndicators := normalizeRequestedIndicators(nil)
-	if req.GetBody() != nil {
-		selectedIndicators = normalizeRequestedIndicators(req.GetBody().GetIndicators())
-	}
+	selectedIndicators := requestedReportIndicators(req)
 
 	author, regionsScope := reportRequestContext(ctx)
 	indicatorsScope := indicatorsScopeKey(selectedIndicators)
 	reportDate := currentUTCDate()
 	defaultBucket := s.reportStorage.GetBucket()
 
-	if s.reportCacheRepo != nil {
-		cachedBucket, cachedObjectKey, cacheErr := s.reportCacheRepo.GetDailyCompanyReport(
-			ctx,
-			bin,
-			reportDate,
-			regionsScope,
-			indicatorsScope,
-		)
-		if cacheErr != nil {
-			logger.Warn(
-				ctx,
-				"Failed to read cached company report, generating a new one",
-				logger.WithError(cacheErr),
-				logger.WithSafeString("bin", bin),
-			)
-		} else if strings.TrimSpace(cachedObjectKey) != "" {
-			bucket := defaultBucket
-			if strings.TrimSpace(cachedBucket) != "" {
-				bucket = cachedBucket
-			}
-
-			url, err := s.reportStorage.GetPermanentFileURL(bucket, cachedObjectKey)
-			if err != nil {
-				return nil, human_error.Internal(
-					err,
-					"Не удалось получить ссылку на кэшированный DOCX-отчет",
-				)
-			}
-
-			s.notifyCompanyReportGenerated(ctx, author, bin, url)
-
-			return &pb.GenerateCompanyReportResponse{Url: url}, nil
-		}
+	cachedURL, cacheHit, err := s.resolveCachedCompanyReportURL(
+		ctx,
+		bin,
+		reportDate,
+		regionsScope,
+		indicatorsScope,
+		defaultBucket,
+	)
+	if err != nil {
+		return nil, human_error.Internal(err, "Не удалось получить ссылку на кэшированный DOCX-отчет")
+	}
+	if cacheHit {
+		s.notifyCompanyReportGenerated(ctx, author, bin, cachedURL)
+		return &pb.GenerateCompanyReportResponse{Url: cachedURL}, nil
 	}
 
 	summaryResp, err := s.GetCompanyIndicatorsSummary(
@@ -140,25 +119,16 @@ func (s *Service) GenerateCompanyReport(
 		return nil, human_error.Internal(err, "Не удалось сохранить DOCX-отчет")
 	}
 
-	if s.reportCacheRepo != nil {
-		if cacheErr := s.reportCacheRepo.UpsertDailyCompanyReport(
-			ctx,
-			bin,
-			reportDate,
-			regionsScope,
-			indicatorsScope,
-			bucket,
-			key,
-			author,
-		); cacheErr != nil {
-			logger.Warn(
-				ctx,
-				"Failed to save company report cache entry",
-				logger.WithError(cacheErr),
-				logger.WithSafeString("bin", bin),
-			)
-		}
-	}
+	s.saveCompanyReportCache(
+		ctx,
+		bin,
+		reportDate,
+		regionsScope,
+		indicatorsScope,
+		bucket,
+		key,
+		author,
+	)
 
 	url, err := s.reportStorage.GetPermanentFileURL(bucket, key)
 	if err != nil {
@@ -168,6 +138,92 @@ func (s *Service) GenerateCompanyReport(
 	s.notifyCompanyReportGenerated(ctx, author, bin, url)
 
 	return &pb.GenerateCompanyReportResponse{Url: url}, nil
+}
+
+func requestedReportIndicators(req *pb.GenerateCompanyReportRequest) []pbshared.SortIndicator {
+	if req == nil || req.GetBody() == nil {
+		return normalizeRequestedIndicators(nil)
+	}
+
+	return normalizeRequestedIndicators(req.GetBody().GetIndicators())
+}
+
+func (s *Service) resolveCachedCompanyReportURL(
+	ctx context.Context,
+	bin string,
+	reportDate time.Time,
+	regionsScope string,
+	indicatorsScope string,
+	defaultBucket string,
+) (string, bool, error) {
+	if s.reportCacheRepo == nil {
+		return "", false, nil
+	}
+
+	cachedBucket, cachedObjectKey, err := s.reportCacheRepo.GetDailyCompanyReport(
+		ctx,
+		bin,
+		reportDate,
+		regionsScope,
+		indicatorsScope,
+	)
+	if err != nil {
+		logger.Warn(
+			ctx,
+			"Failed to read cached company report, generating a new one",
+			logger.WithError(err),
+			logger.WithSafeString("bin", bin),
+		)
+		return "", false, nil
+	}
+	if strings.TrimSpace(cachedObjectKey) == "" {
+		return "", false, nil
+	}
+
+	bucket := defaultBucket
+	if strings.TrimSpace(cachedBucket) != "" {
+		bucket = cachedBucket
+	}
+
+	url, err := s.reportStorage.GetPermanentFileURL(bucket, cachedObjectKey)
+	if err != nil {
+		return "", false, err
+	}
+
+	return url, true, nil
+}
+
+func (s *Service) saveCompanyReportCache(
+	ctx context.Context,
+	bin string,
+	reportDate time.Time,
+	regionsScope string,
+	indicatorsScope string,
+	bucket string,
+	objectKey string,
+	author string,
+) {
+	if s.reportCacheRepo == nil {
+		return
+	}
+
+	if err := s.reportCacheRepo.UpsertDailyCompanyReport(
+		ctx,
+		bin,
+		reportDate,
+		regionsScope,
+		indicatorsScope,
+		bucket,
+		objectKey,
+		author,
+	); err != nil {
+		logger.Warn(
+			ctx,
+			"Failed to save company report cache entry",
+			logger.WithError(err),
+			logger.WithSafeString("bin", bin),
+		)
+	}
 }
 
 func (s *Service) notifyCompanyReportGenerated(
@@ -190,8 +246,9 @@ func (s *Service) notifyCompanyReportGenerated(
 	}
 }
 
-func reportRequestContext(ctx context.Context) (author string, regionsScope string) {
-	author = "system"
+func reportRequestContext(ctx context.Context) (string, string) {
+	author := "system"
+	var regionsScope string
 
 	if info, infoErr := context_info.GetContextInfo(ctx); infoErr == nil && info != nil {
 		if strings.TrimSpace(info.Username) != "" {
@@ -283,8 +340,6 @@ func (s *Service) getAllAppearancesForReport(
 	all := make([]*pb.IndicatorAppearance, 0, reportPageLimit)
 
 	for _, indicator := range indicators {
-		indicator := indicator
-
 		for page := int32(1); ; page++ {
 			resp, err := s.GetCompanyIndicators(
 				ctx,
@@ -394,12 +449,14 @@ func writeSummarySection(
 }
 
 func normalizeRequestedIndicators(requested []pbshared.SortIndicator) []pbshared.SortIndicator {
+	orderedIndicators := reportIndicatorsInOrder()
+
 	if len(requested) == 0 {
-		return append([]pbshared.SortIndicator(nil), reportIndicatorsInOrder...)
+		return append([]pbshared.SortIndicator(nil), orderedIndicators...)
 	}
 
 	if containsSortIndicator(requested, pbshared.SortIndicator_SORT_INDICATOR_ALL) {
-		return append([]pbshared.SortIndicator(nil), reportIndicatorsInOrder...)
+		return append([]pbshared.SortIndicator(nil), orderedIndicators...)
 	}
 
 	allowed := make(map[pbshared.SortIndicator]struct{}, len(requested))
@@ -412,11 +469,11 @@ func normalizeRequestedIndicators(requested []pbshared.SortIndicator) []pbshared
 	}
 
 	if len(allowed) == 0 {
-		return append([]pbshared.SortIndicator(nil), reportIndicatorsInOrder...)
+		return append([]pbshared.SortIndicator(nil), orderedIndicators...)
 	}
 
 	result := make([]pbshared.SortIndicator, 0, len(allowed))
-	for _, indicator := range reportIndicatorsInOrder {
+	for _, indicator := range orderedIndicators {
 		if _, ok := allowed[indicator]; ok {
 			result = append(result, indicator)
 		}
@@ -569,17 +626,8 @@ func writeIndicatorSections(doc *docx.RootDoc, appearances []*pb.IndicatorAppear
 			return fmt.Errorf("add indicator heading: %w", err)
 		}
 
-		limit := len(items)
-		if limit > reportMaxRowsPerType {
-			limit = reportMaxRowsPerType
-		}
-
-		for idx := range limit {
+		for idx := range items {
 			doc.AddParagraph(fmt.Sprintf("%d) %s", idx+1, formatAppearanceLine(items[idx])))
-		}
-
-		if len(items) > limit {
-			doc.AddParagraph(fmt.Sprintf("... и еще %d записей", len(items)-limit))
 		}
 
 		doc.AddEmptyParagraph()
