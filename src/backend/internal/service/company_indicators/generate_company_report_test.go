@@ -1,5 +1,4 @@
-//nolint:testpackage // Tests validate internal report helpers that are not exported.
-package company_indicators
+package company_indicators //nolint:testpackage // tests cover unexported report helpers
 
 import (
 	"context"
