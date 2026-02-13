@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useQuery, keepPreviousData, useMutation } from "@tanstack/vue-query";
+import { useQuery, keepPreviousData } from "@tanstack/vue-query";
 import { useRouteQuery } from "@vueuse/router";
 import { useDebounce } from "@vueuse/core";
 import { useRouter } from "vue-router";
@@ -18,8 +18,7 @@ import {
   Check,
   Copy,
   Eye,
-  Download,
-  Loader2,
+  FileText,
 } from "lucide-vue-next";
 import {
   Table,
@@ -41,6 +40,8 @@ import {
 import { api, type SortIndicator } from "@/shared/api";
 import { getLastUpdated } from "@/shared/lib/last-updated";
 import { TablePagination, TableWrapper } from "@/entities/indicator";
+import { useReportStore } from "@/shared/stores/report";
+import { RouteName } from "@/shared/router/pages";
 
 const INDICATOR_CONFIG = {
   contractSumIncrease: {
@@ -216,41 +217,14 @@ function copyBin(bin: string) {
   navigator.clipboard.writeText(bin);
 }
 
-const activeReportBin = ref<string | null>(null);
+const reportStore = useReportStore();
 
-const { mutate: createCompanyReport } = useMutation({
-  mutationFn: async (bin: string) => {
-    activeReportBin.value = bin;
-    return api.createCompanyReport(bin, selectedIndicators.value);
-  },
-  onSuccess: async (data) => {
-    await startDownloadFromURL(data.url);
-  },
-  onSettled: () => {
-    activeReportBin.value = null;
-  },
-});
-
-async function startDownloadFromURL(url: string) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error("Не удалось скачать файл отчета");
-  }
-
-  const blob = await response.blob();
-  const objectURL = URL.createObjectURL(blob);
-
-  const pathname = new URL(url).pathname;
-  const fallbackName = "company-report.docx";
-  const fileName = pathname.split("/").pop() || fallbackName;
-
-  const link = document.createElement("a");
-  link.href = objectURL;
-  link.download = fileName;
-  link.rel = "noopener noreferrer";
-  link.click();
-
-  URL.revokeObjectURL(objectURL);
+function generateReport(company: (typeof companies.value)[number]) {
+  const bin = company.company?.bin || "";
+  const name = company.company?.name || bin;
+  if (!bin) return;
+  reportStore.startGeneration(bin, name, selectedIndicators.value);
+  router.push({ name: RouteName.Unloads });
 }
 
 const expandedRows = ref<Set<number>>(new Set());
@@ -483,24 +457,14 @@ function getIndicatorCount(
                             <Button
                               variant="ghost"
                               size="icon"
-                              :disabled="
-                                !company.company?.bin ||
-                                activeReportBin === company.company?.bin
-                              "
-                              @click.stop="
-                                company.company?.bin &&
-                                createCompanyReport(company.company.bin)
-                              "
+                              :disabled="!company.company?.bin"
+                              @click.stop="generateReport(company)"
                             >
-                              <Loader2
-                                v-if="activeReportBin === company.company?.bin"
-                                class="h-4 w-4 animate-spin"
-                              />
-                              <Download v-else class="h-4 w-4" />
+                              <FileText class="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            Сформировать и скачать DOCX-отчет
+                            Сформировать DOCX-отчет
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>

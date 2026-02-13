@@ -107,12 +107,12 @@ const relationshipBasedIndicators = INDICATOR_GROUPS.RELATIONSHIP_BASED.map(
 
       <SidebarSeparator />
 
-      <!-- Unloads -->
+      <!-- Unloads & Reports -->
       <SidebarMenuItem>
-        <SidebarMenuButton as-child tooltip="Выгрузки">
+        <SidebarMenuButton as-child tooltip="Выгрузки и отчеты">
           <Link :to="{ name: RouteName.Unloads }">
             <Frame />
-            <span>Выгрузки</span>
+            <span>Выгрузки и отчеты</span>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
