@@ -2,17 +2,37 @@
 import { computed, ref, watch } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import { useRoute, useRouter } from "vue-router";
-import { Download, Loader2, FileText, X, AlertCircle } from "lucide-vue-next";
-import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
-import { EmptyState } from "@/shared/ui/empty-state";
+import {
+  AlertCircle,
+  ChevronDown,
+  Download,
+  Loader2,
+  List,
+} from "lucide-vue-next";
+import { TablePagination } from "@/entities/indicator";
 import { UnloadPriorityBadge, UnloadStatusBadge } from "@/entities/unload";
-import { UNLOAD_INDICATOR_LABEL } from "@/shared/lib/bindings";
-import { formatDate } from "@/shared/lib/formatters";
 import { api } from "@/shared/api";
+import {
+  UNLOAD_INDICATOR_LABEL,
+  UNLOAD_PRIORITY_LABEL,
+} from "@/shared/lib/bindings";
+import { formatDate } from "@/shared/lib/formatters";
 import { useUserStore } from "@/shared/stores/user";
-import { useReportStore } from "@/shared/stores/report";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/ui/collapsible";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { Page, PageContent, PageHeader, PageTitle } from "@/shared/ui/page";
 import {
   Table,
   TableBody,
@@ -22,87 +42,234 @@ import {
   TableRow,
 } from "@/shared/ui/table";
 import TableWrapper from "./ui/TableWrapper.vue";
-import DownloadButton from "./ui/DownloadButton.vue";
 import CancelButton from "./ui/CancelButton.vue";
+import DownloadButton from "./ui/DownloadButton.vue";
+
+type UnloadBundleResponse = Awaited<
+  ReturnType<typeof api.getUnloadsByLogin>
+> & {
+  reports?: CompanyReport[];
+};
+
+type ReportStatus =
+  | "REPORT_STATUS_PENDING"
+  | "REPORT_STATUS_PROCESSING"
+  | "REPORT_STATUS_COMPLETED"
+  | "REPORT_STATUS_FAILED"
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed";
+
+type CompanyReport = {
+  id: string;
+  bin: string;
+  name?: string;
+  companyName?: string;
+  reportDate?: string;
+  createdAt: string;
+  indicatorsScope?: string;
+  indicatorCounts?: Record<string, number>;
+  status?: ReportStatus;
+  url?: string;
+};
+
+const PAGE_SIZE = 20;
+
+const REPORT_STATUS_LOADING = new Set<ReportStatus>([
+  "REPORT_STATUS_PENDING",
+  "REPORT_STATUS_PROCESSING",
+  "pending",
+  "processing",
+]);
+
+const INDICATOR_TOKEN_LABEL: Record<string, string> = {
+  "1": "Увеличение суммы договора",
+  "2": "Анализ интенсивности партнерства",
+  "3": "Ускоренное согласование оплаты",
+  "4": "Все индикаторы",
+  "5": "Сверх демпинговые договора",
+  "6": "Договора с минимальным демпингом",
+  "7": "Частые совместные участия в тендерах",
+  "8": "Аномальные цены",
+  "9": "Фрагментация договора",
+  SORT_INDICATOR_CONTRACT_SUM_INCREASE: "Увеличение суммы договора",
+  SORT_INDICATOR_PARTNERSHIP_INTENSITY: "Анализ интенсивности партнерства",
+  SORT_INDICATOR_ACCELERATED_PAYMENTS: "Ускоренное согласование оплаты",
+  SORT_INDICATOR_SUPER_DUMPING: "Сверх демпинговые договора",
+  SORT_INDICATOR_MINIMAL_DUMPING: "Договора с минимальным демпингом",
+  SORT_INDICATOR_JOINT_BIDDERS: "Частые совместные участия в тендерах",
+  SORT_INDICATOR_ANOMALOUS_PRICES: "Аномальные цены",
+  SORT_INDICATOR_CONTRACT_FRAGMENTATION: "Фрагментация договора",
+  INDICATOR_CONTRACT_SUM_INCREASE: "Увеличение суммы договора",
+  INDICATOR_PARTNERSHIP_INTENSITY: "Анализ интенсивности партнерства",
+  INDICATOR_ACCELERATED_PAYMENTS: "Ускоренное согласование оплаты",
+  INDICATOR_SUPER_DUMPING: "Сверх демпинговые договора",
+  INDICATOR_MINIMAL_DUMPING: "Договора с минимальным демпингом",
+  INDICATOR_JOINT_BIDDERS: "Частые совместные участия в тендерах",
+  INDICATOR_ANOMALOUS_PRICES: "Аномальные цены",
+  INDICATOR_CONTRACT_FRAGMENTATION: "Фрагментация договора",
+};
+
+const INDICATOR_COUNTS_LABEL: Record<string, string> = {
+  contractSumIncreaseCount: "Увеличение суммы договора",
+  partnershipIntensityCount: "Анализ интенсивности партнерства",
+  problematicContractsCount: "Ускоренное согласование оплаты",
+  frequentCobiddersCount: "Частые совместные участия в тендерах",
+  anomalousPricesCount: "Аномальные цены",
+  customerSupplierPairYearlyCount: "Партнерство (за год)",
+  frequentCobiddersPairsCount: "Частые кобиддеры (пары)",
+  frequentCobiddersTriplesCount: "Частые кобиддеры (тройки)",
+  frequentCobiddersPairsYearlyCount: "Кобиддеры (пары, за год)",
+  frequentCobiddersTriplesYearlyCount: "Кобиддеры (тройки, за год)",
+  contractFragmentationCount: "Фрагментация договора",
+};
 
 const userStore = useUserStore();
-const reportStore = useReportStore();
-
 const route = useRoute();
 const router = useRouter();
 
 const username = computed(() => userStore.user?.username || "");
 
-// ── Unloads query ──────────────────────────────────────────────
-const {
-  data: unloadsData,
-  isFetching: unloadsFetching,
-  isPending: unloadsPending,
-  refetch: refetchUnloads,
-} = useQuery({
-  queryKey: ["private", "unloads", username],
-  queryFn: () => api.getUnloadsByLogin({ login: username.value }),
-  refetchInterval: (query) => {
-    const hasPending = query.state.data?.unloads?.some(
-      (u) =>
-        u.status === "UNLOAD_STATUS_PENDING" ||
-        u.status === "UNLOAD_STATUS_PROCESSING",
-    );
-    return hasPending ? 5000 : 100000;
-  },
-});
+const pollStep = ref(0);
+const lastDataUpdatedAt = ref(0);
 
-// ── Server reports query with progressive polling ──────────────
-const reportPollInterval = ref(0);
-const reportPollStart = ref(0);
-const MAX_POLL_DURATION = 10 * 60 * 1000; // 10 min
+function hasLoadingItems(data?: UnloadBundleResponse): boolean {
+  if (!data) return false;
 
-function nextPollInterval(current: number): number {
-  if (current === 0) return 1000;
-  return Math.min(current * 2, 4000);
+  const hasLoadingUnloads = (data.unloads || []).some(
+    (unload) =>
+      unload.status === "UNLOAD_STATUS_PENDING" ||
+      unload.status === "UNLOAD_STATUS_PROCESSING",
+  );
+
+  const hasLoadingReports = (data.reports || []).some(
+    (report) => report.status && REPORT_STATUS_LOADING.has(report.status),
+  );
+
+  return hasLoadingUnloads || hasLoadingReports;
 }
 
-const { data: serverReportsData, isPending: serverReportsPending } = useQuery({
-  queryKey: ["private", "my-reports"],
-  queryFn: () => api.listMyCompanyReports(),
-  refetchInterval: () => {
-    if (reportPollInterval.value === 0) return false;
-    const elapsed = Date.now() - reportPollStart.value;
-    if (elapsed > MAX_POLL_DURATION) {
-      reportPollInterval.value = 0;
+const {
+  data: unloadBundleData,
+  isFetching: unloadsFetching,
+  isPending,
+  refetch: refetchUnloads,
+} = useQuery<UnloadBundleResponse>({
+  queryKey: ["private", "unloads-bundle", username],
+  queryFn: async () =>
+    (await api.getUnloadsByLogin({
+      login: username.value,
+    })) as UnloadBundleResponse,
+  refetchInterval: (query) => {
+    const data = query.state.data;
+
+    if (!hasLoadingItems(data)) {
+      pollStep.value = 0;
+      lastDataUpdatedAt.value = 0;
       return false;
     }
-    return reportPollInterval.value;
+
+    const updatedAt = query.state.dataUpdatedAt;
+    if (updatedAt && updatedAt !== lastDataUpdatedAt.value) {
+      lastDataUpdatedAt.value = updatedAt;
+      pollStep.value = Math.min(pollStep.value + 1, 3);
+    }
+
+    if (pollStep.value <= 1) return 1000;
+    if (pollStep.value === 2) return 2000;
+    return 3000;
   },
 });
 
-// Start progressive polling when in-flight reports exist
-watch(
-  () => reportStore.reports.some((r) => r.status === "generating"),
-  (hasGenerating) => {
-    if (hasGenerating && reportPollInterval.value === 0) {
-      reportPollStart.value = Date.now();
-      reportPollInterval.value = 1000;
-    }
-    if (!hasGenerating) {
-      reportPollInterval.value = 0;
-    }
-  },
-  { immediate: true },
+watch(username, () => {
+  pollStep.value = 0;
+  lastDataUpdatedAt.value = 0;
+});
+
+const allReports = computed(() => unloadBundleData.value?.reports || []);
+const allUnloads = computed(() => unloadBundleData.value?.unloads || []);
+
+const reportPage = ref(1);
+const unloadPage = ref(1);
+
+const reportTotalPages = computed(
+  () => Math.max(1, Math.ceil(allReports.value.length / PAGE_SIZE)) || 1,
+);
+const unloadTotalPages = computed(
+  () => Math.max(1, Math.ceil(allUnloads.value.length / PAGE_SIZE)) || 1,
 );
 
-// Advance polling interval after each fetch
-watch(serverReportsData, () => {
-  if (reportPollInterval.value > 0) {
-    reportPollInterval.value = nextPollInterval(reportPollInterval.value);
+watch(reportTotalPages, (total) => {
+  if (reportPage.value > total) {
+    reportPage.value = total;
   }
 });
 
-// Reconcile in-flight store entries with server data
-watch(serverReportsData, (data) => {
-  if (!data?.reports?.length) return;
-  const serverBins = new Set(data.reports.map((r) => r.bin));
-  reportStore.reconcileWithServer(serverBins);
+watch(unloadTotalPages, (total) => {
+  if (unloadPage.value > total) {
+    unloadPage.value = total;
+  }
+});
+
+const paginatedReports = computed(() => {
+  const start = (reportPage.value - 1) * PAGE_SIZE;
+  return allReports.value.slice(start, start + PAGE_SIZE);
+});
+
+const paginatedUnloads = computed(() => {
+  const start = (unloadPage.value - 1) * PAGE_SIZE;
+  return allUnloads.value.slice(start, start + PAGE_SIZE);
+});
+
+const reportsOpen = ref(true);
+const unloadsOpen = ref(true);
+
+const indicatorsModalOpen = ref(false);
+const selectedReport = ref<CompanyReport | null>(null);
+
+function openIndicatorsModal(report: CompanyReport) {
+  selectedReport.value = report;
+  indicatorsModalOpen.value = true;
+}
+
+function normalizeIndicatorToken(token: string): string {
+  return token.trim();
+}
+
+function indicatorLabel(token: string): string {
+  const normalized = normalizeIndicatorToken(token);
+  return INDICATOR_TOKEN_LABEL[normalized] || normalized;
+}
+
+const reportIndicators = computed(() => {
+  const report = selectedReport.value;
+  if (!report) return [] as Array<{ name: string; count: number }>;
+
+  if (report.indicatorCounts) {
+    const fromCounts = Object.entries(report.indicatorCounts)
+      .filter(([, value]) => typeof value === "number")
+      .map(([key, value]) => ({
+        name: INDICATOR_COUNTS_LABEL[key] || indicatorLabel(key),
+        count: value,
+      }));
+
+    if (fromCounts.length > 0) return fromCounts;
+  }
+
+  const scope = report.indicatorsScope?.trim() || "";
+
+  if (!scope) return [];
+
+  if (scope === "all") {
+    return [{ name: "Все индикаторы", count: 1 }];
+  }
+
+  return scope
+    .split(",")
+    .map((token) => token.trim())
+    .filter((token) => token.length > 0)
+    .map((token) => ({ name: indicatorLabel(token), count: 1 }));
 });
 
 // ── Highlight logic for unloads ────────────────────────────────
@@ -113,7 +280,7 @@ const removeHighlight = async () => {
   await router.replace({ query: { ...route.query, unloadId: undefined } });
 };
 
-watch(unloadsData, (value) => {
+watch(unloadBundleData, (value) => {
   highlightedUnloadId.value = route.query.unloadId as string;
 
   if (value && highlightedUnloadId.value) {
@@ -132,27 +299,17 @@ watch(unloadsData, (value) => {
   }
 });
 
-// ── Computed helpers ───────────────────────────────────────────
-const hasInFlightReports = computed(() => reportStore.reports.length > 0);
-const hasServerReports = computed(
-  () => (serverReportsData.value?.reports?.length ?? 0) > 0,
-);
-const hasUnloads = computed(
-  () => (unloadsData.value?.unloads?.length ?? 0) > 0,
-);
-const isPending = computed(
-  () => unloadsPending.value && serverReportsPending.value,
-);
-const isEmpty = computed(
-  () =>
-    !hasInFlightReports.value && !hasServerReports.value && !hasUnloads.value,
-);
+const hasReports = computed(() => allReports.value.length > 0);
+const hasUnloads = computed(() => allUnloads.value.length > 0);
+const isEmpty = computed(() => !hasReports.value && !hasUnloads.value);
 
-function openReport(url: string) {
-  const newWindow = window.open(url, "_blank", "noopener,noreferrer");
-  if (newWindow) {
-    newWindow.opener = null;
-  }
+function reportName(report: CompanyReport): string {
+  return report.name || report.companyName || "Без названия";
+}
+
+function reportDate(report: CompanyReport): string {
+  if (report.reportDate) return formatDate(report.reportDate, "shortDate");
+  return formatDate(report.createdAt, "shortDate");
 }
 </script>
 
@@ -163,269 +320,278 @@ function openReport(url: string) {
     </PageHeader>
     <PageContent>
       <TableWrapper :is-pending="isPending">
-        <!-- Empty state -->
         <template v-if="isEmpty && !unloadsFetching">
           <EmptyState
             :icon="Download"
             title="Нет выгрузок и отчетов"
-            description="Вы еще не создавали выгрузки данных или отчеты по компаниям. Перейдите в раздел индикаторов для экспорта данных или в поиск компаний для формирования отчетов."
+            description="Вы еще не создавали выгрузки данных или отчеты по компаниям. Перейдите в раздел индикаторов или поиск компаний."
           />
         </template>
 
-        <div v-else class="space-y-6">
-          <!-- In-flight Reports Section -->
-          <div v-if="hasInFlightReports">
-            <h3 class="mb-3 text-sm font-medium text-muted-foreground">
-              Формируемые отчеты
-            </h3>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead> Компания </TableHead>
-                  <TableHead> БИН </TableHead>
-                  <TableHead> Создано </TableHead>
-                  <TableHead> Статус </TableHead>
-                  <TableHead class="text-right"> </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow
-                  v-for="(report, index) in reportStore.reports"
-                  :key="`inflight-${index}`"
+        <div v-else class="space-y-4">
+          <Collapsible v-model:open="reportsOpen">
+            <div class="rounded-lg border">
+              <CollapsibleTrigger as-child>
+                <button
+                  type="button"
+                  class="flex w-full items-center justify-between px-4 py-3 text-left"
                 >
-                  <TableCell>
-                    <div class="flex items-center gap-2">
-                      <FileText class="h-4 w-4 text-muted-foreground" />
-                      {{ report.companyName }}
-                    </div>
-                  </TableCell>
-                  <TableCell class="font-mono text-sm">
-                    {{ report.bin }}
-                  </TableCell>
-                  <TableCell>
-                    {{
-                      formatDate(report.createdAt.toISOString(), "shortDate")
-                    }}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      v-if="report.status === 'generating'"
-                      variant="secondary"
-                      class="gap-1"
-                    >
-                      <Loader2 class="h-3 w-3 animate-spin" />
-                      Формирование...
-                    </Badge>
-                    <Badge
-                      v-else-if="report.status === 'completed'"
-                      variant="default"
-                      class="bg-green-600"
-                    >
-                      Готов
-                    </Badge>
-                    <Badge
-                      v-else-if="report.status === 'failed'"
-                      variant="destructive"
-                      class="gap-1"
-                    >
-                      <AlertCircle class="h-3 w-3" />
-                      Ошибка
-                    </Badge>
-                  </TableCell>
-                  <TableCell class="text-right">
-                    <div class="flex min-h-9 items-center justify-end gap-2">
-                      <template v-if="report.status === 'generating'">
-                        <span
-                          class="flex items-center gap-2 text-sm text-muted-foreground"
-                        >
-                          <Loader2 class="h-4 w-4 animate-spin" />
-                          <span>Обработка...</span>
-                        </span>
-                      </template>
-                      <template v-else-if="report.status === 'completed'">
-                        <Button
-                          v-if="report.url"
-                          variant="link"
-                          @click="openReport(report.url!)"
-                        >
-                          Скачать
-                        </Button>
-                      </template>
-                      <Button
-                        v-if="report.status !== 'generating'"
-                        variant="ghost"
-                        size="icon"
-                        @click="reportStore.removeReport(index)"
-                      >
-                        <X class="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
+                  <div class="flex items-center gap-3">
+                    <span class="font-medium">Отчеты по компаниям</span>
+                    <Badge variant="secondary">{{ allReports.length }}</Badge>
+                  </div>
+                  <ChevronDown
+                    class="h-4 w-4 transition-transform"
+                    :class="{ 'rotate-180': reportsOpen }"
+                  />
+                </button>
+              </CollapsibleTrigger>
 
-          <!-- Server Reports Section -->
-          <div v-if="hasServerReports">
-            <h3 class="mb-3 text-sm font-medium text-muted-foreground">
-              Отчеты по компаниям
-            </h3>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead> БИН </TableHead>
-                  <TableHead> Дата отчета </TableHead>
-                  <TableHead> Индикаторы </TableHead>
-                  <TableHead> Создано </TableHead>
-                  <TableHead class="text-right"> </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow
-                  v-for="report in serverReportsData?.reports"
-                  :key="report.id"
-                >
-                  <TableCell class="font-mono text-sm">
-                    {{ report.bin }}
-                  </TableCell>
-                  <TableCell>
-                    {{ formatDate(report.reportDate, "shortDate") }}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {{
-                        report.indicatorsScope === "all"
-                          ? "Все"
-                          : report.indicatorsScope
-                      }}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {{ formatDate(report.createdAt, "short") }}
-                  </TableCell>
-                  <TableCell class="text-right">
-                    <Button variant="link" @click="openReport(report.url)">
-                      Скачать
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
-
-          <!-- Unloads Section -->
-          <div v-if="hasUnloads">
-            <h3
-              v-if="hasInFlightReports || hasServerReports"
-              class="mb-3 text-sm font-medium text-muted-foreground"
-            >
-              Выгрузки данных
-            </h3>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead> Индикатор </TableHead>
-                  <TableHead> Запрос </TableHead>
-                  <TableHead> Приоритет </TableHead>
-                  <TableHead> Создано </TableHead>
-                  <TableHead> Обновлено </TableHead>
-                  <TableHead> Статус </TableHead>
-                  <TableHead class="text-right"> </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody :disabled="unloadsFetching">
-                <template
-                  v-for="unload in unloadsData?.unloads"
-                  :key="unload.unloadId"
-                >
-                  <TableRow
-                    :id="unload.unloadId"
-                    :class="{
-                      'bg-secondary': highlightedUnloadId === unload.unloadId,
-                    }"
+              <CollapsibleContent>
+                <div class="border-t p-4 pt-3">
+                  <div
+                    v-if="!hasReports"
+                    class="py-6 text-center text-sm text-muted-foreground"
                   >
-                    <TableCell>
-                      {{ UNLOAD_INDICATOR_LABEL[unload.indicator] }}
-                    </TableCell>
-                    <TableCell>
-                      {{
-                        unload.request.isFetchAll
-                          ? "Все страницы"
-                          : `${unload.request.page} страница, лимит ${unload.request.limit}`
-                      }}{{
-                        unload.request.searchText
-                          ? Object.entries(unload.request.searchText || {})
-                              .filter(([_, value]) => value.trim() !== "")
-                              .map(
-                                ([key, value]) => `, поиск: ${key}:"${value}"`,
-                              )
-                              .join("")
-                          : ""
-                      }}
-                    </TableCell>
-                    <TableCell>
-                      <UnloadPriorityBadge :priority="unload.priority" />
-                    </TableCell>
-                    <TableCell>
-                      {{ formatDate(unload.createdAt, "shortDate") }}
-                    </TableCell>
-                    <TableCell>
-                      {{ formatDate(unload.updatedAt, "shortDate") }}
-                    </TableCell>
-                    <TableCell>
-                      <UnloadStatusBadge :status="unload.status" />
-                    </TableCell>
-                    <TableCell class="text-right">
-                      <div class="flex min-h-9 items-center justify-end gap-2">
-                        <template
-                          v-if="
-                            unload.status === 'UNLOAD_STATUS_PENDING' ||
-                            unload.status === 'UNLOAD_STATUS_PROCESSING'
-                          "
+                    Нет отчетов по компаниям
+                  </div>
+
+                  <div v-else class="space-y-3">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Название</TableHead>
+                          <TableHead>БИН</TableHead>
+                          <TableHead>Дата</TableHead>
+                          <TableHead>Индикаторы</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow
+                          v-for="report in paginatedReports"
+                          :key="report.id"
                         >
-                          <span
-                            class="flex items-center gap-2 text-sm text-muted-foreground"
-                          >
-                            <Loader2 class="h-4 w-4 animate-spin" />
-                            <span>Обработка...</span>
-                          </span>
-                          <CancelButton
-                            :unload-id="unload.unloadId"
-                            @refetch="refetchUnloads"
-                          />
-                        </template>
-                        <template
-                          v-else-if="
-                            unload.status === 'UNLOAD_STATUS_FAILED' ||
-                            unload.status === 'UNLOAD_STATUS_CANCELLED'
-                          "
+                          <TableCell>
+                            <div class="font-medium">
+                              {{ reportName(report) }}
+                            </div>
+                            <div
+                              v-if="
+                                report.status &&
+                                REPORT_STATUS_LOADING.has(report.status)
+                              "
+                              class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
+                            >
+                              <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                              Формируется
+                            </div>
+                          </TableCell>
+                          <TableCell class="font-mono text-sm">{{
+                            report.bin
+                          }}</TableCell>
+                          <TableCell>{{ reportDate(report) }}</TableCell>
+                          <TableCell>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              class="gap-2"
+                              @click="openIndicatorsModal(report)"
+                            >
+                              <List class="h-4 w-4" />
+                              Показать
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+
+                    <div v-if="reportTotalPages > 1" class="flex justify-end">
+                      <TablePagination
+                        v-model="reportPage"
+                        :total="reportTotalPages"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CollapsibleContent>
+            </div>
+          </Collapsible>
+
+          <Collapsible v-model:open="unloadsOpen">
+            <div class="rounded-lg border">
+              <CollapsibleTrigger as-child>
+                <button
+                  type="button"
+                  class="flex w-full items-center justify-between px-4 py-3 text-left"
+                >
+                  <div class="flex items-center gap-3">
+                    <span class="font-medium">Выгрузки данных</span>
+                    <Badge variant="secondary">{{ allUnloads.length }}</Badge>
+                  </div>
+                  <ChevronDown
+                    class="h-4 w-4 transition-transform"
+                    :class="{ 'rotate-180': unloadsOpen }"
+                  />
+                </button>
+              </CollapsibleTrigger>
+
+              <CollapsibleContent>
+                <div class="border-t p-4 pt-3">
+                  <div
+                    v-if="!hasUnloads"
+                    class="py-6 text-center text-sm text-muted-foreground"
+                  >
+                    Нет выгрузок данных
+                  </div>
+
+                  <div v-else class="space-y-3">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Название индикатора</TableHead>
+                          <TableHead>Запрос</TableHead>
+                          <TableHead>Priority</TableHead>
+                          <TableHead>Создано</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody :disabled="unloadsFetching">
+                        <TableRow
+                          v-for="unload in paginatedUnloads"
+                          :id="unload.unloadId"
+                          :key="unload.unloadId"
+                          :class="{
+                            'bg-secondary':
+                              highlightedUnloadId === unload.unloadId,
+                          }"
                         >
-                          <!-- TODO: Add retry button -->
-                        </template>
-                        <template
-                          v-else-if="
-                            unload.status === 'UNLOAD_STATUS_COMPLETED'
-                          "
-                        >
-                          <DownloadButton :unload-id="unload.unloadId" />
-                        </template>
-                        <template
-                          v-else-if="
-                            unload.status === 'UNLOAD_STATUS_UNSPECIFIED'
-                          "
-                        >
-                          <!-- help -->
-                        </template>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                </template>
-              </TableBody>
-            </Table>
-          </div>
+                          <TableCell>{{
+                            UNLOAD_INDICATOR_LABEL[unload.indicator]
+                          }}</TableCell>
+                          <TableCell>
+                            {{
+                              unload.request.isFetchAll
+                                ? "Все страницы"
+                                : `${unload.request.page} страница, лимит ${unload.request.limit}`
+                            }}{{
+                              unload.request.searchText
+                                ? Object.entries(
+                                    unload.request.searchText || {},
+                                  )
+                                    .filter(([_, value]) => value.trim() !== "")
+                                    .map(
+                                      ([key, value]) =>
+                                        `, поиск: ${key}:"${value}"`,
+                                    )
+                                    .join("")
+                                : ""
+                            }}
+                          </TableCell>
+                          <TableCell>
+                            <div class="flex items-center gap-2">
+                              <UnloadPriorityBadge
+                                :priority="unload.priority"
+                              />
+                              <span class="text-xs text-muted-foreground">
+                                {{ UNLOAD_PRIORITY_LABEL[unload.priority] }}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>{{
+                            formatDate(unload.createdAt, "shortDate")
+                          }}</TableCell>
+                          <TableCell>
+                            <div class="flex min-h-9 items-center gap-2">
+                              <UnloadStatusBadge :status="unload.status" />
+                              <template
+                                v-if="
+                                  unload.status === 'UNLOAD_STATUS_PENDING' ||
+                                  unload.status === 'UNLOAD_STATUS_PROCESSING'
+                                "
+                              >
+                                <Loader2
+                                  class="h-4 w-4 animate-spin text-muted-foreground"
+                                />
+                                <CancelButton
+                                  :unload-id="unload.unloadId"
+                                  @refetch="refetchUnloads"
+                                />
+                              </template>
+                              <template
+                                v-else-if="
+                                  unload.status === 'UNLOAD_STATUS_COMPLETED'
+                                "
+                              >
+                                <DownloadButton :unload-id="unload.unloadId" />
+                              </template>
+                              <template
+                                v-else-if="
+                                  unload.status === 'UNLOAD_STATUS_FAILED'
+                                "
+                              >
+                                <AlertCircle class="h-4 w-4 text-destructive" />
+                              </template>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+
+                    <div v-if="unloadTotalPages > 1" class="flex justify-end">
+                      <TablePagination
+                        v-model="unloadPage"
+                        :total="unloadTotalPages"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CollapsibleContent>
+            </div>
+          </Collapsible>
         </div>
       </TableWrapper>
+
+      <Dialog
+        :open="indicatorsModalOpen"
+        @update:open="indicatorsModalOpen = $event"
+      >
+        <DialogContent class="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Индикаторы по отчету</DialogTitle>
+          </DialogHeader>
+
+          <div v-if="selectedReport" class="space-y-3">
+            <div class="rounded-md bg-muted/60 p-3 text-sm">
+              <div>
+                <span class="text-muted-foreground">Название:</span>
+                {{ reportName(selectedReport) }}
+              </div>
+              <div>
+                <span class="text-muted-foreground">БИН:</span>
+                {{ selectedReport.bin }}
+              </div>
+            </div>
+
+            <div
+              v-if="reportIndicators.length === 0"
+              class="py-4 text-center text-sm text-muted-foreground"
+            >
+              Нет данных по индикаторам
+            </div>
+
+            <div v-else class="max-h-[50vh] space-y-2 overflow-y-auto pr-1">
+              <div
+                v-for="(indicator, index) in reportIndicators"
+                :key="`${indicator.name}-${index}`"
+                class="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
+              >
+                <span class="mr-3">{{ indicator.name }}</span>
+                <Badge variant="secondary">{{ indicator.count }}</Badge>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </PageContent>
   </Page>
 </template>
