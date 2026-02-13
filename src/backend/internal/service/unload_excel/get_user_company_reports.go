@@ -2,6 +2,9 @@ package unload_excel
 
 import (
 	"context"
+	"net/url"
+	"strconv"
+	"time"
 
 	pbcompany "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -61,7 +64,7 @@ func (s *Service) GetUserCompanyReports(
 			Bin:             row.BIN,
 			ReportDate:      timestamppb.New(row.ReportDate),
 			IndicatorsScope: row.IndicatorsScope,
-			Url:             url,
+			Url:             appendCreatedAtUnix(url, row.CreatedAt),
 			CreatedAt:       timestamppb.New(row.CreatedAt),
 			CompanyName:     companyName,
 			IndicatorCounts: indicatorCounts,
@@ -69,4 +72,21 @@ func (s *Service) GetUserCompanyReports(
 	}
 
 	return reports, nil
+}
+
+func appendCreatedAtUnix(rawURL string, createdAt time.Time) string {
+	if rawURL == "" || createdAt.IsZero() {
+		return rawURL
+	}
+
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return rawURL
+	}
+
+	query := parsed.Query()
+	query.Set("v", strconv.FormatInt(createdAt.Unix(), 10))
+	parsed.RawQuery = query.Encode()
+
+	return parsed.String()
 }

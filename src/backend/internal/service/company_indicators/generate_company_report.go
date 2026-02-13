@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -109,13 +110,15 @@ func (s *Service) GenerateCompanyReport(
 	bucket := defaultBucket
 	dateKey := reportDate.Format("20060102")
 	scopeHash := reportScopeHash(regionsScope, indicatorsScope)
+	createdAt := time.Now().UTC()
 	key := fmt.Sprintf(
-		"reports/company/%s/%s/company_report_%s_%s_%s.docx",
+		"reports/company/%s/%s/company_report_%s_%s_%s_%d.docx",
 		bin,
 		dateKey,
 		bin,
 		dateKey,
 		scopeHash,
+		createdAt.Unix(),
 	)
 
 	if _, err = s.reportStorage.UploadFile(ctx, bucket, key, reportBytes, reportContentTypeDOCX); err != nil {
@@ -137,6 +140,7 @@ func (s *Service) GenerateCompanyReport(
 	if err != nil {
 		return nil, human_error.Internal(err, "Не удалось получить ссылку на DOCX-отчет")
 	}
+	url = appendCreatedAtUnix(url, createdAt)
 
 	s.notifyCompanyReportGenerated(ctx, author, bin, url)
 
@@ -156,7 +160,7 @@ func (s *Service) tryGetCachedCompanyReport(
 		return nil, false, nil
 	}
 
-	cachedBucket, cachedObjectKey, cacheErr := s.reportCacheRepo.GetDailyCompanyReport(
+	cachedBucket, cachedObjectKey, cachedCreatedAt, cacheErr := s.reportCacheRepo.GetDailyCompanyReport(
 		ctx,
 		bin,
 		reportDate,
@@ -182,6 +186,26 @@ func (s *Service) tryGetCachedCompanyReport(
 		bucket = cachedBucket
 	}
 
+	exists, existsErr := s.reportStorage.FileExists(ctx, bucket, cachedObjectKey)
+	if existsErr != nil {
+		logger.Warn(
+			ctx,
+			"Failed to check cached company report existence, generating a new one",
+			logger.WithError(existsErr),
+			logger.WithSafeString("bin", bin),
+		)
+		return nil, false, nil
+	}
+
+	if !exists {
+		logger.Warn(
+			ctx,
+			"Cached company report missing in storage, generating a new one",
+			logger.WithSafeString("bin", bin),
+		)
+		return nil, false, nil
+	}
+
 	url, err := s.reportStorage.GetPermanentFileURL(bucket, cachedObjectKey)
 	if err != nil {
 		return nil, false, human_error.Internal(
@@ -189,10 +213,30 @@ func (s *Service) tryGetCachedCompanyReport(
 			"Не удалось получить ссылку на кэшированный DOCX-отчет",
 		)
 	}
+	if !cachedCreatedAt.IsZero() {
+		url = appendCreatedAtUnix(url, cachedCreatedAt)
+	}
 
 	s.notifyCompanyReportGenerated(ctx, author, bin, url)
 
 	return &pb.GenerateCompanyReportResponse{Url: url}, true, nil
+}
+
+func appendCreatedAtUnix(rawURL string, createdAt time.Time) string {
+	if rawURL == "" || createdAt.IsZero() {
+		return rawURL
+	}
+
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return rawURL
+	}
+
+	query := parsed.Query()
+	query.Set("v", strconv.FormatInt(createdAt.Unix(), 10))
+	parsed.RawQuery = query.Encode()
+
+	return parsed.String()
 }
 
 func (s *Service) saveCompanyReportCache(

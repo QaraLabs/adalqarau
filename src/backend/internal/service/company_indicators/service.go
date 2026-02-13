@@ -59,6 +59,7 @@ type ReportStorage interface {
 		contentType string,
 	) (string, error)
 	GetPermanentFileURL(bucket, key string) (string, error)
+	FileExists(ctx context.Context, bucket, key string) (bool, error)
 	GetBucket() string
 }
 
@@ -69,7 +70,7 @@ type ReportCacheRepository interface {
 		reportDate time.Time,
 		regionsScope string,
 		indicatorsScope string,
-	) (bucket string, objectKey string, err error)
+	) (bucket string, objectKey string, createdAt time.Time, err error)
 	UpsertDailyCompanyReport(
 		ctx context.Context,
 		bin string,

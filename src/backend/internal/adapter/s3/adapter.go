@@ -20,6 +20,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 )
 
 const (
@@ -250,6 +251,35 @@ func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
 	base, _ := url.Parse(a.publicURL)
 	path, _ := url.Parse(bucket + "/" + key)
 	return base.ResolveReference(path).String(), nil
+}
+
+func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, error) {
+	err := a.retrier.Do(ctx, func(ctx context.Context) error {
+		_, headErr := a.client.HeadObject(ctx, &s3.HeadObjectInput{
+			Bucket: aws.String(bucket),
+			Key:    aws.String(key),
+		})
+
+		return headErr
+	})
+	if err != nil {
+		var notFound *types.NotFound
+		if errors.As(err, &notFound) {
+			return false, nil
+		}
+
+		var apiErr smithy.APIError
+		if errors.As(err, &apiErr) {
+			code := apiErr.ErrorCode()
+			if code == "NotFound" || code == "NoSuchKey" || code == "NoSuchBucket" {
+				return false, nil
+			}
+		}
+
+		return false, fmt.Errorf("failed to check file existence: %w", err)
+	}
+
+	return true, nil
 }
 
 // HealthCheck performs a health check on the S3/MinIO connection.
