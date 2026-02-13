@@ -51,6 +51,61 @@ func (r *Repository) GetDailyCompanyReport(
 	return bucket, objectKey, nil
 }
 
+// UserReport represents a single company report row belonging to a user.
+type UserReport struct {
+	ID              int64
+	BIN             string
+	ReportDate      time.Time
+	IndicatorsScope string
+	Bucket          string
+	ObjectKey       string
+	CreatedAt       time.Time
+}
+
+func (r *Repository) ListUserReports(
+	ctx context.Context,
+	createdBy string,
+) ([]UserReport, error) {
+	const op = "company_indicators.Repository.ListUserReports"
+
+	query := `
+		SELECT id, bin, report_date, indicators_scope, bucket, object_key, created_at
+		FROM company_reports
+		WHERE created_by = $1
+		  AND is_deleted = FALSE
+		ORDER BY created_at DESC`
+
+	rows, err := r.pool.Query(ctx, query, createdBy)
+	if err != nil {
+		return nil, fmt.Errorf("%s: query user reports: %w", op, err)
+	}
+	defer rows.Close()
+
+	var reports []UserReport
+	for rows.Next() {
+		var report UserReport
+		if scanErr := rows.Scan(
+			&report.ID,
+			&report.BIN,
+			&report.ReportDate,
+			&report.IndicatorsScope,
+			&report.Bucket,
+			&report.ObjectKey,
+			&report.CreatedAt,
+		); scanErr != nil {
+			return nil, fmt.Errorf("%s: scan user report row: %w", op, scanErr)
+		}
+
+		reports = append(reports, report)
+	}
+
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("%s: iterate user report rows: %w", op, rowsErr)
+	}
+
+	return reports, nil
+}
+
 func (r *Repository) UpsertDailyCompanyReport(
 	ctx context.Context,
 	bin string,

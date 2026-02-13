@@ -80,6 +80,10 @@ type ReportCacheRepository interface {
 		objectKey string,
 		createdBy string,
 	) error
+	ListUserReports(
+		ctx context.Context,
+		createdBy string,
+	) ([]repocompanyindicators.UserReport, error)
 }
 
 type CompanyReportNotifier interface {

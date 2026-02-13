@@ -44,17 +44,16 @@ export const useReportStore = defineStore("report", () => {
       });
   }
 
-  function downloadReport(entry: ReportEntry) {
-    if (!entry.url) return;
-    const newWindow = window.open(entry.url, "_blank", "noopener,noreferrer");
-    if (newWindow) {
-      newWindow.opener = null;
-    }
-  }
-
   function removeReport(index: number) {
     reports.value.splice(index, 1);
   }
 
-  return { reports, startGeneration, downloadReport, removeReport };
+  /** Remove in-flight entries whose BIN now appears in the server list. */
+  function reconcileWithServer(serverBins: Set<string>) {
+    reports.value = reports.value.filter(
+      (r) => r.status === "generating" || !serverBins.has(r.bin),
+    );
+  }
+
+  return { reports, startGeneration, removeReport, reconcileWithServer };
 });

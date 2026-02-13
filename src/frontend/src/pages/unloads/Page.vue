@@ -33,16 +33,16 @@ const router = useRouter();
 
 const username = computed(() => userStore.user?.username || "");
 
+// ── Unloads query ──────────────────────────────────────────────
 const {
-  data,
-  isFetching,
-  isPending,
+  data: unloadsData,
+  isFetching: unloadsFetching,
+  isPending: unloadsPending,
   refetch: refetchUnloads,
 } = useQuery({
   queryKey: ["private", "unloads", username],
   queryFn: () => api.getUnloadsByLogin({ login: username.value }),
   refetchInterval: (query) => {
-    // Poll every 5 seconds if there are pending items, otherwise 100 seconds
     const hasPending = query.state.data?.unloads?.some(
       (u) =>
         u.status === "UNLOAD_STATUS_PENDING" ||
@@ -52,6 +52,60 @@ const {
   },
 });
 
+// ── Server reports query with progressive polling ──────────────
+const reportPollInterval = ref(0);
+const reportPollStart = ref(0);
+const MAX_POLL_DURATION = 10 * 60 * 1000; // 10 min
+
+function nextPollInterval(current: number): number {
+  if (current === 0) return 1000;
+  return Math.min(current * 2, 4000);
+}
+
+const { data: serverReportsData, isPending: serverReportsPending } = useQuery({
+  queryKey: ["private", "my-reports"],
+  queryFn: () => api.listMyCompanyReports(),
+  refetchInterval: () => {
+    if (reportPollInterval.value === 0) return false;
+    const elapsed = Date.now() - reportPollStart.value;
+    if (elapsed > MAX_POLL_DURATION) {
+      reportPollInterval.value = 0;
+      return false;
+    }
+    return reportPollInterval.value;
+  },
+});
+
+// Start progressive polling when in-flight reports exist
+watch(
+  () => reportStore.reports.some((r) => r.status === "generating"),
+  (hasGenerating) => {
+    if (hasGenerating && reportPollInterval.value === 0) {
+      reportPollStart.value = Date.now();
+      reportPollInterval.value = 1000;
+    }
+    if (!hasGenerating) {
+      reportPollInterval.value = 0;
+    }
+  },
+  { immediate: true },
+);
+
+// Advance polling interval after each fetch
+watch(serverReportsData, () => {
+  if (reportPollInterval.value > 0) {
+    reportPollInterval.value = nextPollInterval(reportPollInterval.value);
+  }
+});
+
+// Reconcile in-flight store entries with server data
+watch(serverReportsData, (data) => {
+  if (!data?.reports?.length) return;
+  const serverBins = new Set(data.reports.map((r) => r.bin));
+  reportStore.reconcileWithServer(serverBins);
+});
+
+// ── Highlight logic for unloads ────────────────────────────────
 const highlightedUnloadId = ref<string>();
 
 const removeHighlight = async () => {
@@ -59,7 +113,7 @@ const removeHighlight = async () => {
   await router.replace({ query: { ...route.query, unloadId: undefined } });
 };
 
-watch(data, (value) => {
+watch(unloadsData, (value) => {
   highlightedUnloadId.value = route.query.unloadId as string;
 
   if (value && highlightedUnloadId.value) {
@@ -78,9 +132,28 @@ watch(data, (value) => {
   }
 });
 
-const hasReports = computed(() => reportStore.reports.length > 0);
-const hasUnloads = computed(() => (data.value?.unloads?.length ?? 0) > 0);
-const isEmpty = computed(() => !hasReports.value && !hasUnloads.value);
+// ── Computed helpers ───────────────────────────────────────────
+const hasInFlightReports = computed(() => reportStore.reports.length > 0);
+const hasServerReports = computed(
+  () => (serverReportsData.value?.reports?.length ?? 0) > 0,
+);
+const hasUnloads = computed(
+  () => (unloadsData.value?.unloads?.length ?? 0) > 0,
+);
+const isPending = computed(
+  () => unloadsPending.value && serverReportsPending.value,
+);
+const isEmpty = computed(
+  () =>
+    !hasInFlightReports.value && !hasServerReports.value && !hasUnloads.value,
+);
+
+function openReport(url: string) {
+  const newWindow = window.open(url, "_blank", "noopener,noreferrer");
+  if (newWindow) {
+    newWindow.opener = null;
+  }
+}
 </script>
 
 <template>
@@ -91,7 +164,7 @@ const isEmpty = computed(() => !hasReports.value && !hasUnloads.value);
     <PageContent>
       <TableWrapper :is-pending="isPending">
         <!-- Empty state -->
-        <template v-if="isEmpty && !isFetching">
+        <template v-if="isEmpty && !unloadsFetching">
           <EmptyState
             :icon="Download"
             title="Нет выгрузок и отчетов"
@@ -100,10 +173,10 @@ const isEmpty = computed(() => !hasReports.value && !hasUnloads.value);
         </template>
 
         <div v-else class="space-y-6">
-          <!-- Company Reports Section -->
-          <div v-if="hasReports">
+          <!-- In-flight Reports Section -->
+          <div v-if="hasInFlightReports">
             <h3 class="mb-3 text-sm font-medium text-muted-foreground">
-              Отчеты по компаниям
+              Формируемые отчеты
             </h3>
             <Table>
               <TableHeader>
@@ -118,7 +191,7 @@ const isEmpty = computed(() => !hasReports.value && !hasUnloads.value);
               <TableBody>
                 <TableRow
                   v-for="(report, index) in reportStore.reports"
-                  :key="`report-${index}`"
+                  :key="`inflight-${index}`"
                 >
                   <TableCell>
                     <div class="flex items-center gap-2">
@@ -171,8 +244,9 @@ const isEmpty = computed(() => !hasReports.value && !hasUnloads.value);
                       </template>
                       <template v-else-if="report.status === 'completed'">
                         <Button
+                          v-if="report.url"
                           variant="link"
-                          @click="reportStore.downloadReport(report)"
+                          @click="openReport(report.url!)"
                         >
                           Скачать
                         </Button>
@@ -192,10 +266,58 @@ const isEmpty = computed(() => !hasReports.value && !hasUnloads.value);
             </Table>
           </div>
 
+          <!-- Server Reports Section -->
+          <div v-if="hasServerReports">
+            <h3 class="mb-3 text-sm font-medium text-muted-foreground">
+              Отчеты по компаниям
+            </h3>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead> БИН </TableHead>
+                  <TableHead> Дата отчета </TableHead>
+                  <TableHead> Индикаторы </TableHead>
+                  <TableHead> Создано </TableHead>
+                  <TableHead class="text-right"> </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow
+                  v-for="report in serverReportsData?.reports"
+                  :key="report.id"
+                >
+                  <TableCell class="font-mono text-sm">
+                    {{ report.bin }}
+                  </TableCell>
+                  <TableCell>
+                    {{ formatDate(report.reportDate, "shortDate") }}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {{
+                        report.indicatorsScope === "all"
+                          ? "Все"
+                          : report.indicatorsScope
+                      }}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {{ formatDate(report.createdAt, "short") }}
+                  </TableCell>
+                  <TableCell class="text-right">
+                    <Button variant="link" @click="openReport(report.url)">
+                      Скачать
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
+
           <!-- Unloads Section -->
           <div v-if="hasUnloads">
             <h3
-              v-if="hasReports"
+              v-if="hasInFlightReports || hasServerReports"
               class="mb-3 text-sm font-medium text-muted-foreground"
             >
               Выгрузки данных
@@ -212,9 +334,9 @@ const isEmpty = computed(() => !hasReports.value && !hasUnloads.value);
                   <TableHead class="text-right"> </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody :disabled="isFetching">
+              <TableBody :disabled="unloadsFetching">
                 <template
-                  v-for="unload in data?.unloads"
+                  v-for="unload in unloadsData?.unloads"
                   :key="unload.unloadId"
                 >
                   <TableRow

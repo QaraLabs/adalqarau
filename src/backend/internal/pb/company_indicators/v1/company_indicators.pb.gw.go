@@ -221,6 +221,27 @@ func local_request_CompanyIndicatorsService_GenerateCompanyReport_0(ctx context.
 	return msg, metadata, err
 }
 
+func request_CompanyIndicatorsService_ListMyCompanyReports_0(ctx context.Context, marshaler runtime.Marshaler, client CompanyIndicatorsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq ListMyCompanyReportsRequest
+		metadata runtime.ServerMetadata
+	)
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	msg, err := client.ListMyCompanyReports(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_CompanyIndicatorsService_ListMyCompanyReports_0(ctx context.Context, marshaler runtime.Marshaler, server CompanyIndicatorsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq ListMyCompanyReportsRequest
+		metadata runtime.ServerMetadata
+	)
+	msg, err := server.ListMyCompanyReports(ctx, &protoReq)
+	return msg, metadata, err
+}
+
 // RegisterCompanyIndicatorsServiceHandlerServer registers the http handlers for service CompanyIndicatorsService to "mux".
 // UnaryRPC     :call CompanyIndicatorsServiceServer directly.
 // StreamingRPC :currently unsupported pending https://github.com/grpc/grpc-go/issues/906.
@@ -306,6 +327,26 @@ func RegisterCompanyIndicatorsServiceHandlerServer(ctx context.Context, mux *run
 			return
 		}
 		forward_CompanyIndicatorsService_GenerateCompanyReport_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
+	mux.Handle(http.MethodGet, pattern_CompanyIndicatorsService_ListMyCompanyReports_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/ListMyCompanyReports", runtime.WithHTTPPathPattern("/v1/company_indicators/my-reports"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_CompanyIndicatorsService_ListMyCompanyReports_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_CompanyIndicatorsService_ListMyCompanyReports_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
 
 	return nil
@@ -415,6 +456,23 @@ func RegisterCompanyIndicatorsServiceHandlerClient(ctx context.Context, mux *run
 		}
 		forward_CompanyIndicatorsService_GenerateCompanyReport_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodGet, pattern_CompanyIndicatorsService_ListMyCompanyReports_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/ListMyCompanyReports", runtime.WithHTTPPathPattern("/v1/company_indicators/my-reports"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_CompanyIndicatorsService_ListMyCompanyReports_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_CompanyIndicatorsService_ListMyCompanyReports_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	return nil
 }
 
@@ -423,6 +481,7 @@ var (
 	pattern_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2, 2, 3}, []string{"v1", "company_indicators", "bin", "summary"}, ""))
 	pattern_CompanyIndicatorsService_SearchCompanies_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "company_indicators", "search"}, ""))
 	pattern_CompanyIndicatorsService_GenerateCompanyReport_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2, 2, 3}, []string{"v1", "company_indicators", "bin", "report"}, ""))
+	pattern_CompanyIndicatorsService_ListMyCompanyReports_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "company_indicators", "my-reports"}, ""))
 )
 
 var (
@@ -430,4 +489,5 @@ var (
 	forward_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0 = runtime.ForwardResponseMessage
 	forward_CompanyIndicatorsService_SearchCompanies_0             = runtime.ForwardResponseMessage
 	forward_CompanyIndicatorsService_GenerateCompanyReport_0       = runtime.ForwardResponseMessage
+	forward_CompanyIndicatorsService_ListMyCompanyReports_0        = runtime.ForwardResponseMessage
 )
