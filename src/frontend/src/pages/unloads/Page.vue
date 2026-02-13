@@ -51,16 +51,6 @@ type UnloadBundleResponse = Awaited<
   reports?: CompanyReport[];
 };
 
-type ReportStatus =
-  | "REPORT_STATUS_PENDING"
-  | "REPORT_STATUS_PROCESSING"
-  | "REPORT_STATUS_COMPLETED"
-  | "REPORT_STATUS_FAILED"
-  | "pending"
-  | "processing"
-  | "completed"
-  | "failed";
-
 type CompanyReport = {
   id: string;
   bin: string;
@@ -70,18 +60,10 @@ type CompanyReport = {
   createdAt: string;
   indicatorsScope?: string;
   indicatorCounts?: Record<string, number>;
-  status?: ReportStatus;
   url?: string;
 };
 
 const PAGE_SIZE = 20;
-
-const REPORT_STATUS_LOADING = new Set<ReportStatus>([
-  "REPORT_STATUS_PENDING",
-  "REPORT_STATUS_PROCESSING",
-  "pending",
-  "processing",
-]);
 
 const INDICATOR_TOKEN_LABEL: Record<string, string> = {
   "1": "Увеличение суммы договора",
@@ -143,11 +125,7 @@ function hasLoadingItems(data?: UnloadBundleResponse): boolean {
       unload.status === "UNLOAD_STATUS_PROCESSING",
   );
 
-  const hasLoadingReports = (data.reports || []).some(
-    (report) => report.status && REPORT_STATUS_LOADING.has(report.status),
-  );
-
-  return hasLoadingUnloads || hasLoadingReports;
+  return hasLoadingUnloads;
 }
 
 const {
@@ -375,16 +353,6 @@ function reportDate(report: CompanyReport): string {
                             <div class="font-medium">
                               {{ reportName(report) }}
                             </div>
-                            <div
-                              v-if="
-                                report.status &&
-                                REPORT_STATUS_LOADING.has(report.status)
-                              "
-                              class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
-                            >
-                              <Loader2 class="h-3.5 w-3.5 animate-spin" />
-                              Формируется
-                            </div>
                           </TableCell>
                           <TableCell class="font-mono text-sm">{{
                             report.bin
@@ -472,7 +440,7 @@ function reportDate(report: CompanyReport): string {
                             {{
                               unload.request.isFetchAll
                                 ? "Все страницы"
-                                : `${unload.request.page} страница, лимит ${unload.request.limit}`
+                                : `${unload.request.page} страница`
                             }}{{
                               unload.request.searchText
                                 ? Object.entries(
