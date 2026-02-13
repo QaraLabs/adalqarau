@@ -4,8 +4,6 @@ import { useRouter } from "vue-router";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { type UnloadIndicator, type UnloadPriority, api } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
-import { Label } from "@/shared/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { RouteName } from "@/shared/router/pages";
 import {
   Dialog,
@@ -52,10 +50,7 @@ const validateParams = (event: MouseEvent | KeyboardEvent) => {
   }
 };
 
-const tab = ref<"all-pages" | "single-page">("all-pages");
 const isOpen = ref(false);
-
-const limit = 20;
 
 const {
   mutate: submit,
@@ -70,16 +65,12 @@ const {
     isFetchAll: boolean;
     searchText: string;
     searchVariant: string;
-    page?: number;
-    limit?: number;
   }) => {
     return api.createUnload({
       priority: options.priority,
       indicator: options.indicator,
       author: options.author,
       request: {
-        page: options.page,
-        limit: options.limit,
         isFetchAll: options.isFetchAll,
         searchText: {
           [options.searchVariant]: options.searchText,
@@ -89,7 +80,9 @@ const {
   },
   onSuccess: async (data) => {
     isOpen.value = false;
-    await queryClient.invalidateQueries({ queryKey: ["private", "unloads"] });
+    await queryClient.invalidateQueries({
+      queryKey: ["private", "unloads-bundle"],
+    });
     router.push({
       name: RouteName.Unloads,
       query: { unloadId: data.unloadId },
@@ -117,39 +110,17 @@ const {
           </div>
           <div class="flex gap-x-3">
             Страницы:
-            <RadioGroup
-              v-model="tab"
-              default-value="all-pages"
-              class="flex gap-x-4"
-            >
-              <div class="flex items-center space-x-1.5">
-                <RadioGroupItem id="all-pages" value="all-pages" />
-                <Label for="all-pages">Все страницы</Label>
-              </div>
-              <div class="flex items-center space-x-1.5">
-                <RadioGroupItem id="single-page" value="single-page" />
-                <Label for="single-page">
-                  Страница {{ page }}, лимит {{ limit }}
-                </Label>
-              </div>
-            </RadioGroup>
+            <span>Все страницы</span>
           </div>
           <DialogFooter class="sm:justify-start">
             <Button
               @click="
                 submit({
-                  priority:
-                    tab === 'all-pages' ? 'PRIORITY_LOW' : 'PRIORITY_HIGH',
+                  priority: 'PRIORITY_LOW',
                   indicator,
-                  isFetchAll: tab === 'all-pages',
+                  isFetchAll: true,
                   searchText: search,
                   searchVariant,
-                  ...(tab === 'all-pages'
-                    ? {}
-                    : {
-                        page,
-                        limit,
-                      }),
                   author: userStore.user.username,
                 })
               "
