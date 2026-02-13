@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	telegramRepo "github.com/DACA-Project/daca/src/backend/internal/repository/telegram"
 	"github.com/DACA-Project/daca/src/backend/internal/service/telegram"
 	"github.com/DACA-Project/daca/src/backend/internal/service/telegram/mocks"
 	"github.com/gojuno/minimock/v3"
@@ -32,6 +33,7 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 			assert.Contains(t, text, "Ссылка на выгрузку: https://example.com/report.docx")
 			return nil
 		})
+		repo.GetUserByUsernameMock.Return(&telegramRepo.User{Username: "wsehl"}, nil)
 
 		service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Unloads: unloadsTopic})
 
@@ -53,6 +55,7 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 		kvStore := mocks.NewKeyValueStoreMock(mc)
 
 		adapter.SendMessageMock.Return(errors.New("telegram failed"))
+		repo.GetUserByUsernameMock.Optional()
 
 		service := telegram.New(adapter, repo, kvStore, telegram.TopicIDs{Unloads: 9})
 
