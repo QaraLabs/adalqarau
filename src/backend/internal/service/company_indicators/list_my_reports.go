@@ -49,7 +49,7 @@ func (s *Service) ListMyCompanyReports(
 			Bin:             row.BIN,
 			ReportDate:      timestamppb.New(row.ReportDate),
 			IndicatorsScope: row.IndicatorsScope,
-			Url:             url,
+			Url:             appendCreatedAtUnix(url, row.CreatedAt),
 			CreatedAt:       timestamppb.New(row.CreatedAt),
 		})
 	}

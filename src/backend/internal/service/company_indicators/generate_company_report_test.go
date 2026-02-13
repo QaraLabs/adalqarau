@@ -114,8 +114,11 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 			_ time.Time,
 			_ string,
 			_ string,
-		) (string, string, error) {
-			return "reports-bucket", "reports/company/123/cached.docx", nil
+		) (string, string, time.Time, error) {
+			return "reports-bucket", "reports/company/123/cached.docx", time.Unix(
+				1_770_000_000,
+				0,
+			), nil
 		},
 	}
 
@@ -145,11 +148,12 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, resp)
-	assert.Equal(
+	assert.Contains(
 		t,
-		"https://example.local/reports-bucket/reports/company/123/cached.docx",
 		resp.GetUrl(),
+		"https://example.local/reports-bucket/reports/company/123/cached.docx",
 	)
+	assert.Contains(t, resp.GetUrl(), "?v=")
 	assert.Equal(t, 0, storage.uploadCalls)
 
 	assert.Equal(t, "971240017311", cache.capturedBin)
@@ -165,11 +169,12 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	assert.Equal(t, 1, notifier.calls)
 	assert.Equal(t, "system", notifier.username)
 	assert.Equal(t, "971240017311", notifier.bin)
-	assert.Equal(
+	assert.Contains(
 		t,
-		"https://example.local/reports-bucket/reports/company/123/cached.docx",
 		notifier.url,
+		"https://example.local/reports-bucket/reports/company/123/cached.docx",
 	)
+	assert.Contains(t, notifier.url, "?v=")
 }
 
 func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
@@ -214,8 +219,8 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 			_ time.Time,
 			_ string,
 			_ string,
-		) (string, string, error) {
-			return "", "", nil
+		) (string, string, time.Time, error) {
+			return "", "", time.Time{}, nil
 		},
 	}
 
@@ -297,6 +302,10 @@ func (s *stubReportStorage) GetPermanentFileURL(bucket, key string) (string, err
 	return "https://example.local/" + bucket + "/" + key, nil
 }
 
+func (s *stubReportStorage) FileExists(_ context.Context, _, _ string) (bool, error) {
+	return true, nil
+}
+
 func (s *stubReportStorage) GetBucket() string {
 	return s.bucket
 }
@@ -308,7 +317,7 @@ type stubReportCacheRepo struct {
 		reportDate time.Time,
 		regionsScope string,
 		indicatorsScope string,
-	) (string, string, error)
+	) (string, string, time.Time, error)
 
 	capturedBin             string
 	capturedRegionsScope    string
@@ -323,7 +332,7 @@ func (s *stubReportCacheRepo) GetDailyCompanyReport(
 	reportDate time.Time,
 	regionsScope string,
 	indicatorsScope string,
-) (string, string, error) {
+) (string, string, time.Time, error) {
 	s.capturedBin = bin
 	s.capturedRegionsScope = regionsScope
 	s.capturedIndicatorsScope = indicatorsScope
@@ -332,7 +341,7 @@ func (s *stubReportCacheRepo) GetDailyCompanyReport(
 		return s.getDailyCompanyReport(ctx, bin, reportDate, regionsScope, indicatorsScope)
 	}
 
-	return "", "", nil
+	return "", "", time.Time{}, nil
 }
 
 func (s *stubReportCacheRepo) ListUserReports(

@@ -18,6 +18,13 @@ type ReportStorageMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
+	funcFileExists          func(ctx context.Context, bucket string, key string) (b1 bool, err error)
+	funcFileExistsOrigin    string
+	inspectFuncFileExists   func(ctx context.Context, bucket string, key string)
+	afterFileExistsCounter  uint64
+	beforeFileExistsCounter uint64
+	FileExistsMock          mReportStorageMockFileExists
+
 	funcGetBucket          func() (s1 string)
 	funcGetBucketOrigin    string
 	inspectFuncGetBucket   func()
@@ -48,6 +55,9 @@ func NewReportStorageMock(t minimock.Tester) *ReportStorageMock {
 		controller.RegisterMocker(m)
 	}
 
+	m.FileExistsMock = mReportStorageMockFileExists{mock: m}
+	m.FileExistsMock.callArgs = []*ReportStorageMockFileExistsParams{}
+
 	m.GetBucketMock = mReportStorageMockGetBucket{mock: m}
 
 	m.GetPermanentFileURLMock = mReportStorageMockGetPermanentFileURL{mock: m}
@@ -59,6 +69,380 @@ func NewReportStorageMock(t minimock.Tester) *ReportStorageMock {
 	t.Cleanup(m.MinimockFinish)
 
 	return m
+}
+
+type mReportStorageMockFileExists struct {
+	optional           bool
+	mock               *ReportStorageMock
+	defaultExpectation *ReportStorageMockFileExistsExpectation
+	expectations       []*ReportStorageMockFileExistsExpectation
+
+	callArgs []*ReportStorageMockFileExistsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ReportStorageMockFileExistsExpectation specifies expectation struct of the ReportStorage.FileExists
+type ReportStorageMockFileExistsExpectation struct {
+	mock               *ReportStorageMock
+	params             *ReportStorageMockFileExistsParams
+	paramPtrs          *ReportStorageMockFileExistsParamPtrs
+	expectationOrigins ReportStorageMockFileExistsExpectationOrigins
+	results            *ReportStorageMockFileExistsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ReportStorageMockFileExistsParams contains parameters of the ReportStorage.FileExists
+type ReportStorageMockFileExistsParams struct {
+	ctx    context.Context
+	bucket string
+	key    string
+}
+
+// ReportStorageMockFileExistsParamPtrs contains pointers to parameters of the ReportStorage.FileExists
+type ReportStorageMockFileExistsParamPtrs struct {
+	ctx    *context.Context
+	bucket *string
+	key    *string
+}
+
+// ReportStorageMockFileExistsResults contains results of the ReportStorage.FileExists
+type ReportStorageMockFileExistsResults struct {
+	b1  bool
+	err error
+}
+
+// ReportStorageMockFileExistsOrigins contains origins of expectations of the ReportStorage.FileExists
+type ReportStorageMockFileExistsExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originBucket string
+	originKey    string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmFileExists *mReportStorageMockFileExists) Optional() *mReportStorageMockFileExists {
+	mmFileExists.optional = true
+	return mmFileExists
+}
+
+// Expect sets up expected params for ReportStorage.FileExists
+func (mmFileExists *mReportStorageMockFileExists) Expect(ctx context.Context, bucket string, key string) *mReportStorageMockFileExists {
+	if mmFileExists.mock.funcFileExists != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Set")
+	}
+
+	if mmFileExists.defaultExpectation == nil {
+		mmFileExists.defaultExpectation = &ReportStorageMockFileExistsExpectation{}
+	}
+
+	if mmFileExists.defaultExpectation.paramPtrs != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by ExpectParams functions")
+	}
+
+	mmFileExists.defaultExpectation.params = &ReportStorageMockFileExistsParams{ctx, bucket, key}
+	mmFileExists.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmFileExists.expectations {
+		if minimock.Equal(e.params, mmFileExists.defaultExpectation.params) {
+			mmFileExists.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmFileExists.defaultExpectation.params)
+		}
+	}
+
+	return mmFileExists
+}
+
+// ExpectCtxParam1 sets up expected param ctx for ReportStorage.FileExists
+func (mmFileExists *mReportStorageMockFileExists) ExpectCtxParam1(ctx context.Context) *mReportStorageMockFileExists {
+	if mmFileExists.mock.funcFileExists != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Set")
+	}
+
+	if mmFileExists.defaultExpectation == nil {
+		mmFileExists.defaultExpectation = &ReportStorageMockFileExistsExpectation{}
+	}
+
+	if mmFileExists.defaultExpectation.params != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Expect")
+	}
+
+	if mmFileExists.defaultExpectation.paramPtrs == nil {
+		mmFileExists.defaultExpectation.paramPtrs = &ReportStorageMockFileExistsParamPtrs{}
+	}
+	mmFileExists.defaultExpectation.paramPtrs.ctx = &ctx
+	mmFileExists.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmFileExists
+}
+
+// ExpectBucketParam2 sets up expected param bucket for ReportStorage.FileExists
+func (mmFileExists *mReportStorageMockFileExists) ExpectBucketParam2(bucket string) *mReportStorageMockFileExists {
+	if mmFileExists.mock.funcFileExists != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Set")
+	}
+
+	if mmFileExists.defaultExpectation == nil {
+		mmFileExists.defaultExpectation = &ReportStorageMockFileExistsExpectation{}
+	}
+
+	if mmFileExists.defaultExpectation.params != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Expect")
+	}
+
+	if mmFileExists.defaultExpectation.paramPtrs == nil {
+		mmFileExists.defaultExpectation.paramPtrs = &ReportStorageMockFileExistsParamPtrs{}
+	}
+	mmFileExists.defaultExpectation.paramPtrs.bucket = &bucket
+	mmFileExists.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
+
+	return mmFileExists
+}
+
+// ExpectKeyParam3 sets up expected param key for ReportStorage.FileExists
+func (mmFileExists *mReportStorageMockFileExists) ExpectKeyParam3(key string) *mReportStorageMockFileExists {
+	if mmFileExists.mock.funcFileExists != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Set")
+	}
+
+	if mmFileExists.defaultExpectation == nil {
+		mmFileExists.defaultExpectation = &ReportStorageMockFileExistsExpectation{}
+	}
+
+	if mmFileExists.defaultExpectation.params != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Expect")
+	}
+
+	if mmFileExists.defaultExpectation.paramPtrs == nil {
+		mmFileExists.defaultExpectation.paramPtrs = &ReportStorageMockFileExistsParamPtrs{}
+	}
+	mmFileExists.defaultExpectation.paramPtrs.key = &key
+	mmFileExists.defaultExpectation.expectationOrigins.originKey = minimock.CallerInfo(1)
+
+	return mmFileExists
+}
+
+// Inspect accepts an inspector function that has same arguments as the ReportStorage.FileExists
+func (mmFileExists *mReportStorageMockFileExists) Inspect(f func(ctx context.Context, bucket string, key string)) *mReportStorageMockFileExists {
+	if mmFileExists.mock.inspectFuncFileExists != nil {
+		mmFileExists.mock.t.Fatalf("Inspect function is already set for ReportStorageMock.FileExists")
+	}
+
+	mmFileExists.mock.inspectFuncFileExists = f
+
+	return mmFileExists
+}
+
+// Return sets up results that will be returned by ReportStorage.FileExists
+func (mmFileExists *mReportStorageMockFileExists) Return(b1 bool, err error) *ReportStorageMock {
+	if mmFileExists.mock.funcFileExists != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Set")
+	}
+
+	if mmFileExists.defaultExpectation == nil {
+		mmFileExists.defaultExpectation = &ReportStorageMockFileExistsExpectation{mock: mmFileExists.mock}
+	}
+	mmFileExists.defaultExpectation.results = &ReportStorageMockFileExistsResults{b1, err}
+	mmFileExists.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmFileExists.mock
+}
+
+// Set uses given function f to mock the ReportStorage.FileExists method
+func (mmFileExists *mReportStorageMockFileExists) Set(f func(ctx context.Context, bucket string, key string) (b1 bool, err error)) *ReportStorageMock {
+	if mmFileExists.defaultExpectation != nil {
+		mmFileExists.mock.t.Fatalf("Default expectation is already set for the ReportStorage.FileExists method")
+	}
+
+	if len(mmFileExists.expectations) > 0 {
+		mmFileExists.mock.t.Fatalf("Some expectations are already set for the ReportStorage.FileExists method")
+	}
+
+	mmFileExists.mock.funcFileExists = f
+	mmFileExists.mock.funcFileExistsOrigin = minimock.CallerInfo(1)
+	return mmFileExists.mock
+}
+
+// When sets expectation for the ReportStorage.FileExists which will trigger the result defined by the following
+// Then helper
+func (mmFileExists *mReportStorageMockFileExists) When(ctx context.Context, bucket string, key string) *ReportStorageMockFileExistsExpectation {
+	if mmFileExists.mock.funcFileExists != nil {
+		mmFileExists.mock.t.Fatalf("ReportStorageMock.FileExists mock is already set by Set")
+	}
+
+	expectation := &ReportStorageMockFileExistsExpectation{
+		mock:               mmFileExists.mock,
+		params:             &ReportStorageMockFileExistsParams{ctx, bucket, key},
+		expectationOrigins: ReportStorageMockFileExistsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmFileExists.expectations = append(mmFileExists.expectations, expectation)
+	return expectation
+}
+
+// Then sets up ReportStorage.FileExists return parameters for the expectation previously defined by the When method
+func (e *ReportStorageMockFileExistsExpectation) Then(b1 bool, err error) *ReportStorageMock {
+	e.results = &ReportStorageMockFileExistsResults{b1, err}
+	return e.mock
+}
+
+// Times sets number of times ReportStorage.FileExists should be invoked
+func (mmFileExists *mReportStorageMockFileExists) Times(n uint64) *mReportStorageMockFileExists {
+	if n == 0 {
+		mmFileExists.mock.t.Fatalf("Times of ReportStorageMock.FileExists mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmFileExists.expectedInvocations, n)
+	mmFileExists.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmFileExists
+}
+
+func (mmFileExists *mReportStorageMockFileExists) invocationsDone() bool {
+	if len(mmFileExists.expectations) == 0 && mmFileExists.defaultExpectation == nil && mmFileExists.mock.funcFileExists == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmFileExists.mock.afterFileExistsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmFileExists.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// FileExists implements mm_company_indicators.ReportStorage
+func (mmFileExists *ReportStorageMock) FileExists(ctx context.Context, bucket string, key string) (b1 bool, err error) {
+	mm_atomic.AddUint64(&mmFileExists.beforeFileExistsCounter, 1)
+	defer mm_atomic.AddUint64(&mmFileExists.afterFileExistsCounter, 1)
+
+	mmFileExists.t.Helper()
+
+	if mmFileExists.inspectFuncFileExists != nil {
+		mmFileExists.inspectFuncFileExists(ctx, bucket, key)
+	}
+
+	mm_params := ReportStorageMockFileExistsParams{ctx, bucket, key}
+
+	// Record call args
+	mmFileExists.FileExistsMock.mutex.Lock()
+	mmFileExists.FileExistsMock.callArgs = append(mmFileExists.FileExistsMock.callArgs, &mm_params)
+	mmFileExists.FileExistsMock.mutex.Unlock()
+
+	for _, e := range mmFileExists.FileExistsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.b1, e.results.err
+		}
+	}
+
+	if mmFileExists.FileExistsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmFileExists.FileExistsMock.defaultExpectation.Counter, 1)
+		mm_want := mmFileExists.FileExistsMock.defaultExpectation.params
+		mm_want_ptrs := mmFileExists.FileExistsMock.defaultExpectation.paramPtrs
+
+		mm_got := ReportStorageMockFileExistsParams{ctx, bucket, key}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmFileExists.t.Errorf("ReportStorageMock.FileExists got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmFileExists.FileExistsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
+				mmFileExists.t.Errorf("ReportStorageMock.FileExists got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmFileExists.FileExistsMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
+			}
+
+			if mm_want_ptrs.key != nil && !minimock.Equal(*mm_want_ptrs.key, mm_got.key) {
+				mmFileExists.t.Errorf("ReportStorageMock.FileExists got unexpected parameter key, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmFileExists.FileExistsMock.defaultExpectation.expectationOrigins.originKey, *mm_want_ptrs.key, mm_got.key, minimock.Diff(*mm_want_ptrs.key, mm_got.key))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmFileExists.t.Errorf("ReportStorageMock.FileExists got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmFileExists.FileExistsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmFileExists.FileExistsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmFileExists.t.Fatal("No results are set for the ReportStorageMock.FileExists")
+		}
+		return (*mm_results).b1, (*mm_results).err
+	}
+	if mmFileExists.funcFileExists != nil {
+		return mmFileExists.funcFileExists(ctx, bucket, key)
+	}
+	mmFileExists.t.Fatalf("Unexpected call to ReportStorageMock.FileExists. %v %v %v", ctx, bucket, key)
+	return
+}
+
+// FileExistsAfterCounter returns a count of finished ReportStorageMock.FileExists invocations
+func (mmFileExists *ReportStorageMock) FileExistsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmFileExists.afterFileExistsCounter)
+}
+
+// FileExistsBeforeCounter returns a count of ReportStorageMock.FileExists invocations
+func (mmFileExists *ReportStorageMock) FileExistsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmFileExists.beforeFileExistsCounter)
+}
+
+// Calls returns a list of arguments used in each call to ReportStorageMock.FileExists.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmFileExists *mReportStorageMockFileExists) Calls() []*ReportStorageMockFileExistsParams {
+	mmFileExists.mutex.RLock()
+
+	argCopy := make([]*ReportStorageMockFileExistsParams, len(mmFileExists.callArgs))
+	copy(argCopy, mmFileExists.callArgs)
+
+	mmFileExists.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockFileExistsDone returns true if the count of the FileExists invocations corresponds
+// the number of defined expectations
+func (m *ReportStorageMock) MinimockFileExistsDone() bool {
+	if m.FileExistsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.FileExistsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.FileExistsMock.invocationsDone()
+}
+
+// MinimockFileExistsInspect logs each unmet expectation
+func (m *ReportStorageMock) MinimockFileExistsInspect() {
+	for _, e := range m.FileExistsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ReportStorageMock.FileExists at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterFileExistsCounter := mm_atomic.LoadUint64(&m.afterFileExistsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.FileExistsMock.defaultExpectation != nil && afterFileExistsCounter < 1 {
+		if m.FileExistsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ReportStorageMock.FileExists at\n%s", m.FileExistsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ReportStorageMock.FileExists at\n%s with params: %#v", m.FileExistsMock.defaultExpectation.expectationOrigins.origin, *m.FileExistsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcFileExists != nil && afterFileExistsCounter < 1 {
+		m.t.Errorf("Expected call to ReportStorageMock.FileExists at\n%s", m.funcFileExistsOrigin)
+	}
+
+	if !m.FileExistsMock.invocationsDone() && afterFileExistsCounter > 0 {
+		m.t.Errorf("Expected %d calls to ReportStorageMock.FileExists at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.FileExistsMock.expectedInvocations), m.FileExistsMock.expectedInvocationsOrigin, afterFileExistsCounter)
+	}
 }
 
 type mReportStorageMockGetBucket struct {
@@ -1030,6 +1414,8 @@ func (m *ReportStorageMock) MinimockUploadFileInspect() {
 func (m *ReportStorageMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
 		if !m.minimockDone() {
+			m.MinimockFileExistsInspect()
+
 			m.MinimockGetBucketInspect()
 
 			m.MinimockGetPermanentFileURLInspect()
@@ -1058,6 +1444,7 @@ func (m *ReportStorageMock) MinimockWait(timeout mm_time.Duration) {
 func (m *ReportStorageMock) minimockDone() bool {
 	done := true
 	return done &&
+		m.MinimockFileExistsDone() &&
 		m.MinimockGetBucketDone() &&
 		m.MinimockGetPermanentFileURLDone() &&
 		m.MinimockUploadFileDone()

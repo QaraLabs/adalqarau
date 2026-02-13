@@ -15,11 +15,11 @@ func (r *Repository) GetDailyCompanyReport(
 	reportDate time.Time,
 	regionsScope string,
 	indicatorsScope string,
-) (string, string, error) {
+) (string, string, time.Time, error) {
 	const op = "company_indicators.Repository.GetDailyCompanyReport"
 
 	query := `
-		SELECT bucket, object_key
+		SELECT bucket, object_key, created_at
 		FROM company_reports
 		WHERE bin = $1
 		  AND report_date = $2
@@ -31,6 +31,7 @@ func (r *Repository) GetDailyCompanyReport(
 	var (
 		bucket    string
 		objectKey string
+		createdAt time.Time
 	)
 
 	err := r.pool.QueryRow(
@@ -40,15 +41,15 @@ func (r *Repository) GetDailyCompanyReport(
 		reportDate,
 		regionsScope,
 		indicatorsScope,
-	).Scan(&bucket, &objectKey)
+	).Scan(&bucket, &objectKey, &createdAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", nil
+		return "", "", time.Time{}, nil
 	}
 	if err != nil {
-		return "", "", fmt.Errorf("%s: query daily company report: %w", op, err)
+		return "", "", time.Time{}, fmt.Errorf("%s: query daily company report: %w", op, err)
 	}
 
-	return bucket, objectKey, nil
+	return bucket, objectKey, createdAt, nil
 }
 
 // UserReport represents a single company report row belonging to a user.
