@@ -1,5 +1,37 @@
 # Changelog
 
+## [4.26.0](https://github.com/DACA-Project/daca/compare/frontend-v4.25.5...frontend-v4.26.0) (2026-02-13)
+
+
+### Features
+
+* **backend:** add company relationship graph visualization API ([d77fbcc](https://github.com/DACA-Project/daca/commit/d77fbcce6bf4c5fd7973f0ed0baaeb1c671772bb))
+* **backend:** add ListMyCompanyReports RPC for server-backed reports ([66f1b14](https://github.com/DACA-Project/daca/commit/66f1b1456e92e7e0742a09d99ac812de705b8913))
+* **backend:** include company names and indicator counts in unload reports ([a32e85b](https://github.com/DACA-Project/daca/commit/a32e85b38e8c0ab354ea2ec2107d67debde3e321))
+* **backend:** include company reports in unload list response ([10025ef](https://github.com/DACA-Project/daca/commit/10025ef4609c39c842df82404ffd89ce957e405d))
+* **backend:** remove report row limit and add report generation UX ([599d749](https://github.com/DACA-Project/daca/commit/599d7491981fe9159ddef6cb30b51b3bbddfd3cc))
+* **frontend:** add company report download and improve indicator filter UX ([f35b149](https://github.com/DACA-Project/daca/commit/f35b149814756c7a982b6b2d17177a689020f931))
+* **frontend:** switch graph to vis-network with search and edge details ([6e5c296](https://github.com/DACA-Project/daca/commit/6e5c296135e43cd2920c4f38aab1ea326314ea33))
+* **frontend:** unify unloads and reports in a single polling view ([1d8a762](https://github.com/DACA-Project/daca/commit/1d8a76289ceee47c2e5f8d6336350a45bafa187d))
+
+
+### Bug Fixes
+
+* **backend:** convert partnership percentages from fractions to 0-100 ([1edbaaa](https://github.com/DACA-Project/daca/commit/1edbaaa6069b0f884170aadbfe0a5a8931379233))
+* **frontend:** keep company reports loading until unload feed updates ([ae2c1af](https://github.com/DACA-Project/daca/commit/ae2c1affe1caff06659969a94e29119221c2b267))
+* **frontend:** keep physics enabled for interactive graph dragging ([a930875](https://github.com/DACA-Project/daca/commit/a930875ca75911295a1092ca08b5fa0bd2056968))
+* **frontend:** prevent browser freeze on large company graphs ([1af0660](https://github.com/DACA-Project/daca/commit/1af0660d027b10f9f887b3923982861c9d3e7bd7))
+* **frontend:** remove unload limit option and use all-pages export ([8131fc2](https://github.com/DACA-Project/daca/commit/8131fc277249bf1792c09225ad939880022682ae))
+* **frontend:** restore download actions and single-page unload option ([60243a9](https://github.com/DACA-Project/daca/commit/60243a9e1f210c20bd56415e4619013339cc3c87))
+* **frontend:** show BIN instead of company name on graph nodes ([5b6cd8f](https://github.com/DACA-Project/daca/commit/5b6cd8fa7f7af4f4a6bc3ad7fbf1cb73ceae66cc))
+* **frontend:** show full indicator count breakdown in report modal ([c7bc6da](https://github.com/DACA-Project/daca/commit/c7bc6dae898b96f17df4b0b3856e0c692d7bf9dd))
+* **frontend:** stop unload table flicker and clean actions layout ([35c62b9](https://github.com/DACA-Project/daca/commit/35c62b9c08652e0553eb69eec09646f6da8907d4))
+
+
+### Miscellaneous Chores
+
+* **backend:** regenerate protobuf, openapi and frontend types ([b9929fe](https://github.com/DACA-Project/daca/commit/b9929fe4351f82329f8a5b6e29892725fd4bca76))
+
 ## [4.25.5](https://github.com/DACA-Project/daca/compare/frontend-v4.25.4...frontend-v4.25.5) (2026-02-10)
 
 
