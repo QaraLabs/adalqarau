@@ -2161,6 +2161,10 @@ export interface components {
              * @description Timestamp when the report was created.
              */
             createdAt: string;
+            /** @description Company short name. */
+            companyName?: string;
+            /** @description Indicator counts for this company. */
+            indicatorCounts?: components["schemas"]["company_indicators.v1.IndicatorCounts"];
         };
         "company_indicators.v1.ProblematicContractDetails": {
             /** @description Contract number in the system. */

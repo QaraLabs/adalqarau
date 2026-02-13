@@ -1826,9 +1826,13 @@ type MyCompanyReport struct {
 	// Permanent download URL for the report file.
 	Url string `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
 	// Timestamp when the report was created.
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Company short name.
+	CompanyName string `protobuf:"bytes,7,opt,name=company_name,json=companyName,proto3" json:"company_name,omitempty"`
+	// Indicator counts for this company.
+	IndicatorCounts *IndicatorCounts `protobuf:"bytes,8,opt,name=indicator_counts,json=indicatorCounts,proto3" json:"indicator_counts,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *MyCompanyReport) Reset() {
@@ -1899,6 +1903,20 @@ func (x *MyCompanyReport) GetUrl() string {
 func (x *MyCompanyReport) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *MyCompanyReport) GetCompanyName() string {
+	if x != nil {
+		return x.CompanyName
+	}
+	return ""
+}
+
+func (x *MyCompanyReport) GetIndicatorCounts() *IndicatorCounts {
+	if x != nil {
+		return x.IndicatorCounts
 	}
 	return nil
 }
@@ -2420,7 +2438,7 @@ var file_company_indicators_v1_company_indicators_proto_rawDesc = []byte{
 	0x73, 0x18, 0x01, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x26, 0x2e, 0x63, 0x6f, 0x6d, 0x70, 0x61, 0x6e,
 	0x79, 0x5f, 0x69, 0x6e, 0x64, 0x69, 0x63, 0x61, 0x74, 0x6f, 0x72, 0x73, 0x2e, 0x76, 0x31, 0x2e,
 	0x4d, 0x79, 0x43, 0x6f, 0x6d, 0x70, 0x61, 0x6e, 0x79, 0x52, 0x65, 0x70, 0x6f, 0x72, 0x74, 0x42,
-	0x03, 0xe0, 0x41, 0x02, 0x52, 0x07, 0x72, 0x65, 0x70, 0x6f, 0x72, 0x74, 0x73, 0x22, 0x86, 0x02,
+	0x03, 0xe0, 0x41, 0x02, 0x52, 0x07, 0x72, 0x65, 0x70, 0x6f, 0x72, 0x74, 0x73, 0x22, 0x86, 0x03,
 	0x0a, 0x0f, 0x4d, 0x79, 0x43, 0x6f, 0x6d, 0x70, 0x61, 0x6e, 0x79, 0x52, 0x65, 0x70, 0x6f, 0x72,
 	0x74, 0x12, 0x13, 0x0a, 0x02, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x03, 0x42, 0x03, 0xe0,
 	0x41, 0x02, 0x52, 0x02, 0x69, 0x64, 0x12, 0x15, 0x0a, 0x03, 0x62, 0x69, 0x6e, 0x18, 0x02, 0x20,
@@ -2437,7 +2455,15 @@ var file_company_indicators_v1_company_indicators_proto_rawDesc = []byte{
 	0x64, 0x5f, 0x61, 0x74, 0x18, 0x06, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f,
 	0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d,
 	0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x42, 0x03, 0xe0, 0x41, 0x02, 0x52, 0x09, 0x63, 0x72, 0x65,
-	0x61, 0x74, 0x65, 0x64, 0x41, 0x74, 0x22, 0xaa, 0x03, 0x0a, 0x0f, 0x49, 0x6e, 0x64, 0x69, 0x63,
+	0x61, 0x74, 0x65, 0x64, 0x41, 0x74, 0x12, 0x26, 0x0a, 0x0c, 0x63, 0x6f, 0x6d, 0x70, 0x61, 0x6e,
+	0x79, 0x5f, 0x6e, 0x61, 0x6d, 0x65, 0x18, 0x07, 0x20, 0x01, 0x28, 0x09, 0x42, 0x03, 0xe0, 0x41,
+	0x01, 0x52, 0x0b, 0x63, 0x6f, 0x6d, 0x70, 0x61, 0x6e, 0x79, 0x4e, 0x61, 0x6d, 0x65, 0x12, 0x56,
+	0x0a, 0x10, 0x69, 0x6e, 0x64, 0x69, 0x63, 0x61, 0x74, 0x6f, 0x72, 0x5f, 0x63, 0x6f, 0x75, 0x6e,
+	0x74, 0x73, 0x18, 0x08, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x26, 0x2e, 0x63, 0x6f, 0x6d, 0x70, 0x61,
+	0x6e, 0x79, 0x5f, 0x69, 0x6e, 0x64, 0x69, 0x63, 0x61, 0x74, 0x6f, 0x72, 0x73, 0x2e, 0x76, 0x31,
+	0x2e, 0x49, 0x6e, 0x64, 0x69, 0x63, 0x61, 0x74, 0x6f, 0x72, 0x43, 0x6f, 0x75, 0x6e, 0x74, 0x73,
+	0x42, 0x03, 0xe0, 0x41, 0x01, 0x52, 0x0f, 0x69, 0x6e, 0x64, 0x69, 0x63, 0x61, 0x74, 0x6f, 0x72,
+	0x43, 0x6f, 0x75, 0x6e, 0x74, 0x73, 0x22, 0xaa, 0x03, 0x0a, 0x0f, 0x49, 0x6e, 0x64, 0x69, 0x63,
 	0x61, 0x74, 0x6f, 0x72, 0x43, 0x6f, 0x75, 0x6e, 0x74, 0x73, 0x12, 0x37, 0x0a, 0x15, 0x63, 0x6f,
 	0x6e, 0x74, 0x72, 0x61, 0x63, 0x74, 0x5f, 0x73, 0x75, 0x6d, 0x5f, 0x69, 0x6e, 0x63, 0x72, 0x65,
 	0x61, 0x73, 0x65, 0x18, 0x01, 0x20, 0x01, 0x28, 0x05, 0x42, 0x03, 0xe0, 0x41, 0x02, 0x52, 0x13,
@@ -2629,21 +2655,22 @@ var file_company_indicators_v1_company_indicators_proto_depIdxs = []int32{
 	25, // 29: company_indicators.v1.ListMyCompanyReportsResponse.reports:type_name -> company_indicators.v1.MyCompanyReport
 	30, // 30: company_indicators.v1.MyCompanyReport.report_date:type_name -> google.protobuf.Timestamp
 	30, // 31: company_indicators.v1.MyCompanyReport.created_at:type_name -> google.protobuf.Timestamp
-	4,  // 32: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators:input_type -> company_indicators.v1.GetCompanyIndicatorsRequest
-	6,  // 33: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary:input_type -> company_indicators.v1.GetCompanyIndicatorsSummaryRequest
-	20, // 34: company_indicators.v1.CompanyIndicatorsService.SearchCompanies:input_type -> company_indicators.v1.SearchCompaniesRequest
-	1,  // 35: company_indicators.v1.CompanyIndicatorsService.GenerateCompanyReport:input_type -> company_indicators.v1.GenerateCompanyReportRequest
-	23, // 36: company_indicators.v1.CompanyIndicatorsService.ListMyCompanyReports:input_type -> company_indicators.v1.ListMyCompanyReportsRequest
-	5,  // 37: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators:output_type -> company_indicators.v1.GetCompanyIndicatorsResponse
-	7,  // 38: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary:output_type -> company_indicators.v1.GetCompanyIndicatorsSummaryResponse
-	21, // 39: company_indicators.v1.CompanyIndicatorsService.SearchCompanies:output_type -> company_indicators.v1.SearchCompaniesResponse
-	3,  // 40: company_indicators.v1.CompanyIndicatorsService.GenerateCompanyReport:output_type -> company_indicators.v1.GenerateCompanyReportResponse
-	24, // 41: company_indicators.v1.CompanyIndicatorsService.ListMyCompanyReports:output_type -> company_indicators.v1.ListMyCompanyReportsResponse
-	37, // [37:42] is the sub-list for method output_type
-	32, // [32:37] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	26, // 32: company_indicators.v1.MyCompanyReport.indicator_counts:type_name -> company_indicators.v1.IndicatorCounts
+	4,  // 33: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators:input_type -> company_indicators.v1.GetCompanyIndicatorsRequest
+	6,  // 34: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary:input_type -> company_indicators.v1.GetCompanyIndicatorsSummaryRequest
+	20, // 35: company_indicators.v1.CompanyIndicatorsService.SearchCompanies:input_type -> company_indicators.v1.SearchCompaniesRequest
+	1,  // 36: company_indicators.v1.CompanyIndicatorsService.GenerateCompanyReport:input_type -> company_indicators.v1.GenerateCompanyReportRequest
+	23, // 37: company_indicators.v1.CompanyIndicatorsService.ListMyCompanyReports:input_type -> company_indicators.v1.ListMyCompanyReportsRequest
+	5,  // 38: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicators:output_type -> company_indicators.v1.GetCompanyIndicatorsResponse
+	7,  // 39: company_indicators.v1.CompanyIndicatorsService.GetCompanyIndicatorsSummary:output_type -> company_indicators.v1.GetCompanyIndicatorsSummaryResponse
+	21, // 40: company_indicators.v1.CompanyIndicatorsService.SearchCompanies:output_type -> company_indicators.v1.SearchCompaniesResponse
+	3,  // 41: company_indicators.v1.CompanyIndicatorsService.GenerateCompanyReport:output_type -> company_indicators.v1.GenerateCompanyReportResponse
+	24, // 42: company_indicators.v1.CompanyIndicatorsService.ListMyCompanyReports:output_type -> company_indicators.v1.ListMyCompanyReportsResponse
+	38, // [38:43] is the sub-list for method output_type
+	33, // [33:38] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_company_indicators_v1_company_indicators_proto_init() }

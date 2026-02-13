@@ -27,6 +27,35 @@ func (s *Service) GetUserCompanyReports(
 			continue
 		}
 
+		companyName := ""
+		if s.companyInfoRepo != nil {
+			company, companyErr := s.companyInfoRepo.GetCompanyByBIN(ctx, row.BIN)
+			if companyErr == nil && company != nil {
+				companyName = company.NameRu
+			}
+		}
+
+		var indicatorCounts *pbcompany.IndicatorCounts
+		if s.companySummaryRepo != nil {
+			summary, summaryErr := s.companySummaryRepo.GetCompanyIndicatorsSummary(
+				ctx,
+				row.BIN,
+				0,
+			)
+			if summaryErr == nil && summary != nil {
+				indicatorCounts = &pbcompany.IndicatorCounts{
+					ContractSumIncrease:   summary.ContractDiffCount,
+					PartnershipIntensity:  summary.CustomerSupplierPairCount,
+					AcceleratedPayments:   summary.ProblematicContractsCount,
+					SuperDumping:          summary.DumpingContractsCount,
+					MinimalDumping:        summary.MinimalDumpingContractsCount,
+					JointBidders:          summary.FrequentCobiddersCount,
+					AnomalousPrices:       summary.AnomalousPricesCount,
+					ContractFragmentation: summary.ContractFragmentationCount,
+				}
+			}
+		}
+
 		reports = append(reports, &pbcompany.MyCompanyReport{
 			Id:              row.ID,
 			Bin:             row.BIN,
@@ -34,6 +63,8 @@ func (s *Service) GetUserCompanyReports(
 			IndicatorsScope: row.IndicatorsScope,
 			Url:             url,
 			CreatedAt:       timestamppb.New(row.CreatedAt),
+			CompanyName:     companyName,
+			IndicatorCounts: indicatorCounts,
 		})
 	}
 
