@@ -12,10 +12,7 @@ import {
 import { TablePagination } from "@/entities/indicator";
 import { UnloadPriorityBadge, UnloadStatusBadge } from "@/entities/unload";
 import { api } from "@/shared/api";
-import {
-  UNLOAD_INDICATOR_LABEL,
-  UNLOAD_PRIORITY_LABEL,
-} from "@/shared/lib/bindings";
+import { UNLOAD_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatDate } from "@/shared/lib/formatters";
 import { useUserStore } from "@/shared/stores/user";
 import { useReportStore } from "@/shared/stores/report";
@@ -517,7 +514,7 @@ function openReport(url: string) {
                           <TableHead class="text-right">Действие</TableHead>
                         </TableRow>
                       </TableHeader>
-                      <TableBody :disabled="unloadsFetching">
+                      <TableBody>
                         <TableRow
                           v-for="unload in paginatedUnloads"
                           :id="unload.unloadId"
@@ -554,9 +551,6 @@ function openReport(url: string) {
                               <UnloadPriorityBadge
                                 :priority="unload.priority"
                               />
-                              <span class="text-xs text-muted-foreground">
-                                {{ UNLOAD_PRIORITY_LABEL[unload.priority] }}
-                              </span>
                             </div>
                           </TableCell>
                           <TableCell>{{
