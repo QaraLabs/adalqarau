@@ -9,7 +9,8 @@ import (
 	fmt "fmt"
 	io "io"
 
-	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	v1 "github.com/DACA-Project/daca/src/backend/internal/pb/company_indicators/v1"
+	v11 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	timestamppb "github.com/planetscale/vtprotobuf/types/known/timestamppb"
 	grpc "google.golang.org/grpc"
@@ -361,6 +362,30 @@ func (m *GetUnloadListResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if len(m.Reports) > 0 {
+		for iNdEx := len(m.Reports) - 1; iNdEx >= 0; iNdEx-- {
+			if vtmsg, ok := interface{}(m.Reports[iNdEx]).(interface {
+				MarshalToSizedBufferVT([]byte) (int, error)
+			}); ok {
+				size, err := vtmsg.MarshalToSizedBufferVT(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+			} else {
+				encoded, err := proto.Marshal(m.Reports[iNdEx])
+				if err != nil {
+					return 0, err
+				}
+				i -= len(encoded)
+				copy(dAtA[i:], encoded)
+				i = protohelpers.EncodeVarint(dAtA, i, uint64(len(encoded)))
+			}
+			i--
+			dAtA[i] = 0x12
+		}
 	}
 	if len(m.Unloads) > 0 {
 		for iNdEx := len(m.Unloads) - 1; iNdEx >= 0; iNdEx-- {
@@ -922,6 +947,18 @@ func (m *GetUnloadListResponse) SizeVT() (n int) {
 			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 		}
 	}
+	if len(m.Reports) > 0 {
+		for _, e := range m.Reports {
+			if size, ok := interface{}(e).(interface {
+				SizeVT() int
+			}); ok {
+				l = size.SizeVT()
+			} else {
+				l = proto.Size(e)
+			}
+			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+		}
+	}
 	n += len(m.unknownFields)
 	return n
 }
@@ -1265,6 +1302,48 @@ func (m *GetUnloadListResponse) UnmarshalVT(dAtA []byte) error {
 			m.Unloads = append(m.Unloads, &UnloadInfo{})
 			if err := m.Unloads[len(m.Unloads)-1].UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Reports", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Reports = append(m.Reports, &v1.MyCompanyReport{})
+			if unmarshal, ok := interface{}(m.Reports[len(m.Reports)-1]).(interface {
+				UnmarshalVT([]byte) error
+			}); ok {
+				if err := unmarshal.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				if err := proto.Unmarshal(dAtA[iNdEx:postIndex], m.Reports[len(m.Reports)-1]); err != nil {
+					return err
+				}
 			}
 			iNdEx = postIndex
 		default:
@@ -2310,7 +2389,7 @@ func (m *Request) UnmarshalVT(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if m.SearchText == nil {
-				m.SearchText = &v1.SortOptions{}
+				m.SearchText = &v11.SortOptions{}
 			}
 			if unmarshal, ok := interface{}(m.SearchText).(interface {
 				UnmarshalVT([]byte) error
@@ -2353,7 +2432,7 @@ func (m *Request) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.SortCriteria = append(m.SortCriteria, &v1.SortCriteria{})
+			m.SortCriteria = append(m.SortCriteria, &v11.SortCriteria{})
 			if unmarshal, ok := interface{}(m.SortCriteria[len(m.SortCriteria)-1]).(interface {
 				UnmarshalVT([]byte) error
 			}); ok {

@@ -423,7 +423,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		cfg.Minio,
 		telegramAppSvc,
 		cfg.AuthSecretKey,
-	)
+	).WithCompanyReports(repos.CompanyIndicators, s3)
 
 	return &Services{
 		Admin:                 adminSvc,
