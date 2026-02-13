@@ -14,6 +14,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/ui/dialog";
+import { Label } from "@/shared/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { useUserStore } from "@/shared/stores/user";
 
 const props = defineProps<{
@@ -51,6 +53,8 @@ const validateParams = (event: MouseEvent | KeyboardEvent) => {
 };
 
 const isOpen = ref(false);
+const tab = ref<"all-pages" | "single-page">("all-pages");
+const limit = 20;
 
 const {
   mutate: submit,
@@ -65,12 +69,16 @@ const {
     isFetchAll: boolean;
     searchText: string;
     searchVariant: string;
+    page?: number;
+    limit?: number;
   }) => {
     return api.createUnload({
       priority: options.priority,
       indicator: options.indicator,
       author: options.author,
       request: {
+        page: options.page,
+        limit: options.limit,
         isFetchAll: options.isFetchAll,
         searchText: {
           [options.searchVariant]: options.searchText,
@@ -110,17 +118,39 @@ const {
           </div>
           <div class="flex gap-x-3">
             Страницы:
-            <span>Все страницы</span>
+            <RadioGroup
+              v-model="tab"
+              default-value="all-pages"
+              class="flex gap-x-4"
+            >
+              <div class="flex items-center space-x-1.5">
+                <RadioGroupItem id="all-pages" value="all-pages" />
+                <Label for="all-pages">Все страницы</Label>
+              </div>
+              <div class="flex items-center space-x-1.5">
+                <RadioGroupItem id="single-page" value="single-page" />
+                <Label for="single-page">
+                  Страница {{ page }}, лимит {{ limit }}
+                </Label>
+              </div>
+            </RadioGroup>
           </div>
           <DialogFooter class="sm:justify-start">
             <Button
               @click="
                 submit({
-                  priority: 'PRIORITY_LOW',
+                  priority:
+                    tab === 'all-pages' ? 'PRIORITY_LOW' : 'PRIORITY_HIGH',
                   indicator,
-                  isFetchAll: true,
+                  isFetchAll: tab === 'all-pages',
                   searchText: search,
                   searchVariant,
+                  ...(tab === 'all-pages'
+                    ? {}
+                    : {
+                        page,
+                        limit,
+                      }),
                   author: userStore.user.username,
                 })
               "
