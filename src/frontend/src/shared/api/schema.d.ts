@@ -76,6 +76,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/company-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetCompanyReports returns generated company reports with pagination.
+         *      Supports filtering by BIN and deletion flag.
+         *      Requires ADMIN role to access. */
+        get: operations["AdminService_GetCompanyReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/company-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description DeleteCompanyReport deletes a generated company report file
+         *      and marks it as deleted in database metadata.
+         *      Requires ADMIN role to access. */
+        delete: operations["AdminService_DeleteCompanyReport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/tables/stats": {
         parameters: {
             query?: never;
@@ -1358,6 +1396,43 @@ export interface components {
             assignedTo?: string;
         };
         "accelerated_payments.v1.UpdateAcceleratedPaymentResponse": Record<string, never>;
+        /** @description CompanyReport represents report metadata entry. */
+        "admin.v1.CompanyReport": {
+            /** @description Report identifier. */
+            id: string;
+            /** @description Company BIN. */
+            bin: string;
+            /** @description Report date in YYYY-MM-DD format. */
+            reportDate: string;
+            /** @description Regions scope hash input. */
+            regionsScope: string;
+            /** @description Indicators scope hash input. */
+            indicatorsScope: string;
+            /** @description Storage bucket. */
+            bucket: string;
+            /** @description Storage object key. */
+            objectKey: string;
+            /** @description Report creator login. */
+            createdBy: string;
+            /** @description Creation timestamp. */
+            createdAt: string;
+            /** @description Last update timestamp. */
+            updatedAt: string;
+            /** @description Soft-deletion flag. */
+            isDeleted: boolean;
+        };
+        /** @description DeleteCompanyReportResponse contains the operation result. */
+        "admin.v1.DeleteCompanyReportResponse": {
+            /** @description Human-readable success message. */
+            message: string;
+        };
+        /** @description GetCompanyReportsResponse contains paginated report list. */
+        "admin.v1.GetCompanyReportsResponse": {
+            /** @description Report entries. */
+            reports: components["schemas"]["admin.v1.CompanyReport"][];
+            /** @description Pagination metadata. */
+            page: components["schemas"]["shared.v1.PageDescriptor"];
+        };
         /** @description GetRecentUserActionsResponse contains the list of recent user actions. */
         "admin.v1.GetRecentUserActionsResponse": {
             /** @description List of user actions. */
@@ -3506,6 +3581,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse"];
+                };
+            };
+        };
+    };
+    AdminService_GetCompanyReports: {
+        parameters: {
+            query?: {
+                /** @description Page number to retrieve (1-based).
+                 *      Default: 1. Minimum: 1. Maximum: unlimited
+                 *      (but results are bounded by database limits). */
+                "pagination.page"?: number;
+                /** @description Number of items per page.
+                 *      Default: 20. Minimum: 1. Maximum: 1000
+                 *      (enforced to protect database performance). */
+                "pagination.limit"?: number;
+                /** @description Optional BIN filter (partial match). */
+                bin?: string;
+                /** @description Optional exact filter by deletion flag. */
+                isDeleted?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.GetCompanyReportsResponse"];
+                };
+            };
+        };
+    };
+    AdminService_DeleteCompanyReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Report identifier in company_reports table. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.DeleteCompanyReportResponse"];
                 };
             };
         };
