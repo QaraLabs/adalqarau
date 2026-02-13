@@ -10,6 +10,7 @@ import type {
   ContractFragmentationRequest,
   ContractFragmentationYearsResponse,
   ContractFragmentationsResponse,
+  SortIndicator,
   UpdateContractFragmentationRequest,
 } from "./models";
 
@@ -236,11 +237,11 @@ class APIClient {
     );
   }
 
-  createCompanyReport(bin: string) {
+  createCompanyReport(bin: string, indicators: SortIndicator[] = []) {
     return this.request<{ url: string }>(
       this.client.POST("/v1/company_indicators/{bin}/report", {
         params: { path: { bin } },
-        body: { bin },
+        body: { indicators },
       }),
     );
   }

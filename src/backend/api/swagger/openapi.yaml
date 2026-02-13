@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.12.1-2-g1edbaaa6
+    version: backend-v1.12.2-4-g03b9d3b4
 paths:
     /v1/accelerated_payments:
         post:
@@ -641,7 +641,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/company_indicators.v1.GenerateCompanyReportRequest'
+                            $ref: '#/components/schemas/company_indicators.v1.GenerateCompanyReportBody'
                 required: true
             responses:
                 "200":
@@ -2771,14 +2771,28 @@ components:
                     type: number
                     description: Maximum percentage between the two.
                     format: double
-        company_indicators.v1.GenerateCompanyReportRequest:
-            required:
-                - bin
+        company_indicators.v1.GenerateCompanyReportBody:
             type: object
             properties:
-                bin:
-                    type: string
-                    description: Business Identification Number (BIN) of the company.
+                indicators:
+                    type: array
+                    items:
+                        enum:
+                            - SORT_INDICATOR_UNSPECIFIED
+                            - SORT_INDICATOR_CONTRACT_SUM_INCREASE
+                            - SORT_INDICATOR_PARTNERSHIP_INTENSITY
+                            - SORT_INDICATOR_ACCELERATED_PAYMENTS
+                            - SORT_INDICATOR_SUPER_DUMPING
+                            - SORT_INDICATOR_MINIMAL_DUMPING
+                            - SORT_INDICATOR_JOINT_BIDDERS
+                            - SORT_INDICATOR_ANOMALOUS_PRICES
+                            - SORT_INDICATOR_CONTRACT_FRAGMENTATION
+                            - SORT_INDICATOR_ALL
+                        type: string
+                        format: enum
+                    description: |-
+                        Optional indicator filter for report content.
+                         If empty (or contains SORT_INDICATOR_ALL), all indicators are included.
         company_indicators.v1.GenerateCompanyReportResponse:
             required:
                 - url
