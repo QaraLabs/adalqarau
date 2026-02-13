@@ -95,27 +95,40 @@ const INDICATOR_TOKEN_LABEL: Record<string, string> = {
   INDICATOR_CONTRACT_FRAGMENTATION: "Фрагментация договора",
 };
 
-const INDICATOR_COUNTS_LABEL: Record<string, string> = {
-  contractSumIncrease: "Увеличение суммы договора",
-  partnershipIntensity: "Анализ интенсивности партнерства",
-  acceleratedPayments: "Ускоренное согласование оплаты",
-  superDumping: "Сверх демпинговые договора",
-  minimalDumping: "Договора с минимальным демпингом",
-  jointBidders: "Частые совместные участия в тендерах",
-  anomalousPrices: "Аномальные цены",
-  contractFragmentation: "Фрагментация договора",
-  contractSumIncreaseCount: "Увеличение суммы договора",
-  partnershipIntensityCount: "Анализ интенсивности партнерства",
-  problematicContractsCount: "Ускоренное согласование оплаты",
-  frequentCobiddersCount: "Частые совместные участия в тендерах",
-  anomalousPricesCount: "Аномальные цены",
-  customerSupplierPairYearlyCount: "Партнерство (за год)",
-  frequentCobiddersPairsCount: "Частые кобиддеры (пары)",
-  frequentCobiddersTriplesCount: "Частые кобиддеры (тройки)",
-  frequentCobiddersPairsYearlyCount: "Кобиддеры (пары, за год)",
-  frequentCobiddersTriplesYearlyCount: "Кобиддеры (тройки, за год)",
-  contractFragmentationCount: "Фрагментация договора",
-};
+const INDICATOR_COUNT_FIELDS = [
+  {
+    label: "Увеличение суммы договора",
+    keys: ["contractSumIncrease", "contractSumIncreaseCount"],
+  },
+  {
+    label: "Анализ интенсивности партнерства",
+    keys: ["partnershipIntensity", "partnershipIntensityCount"],
+  },
+  {
+    label: "Ускоренное согласование оплаты",
+    keys: ["acceleratedPayments", "problematicContractsCount"],
+  },
+  {
+    label: "Сверх демпинговые договора",
+    keys: ["superDumping", "dumpingContractsCount"],
+  },
+  {
+    label: "Договора с минимальным демпингом",
+    keys: ["minimalDumping", "minimalDumpingContractsCount"],
+  },
+  {
+    label: "Частые совместные участия в тендерах",
+    keys: ["jointBidders", "frequentCobiddersCount"],
+  },
+  {
+    label: "Аномальные цены",
+    keys: ["anomalousPrices", "anomalousPricesCount"],
+  },
+  {
+    label: "Фрагментация договора",
+    keys: ["contractFragmentation", "contractFragmentationCount"],
+  },
+] as const;
 
 const userStore = useUserStore();
 const reportStore = useReportStore();
@@ -268,12 +281,18 @@ const reportIndicators = computed(() => {
   if (!report) return [] as Array<{ name: string; count: number }>;
 
   if (report.indicatorCounts) {
-    const fromCounts = Object.entries(report.indicatorCounts)
-      .filter(([, value]) => typeof value === "number")
-      .map(([key, value]) => ({
-        name: INDICATOR_COUNTS_LABEL[key] || indicatorLabel(key),
-        count: value,
-      }));
+    const fromCounts = INDICATOR_COUNT_FIELDS.map((field) => {
+      const matchedKey = field.keys.find(
+        (key) => typeof report.indicatorCounts?.[key] === "number",
+      );
+
+      return {
+        name: field.label,
+        count: matchedKey
+          ? Number(report.indicatorCounts?.[matchedKey] || 0)
+          : 0,
+      };
+    });
 
     if (fromCounts.length > 0) return fromCounts;
   }
