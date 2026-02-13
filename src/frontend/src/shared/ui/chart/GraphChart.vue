@@ -37,6 +37,7 @@ const settingsStore = useSettingsStore();
 const theme = computed(() =>
   settingsStore.theme === "dark" ? "dark" : "light",
 );
+const chartKey = computed(() => `graph-chart-${theme.value}`);
 
 const handleClick = (params: Record<string, unknown>) => {
   emit("click", params);
@@ -47,6 +48,7 @@ defineExpose({ chartRef });
 
 <template>
   <VChart
+    :key="chartKey"
     ref="chartRef"
     :option="option"
     :theme="theme"

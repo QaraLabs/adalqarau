@@ -43,6 +43,7 @@ const settingsStore = useSettingsStore();
 const theme = computed(() =>
   settingsStore.theme === "dark" ? "dark" : "light",
 );
+const chartKey = computed(() => `base-chart-${theme.value}`);
 
 const handleLegendSelectChanged = (params: {
   selected: Record<string, boolean>;
@@ -72,6 +73,7 @@ defineExpose({ resetLegendSelection });
 
 <template>
   <VChart
+    :key="chartKey"
     ref="chartRef"
     :option="option"
     :theme="theme"
