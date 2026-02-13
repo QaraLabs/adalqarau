@@ -18,6 +18,7 @@ import {
 } from "@/shared/lib/bindings";
 import { formatDate } from "@/shared/lib/formatters";
 import { useUserStore } from "@/shared/stores/user";
+import { useReportStore } from "@/shared/stores/report";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import {
@@ -61,6 +62,7 @@ type CompanyReport = {
   indicatorsScope?: string;
   indicatorCounts?: Record<string, number>;
   url?: string;
+  isLocalLoading?: boolean;
 };
 
 const PAGE_SIZE = 20;
@@ -94,6 +96,14 @@ const INDICATOR_TOKEN_LABEL: Record<string, string> = {
 };
 
 const INDICATOR_COUNTS_LABEL: Record<string, string> = {
+  contractSumIncrease: "Увеличение суммы договора",
+  partnershipIntensity: "Анализ интенсивности партнерства",
+  acceleratedPayments: "Ускоренное согласование оплаты",
+  superDumping: "Сверх демпинговые договора",
+  minimalDumping: "Договора с минимальным демпингом",
+  jointBidders: "Частые совместные участия в тендерах",
+  anomalousPrices: "Аномальные цены",
+  contractFragmentation: "Фрагментация договора",
   contractSumIncreaseCount: "Увеличение суммы договора",
   partnershipIntensityCount: "Анализ интенсивности партнерства",
   problematicContractsCount: "Ускоренное согласование оплаты",
@@ -108,6 +118,7 @@ const INDICATOR_COUNTS_LABEL: Record<string, string> = {
 };
 
 const userStore = useUserStore();
+const reportStore = useReportStore();
 const route = useRoute();
 const router = useRouter();
 
@@ -117,7 +128,11 @@ const pollStep = ref(0);
 const lastDataUpdatedAt = ref(0);
 
 function hasLoadingItems(data?: UnloadBundleResponse): boolean {
-  if (!data) return false;
+  const hasLocalLoadingReports = reportStore.reports.some(
+    (report) => report.status === "generating",
+  );
+
+  if (!data) return hasLocalLoadingReports;
 
   const hasLoadingUnloads = (data.unloads || []).some(
     (unload) =>
@@ -125,7 +140,7 @@ function hasLoadingItems(data?: UnloadBundleResponse): boolean {
       unload.status === "UNLOAD_STATUS_PROCESSING",
   );
 
-  return hasLoadingUnloads;
+  return hasLoadingUnloads || hasLocalLoadingReports;
 }
 
 const {
@@ -165,7 +180,35 @@ watch(username, () => {
   lastDataUpdatedAt.value = 0;
 });
 
-const allReports = computed(() => unloadBundleData.value?.reports || []);
+const allReports = computed(() => {
+  const serverReports = (unloadBundleData.value?.reports || []).map(
+    (report) => ({
+      ...report,
+      indicatorCounts: report.indicatorCounts,
+      isLocalLoading: false,
+    }),
+  );
+
+  const loadingReports = reportStore.reports
+    .filter((report) => report.status === "generating")
+    .filter(
+      (report) =>
+        !serverReports.some((serverReport) => serverReport.bin === report.bin),
+    )
+    .map(
+      (report): CompanyReport => ({
+        id: `local-${report.bin}-${report.createdAt.getTime()}`,
+        bin: report.bin,
+        companyName: report.companyName,
+        createdAt: report.createdAt.toISOString(),
+        indicatorsScope: report.indicators.join(","),
+        indicatorCounts: undefined,
+        isLocalLoading: true,
+      }),
+    );
+
+  return [...loadingReports, ...serverReports];
+});
 const allUnloads = computed(() => unloadBundleData.value?.unloads || []);
 
 const reportPage = ref(1);
@@ -259,6 +302,11 @@ const removeHighlight = async () => {
 };
 
 watch(unloadBundleData, (value) => {
+  const serverBins = new Set(
+    (value?.reports || []).map((report) => report.bin),
+  );
+  reportStore.reconcileWithServer(serverBins);
+
   highlightedUnloadId.value = route.query.unloadId as string;
 
   if (value && highlightedUnloadId.value) {
@@ -353,6 +401,13 @@ function reportDate(report: CompanyReport): string {
                             <div class="font-medium">
                               {{ reportName(report) }}
                             </div>
+                            <div
+                              v-if="report.isLocalLoading"
+                              class="mt-1 flex items-center gap-1 text-xs text-muted-foreground"
+                            >
+                              <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                              Формируется
+                            </div>
                           </TableCell>
                           <TableCell class="font-mono text-sm">{{
                             report.bin
@@ -363,6 +418,7 @@ function reportDate(report: CompanyReport): string {
                               variant="outline"
                               size="sm"
                               class="gap-2"
+                              :disabled="report.isLocalLoading"
                               @click="openIndicatorsModal(report)"
                             >
                               <List class="h-4 w-4" />

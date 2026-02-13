@@ -2,7 +2,7 @@ import { ref } from "vue";
 import { defineStore } from "pinia";
 import { api, type SortIndicator } from "@/shared/api";
 
-export type ReportStatus = "generating" | "completed" | "failed";
+export type ReportStatus = "generating" | "failed";
 
 export interface ReportEntry {
   bin: string;
@@ -34,9 +34,9 @@ export const useReportStore = defineStore("report", () => {
 
     api
       .createCompanyReport(bin, indicators)
-      .then((data) => {
-        entry.status = "completed";
-        entry.url = data.url;
+      .then(() => {
+        // Keep local entry in loading state until it appears
+        // in /v1/unload/{login} response.
       })
       .catch(() => {
         entry.status = "failed";
@@ -51,7 +51,7 @@ export const useReportStore = defineStore("report", () => {
   /** Remove in-flight entries whose BIN now appears in the server list. */
   function reconcileWithServer(serverBins: Set<string>) {
     reports.value = reports.value.filter(
-      (r) => r.status === "generating" || !serverBins.has(r.bin),
+      (r) => r.status === "failed" || !serverBins.has(r.bin),
     );
   }
 
