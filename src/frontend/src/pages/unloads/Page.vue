@@ -356,6 +356,13 @@ function reportDate(report: CompanyReport): string {
   if (report.reportDate) return formatDate(report.reportDate, "shortDate");
   return formatDate(report.createdAt, "shortDate");
 }
+
+function openReport(url: string) {
+  const newWindow = window.open(url, "_blank", "noopener,noreferrer");
+  if (newWindow) {
+    newWindow.opener = null;
+  }
+}
 </script>
 
 <template>
@@ -409,6 +416,7 @@ function reportDate(report: CompanyReport): string {
                           <TableHead>БИН</TableHead>
                           <TableHead>Дата</TableHead>
                           <TableHead>Индикаторы</TableHead>
+                          <TableHead class="text-right">Действие</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -442,6 +450,16 @@ function reportDate(report: CompanyReport): string {
                             >
                               <List class="h-4 w-4" />
                               Показать
+                            </Button>
+                          </TableCell>
+                          <TableCell class="text-right">
+                            <Button
+                              v-if="report.url"
+                              variant="link"
+                              :disabled="report.isLocalLoading"
+                              @click="openReport(report.url)"
+                            >
+                              Скачать
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -496,6 +514,7 @@ function reportDate(report: CompanyReport): string {
                           <TableHead>Priority</TableHead>
                           <TableHead>Создано</TableHead>
                           <TableHead>Status</TableHead>
+                          <TableHead class="text-right">Действие</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody :disabled="unloadsFetching">
@@ -515,7 +534,7 @@ function reportDate(report: CompanyReport): string {
                             {{
                               unload.request.isFetchAll
                                 ? "Все страницы"
-                                : `${unload.request.page} страница`
+                                : `${unload.request.page} страница, лимит ${unload.request.limit}`
                             }}{{
                               unload.request.searchText
                                 ? Object.entries(
@@ -555,17 +574,6 @@ function reportDate(report: CompanyReport): string {
                                 <Loader2
                                   class="h-4 w-4 animate-spin text-muted-foreground"
                                 />
-                                <CancelButton
-                                  :unload-id="unload.unloadId"
-                                  @refetch="refetchUnloads"
-                                />
-                              </template>
-                              <template
-                                v-else-if="
-                                  unload.status === 'UNLOAD_STATUS_COMPLETED'
-                                "
-                              >
-                                <DownloadButton :unload-id="unload.unloadId" />
                               </template>
                               <template
                                 v-else-if="
@@ -575,6 +583,26 @@ function reportDate(report: CompanyReport): string {
                                 <AlertCircle class="h-4 w-4 text-destructive" />
                               </template>
                             </div>
+                          </TableCell>
+                          <TableCell class="text-right">
+                            <template
+                              v-if="
+                                unload.status === 'UNLOAD_STATUS_PENDING' ||
+                                unload.status === 'UNLOAD_STATUS_PROCESSING'
+                              "
+                            >
+                              <CancelButton
+                                :unload-id="unload.unloadId"
+                                @refetch="refetchUnloads"
+                              />
+                            </template>
+                            <template
+                              v-else-if="
+                                unload.status === 'UNLOAD_STATUS_COMPLETED'
+                              "
+                            >
+                              <DownloadButton :unload-id="unload.unloadId" />
+                            </template>
                           </TableCell>
                         </TableRow>
                       </TableBody>
