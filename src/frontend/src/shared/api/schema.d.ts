@@ -1860,9 +1860,10 @@ export interface components {
              */
             maxPercentage: number;
         };
-        "company_indicators.v1.GenerateCompanyReportRequest": {
-            /** @description Business Identification Number (BIN) of the company. */
-            bin: string;
+        "company_indicators.v1.GenerateCompanyReportBody": {
+            /** @description Optional indicator filter for report content.
+             *      If empty (or contains SORT_INDICATOR_ALL), all indicators are included. */
+            indicators?: ("SORT_INDICATOR_UNSPECIFIED" | "SORT_INDICATOR_CONTRACT_SUM_INCREASE" | "SORT_INDICATOR_PARTNERSHIP_INTENSITY" | "SORT_INDICATOR_ACCELERATED_PAYMENTS" | "SORT_INDICATOR_SUPER_DUMPING" | "SORT_INDICATOR_MINIMAL_DUMPING" | "SORT_INDICATOR_JOINT_BIDDERS" | "SORT_INDICATOR_ANOMALOUS_PRICES" | "SORT_INDICATOR_CONTRACT_FRAGMENTATION" | "SORT_INDICATOR_ALL")[];
         };
         "company_indicators.v1.GenerateCompanyReportResponse": {
             /** @description Permanent URL to the generated PDF report in object storage. */
@@ -4009,7 +4010,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["company_indicators.v1.GenerateCompanyReportRequest"];
+                "application/json": components["schemas"]["company_indicators.v1.GenerateCompanyReportBody"];
             };
         };
         responses: {

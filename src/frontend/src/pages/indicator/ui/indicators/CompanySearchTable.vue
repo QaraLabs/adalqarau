@@ -171,6 +171,17 @@ const excludedIndicators = computed<SortIndicator[]>(() => {
   return excluded;
 });
 
+const selectedIndicators = computed<SortIndicator[]>(() => {
+  const selected: SortIndicator[] = [];
+  for (const [key, config] of Object.entries(INDICATOR_CONFIG)) {
+    if (enabledIndicators.value.has(key as IndicatorKey)) {
+      selected.push(config.apiValue);
+    }
+  }
+
+  return selected;
+});
+
 // Enable query when: (empty OR valid search) AND at least one indicator selected
 const queryEnabled = computed(
   () => isQueryValid.value && enabledIndicators.value.size > 0,
@@ -210,7 +221,7 @@ const activeReportBin = ref<string | null>(null);
 const { mutate: createCompanyReport } = useMutation({
   mutationFn: async (bin: string) => {
     activeReportBin.value = bin;
-    return api.createCompanyReport(bin);
+    return api.createCompanyReport(bin, selectedIndicators.value);
   },
   onSuccess: async (data) => {
     await startDownloadFromURL(data.url);

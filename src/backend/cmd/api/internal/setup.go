@@ -386,7 +386,7 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		repos.CompanyIndicators,
 		repos.CustomerSupplier,
 		s3,
-	)
+	).WithCompanyReportNotifier(telegramAppSvc)
 
 	frequentCobiddersSvc := frequentcobidders.NewService(
 		repos.FrequentCobidders,
