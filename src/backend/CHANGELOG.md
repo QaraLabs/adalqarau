@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.14.0](https://github.com/DACA-Project/daca/compare/backend-v1.13.0...backend-v1.14.0) (2026-02-13)
+
+
+### Features
+
+* **backend:** include company names and indicator counts in unload reports ([a32e85b](https://github.com/DACA-Project/daca/commit/a32e85b38e8c0ab354ea2ec2107d67debde3e321))
+* **backend:** include company reports in unload list response ([10025ef](https://github.com/DACA-Project/daca/commit/10025ef4609c39c842df82404ffd89ce957e405d))
+* **backend:** send company report completion notifications to users ([1f11c9c](https://github.com/DACA-Project/daca/commit/1f11c9cf8953b1bd94b651a27b4f28019f306a9e))
+* **frontend:** unify unloads and reports in a single polling view ([1d8a762](https://github.com/DACA-Project/daca/commit/1d8a76289ceee47c2e5f8d6336350a45bafa187d))
+
+
+### Bug Fixes
+
+* **backend:** version company report links and validate cached files ([785bf6f](https://github.com/DACA-Project/daca/commit/785bf6f4f3bf639369a7e4bcfe32c8d69969942a))
+* **frontend:** restore download actions and single-page unload option ([60243a9](https://github.com/DACA-Project/daca/commit/60243a9e1f210c20bd56415e4619013339cc3c87))
+* **frontend:** show full indicator count breakdown in report modal ([c7bc6da](https://github.com/DACA-Project/daca/commit/c7bc6dae898b96f17df4b0b3856e0c692d7bf9dd))
+
 ## [1.13.0](https://github.com/DACA-Project/daca/compare/backend-v1.12.3...backend-v1.13.0) (2026-02-13)
 
 
