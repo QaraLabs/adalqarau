@@ -3163,6 +3163,412 @@ var _ interface {
 	ErrorName() string
 } = CompanyWithIndicatorsValidationError{}
 
+// Validate checks the field values on ListMyCompanyReportsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListMyCompanyReportsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListMyCompanyReportsRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListMyCompanyReportsRequestMultiError, or nil if none found.
+func (m *ListMyCompanyReportsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListMyCompanyReportsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return ListMyCompanyReportsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListMyCompanyReportsRequestMultiError is an error wrapping multiple
+// validation errors returned by ListMyCompanyReportsRequest.ValidateAll() if
+// the designated constraints aren't met.
+type ListMyCompanyReportsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListMyCompanyReportsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListMyCompanyReportsRequestMultiError) AllErrors() []error { return m }
+
+// ListMyCompanyReportsRequestValidationError is the validation error returned
+// by ListMyCompanyReportsRequest.Validate if the designated constraints
+// aren't met.
+type ListMyCompanyReportsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListMyCompanyReportsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListMyCompanyReportsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListMyCompanyReportsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListMyCompanyReportsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListMyCompanyReportsRequestValidationError) ErrorName() string {
+	return "ListMyCompanyReportsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListMyCompanyReportsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListMyCompanyReportsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListMyCompanyReportsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListMyCompanyReportsRequestValidationError{}
+
+// Validate checks the field values on ListMyCompanyReportsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ListMyCompanyReportsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ListMyCompanyReportsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ListMyCompanyReportsResponseMultiError, or nil if none found.
+func (m *ListMyCompanyReportsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ListMyCompanyReportsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetReports() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ListMyCompanyReportsResponseValidationError{
+						field:  fmt.Sprintf("Reports[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ListMyCompanyReportsResponseValidationError{
+						field:  fmt.Sprintf("Reports[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ListMyCompanyReportsResponseValidationError{
+					field:  fmt.Sprintf("Reports[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ListMyCompanyReportsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ListMyCompanyReportsResponseMultiError is an error wrapping multiple
+// validation errors returned by ListMyCompanyReportsResponse.ValidateAll() if
+// the designated constraints aren't met.
+type ListMyCompanyReportsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ListMyCompanyReportsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ListMyCompanyReportsResponseMultiError) AllErrors() []error { return m }
+
+// ListMyCompanyReportsResponseValidationError is the validation error returned
+// by ListMyCompanyReportsResponse.Validate if the designated constraints
+// aren't met.
+type ListMyCompanyReportsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ListMyCompanyReportsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ListMyCompanyReportsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ListMyCompanyReportsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ListMyCompanyReportsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ListMyCompanyReportsResponseValidationError) ErrorName() string {
+	return "ListMyCompanyReportsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ListMyCompanyReportsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sListMyCompanyReportsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ListMyCompanyReportsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ListMyCompanyReportsResponseValidationError{}
+
+// Validate checks the field values on MyCompanyReport with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *MyCompanyReport) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on MyCompanyReport with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// MyCompanyReportMultiError, or nil if none found.
+func (m *MyCompanyReport) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *MyCompanyReport) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for Bin
+
+	if all {
+		switch v := interface{}(m.GetReportDate()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, MyCompanyReportValidationError{
+					field:  "ReportDate",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, MyCompanyReportValidationError{
+					field:  "ReportDate",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetReportDate()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return MyCompanyReportValidationError{
+				field:  "ReportDate",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for IndicatorsScope
+
+	// no validation rules for Url
+
+	if all {
+		switch v := interface{}(m.GetCreatedAt()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, MyCompanyReportValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, MyCompanyReportValidationError{
+					field:  "CreatedAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCreatedAt()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return MyCompanyReportValidationError{
+				field:  "CreatedAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return MyCompanyReportMultiError(errors)
+	}
+
+	return nil
+}
+
+// MyCompanyReportMultiError is an error wrapping multiple validation errors
+// returned by MyCompanyReport.ValidateAll() if the designated constraints
+// aren't met.
+type MyCompanyReportMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m MyCompanyReportMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m MyCompanyReportMultiError) AllErrors() []error { return m }
+
+// MyCompanyReportValidationError is the validation error returned by
+// MyCompanyReport.Validate if the designated constraints aren't met.
+type MyCompanyReportValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e MyCompanyReportValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e MyCompanyReportValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e MyCompanyReportValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e MyCompanyReportValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e MyCompanyReportValidationError) ErrorName() string { return "MyCompanyReportValidationError" }
+
+// Error satisfies the builtin error interface
+func (e MyCompanyReportValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sMyCompanyReport.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = MyCompanyReportValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = MyCompanyReportValidationError{}
+
 // Validate checks the field values on IndicatorCounts with the rules defined
 // in the proto definition for this message. If any rules are violated, the
 // first error encountered is returned, or nil if there are no violations.

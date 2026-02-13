@@ -335,6 +335,13 @@ func (s *stubReportCacheRepo) GetDailyCompanyReport(
 	return "", "", nil
 }
 
+func (s *stubReportCacheRepo) ListUserReports(
+	_ context.Context,
+	_ string,
+) ([]repocompanyindicators.UserReport, error) {
+	return nil, nil
+}
+
 func (s *stubReportCacheRepo) UpsertDailyCompanyReport(
 	_ context.Context,
 	bin string,

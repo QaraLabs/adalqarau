@@ -246,6 +246,10 @@ class APIClient {
     );
   }
 
+  listMyCompanyReports() {
+    return this.request(this.client.GET("/v1/company_indicators/my-reports"));
+  }
+
   getSuperDumpingContracts(
     body: paths["/v1/super_dumping"]["post"]["requestBody"]["content"]["application/json"],
   ) {
