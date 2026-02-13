@@ -23,8 +23,7 @@ import (
 )
 
 const (
-	reportPageLimit      = int32(200)
-	reportMaxRowsPerType = 30
+	reportPageLimit = int32(200)
 
 	reportContentTypeDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -631,17 +630,8 @@ func writeIndicatorSections(doc *docx.RootDoc, appearances []*pb.IndicatorAppear
 			return fmt.Errorf("add indicator heading: %w", err)
 		}
 
-		limit := len(items)
-		if limit > reportMaxRowsPerType {
-			limit = reportMaxRowsPerType
-		}
-
-		for idx := range limit {
+		for idx := range items {
 			doc.AddParagraph(fmt.Sprintf("%d) %s", idx+1, formatAppearanceLine(items[idx])))
-		}
-
-		if len(items) > limit {
-			doc.AddParagraph(fmt.Sprintf("... и еще %d записей", len(items)-limit))
 		}
 
 		doc.AddEmptyParagraph()
