@@ -5,6 +5,7 @@ import (
 
 	"github.com/DACA-Project/daca/src/backend/config"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
+	repocompanyindicators "github.com/DACA-Project/daca/src/backend/internal/repository/company_indicators"
 	serviceproblematic "github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments"
 	serviceanomalousprices "github.com/DACA-Project/daca/src/backend/internal/service/anomalous_prices"
 	"github.com/DACA-Project/daca/src/backend/internal/service/contract"
@@ -31,6 +32,8 @@ type Service struct {
 	minio                   config.Minio
 	telegram                TelegramService
 	secretKey               string
+	companyReportRepo       CompanyReportRepository
+	companyReportStorage    CompanyReportStorage
 }
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -67,6 +70,17 @@ type TelegramService interface {
 	NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error
 }
 
+type CompanyReportRepository interface {
+	ListUserReports(
+		ctx context.Context,
+		createdBy string,
+	) ([]repocompanyindicators.UserReport, error)
+}
+
+type CompanyReportStorage interface {
+	GetPermanentFileURL(bucket, key string) (string, error)
+}
+
 func NewUnloadExcelService(
 	repo Repository,
 	contractDiff *servicecontractdiff.Service,
@@ -99,4 +113,14 @@ func NewUnloadExcelService(
 		telegram:                telegram,
 		secretKey:               secretKey,
 	}
+}
+
+func (s *Service) WithCompanyReports(
+	repo CompanyReportRepository,
+	storage CompanyReportStorage,
+) *Service {
+	s.companyReportRepo = repo
+	s.companyReportStorage = storage
+
+	return s
 }
