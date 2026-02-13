@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
 func (s *Service) NotifyCompanyReportGenerated(
@@ -19,15 +21,37 @@ func (s *Service) NotifyCompanyReportGenerated(
 		login = "system"
 	}
 
-	message := fmt.Sprintf(
+	b := strings.TrimSpace(bin)
+	reportURL := strings.TrimSpace(url)
+
+	adminMessage := fmt.Sprintf(
 		"Логин пользователя: %s\nТип выгрузки: Отчет по компании\nБИН: %s\nСсылка на выгрузку: %s",
 		login,
-		strings.TrimSpace(bin),
-		strings.TrimSpace(url),
+		b,
+		reportURL,
 	)
 
-	if err := s.telegram.SendMessage(ctx, message, s.getUnloadTopicID()); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+	if err := s.telegram.SendMessage(ctx, adminMessage, s.getUnloadTopicID()); err != nil {
+		return fmt.Errorf("%s: send admin notification: %w", op, err)
+	}
+
+	userMessage := fmt.Sprintf(
+		"✅ Ваш отчет по компании завершен!\n\n"+
+			"БИН: %s\n"+
+			"Статус: Завершен\n"+
+			"Ссылка для скачивания: %s",
+		b,
+		reportURL,
+	)
+
+	if err := s.SendNotificationToUser(ctx, login, userMessage); err != nil {
+		logger.Warn(
+			ctx,
+			"Failed to send company report notification to user",
+			logger.WithError(err),
+			logger.WithSafeString("username", login),
+			logger.WithSafeString("bin", b),
+		)
 	}
 
 	return nil
