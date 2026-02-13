@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.13.0](https://github.com/DACA-Project/daca/compare/backend-v1.12.3...backend-v1.13.0) (2026-02-13)
+
+
+### Features
+
+* **backend:** add ListMyCompanyReports RPC for server-backed reports ([66f1b14](https://github.com/DACA-Project/daca/commit/66f1b1456e92e7e0742a09d99ac812de705b8913))
+* **backend:** remove report row limit and add report generation UX ([599d749](https://github.com/DACA-Project/daca/commit/599d7491981fe9159ddef6cb30b51b3bbddfd3cc))
+
+
+### Miscellaneous Chores
+
+* **backend:** regenerate protobuf, openapi and frontend types ([b9929fe](https://github.com/DACA-Project/daca/commit/b9929fe4351f82329f8a5b6e29892725fd4bca76))
+
 ## [1.12.3](https://github.com/DACA-Project/daca/compare/backend-v1.12.2...backend-v1.12.3) (2026-02-13)
 
 
