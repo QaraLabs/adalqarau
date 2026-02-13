@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/DACA-Project/daca/src/backend/config"
+	modelcompany "github.com/DACA-Project/daca/src/backend/internal/model/company"
+	modelcompanyindicators "github.com/DACA-Project/daca/src/backend/internal/model/company_indicators"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
 	repocompanyindicators "github.com/DACA-Project/daca/src/backend/internal/repository/company_indicators"
 	serviceproblematic "github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments"
@@ -34,6 +36,8 @@ type Service struct {
 	secretKey               string
 	companyReportRepo       CompanyReportRepository
 	companyReportStorage    CompanyReportStorage
+	companyInfoRepo         CompanyInfoRepository
+	companySummaryRepo      CompanySummaryRepository
 }
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -81,6 +85,18 @@ type CompanyReportStorage interface {
 	GetPermanentFileURL(bucket, key string) (string, error)
 }
 
+type CompanyInfoRepository interface {
+	GetCompanyByBIN(ctx context.Context, bin string) (*modelcompany.Company, error)
+}
+
+type CompanySummaryRepository interface {
+	GetCompanyIndicatorsSummary(
+		ctx context.Context,
+		bin string,
+		year int32,
+	) (*modelcompanyindicators.IndicatorSummary, error)
+}
+
 func NewUnloadExcelService(
 	repo Repository,
 	contractDiff *servicecontractdiff.Service,
@@ -118,9 +134,13 @@ func NewUnloadExcelService(
 func (s *Service) WithCompanyReports(
 	repo CompanyReportRepository,
 	storage CompanyReportStorage,
+	companyInfoRepo CompanyInfoRepository,
+	companySummaryRepo CompanySummaryRepository,
 ) *Service {
 	s.companyReportRepo = repo
 	s.companyReportStorage = storage
+	s.companyInfoRepo = companyInfoRepo
+	s.companySummaryRepo = companySummaryRepo
 
 	return s
 }

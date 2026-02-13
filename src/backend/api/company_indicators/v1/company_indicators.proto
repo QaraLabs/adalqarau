@@ -393,6 +393,11 @@ message MyCompanyReport {
   // Timestamp when the report was created.
   google.protobuf.Timestamp created_at = 6
       [(google.api.field_behavior) = REQUIRED];
+  // Company short name.
+  string company_name = 7 [(google.api.field_behavior) = OPTIONAL];
+  // Indicator counts for this company.
+  IndicatorCounts indicator_counts = 8
+      [(google.api.field_behavior) = OPTIONAL];
 }
 
 // IndicatorCounts contains the count breakdown by indicator type.
