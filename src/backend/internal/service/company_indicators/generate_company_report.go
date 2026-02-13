@@ -23,7 +23,8 @@ import (
 )
 
 const (
-	reportPageLimit = int32(200)
+	reportPageLimit      = int32(200)
+	reportMaxRowsPerType = 30
 
 	reportContentTypeDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -57,27 +58,30 @@ func (s *Service) GenerateCompanyReport(
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
 
-	selectedIndicators := requestedReportIndicators(req)
+	selectedIndicators := normalizeRequestedIndicators(nil)
+	if req.GetBody() != nil {
+		selectedIndicators = normalizeRequestedIndicators(req.GetBody().GetIndicators())
+	}
 
 	author, regionsScope := reportRequestContext(ctx)
 	indicatorsScope := indicatorsScopeKey(selectedIndicators)
 	reportDate := currentUTCDate()
 	defaultBucket := s.reportStorage.GetBucket()
 
-	cachedURL, cacheHit, err := s.resolveCachedCompanyReportURL(
+	cachedResp, foundInCache, err := s.tryGetCachedCompanyReport(
 		ctx,
 		bin,
+		author,
 		reportDate,
 		regionsScope,
 		indicatorsScope,
 		defaultBucket,
 	)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить ссылку на кэшированный DOCX-отчет")
+		return nil, err
 	}
-	if cacheHit {
-		s.notifyCompanyReportGenerated(ctx, author, bin, cachedURL)
-		return &pb.GenerateCompanyReportResponse{Url: cachedURL}, nil
+	if foundInCache {
+		return cachedResp, nil
 	}
 
 	summaryResp, err := s.GetCompanyIndicatorsSummary(
@@ -140,44 +144,38 @@ func (s *Service) GenerateCompanyReport(
 	return &pb.GenerateCompanyReportResponse{Url: url}, nil
 }
 
-func requestedReportIndicators(req *pb.GenerateCompanyReportRequest) []pbshared.SortIndicator {
-	if req == nil || req.GetBody() == nil {
-		return normalizeRequestedIndicators(nil)
-	}
-
-	return normalizeRequestedIndicators(req.GetBody().GetIndicators())
-}
-
-func (s *Service) resolveCachedCompanyReportURL(
+func (s *Service) tryGetCachedCompanyReport(
 	ctx context.Context,
 	bin string,
+	author string,
 	reportDate time.Time,
 	regionsScope string,
 	indicatorsScope string,
 	defaultBucket string,
-) (string, bool, error) {
+) (*pb.GenerateCompanyReportResponse, bool, error) {
 	if s.reportCacheRepo == nil {
-		return "", false, nil
+		return nil, false, nil
 	}
 
-	cachedBucket, cachedObjectKey, err := s.reportCacheRepo.GetDailyCompanyReport(
+	cachedBucket, cachedObjectKey, cacheErr := s.reportCacheRepo.GetDailyCompanyReport(
 		ctx,
 		bin,
 		reportDate,
 		regionsScope,
 		indicatorsScope,
 	)
-	if err != nil {
+	if cacheErr != nil {
 		logger.Warn(
 			ctx,
 			"Failed to read cached company report, generating a new one",
-			logger.WithError(err),
+			logger.WithError(cacheErr),
 			logger.WithSafeString("bin", bin),
 		)
-		return "", false, nil
+		return nil, false, nil
 	}
+
 	if strings.TrimSpace(cachedObjectKey) == "" {
-		return "", false, nil
+		return nil, false, nil
 	}
 
 	bucket := defaultBucket
@@ -187,10 +185,15 @@ func (s *Service) resolveCachedCompanyReportURL(
 
 	url, err := s.reportStorage.GetPermanentFileURL(bucket, cachedObjectKey)
 	if err != nil {
-		return "", false, err
+		return nil, false, human_error.Internal(
+			err,
+			"Не удалось получить ссылку на кэшированный DOCX-отчет",
+		)
 	}
 
-	return url, true, nil
+	s.notifyCompanyReportGenerated(ctx, author, bin, url)
+
+	return &pb.GenerateCompanyReportResponse{Url: url}, true, nil
 }
 
 func (s *Service) saveCompanyReportCache(
@@ -207,7 +210,7 @@ func (s *Service) saveCompanyReportCache(
 		return
 	}
 
-	if err := s.reportCacheRepo.UpsertDailyCompanyReport(
+	if cacheErr := s.reportCacheRepo.UpsertDailyCompanyReport(
 		ctx,
 		bin,
 		reportDate,
@@ -216,11 +219,11 @@ func (s *Service) saveCompanyReportCache(
 		bucket,
 		objectKey,
 		author,
-	); err != nil {
+	); cacheErr != nil {
 		logger.Warn(
 			ctx,
 			"Failed to save company report cache entry",
-			logger.WithError(err),
+			logger.WithError(cacheErr),
 			logger.WithSafeString("bin", bin),
 		)
 	}
@@ -451,14 +454,14 @@ func writeSummarySection(
 }
 
 func normalizeRequestedIndicators(requested []pbshared.SortIndicator) []pbshared.SortIndicator {
-	orderedIndicators := reportIndicatorsInOrder()
+	allIndicators := reportIndicatorsInOrder()
 
 	if len(requested) == 0 {
-		return append([]pbshared.SortIndicator(nil), orderedIndicators...)
+		return allIndicators
 	}
 
 	if containsSortIndicator(requested, pbshared.SortIndicator_SORT_INDICATOR_ALL) {
-		return append([]pbshared.SortIndicator(nil), orderedIndicators...)
+		return allIndicators
 	}
 
 	allowed := make(map[pbshared.SortIndicator]struct{}, len(requested))
@@ -471,11 +474,11 @@ func normalizeRequestedIndicators(requested []pbshared.SortIndicator) []pbshared
 	}
 
 	if len(allowed) == 0 {
-		return append([]pbshared.SortIndicator(nil), orderedIndicators...)
+		return allIndicators
 	}
 
 	result := make([]pbshared.SortIndicator, 0, len(allowed))
-	for _, indicator := range orderedIndicators {
+	for _, indicator := range allIndicators {
 		if _, ok := allowed[indicator]; ok {
 			result = append(result, indicator)
 		}
@@ -628,8 +631,17 @@ func writeIndicatorSections(doc *docx.RootDoc, appearances []*pb.IndicatorAppear
 			return fmt.Errorf("add indicator heading: %w", err)
 		}
 
-		for idx := range items {
+		limit := len(items)
+		if limit > reportMaxRowsPerType {
+			limit = reportMaxRowsPerType
+		}
+
+		for idx := range limit {
 			doc.AddParagraph(fmt.Sprintf("%d) %s", idx+1, formatAppearanceLine(items[idx])))
+		}
+
+		if len(items) > limit {
+			doc.AddParagraph(fmt.Sprintf("... и еще %d записей", len(items)-limit))
 		}
 
 		doc.AddEmptyParagraph()

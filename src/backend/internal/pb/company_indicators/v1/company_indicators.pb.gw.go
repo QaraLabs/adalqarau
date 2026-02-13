@@ -10,6 +10,7 @@ package company_indicatorsv1
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 
@@ -24,247 +25,200 @@ import (
 )
 
 // Suppress "imported and not used" errors
-var _ codes.Code
-var _ io.Reader
-var _ status.Status
-var _ = runtime.String
-var _ = utilities.NewDoubleArray
-var _ = metadata.Join
-
 var (
-	filter_CompanyIndicatorsService_GetCompanyIndicators_0 = &utilities.DoubleArray{Encoding: map[string]int{"bin": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
+	_ codes.Code
+	_ io.Reader
+	_ status.Status
+	_ = errors.New
+	_ = runtime.String
+	_ = utilities.NewDoubleArray
+	_ = metadata.Join
 )
 
+var filter_CompanyIndicatorsService_GetCompanyIndicators_0 = &utilities.DoubleArray{Encoding: map[string]int{"bin": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
+
 func request_CompanyIndicatorsService_GetCompanyIndicators_0(ctx context.Context, marshaler runtime.Marshaler, client CompanyIndicatorsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCompanyIndicatorsRequest
-	var metadata runtime.ServerMetadata
-
 	var (
-		val string
-		ok  bool
-		err error
-		_   = err
+		protoReq GetCompanyIndicatorsRequest
+		metadata runtime.ServerMetadata
+		err      error
 	)
-
-	val, ok = pathParams["bin"]
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	val, ok := pathParams["bin"]
 	if !ok {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "bin")
 	}
-
 	protoReq.Bin, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "bin", err)
 	}
-
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CompanyIndicatorsService_GetCompanyIndicators_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
 	msg, err := client.GetCompanyIndicators(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
-
 }
 
 func local_request_CompanyIndicatorsService_GetCompanyIndicators_0(ctx context.Context, marshaler runtime.Marshaler, server CompanyIndicatorsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCompanyIndicatorsRequest
-	var metadata runtime.ServerMetadata
-
 	var (
-		val string
-		ok  bool
-		err error
-		_   = err
+		protoReq GetCompanyIndicatorsRequest
+		metadata runtime.ServerMetadata
+		err      error
 	)
-
-	val, ok = pathParams["bin"]
+	val, ok := pathParams["bin"]
 	if !ok {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "bin")
 	}
-
 	protoReq.Bin, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "bin", err)
 	}
-
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CompanyIndicatorsService_GetCompanyIndicators_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
 	msg, err := server.GetCompanyIndicators(ctx, &protoReq)
 	return msg, metadata, err
-
 }
 
-var (
-	filter_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0 = &utilities.DoubleArray{Encoding: map[string]int{"bin": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
-)
+var filter_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0 = &utilities.DoubleArray{Encoding: map[string]int{"bin": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
 
 func request_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0(ctx context.Context, marshaler runtime.Marshaler, client CompanyIndicatorsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCompanyIndicatorsSummaryRequest
-	var metadata runtime.ServerMetadata
-
 	var (
-		val string
-		ok  bool
-		err error
-		_   = err
+		protoReq GetCompanyIndicatorsSummaryRequest
+		metadata runtime.ServerMetadata
+		err      error
 	)
-
-	val, ok = pathParams["bin"]
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	val, ok := pathParams["bin"]
 	if !ok {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "bin")
 	}
-
 	protoReq.Bin, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "bin", err)
 	}
-
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
 	msg, err := client.GetCompanyIndicatorsSummary(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
-
 }
 
 func local_request_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0(ctx context.Context, marshaler runtime.Marshaler, server CompanyIndicatorsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GetCompanyIndicatorsSummaryRequest
-	var metadata runtime.ServerMetadata
-
 	var (
-		val string
-		ok  bool
-		err error
-		_   = err
+		protoReq GetCompanyIndicatorsSummaryRequest
+		metadata runtime.ServerMetadata
+		err      error
 	)
-
-	val, ok = pathParams["bin"]
+	val, ok := pathParams["bin"]
 	if !ok {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "bin")
 	}
-
 	protoReq.Bin, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "bin", err)
 	}
-
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
 	msg, err := server.GetCompanyIndicatorsSummary(ctx, &protoReq)
 	return msg, metadata, err
-
 }
 
-var (
-	filter_CompanyIndicatorsService_SearchCompanies_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
-)
+var filter_CompanyIndicatorsService_SearchCompanies_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
 
 func request_CompanyIndicatorsService_SearchCompanies_0(ctx context.Context, marshaler runtime.Marshaler, client CompanyIndicatorsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq SearchCompaniesRequest
-	var metadata runtime.ServerMetadata
-
+	var (
+		protoReq SearchCompaniesRequest
+		metadata runtime.ServerMetadata
+	)
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CompanyIndicatorsService_SearchCompanies_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
 	msg, err := client.SearchCompanies(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
-
 }
 
 func local_request_CompanyIndicatorsService_SearchCompanies_0(ctx context.Context, marshaler runtime.Marshaler, server CompanyIndicatorsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq SearchCompaniesRequest
-	var metadata runtime.ServerMetadata
-
+	var (
+		protoReq SearchCompaniesRequest
+		metadata runtime.ServerMetadata
+	)
 	if err := req.ParseForm(); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_CompanyIndicatorsService_SearchCompanies_0); err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
 	msg, err := server.SearchCompanies(ctx, &protoReq)
 	return msg, metadata, err
-
 }
 
 func request_CompanyIndicatorsService_GenerateCompanyReport_0(ctx context.Context, marshaler runtime.Marshaler, client CompanyIndicatorsServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GenerateCompanyReportRequest
-	var metadata runtime.ServerMetadata
-
-	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq.Body); err != nil && err != io.EOF {
+	var (
+		protoReq GenerateCompanyReportRequest
+		metadata runtime.ServerMetadata
+		err      error
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq.Body); err != nil && !errors.Is(err, io.EOF) {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
-	var (
-		val string
-		ok  bool
-		err error
-		_   = err
-	)
-
-	val, ok = pathParams["bin"]
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	val, ok := pathParams["bin"]
 	if !ok {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "bin")
 	}
-
 	protoReq.Bin, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "bin", err)
 	}
-
 	msg, err := client.GenerateCompanyReport(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
 	return msg, metadata, err
-
 }
 
 func local_request_CompanyIndicatorsService_GenerateCompanyReport_0(ctx context.Context, marshaler runtime.Marshaler, server CompanyIndicatorsServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
-	var protoReq GenerateCompanyReportRequest
-	var metadata runtime.ServerMetadata
-
-	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq.Body); err != nil && err != io.EOF {
+	var (
+		protoReq GenerateCompanyReportRequest
+		metadata runtime.ServerMetadata
+		err      error
+	)
+	if err := marshaler.NewDecoder(req.Body).Decode(&protoReq.Body); err != nil && !errors.Is(err, io.EOF) {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-
-	var (
-		val string
-		ok  bool
-		err error
-		_   = err
-	)
-
-	val, ok = pathParams["bin"]
+	val, ok := pathParams["bin"]
 	if !ok {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "bin")
 	}
-
 	protoReq.Bin, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "bin", err)
 	}
-
 	msg, err := server.GenerateCompanyReport(ctx, &protoReq)
 	return msg, metadata, err
-
 }
 
 // RegisterCompanyIndicatorsServiceHandlerServer registers the http handlers for service CompanyIndicatorsService to "mux".
@@ -273,16 +227,13 @@ func local_request_CompanyIndicatorsService_GenerateCompanyReport_0(ctx context.
 // Note that using this registration option will cause many gRPC library features to stop working. Consider using RegisterCompanyIndicatorsServiceHandlerFromEndpoint instead.
 // GRPC interceptors will not work for this type of registration. To use interceptors, you must use the "runtime.WithMiddlewares" option in the "runtime.NewServeMux" call.
 func RegisterCompanyIndicatorsServiceHandlerServer(ctx context.Context, mux *runtime.ServeMux, server CompanyIndicatorsServiceServer) error {
-
-	mux.Handle("GET", pattern_CompanyIndicatorsService_GetCompanyIndicators_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_CompanyIndicatorsService_GetCompanyIndicators_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicators", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicators", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -294,20 +245,15 @@ func RegisterCompanyIndicatorsServiceHandlerServer(ctx context.Context, mux *run
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_CompanyIndicatorsService_GetCompanyIndicators_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("GET", pattern_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicatorsSummary", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}/summary"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicatorsSummary", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}/summary"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -319,20 +265,15 @@ func RegisterCompanyIndicatorsServiceHandlerServer(ctx context.Context, mux *run
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("GET", pattern_CompanyIndicatorsService_SearchCompanies_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_CompanyIndicatorsService_SearchCompanies_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/SearchCompanies", runtime.WithHTTPPathPattern("/v1/company_indicators/search"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/SearchCompanies", runtime.WithHTTPPathPattern("/v1/company_indicators/search"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -344,20 +285,15 @@ func RegisterCompanyIndicatorsServiceHandlerServer(ctx context.Context, mux *run
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_CompanyIndicatorsService_SearchCompanies_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("POST", pattern_CompanyIndicatorsService_GenerateCompanyReport_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodPost, pattern_CompanyIndicatorsService_GenerateCompanyReport_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		var stream runtime.ServerTransportStream
 		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}/report"))
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}/report"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -369,9 +305,7 @@ func RegisterCompanyIndicatorsServiceHandlerServer(ctx context.Context, mux *run
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_CompanyIndicatorsService_GenerateCompanyReport_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
 
 	return nil
@@ -398,7 +332,6 @@ func RegisterCompanyIndicatorsServiceHandlerFromEndpoint(ctx context.Context, mu
 			}
 		}()
 	}()
-
 	return RegisterCompanyIndicatorsServiceHandler(ctx, mux, conn)
 }
 
@@ -414,14 +347,11 @@ func RegisterCompanyIndicatorsServiceHandler(ctx context.Context, mux *runtime.S
 // doesn't go through the normal gRPC flow (creating a gRPC client etc.) then it will be up to the passed in
 // "CompanyIndicatorsServiceClient" to call the correct interceptors. This client ignores the HTTP middlewares.
 func RegisterCompanyIndicatorsServiceHandlerClient(ctx context.Context, mux *runtime.ServeMux, client CompanyIndicatorsServiceClient) error {
-
-	mux.Handle("GET", pattern_CompanyIndicatorsService_GetCompanyIndicators_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_CompanyIndicatorsService_GetCompanyIndicators_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicators", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicators", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -432,18 +362,13 @@ func RegisterCompanyIndicatorsServiceHandlerClient(ctx context.Context, mux *run
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_CompanyIndicatorsService_GetCompanyIndicators_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("GET", pattern_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicatorsSummary", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}/summary"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicatorsSummary", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}/summary"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -454,18 +379,13 @@ func RegisterCompanyIndicatorsServiceHandlerClient(ctx context.Context, mux *run
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("GET", pattern_CompanyIndicatorsService_SearchCompanies_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodGet, pattern_CompanyIndicatorsService_SearchCompanies_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/SearchCompanies", runtime.WithHTTPPathPattern("/v1/company_indicators/search"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/SearchCompanies", runtime.WithHTTPPathPattern("/v1/company_indicators/search"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -476,18 +396,13 @@ func RegisterCompanyIndicatorsServiceHandlerClient(ctx context.Context, mux *run
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_CompanyIndicatorsService_SearchCompanies_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
-	mux.Handle("POST", pattern_CompanyIndicatorsService_GenerateCompanyReport_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+	mux.Handle(http.MethodPost, pattern_CompanyIndicatorsService_GenerateCompanyReport_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
 		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
-		var err error
-		var annotatedContext context.Context
-		annotatedContext, err = runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}/report"))
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport", runtime.WithHTTPPathPattern("/v1/company_indicators/{bin}/report"))
 		if err != nil {
 			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
 			return
@@ -498,30 +413,21 @@ func RegisterCompanyIndicatorsServiceHandlerClient(ctx context.Context, mux *run
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-
 		forward_CompanyIndicatorsService_GenerateCompanyReport_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
-
 	})
-
 	return nil
 }
 
 var (
-	pattern_CompanyIndicatorsService_GetCompanyIndicators_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2}, []string{"v1", "company_indicators", "bin"}, ""))
-
+	pattern_CompanyIndicatorsService_GetCompanyIndicators_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2}, []string{"v1", "company_indicators", "bin"}, ""))
 	pattern_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2, 2, 3}, []string{"v1", "company_indicators", "bin", "summary"}, ""))
-
-	pattern_CompanyIndicatorsService_SearchCompanies_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "company_indicators", "search"}, ""))
-
-	pattern_CompanyIndicatorsService_GenerateCompanyReport_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2, 2, 3}, []string{"v1", "company_indicators", "bin", "report"}, ""))
+	pattern_CompanyIndicatorsService_SearchCompanies_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"v1", "company_indicators", "search"}, ""))
+	pattern_CompanyIndicatorsService_GenerateCompanyReport_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 1, 0, 4, 1, 5, 2, 2, 3}, []string{"v1", "company_indicators", "bin", "report"}, ""))
 )
 
 var (
-	forward_CompanyIndicatorsService_GetCompanyIndicators_0 = runtime.ForwardResponseMessage
-
+	forward_CompanyIndicatorsService_GetCompanyIndicators_0        = runtime.ForwardResponseMessage
 	forward_CompanyIndicatorsService_GetCompanyIndicatorsSummary_0 = runtime.ForwardResponseMessage
-
-	forward_CompanyIndicatorsService_SearchCompanies_0 = runtime.ForwardResponseMessage
-
-	forward_CompanyIndicatorsService_GenerateCompanyReport_0 = runtime.ForwardResponseMessage
+	forward_CompanyIndicatorsService_SearchCompanies_0             = runtime.ForwardResponseMessage
+	forward_CompanyIndicatorsService_GenerateCompanyReport_0       = runtime.ForwardResponseMessage
 )

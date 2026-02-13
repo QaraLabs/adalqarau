@@ -106,7 +106,7 @@ type GenerateCompanyReportRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GenerateCompanyReportRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -209,7 +209,7 @@ type GenerateCompanyReportBodyMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GenerateCompanyReportBodyMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -313,7 +313,7 @@ type GenerateCompanyReportResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GenerateCompanyReportResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -455,7 +455,7 @@ type GetCompanyIndicatorsRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCompanyIndicatorsRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -679,7 +679,7 @@ type GetCompanyIndicatorsResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCompanyIndicatorsResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -790,7 +790,7 @@ type GetCompanyIndicatorsSummaryRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCompanyIndicatorsSummaryRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -982,7 +982,7 @@ type GetCompanyIndicatorsSummaryResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m GetCompanyIndicatorsSummaryResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1092,7 +1092,7 @@ type CompanyInfoMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CompanyInfoMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1260,7 +1260,7 @@ type IndicatorAppearanceMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m IndicatorAppearanceMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1390,7 +1390,7 @@ type IndicatorSummaryMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m IndicatorSummaryMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1493,7 +1493,7 @@ type CounterpartyMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CounterpartyMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1824,7 +1824,7 @@ type IndicatorDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m IndicatorDetailsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -1932,7 +1932,7 @@ type DumpingContractDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m DumpingContractDetailsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2040,7 +2040,7 @@ type ContractDiffDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ContractDiffDetailsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2158,7 +2158,7 @@ type ContractFragmentationDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ContractFragmentationDetailsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2267,7 +2267,7 @@ type CustomerSupplierPairDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CustomerSupplierPairDetailsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2380,7 +2380,7 @@ type ProblematicContractDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m ProblematicContractDetailsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2492,7 +2492,7 @@ type FrequentCobiddersDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m FrequentCobiddersDetailsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2608,7 +2608,7 @@ type AnomalousPricesDetailsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m AnomalousPricesDetailsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2741,7 +2741,7 @@ type SearchCompaniesRequestMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m SearchCompaniesRequestMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -2935,7 +2935,7 @@ type SearchCompaniesResponseMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m SearchCompaniesResponseMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -3097,7 +3097,7 @@ type CompanyWithIndicatorsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m CompanyWithIndicatorsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}
@@ -3215,7 +3215,7 @@ type IndicatorCountsMultiError []error
 
 // Error returns a concatenation of all the error messages it wraps.
 func (m IndicatorCountsMultiError) Error() string {
-	var msgs []string
+	msgs := make([]string, 0, len(m))
 	for _, err := range m {
 		msgs = append(msgs, err.Error())
 	}

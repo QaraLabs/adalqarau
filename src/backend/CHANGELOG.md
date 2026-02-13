@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.3](https://github.com/DACA-Project/daca/compare/backend-v1.12.2...backend-v1.12.3) (2026-02-13)
+
+
+### Bug Fixes
+
+* **frontend:** show BIN instead of company name on graph nodes ([5b6cd8f](https://github.com/DACA-Project/daca/commit/5b6cd8fa7f7af4f4a6bc3ad7fbf1cb73ceae66cc))
+
 ## [1.12.2](https://github.com/DACA-Project/daca/compare/backend-v1.12.1...backend-v1.12.2) (2026-02-11)
 
 
