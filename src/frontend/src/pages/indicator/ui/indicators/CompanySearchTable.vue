@@ -41,6 +41,7 @@ import { api, type SortIndicator } from "@/shared/api";
 import { getLastUpdated } from "@/shared/lib/last-updated";
 import { TablePagination, TableWrapper } from "@/entities/indicator";
 import { useReportStore } from "@/shared/stores/report";
+import { useRoles } from "@/shared/lib/use-roles";
 import { RouteName } from "@/shared/router/pages";
 
 const INDICATOR_CONFIG = {
@@ -218,6 +219,7 @@ function copyBin(bin: string) {
 }
 
 const reportStore = useReportStore();
+const { canGenerateReport } = useRoles();
 
 function generateReport(company: (typeof companies.value)[number]) {
   const bin = company.company?.bin || "";
@@ -451,7 +453,7 @@ function getIndicatorCount(
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
-                      <TooltipProvider>
+                      <TooltipProvider v-if="canGenerateReport">
                         <Tooltip>
                           <TooltipTrigger as-child>
                             <Button
