@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+const storagePathParts = 2
+
 func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 	const op = "Service.DeleteUnload"
 
@@ -35,7 +37,10 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 		return fmt.Errorf("%s: get unload: %w", op, err)
 	}
 
-	bucket, key := parseStorageObjectFromURL(strings.TrimSpace(unload.URL), s.reportStorage.GetBucket())
+	bucket, key := parseStorageObjectFromURL(
+		strings.TrimSpace(unload.URL),
+		s.reportStorage.GetBucket(),
+	)
 	if key != "" {
 		if err = s.reportStorage.DeleteFile(ctx, bucket, key); err != nil {
 			return fmt.Errorf("%s: delete unload file: %w", op, err)
@@ -76,7 +81,10 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 	deletedFiles := int64(0)
 
 	for _, rawURL := range unloadURLs {
-		bucket, key := parseStorageObjectFromURL(strings.TrimSpace(rawURL), s.reportStorage.GetBucket())
+		bucket, key := parseStorageObjectFromURL(
+			strings.TrimSpace(rawURL),
+			s.reportStorage.GetBucket(),
+		)
 		if key == "" {
 			continue
 		}
@@ -150,8 +158,8 @@ func parseStorageObjectFromURL(rawURL string, defaultBucket string) (string, str
 		}
 	}
 
-	parts := strings.SplitN(path, "/", 2)
-	if len(parts) < 2 {
+	parts := strings.SplitN(path, "/", storagePathParts)
+	if len(parts) < storagePathParts {
 		return bucket, ""
 	}
 

@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { RefreshCw, Trash2, ChevronLeft, ChevronRight, Search } from "lucide-vue-next";
+import {
+  RefreshCw,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+} from "lucide-vue-next";
 import { api } from "@/shared/api";
 import { dayjs } from "@/shared/lib/dayjs";
 import { useToast } from "@/shared/ui/toast/use-toast";
@@ -51,7 +57,12 @@ const {
   isFetching: unloadsFetching,
   refetch: refetchUnloads,
 } = useQuery({
-  queryKey: computed(() => ["admin", "allUnloads", unloadPage.value, unloadSearch.value]),
+  queryKey: computed(() => [
+    "admin",
+    "allUnloads",
+    unloadPage.value,
+    unloadSearch.value,
+  ]),
   queryFn: () =>
     api.getUnloads({
       "pagination.page": unloadPage.value,
@@ -146,7 +157,8 @@ function formatDate(value: unknown): string {
     const maybeSeconds = (value as { seconds?: string | number }).seconds;
     if (maybeSeconds !== undefined) {
       const unix = Number(maybeSeconds);
-      if (!Number.isNaN(unix)) return dayjs.unix(unix).format("DD.MM.YYYY HH:mm");
+      if (!Number.isNaN(unix))
+        return dayjs.unix(unix).format("DD.MM.YYYY HH:mm");
     }
   }
 
@@ -190,7 +202,8 @@ function confirmDelete() {
         <div>
           <CardTitle>Все выгрузки и отчеты</CardTitle>
           <CardDescription>
-            Удаление отдельных файлов и полная очистка unload_requests/company_reports
+            Удаление отдельных файлов и полная очистка
+            unload_requests/company_reports
           </CardDescription>
         </div>
         <div class="flex items-center gap-2">
@@ -198,14 +211,23 @@ function confirmDelete() {
             variant="outline"
             size="icon"
             :disabled="unloadsFetching || reportsFetching"
-            @click="() => { refetchUnloads(); refetchReports(); }"
+            @click="
+              () => {
+                refetchUnloads();
+                refetchReports();
+              }
+            "
           >
             <RefreshCw
               class="h-4 w-4"
               :class="{ 'animate-spin': unloadsFetching || reportsFetching }"
             />
           </Button>
-          <Button variant="destructive" :disabled="clearingAll" @click="clearAllDialog = true">
+          <Button
+            variant="destructive"
+            :disabled="clearingAll"
+            @click="clearAllDialog = true"
+          >
             {{ clearingAll ? "Очистка..." : "Очистить все" }}
           </Button>
         </div>
@@ -216,16 +238,24 @@ function confirmDelete() {
         <div class="mb-2 text-sm font-medium">Выгрузки (unload_requests)</div>
         <div class="mb-3 flex items-center gap-2">
           <div class="relative w-full max-w-sm">
-            <Search class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            />
             <Input
               v-model="unloadSearch"
               class="pl-9"
               placeholder="Фильтр по автору"
-              @update:model-value="() => { unloadPage = 1; }"
+              @update:model-value="
+                () => {
+                  unloadPage = 1;
+                }
+              "
             />
           </div>
         </div>
-        <div v-if="unloadsPending" class="py-4 text-sm text-muted-foreground">Загрузка...</div>
+        <div v-if="unloadsPending" class="py-4 text-sm text-muted-foreground">
+          Загрузка...
+        </div>
         <div v-else class="max-h-72 overflow-auto rounded-md border">
           <Table>
             <TableHeader>
@@ -239,7 +269,10 @@ function confirmDelete() {
             </TableHeader>
             <TableBody>
               <TableRow v-if="unloads.length === 0">
-                <TableCell colspan="5" class="py-6 text-center text-muted-foreground">
+                <TableCell
+                  colspan="5"
+                  class="py-6 text-center text-muted-foreground"
+                >
                   Нет выгрузок
                 </TableCell>
               </TableRow>
@@ -267,10 +300,16 @@ function confirmDelete() {
           class="mt-3 flex items-center justify-between"
         >
           <div class="text-sm text-muted-foreground">
-            Страница {{ unloadsPage.currentPage }} из {{ unloadsPage.totalPages }} (всего {{ unloadsPage.totalCount }})
+            Страница {{ unloadsPage.currentPage }} из
+            {{ unloadsPage.totalPages }} (всего {{ unloadsPage.totalCount }})
           </div>
           <div class="flex gap-2">
-            <Button variant="outline" size="icon" :disabled="unloadPage <= 1" @click="unloadPage--">
+            <Button
+              variant="outline"
+              size="icon"
+              :disabled="unloadPage <= 1"
+              @click="unloadPage--"
+            >
               <ChevronLeft class="h-4 w-4" />
             </Button>
             <Button
@@ -286,8 +325,12 @@ function confirmDelete() {
       </div>
 
       <div>
-        <div class="mb-2 text-sm font-medium">Отчеты по компаниям (company_reports)</div>
-        <div v-if="reportsPending" class="py-4 text-sm text-muted-foreground">Загрузка...</div>
+        <div class="mb-2 text-sm font-medium">
+          Отчеты по компаниям (company_reports)
+        </div>
+        <div v-if="reportsPending" class="py-4 text-sm text-muted-foreground">
+          Загрузка...
+        </div>
         <div v-else class="max-h-72 overflow-auto rounded-md border">
           <Table>
             <TableHeader>
@@ -301,7 +344,10 @@ function confirmDelete() {
             </TableHeader>
             <TableBody>
               <TableRow v-if="reports.length === 0">
-                <TableCell colspan="5" class="py-6 text-center text-muted-foreground">
+                <TableCell
+                  colspan="5"
+                  class="py-6 text-center text-muted-foreground"
+                >
                   Нет отчетов
                 </TableCell>
               </TableRow>
@@ -333,12 +379,22 @@ function confirmDelete() {
       <DialogHeader>
         <DialogTitle>Удалить запись</DialogTitle>
         <DialogDescription>
-          Вы уверены, что хотите удалить {{ deleteTarget?.title }}? Файл в S3 и запись в БД будут удалены.
+          Вы уверены, что хотите удалить {{ deleteTarget?.title }}? Файл в S3 и
+          запись в БД будут удалены.
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
-        <Button variant="outline" :disabled="isDeleting" @click="deleteDialog = false">Отмена</Button>
-        <Button variant="destructive" :disabled="isDeleting" @click="confirmDelete">
+        <Button
+          variant="outline"
+          :disabled="isDeleting"
+          @click="deleteDialog = false"
+          >Отмена</Button
+        >
+        <Button
+          variant="destructive"
+          :disabled="isDeleting"
+          @click="confirmDelete"
+        >
           {{ isDeleting ? "Удаление..." : "Удалить" }}
         </Button>
       </DialogFooter>
@@ -350,13 +406,23 @@ function confirmDelete() {
       <DialogHeader>
         <DialogTitle>Очистить все выгрузки и отчеты</DialogTitle>
         <DialogDescription>
-          Это действие удалит все файлы выгрузок и отчетов из S3 и выполнит TRUNCATE таблиц
-          unload_requests и company_reports. Действие необратимо.
+          Это действие удалит все файлы выгрузок и отчетов из S3 и выполнит
+          TRUNCATE таблиц unload_requests и company_reports. Действие
+          необратимо.
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
-        <Button variant="outline" :disabled="clearingAll" @click="clearAllDialog = false">Отмена</Button>
-        <Button variant="destructive" :disabled="clearingAll" @click="clearAllExports()">
+        <Button
+          variant="outline"
+          :disabled="clearingAll"
+          @click="clearAllDialog = false"
+          >Отмена</Button
+        >
+        <Button
+          variant="destructive"
+          :disabled="clearingAll"
+          @click="clearAllExports()"
+        >
           {{ clearingAll ? "Очистка..." : "Очистить все" }}
         </Button>
       </DialogFooter>

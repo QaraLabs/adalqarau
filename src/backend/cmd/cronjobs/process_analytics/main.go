@@ -7,6 +7,8 @@ import (
 
 	"github.com/DACA-Project/daca/src/backend/config"
 	"github.com/DACA-Project/daca/src/backend/internal/model/contract"
+	"github.com/DACA-Project/daca/src/backend/internal/model/serviceconfig"
+	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -19,6 +21,10 @@ const (
 	// Extended timeout for analytics cache refresh job (2 hours).
 	// This job runs heavy analytics queries that can take longer than the default 60 minutes.
 	extendedJobTimeout = 2 * time.Hour
+
+	// Session-local settings for heavy analytics statements.
+	analyticsStatementTimeout = "30min"
+	analyticsWorkMem          = "256MB"
 )
 
 // indicatorTable defines an indicator table for cache population.
@@ -29,16 +35,78 @@ type indicatorTable struct {
 	IsAggregated bool // True for aggregated tables that use year=0 filter
 }
 
-// directProcurementFilter is the SQL filter for excluding direct procurement.
-const directProcurementFilter = `
-	AND c.fakt_trade_name NOT IN (
-		'Из одного источника по несостоявшимся закупкам',
-		'Из одного источника по несостоявшимся закупкам не ГЗ',
-		'Из одного источника путем прямого заключения договора',
-		'Из одного источника путем прямого заключения договора (не ГЗ)',
-		'Из одного источника путем прямого заключения договора по питанию обучающихся'
-	)
-`
+const participantDistributionUpsertQuery = `
+		WITH tender_counts AS (
+			SELECT
+				trd_buy_id,
+				COUNT(DISTINCT supplier_bin) AS participant_count
+			FROM tender_participants
+			GROUP BY trd_buy_id
+		),
+		tender_flags AS (
+			SELECT
+				trd_buy_id,
+				BOOL_OR(fakt_trade_name IN (
+					'Из одного источника по несостоявшимся закупкам',
+					'Из одного источника по несостоявшимся закупкам не ГЗ',
+					'Из одного источника путем прямого заключения договора',
+					'Из одного источника путем прямого заключения договора (не ГЗ)',
+					'Из одного источника путем прямого заключения договора по питанию обучающихся'
+				)) AS has_direct_procurement
+			FROM contracts
+			WHERE trd_buy_id > 0
+			GROUP BY trd_buy_id
+		),
+		prepared AS (
+			SELECT
+				CASE
+					WHEN tc.participant_count >= $1 THEN $1
+					ELSE tc.participant_count::int
+				END AS bucket,
+				COALESCE(tf.has_direct_procurement, FALSE) AS has_direct_procurement
+			FROM tender_counts tc
+			LEFT JOIN tender_flags tf ON tf.trd_buy_id = tc.trd_buy_id
+		),
+		all_bucketed AS (
+			SELECT bucket, COUNT(*) AS tender_count
+			FROM prepared
+			GROUP BY bucket
+		),
+		non_direct_bucketed AS (
+			SELECT bucket, COUNT(*) AS tender_count
+			FROM prepared
+			WHERE has_direct_procurement = FALSE
+			GROUP BY bucket
+		),
+		all_total AS (
+			SELECT COALESCE(SUM(tender_count), 0) AS total_tenders FROM all_bucketed
+		),
+		non_direct_total AS (
+			SELECT COALESCE(SUM(tender_count), 0) AS total_tenders FROM non_direct_bucketed
+		)
+		INSERT INTO analytics_participant_distribution (
+			exclude_direct_procurement,
+			participant_count,
+			tender_count,
+			label,
+			total_tenders
+		)
+		SELECT
+			FALSE,
+			ab.bucket,
+			ab.tender_count,
+			CASE WHEN ab.bucket >= $1 THEN $1::text || '+' ELSE ab.bucket::text END,
+			(SELECT total_tenders FROM all_total)
+		FROM all_bucketed ab
+		UNION ALL
+		SELECT
+			TRUE,
+			nb.bucket,
+			nb.tender_count,
+			CASE WHEN nb.bucket >= $1 THEN $1::text || '+' ELSE nb.bucket::text END,
+			(SELECT total_tenders FROM non_direct_total)
+		FROM non_direct_bucketed nb
+	`
 
 // beginTxWithTimeout starts a transaction with 30 minute statement timeout for heavy queries.
 func beginTxWithTimeout(ctx context.Context, pool database.DBPool) (pgx.Tx, error) {
@@ -47,10 +115,22 @@ func beginTxWithTimeout(ctx context.Context, pool database.DBPool) (pgx.Tx, erro
 		return nil, fmt.Errorf("begin transaction: %w", err)
 	}
 
-	_, err = tx.Exec(ctx, "SET LOCAL statement_timeout = '30min'")
+	_, err = tx.Exec(ctx, "SET LOCAL statement_timeout = '"+analyticsStatementTimeout+"'")
 	if err != nil {
 		_ = tx.Rollback(ctx)
 		return nil, fmt.Errorf("set statement_timeout: %w", err)
+	}
+
+	_, err = tx.Exec(ctx, "SET LOCAL work_mem = '"+analyticsWorkMem+"'")
+	if err != nil {
+		_ = tx.Rollback(ctx)
+		return nil, fmt.Errorf("set work_mem: %w", err)
+	}
+
+	_, err = tx.Exec(ctx, "SET LOCAL jit = off")
+	if err != nil {
+		_ = tx.Rollback(ctx)
+		return nil, fmt.Errorf("set jit: %w", err)
 	}
 
 	return tx, nil
@@ -71,12 +151,22 @@ func RunProcessAnalyticsCron(
 
 	logger.Info(ctx, "Cron job started: process analytics")
 
+	businessCfg, cfgErr := serviceconfigrepo.NewRepository(pool).GetBusinessConfig(taskCtx)
+	if cfgErr != nil {
+		logger.Error(
+			ctx,
+			"Failed to load business config, using defaults",
+			logger.WithError(cfgErr),
+		)
+	}
+
 	// Refresh all cache tables
 	refreshers := []struct {
 		name string
-		fn   func(context.Context, database.DBPool) error
+		fn   func(context.Context, database.DBPool, serviceconfig.BusinessConfig) error
 	}{
 		{"market_stats", refreshMarketStats},
+		{"regional_trends", refreshRegionalTrends},
 		{"tender_competition", refreshTenderCompetition},
 		{"participant_distribution", refreshParticipantDistribution},
 		{"indicators_by_year", refreshIndicatorsByYear},
@@ -86,7 +176,7 @@ func RunProcessAnalyticsCron(
 	}
 
 	for _, r := range refreshers {
-		if err := r.fn(taskCtx, pool); err != nil {
+		if err := r.fn(taskCtx, pool, businessCfg); err != nil {
 			logger.Error(
 				ctx,
 				fmt.Sprintf("Error refreshing %s cache", r.name),
@@ -100,112 +190,11 @@ func RunProcessAnalyticsCron(
 	logger.Info(ctx, "Cron job completed: process analytics")
 }
 
-func refreshMarketStats(ctx context.Context, pool database.DBPool) error {
-	// Main market stats query
-	query := `
-		INSERT INTO analytics_market_stats (fin_year, contract_count, unique_suppliers, unique_customers)
-		SELECT
-			fin_year,
-			COUNT(*) as contract_count,
-			COUNT(DISTINCT supplier_bin) as unique_suppliers,
-			COUNT(DISTINCT customer_bin) as unique_customers
-		FROM contracts
-		WHERE fin_year >= $1 AND fin_year <= $2
-		GROUP BY fin_year
-		ORDER BY fin_year
-		ON CONFLICT (fin_year) DO UPDATE SET
-			contract_count = EXCLUDED.contract_count,
-			unique_suppliers = EXCLUDED.unique_suppliers,
-			unique_customers = EXCLUDED.unique_customers,
-			updated_at = NOW()
-	`
-
-	_, err := pool.Exec(ctx, query, contract.MinFinYear, time.Now().Year())
-	if err != nil {
-		return err
-	}
-
-	// Update normalization bases - split into individual queries to avoid timeout
-	// Each query is run separately to stay within statement_timeout
-
-	// 1. Update contracts_10m_count
-	query10m := `
-		UPDATE analytics_market_stats m
-		SET contracts_10m_count = COALESCE(sub.cnt, 0), updated_at = NOW()
-		FROM (
-			SELECT fin_year, COUNT(*) as cnt
-			FROM contracts
-			WHERE (contract_sum >= 10000000 OR fakt_sum >= 10000000)
-			  AND fin_year >= $1 AND fin_year <= $2
-			GROUP BY fin_year
-		) sub
-		WHERE m.fin_year = sub.fin_year
-	`
-	_, err = pool.Exec(ctx, query10m, contract.MinFinYear, time.Now().Year())
-	if err != nil {
-		return fmt.Errorf("update contracts_10m_count: %w", err)
-	}
-
-	// 2. Update direct_contracts_count
-	queryDirect := `
-		UPDATE analytics_market_stats m
-		SET direct_contracts_count = COALESCE(sub.cnt, 0), updated_at = NOW()
-		FROM (
-			SELECT fin_year, COUNT(*) as cnt
-			FROM contracts
-			WHERE (fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%')
-			  AND fin_year >= $1 AND fin_year <= $2
-			GROUP BY fin_year
-		) sub
-		WHERE m.fin_year = sub.fin_year
-	`
-	_, err = pool.Exec(ctx, queryDirect, contract.MinFinYear, time.Now().Year())
-	if err != nil {
-		return fmt.Errorf("update direct_contracts_count: %w", err)
-	}
-
-	// 3. Update items_100k_count
-	queryItems := `
-		UPDATE analytics_market_stats m
-		SET items_100k_count = COALESCE(sub.cnt, 0), updated_at = NOW()
-		FROM (
-			SELECT c.fin_year, COUNT(*) as cnt
-			FROM contract_plans cp
-			JOIN contracts c ON cp.contract_id = c.id
-			WHERE cp.price >= 100000
-			  AND c.fin_year >= $1 AND c.fin_year <= $2
-			GROUP BY c.fin_year
-		) sub
-		WHERE m.fin_year = sub.fin_year
-	`
-	_, err = pool.Exec(ctx, queryItems, contract.MinFinYear, time.Now().Year())
-	if err != nil {
-		return fmt.Errorf("update items_100k_count: %w", err)
-	}
-
-	// 4. Update unique_pairs_count - most expensive query, run last
-	queryPairs := `
-		UPDATE analytics_market_stats m
-		SET unique_pairs_count = COALESCE(sub.cnt, 0), updated_at = NOW()
-		FROM (
-			SELECT fin_year, COUNT(DISTINCT (customer_bin, supplier_bin)) as cnt
-			FROM contracts
-			WHERE customer_bin IS NOT NULL AND supplier_bin IS NOT NULL
-			  AND fin_year >= $1 AND fin_year <= $2
-			GROUP BY fin_year
-		) sub
-		WHERE m.fin_year = sub.fin_year
-	`
-	_, err = pool.Exec(ctx, queryPairs, contract.MinFinYear, time.Now().Year())
-	if err != nil {
-		return fmt.Errorf("update unique_pairs_count: %w", err)
-	}
-
-	logger.Info(ctx, "Market stats cache refreshed successfully")
-	return nil
-}
-
-func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
+func refreshMarketStats(
+	ctx context.Context,
+	pool database.DBPool,
+	businessCfg serviceconfig.BusinessConfig,
+) error {
 	tx, err := beginTxWithTimeout(ctx, pool)
 	if err != nil {
 		return err
@@ -214,61 +203,259 @@ func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
 		_ = tx.Rollback(ctx)
 	}()
 
-	// Refresh for all tenders (exclude_direct_procurement = FALSE)
-	queryAll := `
-		INSERT INTO analytics_tender_competition (exclude_direct_procurement, fin_year, avg_participants, total_tenders)
+	query := `
+		WITH yearly_contracts AS (
+			SELECT
+				fin_year,
+				COUNT(*) AS contract_count,
+				COUNT(DISTINCT supplier_bin) AS unique_suppliers,
+				COUNT(DISTINCT customer_bin) AS unique_customers,
+				COUNT(*) FILTER (WHERE contract_sum >= $3 OR fakt_sum >= $3) AS contracts_10m_count,
+				COUNT(*) FILTER (WHERE fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%') AS direct_contracts_count,
+				COUNT(DISTINCT (customer_bin, supplier_bin)) FILTER (
+					WHERE customer_bin IS NOT NULL AND supplier_bin IS NOT NULL
+				) AS unique_pairs_count
+			FROM contracts
+			WHERE fin_year >= $1 AND fin_year <= $2
+			GROUP BY fin_year
+		),
+		yearly_items AS (
+			SELECT
+				c.fin_year,
+				COUNT(*) AS items_100k_count
+			FROM contract_plans cp
+			JOIN contracts c ON c.id = cp.contract_id
+			WHERE cp.price >= $4
+				AND c.fin_year >= $1 AND c.fin_year <= $2
+			GROUP BY c.fin_year
+		)
+		INSERT INTO analytics_market_stats (
+			fin_year,
+			contract_count,
+			unique_suppliers,
+			unique_customers,
+			contracts_10m_count,
+			direct_contracts_count,
+			items_100k_count,
+			unique_pairs_count,
+			updated_at
+		)
 		SELECT
-			FALSE as exclude_direct_procurement,
-			c.fin_year,
-			COALESCE(AVG(tp.participant_count), 1) as avg_participants,
-			COUNT(DISTINCT c.trd_buy_number_anno) as total_tenders
-		FROM contracts c
-		LEFT JOIN (
-			SELECT trd_buy_id, COUNT(*) as participant_count
-			FROM tender_participants
-			GROUP BY trd_buy_id
-		) tp ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= $1 AND c.fin_year <= $2
-		GROUP BY c.fin_year
-		ORDER BY c.fin_year
-		ON CONFLICT (exclude_direct_procurement, fin_year) DO UPDATE SET
-			avg_participants = EXCLUDED.avg_participants,
-			total_tenders = EXCLUDED.total_tenders,
+			yc.fin_year,
+			yc.contract_count,
+			yc.unique_suppliers,
+			yc.unique_customers,
+			yc.contracts_10m_count,
+			yc.direct_contracts_count,
+			COALESCE(yi.items_100k_count, 0),
+			yc.unique_pairs_count,
+			NOW()
+		FROM yearly_contracts yc
+		LEFT JOIN yearly_items yi ON yi.fin_year = yc.fin_year
+		ON CONFLICT (fin_year) DO UPDATE SET
+			contract_count = EXCLUDED.contract_count,
+			unique_suppliers = EXCLUDED.unique_suppliers,
+			unique_customers = EXCLUDED.unique_customers,
+			contracts_10m_count = EXCLUDED.contracts_10m_count,
+			direct_contracts_count = EXCLUDED.direct_contracts_count,
+			items_100k_count = EXCLUDED.items_100k_count,
+			unique_pairs_count = EXCLUDED.unique_pairs_count,
 			updated_at = NOW()
 	`
 
-	_, err = tx.Exec(ctx, queryAll, contract.MinFinYear, time.Now().Year())
+	_, err = tx.Exec(
+		ctx,
+		query,
+		contract.MinFinYear,
+		time.Now().Year(),
+		businessCfg.IndicatorSumThreshold,
+		businessCfg.AnomalousPriceMinPrice,
+	)
 	if err != nil {
-		return fmt.Errorf("insert all tenders competition: %w", err)
+		return fmt.Errorf("upsert analytics_market_stats: %w", err)
 	}
 
-	// Refresh excluding direct procurement
-	queryExcludeDirect := `
-		INSERT INTO analytics_tender_competition (exclude_direct_procurement, fin_year, avg_participants, total_tenders)
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit market_stats transaction: %w", err)
+	}
+
+	logger.Info(ctx, "Market stats cache refreshed successfully")
+	return nil
+}
+
+func refreshRegionalTrends(
+	ctx context.Context,
+	pool database.DBPool,
+	businessCfg serviceconfig.BusinessConfig,
+) error {
+	tx, err := beginTxWithTimeout(ctx, pool)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	query := `
+		WITH contracts_agg AS (
+			SELECT
+				region_id,
+				fin_year,
+				COUNT(*) AS contracts_count,
+				COUNT(*) FILTER (WHERE contract_sum >= $3 OR fakt_sum >= $3) AS contracts_10m_count,
+				COUNT(*) FILTER (WHERE fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%') AS direct_contracts_count,
+				COUNT(DISTINCT (customer_bin, supplier_bin)) FILTER (
+					WHERE customer_bin IS NOT NULL AND supplier_bin IS NOT NULL
+				) AS unique_pairs_count
+			FROM contracts
+			WHERE region_id > 0
+				AND fin_year >= $1 AND fin_year <= $2
+			GROUP BY region_id, fin_year
+		),
+		items_agg AS (
+			SELECT
+				c.region_id,
+				c.fin_year,
+				COUNT(*) AS items_100k_count
+			FROM contract_plans cp
+			JOIN contracts c ON c.id = cp.contract_id
+			WHERE c.region_id > 0
+				AND cp.price >= $4
+				AND c.fin_year >= $1 AND c.fin_year <= $2
+			GROUP BY c.region_id, c.fin_year
+		)
+		INSERT INTO analytics_regional_trends (
+			region_id,
+			fin_year,
+			contracts_count,
+			contracts_10m_count,
+			direct_contracts_count,
+			items_100k_count,
+			unique_pairs_count,
+			updated_at
+		)
 		SELECT
-			TRUE as exclude_direct_procurement,
-			c.fin_year,
-			COALESCE(AVG(tp.participant_count), 1) as avg_participants,
-			COUNT(DISTINCT c.trd_buy_number_anno) as total_tenders
-		FROM contracts c
-		LEFT JOIN (
-			SELECT trd_buy_id, COUNT(*) as participant_count
+			ca.region_id,
+			ca.fin_year,
+			ca.contracts_count,
+			ca.contracts_10m_count,
+			ca.direct_contracts_count,
+			COALESCE(ia.items_100k_count, 0),
+			ca.unique_pairs_count,
+			NOW()
+		FROM contracts_agg ca
+		LEFT JOIN items_agg ia
+			ON ia.region_id = ca.region_id
+			AND ia.fin_year = ca.fin_year
+		ON CONFLICT (region_id, fin_year) DO UPDATE SET
+			contracts_count = EXCLUDED.contracts_count,
+			contracts_10m_count = EXCLUDED.contracts_10m_count,
+			direct_contracts_count = EXCLUDED.direct_contracts_count,
+			items_100k_count = EXCLUDED.items_100k_count,
+			unique_pairs_count = EXCLUDED.unique_pairs_count,
+			updated_at = NOW()
+	`
+
+	_, err = tx.Exec(
+		ctx,
+		query,
+		contract.MinFinYear,
+		time.Now().Year(),
+		businessCfg.IndicatorSumThreshold,
+		businessCfg.AnomalousPriceMinPrice,
+	)
+	if err != nil {
+		return fmt.Errorf("upsert analytics_regional_trends: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit regional_trends transaction: %w", err)
+	}
+
+	logger.Info(ctx, "Regional trends cache refreshed successfully")
+	return nil
+}
+
+func refreshTenderCompetition(
+	ctx context.Context,
+	pool database.DBPool,
+	_ serviceconfig.BusinessConfig,
+) error {
+	tx, err := beginTxWithTimeout(ctx, pool)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	query := `
+		WITH tender_participant_counts AS (
+			SELECT
+				trd_buy_id,
+				COUNT(DISTINCT supplier_bin) AS participant_count
 			FROM tender_participants
 			GROUP BY trd_buy_id
-		) tp ON c.trd_buy_id = tp.trd_buy_id
-		WHERE c.fin_year >= $1 AND c.fin_year <= $2
-	` + directProcurementFilter + `
-		GROUP BY c.fin_year
-		ORDER BY c.fin_year
+		),
+		tender_years AS (
+			SELECT
+				trd_buy_id,
+				fin_year,
+				BOOL_OR(fakt_trade_name IN (
+					'Из одного источника по несостоявшимся закупкам',
+					'Из одного источника по несостоявшимся закупкам не ГЗ',
+					'Из одного источника путем прямого заключения договора',
+					'Из одного источника путем прямого заключения договора (не ГЗ)',
+					'Из одного источника путем прямого заключения договора по питанию обучающихся'
+				)) AS has_direct_procurement
+			FROM contracts
+			WHERE trd_buy_id > 0
+				AND fin_year >= $1 AND fin_year <= $2
+			GROUP BY trd_buy_id, fin_year
+		),
+		agg AS (
+			SELECT
+				ty.fin_year,
+				AVG(COALESCE(tpc.participant_count, 1)::numeric) AS avg_participants_all,
+				COUNT(*) AS total_tenders_all,
+				AVG(COALESCE(tpc.participant_count, 1)::numeric)
+					FILTER (WHERE NOT ty.has_direct_procurement) AS avg_participants_non_direct,
+				COUNT(*) FILTER (WHERE NOT ty.has_direct_procurement) AS total_tenders_non_direct
+			FROM tender_years ty
+			LEFT JOIN tender_participant_counts tpc ON tpc.trd_buy_id = ty.trd_buy_id
+			GROUP BY ty.fin_year
+		)
+		INSERT INTO analytics_tender_competition (
+			exclude_direct_procurement,
+			fin_year,
+			avg_participants,
+			total_tenders,
+			updated_at
+		)
+		SELECT
+			FALSE,
+			fin_year,
+			COALESCE(avg_participants_all, 1),
+			total_tenders_all,
+			NOW()
+		FROM agg
+		UNION ALL
+		SELECT
+			TRUE,
+			fin_year,
+			COALESCE(avg_participants_non_direct, 1),
+			total_tenders_non_direct,
+			NOW()
+		FROM agg
 		ON CONFLICT (exclude_direct_procurement, fin_year) DO UPDATE SET
 			avg_participants = EXCLUDED.avg_participants,
 			total_tenders = EXCLUDED.total_tenders,
 			updated_at = NOW()
 	`
 
-	_, err = tx.Exec(ctx, queryExcludeDirect, contract.MinFinYear, time.Now().Year())
+	_, err = tx.Exec(ctx, query, contract.MinFinYear, time.Now().Year())
 	if err != nil {
-		return fmt.Errorf("insert exclude direct competition: %w", err)
+		return fmt.Errorf("upsert tender competition: %w", err)
 	}
 
 	if err = tx.Commit(ctx); err != nil {
@@ -279,7 +466,11 @@ func refreshTenderCompetition(ctx context.Context, pool database.DBPool) error {
 	return nil
 }
 
-func refreshParticipantDistribution(ctx context.Context, pool database.DBPool) error {
+func refreshParticipantDistribution(
+	ctx context.Context,
+	pool database.DBPool,
+	_ serviceconfig.BusinessConfig,
+) error {
 	const maxParticipants = 10
 
 	tx, err := beginTxWithTimeout(ctx, pool)
@@ -296,85 +487,9 @@ func refreshParticipantDistribution(ctx context.Context, pool database.DBPool) e
 		return fmt.Errorf("delete existing data: %w", err)
 	}
 
-	// Refresh for all tenders (exclude_direct_procurement = FALSE)
-	queryAll := `
-		WITH tender_counts AS (
-			SELECT
-				trd_buy_id,
-				COUNT(DISTINCT supplier_bin) as participant_count
-			FROM tender_participants
-			GROUP BY trd_buy_id
-		),
-		bucketed AS (
-			SELECT
-				CASE
-					WHEN participant_count >= $1 THEN $1
-					ELSE participant_count::int
-				END as bucket,
-				COUNT(*) as tender_count
-			FROM tender_counts
-			GROUP BY bucket
-		),
-		total AS (
-			SELECT SUM(tender_count) as total_tenders FROM bucketed
-		)
-		INSERT INTO analytics_participant_distribution
-			(exclude_direct_procurement, participant_count, tender_count, label, total_tenders)
-		SELECT
-			FALSE,
-			bucket,
-			tender_count,
-			CASE WHEN bucket >= $1 THEN $1::text || '+' ELSE bucket::text END,
-			(SELECT total_tenders FROM total)
-		FROM bucketed
-		ORDER BY bucketed.bucket
-	`
-
-	_, err = tx.Exec(ctx, queryAll, maxParticipants)
+	_, err = tx.Exec(ctx, participantDistributionUpsertQuery, maxParticipants)
 	if err != nil {
-		return fmt.Errorf("insert all tenders distribution: %w", err)
-	}
-
-	// Refresh excluding direct procurement
-	queryExcludeDirect := `
-		WITH tender_counts AS (
-			SELECT
-				tp.trd_buy_id,
-				COUNT(DISTINCT tp.supplier_bin) as participant_count
-			FROM tender_participants tp
-			JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
-			WHERE 1=1
-	` + directProcurementFilter + `
-			GROUP BY tp.trd_buy_id
-		),
-		bucketed AS (
-			SELECT
-				CASE
-					WHEN participant_count >= $1 THEN $1
-					ELSE participant_count::int
-				END as bucket,
-				COUNT(*) as tender_count
-			FROM tender_counts
-			GROUP BY bucket
-		),
-		total AS (
-			SELECT SUM(tender_count) as total_tenders FROM bucketed
-		)
-		INSERT INTO analytics_participant_distribution
-			(exclude_direct_procurement, participant_count, tender_count, label, total_tenders)
-		SELECT
-			TRUE,
-			bucket,
-			tender_count,
-			CASE WHEN bucket >= $1 THEN $1::text || '+' ELSE bucket::text END,
-			(SELECT total_tenders FROM total)
-		FROM bucketed
-		ORDER BY bucketed.bucket
-	`
-
-	_, err = tx.Exec(ctx, queryExcludeDirect, maxParticipants)
-	if err != nil {
-		return fmt.Errorf("insert exclude direct distribution: %w", err)
+		return fmt.Errorf("insert participant distribution data: %w", err)
 	}
 
 	if err = tx.Commit(ctx); err != nil {
@@ -385,7 +500,11 @@ func refreshParticipantDistribution(ctx context.Context, pool database.DBPool) e
 	return nil
 }
 
-func refreshIndicatorsByYear(ctx context.Context, pool database.DBPool) error {
+func refreshIndicatorsByYear(
+	ctx context.Context,
+	pool database.DBPool,
+	_ serviceconfig.BusinessConfig,
+) error {
 	// Clear existing data
 	_, err := pool.Exec(ctx, "DELETE FROM analytics_indicators_by_year")
 	if err != nil {
@@ -435,7 +554,11 @@ func refreshIndicatorsByYear(ctx context.Context, pool database.DBPool) error {
 	return nil
 }
 
-func refreshIndicatorsByRegion(ctx context.Context, pool database.DBPool) error {
+func refreshIndicatorsByRegion(
+	ctx context.Context,
+	pool database.DBPool,
+	_ serviceconfig.BusinessConfig,
+) error {
 	// Get regions
 	regions, err := getRegions(ctx, pool)
 	if err != nil {
@@ -588,18 +711,19 @@ func getAllRegionNormBases(
 ) (map[int32]*regionNormBases, error) {
 	bases := make(map[int32]*regionNormBases)
 
-	queryContracts := `
+	query := `
 		SELECT
 			region_id,
-			COUNT(*) as total_contracts,
-			COUNT(*) FILTER (WHERE contract_sum >= 10000000 OR fakt_sum >= 10000000) as contracts_10m,
-			COUNT(*) FILTER (WHERE fakt_trade_name ILIKE '%прямо%' OR fakt_trade_name ILIKE '%одного источника%') as direct_contracts,
-			COUNT(DISTINCT (customer_bin, supplier_bin)) FILTER (WHERE customer_bin IS NOT NULL AND supplier_bin IS NOT NULL) as unique_pairs
-		FROM contracts
+			COALESCE(SUM(contracts_count), 0) AS total_contracts,
+			COALESCE(SUM(contracts_10m_count), 0) AS contracts_10m,
+			COALESCE(SUM(direct_contracts_count), 0) AS direct_contracts,
+			COALESCE(SUM(items_100k_count), 0) AS items_100k,
+			COALESCE(SUM(unique_pairs_count), 0) AS unique_pairs
+		FROM analytics_regional_trends
 		GROUP BY region_id
 	`
 
-	rows, err := pool.Query(ctx, queryContracts)
+	rows, err := pool.Query(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -611,43 +735,13 @@ func getAllRegionNormBases(
 			&base.totalContracts,
 			&base.contracts10M,
 			&base.directContracts,
+			&base.items100K,
 			&base.uniquePairs,
 		); scanErr != nil {
 			rows.Close()
 			return nil, scanErr
 		}
 		bases[regionID] = &base
-	}
-	if rowsErr := rows.Err(); rowsErr != nil {
-		rows.Close()
-		return nil, rowsErr
-	}
-	rows.Close()
-
-	queryItems := `
-		SELECT c.region_id, COUNT(*) as items_100k
-		FROM contract_plans cp
-		JOIN contracts c ON cp.contract_id = c.id
-		WHERE cp.price >= 100000
-		GROUP BY c.region_id
-	`
-	rows, err = pool.Query(ctx, queryItems)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var regionID int32
-		var itemsCount int64
-		if scanErr := rows.Scan(&regionID, &itemsCount); scanErr != nil {
-			rows.Close()
-			return nil, scanErr
-		}
-		base := bases[regionID]
-		if base == nil {
-			base = &regionNormBases{}
-			bases[regionID] = base
-		}
-		base.items100K = itemsCount
 	}
 	if rowsErr := rows.Err(); rowsErr != nil {
 		rows.Close()
@@ -779,7 +873,11 @@ func getAllIndicatorTables() []indicatorTable {
 	}
 }
 
-func refreshPartnershipByTradeMethod(ctx context.Context, pool database.DBPool) error {
+func refreshPartnershipByTradeMethod(
+	ctx context.Context,
+	pool database.DBPool,
+	_ serviceconfig.BusinessConfig,
+) error {
 	tx, err := beginTxWithTimeout(ctx, pool)
 	if err != nil {
 		return err
@@ -794,29 +892,31 @@ func refreshPartnershipByTradeMethod(ctx context.Context, pool database.DBPool) 
 		return fmt.Errorf("delete existing data: %w", err)
 	}
 
-	// Query partnership data grouped by trade method and year
-	// This query counts distinct partnership pairs per trade method per year
 	query := `
-		WITH pair_contracts AS (
+		WITH pair_methods AS (
 			SELECT DISTINCT
-				pi.id as pair_id,
-				pi.year,
-				c.fakt_trade_name
-			FROM partnerships.partnership_intensity_years pi
-			JOIN contracts c ON c.customer_bin = pi.customer_bin
-				AND c.supplier_bin = pi.supplier_bin
-				AND c.fin_year = pi.year
-			WHERE pi.year >= $1 AND pi.year <= $2
-				AND c.fakt_trade_name != ''
+				customer_bin,
+				supplier_bin,
+				fin_year AS year,
+				fakt_trade_name
+			FROM contracts
+			WHERE fin_year >= $1 AND fin_year <= $2
+				AND fakt_trade_name <> ''
+				AND customer_bin IS NOT NULL
+				AND supplier_bin IS NOT NULL
 		)
 		INSERT INTO analytics_partnership_by_trade_method (trade_method, fin_year, pair_count)
 		SELECT
-			fakt_trade_name,
-			year,
-			COUNT(DISTINCT pair_id) as pair_count
-		FROM pair_contracts
-		GROUP BY fakt_trade_name, year
-		ORDER BY fakt_trade_name, year
+			pm.fakt_trade_name,
+			pm.year,
+			COUNT(*) AS pair_count
+		FROM pair_methods pm
+		JOIN partnerships.partnership_intensity_years pi
+			ON pi.customer_bin = pm.customer_bin
+			AND pi.supplier_bin = pm.supplier_bin
+			AND pi.year = pm.year
+		GROUP BY pm.fakt_trade_name, pm.year
+		ORDER BY pm.fakt_trade_name, pm.year
 	`
 
 	_, err = tx.Exec(ctx, query, contract.MinFinYear, time.Now().Year())
@@ -832,7 +932,11 @@ func refreshPartnershipByTradeMethod(ctx context.Context, pool database.DBPool) 
 	return nil
 }
 
-func refreshCompanyIndicatorCounts(ctx context.Context, pool database.DBPool) error {
+func refreshCompanyIndicatorCounts(
+	ctx context.Context,
+	pool database.DBPool,
+	_ serviceconfig.BusinessConfig,
+) error {
 	tx, err := beginTxWithTimeout(ctx, pool)
 	if err != nil {
 		return err
