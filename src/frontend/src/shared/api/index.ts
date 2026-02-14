@@ -468,7 +468,9 @@ class APIClient {
   }
 
   clearAllExports() {
-    return this.request(this.client.POST("/v1/admin/exports/clear", { body: {} }));
+    return this.request(
+      this.client.POST("/v1/admin/exports/clear", { body: {} }),
+    );
   }
 
   // Home Service

@@ -56,7 +56,8 @@ service AdminService {
   // ClearAllExports deletes all unloads and company reports from database
   // and removes their files from S3-compatible storage.
   // Requires ADMIN role to access.
-  rpc ClearAllExports (ClearAllExportsRequest) returns (ClearAllExportsResponse) {
+  rpc ClearAllExports (ClearAllExportsRequest)
+    returns (ClearAllExportsResponse) {
     option (google.api.http) = {
       post: "/v1/admin/exports/clear"
       body: "*"
