@@ -106,9 +106,28 @@ export interface paths {
         put?: never;
         post?: never;
         /** @description DeleteCompanyReport deletes a generated company report file
-         *      and marks it as deleted in database metadata.
+         *      and removes metadata from database.
          *      Requires ADMIN role to access. */
         delete: operations["AdminService_DeleteCompanyReport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/exports/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ClearAllExports deletes all unloads and company reports from database
+         *      and removes their files from S3-compatible storage.
+         *      Requires ADMIN role to access. */
+        post: operations["AdminService_ClearAllExports"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -128,6 +147,43 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/unloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetUnloads returns unload requests with pagination.
+         *      Supports optional filtering by author login.
+         *      Requires ADMIN role to access. */
+        get: operations["AdminService_GetUnloads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/unloads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description DeleteUnload deletes an unload entry and corresponding file in storage.
+         *      Requires ADMIN role to access. */
+        delete: operations["AdminService_DeleteUnload"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1414,6 +1470,40 @@ export interface components {
             assignedTo?: string;
         };
         "accelerated_payments.v1.UpdateAcceleratedPaymentResponse": Record<string, never>;
+        /** @description AdminUnload contains unload metadata for admin management. */
+        "admin.v1.AdminUnload": {
+            /** @description Unload identifier. */
+            id: string;
+            /** @description Author login. */
+            author: string;
+            /**
+             * Format: enum
+             * @description Current unload status.
+             * @enum {string}
+             */
+            status: "UNLOAD_STATUS_UNSPECIFIED" | "UNLOAD_STATUS_PENDING" | "UNLOAD_STATUS_PROCESSING" | "UNLOAD_STATUS_COMPLETED" | "UNLOAD_STATUS_FAILED" | "UNLOAD_STATUS_CANCELLED";
+            /**
+             * Format: enum
+             * @description Indicator type.
+             * @enum {string}
+             */
+            indicator: "INDICATOR_UNSPECIFIED" | "INDICATOR_CONTRACT_SUM_INCREASE" | "INDICATOR_PARTNERSHIP_INTENSITY" | "INDICATOR_ACCELERATED_PAYMENTS" | "INDICATOR_ALL" | "INDICATOR_SUPER_DUMPING" | "INDICATOR_MINIMAL_DUMPING" | "INDICATOR_JOINT_BIDDERS" | "INDICATOR_ANOMALOUS_PRICES" | "INDICATOR_CONTRACT_FRAGMENTATION";
+            /** @description Result URL (may be empty). */
+            url?: string;
+            /** @description Creation timestamp. */
+            createdAt: string;
+            /** @description Last update timestamp. */
+            updatedAt: string;
+        };
+        /** @description ClearAllExportsRequest starts full cleanup of unloads and reports. */
+        "admin.v1.ClearAllExportsRequest": Record<string, never>;
+        /** @description ClearAllExportsResponse contains cleanup summary. */
+        "admin.v1.ClearAllExportsResponse": {
+            /** @description Human-readable success message. */
+            message: string;
+            /** @description Number of storage objects deleted. */
+            deletedFiles: string;
+        };
         /** @description CompanyReport represents report metadata entry. */
         "admin.v1.CompanyReport": {
             /** @description Report identifier. */
@@ -1444,6 +1534,11 @@ export interface components {
             /** @description Human-readable success message. */
             message: string;
         };
+        /** @description DeleteUnloadResponse contains the operation result. */
+        "admin.v1.DeleteUnloadResponse": {
+            /** @description Human-readable success message. */
+            message: string;
+        };
         /** @description GetCompanyReportsResponse contains paginated report list. */
         "admin.v1.GetCompanyReportsResponse": {
             /** @description Report entries. */
@@ -1462,6 +1557,13 @@ export interface components {
         "admin.v1.GetTableStatsResponse": {
             /** @description List of table statistics ordered by table name. */
             tables: components["schemas"]["admin.v1.TableStats"][];
+        };
+        /** @description GetUnloadsResponse contains paginated unload list. */
+        "admin.v1.GetUnloadsResponse": {
+            /** @description Unload entries. */
+            unloads: components["schemas"]["admin.v1.AdminUnload"][];
+            /** @description Pagination metadata. */
+            page: components["schemas"]["shared.v1.PageDescriptor"];
         };
         /** @description TableStats represents statistics for a single database table. */
         "admin.v1.TableStats": {
@@ -3691,6 +3793,30 @@ export interface operations {
             };
         };
     };
+    AdminService_ClearAllExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["admin.v1.ClearAllExportsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.ClearAllExportsResponse"];
+                };
+            };
+        };
+    };
     AdminService_GetTableStats: {
         parameters: {
             query?: never;
@@ -3707,6 +3833,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["admin.v1.GetTableStatsResponse"];
+                };
+            };
+        };
+    };
+    AdminService_GetUnloads: {
+        parameters: {
+            query?: {
+                /** @description Page number to retrieve (1-based).
+                 *      Default: 1. Minimum: 1. Maximum: unlimited
+                 *      (but results are bounded by database limits). */
+                "pagination.page"?: number;
+                /** @description Number of items per page.
+                 *      Default: 20. Minimum: 1. Maximum: 1000
+                 *      (enforced to protect database performance). */
+                "pagination.limit"?: number;
+                /** @description Optional filter by author login (partial match). */
+                author?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.GetUnloadsResponse"];
+                };
+            };
+        };
+    };
+    AdminService_DeleteUnload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Unload identifier in unload_requests table. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.DeleteUnloadResponse"];
                 };
             };
         };
