@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.15.0](https://github.com/DACA-Project/daca/compare/backend-v1.14.0...backend-v1.15.0) (2026-02-14)
+
+
+### Features
+
+* **backend:** add admin export cleanup endpoints ([f3bcaf9](https://github.com/DACA-Project/daca/commit/f3bcaf90c946d30541fd9fe539570887c7a1f173))
+
+
+### Bug Fixes
+
+* **backend:** enforce viewer role restrictions on exports and reports ([e4be8c3](https://github.com/DACA-Project/daca/commit/e4be8c360f008cc0cc3ab386ef38ed20ed2b3c9a))
+* **backend:** make contract sync cyclical and exhaust pagination ([096f5aa](https://github.com/DACA-Project/daca/commit/096f5aa86cfd683777be352202952b5d2c40a07c))
+
 ## [1.14.0](https://github.com/DACA-Project/daca/compare/backend-v1.13.0...backend-v1.14.0) (2026-02-13)
 
 
