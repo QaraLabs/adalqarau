@@ -5,17 +5,18 @@ import {
 } from "vue-router";
 import { useUserStore } from "@/shared/stores/user";
 import { RouteName } from "@/shared/router/pages";
-import NotFoundPage from "@/pages/404/Page.vue";
-import HomePage from "@/pages/home/Page.vue";
-import IndicatorPage from "@/pages/indicator/Page.vue";
-import LoginPage from "@/pages/login/Page.vue";
-import UnloadsPage from "@/pages/unloads/Page.vue";
-import AccountPage from "@/pages/account/Page.vue";
-import AdminPage from "@/pages/admin/Page.vue";
-import MaintenancePage from "@/pages/maintenance/Page.vue";
-import FaqPage from "@/pages/faq/Page.vue";
-import VisualizationPage from "@/pages/visualization/Page.vue";
 import DashboardLayout from "../layouts/DashboardLayout.vue";
+
+const HomePage = () => import("@/pages/home/Page.vue");
+const IndicatorPage = () => import("@/pages/indicator/Page.vue");
+const LoginPage = () => import("@/pages/login/Page.vue");
+const UnloadsPage = () => import("@/pages/unloads/Page.vue");
+const AccountPage = () => import("@/pages/account/Page.vue");
+const AdminPage = () => import("@/pages/admin/Page.vue");
+const MaintenancePage = () => import("@/pages/maintenance/Page.vue");
+const FaqPage = () => import("@/pages/faq/Page.vue");
+const VisualizationPage = () => import("@/pages/visualization/Page.vue");
+const NotFoundPage = () => import("@/pages/404/Page.vue");
 
 /**
  * Validates that a redirect path is safe (internal only).
@@ -36,6 +37,7 @@ declare module "vue-router" {
   interface RouteMeta {
     auth?: "required" | "forbidden" | "none";
     unstickyHeader?: boolean;
+    breadcrumb?: string;
   }
 }
 
@@ -48,6 +50,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: "",
         name: RouteName.Home,
+        meta: { breadcrumb: "Главная" },
         component: HomePage,
       },
       {
@@ -61,17 +64,39 @@ const routes: RouteRecordRaw[] = [
       {
         path: "indicators/:indicator",
         name: RouteName.Indicator,
+        meta: { breadcrumb: "Индикаторы" },
         component: IndicatorPage,
       },
-      { path: "unloads", name: RouteName.Unloads, component: UnloadsPage },
+      {
+        path: "unloads",
+        name: RouteName.Unloads,
+        meta: { breadcrumb: "Выгрузки" },
+        component: UnloadsPage,
+      },
       {
         path: "visualization",
         name: RouteName.Visualization,
+        meta: { breadcrumb: "Визуализация" },
         component: VisualizationPage,
       },
-      { path: "account", name: RouteName.Account, component: AccountPage },
-      { path: "admin", name: RouteName.Admin, component: AdminPage },
-      { path: "faq", name: RouteName.Faq, component: FaqPage },
+      {
+        path: "account",
+        name: RouteName.Account,
+        meta: { breadcrumb: "Аккаунт" },
+        component: AccountPage,
+      },
+      {
+        path: "admin",
+        name: RouteName.Admin,
+        meta: { breadcrumb: "Админ панель" },
+        component: AdminPage,
+      },
+      {
+        path: "faq",
+        name: RouteName.Faq,
+        meta: { breadcrumb: "FAQ" },
+        component: FaqPage,
+      },
     ],
   },
   {
@@ -144,5 +169,20 @@ router.beforeEach((to) => {
     return { name: RouteName.Home };
   }
 });
+
+router.afterEach((to, from) => {
+  if (
+    from.name === RouteName.Login &&
+    to.meta.auth === "required" &&
+    !(navigator as NavigatorNetworkInformation).connection?.saveData
+  ) {
+    IndicatorPage();
+    UnloadsPage();
+  }
+});
+
+interface NavigatorNetworkInformation extends Navigator {
+  connection?: { saveData?: boolean };
+}
 
 export default router;

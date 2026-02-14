@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { Loader2 } from "lucide-vue-next";
+import { ref } from "vue";
+import { Loader2, Link2, Check } from "lucide-vue-next";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Button } from "@/shared/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/shared/ui/tooltip";
 import LastUpdatedLabel from "@/shared/ui/last-updated/LastUpdatedLabel.vue";
 
 defineProps<{
@@ -8,6 +16,16 @@ defineProps<{
   isFetching?: boolean;
   lastUpdated?: string | number | Date | null;
 }>();
+
+const copied = ref(false);
+
+async function copyLink() {
+  await navigator.clipboard.writeText(window.location.href);
+  copied.value = true;
+  setTimeout(() => {
+    copied.value = false;
+  }, 2000);
+}
 </script>
 
 <template>
@@ -43,7 +61,27 @@ defineProps<{
         v-if="$slots.unload || lastUpdated"
         class="flex w-full flex-col items-end gap-1.5 lg:w-auto"
       >
-        <div class="flex w-full justify-end sm:w-auto">
+        <div class="flex w-full items-center justify-end gap-2 sm:w-auto">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  class="shrink-0"
+                  @click="copyLink"
+                >
+                  <Check v-if="copied" class="size-4 text-green-500" />
+                  <Link2 v-else class="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>
+                  {{ copied ? "Скопировано" : "Копировать ссылку с фильтрами" }}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <slot name="unload" />
         </div>
         <LastUpdatedLabel :value="lastUpdated" />

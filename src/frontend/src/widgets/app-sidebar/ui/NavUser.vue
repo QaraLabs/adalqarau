@@ -74,10 +74,10 @@ const isAdmin = computed(() =>
                 <AvatarFallback>
                   {{
                     userStore.user.roles.includes("USER_ROLE_ADMIN")
-                    ? "A"
-                    : userStore.user.roles.includes("USER_ROLE_VIEWER")
-                      ? "V"
-                      : "U"
+                      ? "A"
+                      : userStore.user.roles.includes("USER_ROLE_VIEWER")
+                        ? "V"
+                        : "U"
                   }}
                 </AvatarFallback>
               </Avatar>
