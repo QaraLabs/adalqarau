@@ -16,32 +16,31 @@ import (
 
 const (
 	startYear     = 2016
-	currentYear   = 2026
 	checkInterval = 1 * time.Minute
 	syncBuffer    = 3 * 24 * time.Hour // 3 days buffer to catch missed updates
 )
 
 type yearSyncer struct {
-	ctx           context.Context
-	year          int
-	cfg           *config.Config
-	service       *contract.Service
-	repo          *contractrepo.Repository
-	entityType    string
-	yearStart     time.Time
-	yearEnd       time.Time
-	isCurrentYear bool
-	ticker        *time.Ticker
-	limiter       chan struct{}
+	ctx        context.Context
+	year       int
+	cfg        *config.Config
+	service    *contract.Service
+	repo       *contractrepo.Repository
+	entityType string
+	yearStart  time.Time
+	yearEnd    time.Time
+	ticker     *time.Ticker
+	limiter    chan struct{}
 }
 
 // RunSyncContracts runs the contract sync as a long-running process.
-// It spawns a goroutine for each year from 2016 to 2026, and each goroutine
+// It spawns a goroutine for each year from 2016 to current year, and each goroutine
 // syncs contracts for its year independently, tracking progress in cron_info.
 func RunSyncContracts(ctx context.Context, cfg *config.Config, pool database.DBPool) {
 	contractRepo := contractrepo.NewContractRepository(pool)
 	configRepo := serviceconfigrepo.NewRepository(pool)
 	contractService := contract.NewContractService(contractRepo, configRepo)
+	currentYear := time.Now().UTC().Year()
 
 	logger.Info(ctx, "Starting yearly contract sync",
 		logger.WithInt("start_year", startYear),
@@ -70,17 +69,16 @@ func runYearSync(
 	defer wg.Done()
 
 	syncer := &yearSyncer{
-		ctx:           ctx,
-		year:          year,
-		cfg:           cfg,
-		service:       service,
-		repo:          repo,
-		entityType:    fmt.Sprintf("contract_%d", year),
-		yearStart:     time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC),
-		yearEnd:       time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC),
-		isCurrentYear: year == currentYear,
-		ticker:        time.NewTicker(checkInterval),
-		limiter:       limiter,
+		ctx:        ctx,
+		year:       year,
+		cfg:        cfg,
+		service:    service,
+		repo:       repo,
+		entityType: fmt.Sprintf("contract_%d", year),
+		yearStart:  time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC),
+		yearEnd:    time.Date(year+1, 1, 1, 0, 0, 0, 0, time.UTC),
+		ticker:     time.NewTicker(checkInterval),
+		limiter:    limiter,
 	}
 	defer syncer.ticker.Stop()
 
@@ -125,7 +123,7 @@ func (s *yearSyncer) syncIteration() bool {
 	endDate := s.getEndDate()
 
 	if !lastSyncTime.Before(endDate) {
-		return false
+		return s.restartYearCycle()
 	}
 
 	syncFrom := s.getSyncFrom(lastSyncTime)
@@ -176,10 +174,25 @@ func (s *yearSyncer) clampToYearStart(t time.Time) time.Time {
 }
 
 func (s *yearSyncer) getEndDate() time.Time {
-	if s.isCurrentYear {
+	if s.year == time.Now().UTC().Year() {
 		return time.Now().UTC()
 	}
 	return s.yearEnd
+}
+
+func (s *yearSyncer) restartYearCycle() bool {
+	if err := s.repo.UpdateLastSyncTime(s.ctx, s.entityType, s.yearStart); err != nil {
+		logger.Error(s.ctx, "Failed to restart yearly sync cycle",
+			logger.WithInt("year", s.year),
+			logger.WithError(err))
+		return false
+	}
+
+	logger.Info(s.ctx, "Yearly sync cycle restarted",
+		logger.WithInt("year", s.year),
+		logger.WithString("restarted_from", s.yearStart.Format("2006-01-02")))
+
+	return true
 }
 
 func (s *yearSyncer) getSyncFrom(lastSyncTime time.Time) time.Time {
