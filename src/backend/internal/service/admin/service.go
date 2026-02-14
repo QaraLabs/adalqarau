@@ -15,13 +15,20 @@ type Repository interface {
 		ctx context.Context,
 		filter adminrepo.UserActionsFilter,
 	) ([]adminrepo.UserAction, int64, error)
+	GetUnloads(ctx context.Context, filter adminrepo.UnloadsFilter) ([]adminrepo.Unload, error)
+	CountUnloads(ctx context.Context, filter adminrepo.UnloadsFilter) (int64, error)
 	GetCompanyReports(
 		ctx context.Context,
 		filter adminrepo.CompanyReportsFilter,
 	) ([]adminrepo.CompanyReport, error)
 	CountCompanyReports(ctx context.Context, filter adminrepo.CompanyReportsFilter) (int64, error)
 	GetCompanyReportByID(ctx context.Context, reportID int64) (*adminrepo.CompanyReport, error)
-	MarkCompanyReportDeleted(ctx context.Context, reportID int64) error
+	DeleteCompanyReportByID(ctx context.Context, reportID int64) error
+	GetUnloadByID(ctx context.Context, unloadID int64) (*adminrepo.Unload, error)
+	DeleteUnloadByID(ctx context.Context, unloadID int64) error
+	ListUnloadURLs(ctx context.Context) ([]string, error)
+	ListCompanyReportStorageObjects(ctx context.Context) ([]adminrepo.StorageObject, error)
+	TruncateExportsTables(ctx context.Context) error
 }
 
 type ReportStorage interface {

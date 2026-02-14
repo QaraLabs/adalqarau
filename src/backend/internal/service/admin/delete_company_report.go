@@ -58,11 +58,11 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		}
 	}
 
-	if err = s.repo.MarkCompanyReportDeleted(ctx, reportID); err != nil {
+	if err = s.repo.DeleteCompanyReportByID(ctx, reportID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return human_error.NotFound(err, "Отчет не найден")
 		}
-		return fmt.Errorf("%s: mark report as deleted: %w", op, err)
+		return fmt.Errorf("%s: delete report row: %w", op, err)
 	}
 
 	return nil
