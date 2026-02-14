@@ -135,7 +135,51 @@ function useToast() {
 
 type Toast = Omit<ToasterToast, "id">;
 
+const DEDUP_WINDOW_MS = 5000;
+let lastToast: {
+  key: string;
+  timestamp: number;
+  id: string;
+  count: number;
+} | null = null;
+
+function getToastKey(props: Toast): string {
+  const desc = typeof props.description === "string" ? props.description : "";
+  return `${props.title ?? ""}::${desc}`;
+}
+
 function toast(props: Toast) {
+  const key = getToastKey(props);
+  const now = Date.now();
+
+  if (
+    lastToast &&
+    lastToast.key === key &&
+    now - lastToast.timestamp < DEDUP_WINDOW_MS
+  ) {
+    lastToast.count++;
+    lastToast.timestamp = now;
+    const desc = typeof props.description === "string" ? props.description : "";
+    dispatch({
+      type: actionTypes.UPDATE_TOAST,
+      toast: {
+        id: lastToast.id,
+        description: desc ? `${desc} (x${lastToast.count})` : undefined,
+      },
+    });
+    const dedupId = lastToast.id;
+    return {
+      id: dedupId,
+      dismiss: () =>
+        dispatch({ type: actionTypes.DISMISS_TOAST, toastId: dedupId }),
+      update: (p: ToasterToast) =>
+        dispatch({
+          type: actionTypes.UPDATE_TOAST,
+          toast: { ...p, id: dedupId },
+        }),
+    };
+  }
+
   const id = genId();
 
   const update = (props: ToasterToast) =>
@@ -147,6 +191,8 @@ function toast(props: Toast) {
   const dismiss = () =>
     dispatch({ type: actionTypes.DISMISS_TOAST, toastId: id });
 
+  lastToast = { key, timestamp: now, id, count: 1 };
+
   dispatch({
     type: actionTypes.ADD_TOAST,
     toast: {
@@ -155,6 +201,7 @@ function toast(props: Toast) {
       open: true,
       onOpenChange: (open: boolean) => {
         if (!open) {
+          if (lastToast?.id === id) lastToast = null;
           dismiss();
         }
       },

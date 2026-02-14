@@ -12,6 +12,7 @@ import {
 } from "@/shared/ui/card";
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { ErrorState } from "@/shared/ui/error-state";
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
 import {
@@ -20,7 +21,7 @@ import {
 } from "@/shared/lib/bindings";
 import { formatRelativeTime } from "@/shared/lib/formatters";
 
-const { data, isPending } = useQuery({
+const { data, isPending, isError, refetch } = useQuery({
   queryKey: ["home", "my-tasks"],
   queryFn: () => api.getMyTasks({ limit: 5 }),
 });
@@ -78,6 +79,14 @@ function getIndicatorRoute(indicator: string, entityId: number | string) {
           </div>
         </div>
       </template>
+
+      <!-- Error state -->
+      <ErrorState
+        v-else-if="isError"
+        class="min-h-[200px]"
+        description="Не удалось загрузить задачи"
+        @retry="refetch()"
+      />
 
       <!-- Empty state -->
       <template v-else-if="tasks.length === 0">

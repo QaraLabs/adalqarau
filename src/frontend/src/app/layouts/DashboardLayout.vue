@@ -3,6 +3,7 @@ import { SidebarProvider, SidebarInset } from "@/shared/ui/sidebar";
 import { AppSidebar } from "@/widgets/app-sidebar";
 import { AppHeader } from "@/widgets/app-header";
 import { AppFooter } from "@/widgets/app-footer";
+import { CommandPalette } from "@/widgets/command-palette";
 </script>
 
 <template>
@@ -22,5 +23,6 @@ import { AppFooter } from "@/widgets/app-footer";
         <AppFooter class="mt-auto" />
       </div>
     </SidebarInset>
+    <CommandPalette />
   </SidebarProvider>
 </template>

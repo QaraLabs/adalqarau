@@ -11,6 +11,7 @@ import {
   CardContent,
 } from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { ErrorState } from "@/shared/ui/error-state";
 import {
   Tooltip,
   TooltipContent,
@@ -28,7 +29,7 @@ const isAdmin = computed(() =>
   userStore.user?.roles?.includes("USER_ROLE_ADMIN"),
 );
 
-const { data, isPending } = useQuery({
+const { data, isPending, isError, refetch } = useQuery({
   queryKey: ["home", "recent-decisions"],
   queryFn: () => api.getRecentDecisions({ limit: 10 }),
 });
@@ -103,6 +104,14 @@ function getIndicatorRoute(
           </div>
         </div>
       </template>
+
+      <!-- Error state -->
+      <ErrorState
+        v-else-if="isError"
+        class="min-h-[200px]"
+        description="Не удалось загрузить решения"
+        @retry="refetch()"
+      />
 
       <!-- Empty state -->
       <template v-else-if="items.length === 0">

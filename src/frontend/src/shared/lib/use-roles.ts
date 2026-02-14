@@ -20,5 +20,17 @@ export function useRoles() {
 
   const canGenerateReport = computed(() => !isViewer.value);
 
-  return { isAdmin, isViewer, isUser, canExport, canGenerateReport };
+  const canChangeStatus = computed(() => !isViewer.value);
+
+  const canAssign = computed(() => !isViewer.value);
+
+  return {
+    isAdmin,
+    isViewer,
+    isUser,
+    canExport,
+    canGenerateReport,
+    canChangeStatus,
+    canAssign,
+  };
 }

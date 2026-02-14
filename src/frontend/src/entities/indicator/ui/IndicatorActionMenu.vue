@@ -22,6 +22,12 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/shared/ui/tooltip";
+import {
   FormControl,
   FormField,
   FormItem,
@@ -30,6 +36,9 @@ import {
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
+import { useRoles } from "@/shared/lib/use-roles";
+
+const { canChangeStatus } = useRoles();
 
 const props = defineProps<{
   currentStatus?: IndicatorStatus;
@@ -87,7 +96,20 @@ const onSubmit = form.handleSubmit((values) => {
 </script>
 
 <template>
+  <TooltipProvider v-if="!canChangeStatus">
+    <Tooltip>
+      <TooltipTrigger as-child>
+        <Button variant="secondary" size="icon" disabled>
+          <Ellipsis />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <p>Недоступно для роли Viewer</p>
+      </TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
   <Dialog
+    v-else
     v-model:open="showDialog"
     @update:open="
       ($event) => {

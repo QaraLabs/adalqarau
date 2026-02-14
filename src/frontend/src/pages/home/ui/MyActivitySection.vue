@@ -11,6 +11,7 @@ import {
   CardContent,
 } from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { ErrorState } from "@/shared/ui/error-state";
 import { api } from "@/shared/api";
 import { RouteName } from "@/shared/router/pages";
 import {
@@ -19,7 +20,7 @@ import {
 } from "@/shared/lib/bindings";
 import { formatRelativeTime } from "@/shared/lib/formatters";
 
-const { data, isPending } = useQuery({
+const { data, isPending, isError, refetch } = useQuery({
   queryKey: ["home", "my-activity"],
   queryFn: () => api.getMyActivity({ limit: 8 }),
 });
@@ -111,6 +112,14 @@ function getIndicatorRoute(
           </div>
         </div>
       </template>
+
+      <!-- Error state -->
+      <ErrorState
+        v-else-if="isError"
+        class="min-h-[200px]"
+        description="Не удалось загрузить активность"
+        @retry="refetch()"
+      />
 
       <!-- Empty state -->
       <template v-else-if="items.length === 0">
