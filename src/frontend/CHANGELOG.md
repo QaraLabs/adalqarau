@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.27.0](https://github.com/DACA-Project/daca/compare/frontend-v4.26.0...frontend-v4.27.0) (2026-02-14)
+
+
+### Features
+
+* **frontend:** add admin exports management panel ([5f1477f](https://github.com/DACA-Project/daca/commit/5f1477fbd84e749f7ed6c03b29d78194ebe1d2dd))
+* **frontend:** add command palette, breadcrumbs, lazy routes, and UX improvements ([a0ab1be](https://github.com/DACA-Project/daca/commit/a0ab1be4bd2a155aacf6473a591a3f1560e59b82))
+
+
+### Bug Fixes
+
+* **backend:** enforce viewer role restrictions on exports and reports ([e4be8c3](https://github.com/DACA-Project/daca/commit/e4be8c360f008cc0cc3ab386ef38ed20ed2b3c9a))
+
 ## [4.26.0](https://github.com/DACA-Project/daca/compare/frontend-v4.25.5...frontend-v4.26.0) (2026-02-13)
 
 
