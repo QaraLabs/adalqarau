@@ -17,6 +17,7 @@ import {
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { useUserStore } from "@/shared/stores/user";
+import { useRoles } from "@/shared/lib/use-roles";
 
 const props = defineProps<{
   disabled: boolean;
@@ -33,6 +34,7 @@ const emit = defineEmits<{
 }>();
 
 const userStore = useUserStore();
+const { canExport } = useRoles();
 const router = useRouter();
 const queryClient = useQueryClient();
 
@@ -100,7 +102,7 @@ const {
 </script>
 
 <template>
-  <Dialog v-model:open="isOpen">
+  <Dialog v-if="canExport" v-model:open="isOpen">
     <DialogTrigger as-child>
       <Button :disabled @click="validateParams"> Запросить выгрузку </Button>
     </DialogTrigger>

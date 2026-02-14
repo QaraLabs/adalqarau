@@ -136,6 +136,13 @@ router.beforeEach((to) => {
   if (to.meta.auth === "forbidden" && authorized) {
     return { name: RouteName.Home };
   }
+
+  if (
+    to.name === RouteName.Admin &&
+    !userStore.user?.roles.includes("USER_ROLE_ADMIN")
+  ) {
+    return { name: RouteName.Home };
+  }
 });
 
 export default router;

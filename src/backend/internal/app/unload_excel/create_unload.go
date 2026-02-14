@@ -6,6 +6,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/go-playground/validator/v10"
 
+	"github.com/DACA-Project/daca/src/backend/internal/model/auth"
 	"github.com/DACA-Project/daca/src/backend/internal/model/export"
 	shared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
 	pb "github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1"
@@ -25,6 +26,11 @@ func (i *Implementation) CreateUnload(
 	req *connect.Request[pb.CreateUnloadRequest],
 ) (*connect.Response[pb.CreateUnloadResponse], error) {
 	const op = "CreateUnload"
+
+	roles, _ := ctx.Value(context_info.RolesContextKey).(auth.UserRoles)
+	if roles.IsViewer() {
+		return nil, human_error.AccessDenied(nil, "Роль 'viewer' не может создавать выгрузки")
+	}
 
 	// Validate request DTOs at API boundary
 	reqValidation := createUnloadRequestValidation{

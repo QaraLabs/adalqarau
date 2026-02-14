@@ -268,7 +268,6 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 		"/Find",
 		"/Fetch",
 		"/Load",
-		"/Download",
 	}
 
 	return func(next connect.UnaryFunc) connect.UnaryFunc {

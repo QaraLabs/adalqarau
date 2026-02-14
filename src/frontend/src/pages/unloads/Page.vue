@@ -16,6 +16,7 @@ import { UNLOAD_INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { formatDate } from "@/shared/lib/formatters";
 import { useUserStore } from "@/shared/stores/user";
 import { useReportStore } from "@/shared/stores/report";
+import { useRoles } from "@/shared/lib/use-roles";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import {
@@ -129,6 +130,7 @@ const INDICATOR_COUNT_FIELDS = [
 
 const userStore = useUserStore();
 const reportStore = useReportStore();
+const { canExport } = useRoles();
 const route = useRoute();
 const router = useRouter();
 
@@ -451,7 +453,7 @@ function openReport(url: string) {
                           </TableCell>
                           <TableCell class="text-right">
                             <Button
-                              v-if="report.url"
+                              v-if="report.url && canExport"
                               variant="link"
                               :disabled="report.isLocalLoading"
                               @click="openReport(report.url)"
@@ -595,7 +597,10 @@ function openReport(url: string) {
                                 unload.status === 'UNLOAD_STATUS_COMPLETED'
                               "
                             >
-                              <DownloadButton :unload-id="unload.unloadId" />
+                              <DownloadButton
+                                v-if="canExport"
+                                :unload-id="unload.unloadId"
+                              />
                             </template>
                           </TableCell>
                         </TableRow>

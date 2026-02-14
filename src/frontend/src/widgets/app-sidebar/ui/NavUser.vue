@@ -43,7 +43,11 @@ const isAdmin = computed(() =>
             <Avatar class="h-8 w-8 rounded-lg">
               <AvatarFallback>
                 {{
-                  userStore.user.roles.includes("USER_ROLE_USER") ? "U" : "A"
+                  userStore.user.roles.includes("USER_ROLE_ADMIN")
+                    ? "A"
+                    : userStore.user.roles.includes("USER_ROLE_VIEWER")
+                      ? "V"
+                      : "U"
                 }}
               </AvatarFallback>
             </Avatar>
@@ -69,7 +73,11 @@ const isAdmin = computed(() =>
               <Avatar class="h-8 w-8 rounded-lg">
                 <AvatarFallback>
                   {{
-                    userStore.user.roles.includes("USER_ROLE_USER") ? "U" : "A"
+                    userStore.user.roles.includes("USER_ROLE_ADMIN")
+                    ? "A"
+                    : userStore.user.roles.includes("USER_ROLE_VIEWER")
+                      ? "V"
+                      : "U"
                   }}
                 </AvatarFallback>
               </Avatar>
