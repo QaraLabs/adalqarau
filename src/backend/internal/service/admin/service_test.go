@@ -19,7 +19,14 @@ type MockRepository struct {
 	getCompanyReports    func(ctx context.Context, filter adminrepo.CompanyReportsFilter) ([]adminrepo.CompanyReport, error)
 	countCompanyReports  func(ctx context.Context, filter adminrepo.CompanyReportsFilter) (int64, error)
 	getCompanyReportByID func(ctx context.Context, reportID int64) (*adminrepo.CompanyReport, error)
-	markReportDeleted    func(ctx context.Context, reportID int64) error
+	deleteCompanyReport  func(ctx context.Context, reportID int64) error
+	getUnloadByID        func(ctx context.Context, unloadID int64) (*adminrepo.Unload, error)
+	getUnloads           func(ctx context.Context, filter adminrepo.UnloadsFilter) ([]adminrepo.Unload, error)
+	countUnloads         func(ctx context.Context, filter adminrepo.UnloadsFilter) (int64, error)
+	deleteUnloadByID     func(ctx context.Context, unloadID int64) error
+	listUnloadURLs       func(ctx context.Context) ([]string, error)
+	listReportObjects    func(ctx context.Context) ([]adminrepo.StorageObject, error)
+	truncateExports      func(ctx context.Context) error
 }
 
 func (m *MockRepository) GetTableStats(ctx context.Context) ([]adminrepo.TableStats, error) {
@@ -69,12 +76,72 @@ func (m *MockRepository) GetCompanyReportByID(
 	return nil, errors.New("not implemented")
 }
 
-func (m *MockRepository) MarkCompanyReportDeleted(
+func (m *MockRepository) DeleteCompanyReportByID(
 	ctx context.Context,
 	reportID int64,
 ) error {
-	if m.markReportDeleted != nil {
-		return m.markReportDeleted(ctx, reportID)
+	if m.deleteCompanyReport != nil {
+		return m.deleteCompanyReport(ctx, reportID)
+	}
+	return errors.New("not implemented")
+}
+
+func (m *MockRepository) GetUnloadByID(
+	ctx context.Context,
+	unloadID int64,
+) (*adminrepo.Unload, error) {
+	if m.getUnloadByID != nil {
+		return m.getUnloadByID(ctx, unloadID)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) GetUnloads(
+	ctx context.Context,
+	filter adminrepo.UnloadsFilter,
+) ([]adminrepo.Unload, error) {
+	if m.getUnloads != nil {
+		return m.getUnloads(ctx, filter)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) CountUnloads(
+	ctx context.Context,
+	filter adminrepo.UnloadsFilter,
+) (int64, error) {
+	if m.countUnloads != nil {
+		return m.countUnloads(ctx, filter)
+	}
+	return 0, errors.New("not implemented")
+}
+
+func (m *MockRepository) DeleteUnloadByID(ctx context.Context, unloadID int64) error {
+	if m.deleteUnloadByID != nil {
+		return m.deleteUnloadByID(ctx, unloadID)
+	}
+	return errors.New("not implemented")
+}
+
+func (m *MockRepository) ListUnloadURLs(ctx context.Context) ([]string, error) {
+	if m.listUnloadURLs != nil {
+		return m.listUnloadURLs(ctx)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) ListCompanyReportStorageObjects(
+	ctx context.Context,
+) ([]adminrepo.StorageObject, error) {
+	if m.listReportObjects != nil {
+		return m.listReportObjects(ctx)
+	}
+	return nil, errors.New("not implemented")
+}
+
+func (m *MockRepository) TruncateExportsTables(ctx context.Context) error {
+	if m.truncateExports != nil {
+		return m.truncateExports(ctx)
 	}
 	return errors.New("not implemented")
 }

@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.12.3-22-ge8908afa
+    version: backend-v1.12.3-26-g096f5aa8
 paths:
     /v1/accelerated_payments:
         post:
@@ -130,7 +130,7 @@ paths:
                 - AdminService
             description: |-
                 DeleteCompanyReport deletes a generated company report file
-                 and marks it as deleted in database metadata.
+                 and removes metadata from database.
                  Requires ADMIN role to access.
             operationId: AdminService_DeleteCompanyReport
             parameters:
@@ -147,6 +147,28 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admin.v1.DeleteCompanyReportResponse'
+    /v1/admin/exports/clear:
+        post:
+            tags:
+                - AdminService
+            description: |-
+                ClearAllExports deletes all unloads and company reports from database
+                 and removes their files from S3-compatible storage.
+                 Requires ADMIN role to access.
+            operationId: AdminService_ClearAllExports
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/admin.v1.ClearAllExportsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admin.v1.ClearAllExportsResponse'
     /v1/admin/tables/stats:
         get:
             tags:
@@ -163,6 +185,68 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admin.v1.GetTableStatsResponse'
+    /v1/admin/unloads:
+        get:
+            tags:
+                - AdminService
+            description: |-
+                GetUnloads returns unload requests with pagination.
+                 Supports optional filtering by author login.
+                 Requires ADMIN role to access.
+            operationId: AdminService_GetUnloads
+            parameters:
+                - name: pagination.page
+                  in: query
+                  description: |-
+                    Page number to retrieve (1-based).
+                     Default: 1. Minimum: 1. Maximum: unlimited
+                     (but results are bounded by database limits).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pagination.limit
+                  in: query
+                  description: |-
+                    Number of items per page.
+                     Default: 20. Minimum: 1. Maximum: 1000
+                     (enforced to protect database performance).
+                  schema:
+                    type: integer
+                    format: int32
+                - name: author
+                  in: query
+                  description: Optional filter by author login (partial match).
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admin.v1.GetUnloadsResponse'
+    /v1/admin/unloads/{id}:
+        delete:
+            tags:
+                - AdminService
+            description: |-
+                DeleteUnload deletes an unload entry and corresponding file in storage.
+                 Requires ADMIN role to access.
+            operationId: AdminService_DeleteUnload
+            parameters:
+                - name: id
+                  in: path
+                  description: Unload identifier in unload_requests table.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admin.v1.DeleteUnloadResponse'
     /v1/admin/user-actions:
         get:
             tags:
@@ -1899,6 +1983,75 @@ components:
         accelerated_payments.v1.UpdateAcceleratedPaymentResponse:
             type: object
             properties: {}
+        admin.v1.AdminUnload:
+            required:
+                - id
+                - author
+                - status
+                - indicator
+                - createdAt
+                - updatedAt
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: Unload identifier.
+                author:
+                    type: string
+                    description: Author login.
+                status:
+                    enum:
+                        - UNLOAD_STATUS_UNSPECIFIED
+                        - UNLOAD_STATUS_PENDING
+                        - UNLOAD_STATUS_PROCESSING
+                        - UNLOAD_STATUS_COMPLETED
+                        - UNLOAD_STATUS_FAILED
+                        - UNLOAD_STATUS_CANCELLED
+                    type: string
+                    description: Current unload status.
+                    format: enum
+                indicator:
+                    enum:
+                        - INDICATOR_UNSPECIFIED
+                        - INDICATOR_CONTRACT_SUM_INCREASE
+                        - INDICATOR_PARTNERSHIP_INTENSITY
+                        - INDICATOR_ACCELERATED_PAYMENTS
+                        - INDICATOR_ALL
+                        - INDICATOR_SUPER_DUMPING
+                        - INDICATOR_MINIMAL_DUMPING
+                        - INDICATOR_JOINT_BIDDERS
+                        - INDICATOR_ANOMALOUS_PRICES
+                        - INDICATOR_CONTRACT_FRAGMENTATION
+                    type: string
+                    description: Indicator type.
+                    format: enum
+                url:
+                    type: string
+                    description: Result URL (may be empty).
+                createdAt:
+                    type: string
+                    description: Creation timestamp.
+                updatedAt:
+                    type: string
+                    description: Last update timestamp.
+            description: AdminUnload contains unload metadata for admin management.
+        admin.v1.ClearAllExportsRequest:
+            type: object
+            properties: {}
+            description: ClearAllExportsRequest starts full cleanup of unloads and reports.
+        admin.v1.ClearAllExportsResponse:
+            required:
+                - message
+                - deletedFiles
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Human-readable success message.
+                deletedFiles:
+                    type: string
+                    description: Number of storage objects deleted.
+            description: ClearAllExportsResponse contains cleanup summary.
         admin.v1.CompanyReport:
             required:
                 - id
@@ -1957,6 +2110,15 @@ components:
                     type: string
                     description: Human-readable success message.
             description: DeleteCompanyReportResponse contains the operation result.
+        admin.v1.DeleteUnloadResponse:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Human-readable success message.
+            description: DeleteUnloadResponse contains the operation result.
         admin.v1.GetCompanyReportsResponse:
             required:
                 - reports
@@ -2000,6 +2162,22 @@ components:
                         $ref: '#/components/schemas/admin.v1.TableStats'
                     description: List of table statistics ordered by table name.
             description: GetTableStatsResponse contains statistics for all database tables.
+        admin.v1.GetUnloadsResponse:
+            required:
+                - unloads
+                - page
+            type: object
+            properties:
+                unloads:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/admin.v1.AdminUnload'
+                    description: Unload entries.
+                page:
+                    allOf:
+                        - $ref: '#/components/schemas/shared.v1.PageDescriptor'
+                    description: Pagination metadata.
+            description: GetUnloadsResponse contains paginated unload list.
         admin.v1.TableStats:
             required:
                 - name

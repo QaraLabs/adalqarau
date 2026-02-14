@@ -19,6 +19,8 @@ import (
 	"google.golang.org/protobuf/types/known/anypb"
 
 	sharedv1 "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+
+	unload_excelv1 "github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1"
 )
 
 // ensure the imports are used
@@ -37,6 +39,8 @@ var (
 	_ = sort.Sort
 
 	_ = sharedv1.SortIndicator(0)
+
+	_ = unload_excelv1.UnloadStatus(0)
 )
 
 // Validate checks the field values on GetTableStatsRequest with the rules
@@ -1006,6 +1010,422 @@ var _ interface {
 	ErrorName() string
 } = DeleteCompanyReportResponseValidationError{}
 
+// Validate checks the field values on DeleteUnloadRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DeleteUnloadRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteUnloadRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DeleteUnloadRequestMultiError, or nil if none found.
+func (m *DeleteUnloadRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteUnloadRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	if len(errors) > 0 {
+		return DeleteUnloadRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteUnloadRequestMultiError is an error wrapping multiple validation
+// errors returned by DeleteUnloadRequest.ValidateAll() if the designated
+// constraints aren't met.
+type DeleteUnloadRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteUnloadRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteUnloadRequestMultiError) AllErrors() []error { return m }
+
+// DeleteUnloadRequestValidationError is the validation error returned by
+// DeleteUnloadRequest.Validate if the designated constraints aren't met.
+type DeleteUnloadRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteUnloadRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteUnloadRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteUnloadRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteUnloadRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteUnloadRequestValidationError) ErrorName() string {
+	return "DeleteUnloadRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteUnloadRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteUnloadRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteUnloadRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteUnloadRequestValidationError{}
+
+// Validate checks the field values on DeleteUnloadResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *DeleteUnloadResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on DeleteUnloadResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// DeleteUnloadResponseMultiError, or nil if none found.
+func (m *DeleteUnloadResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *DeleteUnloadResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Message
+
+	if len(errors) > 0 {
+		return DeleteUnloadResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// DeleteUnloadResponseMultiError is an error wrapping multiple validation
+// errors returned by DeleteUnloadResponse.ValidateAll() if the designated
+// constraints aren't met.
+type DeleteUnloadResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m DeleteUnloadResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m DeleteUnloadResponseMultiError) AllErrors() []error { return m }
+
+// DeleteUnloadResponseValidationError is the validation error returned by
+// DeleteUnloadResponse.Validate if the designated constraints aren't met.
+type DeleteUnloadResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e DeleteUnloadResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e DeleteUnloadResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e DeleteUnloadResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e DeleteUnloadResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e DeleteUnloadResponseValidationError) ErrorName() string {
+	return "DeleteUnloadResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e DeleteUnloadResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sDeleteUnloadResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = DeleteUnloadResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = DeleteUnloadResponseValidationError{}
+
+// Validate checks the field values on ClearAllExportsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ClearAllExportsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ClearAllExportsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ClearAllExportsRequestMultiError, or nil if none found.
+func (m *ClearAllExportsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ClearAllExportsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return ClearAllExportsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// ClearAllExportsRequestMultiError is an error wrapping multiple validation
+// errors returned by ClearAllExportsRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ClearAllExportsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ClearAllExportsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ClearAllExportsRequestMultiError) AllErrors() []error { return m }
+
+// ClearAllExportsRequestValidationError is the validation error returned by
+// ClearAllExportsRequest.Validate if the designated constraints aren't met.
+type ClearAllExportsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ClearAllExportsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ClearAllExportsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ClearAllExportsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ClearAllExportsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ClearAllExportsRequestValidationError) ErrorName() string {
+	return "ClearAllExportsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ClearAllExportsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sClearAllExportsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ClearAllExportsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ClearAllExportsRequestValidationError{}
+
+// Validate checks the field values on ClearAllExportsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ClearAllExportsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ClearAllExportsResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ClearAllExportsResponseMultiError, or nil if none found.
+func (m *ClearAllExportsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ClearAllExportsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Message
+
+	// no validation rules for DeletedFiles
+
+	if len(errors) > 0 {
+		return ClearAllExportsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ClearAllExportsResponseMultiError is an error wrapping multiple validation
+// errors returned by ClearAllExportsResponse.ValidateAll() if the designated
+// constraints aren't met.
+type ClearAllExportsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ClearAllExportsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ClearAllExportsResponseMultiError) AllErrors() []error { return m }
+
+// ClearAllExportsResponseValidationError is the validation error returned by
+// ClearAllExportsResponse.Validate if the designated constraints aren't met.
+type ClearAllExportsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ClearAllExportsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ClearAllExportsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ClearAllExportsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ClearAllExportsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ClearAllExportsResponseValidationError) ErrorName() string {
+	return "ClearAllExportsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ClearAllExportsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sClearAllExportsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ClearAllExportsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ClearAllExportsResponseValidationError{}
+
 // Validate checks the field values on GetCompanyReportsRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, the first error encountered is returned, or nil if there are no violations.
@@ -1429,3 +1849,414 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = GetCompanyReportsResponseValidationError{}
+
+// Validate checks the field values on GetUnloadsRequest with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// first error encountered is returned, or nil if there are no violations.
+func (m *GetUnloadsRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetUnloadsRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetUnloadsRequestMultiError, or nil if none found.
+func (m *GetUnloadsRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetUnloadsRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetPagination()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetUnloadsRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetUnloadsRequestValidationError{
+					field:  "Pagination",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPagination()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetUnloadsRequestValidationError{
+				field:  "Pagination",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	// no validation rules for Author
+
+	if len(errors) > 0 {
+		return GetUnloadsRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetUnloadsRequestMultiError is an error wrapping multiple validation errors
+// returned by GetUnloadsRequest.ValidateAll() if the designated constraints
+// aren't met.
+type GetUnloadsRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetUnloadsRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetUnloadsRequestMultiError) AllErrors() []error { return m }
+
+// GetUnloadsRequestValidationError is the validation error returned by
+// GetUnloadsRequest.Validate if the designated constraints aren't met.
+type GetUnloadsRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetUnloadsRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetUnloadsRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetUnloadsRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetUnloadsRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetUnloadsRequestValidationError) ErrorName() string {
+	return "GetUnloadsRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetUnloadsRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetUnloadsRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetUnloadsRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetUnloadsRequestValidationError{}
+
+// Validate checks the field values on AdminUnload with the rules defined in
+// the proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *AdminUnload) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on AdminUnload with the rules defined in
+// the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in AdminUnloadMultiError, or
+// nil if none found.
+func (m *AdminUnload) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *AdminUnload) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Id
+
+	// no validation rules for Author
+
+	// no validation rules for Status
+
+	// no validation rules for Indicator
+
+	// no validation rules for Url
+
+	// no validation rules for CreatedAt
+
+	// no validation rules for UpdatedAt
+
+	if len(errors) > 0 {
+		return AdminUnloadMultiError(errors)
+	}
+
+	return nil
+}
+
+// AdminUnloadMultiError is an error wrapping multiple validation errors
+// returned by AdminUnload.ValidateAll() if the designated constraints aren't met.
+type AdminUnloadMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m AdminUnloadMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m AdminUnloadMultiError) AllErrors() []error { return m }
+
+// AdminUnloadValidationError is the validation error returned by
+// AdminUnload.Validate if the designated constraints aren't met.
+type AdminUnloadValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e AdminUnloadValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e AdminUnloadValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e AdminUnloadValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e AdminUnloadValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e AdminUnloadValidationError) ErrorName() string { return "AdminUnloadValidationError" }
+
+// Error satisfies the builtin error interface
+func (e AdminUnloadValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sAdminUnload.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = AdminUnloadValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = AdminUnloadValidationError{}
+
+// Validate checks the field values on GetUnloadsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetUnloadsResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetUnloadsResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetUnloadsResponseMultiError, or nil if none found.
+func (m *GetUnloadsResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetUnloadsResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetUnloads() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetUnloadsResponseValidationError{
+						field:  fmt.Sprintf("Unloads[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetUnloadsResponseValidationError{
+						field:  fmt.Sprintf("Unloads[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetUnloadsResponseValidationError{
+					field:  fmt.Sprintf("Unloads[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetPage()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetUnloadsResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetUnloadsResponseValidationError{
+					field:  "Page",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetPage()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetUnloadsResponseValidationError{
+				field:  "Page",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetUnloadsResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetUnloadsResponseMultiError is an error wrapping multiple validation errors
+// returned by GetUnloadsResponse.ValidateAll() if the designated constraints
+// aren't met.
+type GetUnloadsResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetUnloadsResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetUnloadsResponseMultiError) AllErrors() []error { return m }
+
+// GetUnloadsResponseValidationError is the validation error returned by
+// GetUnloadsResponse.Validate if the designated constraints aren't met.
+type GetUnloadsResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetUnloadsResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetUnloadsResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetUnloadsResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetUnloadsResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetUnloadsResponseValidationError) ErrorName() string {
+	return "GetUnloadsResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetUnloadsResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetUnloadsResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetUnloadsResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetUnloadsResponseValidationError{}

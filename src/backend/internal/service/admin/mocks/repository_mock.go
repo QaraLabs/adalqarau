@@ -26,6 +26,27 @@ type RepositoryMock struct {
 	beforeCountCompanyReportsCounter uint64
 	CountCompanyReportsMock          mRepositoryMockCountCompanyReports
 
+	funcCountUnloads          func(ctx context.Context, filter adminrepo.UnloadsFilter) (i1 int64, err error)
+	funcCountUnloadsOrigin    string
+	inspectFuncCountUnloads   func(ctx context.Context, filter adminrepo.UnloadsFilter)
+	afterCountUnloadsCounter  uint64
+	beforeCountUnloadsCounter uint64
+	CountUnloadsMock          mRepositoryMockCountUnloads
+
+	funcDeleteCompanyReportByID          func(ctx context.Context, reportID int64) (err error)
+	funcDeleteCompanyReportByIDOrigin    string
+	inspectFuncDeleteCompanyReportByID   func(ctx context.Context, reportID int64)
+	afterDeleteCompanyReportByIDCounter  uint64
+	beforeDeleteCompanyReportByIDCounter uint64
+	DeleteCompanyReportByIDMock          mRepositoryMockDeleteCompanyReportByID
+
+	funcDeleteUnloadByID          func(ctx context.Context, unloadID int64) (err error)
+	funcDeleteUnloadByIDOrigin    string
+	inspectFuncDeleteUnloadByID   func(ctx context.Context, unloadID int64)
+	afterDeleteUnloadByIDCounter  uint64
+	beforeDeleteUnloadByIDCounter uint64
+	DeleteUnloadByIDMock          mRepositoryMockDeleteUnloadByID
+
 	funcGetCompanyReportByID          func(ctx context.Context, reportID int64) (cp1 *adminrepo.CompanyReport, err error)
 	funcGetCompanyReportByIDOrigin    string
 	inspectFuncGetCompanyReportByID   func(ctx context.Context, reportID int64)
@@ -54,12 +75,40 @@ type RepositoryMock struct {
 	beforeGetTableStatsCounter uint64
 	GetTableStatsMock          mRepositoryMockGetTableStats
 
-	funcMarkCompanyReportDeleted          func(ctx context.Context, reportID int64) (err error)
-	funcMarkCompanyReportDeletedOrigin    string
-	inspectFuncMarkCompanyReportDeleted   func(ctx context.Context, reportID int64)
-	afterMarkCompanyReportDeletedCounter  uint64
-	beforeMarkCompanyReportDeletedCounter uint64
-	MarkCompanyReportDeletedMock          mRepositoryMockMarkCompanyReportDeleted
+	funcGetUnloadByID          func(ctx context.Context, unloadID int64) (up1 *adminrepo.Unload, err error)
+	funcGetUnloadByIDOrigin    string
+	inspectFuncGetUnloadByID   func(ctx context.Context, unloadID int64)
+	afterGetUnloadByIDCounter  uint64
+	beforeGetUnloadByIDCounter uint64
+	GetUnloadByIDMock          mRepositoryMockGetUnloadByID
+
+	funcGetUnloads          func(ctx context.Context, filter adminrepo.UnloadsFilter) (ua1 []adminrepo.Unload, err error)
+	funcGetUnloadsOrigin    string
+	inspectFuncGetUnloads   func(ctx context.Context, filter adminrepo.UnloadsFilter)
+	afterGetUnloadsCounter  uint64
+	beforeGetUnloadsCounter uint64
+	GetUnloadsMock          mRepositoryMockGetUnloads
+
+	funcListCompanyReportStorageObjects          func(ctx context.Context) (sa1 []adminrepo.StorageObject, err error)
+	funcListCompanyReportStorageObjectsOrigin    string
+	inspectFuncListCompanyReportStorageObjects   func(ctx context.Context)
+	afterListCompanyReportStorageObjectsCounter  uint64
+	beforeListCompanyReportStorageObjectsCounter uint64
+	ListCompanyReportStorageObjectsMock          mRepositoryMockListCompanyReportStorageObjects
+
+	funcListUnloadURLs          func(ctx context.Context) (sa1 []string, err error)
+	funcListUnloadURLsOrigin    string
+	inspectFuncListUnloadURLs   func(ctx context.Context)
+	afterListUnloadURLsCounter  uint64
+	beforeListUnloadURLsCounter uint64
+	ListUnloadURLsMock          mRepositoryMockListUnloadURLs
+
+	funcTruncateExportsTables          func(ctx context.Context) (err error)
+	funcTruncateExportsTablesOrigin    string
+	inspectFuncTruncateExportsTables   func(ctx context.Context)
+	afterTruncateExportsTablesCounter  uint64
+	beforeTruncateExportsTablesCounter uint64
+	TruncateExportsTablesMock          mRepositoryMockTruncateExportsTables
 }
 
 // NewRepositoryMock returns a mock for mm_admin.Repository
@@ -73,6 +122,15 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	m.CountCompanyReportsMock = mRepositoryMockCountCompanyReports{mock: m}
 	m.CountCompanyReportsMock.callArgs = []*RepositoryMockCountCompanyReportsParams{}
 
+	m.CountUnloadsMock = mRepositoryMockCountUnloads{mock: m}
+	m.CountUnloadsMock.callArgs = []*RepositoryMockCountUnloadsParams{}
+
+	m.DeleteCompanyReportByIDMock = mRepositoryMockDeleteCompanyReportByID{mock: m}
+	m.DeleteCompanyReportByIDMock.callArgs = []*RepositoryMockDeleteCompanyReportByIDParams{}
+
+	m.DeleteUnloadByIDMock = mRepositoryMockDeleteUnloadByID{mock: m}
+	m.DeleteUnloadByIDMock.callArgs = []*RepositoryMockDeleteUnloadByIDParams{}
+
 	m.GetCompanyReportByIDMock = mRepositoryMockGetCompanyReportByID{mock: m}
 	m.GetCompanyReportByIDMock.callArgs = []*RepositoryMockGetCompanyReportByIDParams{}
 
@@ -85,8 +143,20 @@ func NewRepositoryMock(t minimock.Tester) *RepositoryMock {
 	m.GetTableStatsMock = mRepositoryMockGetTableStats{mock: m}
 	m.GetTableStatsMock.callArgs = []*RepositoryMockGetTableStatsParams{}
 
-	m.MarkCompanyReportDeletedMock = mRepositoryMockMarkCompanyReportDeleted{mock: m}
-	m.MarkCompanyReportDeletedMock.callArgs = []*RepositoryMockMarkCompanyReportDeletedParams{}
+	m.GetUnloadByIDMock = mRepositoryMockGetUnloadByID{mock: m}
+	m.GetUnloadByIDMock.callArgs = []*RepositoryMockGetUnloadByIDParams{}
+
+	m.GetUnloadsMock = mRepositoryMockGetUnloads{mock: m}
+	m.GetUnloadsMock.callArgs = []*RepositoryMockGetUnloadsParams{}
+
+	m.ListCompanyReportStorageObjectsMock = mRepositoryMockListCompanyReportStorageObjects{mock: m}
+	m.ListCompanyReportStorageObjectsMock.callArgs = []*RepositoryMockListCompanyReportStorageObjectsParams{}
+
+	m.ListUnloadURLsMock = mRepositoryMockListUnloadURLs{mock: m}
+	m.ListUnloadURLsMock.callArgs = []*RepositoryMockListUnloadURLsParams{}
+
+	m.TruncateExportsTablesMock = mRepositoryMockTruncateExportsTables{mock: m}
+	m.TruncateExportsTablesMock.callArgs = []*RepositoryMockTruncateExportsTablesParams{}
 
 	t.Cleanup(m.MinimockFinish)
 
@@ -433,6 +503,1033 @@ func (m *RepositoryMock) MinimockCountCompanyReportsInspect() {
 	if !m.CountCompanyReportsMock.invocationsDone() && afterCountCompanyReportsCounter > 0 {
 		m.t.Errorf("Expected %d calls to RepositoryMock.CountCompanyReports at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.CountCompanyReportsMock.expectedInvocations), m.CountCompanyReportsMock.expectedInvocationsOrigin, afterCountCompanyReportsCounter)
+	}
+}
+
+type mRepositoryMockCountUnloads struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockCountUnloadsExpectation
+	expectations       []*RepositoryMockCountUnloadsExpectation
+
+	callArgs []*RepositoryMockCountUnloadsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockCountUnloadsExpectation specifies expectation struct of the Repository.CountUnloads
+type RepositoryMockCountUnloadsExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockCountUnloadsParams
+	paramPtrs          *RepositoryMockCountUnloadsParamPtrs
+	expectationOrigins RepositoryMockCountUnloadsExpectationOrigins
+	results            *RepositoryMockCountUnloadsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockCountUnloadsParams contains parameters of the Repository.CountUnloads
+type RepositoryMockCountUnloadsParams struct {
+	ctx    context.Context
+	filter adminrepo.UnloadsFilter
+}
+
+// RepositoryMockCountUnloadsParamPtrs contains pointers to parameters of the Repository.CountUnloads
+type RepositoryMockCountUnloadsParamPtrs struct {
+	ctx    *context.Context
+	filter *adminrepo.UnloadsFilter
+}
+
+// RepositoryMockCountUnloadsResults contains results of the Repository.CountUnloads
+type RepositoryMockCountUnloadsResults struct {
+	i1  int64
+	err error
+}
+
+// RepositoryMockCountUnloadsOrigins contains origins of expectations of the Repository.CountUnloads
+type RepositoryMockCountUnloadsExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originFilter string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmCountUnloads *mRepositoryMockCountUnloads) Optional() *mRepositoryMockCountUnloads {
+	mmCountUnloads.optional = true
+	return mmCountUnloads
+}
+
+// Expect sets up expected params for Repository.CountUnloads
+func (mmCountUnloads *mRepositoryMockCountUnloads) Expect(ctx context.Context, filter adminrepo.UnloadsFilter) *mRepositoryMockCountUnloads {
+	if mmCountUnloads.mock.funcCountUnloads != nil {
+		mmCountUnloads.mock.t.Fatalf("RepositoryMock.CountUnloads mock is already set by Set")
+	}
+
+	if mmCountUnloads.defaultExpectation == nil {
+		mmCountUnloads.defaultExpectation = &RepositoryMockCountUnloadsExpectation{}
+	}
+
+	if mmCountUnloads.defaultExpectation.paramPtrs != nil {
+		mmCountUnloads.mock.t.Fatalf("RepositoryMock.CountUnloads mock is already set by ExpectParams functions")
+	}
+
+	mmCountUnloads.defaultExpectation.params = &RepositoryMockCountUnloadsParams{ctx, filter}
+	mmCountUnloads.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmCountUnloads.expectations {
+		if minimock.Equal(e.params, mmCountUnloads.defaultExpectation.params) {
+			mmCountUnloads.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmCountUnloads.defaultExpectation.params)
+		}
+	}
+
+	return mmCountUnloads
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.CountUnloads
+func (mmCountUnloads *mRepositoryMockCountUnloads) ExpectCtxParam1(ctx context.Context) *mRepositoryMockCountUnloads {
+	if mmCountUnloads.mock.funcCountUnloads != nil {
+		mmCountUnloads.mock.t.Fatalf("RepositoryMock.CountUnloads mock is already set by Set")
+	}
+
+	if mmCountUnloads.defaultExpectation == nil {
+		mmCountUnloads.defaultExpectation = &RepositoryMockCountUnloadsExpectation{}
+	}
+
+	if mmCountUnloads.defaultExpectation.params != nil {
+		mmCountUnloads.mock.t.Fatalf("RepositoryMock.CountUnloads mock is already set by Expect")
+	}
+
+	if mmCountUnloads.defaultExpectation.paramPtrs == nil {
+		mmCountUnloads.defaultExpectation.paramPtrs = &RepositoryMockCountUnloadsParamPtrs{}
+	}
+	mmCountUnloads.defaultExpectation.paramPtrs.ctx = &ctx
+	mmCountUnloads.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmCountUnloads
+}
+
+// ExpectFilterParam2 sets up expected param filter for Repository.CountUnloads
+func (mmCountUnloads *mRepositoryMockCountUnloads) ExpectFilterParam2(filter adminrepo.UnloadsFilter) *mRepositoryMockCountUnloads {
+	if mmCountUnloads.mock.funcCountUnloads != nil {
+		mmCountUnloads.mock.t.Fatalf("RepositoryMock.CountUnloads mock is already set by Set")
+	}
+
+	if mmCountUnloads.defaultExpectation == nil {
+		mmCountUnloads.defaultExpectation = &RepositoryMockCountUnloadsExpectation{}
+	}
+
+	if mmCountUnloads.defaultExpectation.params != nil {
+		mmCountUnloads.mock.t.Fatalf("RepositoryMock.CountUnloads mock is already set by Expect")
+	}
+
+	if mmCountUnloads.defaultExpectation.paramPtrs == nil {
+		mmCountUnloads.defaultExpectation.paramPtrs = &RepositoryMockCountUnloadsParamPtrs{}
+	}
+	mmCountUnloads.defaultExpectation.paramPtrs.filter = &filter
+	mmCountUnloads.defaultExpectation.expectationOrigins.originFilter = minimock.CallerInfo(1)
+
+	return mmCountUnloads
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.CountUnloads
+func (mmCountUnloads *mRepositoryMockCountUnloads) Inspect(f func(ctx context.Context, filter adminrepo.UnloadsFilter)) *mRepositoryMockCountUnloads {
+	if mmCountUnloads.mock.inspectFuncCountUnloads != nil {
+		mmCountUnloads.mock.t.Fatalf("Inspect function is already set for RepositoryMock.CountUnloads")
+	}
+
+	mmCountUnloads.mock.inspectFuncCountUnloads = f
+
+	return mmCountUnloads
+}
+
+// Return sets up results that will be returned by Repository.CountUnloads
+func (mmCountUnloads *mRepositoryMockCountUnloads) Return(i1 int64, err error) *RepositoryMock {
+	if mmCountUnloads.mock.funcCountUnloads != nil {
+		mmCountUnloads.mock.t.Fatalf("RepositoryMock.CountUnloads mock is already set by Set")
+	}
+
+	if mmCountUnloads.defaultExpectation == nil {
+		mmCountUnloads.defaultExpectation = &RepositoryMockCountUnloadsExpectation{mock: mmCountUnloads.mock}
+	}
+	mmCountUnloads.defaultExpectation.results = &RepositoryMockCountUnloadsResults{i1, err}
+	mmCountUnloads.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmCountUnloads.mock
+}
+
+// Set uses given function f to mock the Repository.CountUnloads method
+func (mmCountUnloads *mRepositoryMockCountUnloads) Set(f func(ctx context.Context, filter adminrepo.UnloadsFilter) (i1 int64, err error)) *RepositoryMock {
+	if mmCountUnloads.defaultExpectation != nil {
+		mmCountUnloads.mock.t.Fatalf("Default expectation is already set for the Repository.CountUnloads method")
+	}
+
+	if len(mmCountUnloads.expectations) > 0 {
+		mmCountUnloads.mock.t.Fatalf("Some expectations are already set for the Repository.CountUnloads method")
+	}
+
+	mmCountUnloads.mock.funcCountUnloads = f
+	mmCountUnloads.mock.funcCountUnloadsOrigin = minimock.CallerInfo(1)
+	return mmCountUnloads.mock
+}
+
+// When sets expectation for the Repository.CountUnloads which will trigger the result defined by the following
+// Then helper
+func (mmCountUnloads *mRepositoryMockCountUnloads) When(ctx context.Context, filter adminrepo.UnloadsFilter) *RepositoryMockCountUnloadsExpectation {
+	if mmCountUnloads.mock.funcCountUnloads != nil {
+		mmCountUnloads.mock.t.Fatalf("RepositoryMock.CountUnloads mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockCountUnloadsExpectation{
+		mock:               mmCountUnloads.mock,
+		params:             &RepositoryMockCountUnloadsParams{ctx, filter},
+		expectationOrigins: RepositoryMockCountUnloadsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmCountUnloads.expectations = append(mmCountUnloads.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.CountUnloads return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockCountUnloadsExpectation) Then(i1 int64, err error) *RepositoryMock {
+	e.results = &RepositoryMockCountUnloadsResults{i1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.CountUnloads should be invoked
+func (mmCountUnloads *mRepositoryMockCountUnloads) Times(n uint64) *mRepositoryMockCountUnloads {
+	if n == 0 {
+		mmCountUnloads.mock.t.Fatalf("Times of RepositoryMock.CountUnloads mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmCountUnloads.expectedInvocations, n)
+	mmCountUnloads.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmCountUnloads
+}
+
+func (mmCountUnloads *mRepositoryMockCountUnloads) invocationsDone() bool {
+	if len(mmCountUnloads.expectations) == 0 && mmCountUnloads.defaultExpectation == nil && mmCountUnloads.mock.funcCountUnloads == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmCountUnloads.mock.afterCountUnloadsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmCountUnloads.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// CountUnloads implements mm_admin.Repository
+func (mmCountUnloads *RepositoryMock) CountUnloads(ctx context.Context, filter adminrepo.UnloadsFilter) (i1 int64, err error) {
+	mm_atomic.AddUint64(&mmCountUnloads.beforeCountUnloadsCounter, 1)
+	defer mm_atomic.AddUint64(&mmCountUnloads.afterCountUnloadsCounter, 1)
+
+	mmCountUnloads.t.Helper()
+
+	if mmCountUnloads.inspectFuncCountUnloads != nil {
+		mmCountUnloads.inspectFuncCountUnloads(ctx, filter)
+	}
+
+	mm_params := RepositoryMockCountUnloadsParams{ctx, filter}
+
+	// Record call args
+	mmCountUnloads.CountUnloadsMock.mutex.Lock()
+	mmCountUnloads.CountUnloadsMock.callArgs = append(mmCountUnloads.CountUnloadsMock.callArgs, &mm_params)
+	mmCountUnloads.CountUnloadsMock.mutex.Unlock()
+
+	for _, e := range mmCountUnloads.CountUnloadsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.i1, e.results.err
+		}
+	}
+
+	if mmCountUnloads.CountUnloadsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmCountUnloads.CountUnloadsMock.defaultExpectation.Counter, 1)
+		mm_want := mmCountUnloads.CountUnloadsMock.defaultExpectation.params
+		mm_want_ptrs := mmCountUnloads.CountUnloadsMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockCountUnloadsParams{ctx, filter}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmCountUnloads.t.Errorf("RepositoryMock.CountUnloads got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCountUnloads.CountUnloadsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.filter != nil && !minimock.Equal(*mm_want_ptrs.filter, mm_got.filter) {
+				mmCountUnloads.t.Errorf("RepositoryMock.CountUnloads got unexpected parameter filter, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCountUnloads.CountUnloadsMock.defaultExpectation.expectationOrigins.originFilter, *mm_want_ptrs.filter, mm_got.filter, minimock.Diff(*mm_want_ptrs.filter, mm_got.filter))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmCountUnloads.t.Errorf("RepositoryMock.CountUnloads got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmCountUnloads.CountUnloadsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmCountUnloads.CountUnloadsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmCountUnloads.t.Fatal("No results are set for the RepositoryMock.CountUnloads")
+		}
+		return (*mm_results).i1, (*mm_results).err
+	}
+	if mmCountUnloads.funcCountUnloads != nil {
+		return mmCountUnloads.funcCountUnloads(ctx, filter)
+	}
+	mmCountUnloads.t.Fatalf("Unexpected call to RepositoryMock.CountUnloads. %v %v", ctx, filter)
+	return
+}
+
+// CountUnloadsAfterCounter returns a count of finished RepositoryMock.CountUnloads invocations
+func (mmCountUnloads *RepositoryMock) CountUnloadsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCountUnloads.afterCountUnloadsCounter)
+}
+
+// CountUnloadsBeforeCounter returns a count of RepositoryMock.CountUnloads invocations
+func (mmCountUnloads *RepositoryMock) CountUnloadsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmCountUnloads.beforeCountUnloadsCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.CountUnloads.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmCountUnloads *mRepositoryMockCountUnloads) Calls() []*RepositoryMockCountUnloadsParams {
+	mmCountUnloads.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockCountUnloadsParams, len(mmCountUnloads.callArgs))
+	copy(argCopy, mmCountUnloads.callArgs)
+
+	mmCountUnloads.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockCountUnloadsDone returns true if the count of the CountUnloads invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockCountUnloadsDone() bool {
+	if m.CountUnloadsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.CountUnloadsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.CountUnloadsMock.invocationsDone()
+}
+
+// MinimockCountUnloadsInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockCountUnloadsInspect() {
+	for _, e := range m.CountUnloadsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.CountUnloads at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterCountUnloadsCounter := mm_atomic.LoadUint64(&m.afterCountUnloadsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.CountUnloadsMock.defaultExpectation != nil && afterCountUnloadsCounter < 1 {
+		if m.CountUnloadsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.CountUnloads at\n%s", m.CountUnloadsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.CountUnloads at\n%s with params: %#v", m.CountUnloadsMock.defaultExpectation.expectationOrigins.origin, *m.CountUnloadsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcCountUnloads != nil && afterCountUnloadsCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.CountUnloads at\n%s", m.funcCountUnloadsOrigin)
+	}
+
+	if !m.CountUnloadsMock.invocationsDone() && afterCountUnloadsCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.CountUnloads at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.CountUnloadsMock.expectedInvocations), m.CountUnloadsMock.expectedInvocationsOrigin, afterCountUnloadsCounter)
+	}
+}
+
+type mRepositoryMockDeleteCompanyReportByID struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockDeleteCompanyReportByIDExpectation
+	expectations       []*RepositoryMockDeleteCompanyReportByIDExpectation
+
+	callArgs []*RepositoryMockDeleteCompanyReportByIDParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockDeleteCompanyReportByIDExpectation specifies expectation struct of the Repository.DeleteCompanyReportByID
+type RepositoryMockDeleteCompanyReportByIDExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockDeleteCompanyReportByIDParams
+	paramPtrs          *RepositoryMockDeleteCompanyReportByIDParamPtrs
+	expectationOrigins RepositoryMockDeleteCompanyReportByIDExpectationOrigins
+	results            *RepositoryMockDeleteCompanyReportByIDResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockDeleteCompanyReportByIDParams contains parameters of the Repository.DeleteCompanyReportByID
+type RepositoryMockDeleteCompanyReportByIDParams struct {
+	ctx      context.Context
+	reportID int64
+}
+
+// RepositoryMockDeleteCompanyReportByIDParamPtrs contains pointers to parameters of the Repository.DeleteCompanyReportByID
+type RepositoryMockDeleteCompanyReportByIDParamPtrs struct {
+	ctx      *context.Context
+	reportID *int64
+}
+
+// RepositoryMockDeleteCompanyReportByIDResults contains results of the Repository.DeleteCompanyReportByID
+type RepositoryMockDeleteCompanyReportByIDResults struct {
+	err error
+}
+
+// RepositoryMockDeleteCompanyReportByIDOrigins contains origins of expectations of the Repository.DeleteCompanyReportByID
+type RepositoryMockDeleteCompanyReportByIDExpectationOrigins struct {
+	origin         string
+	originCtx      string
+	originReportID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) Optional() *mRepositoryMockDeleteCompanyReportByID {
+	mmDeleteCompanyReportByID.optional = true
+	return mmDeleteCompanyReportByID
+}
+
+// Expect sets up expected params for Repository.DeleteCompanyReportByID
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) Expect(ctx context.Context, reportID int64) *mRepositoryMockDeleteCompanyReportByID {
+	if mmDeleteCompanyReportByID.mock.funcDeleteCompanyReportByID != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("RepositoryMock.DeleteCompanyReportByID mock is already set by Set")
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation == nil {
+		mmDeleteCompanyReportByID.defaultExpectation = &RepositoryMockDeleteCompanyReportByIDExpectation{}
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation.paramPtrs != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("RepositoryMock.DeleteCompanyReportByID mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteCompanyReportByID.defaultExpectation.params = &RepositoryMockDeleteCompanyReportByIDParams{ctx, reportID}
+	mmDeleteCompanyReportByID.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteCompanyReportByID.expectations {
+		if minimock.Equal(e.params, mmDeleteCompanyReportByID.defaultExpectation.params) {
+			mmDeleteCompanyReportByID.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteCompanyReportByID.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteCompanyReportByID
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.DeleteCompanyReportByID
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) ExpectCtxParam1(ctx context.Context) *mRepositoryMockDeleteCompanyReportByID {
+	if mmDeleteCompanyReportByID.mock.funcDeleteCompanyReportByID != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("RepositoryMock.DeleteCompanyReportByID mock is already set by Set")
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation == nil {
+		mmDeleteCompanyReportByID.defaultExpectation = &RepositoryMockDeleteCompanyReportByIDExpectation{}
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation.params != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("RepositoryMock.DeleteCompanyReportByID mock is already set by Expect")
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation.paramPtrs == nil {
+		mmDeleteCompanyReportByID.defaultExpectation.paramPtrs = &RepositoryMockDeleteCompanyReportByIDParamPtrs{}
+	}
+	mmDeleteCompanyReportByID.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteCompanyReportByID.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteCompanyReportByID
+}
+
+// ExpectReportIDParam2 sets up expected param reportID for Repository.DeleteCompanyReportByID
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) ExpectReportIDParam2(reportID int64) *mRepositoryMockDeleteCompanyReportByID {
+	if mmDeleteCompanyReportByID.mock.funcDeleteCompanyReportByID != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("RepositoryMock.DeleteCompanyReportByID mock is already set by Set")
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation == nil {
+		mmDeleteCompanyReportByID.defaultExpectation = &RepositoryMockDeleteCompanyReportByIDExpectation{}
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation.params != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("RepositoryMock.DeleteCompanyReportByID mock is already set by Expect")
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation.paramPtrs == nil {
+		mmDeleteCompanyReportByID.defaultExpectation.paramPtrs = &RepositoryMockDeleteCompanyReportByIDParamPtrs{}
+	}
+	mmDeleteCompanyReportByID.defaultExpectation.paramPtrs.reportID = &reportID
+	mmDeleteCompanyReportByID.defaultExpectation.expectationOrigins.originReportID = minimock.CallerInfo(1)
+
+	return mmDeleteCompanyReportByID
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.DeleteCompanyReportByID
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) Inspect(f func(ctx context.Context, reportID int64)) *mRepositoryMockDeleteCompanyReportByID {
+	if mmDeleteCompanyReportByID.mock.inspectFuncDeleteCompanyReportByID != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("Inspect function is already set for RepositoryMock.DeleteCompanyReportByID")
+	}
+
+	mmDeleteCompanyReportByID.mock.inspectFuncDeleteCompanyReportByID = f
+
+	return mmDeleteCompanyReportByID
+}
+
+// Return sets up results that will be returned by Repository.DeleteCompanyReportByID
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) Return(err error) *RepositoryMock {
+	if mmDeleteCompanyReportByID.mock.funcDeleteCompanyReportByID != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("RepositoryMock.DeleteCompanyReportByID mock is already set by Set")
+	}
+
+	if mmDeleteCompanyReportByID.defaultExpectation == nil {
+		mmDeleteCompanyReportByID.defaultExpectation = &RepositoryMockDeleteCompanyReportByIDExpectation{mock: mmDeleteCompanyReportByID.mock}
+	}
+	mmDeleteCompanyReportByID.defaultExpectation.results = &RepositoryMockDeleteCompanyReportByIDResults{err}
+	mmDeleteCompanyReportByID.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteCompanyReportByID.mock
+}
+
+// Set uses given function f to mock the Repository.DeleteCompanyReportByID method
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) Set(f func(ctx context.Context, reportID int64) (err error)) *RepositoryMock {
+	if mmDeleteCompanyReportByID.defaultExpectation != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("Default expectation is already set for the Repository.DeleteCompanyReportByID method")
+	}
+
+	if len(mmDeleteCompanyReportByID.expectations) > 0 {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("Some expectations are already set for the Repository.DeleteCompanyReportByID method")
+	}
+
+	mmDeleteCompanyReportByID.mock.funcDeleteCompanyReportByID = f
+	mmDeleteCompanyReportByID.mock.funcDeleteCompanyReportByIDOrigin = minimock.CallerInfo(1)
+	return mmDeleteCompanyReportByID.mock
+}
+
+// When sets expectation for the Repository.DeleteCompanyReportByID which will trigger the result defined by the following
+// Then helper
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) When(ctx context.Context, reportID int64) *RepositoryMockDeleteCompanyReportByIDExpectation {
+	if mmDeleteCompanyReportByID.mock.funcDeleteCompanyReportByID != nil {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("RepositoryMock.DeleteCompanyReportByID mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockDeleteCompanyReportByIDExpectation{
+		mock:               mmDeleteCompanyReportByID.mock,
+		params:             &RepositoryMockDeleteCompanyReportByIDParams{ctx, reportID},
+		expectationOrigins: RepositoryMockDeleteCompanyReportByIDExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteCompanyReportByID.expectations = append(mmDeleteCompanyReportByID.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.DeleteCompanyReportByID return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockDeleteCompanyReportByIDExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockDeleteCompanyReportByIDResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.DeleteCompanyReportByID should be invoked
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) Times(n uint64) *mRepositoryMockDeleteCompanyReportByID {
+	if n == 0 {
+		mmDeleteCompanyReportByID.mock.t.Fatalf("Times of RepositoryMock.DeleteCompanyReportByID mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteCompanyReportByID.expectedInvocations, n)
+	mmDeleteCompanyReportByID.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteCompanyReportByID
+}
+
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) invocationsDone() bool {
+	if len(mmDeleteCompanyReportByID.expectations) == 0 && mmDeleteCompanyReportByID.defaultExpectation == nil && mmDeleteCompanyReportByID.mock.funcDeleteCompanyReportByID == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteCompanyReportByID.mock.afterDeleteCompanyReportByIDCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteCompanyReportByID.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteCompanyReportByID implements mm_admin.Repository
+func (mmDeleteCompanyReportByID *RepositoryMock) DeleteCompanyReportByID(ctx context.Context, reportID int64) (err error) {
+	mm_atomic.AddUint64(&mmDeleteCompanyReportByID.beforeDeleteCompanyReportByIDCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteCompanyReportByID.afterDeleteCompanyReportByIDCounter, 1)
+
+	mmDeleteCompanyReportByID.t.Helper()
+
+	if mmDeleteCompanyReportByID.inspectFuncDeleteCompanyReportByID != nil {
+		mmDeleteCompanyReportByID.inspectFuncDeleteCompanyReportByID(ctx, reportID)
+	}
+
+	mm_params := RepositoryMockDeleteCompanyReportByIDParams{ctx, reportID}
+
+	// Record call args
+	mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.mutex.Lock()
+	mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.callArgs = append(mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.callArgs, &mm_params)
+	mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.mutex.Unlock()
+
+	for _, e := range mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockDeleteCompanyReportByIDParams{ctx, reportID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteCompanyReportByID.t.Errorf("RepositoryMock.DeleteCompanyReportByID got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.reportID != nil && !minimock.Equal(*mm_want_ptrs.reportID, mm_got.reportID) {
+				mmDeleteCompanyReportByID.t.Errorf("RepositoryMock.DeleteCompanyReportByID got unexpected parameter reportID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.defaultExpectation.expectationOrigins.originReportID, *mm_want_ptrs.reportID, mm_got.reportID, minimock.Diff(*mm_want_ptrs.reportID, mm_got.reportID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteCompanyReportByID.t.Errorf("RepositoryMock.DeleteCompanyReportByID got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteCompanyReportByID.DeleteCompanyReportByIDMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteCompanyReportByID.t.Fatal("No results are set for the RepositoryMock.DeleteCompanyReportByID")
+		}
+		return (*mm_results).err
+	}
+	if mmDeleteCompanyReportByID.funcDeleteCompanyReportByID != nil {
+		return mmDeleteCompanyReportByID.funcDeleteCompanyReportByID(ctx, reportID)
+	}
+	mmDeleteCompanyReportByID.t.Fatalf("Unexpected call to RepositoryMock.DeleteCompanyReportByID. %v %v", ctx, reportID)
+	return
+}
+
+// DeleteCompanyReportByIDAfterCounter returns a count of finished RepositoryMock.DeleteCompanyReportByID invocations
+func (mmDeleteCompanyReportByID *RepositoryMock) DeleteCompanyReportByIDAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteCompanyReportByID.afterDeleteCompanyReportByIDCounter)
+}
+
+// DeleteCompanyReportByIDBeforeCounter returns a count of RepositoryMock.DeleteCompanyReportByID invocations
+func (mmDeleteCompanyReportByID *RepositoryMock) DeleteCompanyReportByIDBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteCompanyReportByID.beforeDeleteCompanyReportByIDCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.DeleteCompanyReportByID.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteCompanyReportByID *mRepositoryMockDeleteCompanyReportByID) Calls() []*RepositoryMockDeleteCompanyReportByIDParams {
+	mmDeleteCompanyReportByID.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockDeleteCompanyReportByIDParams, len(mmDeleteCompanyReportByID.callArgs))
+	copy(argCopy, mmDeleteCompanyReportByID.callArgs)
+
+	mmDeleteCompanyReportByID.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteCompanyReportByIDDone returns true if the count of the DeleteCompanyReportByID invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockDeleteCompanyReportByIDDone() bool {
+	if m.DeleteCompanyReportByIDMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteCompanyReportByIDMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteCompanyReportByIDMock.invocationsDone()
+}
+
+// MinimockDeleteCompanyReportByIDInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockDeleteCompanyReportByIDInspect() {
+	for _, e := range m.DeleteCompanyReportByIDMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteCompanyReportByID at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteCompanyReportByIDCounter := mm_atomic.LoadUint64(&m.afterDeleteCompanyReportByIDCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteCompanyReportByIDMock.defaultExpectation != nil && afterDeleteCompanyReportByIDCounter < 1 {
+		if m.DeleteCompanyReportByIDMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteCompanyReportByID at\n%s", m.DeleteCompanyReportByIDMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteCompanyReportByID at\n%s with params: %#v", m.DeleteCompanyReportByIDMock.defaultExpectation.expectationOrigins.origin, *m.DeleteCompanyReportByIDMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteCompanyReportByID != nil && afterDeleteCompanyReportByIDCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.DeleteCompanyReportByID at\n%s", m.funcDeleteCompanyReportByIDOrigin)
+	}
+
+	if !m.DeleteCompanyReportByIDMock.invocationsDone() && afterDeleteCompanyReportByIDCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.DeleteCompanyReportByID at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteCompanyReportByIDMock.expectedInvocations), m.DeleteCompanyReportByIDMock.expectedInvocationsOrigin, afterDeleteCompanyReportByIDCounter)
+	}
+}
+
+type mRepositoryMockDeleteUnloadByID struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockDeleteUnloadByIDExpectation
+	expectations       []*RepositoryMockDeleteUnloadByIDExpectation
+
+	callArgs []*RepositoryMockDeleteUnloadByIDParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockDeleteUnloadByIDExpectation specifies expectation struct of the Repository.DeleteUnloadByID
+type RepositoryMockDeleteUnloadByIDExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockDeleteUnloadByIDParams
+	paramPtrs          *RepositoryMockDeleteUnloadByIDParamPtrs
+	expectationOrigins RepositoryMockDeleteUnloadByIDExpectationOrigins
+	results            *RepositoryMockDeleteUnloadByIDResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockDeleteUnloadByIDParams contains parameters of the Repository.DeleteUnloadByID
+type RepositoryMockDeleteUnloadByIDParams struct {
+	ctx      context.Context
+	unloadID int64
+}
+
+// RepositoryMockDeleteUnloadByIDParamPtrs contains pointers to parameters of the Repository.DeleteUnloadByID
+type RepositoryMockDeleteUnloadByIDParamPtrs struct {
+	ctx      *context.Context
+	unloadID *int64
+}
+
+// RepositoryMockDeleteUnloadByIDResults contains results of the Repository.DeleteUnloadByID
+type RepositoryMockDeleteUnloadByIDResults struct {
+	err error
+}
+
+// RepositoryMockDeleteUnloadByIDOrigins contains origins of expectations of the Repository.DeleteUnloadByID
+type RepositoryMockDeleteUnloadByIDExpectationOrigins struct {
+	origin         string
+	originCtx      string
+	originUnloadID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) Optional() *mRepositoryMockDeleteUnloadByID {
+	mmDeleteUnloadByID.optional = true
+	return mmDeleteUnloadByID
+}
+
+// Expect sets up expected params for Repository.DeleteUnloadByID
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) Expect(ctx context.Context, unloadID int64) *mRepositoryMockDeleteUnloadByID {
+	if mmDeleteUnloadByID.mock.funcDeleteUnloadByID != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("RepositoryMock.DeleteUnloadByID mock is already set by Set")
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation == nil {
+		mmDeleteUnloadByID.defaultExpectation = &RepositoryMockDeleteUnloadByIDExpectation{}
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation.paramPtrs != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("RepositoryMock.DeleteUnloadByID mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteUnloadByID.defaultExpectation.params = &RepositoryMockDeleteUnloadByIDParams{ctx, unloadID}
+	mmDeleteUnloadByID.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteUnloadByID.expectations {
+		if minimock.Equal(e.params, mmDeleteUnloadByID.defaultExpectation.params) {
+			mmDeleteUnloadByID.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteUnloadByID.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteUnloadByID
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.DeleteUnloadByID
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) ExpectCtxParam1(ctx context.Context) *mRepositoryMockDeleteUnloadByID {
+	if mmDeleteUnloadByID.mock.funcDeleteUnloadByID != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("RepositoryMock.DeleteUnloadByID mock is already set by Set")
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation == nil {
+		mmDeleteUnloadByID.defaultExpectation = &RepositoryMockDeleteUnloadByIDExpectation{}
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation.params != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("RepositoryMock.DeleteUnloadByID mock is already set by Expect")
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation.paramPtrs == nil {
+		mmDeleteUnloadByID.defaultExpectation.paramPtrs = &RepositoryMockDeleteUnloadByIDParamPtrs{}
+	}
+	mmDeleteUnloadByID.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteUnloadByID.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteUnloadByID
+}
+
+// ExpectUnloadIDParam2 sets up expected param unloadID for Repository.DeleteUnloadByID
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) ExpectUnloadIDParam2(unloadID int64) *mRepositoryMockDeleteUnloadByID {
+	if mmDeleteUnloadByID.mock.funcDeleteUnloadByID != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("RepositoryMock.DeleteUnloadByID mock is already set by Set")
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation == nil {
+		mmDeleteUnloadByID.defaultExpectation = &RepositoryMockDeleteUnloadByIDExpectation{}
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation.params != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("RepositoryMock.DeleteUnloadByID mock is already set by Expect")
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation.paramPtrs == nil {
+		mmDeleteUnloadByID.defaultExpectation.paramPtrs = &RepositoryMockDeleteUnloadByIDParamPtrs{}
+	}
+	mmDeleteUnloadByID.defaultExpectation.paramPtrs.unloadID = &unloadID
+	mmDeleteUnloadByID.defaultExpectation.expectationOrigins.originUnloadID = minimock.CallerInfo(1)
+
+	return mmDeleteUnloadByID
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.DeleteUnloadByID
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) Inspect(f func(ctx context.Context, unloadID int64)) *mRepositoryMockDeleteUnloadByID {
+	if mmDeleteUnloadByID.mock.inspectFuncDeleteUnloadByID != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("Inspect function is already set for RepositoryMock.DeleteUnloadByID")
+	}
+
+	mmDeleteUnloadByID.mock.inspectFuncDeleteUnloadByID = f
+
+	return mmDeleteUnloadByID
+}
+
+// Return sets up results that will be returned by Repository.DeleteUnloadByID
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) Return(err error) *RepositoryMock {
+	if mmDeleteUnloadByID.mock.funcDeleteUnloadByID != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("RepositoryMock.DeleteUnloadByID mock is already set by Set")
+	}
+
+	if mmDeleteUnloadByID.defaultExpectation == nil {
+		mmDeleteUnloadByID.defaultExpectation = &RepositoryMockDeleteUnloadByIDExpectation{mock: mmDeleteUnloadByID.mock}
+	}
+	mmDeleteUnloadByID.defaultExpectation.results = &RepositoryMockDeleteUnloadByIDResults{err}
+	mmDeleteUnloadByID.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteUnloadByID.mock
+}
+
+// Set uses given function f to mock the Repository.DeleteUnloadByID method
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) Set(f func(ctx context.Context, unloadID int64) (err error)) *RepositoryMock {
+	if mmDeleteUnloadByID.defaultExpectation != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("Default expectation is already set for the Repository.DeleteUnloadByID method")
+	}
+
+	if len(mmDeleteUnloadByID.expectations) > 0 {
+		mmDeleteUnloadByID.mock.t.Fatalf("Some expectations are already set for the Repository.DeleteUnloadByID method")
+	}
+
+	mmDeleteUnloadByID.mock.funcDeleteUnloadByID = f
+	mmDeleteUnloadByID.mock.funcDeleteUnloadByIDOrigin = minimock.CallerInfo(1)
+	return mmDeleteUnloadByID.mock
+}
+
+// When sets expectation for the Repository.DeleteUnloadByID which will trigger the result defined by the following
+// Then helper
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) When(ctx context.Context, unloadID int64) *RepositoryMockDeleteUnloadByIDExpectation {
+	if mmDeleteUnloadByID.mock.funcDeleteUnloadByID != nil {
+		mmDeleteUnloadByID.mock.t.Fatalf("RepositoryMock.DeleteUnloadByID mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockDeleteUnloadByIDExpectation{
+		mock:               mmDeleteUnloadByID.mock,
+		params:             &RepositoryMockDeleteUnloadByIDParams{ctx, unloadID},
+		expectationOrigins: RepositoryMockDeleteUnloadByIDExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteUnloadByID.expectations = append(mmDeleteUnloadByID.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.DeleteUnloadByID return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockDeleteUnloadByIDExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockDeleteUnloadByIDResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.DeleteUnloadByID should be invoked
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) Times(n uint64) *mRepositoryMockDeleteUnloadByID {
+	if n == 0 {
+		mmDeleteUnloadByID.mock.t.Fatalf("Times of RepositoryMock.DeleteUnloadByID mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteUnloadByID.expectedInvocations, n)
+	mmDeleteUnloadByID.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteUnloadByID
+}
+
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) invocationsDone() bool {
+	if len(mmDeleteUnloadByID.expectations) == 0 && mmDeleteUnloadByID.defaultExpectation == nil && mmDeleteUnloadByID.mock.funcDeleteUnloadByID == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteUnloadByID.mock.afterDeleteUnloadByIDCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteUnloadByID.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteUnloadByID implements mm_admin.Repository
+func (mmDeleteUnloadByID *RepositoryMock) DeleteUnloadByID(ctx context.Context, unloadID int64) (err error) {
+	mm_atomic.AddUint64(&mmDeleteUnloadByID.beforeDeleteUnloadByIDCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteUnloadByID.afterDeleteUnloadByIDCounter, 1)
+
+	mmDeleteUnloadByID.t.Helper()
+
+	if mmDeleteUnloadByID.inspectFuncDeleteUnloadByID != nil {
+		mmDeleteUnloadByID.inspectFuncDeleteUnloadByID(ctx, unloadID)
+	}
+
+	mm_params := RepositoryMockDeleteUnloadByIDParams{ctx, unloadID}
+
+	// Record call args
+	mmDeleteUnloadByID.DeleteUnloadByIDMock.mutex.Lock()
+	mmDeleteUnloadByID.DeleteUnloadByIDMock.callArgs = append(mmDeleteUnloadByID.DeleteUnloadByIDMock.callArgs, &mm_params)
+	mmDeleteUnloadByID.DeleteUnloadByIDMock.mutex.Unlock()
+
+	for _, e := range mmDeleteUnloadByID.DeleteUnloadByIDMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDeleteUnloadByID.DeleteUnloadByIDMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteUnloadByID.DeleteUnloadByIDMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteUnloadByID.DeleteUnloadByIDMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteUnloadByID.DeleteUnloadByIDMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockDeleteUnloadByIDParams{ctx, unloadID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteUnloadByID.t.Errorf("RepositoryMock.DeleteUnloadByID got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteUnloadByID.DeleteUnloadByIDMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.unloadID != nil && !minimock.Equal(*mm_want_ptrs.unloadID, mm_got.unloadID) {
+				mmDeleteUnloadByID.t.Errorf("RepositoryMock.DeleteUnloadByID got unexpected parameter unloadID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteUnloadByID.DeleteUnloadByIDMock.defaultExpectation.expectationOrigins.originUnloadID, *mm_want_ptrs.unloadID, mm_got.unloadID, minimock.Diff(*mm_want_ptrs.unloadID, mm_got.unloadID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteUnloadByID.t.Errorf("RepositoryMock.DeleteUnloadByID got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteUnloadByID.DeleteUnloadByIDMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteUnloadByID.DeleteUnloadByIDMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteUnloadByID.t.Fatal("No results are set for the RepositoryMock.DeleteUnloadByID")
+		}
+		return (*mm_results).err
+	}
+	if mmDeleteUnloadByID.funcDeleteUnloadByID != nil {
+		return mmDeleteUnloadByID.funcDeleteUnloadByID(ctx, unloadID)
+	}
+	mmDeleteUnloadByID.t.Fatalf("Unexpected call to RepositoryMock.DeleteUnloadByID. %v %v", ctx, unloadID)
+	return
+}
+
+// DeleteUnloadByIDAfterCounter returns a count of finished RepositoryMock.DeleteUnloadByID invocations
+func (mmDeleteUnloadByID *RepositoryMock) DeleteUnloadByIDAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteUnloadByID.afterDeleteUnloadByIDCounter)
+}
+
+// DeleteUnloadByIDBeforeCounter returns a count of RepositoryMock.DeleteUnloadByID invocations
+func (mmDeleteUnloadByID *RepositoryMock) DeleteUnloadByIDBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteUnloadByID.beforeDeleteUnloadByIDCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.DeleteUnloadByID.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteUnloadByID *mRepositoryMockDeleteUnloadByID) Calls() []*RepositoryMockDeleteUnloadByIDParams {
+	mmDeleteUnloadByID.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockDeleteUnloadByIDParams, len(mmDeleteUnloadByID.callArgs))
+	copy(argCopy, mmDeleteUnloadByID.callArgs)
+
+	mmDeleteUnloadByID.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteUnloadByIDDone returns true if the count of the DeleteUnloadByID invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockDeleteUnloadByIDDone() bool {
+	if m.DeleteUnloadByIDMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteUnloadByIDMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteUnloadByIDMock.invocationsDone()
+}
+
+// MinimockDeleteUnloadByIDInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockDeleteUnloadByIDInspect() {
+	for _, e := range m.DeleteUnloadByIDMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteUnloadByID at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteUnloadByIDCounter := mm_atomic.LoadUint64(&m.afterDeleteUnloadByIDCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteUnloadByIDMock.defaultExpectation != nil && afterDeleteUnloadByIDCounter < 1 {
+		if m.DeleteUnloadByIDMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteUnloadByID at\n%s", m.DeleteUnloadByIDMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.DeleteUnloadByID at\n%s with params: %#v", m.DeleteUnloadByIDMock.defaultExpectation.expectationOrigins.origin, *m.DeleteUnloadByIDMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteUnloadByID != nil && afterDeleteUnloadByIDCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.DeleteUnloadByID at\n%s", m.funcDeleteUnloadByIDOrigin)
+	}
+
+	if !m.DeleteUnloadByIDMock.invocationsDone() && afterDeleteUnloadByIDCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.DeleteUnloadByID at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteUnloadByIDMock.expectedInvocations), m.DeleteUnloadByIDMock.expectedInvocationsOrigin, afterDeleteUnloadByIDCounter)
 	}
 }
 
@@ -1778,52 +2875,53 @@ func (m *RepositoryMock) MinimockGetTableStatsInspect() {
 	}
 }
 
-type mRepositoryMockMarkCompanyReportDeleted struct {
+type mRepositoryMockGetUnloadByID struct {
 	optional           bool
 	mock               *RepositoryMock
-	defaultExpectation *RepositoryMockMarkCompanyReportDeletedExpectation
-	expectations       []*RepositoryMockMarkCompanyReportDeletedExpectation
+	defaultExpectation *RepositoryMockGetUnloadByIDExpectation
+	expectations       []*RepositoryMockGetUnloadByIDExpectation
 
-	callArgs []*RepositoryMockMarkCompanyReportDeletedParams
+	callArgs []*RepositoryMockGetUnloadByIDParams
 	mutex    sync.RWMutex
 
 	expectedInvocations       uint64
 	expectedInvocationsOrigin string
 }
 
-// RepositoryMockMarkCompanyReportDeletedExpectation specifies expectation struct of the Repository.MarkCompanyReportDeleted
-type RepositoryMockMarkCompanyReportDeletedExpectation struct {
+// RepositoryMockGetUnloadByIDExpectation specifies expectation struct of the Repository.GetUnloadByID
+type RepositoryMockGetUnloadByIDExpectation struct {
 	mock               *RepositoryMock
-	params             *RepositoryMockMarkCompanyReportDeletedParams
-	paramPtrs          *RepositoryMockMarkCompanyReportDeletedParamPtrs
-	expectationOrigins RepositoryMockMarkCompanyReportDeletedExpectationOrigins
-	results            *RepositoryMockMarkCompanyReportDeletedResults
+	params             *RepositoryMockGetUnloadByIDParams
+	paramPtrs          *RepositoryMockGetUnloadByIDParamPtrs
+	expectationOrigins RepositoryMockGetUnloadByIDExpectationOrigins
+	results            *RepositoryMockGetUnloadByIDResults
 	returnOrigin       string
 	Counter            uint64
 }
 
-// RepositoryMockMarkCompanyReportDeletedParams contains parameters of the Repository.MarkCompanyReportDeleted
-type RepositoryMockMarkCompanyReportDeletedParams struct {
+// RepositoryMockGetUnloadByIDParams contains parameters of the Repository.GetUnloadByID
+type RepositoryMockGetUnloadByIDParams struct {
 	ctx      context.Context
-	reportID int64
+	unloadID int64
 }
 
-// RepositoryMockMarkCompanyReportDeletedParamPtrs contains pointers to parameters of the Repository.MarkCompanyReportDeleted
-type RepositoryMockMarkCompanyReportDeletedParamPtrs struct {
+// RepositoryMockGetUnloadByIDParamPtrs contains pointers to parameters of the Repository.GetUnloadByID
+type RepositoryMockGetUnloadByIDParamPtrs struct {
 	ctx      *context.Context
-	reportID *int64
+	unloadID *int64
 }
 
-// RepositoryMockMarkCompanyReportDeletedResults contains results of the Repository.MarkCompanyReportDeleted
-type RepositoryMockMarkCompanyReportDeletedResults struct {
+// RepositoryMockGetUnloadByIDResults contains results of the Repository.GetUnloadByID
+type RepositoryMockGetUnloadByIDResults struct {
+	up1 *adminrepo.Unload
 	err error
 }
 
-// RepositoryMockMarkCompanyReportDeletedOrigins contains origins of expectations of the Repository.MarkCompanyReportDeleted
-type RepositoryMockMarkCompanyReportDeletedExpectationOrigins struct {
+// RepositoryMockGetUnloadByIDOrigins contains origins of expectations of the Repository.GetUnloadByID
+type RepositoryMockGetUnloadByIDExpectationOrigins struct {
 	origin         string
 	originCtx      string
-	originReportID string
+	originUnloadID string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -1831,292 +2929,1570 @@ type RepositoryMockMarkCompanyReportDeletedExpectationOrigins struct {
 // Optional() makes method check to work in '0 or more' mode.
 // It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
 // catch the problems when the expected method call is totally skipped during test run.
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) Optional() *mRepositoryMockMarkCompanyReportDeleted {
-	mmMarkCompanyReportDeleted.optional = true
-	return mmMarkCompanyReportDeleted
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) Optional() *mRepositoryMockGetUnloadByID {
+	mmGetUnloadByID.optional = true
+	return mmGetUnloadByID
 }
 
-// Expect sets up expected params for Repository.MarkCompanyReportDeleted
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) Expect(ctx context.Context, reportID int64) *mRepositoryMockMarkCompanyReportDeleted {
-	if mmMarkCompanyReportDeleted.mock.funcMarkCompanyReportDeleted != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("RepositoryMock.MarkCompanyReportDeleted mock is already set by Set")
+// Expect sets up expected params for Repository.GetUnloadByID
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) Expect(ctx context.Context, unloadID int64) *mRepositoryMockGetUnloadByID {
+	if mmGetUnloadByID.mock.funcGetUnloadByID != nil {
+		mmGetUnloadByID.mock.t.Fatalf("RepositoryMock.GetUnloadByID mock is already set by Set")
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation == nil {
-		mmMarkCompanyReportDeleted.defaultExpectation = &RepositoryMockMarkCompanyReportDeletedExpectation{}
+	if mmGetUnloadByID.defaultExpectation == nil {
+		mmGetUnloadByID.defaultExpectation = &RepositoryMockGetUnloadByIDExpectation{}
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation.paramPtrs != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("RepositoryMock.MarkCompanyReportDeleted mock is already set by ExpectParams functions")
+	if mmGetUnloadByID.defaultExpectation.paramPtrs != nil {
+		mmGetUnloadByID.mock.t.Fatalf("RepositoryMock.GetUnloadByID mock is already set by ExpectParams functions")
 	}
 
-	mmMarkCompanyReportDeleted.defaultExpectation.params = &RepositoryMockMarkCompanyReportDeletedParams{ctx, reportID}
-	mmMarkCompanyReportDeleted.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
-	for _, e := range mmMarkCompanyReportDeleted.expectations {
-		if minimock.Equal(e.params, mmMarkCompanyReportDeleted.defaultExpectation.params) {
-			mmMarkCompanyReportDeleted.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmMarkCompanyReportDeleted.defaultExpectation.params)
+	mmGetUnloadByID.defaultExpectation.params = &RepositoryMockGetUnloadByIDParams{ctx, unloadID}
+	mmGetUnloadByID.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetUnloadByID.expectations {
+		if minimock.Equal(e.params, mmGetUnloadByID.defaultExpectation.params) {
+			mmGetUnloadByID.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetUnloadByID.defaultExpectation.params)
 		}
 	}
 
-	return mmMarkCompanyReportDeleted
+	return mmGetUnloadByID
 }
 
-// ExpectCtxParam1 sets up expected param ctx for Repository.MarkCompanyReportDeleted
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) ExpectCtxParam1(ctx context.Context) *mRepositoryMockMarkCompanyReportDeleted {
-	if mmMarkCompanyReportDeleted.mock.funcMarkCompanyReportDeleted != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("RepositoryMock.MarkCompanyReportDeleted mock is already set by Set")
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetUnloadByID
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetUnloadByID {
+	if mmGetUnloadByID.mock.funcGetUnloadByID != nil {
+		mmGetUnloadByID.mock.t.Fatalf("RepositoryMock.GetUnloadByID mock is already set by Set")
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation == nil {
-		mmMarkCompanyReportDeleted.defaultExpectation = &RepositoryMockMarkCompanyReportDeletedExpectation{}
+	if mmGetUnloadByID.defaultExpectation == nil {
+		mmGetUnloadByID.defaultExpectation = &RepositoryMockGetUnloadByIDExpectation{}
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation.params != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("RepositoryMock.MarkCompanyReportDeleted mock is already set by Expect")
+	if mmGetUnloadByID.defaultExpectation.params != nil {
+		mmGetUnloadByID.mock.t.Fatalf("RepositoryMock.GetUnloadByID mock is already set by Expect")
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation.paramPtrs == nil {
-		mmMarkCompanyReportDeleted.defaultExpectation.paramPtrs = &RepositoryMockMarkCompanyReportDeletedParamPtrs{}
+	if mmGetUnloadByID.defaultExpectation.paramPtrs == nil {
+		mmGetUnloadByID.defaultExpectation.paramPtrs = &RepositoryMockGetUnloadByIDParamPtrs{}
 	}
-	mmMarkCompanyReportDeleted.defaultExpectation.paramPtrs.ctx = &ctx
-	mmMarkCompanyReportDeleted.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+	mmGetUnloadByID.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetUnloadByID.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
 
-	return mmMarkCompanyReportDeleted
+	return mmGetUnloadByID
 }
 
-// ExpectReportIDParam2 sets up expected param reportID for Repository.MarkCompanyReportDeleted
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) ExpectReportIDParam2(reportID int64) *mRepositoryMockMarkCompanyReportDeleted {
-	if mmMarkCompanyReportDeleted.mock.funcMarkCompanyReportDeleted != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("RepositoryMock.MarkCompanyReportDeleted mock is already set by Set")
+// ExpectUnloadIDParam2 sets up expected param unloadID for Repository.GetUnloadByID
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) ExpectUnloadIDParam2(unloadID int64) *mRepositoryMockGetUnloadByID {
+	if mmGetUnloadByID.mock.funcGetUnloadByID != nil {
+		mmGetUnloadByID.mock.t.Fatalf("RepositoryMock.GetUnloadByID mock is already set by Set")
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation == nil {
-		mmMarkCompanyReportDeleted.defaultExpectation = &RepositoryMockMarkCompanyReportDeletedExpectation{}
+	if mmGetUnloadByID.defaultExpectation == nil {
+		mmGetUnloadByID.defaultExpectation = &RepositoryMockGetUnloadByIDExpectation{}
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation.params != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("RepositoryMock.MarkCompanyReportDeleted mock is already set by Expect")
+	if mmGetUnloadByID.defaultExpectation.params != nil {
+		mmGetUnloadByID.mock.t.Fatalf("RepositoryMock.GetUnloadByID mock is already set by Expect")
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation.paramPtrs == nil {
-		mmMarkCompanyReportDeleted.defaultExpectation.paramPtrs = &RepositoryMockMarkCompanyReportDeletedParamPtrs{}
+	if mmGetUnloadByID.defaultExpectation.paramPtrs == nil {
+		mmGetUnloadByID.defaultExpectation.paramPtrs = &RepositoryMockGetUnloadByIDParamPtrs{}
 	}
-	mmMarkCompanyReportDeleted.defaultExpectation.paramPtrs.reportID = &reportID
-	mmMarkCompanyReportDeleted.defaultExpectation.expectationOrigins.originReportID = minimock.CallerInfo(1)
+	mmGetUnloadByID.defaultExpectation.paramPtrs.unloadID = &unloadID
+	mmGetUnloadByID.defaultExpectation.expectationOrigins.originUnloadID = minimock.CallerInfo(1)
 
-	return mmMarkCompanyReportDeleted
+	return mmGetUnloadByID
 }
 
-// Inspect accepts an inspector function that has same arguments as the Repository.MarkCompanyReportDeleted
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) Inspect(f func(ctx context.Context, reportID int64)) *mRepositoryMockMarkCompanyReportDeleted {
-	if mmMarkCompanyReportDeleted.mock.inspectFuncMarkCompanyReportDeleted != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("Inspect function is already set for RepositoryMock.MarkCompanyReportDeleted")
+// Inspect accepts an inspector function that has same arguments as the Repository.GetUnloadByID
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) Inspect(f func(ctx context.Context, unloadID int64)) *mRepositoryMockGetUnloadByID {
+	if mmGetUnloadByID.mock.inspectFuncGetUnloadByID != nil {
+		mmGetUnloadByID.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetUnloadByID")
 	}
 
-	mmMarkCompanyReportDeleted.mock.inspectFuncMarkCompanyReportDeleted = f
+	mmGetUnloadByID.mock.inspectFuncGetUnloadByID = f
 
-	return mmMarkCompanyReportDeleted
+	return mmGetUnloadByID
 }
 
-// Return sets up results that will be returned by Repository.MarkCompanyReportDeleted
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) Return(err error) *RepositoryMock {
-	if mmMarkCompanyReportDeleted.mock.funcMarkCompanyReportDeleted != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("RepositoryMock.MarkCompanyReportDeleted mock is already set by Set")
+// Return sets up results that will be returned by Repository.GetUnloadByID
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) Return(up1 *adminrepo.Unload, err error) *RepositoryMock {
+	if mmGetUnloadByID.mock.funcGetUnloadByID != nil {
+		mmGetUnloadByID.mock.t.Fatalf("RepositoryMock.GetUnloadByID mock is already set by Set")
 	}
 
-	if mmMarkCompanyReportDeleted.defaultExpectation == nil {
-		mmMarkCompanyReportDeleted.defaultExpectation = &RepositoryMockMarkCompanyReportDeletedExpectation{mock: mmMarkCompanyReportDeleted.mock}
+	if mmGetUnloadByID.defaultExpectation == nil {
+		mmGetUnloadByID.defaultExpectation = &RepositoryMockGetUnloadByIDExpectation{mock: mmGetUnloadByID.mock}
 	}
-	mmMarkCompanyReportDeleted.defaultExpectation.results = &RepositoryMockMarkCompanyReportDeletedResults{err}
-	mmMarkCompanyReportDeleted.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
-	return mmMarkCompanyReportDeleted.mock
+	mmGetUnloadByID.defaultExpectation.results = &RepositoryMockGetUnloadByIDResults{up1, err}
+	mmGetUnloadByID.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetUnloadByID.mock
 }
 
-// Set uses given function f to mock the Repository.MarkCompanyReportDeleted method
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) Set(f func(ctx context.Context, reportID int64) (err error)) *RepositoryMock {
-	if mmMarkCompanyReportDeleted.defaultExpectation != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("Default expectation is already set for the Repository.MarkCompanyReportDeleted method")
+// Set uses given function f to mock the Repository.GetUnloadByID method
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) Set(f func(ctx context.Context, unloadID int64) (up1 *adminrepo.Unload, err error)) *RepositoryMock {
+	if mmGetUnloadByID.defaultExpectation != nil {
+		mmGetUnloadByID.mock.t.Fatalf("Default expectation is already set for the Repository.GetUnloadByID method")
 	}
 
-	if len(mmMarkCompanyReportDeleted.expectations) > 0 {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("Some expectations are already set for the Repository.MarkCompanyReportDeleted method")
+	if len(mmGetUnloadByID.expectations) > 0 {
+		mmGetUnloadByID.mock.t.Fatalf("Some expectations are already set for the Repository.GetUnloadByID method")
 	}
 
-	mmMarkCompanyReportDeleted.mock.funcMarkCompanyReportDeleted = f
-	mmMarkCompanyReportDeleted.mock.funcMarkCompanyReportDeletedOrigin = minimock.CallerInfo(1)
-	return mmMarkCompanyReportDeleted.mock
+	mmGetUnloadByID.mock.funcGetUnloadByID = f
+	mmGetUnloadByID.mock.funcGetUnloadByIDOrigin = minimock.CallerInfo(1)
+	return mmGetUnloadByID.mock
 }
 
-// When sets expectation for the Repository.MarkCompanyReportDeleted which will trigger the result defined by the following
+// When sets expectation for the Repository.GetUnloadByID which will trigger the result defined by the following
 // Then helper
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) When(ctx context.Context, reportID int64) *RepositoryMockMarkCompanyReportDeletedExpectation {
-	if mmMarkCompanyReportDeleted.mock.funcMarkCompanyReportDeleted != nil {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("RepositoryMock.MarkCompanyReportDeleted mock is already set by Set")
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) When(ctx context.Context, unloadID int64) *RepositoryMockGetUnloadByIDExpectation {
+	if mmGetUnloadByID.mock.funcGetUnloadByID != nil {
+		mmGetUnloadByID.mock.t.Fatalf("RepositoryMock.GetUnloadByID mock is already set by Set")
 	}
 
-	expectation := &RepositoryMockMarkCompanyReportDeletedExpectation{
-		mock:               mmMarkCompanyReportDeleted.mock,
-		params:             &RepositoryMockMarkCompanyReportDeletedParams{ctx, reportID},
-		expectationOrigins: RepositoryMockMarkCompanyReportDeletedExpectationOrigins{origin: minimock.CallerInfo(1)},
+	expectation := &RepositoryMockGetUnloadByIDExpectation{
+		mock:               mmGetUnloadByID.mock,
+		params:             &RepositoryMockGetUnloadByIDParams{ctx, unloadID},
+		expectationOrigins: RepositoryMockGetUnloadByIDExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
-	mmMarkCompanyReportDeleted.expectations = append(mmMarkCompanyReportDeleted.expectations, expectation)
+	mmGetUnloadByID.expectations = append(mmGetUnloadByID.expectations, expectation)
 	return expectation
 }
 
-// Then sets up Repository.MarkCompanyReportDeleted return parameters for the expectation previously defined by the When method
-func (e *RepositoryMockMarkCompanyReportDeletedExpectation) Then(err error) *RepositoryMock {
-	e.results = &RepositoryMockMarkCompanyReportDeletedResults{err}
+// Then sets up Repository.GetUnloadByID return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetUnloadByIDExpectation) Then(up1 *adminrepo.Unload, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetUnloadByIDResults{up1, err}
 	return e.mock
 }
 
-// Times sets number of times Repository.MarkCompanyReportDeleted should be invoked
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) Times(n uint64) *mRepositoryMockMarkCompanyReportDeleted {
+// Times sets number of times Repository.GetUnloadByID should be invoked
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) Times(n uint64) *mRepositoryMockGetUnloadByID {
 	if n == 0 {
-		mmMarkCompanyReportDeleted.mock.t.Fatalf("Times of RepositoryMock.MarkCompanyReportDeleted mock can not be zero")
+		mmGetUnloadByID.mock.t.Fatalf("Times of RepositoryMock.GetUnloadByID mock can not be zero")
 	}
-	mm_atomic.StoreUint64(&mmMarkCompanyReportDeleted.expectedInvocations, n)
-	mmMarkCompanyReportDeleted.expectedInvocationsOrigin = minimock.CallerInfo(1)
-	return mmMarkCompanyReportDeleted
+	mm_atomic.StoreUint64(&mmGetUnloadByID.expectedInvocations, n)
+	mmGetUnloadByID.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetUnloadByID
 }
 
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) invocationsDone() bool {
-	if len(mmMarkCompanyReportDeleted.expectations) == 0 && mmMarkCompanyReportDeleted.defaultExpectation == nil && mmMarkCompanyReportDeleted.mock.funcMarkCompanyReportDeleted == nil {
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) invocationsDone() bool {
+	if len(mmGetUnloadByID.expectations) == 0 && mmGetUnloadByID.defaultExpectation == nil && mmGetUnloadByID.mock.funcGetUnloadByID == nil {
 		return true
 	}
 
-	totalInvocations := mm_atomic.LoadUint64(&mmMarkCompanyReportDeleted.mock.afterMarkCompanyReportDeletedCounter)
-	expectedInvocations := mm_atomic.LoadUint64(&mmMarkCompanyReportDeleted.expectedInvocations)
+	totalInvocations := mm_atomic.LoadUint64(&mmGetUnloadByID.mock.afterGetUnloadByIDCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetUnloadByID.expectedInvocations)
 
 	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
 }
 
-// MarkCompanyReportDeleted implements mm_admin.Repository
-func (mmMarkCompanyReportDeleted *RepositoryMock) MarkCompanyReportDeleted(ctx context.Context, reportID int64) (err error) {
-	mm_atomic.AddUint64(&mmMarkCompanyReportDeleted.beforeMarkCompanyReportDeletedCounter, 1)
-	defer mm_atomic.AddUint64(&mmMarkCompanyReportDeleted.afterMarkCompanyReportDeletedCounter, 1)
+// GetUnloadByID implements mm_admin.Repository
+func (mmGetUnloadByID *RepositoryMock) GetUnloadByID(ctx context.Context, unloadID int64) (up1 *adminrepo.Unload, err error) {
+	mm_atomic.AddUint64(&mmGetUnloadByID.beforeGetUnloadByIDCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetUnloadByID.afterGetUnloadByIDCounter, 1)
 
-	mmMarkCompanyReportDeleted.t.Helper()
+	mmGetUnloadByID.t.Helper()
 
-	if mmMarkCompanyReportDeleted.inspectFuncMarkCompanyReportDeleted != nil {
-		mmMarkCompanyReportDeleted.inspectFuncMarkCompanyReportDeleted(ctx, reportID)
+	if mmGetUnloadByID.inspectFuncGetUnloadByID != nil {
+		mmGetUnloadByID.inspectFuncGetUnloadByID(ctx, unloadID)
 	}
 
-	mm_params := RepositoryMockMarkCompanyReportDeletedParams{ctx, reportID}
+	mm_params := RepositoryMockGetUnloadByIDParams{ctx, unloadID}
 
 	// Record call args
-	mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.mutex.Lock()
-	mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.callArgs = append(mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.callArgs, &mm_params)
-	mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.mutex.Unlock()
+	mmGetUnloadByID.GetUnloadByIDMock.mutex.Lock()
+	mmGetUnloadByID.GetUnloadByIDMock.callArgs = append(mmGetUnloadByID.GetUnloadByIDMock.callArgs, &mm_params)
+	mmGetUnloadByID.GetUnloadByIDMock.mutex.Unlock()
 
-	for _, e := range mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.expectations {
+	for _, e := range mmGetUnloadByID.GetUnloadByIDMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.up1, e.results.err
+		}
+	}
+
+	if mmGetUnloadByID.GetUnloadByIDMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetUnloadByID.GetUnloadByIDMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetUnloadByID.GetUnloadByIDMock.defaultExpectation.params
+		mm_want_ptrs := mmGetUnloadByID.GetUnloadByIDMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetUnloadByIDParams{ctx, unloadID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetUnloadByID.t.Errorf("RepositoryMock.GetUnloadByID got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetUnloadByID.GetUnloadByIDMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.unloadID != nil && !minimock.Equal(*mm_want_ptrs.unloadID, mm_got.unloadID) {
+				mmGetUnloadByID.t.Errorf("RepositoryMock.GetUnloadByID got unexpected parameter unloadID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetUnloadByID.GetUnloadByIDMock.defaultExpectation.expectationOrigins.originUnloadID, *mm_want_ptrs.unloadID, mm_got.unloadID, minimock.Diff(*mm_want_ptrs.unloadID, mm_got.unloadID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetUnloadByID.t.Errorf("RepositoryMock.GetUnloadByID got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetUnloadByID.GetUnloadByIDMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetUnloadByID.GetUnloadByIDMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetUnloadByID.t.Fatal("No results are set for the RepositoryMock.GetUnloadByID")
+		}
+		return (*mm_results).up1, (*mm_results).err
+	}
+	if mmGetUnloadByID.funcGetUnloadByID != nil {
+		return mmGetUnloadByID.funcGetUnloadByID(ctx, unloadID)
+	}
+	mmGetUnloadByID.t.Fatalf("Unexpected call to RepositoryMock.GetUnloadByID. %v %v", ctx, unloadID)
+	return
+}
+
+// GetUnloadByIDAfterCounter returns a count of finished RepositoryMock.GetUnloadByID invocations
+func (mmGetUnloadByID *RepositoryMock) GetUnloadByIDAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetUnloadByID.afterGetUnloadByIDCounter)
+}
+
+// GetUnloadByIDBeforeCounter returns a count of RepositoryMock.GetUnloadByID invocations
+func (mmGetUnloadByID *RepositoryMock) GetUnloadByIDBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetUnloadByID.beforeGetUnloadByIDCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetUnloadByID.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetUnloadByID *mRepositoryMockGetUnloadByID) Calls() []*RepositoryMockGetUnloadByIDParams {
+	mmGetUnloadByID.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetUnloadByIDParams, len(mmGetUnloadByID.callArgs))
+	copy(argCopy, mmGetUnloadByID.callArgs)
+
+	mmGetUnloadByID.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetUnloadByIDDone returns true if the count of the GetUnloadByID invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetUnloadByIDDone() bool {
+	if m.GetUnloadByIDMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetUnloadByIDMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetUnloadByIDMock.invocationsDone()
+}
+
+// MinimockGetUnloadByIDInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetUnloadByIDInspect() {
+	for _, e := range m.GetUnloadByIDMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetUnloadByID at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetUnloadByIDCounter := mm_atomic.LoadUint64(&m.afterGetUnloadByIDCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetUnloadByIDMock.defaultExpectation != nil && afterGetUnloadByIDCounter < 1 {
+		if m.GetUnloadByIDMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetUnloadByID at\n%s", m.GetUnloadByIDMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetUnloadByID at\n%s with params: %#v", m.GetUnloadByIDMock.defaultExpectation.expectationOrigins.origin, *m.GetUnloadByIDMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetUnloadByID != nil && afterGetUnloadByIDCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetUnloadByID at\n%s", m.funcGetUnloadByIDOrigin)
+	}
+
+	if !m.GetUnloadByIDMock.invocationsDone() && afterGetUnloadByIDCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetUnloadByID at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetUnloadByIDMock.expectedInvocations), m.GetUnloadByIDMock.expectedInvocationsOrigin, afterGetUnloadByIDCounter)
+	}
+}
+
+type mRepositoryMockGetUnloads struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockGetUnloadsExpectation
+	expectations       []*RepositoryMockGetUnloadsExpectation
+
+	callArgs []*RepositoryMockGetUnloadsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockGetUnloadsExpectation specifies expectation struct of the Repository.GetUnloads
+type RepositoryMockGetUnloadsExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockGetUnloadsParams
+	paramPtrs          *RepositoryMockGetUnloadsParamPtrs
+	expectationOrigins RepositoryMockGetUnloadsExpectationOrigins
+	results            *RepositoryMockGetUnloadsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockGetUnloadsParams contains parameters of the Repository.GetUnloads
+type RepositoryMockGetUnloadsParams struct {
+	ctx    context.Context
+	filter adminrepo.UnloadsFilter
+}
+
+// RepositoryMockGetUnloadsParamPtrs contains pointers to parameters of the Repository.GetUnloads
+type RepositoryMockGetUnloadsParamPtrs struct {
+	ctx    *context.Context
+	filter *adminrepo.UnloadsFilter
+}
+
+// RepositoryMockGetUnloadsResults contains results of the Repository.GetUnloads
+type RepositoryMockGetUnloadsResults struct {
+	ua1 []adminrepo.Unload
+	err error
+}
+
+// RepositoryMockGetUnloadsOrigins contains origins of expectations of the Repository.GetUnloads
+type RepositoryMockGetUnloadsExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originFilter string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmGetUnloads *mRepositoryMockGetUnloads) Optional() *mRepositoryMockGetUnloads {
+	mmGetUnloads.optional = true
+	return mmGetUnloads
+}
+
+// Expect sets up expected params for Repository.GetUnloads
+func (mmGetUnloads *mRepositoryMockGetUnloads) Expect(ctx context.Context, filter adminrepo.UnloadsFilter) *mRepositoryMockGetUnloads {
+	if mmGetUnloads.mock.funcGetUnloads != nil {
+		mmGetUnloads.mock.t.Fatalf("RepositoryMock.GetUnloads mock is already set by Set")
+	}
+
+	if mmGetUnloads.defaultExpectation == nil {
+		mmGetUnloads.defaultExpectation = &RepositoryMockGetUnloadsExpectation{}
+	}
+
+	if mmGetUnloads.defaultExpectation.paramPtrs != nil {
+		mmGetUnloads.mock.t.Fatalf("RepositoryMock.GetUnloads mock is already set by ExpectParams functions")
+	}
+
+	mmGetUnloads.defaultExpectation.params = &RepositoryMockGetUnloadsParams{ctx, filter}
+	mmGetUnloads.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmGetUnloads.expectations {
+		if minimock.Equal(e.params, mmGetUnloads.defaultExpectation.params) {
+			mmGetUnloads.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetUnloads.defaultExpectation.params)
+		}
+	}
+
+	return mmGetUnloads
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.GetUnloads
+func (mmGetUnloads *mRepositoryMockGetUnloads) ExpectCtxParam1(ctx context.Context) *mRepositoryMockGetUnloads {
+	if mmGetUnloads.mock.funcGetUnloads != nil {
+		mmGetUnloads.mock.t.Fatalf("RepositoryMock.GetUnloads mock is already set by Set")
+	}
+
+	if mmGetUnloads.defaultExpectation == nil {
+		mmGetUnloads.defaultExpectation = &RepositoryMockGetUnloadsExpectation{}
+	}
+
+	if mmGetUnloads.defaultExpectation.params != nil {
+		mmGetUnloads.mock.t.Fatalf("RepositoryMock.GetUnloads mock is already set by Expect")
+	}
+
+	if mmGetUnloads.defaultExpectation.paramPtrs == nil {
+		mmGetUnloads.defaultExpectation.paramPtrs = &RepositoryMockGetUnloadsParamPtrs{}
+	}
+	mmGetUnloads.defaultExpectation.paramPtrs.ctx = &ctx
+	mmGetUnloads.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmGetUnloads
+}
+
+// ExpectFilterParam2 sets up expected param filter for Repository.GetUnloads
+func (mmGetUnloads *mRepositoryMockGetUnloads) ExpectFilterParam2(filter adminrepo.UnloadsFilter) *mRepositoryMockGetUnloads {
+	if mmGetUnloads.mock.funcGetUnloads != nil {
+		mmGetUnloads.mock.t.Fatalf("RepositoryMock.GetUnloads mock is already set by Set")
+	}
+
+	if mmGetUnloads.defaultExpectation == nil {
+		mmGetUnloads.defaultExpectation = &RepositoryMockGetUnloadsExpectation{}
+	}
+
+	if mmGetUnloads.defaultExpectation.params != nil {
+		mmGetUnloads.mock.t.Fatalf("RepositoryMock.GetUnloads mock is already set by Expect")
+	}
+
+	if mmGetUnloads.defaultExpectation.paramPtrs == nil {
+		mmGetUnloads.defaultExpectation.paramPtrs = &RepositoryMockGetUnloadsParamPtrs{}
+	}
+	mmGetUnloads.defaultExpectation.paramPtrs.filter = &filter
+	mmGetUnloads.defaultExpectation.expectationOrigins.originFilter = minimock.CallerInfo(1)
+
+	return mmGetUnloads
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.GetUnloads
+func (mmGetUnloads *mRepositoryMockGetUnloads) Inspect(f func(ctx context.Context, filter adminrepo.UnloadsFilter)) *mRepositoryMockGetUnloads {
+	if mmGetUnloads.mock.inspectFuncGetUnloads != nil {
+		mmGetUnloads.mock.t.Fatalf("Inspect function is already set for RepositoryMock.GetUnloads")
+	}
+
+	mmGetUnloads.mock.inspectFuncGetUnloads = f
+
+	return mmGetUnloads
+}
+
+// Return sets up results that will be returned by Repository.GetUnloads
+func (mmGetUnloads *mRepositoryMockGetUnloads) Return(ua1 []adminrepo.Unload, err error) *RepositoryMock {
+	if mmGetUnloads.mock.funcGetUnloads != nil {
+		mmGetUnloads.mock.t.Fatalf("RepositoryMock.GetUnloads mock is already set by Set")
+	}
+
+	if mmGetUnloads.defaultExpectation == nil {
+		mmGetUnloads.defaultExpectation = &RepositoryMockGetUnloadsExpectation{mock: mmGetUnloads.mock}
+	}
+	mmGetUnloads.defaultExpectation.results = &RepositoryMockGetUnloadsResults{ua1, err}
+	mmGetUnloads.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmGetUnloads.mock
+}
+
+// Set uses given function f to mock the Repository.GetUnloads method
+func (mmGetUnloads *mRepositoryMockGetUnloads) Set(f func(ctx context.Context, filter adminrepo.UnloadsFilter) (ua1 []adminrepo.Unload, err error)) *RepositoryMock {
+	if mmGetUnloads.defaultExpectation != nil {
+		mmGetUnloads.mock.t.Fatalf("Default expectation is already set for the Repository.GetUnloads method")
+	}
+
+	if len(mmGetUnloads.expectations) > 0 {
+		mmGetUnloads.mock.t.Fatalf("Some expectations are already set for the Repository.GetUnloads method")
+	}
+
+	mmGetUnloads.mock.funcGetUnloads = f
+	mmGetUnloads.mock.funcGetUnloadsOrigin = minimock.CallerInfo(1)
+	return mmGetUnloads.mock
+}
+
+// When sets expectation for the Repository.GetUnloads which will trigger the result defined by the following
+// Then helper
+func (mmGetUnloads *mRepositoryMockGetUnloads) When(ctx context.Context, filter adminrepo.UnloadsFilter) *RepositoryMockGetUnloadsExpectation {
+	if mmGetUnloads.mock.funcGetUnloads != nil {
+		mmGetUnloads.mock.t.Fatalf("RepositoryMock.GetUnloads mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockGetUnloadsExpectation{
+		mock:               mmGetUnloads.mock,
+		params:             &RepositoryMockGetUnloadsParams{ctx, filter},
+		expectationOrigins: RepositoryMockGetUnloadsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmGetUnloads.expectations = append(mmGetUnloads.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.GetUnloads return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockGetUnloadsExpectation) Then(ua1 []adminrepo.Unload, err error) *RepositoryMock {
+	e.results = &RepositoryMockGetUnloadsResults{ua1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.GetUnloads should be invoked
+func (mmGetUnloads *mRepositoryMockGetUnloads) Times(n uint64) *mRepositoryMockGetUnloads {
+	if n == 0 {
+		mmGetUnloads.mock.t.Fatalf("Times of RepositoryMock.GetUnloads mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmGetUnloads.expectedInvocations, n)
+	mmGetUnloads.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmGetUnloads
+}
+
+func (mmGetUnloads *mRepositoryMockGetUnloads) invocationsDone() bool {
+	if len(mmGetUnloads.expectations) == 0 && mmGetUnloads.defaultExpectation == nil && mmGetUnloads.mock.funcGetUnloads == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmGetUnloads.mock.afterGetUnloadsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmGetUnloads.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// GetUnloads implements mm_admin.Repository
+func (mmGetUnloads *RepositoryMock) GetUnloads(ctx context.Context, filter adminrepo.UnloadsFilter) (ua1 []adminrepo.Unload, err error) {
+	mm_atomic.AddUint64(&mmGetUnloads.beforeGetUnloadsCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetUnloads.afterGetUnloadsCounter, 1)
+
+	mmGetUnloads.t.Helper()
+
+	if mmGetUnloads.inspectFuncGetUnloads != nil {
+		mmGetUnloads.inspectFuncGetUnloads(ctx, filter)
+	}
+
+	mm_params := RepositoryMockGetUnloadsParams{ctx, filter}
+
+	// Record call args
+	mmGetUnloads.GetUnloadsMock.mutex.Lock()
+	mmGetUnloads.GetUnloadsMock.callArgs = append(mmGetUnloads.GetUnloadsMock.callArgs, &mm_params)
+	mmGetUnloads.GetUnloadsMock.mutex.Unlock()
+
+	for _, e := range mmGetUnloads.GetUnloadsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.ua1, e.results.err
+		}
+	}
+
+	if mmGetUnloads.GetUnloadsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetUnloads.GetUnloadsMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetUnloads.GetUnloadsMock.defaultExpectation.params
+		mm_want_ptrs := mmGetUnloads.GetUnloadsMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockGetUnloadsParams{ctx, filter}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmGetUnloads.t.Errorf("RepositoryMock.GetUnloads got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetUnloads.GetUnloadsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.filter != nil && !minimock.Equal(*mm_want_ptrs.filter, mm_got.filter) {
+				mmGetUnloads.t.Errorf("RepositoryMock.GetUnloads got unexpected parameter filter, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetUnloads.GetUnloadsMock.defaultExpectation.expectationOrigins.originFilter, *mm_want_ptrs.filter, mm_got.filter, minimock.Diff(*mm_want_ptrs.filter, mm_got.filter))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetUnloads.t.Errorf("RepositoryMock.GetUnloads got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmGetUnloads.GetUnloadsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetUnloads.GetUnloadsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetUnloads.t.Fatal("No results are set for the RepositoryMock.GetUnloads")
+		}
+		return (*mm_results).ua1, (*mm_results).err
+	}
+	if mmGetUnloads.funcGetUnloads != nil {
+		return mmGetUnloads.funcGetUnloads(ctx, filter)
+	}
+	mmGetUnloads.t.Fatalf("Unexpected call to RepositoryMock.GetUnloads. %v %v", ctx, filter)
+	return
+}
+
+// GetUnloadsAfterCounter returns a count of finished RepositoryMock.GetUnloads invocations
+func (mmGetUnloads *RepositoryMock) GetUnloadsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetUnloads.afterGetUnloadsCounter)
+}
+
+// GetUnloadsBeforeCounter returns a count of RepositoryMock.GetUnloads invocations
+func (mmGetUnloads *RepositoryMock) GetUnloadsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetUnloads.beforeGetUnloadsCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.GetUnloads.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetUnloads *mRepositoryMockGetUnloads) Calls() []*RepositoryMockGetUnloadsParams {
+	mmGetUnloads.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockGetUnloadsParams, len(mmGetUnloads.callArgs))
+	copy(argCopy, mmGetUnloads.callArgs)
+
+	mmGetUnloads.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetUnloadsDone returns true if the count of the GetUnloads invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockGetUnloadsDone() bool {
+	if m.GetUnloadsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.GetUnloadsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.GetUnloadsMock.invocationsDone()
+}
+
+// MinimockGetUnloadsInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockGetUnloadsInspect() {
+	for _, e := range m.GetUnloadsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.GetUnloads at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterGetUnloadsCounter := mm_atomic.LoadUint64(&m.afterGetUnloadsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetUnloadsMock.defaultExpectation != nil && afterGetUnloadsCounter < 1 {
+		if m.GetUnloadsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.GetUnloads at\n%s", m.GetUnloadsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.GetUnloads at\n%s with params: %#v", m.GetUnloadsMock.defaultExpectation.expectationOrigins.origin, *m.GetUnloadsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetUnloads != nil && afterGetUnloadsCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.GetUnloads at\n%s", m.funcGetUnloadsOrigin)
+	}
+
+	if !m.GetUnloadsMock.invocationsDone() && afterGetUnloadsCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.GetUnloads at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.GetUnloadsMock.expectedInvocations), m.GetUnloadsMock.expectedInvocationsOrigin, afterGetUnloadsCounter)
+	}
+}
+
+type mRepositoryMockListCompanyReportStorageObjects struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockListCompanyReportStorageObjectsExpectation
+	expectations       []*RepositoryMockListCompanyReportStorageObjectsExpectation
+
+	callArgs []*RepositoryMockListCompanyReportStorageObjectsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockListCompanyReportStorageObjectsExpectation specifies expectation struct of the Repository.ListCompanyReportStorageObjects
+type RepositoryMockListCompanyReportStorageObjectsExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockListCompanyReportStorageObjectsParams
+	paramPtrs          *RepositoryMockListCompanyReportStorageObjectsParamPtrs
+	expectationOrigins RepositoryMockListCompanyReportStorageObjectsExpectationOrigins
+	results            *RepositoryMockListCompanyReportStorageObjectsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockListCompanyReportStorageObjectsParams contains parameters of the Repository.ListCompanyReportStorageObjects
+type RepositoryMockListCompanyReportStorageObjectsParams struct {
+	ctx context.Context
+}
+
+// RepositoryMockListCompanyReportStorageObjectsParamPtrs contains pointers to parameters of the Repository.ListCompanyReportStorageObjects
+type RepositoryMockListCompanyReportStorageObjectsParamPtrs struct {
+	ctx *context.Context
+}
+
+// RepositoryMockListCompanyReportStorageObjectsResults contains results of the Repository.ListCompanyReportStorageObjects
+type RepositoryMockListCompanyReportStorageObjectsResults struct {
+	sa1 []adminrepo.StorageObject
+	err error
+}
+
+// RepositoryMockListCompanyReportStorageObjectsOrigins contains origins of expectations of the Repository.ListCompanyReportStorageObjects
+type RepositoryMockListCompanyReportStorageObjectsExpectationOrigins struct {
+	origin    string
+	originCtx string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) Optional() *mRepositoryMockListCompanyReportStorageObjects {
+	mmListCompanyReportStorageObjects.optional = true
+	return mmListCompanyReportStorageObjects
+}
+
+// Expect sets up expected params for Repository.ListCompanyReportStorageObjects
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) Expect(ctx context.Context) *mRepositoryMockListCompanyReportStorageObjects {
+	if mmListCompanyReportStorageObjects.mock.funcListCompanyReportStorageObjects != nil {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("RepositoryMock.ListCompanyReportStorageObjects mock is already set by Set")
+	}
+
+	if mmListCompanyReportStorageObjects.defaultExpectation == nil {
+		mmListCompanyReportStorageObjects.defaultExpectation = &RepositoryMockListCompanyReportStorageObjectsExpectation{}
+	}
+
+	if mmListCompanyReportStorageObjects.defaultExpectation.paramPtrs != nil {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("RepositoryMock.ListCompanyReportStorageObjects mock is already set by ExpectParams functions")
+	}
+
+	mmListCompanyReportStorageObjects.defaultExpectation.params = &RepositoryMockListCompanyReportStorageObjectsParams{ctx}
+	mmListCompanyReportStorageObjects.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListCompanyReportStorageObjects.expectations {
+		if minimock.Equal(e.params, mmListCompanyReportStorageObjects.defaultExpectation.params) {
+			mmListCompanyReportStorageObjects.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListCompanyReportStorageObjects.defaultExpectation.params)
+		}
+	}
+
+	return mmListCompanyReportStorageObjects
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.ListCompanyReportStorageObjects
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) ExpectCtxParam1(ctx context.Context) *mRepositoryMockListCompanyReportStorageObjects {
+	if mmListCompanyReportStorageObjects.mock.funcListCompanyReportStorageObjects != nil {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("RepositoryMock.ListCompanyReportStorageObjects mock is already set by Set")
+	}
+
+	if mmListCompanyReportStorageObjects.defaultExpectation == nil {
+		mmListCompanyReportStorageObjects.defaultExpectation = &RepositoryMockListCompanyReportStorageObjectsExpectation{}
+	}
+
+	if mmListCompanyReportStorageObjects.defaultExpectation.params != nil {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("RepositoryMock.ListCompanyReportStorageObjects mock is already set by Expect")
+	}
+
+	if mmListCompanyReportStorageObjects.defaultExpectation.paramPtrs == nil {
+		mmListCompanyReportStorageObjects.defaultExpectation.paramPtrs = &RepositoryMockListCompanyReportStorageObjectsParamPtrs{}
+	}
+	mmListCompanyReportStorageObjects.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListCompanyReportStorageObjects.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListCompanyReportStorageObjects
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.ListCompanyReportStorageObjects
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) Inspect(f func(ctx context.Context)) *mRepositoryMockListCompanyReportStorageObjects {
+	if mmListCompanyReportStorageObjects.mock.inspectFuncListCompanyReportStorageObjects != nil {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("Inspect function is already set for RepositoryMock.ListCompanyReportStorageObjects")
+	}
+
+	mmListCompanyReportStorageObjects.mock.inspectFuncListCompanyReportStorageObjects = f
+
+	return mmListCompanyReportStorageObjects
+}
+
+// Return sets up results that will be returned by Repository.ListCompanyReportStorageObjects
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) Return(sa1 []adminrepo.StorageObject, err error) *RepositoryMock {
+	if mmListCompanyReportStorageObjects.mock.funcListCompanyReportStorageObjects != nil {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("RepositoryMock.ListCompanyReportStorageObjects mock is already set by Set")
+	}
+
+	if mmListCompanyReportStorageObjects.defaultExpectation == nil {
+		mmListCompanyReportStorageObjects.defaultExpectation = &RepositoryMockListCompanyReportStorageObjectsExpectation{mock: mmListCompanyReportStorageObjects.mock}
+	}
+	mmListCompanyReportStorageObjects.defaultExpectation.results = &RepositoryMockListCompanyReportStorageObjectsResults{sa1, err}
+	mmListCompanyReportStorageObjects.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListCompanyReportStorageObjects.mock
+}
+
+// Set uses given function f to mock the Repository.ListCompanyReportStorageObjects method
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) Set(f func(ctx context.Context) (sa1 []adminrepo.StorageObject, err error)) *RepositoryMock {
+	if mmListCompanyReportStorageObjects.defaultExpectation != nil {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("Default expectation is already set for the Repository.ListCompanyReportStorageObjects method")
+	}
+
+	if len(mmListCompanyReportStorageObjects.expectations) > 0 {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("Some expectations are already set for the Repository.ListCompanyReportStorageObjects method")
+	}
+
+	mmListCompanyReportStorageObjects.mock.funcListCompanyReportStorageObjects = f
+	mmListCompanyReportStorageObjects.mock.funcListCompanyReportStorageObjectsOrigin = minimock.CallerInfo(1)
+	return mmListCompanyReportStorageObjects.mock
+}
+
+// When sets expectation for the Repository.ListCompanyReportStorageObjects which will trigger the result defined by the following
+// Then helper
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) When(ctx context.Context) *RepositoryMockListCompanyReportStorageObjectsExpectation {
+	if mmListCompanyReportStorageObjects.mock.funcListCompanyReportStorageObjects != nil {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("RepositoryMock.ListCompanyReportStorageObjects mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockListCompanyReportStorageObjectsExpectation{
+		mock:               mmListCompanyReportStorageObjects.mock,
+		params:             &RepositoryMockListCompanyReportStorageObjectsParams{ctx},
+		expectationOrigins: RepositoryMockListCompanyReportStorageObjectsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListCompanyReportStorageObjects.expectations = append(mmListCompanyReportStorageObjects.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.ListCompanyReportStorageObjects return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockListCompanyReportStorageObjectsExpectation) Then(sa1 []adminrepo.StorageObject, err error) *RepositoryMock {
+	e.results = &RepositoryMockListCompanyReportStorageObjectsResults{sa1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.ListCompanyReportStorageObjects should be invoked
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) Times(n uint64) *mRepositoryMockListCompanyReportStorageObjects {
+	if n == 0 {
+		mmListCompanyReportStorageObjects.mock.t.Fatalf("Times of RepositoryMock.ListCompanyReportStorageObjects mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListCompanyReportStorageObjects.expectedInvocations, n)
+	mmListCompanyReportStorageObjects.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListCompanyReportStorageObjects
+}
+
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) invocationsDone() bool {
+	if len(mmListCompanyReportStorageObjects.expectations) == 0 && mmListCompanyReportStorageObjects.defaultExpectation == nil && mmListCompanyReportStorageObjects.mock.funcListCompanyReportStorageObjects == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListCompanyReportStorageObjects.mock.afterListCompanyReportStorageObjectsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListCompanyReportStorageObjects.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListCompanyReportStorageObjects implements mm_admin.Repository
+func (mmListCompanyReportStorageObjects *RepositoryMock) ListCompanyReportStorageObjects(ctx context.Context) (sa1 []adminrepo.StorageObject, err error) {
+	mm_atomic.AddUint64(&mmListCompanyReportStorageObjects.beforeListCompanyReportStorageObjectsCounter, 1)
+	defer mm_atomic.AddUint64(&mmListCompanyReportStorageObjects.afterListCompanyReportStorageObjectsCounter, 1)
+
+	mmListCompanyReportStorageObjects.t.Helper()
+
+	if mmListCompanyReportStorageObjects.inspectFuncListCompanyReportStorageObjects != nil {
+		mmListCompanyReportStorageObjects.inspectFuncListCompanyReportStorageObjects(ctx)
+	}
+
+	mm_params := RepositoryMockListCompanyReportStorageObjectsParams{ctx}
+
+	// Record call args
+	mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.mutex.Lock()
+	mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.callArgs = append(mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.callArgs, &mm_params)
+	mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.mutex.Unlock()
+
+	for _, e := range mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.sa1, e.results.err
+		}
+	}
+
+	if mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.defaultExpectation.Counter, 1)
+		mm_want := mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.defaultExpectation.params
+		mm_want_ptrs := mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockListCompanyReportStorageObjectsParams{ctx}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListCompanyReportStorageObjects.t.Errorf("RepositoryMock.ListCompanyReportStorageObjects got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListCompanyReportStorageObjects.t.Errorf("RepositoryMock.ListCompanyReportStorageObjects got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListCompanyReportStorageObjects.ListCompanyReportStorageObjectsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListCompanyReportStorageObjects.t.Fatal("No results are set for the RepositoryMock.ListCompanyReportStorageObjects")
+		}
+		return (*mm_results).sa1, (*mm_results).err
+	}
+	if mmListCompanyReportStorageObjects.funcListCompanyReportStorageObjects != nil {
+		return mmListCompanyReportStorageObjects.funcListCompanyReportStorageObjects(ctx)
+	}
+	mmListCompanyReportStorageObjects.t.Fatalf("Unexpected call to RepositoryMock.ListCompanyReportStorageObjects. %v", ctx)
+	return
+}
+
+// ListCompanyReportStorageObjectsAfterCounter returns a count of finished RepositoryMock.ListCompanyReportStorageObjects invocations
+func (mmListCompanyReportStorageObjects *RepositoryMock) ListCompanyReportStorageObjectsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListCompanyReportStorageObjects.afterListCompanyReportStorageObjectsCounter)
+}
+
+// ListCompanyReportStorageObjectsBeforeCounter returns a count of RepositoryMock.ListCompanyReportStorageObjects invocations
+func (mmListCompanyReportStorageObjects *RepositoryMock) ListCompanyReportStorageObjectsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListCompanyReportStorageObjects.beforeListCompanyReportStorageObjectsCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.ListCompanyReportStorageObjects.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListCompanyReportStorageObjects *mRepositoryMockListCompanyReportStorageObjects) Calls() []*RepositoryMockListCompanyReportStorageObjectsParams {
+	mmListCompanyReportStorageObjects.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockListCompanyReportStorageObjectsParams, len(mmListCompanyReportStorageObjects.callArgs))
+	copy(argCopy, mmListCompanyReportStorageObjects.callArgs)
+
+	mmListCompanyReportStorageObjects.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListCompanyReportStorageObjectsDone returns true if the count of the ListCompanyReportStorageObjects invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockListCompanyReportStorageObjectsDone() bool {
+	if m.ListCompanyReportStorageObjectsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListCompanyReportStorageObjectsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListCompanyReportStorageObjectsMock.invocationsDone()
+}
+
+// MinimockListCompanyReportStorageObjectsInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockListCompanyReportStorageObjectsInspect() {
+	for _, e := range m.ListCompanyReportStorageObjectsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.ListCompanyReportStorageObjects at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListCompanyReportStorageObjectsCounter := mm_atomic.LoadUint64(&m.afterListCompanyReportStorageObjectsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListCompanyReportStorageObjectsMock.defaultExpectation != nil && afterListCompanyReportStorageObjectsCounter < 1 {
+		if m.ListCompanyReportStorageObjectsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.ListCompanyReportStorageObjects at\n%s", m.ListCompanyReportStorageObjectsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.ListCompanyReportStorageObjects at\n%s with params: %#v", m.ListCompanyReportStorageObjectsMock.defaultExpectation.expectationOrigins.origin, *m.ListCompanyReportStorageObjectsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListCompanyReportStorageObjects != nil && afterListCompanyReportStorageObjectsCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.ListCompanyReportStorageObjects at\n%s", m.funcListCompanyReportStorageObjectsOrigin)
+	}
+
+	if !m.ListCompanyReportStorageObjectsMock.invocationsDone() && afterListCompanyReportStorageObjectsCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.ListCompanyReportStorageObjects at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListCompanyReportStorageObjectsMock.expectedInvocations), m.ListCompanyReportStorageObjectsMock.expectedInvocationsOrigin, afterListCompanyReportStorageObjectsCounter)
+	}
+}
+
+type mRepositoryMockListUnloadURLs struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockListUnloadURLsExpectation
+	expectations       []*RepositoryMockListUnloadURLsExpectation
+
+	callArgs []*RepositoryMockListUnloadURLsParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockListUnloadURLsExpectation specifies expectation struct of the Repository.ListUnloadURLs
+type RepositoryMockListUnloadURLsExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockListUnloadURLsParams
+	paramPtrs          *RepositoryMockListUnloadURLsParamPtrs
+	expectationOrigins RepositoryMockListUnloadURLsExpectationOrigins
+	results            *RepositoryMockListUnloadURLsResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockListUnloadURLsParams contains parameters of the Repository.ListUnloadURLs
+type RepositoryMockListUnloadURLsParams struct {
+	ctx context.Context
+}
+
+// RepositoryMockListUnloadURLsParamPtrs contains pointers to parameters of the Repository.ListUnloadURLs
+type RepositoryMockListUnloadURLsParamPtrs struct {
+	ctx *context.Context
+}
+
+// RepositoryMockListUnloadURLsResults contains results of the Repository.ListUnloadURLs
+type RepositoryMockListUnloadURLsResults struct {
+	sa1 []string
+	err error
+}
+
+// RepositoryMockListUnloadURLsOrigins contains origins of expectations of the Repository.ListUnloadURLs
+type RepositoryMockListUnloadURLsExpectationOrigins struct {
+	origin    string
+	originCtx string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) Optional() *mRepositoryMockListUnloadURLs {
+	mmListUnloadURLs.optional = true
+	return mmListUnloadURLs
+}
+
+// Expect sets up expected params for Repository.ListUnloadURLs
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) Expect(ctx context.Context) *mRepositoryMockListUnloadURLs {
+	if mmListUnloadURLs.mock.funcListUnloadURLs != nil {
+		mmListUnloadURLs.mock.t.Fatalf("RepositoryMock.ListUnloadURLs mock is already set by Set")
+	}
+
+	if mmListUnloadURLs.defaultExpectation == nil {
+		mmListUnloadURLs.defaultExpectation = &RepositoryMockListUnloadURLsExpectation{}
+	}
+
+	if mmListUnloadURLs.defaultExpectation.paramPtrs != nil {
+		mmListUnloadURLs.mock.t.Fatalf("RepositoryMock.ListUnloadURLs mock is already set by ExpectParams functions")
+	}
+
+	mmListUnloadURLs.defaultExpectation.params = &RepositoryMockListUnloadURLsParams{ctx}
+	mmListUnloadURLs.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmListUnloadURLs.expectations {
+		if minimock.Equal(e.params, mmListUnloadURLs.defaultExpectation.params) {
+			mmListUnloadURLs.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmListUnloadURLs.defaultExpectation.params)
+		}
+	}
+
+	return mmListUnloadURLs
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.ListUnloadURLs
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) ExpectCtxParam1(ctx context.Context) *mRepositoryMockListUnloadURLs {
+	if mmListUnloadURLs.mock.funcListUnloadURLs != nil {
+		mmListUnloadURLs.mock.t.Fatalf("RepositoryMock.ListUnloadURLs mock is already set by Set")
+	}
+
+	if mmListUnloadURLs.defaultExpectation == nil {
+		mmListUnloadURLs.defaultExpectation = &RepositoryMockListUnloadURLsExpectation{}
+	}
+
+	if mmListUnloadURLs.defaultExpectation.params != nil {
+		mmListUnloadURLs.mock.t.Fatalf("RepositoryMock.ListUnloadURLs mock is already set by Expect")
+	}
+
+	if mmListUnloadURLs.defaultExpectation.paramPtrs == nil {
+		mmListUnloadURLs.defaultExpectation.paramPtrs = &RepositoryMockListUnloadURLsParamPtrs{}
+	}
+	mmListUnloadURLs.defaultExpectation.paramPtrs.ctx = &ctx
+	mmListUnloadURLs.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmListUnloadURLs
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.ListUnloadURLs
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) Inspect(f func(ctx context.Context)) *mRepositoryMockListUnloadURLs {
+	if mmListUnloadURLs.mock.inspectFuncListUnloadURLs != nil {
+		mmListUnloadURLs.mock.t.Fatalf("Inspect function is already set for RepositoryMock.ListUnloadURLs")
+	}
+
+	mmListUnloadURLs.mock.inspectFuncListUnloadURLs = f
+
+	return mmListUnloadURLs
+}
+
+// Return sets up results that will be returned by Repository.ListUnloadURLs
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) Return(sa1 []string, err error) *RepositoryMock {
+	if mmListUnloadURLs.mock.funcListUnloadURLs != nil {
+		mmListUnloadURLs.mock.t.Fatalf("RepositoryMock.ListUnloadURLs mock is already set by Set")
+	}
+
+	if mmListUnloadURLs.defaultExpectation == nil {
+		mmListUnloadURLs.defaultExpectation = &RepositoryMockListUnloadURLsExpectation{mock: mmListUnloadURLs.mock}
+	}
+	mmListUnloadURLs.defaultExpectation.results = &RepositoryMockListUnloadURLsResults{sa1, err}
+	mmListUnloadURLs.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmListUnloadURLs.mock
+}
+
+// Set uses given function f to mock the Repository.ListUnloadURLs method
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) Set(f func(ctx context.Context) (sa1 []string, err error)) *RepositoryMock {
+	if mmListUnloadURLs.defaultExpectation != nil {
+		mmListUnloadURLs.mock.t.Fatalf("Default expectation is already set for the Repository.ListUnloadURLs method")
+	}
+
+	if len(mmListUnloadURLs.expectations) > 0 {
+		mmListUnloadURLs.mock.t.Fatalf("Some expectations are already set for the Repository.ListUnloadURLs method")
+	}
+
+	mmListUnloadURLs.mock.funcListUnloadURLs = f
+	mmListUnloadURLs.mock.funcListUnloadURLsOrigin = minimock.CallerInfo(1)
+	return mmListUnloadURLs.mock
+}
+
+// When sets expectation for the Repository.ListUnloadURLs which will trigger the result defined by the following
+// Then helper
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) When(ctx context.Context) *RepositoryMockListUnloadURLsExpectation {
+	if mmListUnloadURLs.mock.funcListUnloadURLs != nil {
+		mmListUnloadURLs.mock.t.Fatalf("RepositoryMock.ListUnloadURLs mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockListUnloadURLsExpectation{
+		mock:               mmListUnloadURLs.mock,
+		params:             &RepositoryMockListUnloadURLsParams{ctx},
+		expectationOrigins: RepositoryMockListUnloadURLsExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmListUnloadURLs.expectations = append(mmListUnloadURLs.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.ListUnloadURLs return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockListUnloadURLsExpectation) Then(sa1 []string, err error) *RepositoryMock {
+	e.results = &RepositoryMockListUnloadURLsResults{sa1, err}
+	return e.mock
+}
+
+// Times sets number of times Repository.ListUnloadURLs should be invoked
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) Times(n uint64) *mRepositoryMockListUnloadURLs {
+	if n == 0 {
+		mmListUnloadURLs.mock.t.Fatalf("Times of RepositoryMock.ListUnloadURLs mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmListUnloadURLs.expectedInvocations, n)
+	mmListUnloadURLs.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmListUnloadURLs
+}
+
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) invocationsDone() bool {
+	if len(mmListUnloadURLs.expectations) == 0 && mmListUnloadURLs.defaultExpectation == nil && mmListUnloadURLs.mock.funcListUnloadURLs == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmListUnloadURLs.mock.afterListUnloadURLsCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmListUnloadURLs.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// ListUnloadURLs implements mm_admin.Repository
+func (mmListUnloadURLs *RepositoryMock) ListUnloadURLs(ctx context.Context) (sa1 []string, err error) {
+	mm_atomic.AddUint64(&mmListUnloadURLs.beforeListUnloadURLsCounter, 1)
+	defer mm_atomic.AddUint64(&mmListUnloadURLs.afterListUnloadURLsCounter, 1)
+
+	mmListUnloadURLs.t.Helper()
+
+	if mmListUnloadURLs.inspectFuncListUnloadURLs != nil {
+		mmListUnloadURLs.inspectFuncListUnloadURLs(ctx)
+	}
+
+	mm_params := RepositoryMockListUnloadURLsParams{ctx}
+
+	// Record call args
+	mmListUnloadURLs.ListUnloadURLsMock.mutex.Lock()
+	mmListUnloadURLs.ListUnloadURLsMock.callArgs = append(mmListUnloadURLs.ListUnloadURLsMock.callArgs, &mm_params)
+	mmListUnloadURLs.ListUnloadURLsMock.mutex.Unlock()
+
+	for _, e := range mmListUnloadURLs.ListUnloadURLsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.sa1, e.results.err
+		}
+	}
+
+	if mmListUnloadURLs.ListUnloadURLsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmListUnloadURLs.ListUnloadURLsMock.defaultExpectation.Counter, 1)
+		mm_want := mmListUnloadURLs.ListUnloadURLsMock.defaultExpectation.params
+		mm_want_ptrs := mmListUnloadURLs.ListUnloadURLsMock.defaultExpectation.paramPtrs
+
+		mm_got := RepositoryMockListUnloadURLsParams{ctx}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmListUnloadURLs.t.Errorf("RepositoryMock.ListUnloadURLs got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListUnloadURLs.ListUnloadURLsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmListUnloadURLs.t.Errorf("RepositoryMock.ListUnloadURLs got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmListUnloadURLs.ListUnloadURLsMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmListUnloadURLs.ListUnloadURLsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmListUnloadURLs.t.Fatal("No results are set for the RepositoryMock.ListUnloadURLs")
+		}
+		return (*mm_results).sa1, (*mm_results).err
+	}
+	if mmListUnloadURLs.funcListUnloadURLs != nil {
+		return mmListUnloadURLs.funcListUnloadURLs(ctx)
+	}
+	mmListUnloadURLs.t.Fatalf("Unexpected call to RepositoryMock.ListUnloadURLs. %v", ctx)
+	return
+}
+
+// ListUnloadURLsAfterCounter returns a count of finished RepositoryMock.ListUnloadURLs invocations
+func (mmListUnloadURLs *RepositoryMock) ListUnloadURLsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListUnloadURLs.afterListUnloadURLsCounter)
+}
+
+// ListUnloadURLsBeforeCounter returns a count of RepositoryMock.ListUnloadURLs invocations
+func (mmListUnloadURLs *RepositoryMock) ListUnloadURLsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmListUnloadURLs.beforeListUnloadURLsCounter)
+}
+
+// Calls returns a list of arguments used in each call to RepositoryMock.ListUnloadURLs.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmListUnloadURLs *mRepositoryMockListUnloadURLs) Calls() []*RepositoryMockListUnloadURLsParams {
+	mmListUnloadURLs.mutex.RLock()
+
+	argCopy := make([]*RepositoryMockListUnloadURLsParams, len(mmListUnloadURLs.callArgs))
+	copy(argCopy, mmListUnloadURLs.callArgs)
+
+	mmListUnloadURLs.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockListUnloadURLsDone returns true if the count of the ListUnloadURLs invocations corresponds
+// the number of defined expectations
+func (m *RepositoryMock) MinimockListUnloadURLsDone() bool {
+	if m.ListUnloadURLsMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.ListUnloadURLsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.ListUnloadURLsMock.invocationsDone()
+}
+
+// MinimockListUnloadURLsInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockListUnloadURLsInspect() {
+	for _, e := range m.ListUnloadURLsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to RepositoryMock.ListUnloadURLs at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterListUnloadURLsCounter := mm_atomic.LoadUint64(&m.afterListUnloadURLsCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ListUnloadURLsMock.defaultExpectation != nil && afterListUnloadURLsCounter < 1 {
+		if m.ListUnloadURLsMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.ListUnloadURLs at\n%s", m.ListUnloadURLsMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to RepositoryMock.ListUnloadURLs at\n%s with params: %#v", m.ListUnloadURLsMock.defaultExpectation.expectationOrigins.origin, *m.ListUnloadURLsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcListUnloadURLs != nil && afterListUnloadURLsCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.ListUnloadURLs at\n%s", m.funcListUnloadURLsOrigin)
+	}
+
+	if !m.ListUnloadURLsMock.invocationsDone() && afterListUnloadURLsCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.ListUnloadURLs at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.ListUnloadURLsMock.expectedInvocations), m.ListUnloadURLsMock.expectedInvocationsOrigin, afterListUnloadURLsCounter)
+	}
+}
+
+type mRepositoryMockTruncateExportsTables struct {
+	optional           bool
+	mock               *RepositoryMock
+	defaultExpectation *RepositoryMockTruncateExportsTablesExpectation
+	expectations       []*RepositoryMockTruncateExportsTablesExpectation
+
+	callArgs []*RepositoryMockTruncateExportsTablesParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// RepositoryMockTruncateExportsTablesExpectation specifies expectation struct of the Repository.TruncateExportsTables
+type RepositoryMockTruncateExportsTablesExpectation struct {
+	mock               *RepositoryMock
+	params             *RepositoryMockTruncateExportsTablesParams
+	paramPtrs          *RepositoryMockTruncateExportsTablesParamPtrs
+	expectationOrigins RepositoryMockTruncateExportsTablesExpectationOrigins
+	results            *RepositoryMockTruncateExportsTablesResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// RepositoryMockTruncateExportsTablesParams contains parameters of the Repository.TruncateExportsTables
+type RepositoryMockTruncateExportsTablesParams struct {
+	ctx context.Context
+}
+
+// RepositoryMockTruncateExportsTablesParamPtrs contains pointers to parameters of the Repository.TruncateExportsTables
+type RepositoryMockTruncateExportsTablesParamPtrs struct {
+	ctx *context.Context
+}
+
+// RepositoryMockTruncateExportsTablesResults contains results of the Repository.TruncateExportsTables
+type RepositoryMockTruncateExportsTablesResults struct {
+	err error
+}
+
+// RepositoryMockTruncateExportsTablesOrigins contains origins of expectations of the Repository.TruncateExportsTables
+type RepositoryMockTruncateExportsTablesExpectationOrigins struct {
+	origin    string
+	originCtx string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) Optional() *mRepositoryMockTruncateExportsTables {
+	mmTruncateExportsTables.optional = true
+	return mmTruncateExportsTables
+}
+
+// Expect sets up expected params for Repository.TruncateExportsTables
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) Expect(ctx context.Context) *mRepositoryMockTruncateExportsTables {
+	if mmTruncateExportsTables.mock.funcTruncateExportsTables != nil {
+		mmTruncateExportsTables.mock.t.Fatalf("RepositoryMock.TruncateExportsTables mock is already set by Set")
+	}
+
+	if mmTruncateExportsTables.defaultExpectation == nil {
+		mmTruncateExportsTables.defaultExpectation = &RepositoryMockTruncateExportsTablesExpectation{}
+	}
+
+	if mmTruncateExportsTables.defaultExpectation.paramPtrs != nil {
+		mmTruncateExportsTables.mock.t.Fatalf("RepositoryMock.TruncateExportsTables mock is already set by ExpectParams functions")
+	}
+
+	mmTruncateExportsTables.defaultExpectation.params = &RepositoryMockTruncateExportsTablesParams{ctx}
+	mmTruncateExportsTables.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmTruncateExportsTables.expectations {
+		if minimock.Equal(e.params, mmTruncateExportsTables.defaultExpectation.params) {
+			mmTruncateExportsTables.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmTruncateExportsTables.defaultExpectation.params)
+		}
+	}
+
+	return mmTruncateExportsTables
+}
+
+// ExpectCtxParam1 sets up expected param ctx for Repository.TruncateExportsTables
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) ExpectCtxParam1(ctx context.Context) *mRepositoryMockTruncateExportsTables {
+	if mmTruncateExportsTables.mock.funcTruncateExportsTables != nil {
+		mmTruncateExportsTables.mock.t.Fatalf("RepositoryMock.TruncateExportsTables mock is already set by Set")
+	}
+
+	if mmTruncateExportsTables.defaultExpectation == nil {
+		mmTruncateExportsTables.defaultExpectation = &RepositoryMockTruncateExportsTablesExpectation{}
+	}
+
+	if mmTruncateExportsTables.defaultExpectation.params != nil {
+		mmTruncateExportsTables.mock.t.Fatalf("RepositoryMock.TruncateExportsTables mock is already set by Expect")
+	}
+
+	if mmTruncateExportsTables.defaultExpectation.paramPtrs == nil {
+		mmTruncateExportsTables.defaultExpectation.paramPtrs = &RepositoryMockTruncateExportsTablesParamPtrs{}
+	}
+	mmTruncateExportsTables.defaultExpectation.paramPtrs.ctx = &ctx
+	mmTruncateExportsTables.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmTruncateExportsTables
+}
+
+// Inspect accepts an inspector function that has same arguments as the Repository.TruncateExportsTables
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) Inspect(f func(ctx context.Context)) *mRepositoryMockTruncateExportsTables {
+	if mmTruncateExportsTables.mock.inspectFuncTruncateExportsTables != nil {
+		mmTruncateExportsTables.mock.t.Fatalf("Inspect function is already set for RepositoryMock.TruncateExportsTables")
+	}
+
+	mmTruncateExportsTables.mock.inspectFuncTruncateExportsTables = f
+
+	return mmTruncateExportsTables
+}
+
+// Return sets up results that will be returned by Repository.TruncateExportsTables
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) Return(err error) *RepositoryMock {
+	if mmTruncateExportsTables.mock.funcTruncateExportsTables != nil {
+		mmTruncateExportsTables.mock.t.Fatalf("RepositoryMock.TruncateExportsTables mock is already set by Set")
+	}
+
+	if mmTruncateExportsTables.defaultExpectation == nil {
+		mmTruncateExportsTables.defaultExpectation = &RepositoryMockTruncateExportsTablesExpectation{mock: mmTruncateExportsTables.mock}
+	}
+	mmTruncateExportsTables.defaultExpectation.results = &RepositoryMockTruncateExportsTablesResults{err}
+	mmTruncateExportsTables.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmTruncateExportsTables.mock
+}
+
+// Set uses given function f to mock the Repository.TruncateExportsTables method
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) Set(f func(ctx context.Context) (err error)) *RepositoryMock {
+	if mmTruncateExportsTables.defaultExpectation != nil {
+		mmTruncateExportsTables.mock.t.Fatalf("Default expectation is already set for the Repository.TruncateExportsTables method")
+	}
+
+	if len(mmTruncateExportsTables.expectations) > 0 {
+		mmTruncateExportsTables.mock.t.Fatalf("Some expectations are already set for the Repository.TruncateExportsTables method")
+	}
+
+	mmTruncateExportsTables.mock.funcTruncateExportsTables = f
+	mmTruncateExportsTables.mock.funcTruncateExportsTablesOrigin = minimock.CallerInfo(1)
+	return mmTruncateExportsTables.mock
+}
+
+// When sets expectation for the Repository.TruncateExportsTables which will trigger the result defined by the following
+// Then helper
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) When(ctx context.Context) *RepositoryMockTruncateExportsTablesExpectation {
+	if mmTruncateExportsTables.mock.funcTruncateExportsTables != nil {
+		mmTruncateExportsTables.mock.t.Fatalf("RepositoryMock.TruncateExportsTables mock is already set by Set")
+	}
+
+	expectation := &RepositoryMockTruncateExportsTablesExpectation{
+		mock:               mmTruncateExportsTables.mock,
+		params:             &RepositoryMockTruncateExportsTablesParams{ctx},
+		expectationOrigins: RepositoryMockTruncateExportsTablesExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmTruncateExportsTables.expectations = append(mmTruncateExportsTables.expectations, expectation)
+	return expectation
+}
+
+// Then sets up Repository.TruncateExportsTables return parameters for the expectation previously defined by the When method
+func (e *RepositoryMockTruncateExportsTablesExpectation) Then(err error) *RepositoryMock {
+	e.results = &RepositoryMockTruncateExportsTablesResults{err}
+	return e.mock
+}
+
+// Times sets number of times Repository.TruncateExportsTables should be invoked
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) Times(n uint64) *mRepositoryMockTruncateExportsTables {
+	if n == 0 {
+		mmTruncateExportsTables.mock.t.Fatalf("Times of RepositoryMock.TruncateExportsTables mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmTruncateExportsTables.expectedInvocations, n)
+	mmTruncateExportsTables.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmTruncateExportsTables
+}
+
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) invocationsDone() bool {
+	if len(mmTruncateExportsTables.expectations) == 0 && mmTruncateExportsTables.defaultExpectation == nil && mmTruncateExportsTables.mock.funcTruncateExportsTables == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmTruncateExportsTables.mock.afterTruncateExportsTablesCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmTruncateExportsTables.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// TruncateExportsTables implements mm_admin.Repository
+func (mmTruncateExportsTables *RepositoryMock) TruncateExportsTables(ctx context.Context) (err error) {
+	mm_atomic.AddUint64(&mmTruncateExportsTables.beforeTruncateExportsTablesCounter, 1)
+	defer mm_atomic.AddUint64(&mmTruncateExportsTables.afterTruncateExportsTablesCounter, 1)
+
+	mmTruncateExportsTables.t.Helper()
+
+	if mmTruncateExportsTables.inspectFuncTruncateExportsTables != nil {
+		mmTruncateExportsTables.inspectFuncTruncateExportsTables(ctx)
+	}
+
+	mm_params := RepositoryMockTruncateExportsTablesParams{ctx}
+
+	// Record call args
+	mmTruncateExportsTables.TruncateExportsTablesMock.mutex.Lock()
+	mmTruncateExportsTables.TruncateExportsTablesMock.callArgs = append(mmTruncateExportsTables.TruncateExportsTablesMock.callArgs, &mm_params)
+	mmTruncateExportsTables.TruncateExportsTablesMock.mutex.Unlock()
+
+	for _, e := range mmTruncateExportsTables.TruncateExportsTablesMock.expectations {
 		if minimock.Equal(*e.params, mm_params) {
 			mm_atomic.AddUint64(&e.Counter, 1)
 			return e.results.err
 		}
 	}
 
-	if mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.defaultExpectation != nil {
-		mm_atomic.AddUint64(&mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.defaultExpectation.Counter, 1)
-		mm_want := mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.defaultExpectation.params
-		mm_want_ptrs := mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.defaultExpectation.paramPtrs
+	if mmTruncateExportsTables.TruncateExportsTablesMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmTruncateExportsTables.TruncateExportsTablesMock.defaultExpectation.Counter, 1)
+		mm_want := mmTruncateExportsTables.TruncateExportsTablesMock.defaultExpectation.params
+		mm_want_ptrs := mmTruncateExportsTables.TruncateExportsTablesMock.defaultExpectation.paramPtrs
 
-		mm_got := RepositoryMockMarkCompanyReportDeletedParams{ctx, reportID}
+		mm_got := RepositoryMockTruncateExportsTablesParams{ctx}
 
 		if mm_want_ptrs != nil {
 
 			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
-				mmMarkCompanyReportDeleted.t.Errorf("RepositoryMock.MarkCompanyReportDeleted got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
-			}
-
-			if mm_want_ptrs.reportID != nil && !minimock.Equal(*mm_want_ptrs.reportID, mm_got.reportID) {
-				mmMarkCompanyReportDeleted.t.Errorf("RepositoryMock.MarkCompanyReportDeleted got unexpected parameter reportID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.defaultExpectation.expectationOrigins.originReportID, *mm_want_ptrs.reportID, mm_got.reportID, minimock.Diff(*mm_want_ptrs.reportID, mm_got.reportID))
+				mmTruncateExportsTables.t.Errorf("RepositoryMock.TruncateExportsTables got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmTruncateExportsTables.TruncateExportsTablesMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
 			}
 
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
-			mmMarkCompanyReportDeleted.t.Errorf("RepositoryMock.MarkCompanyReportDeleted got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-				mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+			mmTruncateExportsTables.t.Errorf("RepositoryMock.TruncateExportsTables got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmTruncateExportsTables.TruncateExportsTablesMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
 		}
 
-		mm_results := mmMarkCompanyReportDeleted.MarkCompanyReportDeletedMock.defaultExpectation.results
+		mm_results := mmTruncateExportsTables.TruncateExportsTablesMock.defaultExpectation.results
 		if mm_results == nil {
-			mmMarkCompanyReportDeleted.t.Fatal("No results are set for the RepositoryMock.MarkCompanyReportDeleted")
+			mmTruncateExportsTables.t.Fatal("No results are set for the RepositoryMock.TruncateExportsTables")
 		}
 		return (*mm_results).err
 	}
-	if mmMarkCompanyReportDeleted.funcMarkCompanyReportDeleted != nil {
-		return mmMarkCompanyReportDeleted.funcMarkCompanyReportDeleted(ctx, reportID)
+	if mmTruncateExportsTables.funcTruncateExportsTables != nil {
+		return mmTruncateExportsTables.funcTruncateExportsTables(ctx)
 	}
-	mmMarkCompanyReportDeleted.t.Fatalf("Unexpected call to RepositoryMock.MarkCompanyReportDeleted. %v %v", ctx, reportID)
+	mmTruncateExportsTables.t.Fatalf("Unexpected call to RepositoryMock.TruncateExportsTables. %v", ctx)
 	return
 }
 
-// MarkCompanyReportDeletedAfterCounter returns a count of finished RepositoryMock.MarkCompanyReportDeleted invocations
-func (mmMarkCompanyReportDeleted *RepositoryMock) MarkCompanyReportDeletedAfterCounter() uint64 {
-	return mm_atomic.LoadUint64(&mmMarkCompanyReportDeleted.afterMarkCompanyReportDeletedCounter)
+// TruncateExportsTablesAfterCounter returns a count of finished RepositoryMock.TruncateExportsTables invocations
+func (mmTruncateExportsTables *RepositoryMock) TruncateExportsTablesAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmTruncateExportsTables.afterTruncateExportsTablesCounter)
 }
 
-// MarkCompanyReportDeletedBeforeCounter returns a count of RepositoryMock.MarkCompanyReportDeleted invocations
-func (mmMarkCompanyReportDeleted *RepositoryMock) MarkCompanyReportDeletedBeforeCounter() uint64 {
-	return mm_atomic.LoadUint64(&mmMarkCompanyReportDeleted.beforeMarkCompanyReportDeletedCounter)
+// TruncateExportsTablesBeforeCounter returns a count of RepositoryMock.TruncateExportsTables invocations
+func (mmTruncateExportsTables *RepositoryMock) TruncateExportsTablesBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmTruncateExportsTables.beforeTruncateExportsTablesCounter)
 }
 
-// Calls returns a list of arguments used in each call to RepositoryMock.MarkCompanyReportDeleted.
+// Calls returns a list of arguments used in each call to RepositoryMock.TruncateExportsTables.
 // The list is in the same order as the calls were made (i.e. recent calls have a higher index)
-func (mmMarkCompanyReportDeleted *mRepositoryMockMarkCompanyReportDeleted) Calls() []*RepositoryMockMarkCompanyReportDeletedParams {
-	mmMarkCompanyReportDeleted.mutex.RLock()
+func (mmTruncateExportsTables *mRepositoryMockTruncateExportsTables) Calls() []*RepositoryMockTruncateExportsTablesParams {
+	mmTruncateExportsTables.mutex.RLock()
 
-	argCopy := make([]*RepositoryMockMarkCompanyReportDeletedParams, len(mmMarkCompanyReportDeleted.callArgs))
-	copy(argCopy, mmMarkCompanyReportDeleted.callArgs)
+	argCopy := make([]*RepositoryMockTruncateExportsTablesParams, len(mmTruncateExportsTables.callArgs))
+	copy(argCopy, mmTruncateExportsTables.callArgs)
 
-	mmMarkCompanyReportDeleted.mutex.RUnlock()
+	mmTruncateExportsTables.mutex.RUnlock()
 
 	return argCopy
 }
 
-// MinimockMarkCompanyReportDeletedDone returns true if the count of the MarkCompanyReportDeleted invocations corresponds
+// MinimockTruncateExportsTablesDone returns true if the count of the TruncateExportsTables invocations corresponds
 // the number of defined expectations
-func (m *RepositoryMock) MinimockMarkCompanyReportDeletedDone() bool {
-	if m.MarkCompanyReportDeletedMock.optional {
+func (m *RepositoryMock) MinimockTruncateExportsTablesDone() bool {
+	if m.TruncateExportsTablesMock.optional {
 		// Optional methods provide '0 or more' call count restriction.
 		return true
 	}
 
-	for _, e := range m.MarkCompanyReportDeletedMock.expectations {
+	for _, e := range m.TruncateExportsTablesMock.expectations {
 		if mm_atomic.LoadUint64(&e.Counter) < 1 {
 			return false
 		}
 	}
 
-	return m.MarkCompanyReportDeletedMock.invocationsDone()
+	return m.TruncateExportsTablesMock.invocationsDone()
 }
 
-// MinimockMarkCompanyReportDeletedInspect logs each unmet expectation
-func (m *RepositoryMock) MinimockMarkCompanyReportDeletedInspect() {
-	for _, e := range m.MarkCompanyReportDeletedMock.expectations {
+// MinimockTruncateExportsTablesInspect logs each unmet expectation
+func (m *RepositoryMock) MinimockTruncateExportsTablesInspect() {
+	for _, e := range m.TruncateExportsTablesMock.expectations {
 		if mm_atomic.LoadUint64(&e.Counter) < 1 {
-			m.t.Errorf("Expected call to RepositoryMock.MarkCompanyReportDeleted at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+			m.t.Errorf("Expected call to RepositoryMock.TruncateExportsTables at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
 		}
 	}
 
-	afterMarkCompanyReportDeletedCounter := mm_atomic.LoadUint64(&m.afterMarkCompanyReportDeletedCounter)
+	afterTruncateExportsTablesCounter := mm_atomic.LoadUint64(&m.afterTruncateExportsTablesCounter)
 	// if default expectation was set then invocations count should be greater than zero
-	if m.MarkCompanyReportDeletedMock.defaultExpectation != nil && afterMarkCompanyReportDeletedCounter < 1 {
-		if m.MarkCompanyReportDeletedMock.defaultExpectation.params == nil {
-			m.t.Errorf("Expected call to RepositoryMock.MarkCompanyReportDeleted at\n%s", m.MarkCompanyReportDeletedMock.defaultExpectation.returnOrigin)
+	if m.TruncateExportsTablesMock.defaultExpectation != nil && afterTruncateExportsTablesCounter < 1 {
+		if m.TruncateExportsTablesMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to RepositoryMock.TruncateExportsTables at\n%s", m.TruncateExportsTablesMock.defaultExpectation.returnOrigin)
 		} else {
-			m.t.Errorf("Expected call to RepositoryMock.MarkCompanyReportDeleted at\n%s with params: %#v", m.MarkCompanyReportDeletedMock.defaultExpectation.expectationOrigins.origin, *m.MarkCompanyReportDeletedMock.defaultExpectation.params)
+			m.t.Errorf("Expected call to RepositoryMock.TruncateExportsTables at\n%s with params: %#v", m.TruncateExportsTablesMock.defaultExpectation.expectationOrigins.origin, *m.TruncateExportsTablesMock.defaultExpectation.params)
 		}
 	}
 	// if func was set then invocations count should be greater than zero
-	if m.funcMarkCompanyReportDeleted != nil && afterMarkCompanyReportDeletedCounter < 1 {
-		m.t.Errorf("Expected call to RepositoryMock.MarkCompanyReportDeleted at\n%s", m.funcMarkCompanyReportDeletedOrigin)
+	if m.funcTruncateExportsTables != nil && afterTruncateExportsTablesCounter < 1 {
+		m.t.Errorf("Expected call to RepositoryMock.TruncateExportsTables at\n%s", m.funcTruncateExportsTablesOrigin)
 	}
 
-	if !m.MarkCompanyReportDeletedMock.invocationsDone() && afterMarkCompanyReportDeletedCounter > 0 {
-		m.t.Errorf("Expected %d calls to RepositoryMock.MarkCompanyReportDeleted at\n%s but found %d calls",
-			mm_atomic.LoadUint64(&m.MarkCompanyReportDeletedMock.expectedInvocations), m.MarkCompanyReportDeletedMock.expectedInvocationsOrigin, afterMarkCompanyReportDeletedCounter)
+	if !m.TruncateExportsTablesMock.invocationsDone() && afterTruncateExportsTablesCounter > 0 {
+		m.t.Errorf("Expected %d calls to RepositoryMock.TruncateExportsTables at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.TruncateExportsTablesMock.expectedInvocations), m.TruncateExportsTablesMock.expectedInvocationsOrigin, afterTruncateExportsTablesCounter)
 	}
 }
 
@@ -2126,6 +4502,12 @@ func (m *RepositoryMock) MinimockFinish() {
 		if !m.minimockDone() {
 			m.MinimockCountCompanyReportsInspect()
 
+			m.MinimockCountUnloadsInspect()
+
+			m.MinimockDeleteCompanyReportByIDInspect()
+
+			m.MinimockDeleteUnloadByIDInspect()
+
 			m.MinimockGetCompanyReportByIDInspect()
 
 			m.MinimockGetCompanyReportsInspect()
@@ -2134,7 +4516,15 @@ func (m *RepositoryMock) MinimockFinish() {
 
 			m.MinimockGetTableStatsInspect()
 
-			m.MinimockMarkCompanyReportDeletedInspect()
+			m.MinimockGetUnloadByIDInspect()
+
+			m.MinimockGetUnloadsInspect()
+
+			m.MinimockListCompanyReportStorageObjectsInspect()
+
+			m.MinimockListUnloadURLsInspect()
+
+			m.MinimockTruncateExportsTablesInspect()
 		}
 	})
 }
@@ -2159,9 +4549,16 @@ func (m *RepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockCountCompanyReportsDone() &&
+		m.MinimockCountUnloadsDone() &&
+		m.MinimockDeleteCompanyReportByIDDone() &&
+		m.MinimockDeleteUnloadByIDDone() &&
 		m.MinimockGetCompanyReportByIDDone() &&
 		m.MinimockGetCompanyReportsDone() &&
 		m.MinimockGetRecentUserActionsDone() &&
 		m.MinimockGetTableStatsDone() &&
-		m.MinimockMarkCompanyReportDeletedDone()
+		m.MinimockGetUnloadByIDDone() &&
+		m.MinimockGetUnloadsDone() &&
+		m.MinimockListCompanyReportStorageObjectsDone() &&
+		m.MinimockListUnloadURLsDone() &&
+		m.MinimockTruncateExportsTablesDone()
 }

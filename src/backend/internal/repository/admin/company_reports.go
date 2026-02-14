@@ -176,16 +176,14 @@ func (r *Repository) GetCompanyReportByID(
 	return &report, nil
 }
 
-func (r *Repository) MarkCompanyReportDeleted(
+func (r *Repository) DeleteCompanyReportByID(
 	ctx context.Context,
 	reportID int64,
 ) error {
-	const op = "Repository.MarkCompanyReportDeleted"
+	const op = "Repository.DeleteCompanyReportByID"
 
 	const query = `
-		UPDATE company_reports
-		SET is_deleted = TRUE,
-		    updated_at = NOW()
+		DELETE FROM company_reports
 		WHERE id = $1
 		RETURNING id`
 

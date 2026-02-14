@@ -6,6 +6,7 @@ import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 
 import "shared/v1/shared.proto";
+import "unload_excel/v1/unload_excel.proto";
 
 option go_package =
   "github.com/DACA-Project/daca/src/backend/internal/pb/"
@@ -35,12 +36,30 @@ service AdminService {
   }
 
   // DeleteCompanyReport deletes a generated company report file
-  // and marks it as deleted in database metadata.
+  // and removes metadata from database.
   // Requires ADMIN role to access.
   rpc DeleteCompanyReport (DeleteCompanyReportRequest)
     returns (DeleteCompanyReportResponse) {
     option (google.api.http) = {
       delete: "/v1/admin/company-reports/{id}"
+    };
+  }
+
+  // DeleteUnload deletes an unload entry and corresponding file in storage.
+  // Requires ADMIN role to access.
+  rpc DeleteUnload (DeleteUnloadRequest) returns (DeleteUnloadResponse) {
+    option (google.api.http) = {
+      delete: "/v1/admin/unloads/{id}"
+    };
+  }
+
+  // ClearAllExports deletes all unloads and company reports from database
+  // and removes their files from S3-compatible storage.
+  // Requires ADMIN role to access.
+  rpc ClearAllExports (ClearAllExportsRequest) returns (ClearAllExportsResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/exports/clear"
+      body: "*"
     };
   }
 
@@ -51,6 +70,15 @@ service AdminService {
     returns (GetCompanyReportsResponse) {
     option (google.api.http) = {
       get: "/v1/admin/company-reports"
+    };
+  }
+
+  // GetUnloads returns unload requests with pagination.
+  // Supports optional filtering by author login.
+  // Requires ADMIN role to access.
+  rpc GetUnloads (GetUnloadsRequest) returns (GetUnloadsResponse) {
+    option (google.api.http) = {
+      get: "/v1/admin/unloads"
     };
   }
 }
@@ -126,6 +154,30 @@ message DeleteCompanyReportResponse {
   string message = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
+// DeleteUnloadRequest is the request for deleting unload by ID.
+message DeleteUnloadRequest {
+  // Unload identifier in unload_requests table.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteUnloadResponse contains the operation result.
+message DeleteUnloadResponse {
+  // Human-readable success message.
+  string message = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ClearAllExportsRequest starts full cleanup of unloads and reports.
+message ClearAllExportsRequest {
+}
+
+// ClearAllExportsResponse contains cleanup summary.
+message ClearAllExportsResponse {
+  // Human-readable success message.
+  string message = 1 [(google.api.field_behavior) = REQUIRED];
+  // Number of storage objects deleted.
+  int64 deleted_files = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
 // GetCompanyReportsRequest is the request for listing generated reports.
 message GetCompanyReportsRequest {
   // Pagination parameters.
@@ -167,6 +219,43 @@ message CompanyReport {
 message GetCompanyReportsResponse {
   // Report entries.
   repeated CompanyReport reports = 1 [(google.api.field_behavior) = REQUIRED];
+  // Pagination metadata.
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetUnloadsRequest requests paginated unload list.
+message GetUnloadsRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [
+    (google.api.field_behavior) = OPTIONAL];
+  // Optional filter by author login (partial match).
+  string author = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// AdminUnload contains unload metadata for admin management.
+message AdminUnload {
+  // Unload identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Author login.
+  string author = 2 [(google.api.field_behavior) = REQUIRED];
+  // Current unload status.
+  unload_excel.v1.UnloadStatus status = 3 [
+    (google.api.field_behavior) = REQUIRED];
+  // Indicator type.
+  unload_excel.v1.Indicator indicator = 4 [
+    (google.api.field_behavior) = REQUIRED];
+  // Result URL (may be empty).
+  string url = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Creation timestamp.
+  string created_at = 6 [(google.api.field_behavior) = REQUIRED];
+  // Last update timestamp.
+  string updated_at = 7 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetUnloadsResponse contains paginated unload list.
+message GetUnloadsResponse {
+  // Unload entries.
+  repeated AdminUnload unloads = 1 [(google.api.field_behavior) = REQUIRED];
   // Pagination metadata.
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }

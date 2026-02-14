@@ -19,8 +19,8 @@ import (
 
 type DeleteReportRepositoryMock struct {
 	MockRepository
-	getCompanyReportByID   func(ctx context.Context, reportID int64) (*adminrepo.CompanyReport, error)
-	markCompanyReportAsDel func(ctx context.Context, reportID int64) error
+	getCompanyReportByID    func(ctx context.Context, reportID int64) (*adminrepo.CompanyReport, error)
+	deleteCompanyReportByID func(ctx context.Context, reportID int64) error
 }
 
 func (m *DeleteReportRepositoryMock) GetCompanyReportByID(
@@ -33,12 +33,12 @@ func (m *DeleteReportRepositoryMock) GetCompanyReportByID(
 	return nil, errors.New("not implemented")
 }
 
-func (m *DeleteReportRepositoryMock) MarkCompanyReportDeleted(
+func (m *DeleteReportRepositoryMock) DeleteCompanyReportByID(
 	ctx context.Context,
 	reportID int64,
 ) error {
-	if m.markCompanyReportAsDel != nil {
-		return m.markCompanyReportAsDel(ctx, reportID)
+	if m.deleteCompanyReportByID != nil {
+		return m.deleteCompanyReportByID(ctx, reportID)
 	}
 	return errors.New("not implemented")
 }
@@ -103,7 +103,7 @@ func TestDeleteCompanyReport_Success(t *testing.T) {
 				IsDeleted: false,
 			}, nil
 		},
-		markCompanyReportAsDel: func(_ context.Context, reportID int64) error {
+		deleteCompanyReportByID: func(_ context.Context, reportID int64) error {
 			assert.Equal(t, int64(11), reportID)
 			markCalled = true
 			return nil
@@ -143,7 +143,7 @@ func TestDeleteCompanyReport_UsesDefaultBucket(t *testing.T) {
 				ObjectKey: "reports/company/2/report.docx",
 			}, nil
 		},
-		markCompanyReportAsDel: func(_ context.Context, _ int64) error {
+		deleteCompanyReportByID: func(_ context.Context, _ int64) error {
 			return nil
 		},
 	}
@@ -178,7 +178,7 @@ func TestDeleteCompanyReport_AlreadyDeleted(t *testing.T) {
 				IsDeleted: true,
 			}, nil
 		},
-		markCompanyReportAsDel: func(_ context.Context, _ int64) error {
+		deleteCompanyReportByID: func(_ context.Context, _ int64) error {
 			markCalled = true
 			return nil
 		},
