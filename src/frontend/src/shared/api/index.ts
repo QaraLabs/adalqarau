@@ -431,6 +431,46 @@ class APIClient {
     );
   }
 
+  getCompanyReports(
+    params?: paths["/v1/admin/company-reports"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/admin/company-reports", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  deleteCompanyReport(id: string) {
+    return this.request(
+      this.client.DELETE("/v1/admin/company-reports/{id}", {
+        params: { path: { id } },
+      }),
+    );
+  }
+
+  getUnloads(
+    params?: paths["/v1/admin/unloads"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/v1/admin/unloads", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  deleteUnload(id: string) {
+    return this.request(
+      this.client.DELETE("/v1/admin/unloads/{id}", {
+        params: { path: { id } },
+      }),
+    );
+  }
+
+  clearAllExports() {
+    return this.request(this.client.POST("/v1/admin/exports/clear", { body: {} }));
+  }
+
   // Home Service
   getMyTasks(
     params?: paths["/v1/home/my-tasks"]["get"]["parameters"]["query"],

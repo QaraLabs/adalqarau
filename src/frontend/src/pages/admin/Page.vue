@@ -70,6 +70,7 @@ import {
   INDICATOR_STATUS_LABEL,
 } from "@/shared/lib/bindings";
 import { dayjs } from "@/shared/lib/dayjs";
+import AdminExportsCard from "./ui/AdminExportsCard.vue";
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -1122,6 +1123,8 @@ const canSubmitStatusChange = computed(() => {
           </div>
         </CardContent>
       </Card>
+
+      <AdminExportsCard />
 
       <!-- Change Password Dialog -->
       <Dialog v-model:open="changePasswordDialog">
