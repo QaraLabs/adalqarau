@@ -25,7 +25,7 @@ PROTOLINT_VERSION := "v0.55.6"
 SQUAWK_VERSION := "v2.34.0"
 
 # Test configuration
-TEST_EXCLUDE := "vendor.protogen|scripts|config|cmd|internal/pb|internal/app|internal/adapter|internal/middleware|internal/repository|mocks"
+TEST_EXCLUDE := "vendor.protogen|scripts|config|cmd|internal/pb|internal/app|internal/adapter|internal/middleware|internal/repository|mocks|tests"
 
 # Version information
 GIT_VERSION := `git describe --tags --always 2>/dev/null || echo "dev"`
@@ -126,6 +126,21 @@ backend-test-race:
     if [ -n "$PKGS" ]; then
     go test -race -count=1 $PKGS
     fi
+
+# Run live contract pagination check against goszakup GraphQL
+[group('backend')]
+backend-test-contract-sync from='' to='' limit='200' timeout='5m':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{BACKEND_DIR}}"
+    ARGS=("--limit" "{{limit}}" "--timeout" "{{timeout}}")
+    if [ -n "{{from}}" ]; then
+    ARGS+=("--from" "{{from}}")
+    fi
+    if [ -n "{{to}}" ]; then
+    ARGS+=("--to" "{{to}}")
+    fi
+    go run ./tests/contract_sync "${ARGS[@]}"
 
 # Run backend linters
 [group('backend')]

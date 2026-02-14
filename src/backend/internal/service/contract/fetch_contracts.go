@@ -240,6 +240,7 @@ func (s *Service) fetchContractsByDateLoop(
 	progress *progressTracker,
 ) error {
 	var after int64
+	seenCursors := map[int64]struct{}{after: {}}
 
 	for {
 		select {
@@ -269,18 +270,20 @@ func (s *Service) fetchContractsByDateLoop(
 		progress.batchSynced += count
 
 		// Move cursor forward for pagination
-		after = contracts[count-1].ID
+		nextAfter := contracts[count-1].ID
+		if nextAfter == after {
+			return fmt.Errorf(
+				"pagination cursor did not advance: previous_after=%d, next_after=%d",
+				after,
+				nextAfter,
+			)
+		}
+		if _, exists := seenCursors[nextAfter]; exists {
+			return fmt.Errorf("pagination cursor loop detected: next_after=%d", nextAfter)
+		}
 
-		// Check if we got fewer than batch size (last page)
-		businessCfg, _ := s.configRepo.GetBusinessConfig(ctx)
-		if businessCfg.FetchContractsBatchSize == 0 {
-			businessCfg = serviceconfig.DefaultBusinessConfig()
-		}
-		if count < businessCfg.FetchContractsBatchSize {
-			logger.Info(ctx, "Reached last page of contracts",
-				logger.WithInt("total_synced", progress.totalSynced))
-			return nil
-		}
+		after = nextAfter
+		seenCursors[after] = struct{}{}
 	}
 }
 
