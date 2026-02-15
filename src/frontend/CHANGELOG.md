@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.27.1](https://github.com/DACA-Project/daca/compare/frontend-v4.27.0...frontend-v4.27.1) (2026-02-14)
+
+
+### Performance Improvements
+
+* **backend:** optimize analytics refresh and postgres tuning ([6915f92](https://github.com/DACA-Project/daca/commit/6915f92d7a307d59f719f58b7113a17cf3945616))
+
 ## [4.27.0](https://github.com/DACA-Project/daca/compare/frontend-v4.26.0...frontend-v4.27.0) (2026-02-14)
 
 
