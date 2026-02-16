@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.16.0](https://github.com/DACA-Project/daca/compare/backend-v1.15.1...backend-v1.16.0) (2026-02-16)
+
+
+### Features
+
+* **backend:** add admin-triggered refresh status flow for indicators ([6fc016b](https://github.com/DACA-Project/daca/commit/6fc016b86fa3fae2acbba8c3b00ad28503456fa0))
+* **backend:** add sync-contracts service and reset yearly sync ([1892322](https://github.com/DACA-Project/daca/commit/1892322cd44b1224b28e9ab34a3cb86afc7521ce))
+* **backend:** migrate auth token lifecycle to postgres ([b4ec3e1](https://github.com/DACA-Project/daca/commit/b4ec3e10c4c3e6e9e138c50e776f97c8bcd0ce2f))
+
+
+### Code Refactoring
+
+* **backend:** replace valkey with postgres key-value storage ([48b7b5f](https://github.com/DACA-Project/daca/commit/48b7b5f76f0fc67d6e7917d7863301b6b46b7724))
+
 ## [1.15.1](https://github.com/DACA-Project/daca/compare/backend-v1.15.0...backend-v1.15.1) (2026-02-15)
 
 
