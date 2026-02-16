@@ -18,7 +18,8 @@ option go_package =
 service AuthService {
   // Login authenticates a user with username and password.
   // Returns JWT access and refresh tokens for subsequent API calls.
-  // The access token expires in 1 hour, refresh token in 1 week.
+  // The access token expires in 5 minutes.
+  // Refresh token lifetime is 8 hours by default or 1 week with remember_me.
   rpc Login (LoginRequest) returns (LoginResponse) {
     option (google.api.http) = {
       post: "/v1/auth/login"
@@ -156,15 +157,16 @@ message LoginRequest {
   string username = 1 [(google.api.field_behavior) = REQUIRED];
   // User password (minimum 8 characters, will be hashed).
   string password = 2 [(google.api.field_behavior) = REQUIRED];
-  // Remember me - extends access token lifetime to 1 week instead of 1 hour.
+  // Remember me - extends refresh token lifetime to 1 week instead of 8 hours.
   bool remember_me = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // LoginResponse contains authentication tokens and user information.
 message LoginResponse {
-  // JWT access token for API authentication (expires in 1 hour).
+  // JWT access token for API authentication (expires in 5 minutes).
   string access_token = 1 [(google.api.field_behavior) = REQUIRED];
-  // Refresh token for obtaining new access tokens (expires in 1 week).
+  // Refresh token for obtaining new access tokens.
+  // Lifetime is 8 hours by default or 1 week when remember_me is true.
   string refresh_token = 2 [(google.api.field_behavior) = REQUIRED];
   // Access token expiration time in seconds from now.
   int64 expires_in = 3 [(google.api.field_behavior) = REQUIRED];

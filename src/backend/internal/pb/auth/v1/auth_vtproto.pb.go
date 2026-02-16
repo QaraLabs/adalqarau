@@ -35,7 +35,8 @@ const _ = grpc.SupportPackageIsVersion7
 type AuthServiceClient interface {
 	// Login authenticates a user with username and password.
 	// Returns JWT access and refresh tokens for subsequent API calls.
-	// The access token expires in 1 hour, refresh token in 1 week.
+	// The access token expires in 5 minutes.
+	// Refresh token lifetime is 8 hours by default or 1 week with remember_me.
 	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
 	// RefreshToken generates new access and refresh tokens.
 	// Extends the user session without requiring re-authentication.
@@ -201,7 +202,8 @@ func (c *authServiceClient) SearchUsers(ctx context.Context, in *SearchUsersRequ
 type AuthServiceServer interface {
 	// Login authenticates a user with username and password.
 	// Returns JWT access and refresh tokens for subsequent API calls.
-	// The access token expires in 1 hour, refresh token in 1 week.
+	// The access token expires in 5 minutes.
+	// Refresh token lifetime is 8 hours by default or 1 week with remember_me.
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	// RefreshToken generates new access and refresh tokens.
 	// Extends the user session without requiring re-authentication.

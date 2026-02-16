@@ -65,8 +65,13 @@ func (s *Service) Register(ctx context.Context, user auth.User) (auth.Token, err
 		return auth.Token{}, fmt.Errorf("%s: %w", op, err)
 	}
 
+	createdUser, err := s.repo.GetUserByUsername(ctx, user.Username)
+	if err != nil {
+		return auth.Token{}, fmt.Errorf("%s: failed to fetch created user: %w", op, err)
+	}
+
 	// Generate tokens
-	return s.generateTokenPair(user, op)
+	return s.generateTokenPair(ctx, createdUser, op)
 }
 
 func (s *Service) verifyAdminPrivileges(ctx context.Context) (*context_info.ContextInfo, error) {
@@ -146,20 +151,40 @@ func validateRegistrationInput(user auth.User, operation string) error {
 	return nil
 }
 
-func (s *Service) generateTokenPair(user auth.User, operation string) (auth.Token, error) {
-	accessToken, err := s.generateJWT(user, time.Second*jwtAliveTime)
+func (s *Service) generateTokenPair(
+	ctx context.Context,
+	user auth.User,
+	operation string,
+) (auth.Token, error) {
+	accessToken, err := s.generateJWT(user, accessTokenTTL)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", operation, err)
 	}
 
-	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
+	refreshToken, err := s.generateRefreshJWT(user, refreshTokenTTL, false)
 	if err != nil {
 		return auth.Token{}, fmt.Errorf("%s: %w", operation, err)
+	}
+
+	if s.tokenBlacklist != nil {
+		if err = s.tokenBlacklist.StoreRefreshToken(
+			ctx,
+			int64(user.ID),
+			refreshToken,
+			false,
+			time.Now().Add(refreshTokenTTL),
+		); err != nil {
+			return auth.Token{}, fmt.Errorf(
+				"%s: failed to persist refresh token: %w",
+				operation,
+				err,
+			)
+		}
 	}
 
 	return auth.Token{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
-		ExpiresIn:    jwtAliveTime,
+		ExpiresIn:    int64(accessTokenTTL.Seconds()),
 	}, nil
 }

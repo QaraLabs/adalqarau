@@ -336,7 +336,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	// Create token blacklist service
-	tokenBlacklistSvc := token_blacklist.NewService(valkeyClient)
+	tokenBlacklistSvc := token_blacklist.NewService(pool)
 
 	// Create cache service
 	cacheSvc := cache.New(valkeyClient)

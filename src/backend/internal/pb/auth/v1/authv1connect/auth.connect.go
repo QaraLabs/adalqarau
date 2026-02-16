@@ -71,7 +71,8 @@ const (
 type AuthServiceClient interface {
 	// Login authenticates a user with username and password.
 	// Returns JWT access and refresh tokens for subsequent API calls.
-	// The access token expires in 1 hour, refresh token in 1 week.
+	// The access token expires in 5 minutes.
+	// Refresh token lifetime is 8 hours by default or 1 week with remember_me.
 	Login(context.Context, *connect.Request[v1.LoginRequest]) (*connect.Response[v1.LoginResponse], error)
 	// RefreshToken generates new access and refresh tokens.
 	// Extends the user session without requiring re-authentication.
@@ -281,7 +282,8 @@ func (c *authServiceClient) SearchUsers(ctx context.Context, req *connect.Reques
 type AuthServiceHandler interface {
 	// Login authenticates a user with username and password.
 	// Returns JWT access and refresh tokens for subsequent API calls.
-	// The access token expires in 1 hour, refresh token in 1 week.
+	// The access token expires in 5 minutes.
+	// Refresh token lifetime is 8 hours by default or 1 week with remember_me.
 	Login(context.Context, *connect.Request[v1.LoginRequest]) (*connect.Response[v1.LoginResponse], error)
 	// RefreshToken generates new access and refresh tokens.
 	// Extends the user session without requiring re-authentication.

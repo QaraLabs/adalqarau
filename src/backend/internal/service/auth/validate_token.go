@@ -68,6 +68,14 @@ func (s *Service) ValidateToken(
 		)
 	}
 
+	if tokenType, hasTokenType := claims["token_type"].(string); hasTokenType &&
+		tokenType == "refresh" {
+		return false, auth.User{}, 0, human_error.Unauthorized(
+			fmt.Errorf("%s: refresh token cannot be used as access token", op),
+			"Неверный токен авторизации",
+		)
+	}
+
 	exp, ok := claims["exp"].(float64)
 	if !ok {
 		return false, auth.User{}, 0, human_error.Unauthorized(

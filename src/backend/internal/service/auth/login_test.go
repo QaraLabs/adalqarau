@@ -57,7 +57,7 @@ func TestService_Login(t *testing.T) {
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 3600,
+				ExpiresIn: 300,
 			},
 			wantUser: authmodel.User{
 				ID:       1,
@@ -138,7 +138,7 @@ func TestService_Login(t *testing.T) {
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 3600,
+				ExpiresIn: 300,
 			},
 			wantUser: authmodel.User{
 				ID:       2,
@@ -178,7 +178,7 @@ func TestService_Login(t *testing.T) {
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 604800, // 1 week in seconds
+				ExpiresIn: 300,
 			},
 			wantUser: authmodel.User{
 				ID:       1,

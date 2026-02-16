@@ -112,7 +112,7 @@ type LoginRequest struct {
 	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
 	// User password (minimum 8 characters, will be hashed).
 	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
-	// Remember me - extends access token lifetime to 1 week instead of 1 hour.
+	// Remember me - extends refresh token lifetime to 1 week instead of 8 hours.
 	RememberMe    bool `protobuf:"varint,3,opt,name=remember_me,json=rememberMe,proto3" json:"remember_me,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -172,9 +172,10 @@ func (x *LoginRequest) GetRememberMe() bool {
 // LoginResponse contains authentication tokens and user information.
 type LoginResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// JWT access token for API authentication (expires in 1 hour).
+	// JWT access token for API authentication (expires in 5 minutes).
 	AccessToken string `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	// Refresh token for obtaining new access tokens (expires in 1 week).
+	// Refresh token for obtaining new access tokens.
+	// Lifetime is 8 hours by default or 1 week when remember_me is true.
 	RefreshToken string `protobuf:"bytes,2,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
 	// Access token expiration time in seconds from now.
 	ExpiresIn int64 `protobuf:"varint,3,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`

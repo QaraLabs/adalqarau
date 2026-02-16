@@ -52,10 +52,20 @@ func TestService_Register(t *testing.T) {
 				repo.CreateUserMock.Set(
 					func(_ context.Context, _ authmodel.User) error { return nil },
 				)
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "newuser").Return(
+					authmodel.User{
+						ID:       101,
+						Username: "newuser",
+						Name:     "New User",
+						Regions:  region.Regions{region.Astana, region.Almaty},
+						Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
+					},
+					nil,
+				)
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 3600,
+				ExpiresIn: 300,
 			},
 			wantErr: assert.NoError,
 		},
@@ -276,10 +286,20 @@ func TestService_Register(t *testing.T) {
 				repo.CreateUserMock.Set(
 					func(_ context.Context, _ authmodel.User) error { return nil },
 				)
+				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "newuser").Return(
+					authmodel.User{
+						ID:       102,
+						Username: "newuser",
+						Name:     "New User",
+						Regions:  region.Regions{region.Astana},
+						Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
+					},
+					nil,
+				)
 				return repo
 			},
 			want: authmodel.Token{
-				ExpiresIn: 3600,
+				ExpiresIn: 300,
 			},
 			wantErr: assert.NoError,
 		},

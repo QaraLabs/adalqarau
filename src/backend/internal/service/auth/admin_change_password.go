@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/DACA-Project/daca/src/backend/internal/tools/context_info"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/human_error"
@@ -70,9 +69,12 @@ func (s *Service) AdminChangePassword(
 	}
 
 	// Invalidate all tokens for this user (force re-login on all devices)
-	// TTL is set to 7 days (max token lifetime)
 	if s.tokenBlacklist != nil {
-		if invalidateErr := s.tokenBlacklist.InvalidateUserTokens(ctx, int64(targetUser.ID), 7*24*time.Hour); invalidateErr != nil {
+		if invalidateErr := s.tokenBlacklist.InvalidateUserTokens(
+			ctx,
+			int64(targetUser.ID),
+			userTokenInvalidationTTL,
+		); invalidateErr != nil {
 			logger.Error(ctx, "Failed to invalidate user tokens after admin password change",
 				logger.WithError(invalidateErr),
 				logger.WithInt64("user_id", int64(targetUser.ID)))

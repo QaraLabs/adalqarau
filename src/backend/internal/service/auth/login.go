@@ -29,25 +29,41 @@ func (s *Service) Login(
 	}
 
 	// Use longer token expiry if remember me is enabled.
-	tokenExpiry := jwtAliveTime
+	refreshExpiry := refreshTokenTTL
 	if rememberMe {
-		tokenExpiry = jwtAliveTimeRememberMe
+		refreshExpiry = rememberRefreshTokenTTL
 	}
 
-	accessToken, err := s.generateJWT(user, time.Second*time.Duration(tokenExpiry))
+	accessToken, err := s.generateJWT(user, accessTokenTTL)
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	refreshToken, err := s.generateJWT(user, time.Second*refreshTokenExpiry)
+	refreshToken, err := s.generateRefreshJWT(user, refreshExpiry, rememberMe)
 	if err != nil {
 		return auth.Token{}, auth.User{}, fmt.Errorf("%s: %w", op, err)
+	}
+
+	if s.tokenBlacklist != nil {
+		if err = s.tokenBlacklist.StoreRefreshToken(
+			ctx,
+			int64(user.ID),
+			refreshToken,
+			rememberMe,
+			time.Now().Add(refreshExpiry),
+		); err != nil {
+			return auth.Token{}, auth.User{}, fmt.Errorf(
+				"%s: failed to persist refresh token: %w",
+				op,
+				err,
+			)
+		}
 	}
 
 	token := auth.Token{}
 	token.AccessToken = accessToken
 	token.RefreshToken = refreshToken
-	token.ExpiresIn = int64(tokenExpiry)
+	token.ExpiresIn = int64(accessTokenTTL.Seconds())
 
 	// Do not return password hash to callers
 	user.Password = ""
