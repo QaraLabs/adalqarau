@@ -7,7 +7,6 @@ import (
 	"time"
 
 	s3Adapter "github.com/DACA-Project/daca/src/backend/internal/adapter/s3"
-	valkeyAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/valkey"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/version"
@@ -18,22 +17,19 @@ import (
 const (
 	DatabaseTimeout = 5 * time.Second
 	S3Timeout       = 10 * time.Second
-	ValkeyTimeout   = 5 * time.Second
 )
 
 // Checker manages health checks for different components using hellofresh/health-go.
 type Checker struct {
-	health       *health.Health
-	dbPool       *pgxpool.Pool
-	s3Adapter    *s3Adapter.Adapter
-	valkeyClient *valkeyAdapter.Client
+	health    *health.Health
+	dbPool    *pgxpool.Pool
+	s3Adapter *s3Adapter.Adapter
 }
 
 // NewChecker creates a new health checker with all components.
 func NewChecker(
 	dbPool *database.Pool,
 	s3Adapter *s3Adapter.Adapter,
-	valkeyClient *valkeyAdapter.Client,
 ) (*Checker, error) {
 	h, err := health.New(health.WithComponent(health.Component{
 		Name:    "daca-api",
@@ -49,10 +45,9 @@ func NewChecker(
 	}
 
 	checker := &Checker{
-		health:       h,
-		dbPool:       pgxPool,
-		s3Adapter:    s3Adapter,
-		valkeyClient: valkeyClient,
+		health:    h,
+		dbPool:    pgxPool,
+		s3Adapter: s3Adapter,
 	}
 
 	// Register health checks
@@ -90,20 +85,6 @@ func (hc *Checker) registerChecks() error {
 			},
 		}); err != nil {
 			return fmt.Errorf("failed to register s3 check: %w", err)
-		}
-	}
-
-	// Valkey health check
-	if hc.valkeyClient != nil {
-		if err := hc.health.Register(health.Config{
-			Name:      "valkey",
-			Timeout:   ValkeyTimeout,
-			SkipOnErr: false,
-			Check: func(ctx context.Context) error {
-				return hc.valkeyClient.HealthCheck(ctx)
-			},
-		}); err != nil {
-			return fmt.Errorf("failed to register valkey check: %w", err)
 		}
 	}
 

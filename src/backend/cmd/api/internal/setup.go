@@ -14,9 +14,9 @@ import (
 
 	process_analytics "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_analytics"
 	"github.com/DACA-Project/daca/src/backend/config"
+	postgreskv "github.com/DACA-Project/daca/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/DACA-Project/daca/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/telegram"
-	valkeyAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/valkey"
 	problematicimpl "github.com/DACA-Project/daca/src/backend/internal/app/accelerated_payments"
 	adminimpl "github.com/DACA-Project/daca/src/backend/internal/app/admin"
 	anomalouspricesimpl "github.com/DACA-Project/daca/src/backend/internal/app/anomalous_prices"
@@ -212,17 +212,14 @@ func SetupDependencies(
 	}
 	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
 
-	valkeyClient, err := valkeyAdapter.NewClient(ctx, cfg.Valkey)
-	if err != nil {
-		logger.Fatalf(ctx, "Error creating valkey client: %v", err)
-	}
+	kvStore := postgreskv.NewClient(pool)
 
 	repos := setupRepositories(pool)
-	services := setupServices(ctx, cfg, pool, repos, s3, valkeyClient)
+	services := setupServices(ctx, cfg, pool, repos, s3, kvStore)
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
-	healthChecker, err := health.NewChecker(pool, s3, valkeyClient)
+	healthChecker, err := health.NewChecker(pool, s3)
 	if err != nil {
 		logger.Fatalf(ctx, "Error creating health checker: %v", err)
 	}
@@ -322,7 +319,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 	Telegram              telegramrepo.Repository
 	CompanyIndicators     *companyindicatorsrepo.Repository
 	ServiceConfig         *serviceconfigrepo.Repository
-}, s3 *adapter.Adapter, valkeyClient *valkeyAdapter.Client,
+}, s3 *adapter.Adapter, kvStore *postgreskv.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
@@ -332,14 +329,14 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, valkeyClient, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, repos.Telegram, kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	// Create token blacklist service
 	tokenBlacklistSvc := token_blacklist.NewService(pool)
 
 	// Create cache service
-	cacheSvc := cache.New(valkeyClient)
+	cacheSvc := cache.New(kvStore)
 
 	contractDiffSvc := contract_diff.NewContractDiffService(
 		repos.ContractDiff,

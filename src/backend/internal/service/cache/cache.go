@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"time"
 
-	valkeyAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/valkey"
+	postgreskv "github.com/DACA-Project/daca/src/backend/internal/adapter/postgres_kv"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 )
 
@@ -18,28 +18,28 @@ const (
 	KeyPrefix = "daca:"
 )
 
-// Cache provides caching functionality using Valkey.
+// Cache provides caching functionality using PostgreSQL.
 type Cache struct {
-	valkey *valkeyAdapter.Client
-	ttl    time.Duration
+	store *postgreskv.Client
+	ttl   time.Duration
 }
 
 // New creates a new cache service.
-func New(valkey *valkeyAdapter.Client) *Cache {
+func New(store *postgreskv.Client) *Cache {
 	return &Cache{
-		valkey: valkey,
-		ttl:    DefaultTTL,
+		store: store,
+		ttl:   DefaultTTL,
 	}
 }
 
 // Get retrieves a value from cache and unmarshals it into dest.
 // Returns true if the value was found in cache, false otherwise.
 func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
-	if c == nil || c.valkey == nil {
+	if c == nil || c.store == nil {
 		return false, nil
 	}
 
-	data, err := c.valkey.Get(ctx, key)
+	data, err := c.store.Get(ctx, key)
 	if err != nil {
 		logger.Warn(ctx, "Cache get error",
 			logger.WithString("key", key),
@@ -64,7 +64,7 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 
 // Set stores a value in cache after marshaling it to JSON.
 func (c *Cache) Set(ctx context.Context, key string, value any) error {
-	if c == nil || c.valkey == nil {
+	if c == nil || c.store == nil {
 		return nil
 	}
 
@@ -76,7 +76,7 @@ func (c *Cache) Set(ctx context.Context, key string, value any) error {
 		return nil // Marshal errors are non-fatal
 	}
 
-	if setErr := c.valkey.Set(ctx, key, string(data), c.ttl); setErr != nil {
+	if setErr := c.store.Set(ctx, key, string(data), c.ttl); setErr != nil {
 		logger.Warn(ctx, "Cache set error",
 			logger.WithString("key", key),
 			logger.WithError(setErr))
@@ -89,11 +89,11 @@ func (c *Cache) Set(ctx context.Context, key string, value any) error {
 
 // Invalidate deletes all keys matching the given pattern.
 func (c *Cache) Invalidate(ctx context.Context, pattern string) error {
-	if c == nil || c.valkey == nil {
+	if c == nil || c.store == nil {
 		return nil
 	}
 
-	if err := c.valkey.DeletePattern(ctx, pattern); err != nil {
+	if err := c.store.DeletePattern(ctx, pattern); err != nil {
 		logger.Warn(ctx, "Cache invalidation error",
 			logger.WithString("pattern", pattern),
 			logger.WithError(err))

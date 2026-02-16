@@ -20,8 +20,6 @@ x-app-env: &app-env
   MINIO_ENDPOINT: http://minio:9000
   MINIO_BUCKET: ${MINIO_BUCKET}
   MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL}
-  VALKEY_ADDR: valkey:6379
-  VALKEY_PASSWORD: ${VALKEY_PASSWORD}
   ENVIRONMENT: ${ENVIRONMENT:-production}
   GZ_BASE_URL: ${GZ_BASE_URL}
   GZ_TOKEN: ${GZ_TOKEN}
@@ -34,9 +32,6 @@ x-app-depends: &app-depends
     condition: service_healthy
   minio:
     condition: service_healthy
-  valkey:
-    condition: service_healthy
-
 services:
   # Infrastructure
   db:
@@ -65,8 +60,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: '2.0'
-          memory: 3584M
+          cpus: '2.1'
+          memory: 3648M
 
 
   minio:
@@ -94,28 +89,6 @@ services:
         limits:
           cpus: '0.3'
           memory: 256M
-
-  valkey:
-    image: valkey/valkey:8.0-alpine
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-valkey
-    command: valkey-server --requirepass ${VALKEY_PASSWORD}
-    ports:
-      - "${VALKEY_PORT:-6379}:6379"
-    volumes:
-      - valkey_data:/data
-    healthcheck:
-      test: ["CMD", "valkey-cli", "--no-auth-warning", "-a", "${VALKEY_PASSWORD}", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-    networks:
-      - daca-network
-    deploy:
-      resources:
-        limits:
-          cpus: '0.1'
-          memory: 64M
 
   # Application
   api:
@@ -236,7 +209,6 @@ services:
 volumes:
   db_data:
   minio_data:
-  valkey_data:
 
 networks:
   daca-network:

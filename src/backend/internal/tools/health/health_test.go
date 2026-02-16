@@ -13,7 +13,7 @@ import (
 
 func TestCheckDatabase_NilPool(t *testing.T) {
 	t.Parallel()
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	res := hc.CheckHealth(t.Context())
 	status := fmt.Sprintf("%v", res["status"])
@@ -22,7 +22,7 @@ func TestCheckDatabase_NilPool(t *testing.T) {
 
 func TestCheckS3_NilAdapter(t *testing.T) {
 	t.Parallel()
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	res := hc.CheckHealth(t.Context())
 	status := fmt.Sprintf("%v", res["status"])
@@ -32,7 +32,7 @@ func TestCheckS3_NilAdapter(t *testing.T) {
 
 func TestCheckValkey_NilClient(t *testing.T) {
 	t.Parallel()
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	res := hc.CheckHealth(t.Context())
 	status := fmt.Sprintf("%v", res["status"])
@@ -45,7 +45,7 @@ func TestChecker_Liveness_Readiness_Health_Compose(t *testing.T) {
 	ctx := t.Context()
 
 	// Liveness is always healthy
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	live := hc.CheckLiveness(ctx)
 	assert.Equal(t, "UP", live["status"])
@@ -65,7 +65,7 @@ func TestChecker_Liveness_Readiness_Health_Compose(t *testing.T) {
 func TestCheckHealth_WithS3Branch(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	hc, err := health.NewChecker(nil, &s3Adapter.Adapter{}, nil)
+	hc, err := health.NewChecker(nil, &s3Adapter.Adapter{})
 	require.NoError(t, err)
 	out := hc.CheckHealth(ctx)
 	// When S3 adapter is provided but nil, check might be registered but fail
@@ -81,7 +81,7 @@ func TestCheckHealth_WithValkeyBranch(t *testing.T) {
 	ctx := t.Context()
 	// We can't easily create a real Valkey client for testing without a running server
 	// Testing with nil to verify the branch is handled correctly
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	out := hc.CheckHealth(ctx)
 	// When Valkey client is nil, check won't be registered
@@ -93,7 +93,7 @@ func TestCheckHealth_WithValkeyBranch(t *testing.T) {
 
 func TestHealthTimestamps(t *testing.T) {
 	t.Parallel()
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 
 	before := time.Now()
@@ -110,7 +110,7 @@ func TestHealthTimestamps(t *testing.T) {
 func TestGetHealth(t *testing.T) {
 	t.Parallel()
 
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 
 	h := hc.GetHealth()
@@ -121,7 +121,7 @@ func TestGetHealth(t *testing.T) {
 func TestCheckHealth_ResultFields(t *testing.T) {
 	t.Parallel()
 
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 
 	result := hc.CheckHealth(t.Context())
@@ -137,7 +137,7 @@ func TestCheckHealth_ResultFields(t *testing.T) {
 func TestCheckReadiness_SameAsHealth(t *testing.T) {
 	t.Parallel()
 
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 
 	readiness := hc.CheckReadiness(t.Context())
@@ -151,7 +151,7 @@ func TestCheckReadiness_SameAsHealth(t *testing.T) {
 func TestCheckLiveness_AlwaysUp(t *testing.T) {
 	t.Parallel()
 
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 
 	liveness := hc.CheckLiveness(t.Context())
@@ -166,7 +166,6 @@ func TestConstants(t *testing.T) {
 
 	assert.Equal(t, 5*time.Second, health.DatabaseTimeout)
 	assert.Equal(t, 10*time.Second, health.S3Timeout)
-	assert.Equal(t, 5*time.Second, health.ValkeyTimeout)
 }
 
 func TestComponentHealth_Fields(t *testing.T) {
@@ -208,7 +207,7 @@ func TestOverallHealth_Fields(t *testing.T) {
 func TestNewChecker_AllNilDependencies(t *testing.T) {
 	t.Parallel()
 
-	hc, err := health.NewChecker(nil, nil, nil)
+	hc, err := health.NewChecker(nil, nil)
 
 	require.NoError(t, err)
 	require.NotNil(t, hc)
