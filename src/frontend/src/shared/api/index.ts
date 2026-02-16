@@ -25,6 +25,7 @@ export class HTTPException extends Error {
 
 class APIClient {
   private client;
+  private refreshPromise: Promise<boolean> | null = null;
 
   constructor() {
     this.client = createClient<paths>({ baseUrl: API.url });
@@ -47,14 +48,37 @@ class APIClient {
 
         return request;
       },
-      async onResponse({ response }) {
+      onResponse: async ({ request, response }) => {
         const userStore = useUserStore();
 
         if (response.status === 401) {
+          const requestURL = request.url;
+          const isRefreshRequest = requestURL.includes("/v1/auth/refresh");
+          const alreadyRetried = request.headers.get("x-auth-retried") === "1";
+
+          if (userStore.authorized && !isRefreshRequest && !alreadyRetried) {
+            const refreshed = await this.refreshAccessToken();
+            if (refreshed) {
+              const retryHeaders = new Headers(request.headers);
+              retryHeaders.set(
+                "Authorization",
+                `Bearer ${useUserStore().accessToken}`,
+              );
+              retryHeaders.set("x-auth-retried", "1");
+
+              const retriedRequest = new Request(request, {
+                headers: retryHeaders,
+              });
+
+              return fetch(retriedRequest);
+            }
+          }
+
           if (userStore.authorized) {
             userStore.logout();
             router.push({ name: RouteName.Login });
           }
+
           return response;
         }
 
@@ -78,6 +102,48 @@ class APIClient {
         return response;
       },
     });
+  }
+
+  private async refreshAccessToken(): Promise<boolean> {
+    if (this.refreshPromise) {
+      return this.refreshPromise;
+    }
+
+    this.refreshPromise = (async () => {
+      const userStore = useUserStore();
+
+      if (!userStore.refreshToken) {
+        return false;
+      }
+
+      const { data, error, response } = await this.client.POST(
+        "/v1/auth/refresh",
+        {
+          body: {
+            refreshToken: userStore.refreshToken,
+          },
+        },
+      );
+
+      if (
+        error ||
+        !response.ok ||
+        !data?.accessToken ||
+        !data?.refreshToken ||
+        !data?.user
+      ) {
+        return false;
+      }
+
+      userStore.login(data.accessToken, data.refreshToken, data.user);
+      return true;
+    })();
+
+    try {
+      return await this.refreshPromise;
+    } finally {
+      this.refreshPromise = null;
+    }
   }
 
   private async request<T>(
@@ -107,6 +173,12 @@ class APIClient {
     body: paths["/v1/auth/validate"]["post"]["requestBody"]["content"]["application/json"],
   ) {
     return this.request(this.client.POST("/v1/auth/validate", { body }));
+  }
+
+  authRefresh(
+    body: paths["/v1/auth/refresh"]["post"]["requestBody"]["content"]["application/json"],
+  ) {
+    return this.request(this.client.POST("/v1/auth/refresh", { body }));
   }
 
   authRegister(
