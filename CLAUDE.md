@@ -108,10 +108,10 @@ release-please only includes commits that follow Conventional Commits.
 2. Merge PR → triggers deploy workflow
 3. After deploy: wait 30s, merge release-please PR on `trunk`
 
-**If GitHub Actions fails with billing error** ("spending limit needs to be increased"), deploy manually:
+**Manual deploy (no GitHub pipeline):** stop containers first, then rebuild:
 
 ```bash
-ssh aq "cd ~/daca-api/prod/src/backend && git fetch origin && git reset --hard origin/production && docker compose up -d --build --force-recreate api jobs telegram-bot swagger"
+ssh aq "cd ~/daca-api/prod/src/backend && git fetch origin && git reset --hard origin/trunk && docker compose stop api jobs sync-contracts telegram-bot swagger && docker compose up -d --build api jobs sync-contracts telegram-bot swagger"
 ```
 
 ## Local Development
