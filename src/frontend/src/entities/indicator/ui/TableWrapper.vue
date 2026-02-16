@@ -15,6 +15,15 @@ defineProps<{
   isPending: boolean;
   isFetching?: boolean;
   lastUpdated?: string | number | Date | null;
+  refreshTarget?:
+    | "REFRESH_TARGET_CONTRACT_SUM_INCREASE"
+    | "REFRESH_TARGET_CONTRACT_FRAGMENTATION"
+    | "REFRESH_TARGET_PARTNERSHIP_INTENSITY"
+    | "REFRESH_TARGET_ACCELERATED_PAYMENTS"
+    | "REFRESH_TARGET_SUPER_DUMPING"
+    | "REFRESH_TARGET_MINIMAL_DUMPING"
+    | "REFRESH_TARGET_JOINT_BIDDERS"
+    | "REFRESH_TARGET_ANOMALOUS_PRICES";
 }>();
 
 const copied = ref(false);
@@ -84,7 +93,10 @@ async function copyLink() {
           </TooltipProvider>
           <slot name="unload" />
         </div>
-        <LastUpdatedLabel :value="lastUpdated" />
+        <LastUpdatedLabel
+          :value="lastUpdated"
+          :refresh-target="refreshTarget"
+        />
       </div>
     </div>
   </div>

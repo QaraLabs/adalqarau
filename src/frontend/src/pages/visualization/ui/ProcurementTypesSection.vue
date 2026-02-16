@@ -340,7 +340,10 @@ const stackedAreaChartOption = computed<EChartsOption>(() => {
 
       <!-- Trade method filter -->
       <div class="flex items-center gap-2">
-        <LastUpdatedLabel :value="getLastUpdated(data)" />
+        <LastUpdatedLabel
+          :value="getLastUpdated(data)"
+          refresh-target="REFRESH_TARGET_VISUALIZATION"
+        />
         <Popover>
           <PopoverTrigger as-child>
             <Button variant="outline" size="sm" class="h-8">

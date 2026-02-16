@@ -43,6 +43,560 @@ var (
 	_ = unload_excelv1.UnloadStatus(0)
 )
 
+// Validate checks the field values on TriggerRefreshRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *TriggerRefreshRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on TriggerRefreshRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// TriggerRefreshRequestMultiError, or nil if none found.
+func (m *TriggerRefreshRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *TriggerRefreshRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Target
+
+	if len(errors) > 0 {
+		return TriggerRefreshRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// TriggerRefreshRequestMultiError is an error wrapping multiple validation
+// errors returned by TriggerRefreshRequest.ValidateAll() if the designated
+// constraints aren't met.
+type TriggerRefreshRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m TriggerRefreshRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m TriggerRefreshRequestMultiError) AllErrors() []error { return m }
+
+// TriggerRefreshRequestValidationError is the validation error returned by
+// TriggerRefreshRequest.Validate if the designated constraints aren't met.
+type TriggerRefreshRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TriggerRefreshRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TriggerRefreshRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TriggerRefreshRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TriggerRefreshRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TriggerRefreshRequestValidationError) ErrorName() string {
+	return "TriggerRefreshRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TriggerRefreshRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTriggerRefreshRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TriggerRefreshRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TriggerRefreshRequestValidationError{}
+
+// Validate checks the field values on TriggerRefreshResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *TriggerRefreshResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on TriggerRefreshResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// TriggerRefreshResponseMultiError, or nil if none found.
+func (m *TriggerRefreshResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *TriggerRefreshResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Message
+
+	if len(errors) > 0 {
+		return TriggerRefreshResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// TriggerRefreshResponseMultiError is an error wrapping multiple validation
+// errors returned by TriggerRefreshResponse.ValidateAll() if the designated
+// constraints aren't met.
+type TriggerRefreshResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m TriggerRefreshResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m TriggerRefreshResponseMultiError) AllErrors() []error { return m }
+
+// TriggerRefreshResponseValidationError is the validation error returned by
+// TriggerRefreshResponse.Validate if the designated constraints aren't met.
+type TriggerRefreshResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e TriggerRefreshResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e TriggerRefreshResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e TriggerRefreshResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e TriggerRefreshResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e TriggerRefreshResponseValidationError) ErrorName() string {
+	return "TriggerRefreshResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e TriggerRefreshResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sTriggerRefreshResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = TriggerRefreshResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = TriggerRefreshResponseValidationError{}
+
+// Validate checks the field values on GetRefreshStatusesRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetRefreshStatusesRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetRefreshStatusesRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetRefreshStatusesRequestMultiError, or nil if none found.
+func (m *GetRefreshStatusesRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetRefreshStatusesRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return GetRefreshStatusesRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetRefreshStatusesRequestMultiError is an error wrapping multiple validation
+// errors returned by GetRefreshStatusesRequest.ValidateAll() if the
+// designated constraints aren't met.
+type GetRefreshStatusesRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetRefreshStatusesRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetRefreshStatusesRequestMultiError) AllErrors() []error { return m }
+
+// GetRefreshStatusesRequestValidationError is the validation error returned by
+// GetRefreshStatusesRequest.Validate if the designated constraints aren't met.
+type GetRefreshStatusesRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetRefreshStatusesRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetRefreshStatusesRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetRefreshStatusesRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetRefreshStatusesRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetRefreshStatusesRequestValidationError) ErrorName() string {
+	return "GetRefreshStatusesRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetRefreshStatusesRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetRefreshStatusesRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetRefreshStatusesRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetRefreshStatusesRequestValidationError{}
+
+// Validate checks the field values on RefreshStatus with the rules defined in
+// the proto definition for this message. If any rules are violated, the first
+// error encountered is returned, or nil if there are no violations.
+func (m *RefreshStatus) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on RefreshStatus with the rules defined
+// in the proto definition for this message. If any rules are violated, the
+// result is a list of violation errors wrapped in RefreshStatusMultiError, or
+// nil if none found.
+func (m *RefreshStatus) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *RefreshStatus) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for Target
+
+	// no validation rules for State
+
+	// no validation rules for LastUpdated
+
+	// no validation rules for StartedAt
+
+	if len(errors) > 0 {
+		return RefreshStatusMultiError(errors)
+	}
+
+	return nil
+}
+
+// RefreshStatusMultiError is an error wrapping multiple validation errors
+// returned by RefreshStatus.ValidateAll() if the designated constraints
+// aren't met.
+type RefreshStatusMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m RefreshStatusMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m RefreshStatusMultiError) AllErrors() []error { return m }
+
+// RefreshStatusValidationError is the validation error returned by
+// RefreshStatus.Validate if the designated constraints aren't met.
+type RefreshStatusValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e RefreshStatusValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e RefreshStatusValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e RefreshStatusValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e RefreshStatusValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e RefreshStatusValidationError) ErrorName() string { return "RefreshStatusValidationError" }
+
+// Error satisfies the builtin error interface
+func (e RefreshStatusValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sRefreshStatus.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = RefreshStatusValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = RefreshStatusValidationError{}
+
+// Validate checks the field values on GetRefreshStatusesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetRefreshStatusesResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetRefreshStatusesResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetRefreshStatusesResponseMultiError, or nil if none found.
+func (m *GetRefreshStatusesResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetRefreshStatusesResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	for idx, item := range m.GetStatuses() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, GetRefreshStatusesResponseValidationError{
+						field:  fmt.Sprintf("Statuses[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, GetRefreshStatusesResponseValidationError{
+						field:  fmt.Sprintf("Statuses[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return GetRefreshStatusesResponseValidationError{
+					field:  fmt.Sprintf("Statuses[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return GetRefreshStatusesResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetRefreshStatusesResponseMultiError is an error wrapping multiple
+// validation errors returned by GetRefreshStatusesResponse.ValidateAll() if
+// the designated constraints aren't met.
+type GetRefreshStatusesResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetRefreshStatusesResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetRefreshStatusesResponseMultiError) AllErrors() []error { return m }
+
+// GetRefreshStatusesResponseValidationError is the validation error returned
+// by GetRefreshStatusesResponse.Validate if the designated constraints aren't met.
+type GetRefreshStatusesResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetRefreshStatusesResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetRefreshStatusesResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetRefreshStatusesResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetRefreshStatusesResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetRefreshStatusesResponseValidationError) ErrorName() string {
+	return "GetRefreshStatusesResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetRefreshStatusesResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetRefreshStatusesResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetRefreshStatusesResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetRefreshStatusesResponseValidationError{}
+
 // Validate checks the field values on GetTableStatsRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, the first error encountered is returned, or nil if there are no violations.

@@ -335,7 +335,11 @@ const tableData = computed(() => data.value?.jointBidders ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
+  <TableWrapper
+    :is-pending
+    :last-updated="getLastUpdated(data)"
+    refresh-target="REFRESH_TARGET_JOINT_BIDDERS"
+  >
     <template #search>
       <div class="flex flex-wrap items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />

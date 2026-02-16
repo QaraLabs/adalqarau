@@ -278,7 +278,10 @@ const indicatorTrendsChartOption = computed<EChartsOption>(() => {
         <AlertTriangle class="h-5 w-5 text-primary" />
         <h2 class="text-lg font-semibold">Тренды индикаторов</h2>
       </div>
-      <LastUpdatedLabel :value="lastUpdated" />
+      <LastUpdatedLabel
+        :value="lastUpdated"
+        refresh-target="REFRESH_TARGET_VISUALIZATION"
+      />
     </div>
 
     <Card>

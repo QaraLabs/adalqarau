@@ -133,6 +133,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/refresh/statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GetRefreshStatuses returns current refresh state for indicators and
+         *      visualizations.
+         *      Requires ADMIN role to access. */
+        get: operations["AdminService_GetRefreshStatuses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/refresh/{target}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description TriggerRefresh starts manual refresh for a specific indicator or
+         *      visualization dataset.
+         *      Requires ADMIN role to access. */
+        post: operations["AdminService_TriggerRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/tables/stats": {
         parameters: {
             query?: never;
@@ -1553,6 +1591,11 @@ export interface components {
             /** @description Pagination metadata. */
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
+        /** @description GetRefreshStatusesResponse returns statuses for all refresh targets. */
+        "admin.v1.GetRefreshStatusesResponse": {
+            /** @description Status list. */
+            statuses: components["schemas"]["admin.v1.RefreshStatus"][];
+        };
         /** @description GetTableStatsResponse contains statistics for all database tables. */
         "admin.v1.GetTableStatsResponse": {
             /** @description List of table statistics ordered by table name. */
@@ -1565,12 +1608,45 @@ export interface components {
             /** @description Pagination metadata. */
             page: components["schemas"]["shared.v1.PageDescriptor"];
         };
+        /** @description RefreshStatus contains state and timestamps for target refresh. */
+        "admin.v1.RefreshStatus": {
+            /**
+             * Format: enum
+             * @description Data target.
+             * @enum {string}
+             */
+            target: "REFRESH_TARGET_UNSPECIFIED" | "REFRESH_TARGET_CONTRACT_SUM_INCREASE" | "REFRESH_TARGET_CONTRACT_FRAGMENTATION" | "REFRESH_TARGET_PARTNERSHIP_INTENSITY" | "REFRESH_TARGET_ACCELERATED_PAYMENTS" | "REFRESH_TARGET_SUPER_DUMPING" | "REFRESH_TARGET_MINIMAL_DUMPING" | "REFRESH_TARGET_JOINT_BIDDERS" | "REFRESH_TARGET_ANOMALOUS_PRICES" | "REFRESH_TARGET_VISUALIZATION";
+            /**
+             * Format: enum
+             * @description Current state.
+             * @enum {string}
+             */
+            state: "REFRESH_STATE_UNSPECIFIED" | "REFRESH_STATE_RUNNING" | "REFRESH_STATE_COMPLETED" | "REFRESH_STATE_FAILED" | "REFRESH_STATE_IDLE";
+            /** @description Last successful completion time. */
+            lastUpdated?: string;
+            /** @description Current run start time when state is RUNNING. */
+            startedAt?: string;
+        };
         /** @description TableStats represents statistics for a single database table. */
         "admin.v1.TableStats": {
             /** @description Name of the database table. */
             name: string;
             /** @description Number of rows in the table. */
             rowCount: string;
+        };
+        /** @description TriggerRefreshRequest starts refresh for selected target. */
+        "admin.v1.TriggerRefreshRequest": {
+            /**
+             * Format: enum
+             * @description Target to refresh.
+             * @enum {string}
+             */
+            target: "REFRESH_TARGET_UNSPECIFIED" | "REFRESH_TARGET_CONTRACT_SUM_INCREASE" | "REFRESH_TARGET_CONTRACT_FRAGMENTATION" | "REFRESH_TARGET_PARTNERSHIP_INTENSITY" | "REFRESH_TARGET_ACCELERATED_PAYMENTS" | "REFRESH_TARGET_SUPER_DUMPING" | "REFRESH_TARGET_MINIMAL_DUMPING" | "REFRESH_TARGET_JOINT_BIDDERS" | "REFRESH_TARGET_ANOMALOUS_PRICES" | "REFRESH_TARGET_VISUALIZATION";
+        };
+        /** @description TriggerRefreshResponse contains operation result. */
+        "admin.v1.TriggerRefreshResponse": {
+            /** @description Human-readable result message. */
+            message: string;
         };
         /** @description UserAction represents a single user action on an indicator. */
         "admin.v1.UserAction": {
@@ -3813,6 +3889,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["admin.v1.ClearAllExportsResponse"];
+                };
+            };
+        };
+    };
+    AdminService_GetRefreshStatuses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.GetRefreshStatusesResponse"];
+                };
+            };
+        };
+    };
+    AdminService_TriggerRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target to refresh. */
+                target: "REFRESH_TARGET_UNSPECIFIED" | "REFRESH_TARGET_CONTRACT_SUM_INCREASE" | "REFRESH_TARGET_CONTRACT_FRAGMENTATION" | "REFRESH_TARGET_PARTNERSHIP_INTENSITY" | "REFRESH_TARGET_ACCELERATED_PAYMENTS" | "REFRESH_TARGET_SUPER_DUMPING" | "REFRESH_TARGET_MINIMAL_DUMPING" | "REFRESH_TARGET_JOINT_BIDDERS" | "REFRESH_TARGET_ANOMALOUS_PRICES" | "REFRESH_TARGET_VISUALIZATION";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["admin.v1.TriggerRefreshRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["admin.v1.TriggerRefreshResponse"];
                 };
             };
         };

@@ -207,7 +207,11 @@ const tableData = computed(() => data.value?.payments ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
+  <TableWrapper
+    :is-pending
+    :last-updated="getLastUpdated(data)"
+    refresh-target="REFRESH_TARGET_ACCELERATED_PAYMENTS"
+  >
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>

@@ -176,7 +176,11 @@ const tableData = computed(() => data.value?.pairs ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
+  <TableWrapper
+    :is-pending
+    :last-updated="getLastUpdated(data)"
+    refresh-target="REFRESH_TARGET_PARTNERSHIP_INTENSITY"
+  >
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>

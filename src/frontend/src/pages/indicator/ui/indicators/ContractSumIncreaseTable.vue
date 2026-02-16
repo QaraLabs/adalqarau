@@ -207,7 +207,11 @@ const tableData = computed(() => data.value?.contractSumIncreases ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
+  <TableWrapper
+    :is-pending
+    :last-updated="getLastUpdated(data)"
+    refresh-target="REFRESH_TARGET_CONTRACT_SUM_INCREASE"
+  >
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>
