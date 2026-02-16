@@ -473,6 +473,21 @@ class APIClient {
     );
   }
 
+  getRefreshStatuses() {
+    return this.request(this.client.GET("/v1/admin/refresh/statuses"));
+  }
+
+  triggerRefresh(
+    target: paths["/v1/admin/refresh/{target}"]["post"]["parameters"]["path"]["target"],
+  ) {
+    return this.request(
+      this.client.POST("/v1/admin/refresh/{target}", {
+        params: { path: { target } },
+        body: { target },
+      }),
+    );
+  }
+
   // Home Service
   getMyTasks(
     params?: paths["/v1/home/my-tasks"]["get"]["parameters"]["query"],

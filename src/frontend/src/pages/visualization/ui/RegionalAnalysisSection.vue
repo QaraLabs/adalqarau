@@ -494,7 +494,10 @@ const regionalTrendsChartOption = computed<EChartsOption>(() => {
         <MapPin class="h-5 w-5 text-primary" />
         <h2 class="text-lg font-semibold">Региональный анализ</h2>
       </div>
-      <LastUpdatedLabel :value="lastUpdated" />
+      <LastUpdatedLabel
+        :value="lastUpdated"
+        refresh-target="REFRESH_TARGET_VISUALIZATION"
+      />
     </div>
 
     <div class="grid gap-6">

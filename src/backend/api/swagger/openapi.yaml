@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.14.0-6-g5f1477fb
+    version: backend-v1.15.1-2-g7d562a52
 paths:
     /v1/accelerated_payments:
         post:
@@ -169,6 +169,63 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/admin.v1.ClearAllExportsResponse'
+    /v1/admin/refresh/statuses:
+        get:
+            tags:
+                - AdminService
+            description: |-
+                GetRefreshStatuses returns current refresh state for indicators and
+                 visualizations.
+                 Requires ADMIN role to access.
+            operationId: AdminService_GetRefreshStatuses
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admin.v1.GetRefreshStatusesResponse'
+    /v1/admin/refresh/{target}:
+        post:
+            tags:
+                - AdminService
+            description: |-
+                TriggerRefresh starts manual refresh for a specific indicator or
+                 visualization dataset.
+                 Requires ADMIN role to access.
+            operationId: AdminService_TriggerRefresh
+            parameters:
+                - name: target
+                  in: path
+                  description: Target to refresh.
+                  required: true
+                  schema:
+                    enum:
+                        - REFRESH_TARGET_UNSPECIFIED
+                        - REFRESH_TARGET_CONTRACT_SUM_INCREASE
+                        - REFRESH_TARGET_CONTRACT_FRAGMENTATION
+                        - REFRESH_TARGET_PARTNERSHIP_INTENSITY
+                        - REFRESH_TARGET_ACCELERATED_PAYMENTS
+                        - REFRESH_TARGET_SUPER_DUMPING
+                        - REFRESH_TARGET_MINIMAL_DUMPING
+                        - REFRESH_TARGET_JOINT_BIDDERS
+                        - REFRESH_TARGET_ANOMALOUS_PRICES
+                        - REFRESH_TARGET_VISUALIZATION
+                    type: string
+                    format: enum
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/admin.v1.TriggerRefreshRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/admin.v1.TriggerRefreshResponse'
     /v1/admin/tables/stats:
         get:
             tags:
@@ -2151,6 +2208,17 @@ components:
                         - $ref: '#/components/schemas/shared.v1.PageDescriptor'
                     description: Pagination metadata.
             description: GetRecentUserActionsResponse contains the list of recent user actions.
+        admin.v1.GetRefreshStatusesResponse:
+            required:
+                - statuses
+            type: object
+            properties:
+                statuses:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/admin.v1.RefreshStatus'
+                    description: Status list.
+            description: GetRefreshStatusesResponse returns statuses for all refresh targets.
         admin.v1.GetTableStatsResponse:
             required:
                 - tables
@@ -2178,6 +2246,44 @@ components:
                         - $ref: '#/components/schemas/shared.v1.PageDescriptor'
                     description: Pagination metadata.
             description: GetUnloadsResponse contains paginated unload list.
+        admin.v1.RefreshStatus:
+            required:
+                - target
+                - state
+            type: object
+            properties:
+                target:
+                    enum:
+                        - REFRESH_TARGET_UNSPECIFIED
+                        - REFRESH_TARGET_CONTRACT_SUM_INCREASE
+                        - REFRESH_TARGET_CONTRACT_FRAGMENTATION
+                        - REFRESH_TARGET_PARTNERSHIP_INTENSITY
+                        - REFRESH_TARGET_ACCELERATED_PAYMENTS
+                        - REFRESH_TARGET_SUPER_DUMPING
+                        - REFRESH_TARGET_MINIMAL_DUMPING
+                        - REFRESH_TARGET_JOINT_BIDDERS
+                        - REFRESH_TARGET_ANOMALOUS_PRICES
+                        - REFRESH_TARGET_VISUALIZATION
+                    type: string
+                    description: Data target.
+                    format: enum
+                state:
+                    enum:
+                        - REFRESH_STATE_UNSPECIFIED
+                        - REFRESH_STATE_RUNNING
+                        - REFRESH_STATE_COMPLETED
+                        - REFRESH_STATE_FAILED
+                        - REFRESH_STATE_IDLE
+                    type: string
+                    description: Current state.
+                    format: enum
+                lastUpdated:
+                    type: string
+                    description: Last successful completion time.
+                startedAt:
+                    type: string
+                    description: Current run start time when state is RUNNING.
+            description: RefreshStatus contains state and timestamps for target refresh.
         admin.v1.TableStats:
             required:
                 - name
@@ -2191,6 +2297,36 @@ components:
                     type: string
                     description: Number of rows in the table.
             description: TableStats represents statistics for a single database table.
+        admin.v1.TriggerRefreshRequest:
+            required:
+                - target
+            type: object
+            properties:
+                target:
+                    enum:
+                        - REFRESH_TARGET_UNSPECIFIED
+                        - REFRESH_TARGET_CONTRACT_SUM_INCREASE
+                        - REFRESH_TARGET_CONTRACT_FRAGMENTATION
+                        - REFRESH_TARGET_PARTNERSHIP_INTENSITY
+                        - REFRESH_TARGET_ACCELERATED_PAYMENTS
+                        - REFRESH_TARGET_SUPER_DUMPING
+                        - REFRESH_TARGET_MINIMAL_DUMPING
+                        - REFRESH_TARGET_JOINT_BIDDERS
+                        - REFRESH_TARGET_ANOMALOUS_PRICES
+                        - REFRESH_TARGET_VISUALIZATION
+                    type: string
+                    description: Target to refresh.
+                    format: enum
+            description: TriggerRefreshRequest starts refresh for selected target.
+        admin.v1.TriggerRefreshResponse:
+            required:
+                - message
+            type: object
+            properties:
+                message:
+                    type: string
+                    description: Human-readable result message.
+            description: TriggerRefreshResponse contains operation result.
         admin.v1.UserAction:
             required:
                 - id

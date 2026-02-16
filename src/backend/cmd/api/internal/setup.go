@@ -12,6 +12,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 
+	process_analytics "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_analytics"
 	"github.com/DACA-Project/daca/src/backend/config"
 	adapter "github.com/DACA-Project/daca/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/telegram"
@@ -65,6 +66,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/service/telegram"
 	"github.com/DACA-Project/daca/src/backend/internal/service/token_blacklist"
 	"github.com/DACA-Project/daca/src/backend/internal/service/unload_excel"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/cron"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -75,6 +77,8 @@ const (
 	MaxConnectionIdleTime = 5 * time.Minute
 	// DatabaseConnectTimeout defines the timeout for database connection attempts.
 	DatabaseConnectTimeout = 10 * time.Second
+	// ManualRefreshAnalyticsTimeout defines timeout for manual analytics refresh.
+	ManualRefreshAnalyticsTimeout = 2 * time.Hour
 )
 
 // parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
@@ -214,7 +218,7 @@ func SetupDependencies(
 	}
 
 	repos := setupRepositories(pool)
-	services := setupServices(ctx, cfg, repos, s3, valkeyClient)
+	services := setupServices(ctx, cfg, pool, repos, s3, valkeyClient)
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
@@ -300,7 +304,7 @@ func setupRepositories(pool *database.Pool) struct {
 }
 
 //nolint:funlen // Setup function with necessary service initialization
-func setupServices(ctx context.Context, cfg config.Config, repos struct {
+func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, repos struct {
 	Admin                 *adminrepo.Repository
 	AnomalousPrices       *anomalouspricesrepo.Repository
 	Pair                  *pairrepo.Repository
@@ -396,8 +400,6 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		cacheSvc,
 	)
 
-	adminSvc := adminsvc.NewService(repos.Admin, s3)
-
 	anomalousPricesSvc := anomalousprices.NewService(
 		repos.AnomalousPrices,
 		repos.ServiceConfig,
@@ -405,6 +407,73 @@ func setupServices(ctx context.Context, cfg config.Config, repos struct {
 		telegramSvc,
 		cacheSvc,
 	)
+
+	telemetryManager := cron.NewJobTelemetryManager(pool.Unwrap())
+	adminRefreshRunner := adminsvc.NewDefaultRefreshRunner(
+		repos.Admin,
+		telemetryManager,
+		[]adminsvc.RefreshJobConfig{
+			{
+				Target:    adminsvc.RefreshTargetContractSumIncrease,
+				JobName:   "process_contract_diff",
+				Timeout:   config.MaxCronJobTimeout,
+				Processor: contractDiffSvc.ProcessContractDiffs,
+			},
+			{
+				Target:    adminsvc.RefreshTargetContractFragmentation,
+				JobName:   "process_contract_fragmentation",
+				Timeout:   config.MaxCronJobTimeout,
+				Processor: contractFragmentationSvc.ProcessContractFragmentations,
+			},
+			{
+				Target:    adminsvc.RefreshTargetPartnershipIntensity,
+				JobName:   "process_pairs",
+				Timeout:   config.MaxCronJobTimeout,
+				Processor: pairSvc.ProcessContractsForPairs,
+			},
+			{
+				Target:    adminsvc.RefreshTargetAcceleratedPayments,
+				JobName:   "process_problematic_contracts",
+				Timeout:   config.MaxCronJobTimeout,
+				Processor: problematicSvc.ProcessProblematicContracts,
+			},
+			{
+				Target:    adminsvc.RefreshTargetSuperDumping,
+				JobName:   "process_dumping_contracts",
+				Timeout:   config.MaxCronJobTimeout,
+				Processor: dumpingSvc.ProcessDumpingContracts,
+			},
+			{
+				Target:    adminsvc.RefreshTargetMinimalDumping,
+				JobName:   "process_minimal_dumping_contracts",
+				Timeout:   config.MaxCronJobTimeout,
+				Processor: minimalDumpingSvc.ProcessMinimalDumpingContracts,
+			},
+			{
+				Target:    adminsvc.RefreshTargetJointBidders,
+				JobName:   "process_frequent_cobidders",
+				Timeout:   config.MaxCronJobTimeout,
+				Processor: frequentCobiddersSvc.ProcessFrequentCobidders,
+			},
+			{
+				Target:    adminsvc.RefreshTargetAnomalousPrices,
+				JobName:   "process_anomalous_prices",
+				Timeout:   config.MaxCronJobTimeout,
+				Processor: anomalousPricesSvc.ProcessAnomalousPrices,
+			},
+			{
+				Target:  adminsvc.RefreshTargetVisualization,
+				JobName: "process_analytics",
+				Timeout: ManualRefreshAnalyticsTimeout,
+				Processor: func(refreshCtx context.Context) error {
+					process_analytics.RunProcessAnalyticsCron(refreshCtx, &cfg, pool)
+					return nil
+				},
+			},
+		},
+	)
+
+	adminSvc := adminsvc.NewService(repos.Admin, s3).WithRefreshRunner(adminRefreshRunner)
 
 	homeService := homesvc.NewService(repos.Home, cacheSvc)
 

@@ -27,6 +27,8 @@ type MockRepository struct {
 	listUnloadURLs       func(ctx context.Context) ([]string, error)
 	listReportObjects    func(ctx context.Context) ([]adminrepo.StorageObject, error)
 	truncateExports      func(ctx context.Context) error
+	hasRunningJob        func(ctx context.Context, jobName string) (bool, error)
+	getJobsState         func(ctx context.Context, jobNames []string) (map[string]adminrepo.JobState, error)
 }
 
 func (m *MockRepository) GetTableStats(ctx context.Context) ([]adminrepo.TableStats, error) {
@@ -144,6 +146,23 @@ func (m *MockRepository) TruncateExportsTables(ctx context.Context) error {
 		return m.truncateExports(ctx)
 	}
 	return errors.New("not implemented")
+}
+
+func (m *MockRepository) HasRunningJob(ctx context.Context, jobName string) (bool, error) {
+	if m.hasRunningJob != nil {
+		return m.hasRunningJob(ctx, jobName)
+	}
+	return false, nil
+}
+
+func (m *MockRepository) GetJobsState(
+	ctx context.Context,
+	jobNames []string,
+) (map[string]adminrepo.JobState, error) {
+	if m.getJobsState != nil {
+		return m.getJobsState(ctx, jobNames)
+	}
+	return map[string]adminrepo.JobState{}, nil
 }
 
 func TestNewService(t *testing.T) {

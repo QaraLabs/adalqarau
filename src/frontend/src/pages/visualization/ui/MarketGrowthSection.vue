@@ -231,7 +231,10 @@ const formatNumber = (n: number | string | undefined) => {
         <TrendingUp class="h-5 w-5 text-primary" />
         <h2 class="text-lg font-semibold">Рост рынка</h2>
       </div>
-      <LastUpdatedLabel :value="getLastUpdated(data)" />
+      <LastUpdatedLabel
+        :value="getLastUpdated(data)"
+        refresh-target="REFRESH_TARGET_VISUALIZATION"
+      />
     </div>
 
     <!-- Stats Cards -->

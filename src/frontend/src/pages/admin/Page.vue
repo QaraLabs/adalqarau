@@ -265,6 +265,112 @@ const {
   queryFn: () => api.getTableStats(),
 });
 
+type RefreshTarget =
+  | "REFRESH_TARGET_CONTRACT_SUM_INCREASE"
+  | "REFRESH_TARGET_CONTRACT_FRAGMENTATION"
+  | "REFRESH_TARGET_PARTNERSHIP_INTENSITY"
+  | "REFRESH_TARGET_ACCELERATED_PAYMENTS"
+  | "REFRESH_TARGET_SUPER_DUMPING"
+  | "REFRESH_TARGET_MINIMAL_DUMPING"
+  | "REFRESH_TARGET_JOINT_BIDDERS"
+  | "REFRESH_TARGET_ANOMALOUS_PRICES"
+  | "REFRESH_TARGET_VISUALIZATION";
+
+const refreshTargets: { target: RefreshTarget; label: string }[] = [
+  {
+    target: "REFRESH_TARGET_CONTRACT_SUM_INCREASE",
+    label: "Увеличение суммы договора",
+  },
+  {
+    target: "REFRESH_TARGET_CONTRACT_FRAGMENTATION",
+    label: "Фрагментация договора",
+  },
+  {
+    target: "REFRESH_TARGET_PARTNERSHIP_INTENSITY",
+    label: "Интенсивность партнерства",
+  },
+  {
+    target: "REFRESH_TARGET_ACCELERATED_PAYMENTS",
+    label: "Ускоренные выплаты",
+  },
+  { target: "REFRESH_TARGET_SUPER_DUMPING", label: "Сверхдемпинг" },
+  { target: "REFRESH_TARGET_MINIMAL_DUMPING", label: "Минимальный демпинг" },
+  { target: "REFRESH_TARGET_JOINT_BIDDERS", label: "Совместные участники" },
+  { target: "REFRESH_TARGET_ANOMALOUS_PRICES", label: "Аномальные цены" },
+  { target: "REFRESH_TARGET_VISUALIZATION", label: "Визуализации" },
+];
+
+const {
+  data: refreshStatusesData,
+  isFetching: isRefreshStatusesFetching,
+  refetch: refetchRefreshStatuses,
+} = useQuery({
+  queryKey: ["admin", "refreshStatuses"],
+  queryFn: () => api.getRefreshStatuses(),
+  refetchInterval: 5000,
+});
+
+const refreshStatuses = computed(
+  () =>
+    new Map(
+      (refreshStatusesData.value?.statuses || []).map((status) => [
+        status.target,
+        status,
+      ]),
+    ),
+);
+
+const getRefreshStatusLabel = (state: string) => {
+  switch (state) {
+    case "REFRESH_STATE_RUNNING":
+      return "В работе";
+    case "REFRESH_STATE_COMPLETED":
+      return "Завершено";
+    case "REFRESH_STATE_FAILED":
+      return "Ошибка";
+    case "REFRESH_STATE_IDLE":
+      return "Нет запусков";
+    default:
+      return "Неизвестно";
+  }
+};
+
+const getRefreshStatusClass = (state: string) => {
+  switch (state) {
+    case "REFRESH_STATE_RUNNING":
+      return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200";
+    case "REFRESH_STATE_COMPLETED":
+      return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200";
+    case "REFRESH_STATE_FAILED":
+      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
+    default:
+      return "bg-secondary";
+  }
+};
+
+const formatRefreshDate = (value?: string) => {
+  if (!value) return "—";
+  return dayjs(value).format("DD.MM.YYYY HH:mm:ss");
+};
+
+const { mutate: triggerRefresh, isPending: isRefreshPending } = useMutation({
+  mutationFn: (target: RefreshTarget) => api.triggerRefresh(target),
+  onSuccess: () => {
+    toast({
+      title: "Обновление запущено",
+      description: "Задача успешно поставлена в работу",
+    });
+    refetchRefreshStatuses();
+  },
+  onError: (error) => {
+    toast({
+      title: "Ошибка запуска",
+      description: error.message,
+      variant: "destructive",
+    });
+  },
+});
+
 const formatRowCount = (count: string | undefined) => {
   if (!count) return "0";
   const num = parseInt(count, 10);
@@ -1125,6 +1231,94 @@ const canSubmitStatusChange = computed(() => {
       </Card>
 
       <AdminExportsCard />
+
+      <Card class="mt-6">
+        <CardHeader>
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <CardTitle>Обновление индикаторов и визуализаций</CardTitle>
+              <CardDescription>
+                Ручной запуск пересчета и мониторинг статусов
+              </CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              size="icon"
+              :disabled="isRefreshStatusesFetching"
+              @click="refetchRefreshStatuses()"
+            >
+              <RefreshCw
+                class="h-4 w-4"
+                :class="{ 'animate-spin': isRefreshStatusesFetching }"
+              />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Блок</TableHead>
+                <TableHead>Статус</TableHead>
+                <TableHead>Последнее обновление</TableHead>
+                <TableHead class="w-[130px] text-right">Действие</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
+                v-for="item in refreshTargets"
+                :key="item.target"
+                class="align-middle"
+              >
+                <TableCell class="font-medium">{{ item.label }}</TableCell>
+                <TableCell>
+                  <span
+                    class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium"
+                    :class="
+                      getRefreshStatusClass(
+                        refreshStatuses.get(item.target)?.state ||
+                          'REFRESH_STATE_UNSPECIFIED',
+                      )
+                    "
+                  >
+                    {{
+                      getRefreshStatusLabel(
+                        refreshStatuses.get(item.target)?.state ||
+                          "REFRESH_STATE_UNSPECIFIED",
+                      )
+                    }}
+                  </span>
+                </TableCell>
+                <TableCell class="text-sm text-muted-foreground">
+                  {{
+                    formatRefreshDate(
+                      refreshStatuses.get(item.target)?.lastUpdated,
+                    )
+                  }}
+                </TableCell>
+                <TableCell class="text-right">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    :disabled="
+                      isRefreshPending ||
+                      refreshStatuses.get(item.target)?.state ===
+                        'REFRESH_STATE_RUNNING'
+                    "
+                    @click="triggerRefresh(item.target)"
+                  >
+                    <RefreshCw
+                      class="mr-1 h-3 w-3"
+                      :class="{ 'animate-spin': isRefreshPending }"
+                    />
+                    Обновить
+                  </Button>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       <!-- Change Password Dialog -->
       <Dialog v-model:open="changePasswordDialog">

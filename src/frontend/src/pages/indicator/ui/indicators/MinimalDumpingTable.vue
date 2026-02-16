@@ -185,7 +185,11 @@ const tableData = computed(() => data.value?.contracts ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
+  <TableWrapper
+    :is-pending
+    :last-updated="getLastUpdated(data)"
+    refresh-target="REFRESH_TARGET_MINIMAL_DUMPING"
+  >
     <template #search>
       <Search v-model="search" v-model:search-variant="searchVariant" />
     </template>

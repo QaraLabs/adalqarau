@@ -293,7 +293,11 @@ const tableData = computed(() => data.value?.contractFragmentations ?? []);
 </script>
 
 <template>
-  <TableWrapper :is-pending :last-updated="getLastUpdated(data)">
+  <TableWrapper
+    :is-pending
+    :last-updated="getLastUpdated(data)"
+    refresh-target="REFRESH_TARGET_CONTRACT_FRAGMENTATION"
+  >
     <template #search>
       <div class="flex flex-wrap items-center gap-2">
         <Search v-model="search" v-model:search-variant="searchVariant" />

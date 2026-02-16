@@ -293,7 +293,10 @@ const handleSearchSelect = (bin: string) => {
           <Badge v-if="nodeCount > 0" variant="secondary">
             {{ nodeCount }} узлов, {{ edgeCount }} связей
           </Badge>
-          <LastUpdatedLabel :value="lastUpdated" />
+          <LastUpdatedLabel
+            :value="lastUpdated"
+            refresh-target="REFRESH_TARGET_VISUALIZATION"
+          />
         </div>
       </div>
     </CardHeader>
