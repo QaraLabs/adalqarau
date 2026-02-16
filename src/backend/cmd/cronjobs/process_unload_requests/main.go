@@ -5,9 +5,9 @@ import (
 	"strconv"
 
 	"github.com/DACA-Project/daca/src/backend/config"
+	postgreskv "github.com/DACA-Project/daca/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/DACA-Project/daca/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/telegram"
-	valkeyAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/valkey"
 	telegramimpl "github.com/DACA-Project/daca/src/backend/internal/app/telegram"
 	problematicrepo "github.com/DACA-Project/daca/src/backend/internal/repository/accelerated_payments"
 	anomalouspricesrepo "github.com/DACA-Project/daca/src/backend/internal/repository/anomalous_prices"
@@ -160,15 +160,10 @@ func RunProcessUnloadRequests(ctx context.Context, cfg *config.Config, pool data
 	}
 	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
 
-	// Initialize Valkey client
-	valkeyClient, err := valkeyAdapter.NewClient(ctx, cfg.Valkey)
-	if err != nil {
-		logger.Error(ctx, "Error creating valkey client", logger.WithError(err))
-		return
-	}
+	kvStore := postgreskv.NewClient(pool)
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, telegramRepo, valkeyClient, topicIDs)
+	telegramSvc := telegram.New(telegramAdapter, telegramRepo, kvStore, topicIDs)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(pool)

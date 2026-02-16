@@ -41,7 +41,7 @@ func TestService_GenerateConnectCode(t *testing.T) {
 			wantErr: assert.NoError,
 		},
 		{
-			name: "valkey error on code storage",
+			name: "storage error on code save",
 			args: args{
 				ctx:        t.Context(),
 				telegramID: 123456789,
@@ -49,7 +49,7 @@ func TestService_GenerateConnectCode(t *testing.T) {
 			prepare: func(mc *minimock.Controller) *mocks.KeyValueStoreMock {
 				kvStore := mocks.NewKeyValueStoreMock(mc)
 				kvStore.GetMock.Return("", nil) // Key not found
-				kvStore.SetMock.Return(errors.New("valkey error"))
+				kvStore.SetMock.Return(errors.New("storage error"))
 				return kvStore
 			},
 			wantErr: assert.Error,

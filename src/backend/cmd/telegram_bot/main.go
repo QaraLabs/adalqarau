@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/DACA-Project/daca/src/backend/config"
+	postgreskv "github.com/DACA-Project/daca/src/backend/internal/adapter/postgres_kv"
 	"github.com/DACA-Project/daca/src/backend/internal/adapter/telegram"
-	valkeyAdapter "github.com/DACA-Project/daca/src/backend/internal/adapter/valkey"
 	telegramRepo "github.com/DACA-Project/daca/src/backend/internal/repository/telegram"
 	telegramService "github.com/DACA-Project/daca/src/backend/internal/service/telegram"
 	telegramBotService "github.com/DACA-Project/daca/src/backend/internal/service/telegram_bot"
@@ -61,7 +61,6 @@ func parseTelegramTopicIDs(
 	return result
 }
 
-//nolint:funlen // main function with necessary initialization
 func main() {
 	ctx := context.Background()
 	cfg, err := config.LoadConfig()
@@ -103,15 +102,10 @@ func main() {
 	}
 	telegramAdapter := telegram.New(cfg.Telegram.Token, chatID)
 
-	// Initialize Valkey client
-	valkeyClient, err := valkeyAdapter.NewClient(ctx, cfg.Valkey)
-	if err != nil {
-		logger.Error(ctx, "Error creating valkey client", logger.WithError(err))
-		return
-	}
+	kvStore := postgreskv.NewClient(pool)
 
 	topicIDs := parseTelegramTopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, valkeyClient, topicIDs)
+	telegramSvc := telegramService.New(telegramAdapter, telegramRepository, kvStore, topicIDs)
 	failureRepository := job_failure.NewRepository(pool.Unwrap())
 
 	// Initialize bot service

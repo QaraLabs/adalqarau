@@ -18,7 +18,7 @@ import (
 func TestHandlers_StatusCodes_And_Body(t *testing.T) {
 	t.Parallel()
 	// Test with a nil database to get unhealthy status
-	checker, err := health.NewChecker(nil, nil, nil)
+	checker, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	handler := health.NewHandler(checker)
 
@@ -41,7 +41,7 @@ func TestHandlers_Readiness_And_Liveness(t *testing.T) {
 	ctx := t.Context()
 
 	// For readiness, simulate unhealthy (nil DB)
-	checker, err := health.NewChecker(nil, (*s3Adapter.Adapter)(nil), nil)
+	checker, err := health.NewChecker(nil, (*s3Adapter.Adapter)(nil))
 	require.NoError(t, err)
 	h := health.NewHandler(checker)
 
@@ -95,7 +95,7 @@ func TestRegisterRoutes(t *testing.T) {
 func TestRegisterRoutes_KubernetesEndpoints(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil, nil)
+	checker, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	h := health.NewHandler(checker)
 
@@ -130,7 +130,7 @@ func TestRegisterRoutes_KubernetesEndpoints(t *testing.T) {
 func TestJobMetricsHandler_NilTelemetryManager(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil, nil)
+	checker, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	h := health.NewHandler(checker)
 
@@ -146,7 +146,7 @@ func TestJobMetricsHandler_NilTelemetryManager(t *testing.T) {
 func TestJobHealthHandler_NilTelemetryManager(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil, nil)
+	checker, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	h := health.NewHandler(checker)
 
@@ -162,7 +162,7 @@ func TestJobHealthHandler_NilTelemetryManager(t *testing.T) {
 func TestJobStatusHandler_NilJobWrapper(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil, nil)
+	checker, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	h := health.NewHandler(checker)
 
@@ -178,7 +178,7 @@ func TestJobStatusHandler_NilJobWrapper(t *testing.T) {
 func TestNewHandler(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil, nil)
+	checker, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 
 	h := health.NewHandler(checker)
@@ -197,7 +197,7 @@ func TestNewHandler_NilChecker(t *testing.T) {
 func TestHealthHandler_ResponseHeaders(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil, nil)
+	checker, err := health.NewChecker(nil, nil)
 	require.NoError(t, err)
 	h := health.NewHandler(checker)
 

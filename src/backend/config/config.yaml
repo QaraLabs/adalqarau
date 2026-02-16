@@ -156,10 +156,3 @@ telegram:
     max_errors_per_window: 10 # Maximum errors allowed per window
     deduplication_window: "10s" # Time to deduplicate identical errors
     max_error_body_size: 1000 # Maximum characters for error body
-
-valkey:
-  address: "${VALKEY_ADDR}"
-  password: "${VALKEY_PASSWORD}"
-  db: 0
-  max_retries: 3
-  pool_size: 10
