@@ -164,6 +164,28 @@ services:
           cpus: '1.0'
           memory: 512M
 
+  sync-contracts:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-sync-contracts
+    command: ./daca-sync-contracts
+    environment:
+      <<: *app-env
+    depends_on:
+      <<: *app-depends
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 256M
+
   telegram-bot:
     build:
       context: .
