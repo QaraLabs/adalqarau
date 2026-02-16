@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.28.0](https://github.com/DACA-Project/daca/compare/frontend-v4.27.1...frontend-v4.28.0) (2026-02-16)
+
+
+### Features
+
+* **backend:** add admin-triggered refresh status flow for indicators ([6fc016b](https://github.com/DACA-Project/daca/commit/6fc016b86fa3fae2acbba8c3b00ad28503456fa0))
+* **frontend:** refresh sessions automatically on access expiry ([df9cc6b](https://github.com/DACA-Project/daca/commit/df9cc6b0b05cdbd80c6fd6c22d53fb496be55a5b))
+
 ## [4.27.1](https://github.com/DACA-Project/daca/compare/frontend-v4.27.0...frontend-v4.27.1) (2026-02-14)
 
 
