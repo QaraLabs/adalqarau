@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.28.4](https://github.com/DACA-Project/daca/compare/frontend-v4.28.3...frontend-v4.28.4) (2026-02-19)
+
+
+### Build System
+
+* **backend,frontend:** update Go to 1.25.5, bump all dependencies ([4e03928](https://github.com/DACA-Project/daca/commit/4e0392896aefea18cbfa8a7a29175dc7d43217a1))
+
 ## [4.28.3](https://github.com/DACA-Project/daca/compare/frontend-v4.28.2...frontend-v4.28.3) (2026-02-19)
 
 
