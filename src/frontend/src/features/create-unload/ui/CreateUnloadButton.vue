@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
-import { type UnloadIndicator, type UnloadPriority, api } from "@/shared/api";
+import { type UnloadIndicator, api } from "@/shared/api";
 import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 import { RouteName } from "@/shared/router/pages";
 import {
   Dialog,
@@ -55,8 +56,17 @@ const validateParams = (event: MouseEvent | KeyboardEvent) => {
 };
 
 const isOpen = ref(false);
-const tab = ref<"all-pages" | "single-page">("all-pages");
-const limit = 20;
+const tab = ref<"current-page" | "extended">("current-page");
+const pageSize = 20;
+const maxPages = 200;
+const selectedPages = ref(10);
+
+const clampPages = () => {
+  if (selectedPages.value < 1) selectedPages.value = 1;
+  if (selectedPages.value > maxPages) selectedPages.value = maxPages;
+};
+
+const exportRecordCount = computed(() => selectedPages.value * pageSize);
 
 const {
   mutate: submit,
@@ -66,22 +76,20 @@ const {
 } = useMutation({
   mutationFn: async (options: {
     author: string;
-    priority: UnloadPriority;
     indicator: UnloadIndicator;
-    isFetchAll: boolean;
     searchText: string;
     searchVariant: string;
-    page?: number;
-    limit?: number;
+    page: number;
+    limit: number;
   }) => {
     return api.createUnload({
-      priority: options.priority,
+      priority: "PRIORITY_HIGH",
       indicator: options.indicator,
       author: options.author,
       request: {
         page: options.page,
         limit: options.limit,
-        isFetchAll: options.isFetchAll,
+        isFetchAll: false,
         searchText: {
           [options.searchVariant]: options.searchText,
         },
@@ -118,41 +126,52 @@ const {
             Запрос:
             <samp> {{ searchVariant }}:{{ search }} </samp>
           </div>
-          <div class="flex gap-x-3">
-            Страницы:
-            <RadioGroup
-              v-model="tab"
-              default-value="all-pages"
-              class="flex gap-x-4"
-            >
-              <div class="flex items-center space-x-1.5">
-                <RadioGroupItem id="all-pages" value="all-pages" />
-                <Label for="all-pages">Все страницы</Label>
-              </div>
-              <div class="flex items-center space-x-1.5">
-                <RadioGroupItem id="single-page" value="single-page" />
-                <Label for="single-page">
-                  Страница {{ page }}, лимит {{ limit }}
-                </Label>
-              </div>
-            </RadioGroup>
+          <div class="flex flex-col gap-y-3">
+            <div class="flex gap-x-3">
+              Страницы:
+              <RadioGroup
+                v-model="tab"
+                default-value="current-page"
+                class="flex gap-x-4"
+              >
+                <div class="flex items-center space-x-1.5">
+                  <RadioGroupItem id="current-page" value="current-page" />
+                  <Label for="current-page">
+                    Текущая страница ({{ page }})
+                  </Label>
+                </div>
+                <div class="flex items-center space-x-1.5">
+                  <RadioGroupItem id="extended" value="extended" />
+                  <Label for="extended">Расширенная</Label>
+                </div>
+              </RadioGroup>
+            </div>
+            <div v-if="tab === 'extended'" class="flex items-center gap-x-3">
+              <Label for="pages-count">Кол-во страниц (макс. {{ maxPages }}):</Label>
+              <Input
+                id="pages-count"
+                v-model.number="selectedPages"
+                type="number"
+                :min="1"
+                :max="maxPages"
+                class="w-20"
+                @blur="clampPages"
+              />
+              <span class="text-muted-foreground text-sm">
+                ({{ exportRecordCount }} записей)
+              </span>
+            </div>
           </div>
           <DialogFooter class="sm:justify-start">
             <Button
               @click="
                 submit({
-                  priority:
-                    tab === 'all-pages' ? 'PRIORITY_LOW' : 'PRIORITY_HIGH',
                   indicator,
-                  isFetchAll: tab === 'all-pages',
                   searchText: search,
                   searchVariant,
-                  ...(tab === 'all-pages'
-                    ? {}
-                    : {
-                        page,
-                        limit,
-                      }),
+                  page: tab === 'current-page' ? page : 1,
+                  limit:
+                    tab === 'current-page' ? pageSize : selectedPages * pageSize,
                   author: userStore.user.username,
                 })
               "
