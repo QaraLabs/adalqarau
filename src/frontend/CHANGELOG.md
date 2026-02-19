@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.28.2](https://github.com/DACA-Project/daca/compare/frontend-v4.28.1...frontend-v4.28.2) (2026-02-19)
+
+
+### Bug Fixes
+
+* **backend,frontend:** ignore stale running jobs and show last update date ([22157b7](https://github.com/DACA-Project/daca/commit/22157b7d04989dc268fd560eb7953dfd63da480f))
+
 ## [4.28.1](https://github.com/DACA-Project/daca/compare/frontend-v4.28.0...frontend-v4.28.1) (2026-02-19)
 
 
