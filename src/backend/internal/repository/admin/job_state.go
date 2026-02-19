@@ -24,6 +24,7 @@ func (r *Repository) HasRunningJob(ctx context.Context, jobName string) (bool, e
 		SELECT EXISTS (
 			SELECT 1 FROM job_telemetry
 			WHERE job_name = $1 AND status = 'running'
+			  AND start_time > NOW() - INTERVAL '6 hours'
 		)
 	`
 
@@ -59,6 +60,7 @@ func (r *Repository) GetJobsState(
 			SELECT job_name, MAX(start_time) AS running_started_at
 			FROM job_telemetry
 			WHERE job_name = ANY($1) AND status = 'running'
+			  AND start_time > NOW() - INTERVAL '6 hours'
 			GROUP BY job_name
 		),
 		completed AS (

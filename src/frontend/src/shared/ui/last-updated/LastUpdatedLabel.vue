@@ -42,6 +42,9 @@ const refreshStatus = computed(() => {
 
 const label = computed(() => {
   if (refreshStatus.value?.state === "REFRESH_STATE_RUNNING") {
+    if (refreshStatus.value.lastUpdated) {
+      return `в работе (обновлено ${formatDate(refreshStatus.value.lastUpdated, "dateTimeSeconds")})`;
+    }
     if (refreshStatus.value.startedAt) {
       return `в работе с ${formatDate(refreshStatus.value.startedAt, "dateTimeSeconds")}`;
     }
