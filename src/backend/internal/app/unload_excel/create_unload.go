@@ -91,7 +91,15 @@ func (i *Implementation) CreateUnload(
 		logger.Error(ctx, "Failed to repack request into filter", logger.WithError(err))
 		return nil, human_error.BadRequest(err, "Неверные параметры запроса")
 	}
-	filter.IsFetchAll = req.Msg.GetRequest().GetIsFetchAll()
+
+	// Allow export requests up to 200 pages (4000 records),
+	// overriding the default MaxLimit=1000 cap from RepackGetIndicatorFilter.
+	const exportMaxLimit int32 = 4000
+	requestedLimit := req.Msg.GetRequest().GetLimit()
+	if requestedLimit > filters.MaxLimit && requestedLimit <= exportMaxLimit {
+		filter.Limit = requestedLimit
+		filter.Offset = (filter.Page - 1) * filter.Limit
+	}
 
 	var unload export.Unload
 	unload.FromProto(req.Msg, filter)
