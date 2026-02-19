@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.2](https://github.com/DACA-Project/daca/compare/backend-v1.16.1...backend-v1.16.2) (2026-02-19)
+
+
+### Bug Fixes
+
+* **backend,frontend:** ignore stale running jobs and show last update date ([22157b7](https://github.com/DACA-Project/daca/commit/22157b7d04989dc268fd560eb7953dfd63da480f))
+
 ## [1.16.1](https://github.com/DACA-Project/daca/compare/backend-v1.16.0...backend-v1.16.1) (2026-02-19)
 
 
