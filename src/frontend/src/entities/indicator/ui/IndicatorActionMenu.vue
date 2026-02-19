@@ -104,7 +104,7 @@ const onSubmit = form.handleSubmit((values) => {
         </Button>
       </TooltipTrigger>
       <TooltipContent>
-        <p>Недоступно для роли Viewer</p>
+        <p>Недоступно для роли Наблюдатель</p>
       </TooltipContent>
     </Tooltip>
   </TooltipProvider>

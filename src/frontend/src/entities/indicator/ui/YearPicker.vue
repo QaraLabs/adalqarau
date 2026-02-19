@@ -58,7 +58,7 @@ const year = defineModel<string>({ default: "" });
       <PopoverContent class="w-[200px] p-0">
         <Command v-model="year">
           <CommandInput placeholder="Поиск..." />
-          <CommandEmpty>No option found.</CommandEmpty>
+          <CommandEmpty>Ничего не найдено</CommandEmpty>
           <CommandList>
             <CommandGroup>
               <CommandItem

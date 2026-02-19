@@ -119,7 +119,7 @@ const { mutate: verifyOtp, isPending: verifying } = useMutation({
             <Input
               v-model="otp"
               :disabled="verifying"
-              placeholder="Telegram OTP"
+              placeholder="Код подтверждения"
             />
             <Button type="submit" :disabled="verifying">
               {{ verifying ? "Проверяем..." : "Проверить" }}
