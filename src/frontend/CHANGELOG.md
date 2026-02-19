@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.28.3](https://github.com/DACA-Project/daca/compare/frontend-v4.28.2...frontend-v4.28.3) (2026-02-19)
+
+
+### Bug Fixes
+
+* **frontend:** translate remaining English UI text to Russian ([094956e](https://github.com/DACA-Project/daca/commit/094956efa884932c975c0cf4f33c52f8572230b4))
+
 ## [4.28.2](https://github.com/DACA-Project/daca/compare/frontend-v4.28.1...frontend-v4.28.2) (2026-02-19)
 
 
