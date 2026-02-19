@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.28.1](https://github.com/DACA-Project/daca/compare/frontend-v4.28.0...frontend-v4.28.1) (2026-02-19)
+
+
+### Bug Fixes
+
+* **backend:** replace unbounded isFetchAll export with paginated limit ([2a45fe1](https://github.com/DACA-Project/daca/commit/2a45fe1e983ae7171581782763fee4ad19320794))
+
 ## [4.28.0](https://github.com/DACA-Project/daca/compare/frontend-v4.27.1...frontend-v4.28.0) (2026-02-16)
 
 
