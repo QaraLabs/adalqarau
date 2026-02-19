@@ -57,7 +57,7 @@ const relationshipBasedIndicators = INDICATOR_GROUPS.RELATIONSHIP_BASED.map(
           <CollapsibleTrigger as-child>
             <SidebarMenuAction class="data-[state=open]:rotate-90">
               <ChevronRight />
-              <span class="sr-only">Toggle</span>
+              <span class="sr-only">Развернуть</span>
             </SidebarMenuAction>
           </CollapsibleTrigger>
           <CollapsibleContent>

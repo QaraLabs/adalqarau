@@ -54,7 +54,7 @@ const navigationItems = computed(() => {
       icon: User,
     },
     {
-      label: "FAQ",
+      label: "Справка",
       route: RouteName.Faq,
       icon: HelpCircle,
     },

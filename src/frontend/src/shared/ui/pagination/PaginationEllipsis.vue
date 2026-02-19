@@ -20,7 +20,7 @@ const delegatedProps = reactiveOmit(props, "class");
   >
     <slot>
       <MoreHorizontal class="size-4" />
-      <span class="sr-only">More pages</span>
+      <span class="sr-only">Ещё страницы</span>
     </slot>
   </PaginationEllipsis>
 </template>

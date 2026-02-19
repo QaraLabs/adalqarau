@@ -35,6 +35,6 @@ const forwarded = useForwardProps(delegatedProps);
     "
     v-bind="forwarded"
   >
-    <slot> Last </slot>
+    <slot> Последняя </slot>
   </PaginationLast>
 </template>

@@ -510,9 +510,9 @@ function openReport(url: string) {
                         <TableRow>
                           <TableHead>Название индикатора</TableHead>
                           <TableHead>Запрос</TableHead>
-                          <TableHead>Priority</TableHead>
+                          <TableHead>Приоритет</TableHead>
                           <TableHead>Создано</TableHead>
-                          <TableHead>Status</TableHead>
+                          <TableHead>Статус</TableHead>
                           <TableHead class="text-right">Действие</TableHead>
                         </TableRow>
                       </TableHeader>

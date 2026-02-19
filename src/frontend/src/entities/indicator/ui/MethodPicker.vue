@@ -70,7 +70,7 @@ const method = defineModel<string>({ default: "" });
       <PopoverContent class="w-[calc(100vw-2rem)] p-0 sm:w-[420px]">
         <Command v-model="method">
           <CommandInput placeholder="Поиск..." />
-          <CommandEmpty>No option found.</CommandEmpty>
+          <CommandEmpty>Ничего не найдено</CommandEmpty>
           <CommandList>
             <CommandGroup>
               <CommandItem

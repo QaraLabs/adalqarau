@@ -94,7 +94,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: "faq",
         name: RouteName.Faq,
-        meta: { breadcrumb: "FAQ" },
+        meta: { breadcrumb: "Справка" },
         component: FaqPage,
       },
     ],
