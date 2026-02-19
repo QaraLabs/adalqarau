@@ -65,7 +65,7 @@ services:
 
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-02-18T16-25-55Z
+    image: quay.io/minio/minio:latest
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-minio
     command: server --console-address ":9001" /data
     ports:
@@ -183,7 +183,7 @@ services:
 
   # Tools
   swagger:
-    image: swaggerapi/swagger-ui:v5.18.2
+    image: swaggerapi/swagger-ui:latest
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-swagger
     ports:
       - "${SWAGGER_PORT:-7003}:8080"
