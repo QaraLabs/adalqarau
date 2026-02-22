@@ -1,19 +1,39 @@
 <script setup lang="ts">
-import { computed, type Component } from "vue";
+import { computed, defineAsyncComponent, type Component } from "vue";
 import { useRoute } from "vue-router";
 import { INDICATOR_LABEL } from "@/shared/lib/bindings";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import type { Indicator } from "@/shared/api";
-import ContractSumIncreaseTable from "./ui/indicators/ContractSumIncreaseTable.vue";
-import PartnershipIntensityTable from "./ui/indicators/PartnershipIntensityTable.vue";
-import AcceleratedPaymentsTable from "./ui/indicators/AcceleratedPaymentsTable.vue";
-import SuperDumpingTable from "./ui/indicators/SuperDumpingTable.vue";
-import MinimalDumpingTable from "./ui/indicators/MinimalDumpingTable.vue";
-import JointBiddersTable from "./ui/indicators/JointBiddersTable.vue";
-import CompanyIndicatorsTable from "./ui/indicators/CompanyIndicatorsTable.vue";
-import CompanySearchTable from "./ui/indicators/CompanySearchTable.vue";
-import AnomalousPricesTable from "./ui/indicators/AnomalousPricesTable.vue";
-import ContractFragmentationTable from "./ui/indicators/ContractFragmentationTable.vue";
+const ContractSumIncreaseTable = defineAsyncComponent(
+  () => import("./ui/indicators/ContractSumIncreaseTable.vue"),
+);
+const PartnershipIntensityTable = defineAsyncComponent(
+  () => import("./ui/indicators/PartnershipIntensityTable.vue"),
+);
+const AcceleratedPaymentsTable = defineAsyncComponent(
+  () => import("./ui/indicators/AcceleratedPaymentsTable.vue"),
+);
+const SuperDumpingTable = defineAsyncComponent(
+  () => import("./ui/indicators/SuperDumpingTable.vue"),
+);
+const MinimalDumpingTable = defineAsyncComponent(
+  () => import("./ui/indicators/MinimalDumpingTable.vue"),
+);
+const JointBiddersTable = defineAsyncComponent(
+  () => import("./ui/indicators/JointBiddersTable.vue"),
+);
+const CompanyIndicatorsTable = defineAsyncComponent(
+  () => import("./ui/indicators/CompanyIndicatorsTable.vue"),
+);
+const CompanySearchTable = defineAsyncComponent(
+  () => import("./ui/indicators/CompanySearchTable.vue"),
+);
+const AnomalousPricesTable = defineAsyncComponent(
+  () => import("./ui/indicators/AnomalousPricesTable.vue"),
+);
+const ContractFragmentationTable = defineAsyncComponent(
+  () => import("./ui/indicators/ContractFragmentationTable.vue"),
+);
 
 export type UiIndicator = Exclude<Indicator, never>;
 

@@ -119,7 +119,7 @@ const { data, isPending } = useQuery({
           : undefined,
       focusBins: focusBins.value.length > 0 ? focusBins.value : undefined,
     }),
-  staleTime: 10 * 60 * 1000,
+  staleTime: 30 * 60 * 1000,
   gcTime: 30 * 60 * 1000,
 });
 

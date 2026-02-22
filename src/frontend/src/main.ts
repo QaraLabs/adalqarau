@@ -9,7 +9,7 @@ import {
 
 import App from "./app/App.vue";
 import router from "./app/router";
-import { createPosthog } from "./shared/lib/posthog";
+import { providePosthog } from "./shared/lib/posthog";
 import { queryClient } from "./shared/lib/query-client";
 
 const app = createApp(App);
@@ -22,7 +22,10 @@ const vueQueryPluginOptions: VueQueryPluginOptions = {
 };
 
 app.use(VueQueryPlugin, vueQueryPluginOptions);
-
-createPosthog(app, router);
+providePosthog(app);
 
 app.mount("#app");
+
+void import("./shared/lib/posthog").then(({ createPosthog }) => {
+  void createPosthog(router);
+});

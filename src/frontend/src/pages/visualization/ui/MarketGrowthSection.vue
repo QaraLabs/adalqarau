@@ -26,7 +26,7 @@ const props = defineProps<{
 const { data, isPending } = useQuery({
   queryKey: ["visualization", "market-stats"],
   queryFn: () => api.getMarketStats({}),
-  staleTime: 5 * 60 * 1000, // 5 minutes
+  staleTime: 30 * 60 * 1000, // 30 minutes
   gcTime: 30 * 60 * 1000, // 30 minutes
 });
 

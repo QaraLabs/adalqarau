@@ -33,5 +33,32 @@ export default defineConfig((config) => {
     define: {
       __BUILD_INFO__: JSON.stringify(buildInfo),
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (
+              id.includes("node_modules/echarts") ||
+              id.includes("node_modules/vue-echarts")
+            ) {
+              return "vendor-echarts";
+            }
+
+            if (
+              id.includes("node_modules/vis-network") ||
+              id.includes("node_modules/vis-data")
+            ) {
+              return "vendor-vis";
+            }
+
+            if (id.includes("node_modules/reka-ui")) {
+              return "vendor-ui";
+            }
+
+            return undefined;
+          },
+        },
+      },
+    },
   };
 });

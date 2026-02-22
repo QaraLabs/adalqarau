@@ -1,15 +1,27 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { defineAsyncComponent, ref } from "vue";
 import { BarChart3 } from "lucide-vue-next";
 import { Page, PageHeader, PageContent, PageTitle } from "@/shared/ui/page";
 import { Switch } from "@/shared/ui/switch";
 import { Label } from "@/shared/ui/label";
-import MarketGrowthSection from "./ui/MarketGrowthSection.vue";
-import TenderCompetitionSection from "./ui/TenderCompetitionSection.vue";
-import IndicatorTrendsSection from "./ui/IndicatorTrendsSection.vue";
-import RegionalAnalysisSection from "./ui/RegionalAnalysisSection.vue";
-import ProcurementTypesSection from "./ui/ProcurementTypesSection.vue";
-import CompanyGraphSection from "./ui/CompanyGraphSection.vue";
+const MarketGrowthSection = defineAsyncComponent(
+  () => import("./ui/MarketGrowthSection.vue"),
+);
+const TenderCompetitionSection = defineAsyncComponent(
+  () => import("./ui/TenderCompetitionSection.vue"),
+);
+const IndicatorTrendsSection = defineAsyncComponent(
+  () => import("./ui/IndicatorTrendsSection.vue"),
+);
+const RegionalAnalysisSection = defineAsyncComponent(
+  () => import("./ui/RegionalAnalysisSection.vue"),
+);
+const ProcurementTypesSection = defineAsyncComponent(
+  () => import("./ui/ProcurementTypesSection.vue"),
+);
+const CompanyGraphSection = defineAsyncComponent(
+  () => import("./ui/CompanyGraphSection.vue"),
+);
 
 // Current year toggle - by default OFF (hide current year)
 const currentYear = new Date().getFullYear();
