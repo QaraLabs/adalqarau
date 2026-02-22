@@ -1,13 +1,39 @@
-import posthog, { type PostHog } from "posthog-js";
 import { inject, type App, type InjectionKey } from "vue";
 import type { Router } from "vue-router";
 import { isNavigationFailure } from "vue-router";
 import { IS_PROD } from "@/shared/config";
 
-export const posthogContextKey: InjectionKey<PostHog> =
+type PosthogClient = {
+  identify: (distinctId: string) => void;
+  reset: () => void;
+  capture: (eventName: string, properties?: Record<string, unknown>) => void;
+};
+
+const noopPosthog: PosthogClient = {
+  identify: () => {},
+  reset: () => {},
+  capture: () => {},
+};
+
+let posthogClient: PosthogClient = noopPosthog;
+
+const posthogProxy: PosthogClient = {
+  identify: (distinctId) => posthogClient.identify(distinctId),
+  reset: () => posthogClient.reset(),
+  capture: (eventName, properties) =>
+    posthogClient.capture(eventName, properties),
+};
+
+export const posthogContextKey: InjectionKey<PosthogClient> =
   Symbol("PosthogContext");
 
-export function createPosthog(app: App, router: Router) {
+export function providePosthog(app: App) {
+  app.provide(posthogContextKey, posthogProxy);
+}
+
+export async function createPosthog(router: Router) {
+  const { default: posthog } = await import("posthog-js");
+
   posthog.init("phc_VmqnJvxRXh1hHu6S1mINVu4gTZcUUMWHQ2XXmlye2qD", {
     api_host: "https://us.i.posthog.com",
     capture_pageview: false,
@@ -19,7 +45,7 @@ export function createPosthog(app: App, router: Router) {
     },
   });
 
-  app.provide(posthogContextKey, posthog);
+  posthogClient = posthog;
 
   router.afterEach((to, _from, failure) => {
     if (!isNavigationFailure(failure)) {
@@ -31,11 +57,5 @@ export function createPosthog(app: App, router: Router) {
 }
 
 export function usePosthog() {
-  const posthog = inject(posthogContextKey);
-
-  if (!posthog) {
-    throw new Error("No Posthog found.");
-  }
-
-  return posthog;
+  return inject(posthogContextKey, posthogProxy);
 }

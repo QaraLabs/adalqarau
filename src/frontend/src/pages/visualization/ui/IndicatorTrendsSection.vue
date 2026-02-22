@@ -69,7 +69,7 @@ const resetIndicatorTrendsLegend = () => {
 };
 
 // Cache config for visualization queries
-const cacheConfig = { staleTime: 5 * 60 * 1000, gcTime: 30 * 60 * 1000 };
+const cacheConfig = { staleTime: 30 * 60 * 1000, gcTime: 30 * 60 * 1000 };
 
 const { data: indicatorsData, isPending: indicatorsPending } = useQuery({
   queryKey: ["visualization", "indicators-by-year"],
