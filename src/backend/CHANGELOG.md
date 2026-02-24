@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.0](https://github.com/DACA-Project/daca/compare/backend-v1.17.0...backend-v1.18.0) (2026-02-24)
+
+
+### Features
+
+* **admin:** add suspicious contracts manual refresh target ([f157661](https://github.com/DACA-Project/daca/commit/f15766136102a8e6be77fbdb94f6b985c0f0f720))
+
 ## [1.17.0](https://github.com/DACA-Project/daca/compare/backend-v1.16.3...backend-v1.17.0) (2026-02-24)
 
 
