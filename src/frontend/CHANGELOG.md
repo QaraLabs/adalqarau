@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.28.5](https://github.com/DACA-Project/daca/compare/frontend-v4.28.4...frontend-v4.28.5) (2026-02-24)
+
+
+### Performance Improvements
+
+* **frontend:** reduce initial bundle for heavy analytics pages ([a5d1e35](https://github.com/DACA-Project/daca/commit/a5d1e35e8c8114ef1b5dd12c99948deae3e5ea89))
+
 ## [4.28.4](https://github.com/DACA-Project/daca/compare/frontend-v4.28.3...frontend-v4.28.4) (2026-02-19)
 
 
