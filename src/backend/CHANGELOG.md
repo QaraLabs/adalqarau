@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/DACA-Project/daca/compare/backend-v1.16.3...backend-v1.17.0) (2026-02-24)
+
+
+### Features
+
+* **backend:** implement suspicious contracts backend pipeline ([#50](https://github.com/DACA-Project/daca/issues/50)) ([e38fca3](https://github.com/DACA-Project/daca/commit/e38fca37726b2680bc045af1da72b2b1471958ab))
+
 ## [1.16.3](https://github.com/DACA-Project/daca/compare/backend-v1.16.2...backend-v1.16.3) (2026-02-19)
 
 
