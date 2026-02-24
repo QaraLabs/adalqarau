@@ -82,6 +82,7 @@ const (
 	RefreshTargetJointBidders          RefreshTarget = "joint_bidders"
 	RefreshTargetAnomalousPrices       RefreshTarget = "anomalous_prices"
 	RefreshTargetVisualization         RefreshTarget = "visualization"
+	RefreshTargetSuspiciousContracts   RefreshTarget = "suspicious_contracts"
 )
 
 // RefreshState is current status of a refresh target.
@@ -117,6 +118,7 @@ func orderedRefreshTargets() []RefreshTarget {
 		RefreshTargetJointBidders,
 		RefreshTargetAnomalousPrices,
 		RefreshTargetVisualization,
+		RefreshTargetSuspiciousContracts,
 	}
 }
 
@@ -140,6 +142,8 @@ func targetJobName(target RefreshTarget) (string, bool) {
 		return "process_anomalous_prices", true
 	case RefreshTargetVisualization:
 		return "process_analytics", true
+	case RefreshTargetSuspiciousContracts:
+		return "process_suspicious_contracts", true
 	default:
 		return "", false
 	}

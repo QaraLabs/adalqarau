@@ -5,7 +5,7 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.16.3-3-g3b9cbfd8
+    version: backend-v1.16.3-5-gc6ef39d2
 paths:
     /private/suspicious-contracts:
         get:
@@ -303,6 +303,7 @@ paths:
                         - REFRESH_TARGET_JOINT_BIDDERS
                         - REFRESH_TARGET_ANOMALOUS_PRICES
                         - REFRESH_TARGET_VISUALIZATION
+                        - REFRESH_TARGET_SUSPICIOUS_CONTRACTS
                     type: string
                     format: enum
             requestBody:
@@ -2357,6 +2358,7 @@ components:
                         - REFRESH_TARGET_JOINT_BIDDERS
                         - REFRESH_TARGET_ANOMALOUS_PRICES
                         - REFRESH_TARGET_VISUALIZATION
+                        - REFRESH_TARGET_SUSPICIOUS_CONTRACTS
                     type: string
                     description: Data target.
                     format: enum
@@ -2407,6 +2409,7 @@ components:
                         - REFRESH_TARGET_JOINT_BIDDERS
                         - REFRESH_TARGET_ANOMALOUS_PRICES
                         - REFRESH_TARGET_VISUALIZATION
+                        - REFRESH_TARGET_SUSPICIOUS_CONTRACTS
                     type: string
                     description: Target to refresh.
                     format: enum

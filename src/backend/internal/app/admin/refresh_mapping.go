@@ -29,6 +29,8 @@ func fromProtoRefreshTarget(target pb.RefreshTarget) adminsvc.RefreshTarget {
 		return adminsvc.RefreshTargetAnomalousPrices
 	case pb.RefreshTarget_REFRESH_TARGET_VISUALIZATION:
 		return adminsvc.RefreshTargetVisualization
+	case pb.RefreshTarget_REFRESH_TARGET_SUSPICIOUS_CONTRACTS:
+		return adminsvc.RefreshTargetSuspiciousContracts
 	default:
 		return ""
 	}
@@ -54,6 +56,8 @@ func toProtoRefreshTarget(target adminsvc.RefreshTarget) pb.RefreshTarget {
 		return pb.RefreshTarget_REFRESH_TARGET_ANOMALOUS_PRICES
 	case adminsvc.RefreshTargetVisualization:
 		return pb.RefreshTarget_REFRESH_TARGET_VISUALIZATION
+	case adminsvc.RefreshTargetSuspiciousContracts:
+		return pb.RefreshTarget_REFRESH_TARGET_SUSPICIOUS_CONTRACTS
 	default:
 		return pb.RefreshTarget_REFRESH_TARGET_UNSPECIFIED
 	}

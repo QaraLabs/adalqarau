@@ -126,6 +126,8 @@ enum RefreshTarget {
   REFRESH_TARGET_ANOMALOUS_PRICES = 8;
   // Visualization datasets.
   REFRESH_TARGET_VISUALIZATION = 9;
+  // Indicator: suspicious contracts.
+  REFRESH_TARGET_SUSPICIOUS_CONTRACTS = 10;
 }
 
 // RefreshState describes current execution state for refresh target.
