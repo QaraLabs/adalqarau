@@ -88,8 +88,8 @@ func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSus
 		concentrationSelect = "COALESCE(GREATEST(csp.customer_percentage, csp.supplier_percentage), 0)::float8"
 		customerSupplierJoin = `
 		LEFT JOIN customer_supplier_pairs csp
-			ON csp.customer_bin = c.customer_bin
-			AND csp.supplier_bin = c.supplier_bin
+			ON csp.customer_bin = cc.customer_bin
+			AND csp.supplier_bin = cc.supplier_bin
 		`
 	} else {
 		logger.Warn(ctx,
@@ -98,46 +98,80 @@ func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSus
 	}
 
 	query := fmt.Sprintf(`
+		WITH candidate_contracts AS (
+			SELECT
+				c.id,
+				COALESCE(c.contract_number_sys, '') AS contract_number,
+				COALESCE(c.trd_buy_id, 0) AS trd_buy_id,
+				COALESCE(c.customer_bin, '') AS customer_bin,
+				COALESCE(c.supplier_bin, '') AS supplier_bin,
+				COALESCE(c.contract_sum, 0)::float8 AS contract_sum,
+				COALESCE(c.fakt_sum, 0)::float8 AS fakt_sum,
+				COALESCE(c.ref_contract_status_id, 0) AS status_id,
+				COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
+				c.fin_year
+			FROM contracts c
+			WHERE c.id = c.root_id
+				AND c.ref_contract_status_id <> ALL($1::bigint[])
+				AND COALESCE(c.last_update_date, c.crdate, NOW()) >= NOW() - INTERVAL '%d days'
+			ORDER BY COALESCE(c.last_update_date, c.crdate, NOW()) DESC
+			LIMIT %d
+		),
+		participants AS (
+			SELECT tp.trd_buy_id, COUNT(*)::int AS participant_count
+			FROM tender_participants tp
+			INNER JOIN (
+				SELECT DISTINCT trd_buy_id
+				FROM candidate_contracts
+				WHERE trd_buy_id <> 0
+			) cc ON cc.trd_buy_id = tp.trd_buy_id
+			GROUP BY tp.trd_buy_id
+		),
+		siblings AS (
+			SELECT
+				c.customer_bin,
+				c.supplier_bin,
+				c.fin_year,
+				GREATEST(COUNT(*) - 1, 0)::int AS siblings_count
+			FROM contracts c
+			INNER JOIN (
+				SELECT DISTINCT customer_bin, supplier_bin, fin_year
+				FROM candidate_contracts
+			) cc ON cc.customer_bin = c.customer_bin
+				AND cc.supplier_bin = c.supplier_bin
+				AND cc.fin_year = c.fin_year
+			GROUP BY c.customer_bin, c.supplier_bin, c.fin_year
+		),
+		indicator_counts AS (
+			SELECT indicator_id::bigint AS contract_id, COUNT(*)::int AS events_count
+			FROM indicator_events
+			WHERE indicator = ANY($2::int[])
+				AND indicator_id::bigint IN (SELECT id FROM candidate_contracts)
+			GROUP BY indicator_id
+		)
 		SELECT
-			c.id,
-			COALESCE(c.contract_number_sys, ''),
-			COALESCE(c.trd_buy_id, 0),
-			COALESCE(c.customer_bin, ''),
-			COALESCE(c.supplier_bin, ''),
-			COALESCE(c.contract_sum, 0)::float8,
-			COALESCE(c.fakt_sum, 0)::float8,
-			COALESCE(c.ref_contract_status_id, 0),
-			COALESCE(c.last_update_date, c.crdate, NOW()),
+			cc.id,
+			cc.contract_number,
+			cc.trd_buy_id,
+			cc.customer_bin,
+			cc.supplier_bin,
+			cc.contract_sum,
+			cc.fakt_sum,
+			cc.status_id,
+			cc.last_update_date,
 			COALESCE(tp.participant_count, 0),
 			COALESCE(ps.siblings_count, 0),
 			%s,
 			COALESCE(ie.events_count, 0)
-		FROM contracts c
-		LEFT JOIN (
-			SELECT trd_buy_id, COUNT(*)::int AS participant_count
-			FROM tender_participants
-			GROUP BY trd_buy_id
-		) tp ON tp.trd_buy_id = c.trd_buy_id
-		LEFT JOIN (
-			SELECT customer_bin, supplier_bin, fin_year, GREATEST(COUNT(*) - 1, 0)::int AS siblings_count
-			FROM contracts
-			GROUP BY customer_bin, supplier_bin, fin_year
-		) ps ON ps.customer_bin = c.customer_bin
-			AND ps.supplier_bin = c.supplier_bin
-			AND ps.fin_year = c.fin_year
+		FROM candidate_contracts cc
+		LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
+		LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin
+			AND ps.supplier_bin = cc.supplier_bin
+			AND ps.fin_year = cc.fin_year
 		%s
-		LEFT JOIN (
-			SELECT indicator_id::bigint AS contract_id, COUNT(*)::int AS events_count
-			FROM indicator_events
-			WHERE indicator = ANY($2::int[])
-			GROUP BY indicator_id
-		) ie ON ie.contract_id = c.id
-		WHERE c.id = c.root_id
-			AND c.ref_contract_status_id <> ALL($1::bigint[])
-			AND COALESCE(c.last_update_date, c.crdate, NOW()) >= NOW() - INTERVAL '%d days'
-		ORDER BY COALESCE(c.last_update_date, c.crdate, NOW()) DESC
-		LIMIT %d
-	`, concentrationSelect, customerSupplierJoin, recalculationLookbackDays, recalculationBatchLimit)
+		LEFT JOIN indicator_counts ie ON ie.contract_id = cc.id
+		ORDER BY cc.last_update_date DESC
+	`, recalculationLookbackDays, recalculationBatchLimit, concentrationSelect, customerSupplierJoin)
 
 	rows, err := r.pool.Query(ctx, query, finalStatusIDs, contractScopedIndicators)
 	if err != nil {
