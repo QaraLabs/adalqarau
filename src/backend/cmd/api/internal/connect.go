@@ -26,6 +26,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/pb/minimal_dumping/v1/minimal_dumpingv1connect"
 	"github.com/DACA-Project/daca/src/backend/internal/pb/partnership_intensity/v1/partnership_intensityv1connect"
 	"github.com/DACA-Project/daca/src/backend/internal/pb/super_dumping/v1/super_dumpingv1connect"
+	"github.com/DACA-Project/daca/src/backend/internal/pb/suspicious_contracts/v1/suspicious_contractsv1connect"
 	"github.com/DACA-Project/daca/src/backend/internal/pb/telegram/v1/telegramv1connect"
 	"github.com/DACA-Project/daca/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
 	"github.com/DACA-Project/daca/src/backend/internal/pb/visualization/v1/visualizationv1connect"
@@ -76,6 +77,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) *http.Server {
 		partnership_intensityv1connect.PartnershipIntensityServiceName,
 		super_dumpingv1connect.SuperDumpingServiceName,
 		minimal_dumpingv1connect.MinimalDumpingServiceName,
+		suspicious_contractsv1connect.SuspiciousContractsServiceName,
 		joint_biddersv1connect.JointBiddersServiceName,
 		telegramv1connect.TelegramServiceName,
 		company_indicatorsv1connect.CompanyIndicatorsServiceName,
@@ -97,6 +99,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) *http.Server {
 		partnership_intensityv1connect.PartnershipIntensityServiceName,
 		super_dumpingv1connect.SuperDumpingServiceName,
 		minimal_dumpingv1connect.MinimalDumpingServiceName,
+		suspicious_contractsv1connect.SuspiciousContractsServiceName,
 		joint_biddersv1connect.JointBiddersServiceName,
 		telegramv1connect.TelegramServiceName,
 		company_indicatorsv1connect.CompanyIndicatorsServiceName,
@@ -208,6 +211,12 @@ func createVanguardServices(servers *Servers, opts ...connect.HandlerOption) []*
 		vanguard.NewService(
 			joint_biddersv1connect.NewJointBiddersServiceHandler(
 				servers.FrequentCobidders,
+				opts...),
+		),
+		// Suspicious contracts service
+		vanguard.NewService(
+			suspicious_contractsv1connect.NewSuspiciousContractsServiceHandler(
+				servers.SuspiciousContracts,
 				opts...),
 		),
 		// Telegram service

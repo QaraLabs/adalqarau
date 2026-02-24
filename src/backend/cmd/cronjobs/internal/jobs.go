@@ -13,6 +13,7 @@ import (
 	process_minimal_dumping_contracts "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_minimal_dumping"
 	process_pairs "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_partnership_intensity"
 	process_dumping_contracts "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_super_dumping"
+	process_suspicious_contracts "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	"github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_unload_requests"
 	"github.com/DACA-Project/daca/src/backend/config"
 	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
@@ -91,6 +92,11 @@ func defineSupportJobs(cfg *config.Config) []JobDefinition {
 			Name:    "process_analytics",
 			Handler: process_analytics.RunProcessAnalyticsCron,
 			Config:  cfg.Cron.Jobs.ProcessAnalytics,
+		},
+		{
+			Name:    "process_suspicious_contracts",
+			Handler: process_suspicious_contracts.RunProcessSuspiciousContractsCron,
+			Config:  cfg.Cron.Jobs.ProcessSuspiciousContracts,
 		},
 	}
 }
