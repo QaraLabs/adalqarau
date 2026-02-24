@@ -48,21 +48,24 @@ const (
 	RefreshTarget_REFRESH_TARGET_ANOMALOUS_PRICES RefreshTarget = 8
 	// Visualization datasets.
 	RefreshTarget_REFRESH_TARGET_VISUALIZATION RefreshTarget = 9
+	// Indicator: suspicious contracts.
+	RefreshTarget_REFRESH_TARGET_SUSPICIOUS_CONTRACTS RefreshTarget = 10
 )
 
 // Enum value maps for RefreshTarget.
 var (
 	RefreshTarget_name = map[int32]string{
-		0: "REFRESH_TARGET_UNSPECIFIED",
-		1: "REFRESH_TARGET_CONTRACT_SUM_INCREASE",
-		2: "REFRESH_TARGET_CONTRACT_FRAGMENTATION",
-		3: "REFRESH_TARGET_PARTNERSHIP_INTENSITY",
-		4: "REFRESH_TARGET_ACCELERATED_PAYMENTS",
-		5: "REFRESH_TARGET_SUPER_DUMPING",
-		6: "REFRESH_TARGET_MINIMAL_DUMPING",
-		7: "REFRESH_TARGET_JOINT_BIDDERS",
-		8: "REFRESH_TARGET_ANOMALOUS_PRICES",
-		9: "REFRESH_TARGET_VISUALIZATION",
+		0:  "REFRESH_TARGET_UNSPECIFIED",
+		1:  "REFRESH_TARGET_CONTRACT_SUM_INCREASE",
+		2:  "REFRESH_TARGET_CONTRACT_FRAGMENTATION",
+		3:  "REFRESH_TARGET_PARTNERSHIP_INTENSITY",
+		4:  "REFRESH_TARGET_ACCELERATED_PAYMENTS",
+		5:  "REFRESH_TARGET_SUPER_DUMPING",
+		6:  "REFRESH_TARGET_MINIMAL_DUMPING",
+		7:  "REFRESH_TARGET_JOINT_BIDDERS",
+		8:  "REFRESH_TARGET_ANOMALOUS_PRICES",
+		9:  "REFRESH_TARGET_VISUALIZATION",
+		10: "REFRESH_TARGET_SUSPICIOUS_CONTRACTS",
 	}
 	RefreshTarget_value = map[string]int32{
 		"REFRESH_TARGET_UNSPECIFIED":            0,
@@ -75,6 +78,7 @@ var (
 		"REFRESH_TARGET_JOINT_BIDDERS":          7,
 		"REFRESH_TARGET_ANOMALOUS_PRICES":       8,
 		"REFRESH_TARGET_VISUALIZATION":          9,
+		"REFRESH_TARGET_SUSPICIOUS_CONTRACTS":   10,
 	}
 )
 
@@ -1625,7 +1629,7 @@ const file_admin_v1_admin_proto_rawDesc = "" +
 	"updated_at\x18\a \x01(\tB\x03\xe0A\x02R\tupdatedAt\"~\n" +
 	"\x12GetUnloadsResponse\x124\n" +
 	"\aunloads\x18\x01 \x03(\v2\x15.admin.v1.AdminUnloadB\x03\xe0A\x02R\aunloads\x122\n" +
-	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page*\x86\x03\n" +
+	"\x04page\x18\x02 \x01(\v2\x19.shared.v1.PageDescriptorB\x03\xe0A\x02R\x04page*\xaf\x03\n" +
 	"\rRefreshTarget\x12\x1e\n" +
 	"\x1aREFRESH_TARGET_UNSPECIFIED\x10\x00\x12(\n" +
 	"$REFRESH_TARGET_CONTRACT_SUM_INCREASE\x10\x01\x12)\n" +
@@ -1636,7 +1640,9 @@ const file_admin_v1_admin_proto_rawDesc = "" +
 	"\x1eREFRESH_TARGET_MINIMAL_DUMPING\x10\x06\x12 \n" +
 	"\x1cREFRESH_TARGET_JOINT_BIDDERS\x10\a\x12#\n" +
 	"\x1fREFRESH_TARGET_ANOMALOUS_PRICES\x10\b\x12 \n" +
-	"\x1cREFRESH_TARGET_VISUALIZATION\x10\t*\x97\x01\n" +
+	"\x1cREFRESH_TARGET_VISUALIZATION\x10\t\x12'\n" +
+	"#REFRESH_TARGET_SUSPICIOUS_CONTRACTS\x10\n" +
+	"*\x97\x01\n" +
 	"\fRefreshState\x12\x1d\n" +
 	"\x19REFRESH_STATE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15REFRESH_STATE_RUNNING\x10\x01\x12\x1b\n" +

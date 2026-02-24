@@ -274,7 +274,8 @@ type RefreshTarget =
   | "REFRESH_TARGET_MINIMAL_DUMPING"
   | "REFRESH_TARGET_JOINT_BIDDERS"
   | "REFRESH_TARGET_ANOMALOUS_PRICES"
-  | "REFRESH_TARGET_VISUALIZATION";
+  | "REFRESH_TARGET_VISUALIZATION"
+  | "REFRESH_TARGET_SUSPICIOUS_CONTRACTS";
 
 const refreshTargets: { target: RefreshTarget; label: string }[] = [
   {
@@ -298,6 +299,10 @@ const refreshTargets: { target: RefreshTarget; label: string }[] = [
   { target: "REFRESH_TARGET_JOINT_BIDDERS", label: "Совместные участники" },
   { target: "REFRESH_TARGET_ANOMALOUS_PRICES", label: "Аномальные цены" },
   { target: "REFRESH_TARGET_VISUALIZATION", label: "Визуализации" },
+  {
+    target: "REFRESH_TARGET_SUSPICIOUS_CONTRACTS",
+    label: "Подозрительные договоры",
+  },
 ];
 
 const {

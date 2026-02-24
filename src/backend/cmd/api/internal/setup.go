@@ -13,6 +13,7 @@ import (
 	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
 
 	process_analytics "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_analytics"
+	process_suspicious_contracts "github.com/DACA-Project/daca/src/backend/cmd/cronjobs/process_suspicious_contracts"
 	"github.com/DACA-Project/daca/src/backend/config"
 	postgreskv "github.com/DACA-Project/daca/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/DACA-Project/daca/src/backend/internal/adapter/s3"
@@ -478,6 +479,15 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 				Timeout: ManualRefreshAnalyticsTimeout,
 				Processor: func(refreshCtx context.Context) error {
 					process_analytics.RunProcessAnalyticsCron(refreshCtx, &cfg, pool)
+					return nil
+				},
+			},
+			{
+				Target:  adminsvc.RefreshTargetSuspiciousContracts,
+				JobName: "process_suspicious_contracts",
+				Timeout: config.MaxCronJobTimeout,
+				Processor: func(refreshCtx context.Context) error {
+					process_suspicious_contracts.RunProcessSuspiciousContractsCron(refreshCtx, &cfg, pool)
 					return nil
 				},
 			},
