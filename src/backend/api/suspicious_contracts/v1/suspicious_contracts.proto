@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package suspicious_contracts.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package =
+  "github.com/DACA-Project/daca/src/backend/internal/pb/"
+  "suspicious_contracts/v1";
+
+service SuspiciousContractsService {
+  rpc GetSuspiciousContracts(GetSuspiciousContractsRequest)
+  returns (GetSuspiciousContractsResponse) {
+    option (google.api.http) = {
+      get: "/private/suspicious-contracts"
+    };
+  }
+
+  rpc GetSuspiciousContractScoreHistory(
+    GetSuspiciousContractScoreHistoryRequest
+  )
+  returns (GetSuspiciousContractScoreHistoryResponse) {
+    option (google.api.http) = {
+      get: "/private/suspicious-contracts/{contract_id}/score-history"
+    };
+  }
+}
+
+message GetSuspiciousContractsRequest {
+  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+  optional int32 region_id = 3 [(google.api.field_behavior) = OPTIONAL];
+  string from_date = 4 [(google.api.field_behavior) = OPTIONAL];
+  string to_date = 5 [(google.api.field_behavior) = OPTIONAL];
+  optional int32 min_score = 6 [(google.api.field_behavior) = OPTIONAL];
+  string risk_level = 7 [(google.api.field_behavior) = OPTIONAL];
+  string customer_bin = 8 [(google.api.field_behavior) = OPTIONAL];
+  string supplier_bin = 9 [(google.api.field_behavior) = OPTIONAL];
+  string sort_by = 10 [(google.api.field_behavior) = OPTIONAL];
+  string sort_order = 11 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetSuspiciousContractsResponse {
+  repeated SuspiciousContract items = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+  SuspiciousContractsMeta meta = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SuspiciousContractsMeta {
+  int64 total = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 page = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 page_size = 3 [(google.api.field_behavior) = REQUIRED];
+  optional google.protobuf.Timestamp data_freshness = 4;
+  bool stale = 5 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SuspiciousContract {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string contract_number = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 trd_buy_id = 3 [(google.api.field_behavior) = REQUIRED];
+  string customer_bin = 4 [(google.api.field_behavior) = REQUIRED];
+  string supplier_bin = 5 [(google.api.field_behavior) = REQUIRED];
+  double contract_sum = 6 [(google.api.field_behavior) = REQUIRED];
+  int64 status_id = 7 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_update_date = 8 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int32 score = 9 [(google.api.field_behavior) = REQUIRED];
+  string risk_level = 10 [(google.api.field_behavior) = REQUIRED];
+  repeated string top_reasons = 11 [(google.api.field_behavior) = REQUIRED];
+  repeated FactorBreakdown factor_breakdowns = 12 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message FactorBreakdown {
+  string factor = 1 [(google.api.field_behavior) = REQUIRED];
+  double weight = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 value = 3 [(google.api.field_behavior) = REQUIRED];
+  double contribution = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetSuspiciousContractScoreHistoryRequest {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string from_date = 2 [(google.api.field_behavior) = OPTIONAL];
+  string to_date = 3 [(google.api.field_behavior) = OPTIONAL];
+  int32 limit = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetSuspiciousContractScoreHistoryResponse {
+  repeated SuspiciousContractScoreHistoryItem items = 1 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message SuspiciousContractScoreHistoryItem {
+  int32 score = 1 [(google.api.field_behavior) = REQUIRED];
+  string risk_level = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp calculated_at = 3 [
+    (google.api.field_behavior) = REQUIRED
+  ];
+}

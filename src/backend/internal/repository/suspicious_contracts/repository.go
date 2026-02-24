@@ -1,0 +1,735 @@
+package suspicious_contracts
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/DACA-Project/daca/src/backend/config"
+	"github.com/DACA-Project/daca/src/backend/internal/model/suspicious_contracts"
+	pbshared "github.com/DACA-Project/daca/src/backend/internal/pb/shared/v1"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/database"
+	"github.com/DACA-Project/daca/src/backend/internal/tools/logger"
+)
+
+const (
+	defaultPageSize              = 50
+	maxPageSize                  = 100
+	defaultHistoryLimit          = 30
+	maxHistoryLimit              = 500
+	lowRiskLevel                 = "low"
+	mediumRiskLevel              = "medium"
+	highRiskLevel                = "high"
+	scoreMin                     = 0
+	scoreMax                     = 100
+	topReasonsLimit              = 3
+	deviationClampMax            = 100.0
+	roundScale                   = 100.0
+	singleParticipantThreshold   = 1
+	twoParticipantsThreshold     = 2
+	threeParticipantsThreshold   = 3
+	fiveContractsThreshold       = 5
+	highConcentrationThreshold   = 80.0
+	mediumConcentrationThreshold = 60.0
+	lowConcentrationThreshold    = 40.0
+	largeScoreChangeThreshold    = 10
+	cleanupHistoryDefaultDays    = 90
+	contributionHighScoreValue   = 100
+	contributionMediumScoreValue = 70
+	contributionLowScoreValue    = 40
+)
+
+type Repository struct {
+	pool database.DBPool
+}
+
+func NewRepository(pool database.DBPool) *Repository {
+	return &Repository{pool: pool}
+}
+
+//nolint:funlen,gocognit // scoring pipeline is intentionally linear and explicit.
+func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSuspiciousContracts) error {
+	finalStatusIDs := make([]int64, 0, len(cfg.FinalStatusIds))
+	for _, id := range cfg.FinalStatusIds {
+		finalStatusIDs = append(finalStatusIDs, int64(id))
+	}
+	contractScopedIndicators := []int32{
+		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE),
+		int32(pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS),
+		int32(pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING),
+		int32(pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING),
+		int32(pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES),
+		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION),
+	}
+
+	const query = `
+		SELECT
+			c.id,
+			COALESCE(c.contract_number_sys, ''),
+			COALESCE(c.trd_buy_id, 0),
+			COALESCE(c.customer_bin, ''),
+			COALESCE(c.supplier_bin, ''),
+			COALESCE(c.contract_sum, 0)::float8,
+			COALESCE(c.fakt_sum, 0)::float8,
+			COALESCE(c.ref_contract_status_id, 0),
+			COALESCE(c.last_update_date, c.crdate, NOW()),
+			COALESCE(tp.participant_count, 0),
+			COALESCE(ps.siblings_count, 0),
+			COALESCE(GREATEST(csp.customer_percentage, csp.supplier_percentage), 0)::float8,
+			COALESCE(ie.events_count, 0)
+		FROM contracts c
+		LEFT JOIN (
+			SELECT trd_buy_id, COUNT(*)::int AS participant_count
+			FROM tender_participants
+			GROUP BY trd_buy_id
+		) tp ON tp.trd_buy_id = c.trd_buy_id
+		LEFT JOIN (
+			SELECT customer_bin, supplier_bin, fin_year, GREATEST(COUNT(*) - 1, 0)::int AS siblings_count
+			FROM contracts
+			GROUP BY customer_bin, supplier_bin, fin_year
+		) ps ON ps.customer_bin = c.customer_bin
+			AND ps.supplier_bin = c.supplier_bin
+			AND ps.fin_year = c.fin_year
+		LEFT JOIN customer_supplier_pairs csp
+			ON csp.customer_bin = c.customer_bin
+			AND csp.supplier_bin = c.supplier_bin
+		LEFT JOIN (
+			SELECT indicator_id::bigint AS contract_id, COUNT(*)::int AS events_count
+			FROM indicator_events
+			WHERE indicator = ANY($2::int[])
+			GROUP BY indicator_id
+		) ie ON ie.contract_id = c.id
+		WHERE c.id = c.root_id
+			AND c.ref_contract_status_id <> ALL($1::bigint[])
+	`
+
+	rows, err := r.pool.Query(ctx, query, finalStatusIDs, contractScopedIndicators)
+	if err != nil {
+		return fmt.Errorf("failed to load candidate contracts: %w", err)
+	}
+	defer rows.Close()
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to open transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	updated := 0
+	for rows.Next() {
+		var (
+			contractID     int64
+			contractNumber string
+			trdBuyID       int64
+			customerBIN    string
+			supplierBIN    string
+			contractSum    float64
+			faktSum        float64
+			statusID       int64
+			lastUpdateDate time.Time
+			participants   int
+			siblingsCount  int
+			concentration  float64
+			eventsCount    int
+		)
+
+		if scanErr := rows.Scan(
+			&contractID,
+			&contractNumber,
+			&trdBuyID,
+			&customerBIN,
+			&supplierBIN,
+			&contractSum,
+			&faktSum,
+			&statusID,
+			&lastUpdateDate,
+			&participants,
+			&siblingsCount,
+			&concentration,
+			&eventsCount,
+		); scanErr != nil {
+			return fmt.Errorf("failed to scan candidate contract: %w", scanErr)
+		}
+
+		score, riskLevel, breakdown, topReasons := calculateScore(
+			cfg,
+			contractSum,
+			faktSum,
+			trdBuyID,
+			participants,
+			siblingsCount,
+			concentration,
+			eventsCount,
+		)
+
+		breakdownJSON, marshalErr := json.Marshal(breakdown)
+		if marshalErr != nil {
+			return fmt.Errorf("failed to marshal factor breakdown: %w", marshalErr)
+		}
+		reasonsJSON, marshalErr := json.Marshal(topReasons)
+		if marshalErr != nil {
+			return fmt.Errorf("failed to marshal top reasons: %w", marshalErr)
+		}
+
+		var prevScore int
+		var prevRisk string
+		_ = tx.QueryRow(ctx,
+			`SELECT score, risk_level FROM suspicious_contract_scores WHERE contract_id = $1`,
+			contractID,
+		).Scan(&prevScore, &prevRisk)
+
+		if _, execErr := tx.Exec(ctx, `
+			INSERT INTO suspicious_contract_scores (
+				contract_id,
+				score,
+				risk_level,
+				factor_breakdown,
+				top_reasons,
+				calculated_at
+			)
+			VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, NOW())
+			ON CONFLICT (contract_id) DO UPDATE SET
+				score = EXCLUDED.score,
+				risk_level = EXCLUDED.risk_level,
+				factor_breakdown = EXCLUDED.factor_breakdown,
+				top_reasons = EXCLUDED.top_reasons,
+				calculated_at = EXCLUDED.calculated_at
+		`, contractID, score, riskLevel, breakdownJSON, reasonsJSON); execErr != nil {
+			return fmt.Errorf("failed to upsert suspicious score: %w", execErr)
+		}
+
+		if _, execErr := tx.Exec(ctx, `
+			INSERT INTO suspicious_contract_score_history (
+				contract_id,
+				score,
+				risk_level,
+				calculated_at
+			) VALUES ($1, $2, $3, NOW())
+		`, contractID, score, riskLevel); execErr != nil {
+			return fmt.Errorf("failed to insert score history: %w", execErr)
+		}
+
+		if math.Abs(float64(score-prevScore)) >= largeScoreChangeThreshold ||
+			(prevRisk != "" && prevRisk != riskLevel) {
+			logger.Info(ctx,
+				"Suspicious score changed significantly",
+				"contract_id", contractID,
+				"contract_number", contractNumber,
+				"status_id", statusID,
+				"previous_score", prevScore,
+				"new_score", score,
+				"previous_risk", prevRisk,
+				"new_risk", riskLevel,
+				"last_update_date", lastUpdateDate.UTC().Format(time.RFC3339),
+			)
+		}
+
+		updated++
+	}
+
+	if err = rows.Err(); err != nil {
+		return fmt.Errorf("failed iterating candidate contracts: %w", err)
+	}
+
+	if _, err = tx.Exec(ctx, `
+		DELETE FROM suspicious_contract_scores
+		WHERE contract_id IN (
+			SELECT id
+			FROM contracts
+			WHERE ref_contract_status_id = ANY($1::bigint[])
+		)
+	`, finalStatusIDs); err != nil {
+		return fmt.Errorf("failed cleaning finalized rows: %w", err)
+	}
+
+	if _, err = tx.Exec(ctx, `
+		INSERT INTO cron_info(entity_type, last_processed_id)
+		VALUES ('suspicious_contracts', 1)
+		ON CONFLICT (entity_type) DO UPDATE SET last_processed_id = EXCLUDED.last_processed_id
+	`); err != nil {
+		return fmt.Errorf("failed updating cron_info: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("failed to commit suspicious scores transaction: %w", err)
+	}
+
+	logger.Info(ctx, "Suspicious score recalculation completed", "updated_contracts", updated)
+	return nil
+}
+
+func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
+	if keepDays <= 0 {
+		keepDays = cleanupHistoryDefaultDays
+	}
+	_, err := r.pool.Exec(ctx, `
+		DELETE FROM suspicious_contract_score_history
+		WHERE calculated_at < NOW() - ($1::text || ' days')::interval
+	`, keepDays)
+	if err != nil {
+		return fmt.Errorf("failed to cleanup score history: %w", err)
+	}
+	return nil
+}
+
+//nolint:gocognit,funlen // optional filters are intentionally expanded for SQL clarity.
+func (r *Repository) ListContracts(
+	ctx context.Context,
+	filter suspicious_contracts.ListFilter,
+	finalStatusIDs []int64,
+) ([]suspicious_contracts.Contract, int64, *time.Time, error) {
+	page := filter.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := filter.PageSize
+	if pageSize <= 0 {
+		pageSize = defaultPageSize
+	}
+	if pageSize > maxPageSize {
+		pageSize = maxPageSize
+	}
+	offset := (page - 1) * pageSize
+
+	base := `
+		FROM contracts c
+		INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+		WHERE c.ref_contract_status_id <> ALL($1::bigint[])
+	`
+
+	args := []any{finalStatusIDs}
+	argPos := 2
+	if filter.RegionID != nil {
+		base += fmt.Sprintf(" AND c.region_id = $%d", argPos)
+		args = append(args, *filter.RegionID)
+		argPos++
+	}
+	if filter.FromDate != nil {
+		base += fmt.Sprintf(" AND COALESCE(c.last_update_date, c.crdate) >= $%d", argPos)
+		args = append(args, *filter.FromDate)
+		argPos++
+	}
+	if filter.ToDate != nil {
+		base += fmt.Sprintf(" AND COALESCE(c.last_update_date, c.crdate) <= $%d", argPos)
+		args = append(args, *filter.ToDate)
+		argPos++
+	}
+	if filter.MinScore != nil {
+		base += fmt.Sprintf(" AND scs.score >= $%d", argPos)
+		args = append(args, *filter.MinScore)
+		argPos++
+	}
+	if filter.RiskLevel != "" {
+		base += fmt.Sprintf(" AND scs.risk_level = $%d", argPos)
+		args = append(args, strings.ToLower(filter.RiskLevel))
+		argPos++
+	}
+	if filter.CustomerBIN != "" {
+		base += fmt.Sprintf(" AND c.customer_bin = $%d", argPos)
+		args = append(args, filter.CustomerBIN)
+		argPos++
+	}
+	if filter.SupplierBIN != "" {
+		base += fmt.Sprintf(" AND c.supplier_bin = $%d", argPos)
+		args = append(args, filter.SupplierBIN)
+		argPos++
+	}
+
+	countQuery := "SELECT COUNT(*) " + base
+	var total int64
+	if err := r.pool.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
+		return nil, 0, nil, fmt.Errorf("failed counting suspicious contracts: %w", err)
+	}
+
+	sortField := "scs.score"
+	switch filter.SortBy {
+	case "lastUpdateDate":
+		sortField = "COALESCE(c.last_update_date, c.crdate)"
+	case "contractSum":
+		sortField = "c.contract_sum"
+	}
+	sortOrder := "DESC"
+	if strings.EqualFold(filter.SortOrder, "asc") {
+		sortOrder = "ASC"
+	}
+
+	args = append(args, pageSize, offset)
+	query := `
+		SELECT
+			c.id,
+			COALESCE(c.contract_number_sys, ''),
+			COALESCE(c.trd_buy_id, 0),
+			COALESCE(c.customer_bin, ''),
+			COALESCE(c.supplier_bin, ''),
+			COALESCE(c.contract_sum, 0)::float8,
+			COALESCE(c.ref_contract_status_id, 0),
+			COALESCE(c.last_update_date, c.crdate, NOW()),
+			scs.score,
+			scs.risk_level,
+			scs.top_reasons,
+			scs.factor_breakdown
+	` + base +
+		fmt.Sprintf(" ORDER BY %s %s, COALESCE(c.last_update_date, c.crdate) DESC LIMIT $%d OFFSET $%d", sortField, sortOrder, argPos, argPos+1)
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, 0, nil, fmt.Errorf("failed listing suspicious contracts: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]suspicious_contracts.Contract, 0)
+	for rows.Next() {
+		var item suspicious_contracts.Contract
+		var reasonsRaw []byte
+		var breakdownRaw []byte
+		if scanErr := rows.Scan(
+			&item.ContractID,
+			&item.ContractNumber,
+			&item.TrdBuyID,
+			&item.CustomerBIN,
+			&item.SupplierBIN,
+			&item.ContractSum,
+			&item.StatusID,
+			&item.LastUpdateDate,
+			&item.Score,
+			&item.RiskLevel,
+			&reasonsRaw,
+			&breakdownRaw,
+		); scanErr != nil {
+			return nil, 0, nil, fmt.Errorf("failed scanning suspicious contract: %w", scanErr)
+		}
+		if err = json.Unmarshal(reasonsRaw, &item.TopReasons); err != nil {
+			return nil, 0, nil, fmt.Errorf("failed decoding top_reasons: %w", err)
+		}
+		if err = json.Unmarshal(breakdownRaw, &item.FactorBreakdown); err != nil {
+			return nil, 0, nil, fmt.Errorf("failed decoding factor_breakdown: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, 0, nil, fmt.Errorf("failed iterating suspicious contracts rows: %w", err)
+	}
+
+	var freshness *time.Time
+	var ts time.Time
+	if err = r.pool.QueryRow(ctx, "SELECT MAX(calculated_at) FROM suspicious_contract_scores").Scan(&ts); err == nil {
+		freshness = &ts
+	}
+
+	return items, total, freshness, nil
+}
+
+func (r *Repository) GetScoreHistory(
+	ctx context.Context,
+	contractID int64,
+	fromDate *time.Time,
+	toDate *time.Time,
+	limit int,
+) ([]suspicious_contracts.ScoreHistoryPoint, error) {
+	if limit <= 0 {
+		limit = defaultHistoryLimit
+	}
+	if limit > maxHistoryLimit {
+		limit = maxHistoryLimit
+	}
+
+	query := `
+		SELECT score, risk_level, calculated_at
+		FROM suspicious_contract_score_history
+		WHERE contract_id = $1
+	`
+	args := []any{contractID}
+	argPos := 2
+
+	if fromDate != nil {
+		query += fmt.Sprintf(" AND calculated_at >= $%d", argPos)
+		args = append(args, *fromDate)
+		argPos++
+	}
+	if toDate != nil {
+		query += fmt.Sprintf(" AND calculated_at <= $%d", argPos)
+		args = append(args, *toDate)
+		argPos++
+	}
+	query += fmt.Sprintf(" ORDER BY calculated_at DESC LIMIT $%d", argPos)
+	args = append(args, limit)
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed loading score history: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]suspicious_contracts.ScoreHistoryPoint, 0)
+	for rows.Next() {
+		var item suspicious_contracts.ScoreHistoryPoint
+		if scanErr := rows.Scan(&item.Score, &item.RiskLevel, &item.CalculatedAt); scanErr != nil {
+			return nil, fmt.Errorf("failed scanning score history row: %w", scanErr)
+		}
+		items = append(items, item)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed iterating score history rows: %w", err)
+	}
+
+	return items, nil
+}
+
+type scoreFactor struct {
+	name         string
+	value        int
+	available    bool
+	reason       string
+	contribution float64
+}
+
+//nolint:funlen,gocognit // scoring factors are kept together for traceability.
+func calculateScore(
+	cfg config.ConfigSuspiciousContracts,
+	contractSum float64,
+	faktSum float64,
+	trdBuyID int64,
+	participants int,
+	siblingsCount int,
+	concentration float64,
+	eventsCount int,
+) (int, string, []suspicious_contracts.FactorBreakdown, []string) {
+	weights := map[string]float64{
+		"low_competition":    float64(cfg.Score.Weights.LowCompetition),
+		"price_deviation":    float64(cfg.Score.Weights.PriceDeviation),
+		"fragmentation_risk": float64(cfg.Score.Weights.FragmentationRisk),
+		"link_concentration": float64(cfg.Score.Weights.LinkConcentration),
+		"historical_issues":  float64(cfg.Score.Weights.HistoricalIssues),
+	}
+
+	factors := []scoreFactor{
+		{
+			name:      "low_competition",
+			value:     lowCompetitionValue(participants),
+			available: trdBuyID > 0,
+			reason:    lowCompetitionReason(participants),
+		},
+		{
+			name:      "price_deviation",
+			value:     priceDeviationValue(contractSum, faktSum),
+			available: contractSum > 0 && faktSum > 0,
+			reason:    priceDeviationReason(contractSum, faktSum),
+		},
+		{
+			name:      "fragmentation_risk",
+			value:     fragmentationValue(siblingsCount),
+			available: siblingsCount >= 0,
+			reason:    fragmentationReason(siblingsCount),
+		},
+		{
+			name:      "link_concentration",
+			value:     concentrationValue(concentration),
+			available: concentration > 0,
+			reason:    concentrationReason(concentration),
+		},
+		{
+			name:      "historical_issues",
+			value:     historicalValue(eventsCount),
+			available: eventsCount >= 0,
+			reason:    historicalReason(eventsCount),
+		},
+	}
+
+	availableWeight := 0.0
+	for _, f := range factors {
+		if f.available {
+			availableWeight += weights[f.name]
+		}
+	}
+	if availableWeight <= 0 {
+		availableWeight = 1
+	}
+
+	breakdown := make([]suspicious_contracts.FactorBreakdown, 0, len(factors))
+	total := 0.0
+	for i := range factors {
+		w := weights[factors[i].name]
+		if !factors[i].available {
+			w = 0
+		}
+		normalized := 0.0
+		if w > 0 {
+			normalized = w / availableWeight
+		}
+		factors[i].contribution = normalized * float64(factors[i].value)
+		total += factors[i].contribution
+		breakdown = append(breakdown, suspicious_contracts.FactorBreakdown{
+			Factor:       factors[i].name,
+			Weight:       round2(normalized),
+			Value:        factors[i].value,
+			Contribution: round2(factors[i].contribution),
+		})
+	}
+
+	score := int(math.Round(total))
+	if score < scoreMin {
+		score = scoreMin
+	}
+	if score > scoreMax {
+		score = scoreMax
+	}
+
+	risk := lowRiskLevel
+	if score >= cfg.Score.Thresholds.High {
+		risk = highRiskLevel
+	} else if score >= cfg.Score.Thresholds.Medium {
+		risk = mediumRiskLevel
+	}
+
+	sortByContribution(factors)
+	top := make([]string, 0, topReasonsLimit)
+	for _, f := range factors {
+		if !f.available || f.contribution <= 0 {
+			continue
+		}
+		top = append(top, f.reason)
+		if len(top) == topReasonsLimit {
+			break
+		}
+	}
+	if len(top) == 0 {
+		top = append(top, "Явные риск-факторы не выявлены")
+	}
+
+	return score, risk, breakdown, top
+}
+
+func sortByContribution(factors []scoreFactor) {
+	slices.SortFunc(factors, func(a, b scoreFactor) int {
+		if a.contribution == b.contribution {
+			return 0
+		}
+		if a.contribution > b.contribution {
+			return -1
+		}
+		return 1
+	})
+}
+
+func lowCompetitionValue(participants int) int {
+	switch {
+	case participants <= singleParticipantThreshold:
+		return contributionHighScoreValue
+	case participants == twoParticipantsThreshold:
+		return contributionMediumScoreValue
+	case participants == threeParticipantsThreshold:
+		return contributionLowScoreValue
+	default:
+		return scoreMin
+	}
+}
+
+func lowCompetitionReason(participants int) string {
+	if participants <= singleParticipantThreshold {
+		return "Единственный участник закупки"
+	}
+	if participants == twoParticipantsThreshold {
+		return "Очень низкая конкуренция: 2 участника"
+	}
+	return "Сниженная конкуренция среди участников"
+}
+
+func priceDeviationValue(contractSum, faktSum float64) int {
+	deviation, ok := calculatePriceDeviationPercent(contractSum, faktSum)
+	if !ok {
+		return scoreMin
+	}
+	if deviation > deviationClampMax {
+		deviation = deviationClampMax
+	}
+	return int(math.Round(deviation))
+}
+
+func priceDeviationReason(contractSum, faktSum float64) string {
+	deviation, ok := calculatePriceDeviationPercent(contractSum, faktSum)
+	if !ok {
+		return "Недостаточно данных для оценки отклонения цены"
+	}
+	if deviation > deviationClampMax {
+		deviation = deviationClampMax
+	}
+	return fmt.Sprintf("Отклонение цены от базовой суммы: %.1f%%", deviation)
+}
+
+func calculatePriceDeviationPercent(contractSum, faktSum float64) (float64, bool) {
+	if contractSum <= 0 || faktSum <= 0 {
+		return 0, false
+	}
+	return math.Abs(contractSum-faktSum) / faktSum * roundScale, true
+}
+
+func fragmentationValue(siblingsCount int) int {
+	switch {
+	case siblingsCount >= fiveContractsThreshold:
+		return contributionHighScoreValue
+	case siblingsCount >= threeParticipantsThreshold:
+		return contributionMediumScoreValue
+	case siblingsCount >= twoParticipantsThreshold:
+		return contributionLowScoreValue
+	default:
+		return scoreMin
+	}
+}
+
+func fragmentationReason(siblingsCount int) string {
+	totalContracts := siblingsCount + 1
+	if totalContracts <= twoParticipantsThreshold {
+		return "Признаков дробления закупки не обнаружено"
+	}
+	return fmt.Sprintf("Риск дробления: %d связанных контрактов", totalContracts)
+}
+
+func concentrationValue(concentration float64) int {
+	if concentration >= highConcentrationThreshold {
+		return contributionHighScoreValue
+	}
+	if concentration >= mediumConcentrationThreshold {
+		return contributionMediumScoreValue
+	}
+	if concentration >= lowConcentrationThreshold {
+		return contributionLowScoreValue
+	}
+	return scoreMin
+}
+
+func concentrationReason(concentration float64) string {
+	if concentration <= 0 {
+		return "Высокая концентрация связей не выявлена"
+	}
+	return fmt.Sprintf("Высокая концентрация связки заказчик-поставщик: %.1f%%", concentration)
+}
+
+func historicalValue(eventsCount int) int {
+	switch {
+	case eventsCount >= fiveContractsThreshold:
+		return contributionHighScoreValue
+	case eventsCount >= threeParticipantsThreshold:
+		return contributionMediumScoreValue
+	case eventsCount >= singleParticipantThreshold:
+		return contributionLowScoreValue
+	default:
+		return scoreMin
+	}
+}
+
+func historicalReason(eventsCount int) string {
+	if eventsCount <= 0 {
+		return "Исторических инцидентов не обнаружено"
+	}
+	return fmt.Sprintf("Историческая проблемность: %d событий", eventsCount)
+}
+
+func round2(v float64) float64 {
+	return math.Round(v*roundScale) / roundScale
+}

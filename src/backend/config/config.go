@@ -114,6 +114,16 @@ type ConfigCronJobsProcessProblematicContracts struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsProcessSuspiciousContracts struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	RunAtStartup  bool   `yaml:"run_at_startup"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsProcessUnloadRequests struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -134,6 +144,7 @@ type ConfigCronJobs struct {
 	ProcessMinimalDumpingContracts ConfigCronJobsProcessMinimalDumpingContracts `yaml:"process_minimal_dumping_contracts"`
 	ProcessPairs                   ConfigCronJobsProcessPairs                   `yaml:"process_pairs"`
 	ProcessProblematicContracts    ConfigCronJobsProcessProblematicContracts    `yaml:"process_problematic_contracts"`
+	ProcessSuspiciousContracts     ConfigCronJobsProcessSuspiciousContracts     `yaml:"process_suspicious_contracts"`
 	ProcessUnloadRequests          ConfigCronJobsProcessUnloadRequests          `yaml:"process_unload_requests"`
 }
 
@@ -172,6 +183,35 @@ type Minio struct {
 	SecretKey string `yaml:"secret_key"`
 }
 
+type ConfigSuspiciousContractsHistory struct {
+	RetentionDays int `yaml:"retention_days"`
+}
+
+type ConfigSuspiciousContractsScoreThresholds struct {
+	High   int `yaml:"high"`
+	Medium int `yaml:"medium"`
+}
+
+type ConfigSuspiciousContractsScoreWeights struct {
+	FragmentationRisk int `yaml:"fragmentation_risk"`
+	HistoricalIssues  int `yaml:"historical_issues"`
+	LinkConcentration int `yaml:"link_concentration"`
+	LowCompetition    int `yaml:"low_competition"`
+	PriceDeviation    int `yaml:"price_deviation"`
+}
+
+type ConfigSuspiciousContractsScore struct {
+	Thresholds ConfigSuspiciousContractsScoreThresholds `yaml:"thresholds"`
+	Weights    ConfigSuspiciousContractsScoreWeights    `yaml:"weights"`
+}
+
+type ConfigSuspiciousContracts struct {
+	FinalStatusIds []int                            `yaml:"final_status_ids"`
+	History        ConfigSuspiciousContractsHistory `yaml:"history"`
+	Score          ConfigSuspiciousContractsScore   `yaml:"score"`
+	StaleAfter     string                           `yaml:"stale_after"`
+}
+
 type ConfigTelegramErrorNotifications struct {
 	DeduplicationWindow string `yaml:"deduplication_window"`
 	Enabled             bool   `yaml:"enabled"`
@@ -194,12 +234,13 @@ type ConfigTelegram struct {
 }
 
 type Config struct {
-	Api           ConfigApi      `yaml:"api"`
-	AuthSecretKey string         `yaml:"auth_secret_key"`
-	Cron          ConfigCron     `yaml:"cron"`
-	Database      ConfigDatabase `yaml:"database"`
-	Minio         Minio          `yaml:"minio"`
-	Telegram      ConfigTelegram `yaml:"telegram"`
+	Api                 ConfigApi                 `yaml:"api"`
+	AuthSecretKey       string                    `yaml:"auth_secret_key"`
+	Cron                ConfigCron                `yaml:"cron"`
+	Database            ConfigDatabase            `yaml:"database"`
+	Minio               Minio                     `yaml:"minio"`
+	SuspiciousContracts ConfigSuspiciousContracts `yaml:"suspicious_contracts"`
+	Telegram            ConfigTelegram            `yaml:"telegram"`
 }
 
 // JobConfig interface defines common methods for all job configurations
@@ -217,6 +258,7 @@ func (c ConfigCronJobsProcessFrequentCobidders) IsEnabled() bool       { return 
 func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool { return c.Enabled }
 func (c ConfigCronJobsProcessPairs) IsEnabled() bool                   { return c.Enabled }
 func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool    { return c.Enabled }
+func (c ConfigCronJobsProcessSuspiciousContracts) IsEnabled() bool     { return c.Enabled }
 func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return c.Enabled }
 func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }
 

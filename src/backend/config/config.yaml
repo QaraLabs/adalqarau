@@ -127,6 +127,15 @@ cron:
       singleton: true
       timeout: "1h"
 
+    process_suspicious_contracts:
+      enabled: true
+      schedule: "0 */30 * * * *"
+      run_at_startup: false
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "30m"
+
   scheduler:
     timezone: "UTC"
     max_concurrent_jobs: 2
@@ -142,6 +151,22 @@ cron:
   anomalous_price_min_price: 100000.0
 
 auth_secret_key: "${JWT_AUTH_KEY}"
+
+suspicious_contracts:
+  final_status_ids: [290, 310, 340]
+  stale_after: "2h"
+  score:
+    weights:
+      low_competition: 25
+      price_deviation: 20
+      fragmentation_risk: 20
+      link_concentration: 20
+      historical_issues: 15
+    thresholds:
+      high: 80
+      medium: 60
+  history:
+    retention_days: 90
 
 telegram:
   token: "${TELEGRAM_BOT_TOKEN}"

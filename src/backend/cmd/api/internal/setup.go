@@ -29,6 +29,7 @@ import (
 	minimaldumpingimpl "github.com/DACA-Project/daca/src/backend/internal/app/minimal_dumping"
 	pairimpl "github.com/DACA-Project/daca/src/backend/internal/app/partnership_intensity"
 	dumpingimpl "github.com/DACA-Project/daca/src/backend/internal/app/super_dumping"
+	suspiciouscontractsimpl "github.com/DACA-Project/daca/src/backend/internal/app/suspicious_contracts"
 	telegramimpl "github.com/DACA-Project/daca/src/backend/internal/app/telegram"
 	unloadexcelimpl "github.com/DACA-Project/daca/src/backend/internal/app/unload_excel"
 	visualizationimpl "github.com/DACA-Project/daca/src/backend/internal/app/visualization"
@@ -47,6 +48,7 @@ import (
 	pairrepo "github.com/DACA-Project/daca/src/backend/internal/repository/partnership_intensity"
 	serviceconfigrepo "github.com/DACA-Project/daca/src/backend/internal/repository/serviceconfig"
 	dumpingrepo "github.com/DACA-Project/daca/src/backend/internal/repository/super_dumping"
+	suspiciouscontractsrepo "github.com/DACA-Project/daca/src/backend/internal/repository/suspicious_contracts"
 	telegramrepo "github.com/DACA-Project/daca/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/DACA-Project/daca/src/backend/internal/repository/unload_excel"
 	problematic "github.com/DACA-Project/daca/src/backend/internal/service/accelerated_payments"
@@ -63,6 +65,7 @@ import (
 	minimaldumping "github.com/DACA-Project/daca/src/backend/internal/service/minimal_dumping"
 	pair "github.com/DACA-Project/daca/src/backend/internal/service/partnership_intensity"
 	dumping "github.com/DACA-Project/daca/src/backend/internal/service/super_dumping"
+	suspiciouscontracts "github.com/DACA-Project/daca/src/backend/internal/service/suspicious_contracts"
 	"github.com/DACA-Project/daca/src/backend/internal/service/telegram"
 	"github.com/DACA-Project/daca/src/backend/internal/service/token_blacklist"
 	"github.com/DACA-Project/daca/src/backend/internal/service/unload_excel"
@@ -140,6 +143,7 @@ type Services struct {
 	Telegram              *telegramimpl.Service
 	TelegramSvc           *telegram.Service
 	CompanyIndicators     *companyindicators.Service
+	SuspiciousContracts   *suspiciouscontracts.Service
 }
 
 type Servers struct {
@@ -155,6 +159,7 @@ type Servers struct {
 	MinimalDumping        *minimaldumpingimpl.Implementation
 	FrequentCobidders     *frequentcobiddersimpl.Implementation
 	Home                  *homeimpl.Implementation
+	SuspiciousContracts   *suspiciouscontractsimpl.Implementation
 	Telegram              *telegramimpl.Service
 	CompanyIndicators     *companyindicatorsimpl.Implementation
 	Visualization         *visualizationimpl.Implementation
@@ -260,6 +265,7 @@ func setupRepositories(pool *database.Pool) struct {
 	Telegram              telegramrepo.Repository
 	CompanyIndicators     *companyindicatorsrepo.Repository
 	ServiceConfig         *serviceconfigrepo.Repository
+	SuspiciousContracts   *suspiciouscontractsrepo.Repository
 } {
 	return struct {
 		Admin                 *adminrepo.Repository
@@ -279,6 +285,7 @@ func setupRepositories(pool *database.Pool) struct {
 		Telegram              telegramrepo.Repository
 		CompanyIndicators     *companyindicatorsrepo.Repository
 		ServiceConfig         *serviceconfigrepo.Repository
+		SuspiciousContracts   *suspiciouscontractsrepo.Repository
 	}{
 		Admin:                 adminrepo.NewRepository(pool),
 		AnomalousPrices:       anomalouspricesrepo.NewRepository(pool),
@@ -297,6 +304,7 @@ func setupRepositories(pool *database.Pool) struct {
 		Telegram:              telegramrepo.New(pool),
 		CompanyIndicators:     companyindicatorsrepo.NewCompanyIndicatorsRepository(pool),
 		ServiceConfig:         serviceconfigrepo.NewRepository(pool),
+		SuspiciousContracts:   suspiciouscontractsrepo.NewRepository(pool),
 	}
 }
 
@@ -319,6 +327,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 	Telegram              telegramrepo.Repository
 	CompanyIndicators     *companyindicatorsrepo.Repository
 	ServiceConfig         *serviceconfigrepo.Repository
+	SuspiciousContracts   *suspiciouscontractsrepo.Repository
 }, s3 *adapter.Adapter, kvStore *postgreskv.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
@@ -403,6 +412,11 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 		repos.CustomerSupplier,
 		telegramSvc,
 		cacheSvc,
+	)
+
+	suspiciousContractsSvc := suspiciouscontracts.NewService(
+		repos.SuspiciousContracts,
+		cfg.SuspiciousContracts,
 	)
 
 	telemetryManager := cron.NewJobTelemetryManager(pool.Unwrap())
@@ -513,6 +527,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 		Telegram:              telegramAppSvc,
 		TelegramSvc:           telegramSvc,
 		CompanyIndicators:     companyIndicatorsSvc,
+		SuspiciousContracts:   suspiciousContractsSvc,
 	}
 }
 
@@ -537,8 +552,9 @@ func setupServiceServers(services *Services) *Servers {
 		FrequentCobidders: frequentcobiddersimpl.NewFrequentCobiddersServiceServer(
 			services.FrequentCobidders,
 		),
-		Home:     homeimpl.NewHomeServiceServer(services.Home),
-		Telegram: services.Telegram,
+		Home:                homeimpl.NewHomeServiceServer(services.Home),
+		SuspiciousContracts: suspiciouscontractsimpl.NewSuspiciousContractsServiceServer(services.SuspiciousContracts),
+		Telegram:            services.Telegram,
 		CompanyIndicators: companyindicatorsimpl.NewCompanyIndicatorsServiceServer(
 			services.CompanyIndicators,
 		),

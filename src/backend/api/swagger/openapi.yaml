@@ -5,8 +5,100 @@ openapi: 3.0.3
 info:
     title: DACA API
     description: Digital Anti-Corruption Analysis API
-    version: backend-v1.15.1-5-gdf9cc6b0
+    version: backend-v1.16.3-3-g3b9cbfd8
 paths:
+    /private/suspicious-contracts:
+        get:
+            tags:
+                - SuspiciousContractsService
+            operationId: SuspiciousContractsService_GetSuspiciousContracts
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: regionId
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: fromDate
+                  in: query
+                  schema:
+                    type: string
+                - name: toDate
+                  in: query
+                  schema:
+                    type: string
+                - name: minScore
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: riskLevel
+                  in: query
+                  schema:
+                    type: string
+                - name: customerBin
+                  in: query
+                  schema:
+                    type: string
+                - name: supplierBin
+                  in: query
+                  schema:
+                    type: string
+                - name: sortBy
+                  in: query
+                  schema:
+                    type: string
+                - name: sortOrder
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/suspicious_contracts.v1.GetSuspiciousContractsResponse'
+    /private/suspicious-contracts/{contractId}/score-history:
+        get:
+            tags:
+                - SuspiciousContractsService
+            operationId: SuspiciousContractsService_GetSuspiciousContractScoreHistory
+            parameters:
+                - name: contractId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: fromDate
+                  in: query
+                  schema:
+                    type: string
+                - name: toDate
+                  in: query
+                  schema:
+                    type: string
+                - name: limit
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse'
     /v1/accelerated_payments:
         post:
             tags:
@@ -5092,6 +5184,129 @@ components:
         super_dumping.v1.UpdateSuperDumpingResponse:
             type: object
             properties: {}
+        suspicious_contracts.v1.FactorBreakdown:
+            required:
+                - factor
+                - weight
+                - value
+                - contribution
+            type: object
+            properties:
+                factor:
+                    type: string
+                weight:
+                    type: number
+                    format: double
+                value:
+                    type: integer
+                    format: int32
+                contribution:
+                    type: number
+                    format: double
+        suspicious_contracts.v1.GetSuspiciousContractScoreHistoryResponse:
+            required:
+                - items
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/suspicious_contracts.v1.SuspiciousContractScoreHistoryItem'
+        suspicious_contracts.v1.GetSuspiciousContractsResponse:
+            required:
+                - items
+                - meta
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/suspicious_contracts.v1.SuspiciousContract'
+                meta:
+                    $ref: '#/components/schemas/suspicious_contracts.v1.SuspiciousContractsMeta'
+        suspicious_contracts.v1.SuspiciousContract:
+            required:
+                - contractId
+                - contractNumber
+                - trdBuyId
+                - customerBin
+                - supplierBin
+                - contractSum
+                - statusId
+                - lastUpdateDate
+                - score
+                - riskLevel
+                - topReasons
+                - factorBreakdowns
+            type: object
+            properties:
+                contractId:
+                    type: string
+                contractNumber:
+                    type: string
+                trdBuyId:
+                    type: string
+                customerBin:
+                    type: string
+                supplierBin:
+                    type: string
+                contractSum:
+                    type: number
+                    format: double
+                statusId:
+                    type: string
+                lastUpdateDate:
+                    type: string
+                    format: date-time
+                score:
+                    type: integer
+                    format: int32
+                riskLevel:
+                    type: string
+                topReasons:
+                    type: array
+                    items:
+                        type: string
+                factorBreakdowns:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/suspicious_contracts.v1.FactorBreakdown'
+        suspicious_contracts.v1.SuspiciousContractScoreHistoryItem:
+            required:
+                - score
+                - riskLevel
+                - calculatedAt
+            type: object
+            properties:
+                score:
+                    type: integer
+                    format: int32
+                riskLevel:
+                    type: string
+                calculatedAt:
+                    type: string
+                    format: date-time
+        suspicious_contracts.v1.SuspiciousContractsMeta:
+            required:
+                - total
+                - page
+                - pageSize
+                - stale
+            type: object
+            properties:
+                total:
+                    type: string
+                page:
+                    type: integer
+                    format: int32
+                pageSize:
+                    type: integer
+                    format: int32
+                dataFreshness:
+                    type: string
+                    format: date-time
+                stale:
+                    type: boolean
         telegram.v1.ConnectRequest:
             required:
                 - code
@@ -5829,6 +6044,7 @@ tags:
     - name: MinimalDumpingService
     - name: PartnershipIntensityService
     - name: SuperDumpingService
+    - name: SuspiciousContractsService
     - name: TelegramService
     - name: UnloadExcelService
     - name: VisualizationService
