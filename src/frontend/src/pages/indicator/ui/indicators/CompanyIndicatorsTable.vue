@@ -699,10 +699,12 @@ const selectedCardLabel = computed(() => {
                             Math.abs(
                               Math.round(
                                 (new Date(
-                                  appearance.details.problematicContract.payDate,
+                                  appearance.details.problematicContract
+                                    .payDate,
                                 ).getTime() -
                                   new Date(
-                                    appearance.details.problematicContract.crdate,
+                                    appearance.details.problematicContract
+                                      .crdate,
                                   ).getTime()) /
                                   (1000 * 60 * 60 * 24),
                               ),

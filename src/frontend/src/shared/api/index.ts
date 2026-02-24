@@ -717,6 +717,31 @@ class APIClient {
     );
   }
 
+  // Suspicious Contracts
+  getSuspiciousContracts(
+    params?: paths["/private/suspicious-contracts"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET("/private/suspicious-contracts", {
+        params: { query: params || {} },
+      }),
+    );
+  }
+
+  getSuspiciousContractScoreHistory(
+    path: paths["/private/suspicious-contracts/{contractId}/score-history"]["get"]["parameters"]["path"],
+    query?: paths["/private/suspicious-contracts/{contractId}/score-history"]["get"]["parameters"]["query"],
+  ) {
+    return this.request(
+      this.client.GET(
+        "/private/suspicious-contracts/{contractId}/score-history",
+        {
+          params: { path, query: query || {} },
+        },
+      ),
+    );
+  }
+
   getCompanyGraph(
     body: paths["/v1/visualization/company-graph"]["post"]["requestBody"]["content"]["application/json"],
   ) {

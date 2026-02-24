@@ -6,6 +6,7 @@ import {
   HelpCircle,
   BarChart3,
   Search,
+  ShieldAlert,
 } from "lucide-vue-next";
 import {
   Collapsible,
@@ -125,6 +126,18 @@ const relationshipBasedIndicators = INDICATOR_GROUPS.RELATIONSHIP_BASED.map(
           <Link :to="{ name: RouteName.Visualization }">
             <BarChart3 />
             <span>Визуализация</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+
+      <SidebarSeparator />
+
+      <!-- Suspicious Contracts -->
+      <SidebarMenuItem>
+        <SidebarMenuButton as-child tooltip="Подозрительные договоры">
+          <Link :to="{ name: RouteName.SuspiciousContracts }">
+            <ShieldAlert />
+            <span>Подозрительные договоры</span>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>

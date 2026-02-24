@@ -16,6 +16,8 @@ const AdminPage = () => import("@/pages/admin/Page.vue");
 const MaintenancePage = () => import("@/pages/maintenance/Page.vue");
 const FaqPage = () => import("@/pages/faq/Page.vue");
 const VisualizationPage = () => import("@/pages/visualization/Page.vue");
+const SuspiciousContractsPage = () =>
+  import("@/pages/suspicious-contracts/Page.vue");
 const NotFoundPage = () => import("@/pages/404/Page.vue");
 
 /**
@@ -78,6 +80,12 @@ const routes: RouteRecordRaw[] = [
         name: RouteName.Visualization,
         meta: { breadcrumb: "Визуализация" },
         component: VisualizationPage,
+      },
+      {
+        path: "suspicious-contracts",
+        name: RouteName.SuspiciousContracts,
+        meta: { breadcrumb: "Подозрительные договоры" },
+        component: SuspiciousContractsPage,
       },
       {
         path: "account",
