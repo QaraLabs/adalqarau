@@ -21,10 +21,12 @@ const props = withDefaults(
     columns: ColumnDef<TData, unknown>[];
     data: TData[];
     disabled?: boolean;
+    onRowClick?: (row: TData) => void;
     tableOptions?: Partial<TableOptions<TData>>;
   }>(),
   {
     disabled: false,
+    onRowClick: undefined,
     tableOptions: () => ({}),
   },
 );
@@ -80,6 +82,12 @@ const table = useVueTable({
           v-for="row in table.getRowModel().rows"
           :key="row.id"
           :data-state="row.getIsSelected() ? 'selected' : undefined"
+          :class="
+            props.onRowClick
+              ? 'cursor-pointer transition-colors hover:bg-muted/40'
+              : undefined
+          "
+          @click="props.onRowClick?.(row.original)"
         >
           <TableCell
             v-for="cell in row.getVisibleCells()"

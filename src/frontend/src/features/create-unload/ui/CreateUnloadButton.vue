@@ -147,7 +147,9 @@ const {
               </RadioGroup>
             </div>
             <div v-if="tab === 'extended'" class="flex items-center gap-x-3">
-              <Label for="pages-count">Кол-во страниц (макс. {{ maxPages }}):</Label>
+              <Label for="pages-count"
+                >Кол-во страниц (макс. {{ maxPages }}):</Label
+              >
               <Input
                 id="pages-count"
                 v-model.number="selectedPages"
@@ -157,7 +159,7 @@ const {
                 class="w-20"
                 @blur="clampPages"
               />
-              <span class="text-muted-foreground text-sm">
+              <span class="text-sm text-muted-foreground">
                 ({{ exportRecordCount }} записей)
               </span>
             </div>
@@ -171,7 +173,9 @@ const {
                   searchVariant,
                   page: tab === 'current-page' ? page : 1,
                   limit:
-                    tab === 'current-page' ? pageSize : selectedPages * pageSize,
+                    tab === 'current-page'
+                      ? pageSize
+                      : selectedPages * pageSize,
                   author: userStore.user.username,
                 })
               "

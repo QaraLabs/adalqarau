@@ -92,14 +92,13 @@ jobs:
           cache-dependency-path: "src/frontend/pnpm-lock.yaml"
 
       - name: Install dependencies
-        run: cd smpldo/frontend && pnpm install
+        run: cd src/frontend && pnpm install
 
       - name: Check types
-        run: cd smpldo/frontend && pnpm type-check
+        run: cd src/frontend && pnpm type-check
 
       - name: Lint
-        run: cd smpldo/frontend && pnpm lint
+        run: cd src/frontend && pnpm lint
 
       - name: Check formatting
-        run: cd smpldo/frontend && pnpm format-check
-
+        run: cd src/frontend && pnpm format-check

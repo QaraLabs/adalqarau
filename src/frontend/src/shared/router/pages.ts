@@ -4,6 +4,7 @@ export enum RouteName {
   Indicator = "indicator",
   Unloads = "unloads",
   Visualization = "visualization",
+  SuspiciousContracts = "suspicious-contracts",
   Login = "login",
   NotFound = "404",
   Account = "account",
