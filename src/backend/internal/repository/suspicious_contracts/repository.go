@@ -41,6 +41,7 @@ const (
 	contributionHighScoreValue   = 100
 	contributionMediumScoreValue = 70
 	contributionLowScoreValue    = 40
+	recalculationLookbackDays    = 30
 )
 
 type Repository struct {
@@ -132,7 +133,8 @@ func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSus
 		) ie ON ie.contract_id = c.id
 		WHERE c.id = c.root_id
 			AND c.ref_contract_status_id <> ALL($1::bigint[])
-	`, concentrationSelect, customerSupplierJoin)
+			AND COALESCE(c.last_update_date, c.crdate, NOW()) >= NOW() - INTERVAL '%d days'
+	`, concentrationSelect, customerSupplierJoin, recalculationLookbackDays)
 
 	rows, err := r.pool.Query(ctx, query, finalStatusIDs, contractScopedIndicators)
 	if err != nil {
