@@ -352,7 +352,7 @@ func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
 	}
 	_, err := r.pool.Exec(ctx, `
 		DELETE FROM suspicious_contract_score_history
-		WHERE calculated_at < NOW() - ($1::text || ' days')::interval
+		WHERE calculated_at < NOW() - make_interval(days => $1)
 	`, keepDays)
 	if err != nil {
 		return fmt.Errorf("failed to cleanup score history: %w", err)
