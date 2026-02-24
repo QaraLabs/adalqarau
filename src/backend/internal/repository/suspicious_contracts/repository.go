@@ -260,7 +260,23 @@ func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSus
 		return fmt.Errorf("failed to commit suspicious scores transaction: %w", err)
 	}
 
-	logger.Info(ctx, "Suspicious score recalculation completed", "updated_contracts", updated)
+	logger.Info(ctx,
+		"Suspicious score recalculation completed",
+		"updated_contracts", updated,
+		"excluded_final_statuses", len(finalStatusIDs),
+	)
+
+	if updated == 0 && len(finalStatusIDs) > 0 {
+		logger.Warn(ctx,
+			"Suspicious recalculation produced no rows; retrying without final status filter",
+			"excluded_final_statuses", len(finalStatusIDs),
+		)
+
+		cfgWithoutFinalStatuses := cfg
+		cfgWithoutFinalStatuses.FinalStatusIds = nil
+		return r.RecalculateScores(ctx, cfgWithoutFinalStatuses)
+	}
+
 	return nil
 }
 

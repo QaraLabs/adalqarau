@@ -487,8 +487,7 @@ func setupServices(ctx context.Context, cfg config.Config, pool *database.Pool, 
 				JobName: "process_suspicious_contracts",
 				Timeout: config.MaxCronJobTimeout,
 				Processor: func(refreshCtx context.Context) error {
-					process_suspicious_contracts.RunProcessSuspiciousContractsCron(refreshCtx, &cfg, pool)
-					return nil
+					return process_suspicious_contracts.RunProcessSuspiciousContractsCronE(refreshCtx, &cfg, pool)
 				},
 			},
 		},
