@@ -51,6 +51,15 @@ func NewRepository(pool database.DBPool) *Repository {
 	return &Repository{pool: pool}
 }
 
+func (r *Repository) hasCustomerSupplierPairsTable(ctx context.Context) (bool, error) {
+	var regclass *string
+	err := r.pool.QueryRow(ctx, `SELECT to_regclass('public.customer_supplier_pairs')::text`).Scan(&regclass)
+	if err != nil {
+		return false, err
+	}
+	return regclass != nil && *regclass != "", nil
+}
+
 //nolint:funlen,gocognit // scoring pipeline is intentionally linear and explicit.
 func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSuspiciousContracts) error {
 	finalStatusIDs := make([]int64, 0, len(cfg.FinalStatusIds))
@@ -66,7 +75,27 @@ func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSus
 		int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION),
 	}
 
-	const query = `
+	hasCustomerSupplierPairs, err := r.hasCustomerSupplierPairsTable(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to detect customer_supplier_pairs table: %w", err)
+	}
+
+	concentrationSelect := "0::float8"
+	customerSupplierJoin := ""
+	if hasCustomerSupplierPairs {
+		concentrationSelect = "COALESCE(GREATEST(csp.customer_percentage, csp.supplier_percentage), 0)::float8"
+		customerSupplierJoin = `
+		LEFT JOIN customer_supplier_pairs csp
+			ON csp.customer_bin = c.customer_bin
+			AND csp.supplier_bin = c.supplier_bin
+		`
+	} else {
+		logger.Warn(ctx,
+			"customer_supplier_pairs table is missing; link concentration factor will be zero",
+		)
+	}
+
+	query := fmt.Sprintf(`
 		SELECT
 			c.id,
 			COALESCE(c.contract_number_sys, ''),
@@ -79,7 +108,7 @@ func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSus
 			COALESCE(c.last_update_date, c.crdate, NOW()),
 			COALESCE(tp.participant_count, 0),
 			COALESCE(ps.siblings_count, 0),
-			COALESCE(GREATEST(csp.customer_percentage, csp.supplier_percentage), 0)::float8,
+			%s,
 			COALESCE(ie.events_count, 0)
 		FROM contracts c
 		LEFT JOIN (
@@ -94,9 +123,7 @@ func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSus
 		) ps ON ps.customer_bin = c.customer_bin
 			AND ps.supplier_bin = c.supplier_bin
 			AND ps.fin_year = c.fin_year
-		LEFT JOIN customer_supplier_pairs csp
-			ON csp.customer_bin = c.customer_bin
-			AND csp.supplier_bin = c.supplier_bin
+		%s
 		LEFT JOIN (
 			SELECT indicator_id::bigint AS contract_id, COUNT(*)::int AS events_count
 			FROM indicator_events
@@ -105,7 +132,7 @@ func (r *Repository) RecalculateScores(ctx context.Context, cfg config.ConfigSus
 		) ie ON ie.contract_id = c.id
 		WHERE c.id = c.root_id
 			AND c.ref_contract_status_id <> ALL($1::bigint[])
-	`
+	`, concentrationSelect, customerSupplierJoin)
 
 	rows, err := r.pool.Query(ctx, query, finalStatusIDs, contractScopedIndicators)
 	if err != nil {
