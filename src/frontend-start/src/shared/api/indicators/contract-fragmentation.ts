@@ -1,0 +1,57 @@
+import { createClient } from "@connectrpc/connect";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ContractFragmentationService } from "@/gen/contract_fragmentation/v1/contract_fragmentation_pb";
+import { transport } from "../transport";
+
+const client = createClient(ContractFragmentationService, transport);
+const QK = "contract-fragmentation";
+
+export function useContractFragmentations(req: {
+  pagination: { page: number; limit: number };
+  searchText?: any;
+  year: number;
+  status?: number;
+  faktTradeMethod?: string;
+  truCode?: string;
+  sortCriteria?: any[];
+}) {
+  return useQuery({
+    queryKey: [QK, req],
+    queryFn: () => client.getContractFragmentations(req),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useContractFragmentationYears() {
+  return useQuery({
+    queryKey: [QK, "years"],
+    queryFn: () => client.getContractFragmentationYears({}),
+    staleTime: Infinity,
+  });
+}
+
+export function useContractFragmentationFaktTradeMethods() {
+  return useQuery({
+    queryKey: [QK, "fakt-trade-methods"],
+    queryFn: () => client.getContractFragmentationFaktTradeMethods({}),
+    staleTime: Infinity,
+  });
+}
+
+export function useUpdateContractFragmentation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: bigint; status: number; reason?: string }) =>
+      client.updateContractFragmentation({
+        id: vars.id,
+        status: vars.status,
+        reason: vars.reason,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [QK] });
+      toast.success("Статус обновлён");
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}

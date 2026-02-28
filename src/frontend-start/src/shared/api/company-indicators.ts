@@ -1,0 +1,90 @@
+import { createClient } from "@connectrpc/connect";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { CompanyIndicatorsService } from "@/gen/company_indicators/v1/company_indicators_pb";
+import { transport } from "./transport";
+
+const client = createClient(CompanyIndicatorsService, transport);
+
+export function useSearchCompanies(req: {
+  query: string;
+  page?: number;
+  excludedIndicators?: number[];
+}) {
+  return useQuery({
+    queryKey: ["company-search", req],
+    queryFn: () =>
+      client.searchCompanies({
+        query: req.query,
+        pagination: { page: req.page ?? 1, limit: 20 },
+        excludedIndicators: req.excludedIndicators ?? [],
+      }),
+    enabled: req.query.length === 0 || req.query.length >= 2,
+    placeholderData: (prev) => prev,
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function useCompanyIndicators(
+  req: {
+    bin: string;
+    page?: number;
+    year?: number;
+    indicatorType?: number;
+  } | null,
+) {
+  return useQuery({
+    queryKey: ["company-indicators", req],
+    queryFn: () =>
+      client.getCompanyIndicators({
+        bin: req!.bin,
+        pagination: { page: req!.page ?? 1, limit: 20 },
+        year: req!.year,
+        indicatorType: req!.indicatorType,
+      }),
+    enabled: !!req && /^\d{12}$/.test(req.bin),
+    placeholderData: (prev) => prev,
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function useCompanyIndicatorsSummary(
+  req: { bin: string; year?: number } | null,
+) {
+  return useQuery({
+    queryKey: ["company-indicators-summary", req],
+    queryFn: () =>
+      client.getCompanyIndicatorsSummary({
+        bin: req!.bin,
+        year: req!.year,
+      }),
+    enabled: !!req && /^\d{12}$/.test(req.bin),
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function useListMyCompanyReports(refetchInterval?: number | false) {
+  return useQuery({
+    queryKey: ["my-company-reports"],
+    queryFn: () => client.listMyCompanyReports({}),
+    staleTime: 30 * 1000,
+    refetchInterval,
+  });
+}
+
+export function useGenerateCompanyReport() {
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: (req: { bin: string; indicators?: number[] }) =>
+      client.generateCompanyReport({
+        bin: req.bin,
+        body: { indicators: req.indicators ?? [] },
+      }),
+    onSuccess: () => {
+      toast.success("Отчёт создаётся, он появится в Выгрузках");
+      void navigate({ to: "/unloads" });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка создания отчёта"),
+  });
+}

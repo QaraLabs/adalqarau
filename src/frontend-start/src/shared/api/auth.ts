@@ -1,0 +1,125 @@
+import { createClient } from "@connectrpc/connect";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { AuthService } from "@/gen/auth/v1/auth_pb";
+import type { UserRole, Region } from "@/gen/shared/v1/shared_pb";
+import { transport } from "./transport";
+
+const client = createClient(AuthService, transport);
+
+export function useGetUsers() {
+  return useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: () => client.getUsers({}),
+  });
+}
+
+export function useDeleteUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (username: string) => client.deleteUser({ username }),
+    onSuccess: () => {
+      toast.success("Пользователь удалён");
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}
+
+type RegisterData = {
+  username: string;
+  name: string;
+  password: string;
+  roles: number[];
+  regions: number[];
+};
+
+export function useRegisterUser(opts?: { onSuccess?: () => void }) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: RegisterData) =>
+      client.register({
+        ...data,
+        roles: data.roles as unknown as UserRole[],
+        regions: data.regions as unknown as Region[],
+      }),
+    onSuccess: () => {
+      toast.success("Пользователь создан");
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      opts?.onSuccess?.();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}
+
+export function useChangePassword(opts?: { onSuccess?: () => void }) {
+  return useMutation({
+    mutationFn: (data: { currentPassword: string; newPassword: string }) =>
+      client.changePassword(data),
+    onSuccess: () => {
+      toast.success("Пароль успешно изменён");
+      opts?.onSuccess?.();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}
+
+export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { username: string; roles: number[] }) =>
+      client.setUserRoles({
+        username: data.username,
+        roles: data.roles as unknown as UserRole[],
+      }),
+    onSuccess: () => {
+      toast.success("Роли обновлены");
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      opts?.onSuccess?.();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}
+
+export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { username: string; regions: number[] }) =>
+      client.updateUserRegions({
+        username: data.username,
+        regions: data.regions as unknown as Region[],
+      }),
+    onSuccess: () => {
+      toast.success("Регионы обновлены");
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      opts?.onSuccess?.();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}
+
+export function useAdminChangePassword(opts?: { onSuccess?: () => void }) {
+  return useMutation({
+    mutationFn: (data: { username: string; newPassword: string }) =>
+      client.adminChangePassword(data),
+    onSuccess: () => {
+      toast.success("Пароль сброшен");
+      opts?.onSuccess?.();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}
+
+export function useUpdateUserName(opts?: { onSuccess?: () => void }) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { username: string; name: string }) =>
+      client.updateUserName(data),
+    onSuccess: () => {
+      toast.success("Имя обновлено");
+      qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      opts?.onSuccess?.();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}

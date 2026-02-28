@@ -1,0 +1,55 @@
+import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface SortableHeaderProps {
+  field: string;
+  sort: string;
+  onSort: (sort: string) => void;
+  className?: string;
+  children: React.ReactNode;
+}
+
+export function SortableHeader({
+  field,
+  sort,
+  onSort,
+  className,
+  children,
+}: SortableHeaderProps) {
+  const [currentField, currentOrder] = sort.split("::");
+  const isActive = currentField === field;
+
+  const handleClick = () => {
+    if (!isActive) {
+      onSort(`${field}::DESC`);
+    } else if (currentOrder === "DESC") {
+      onSort(`${field}::ASC`);
+    } else {
+      onSort("");
+    }
+  };
+
+  const Icon = isActive
+    ? currentOrder === "DESC"
+      ? ChevronDown
+      : ChevronUp
+    : ChevronsUpDown;
+
+  return (
+    <button
+      className={cn(
+        "flex items-center gap-1 hover:text-foreground transition-colors",
+        className,
+      )}
+      onClick={handleClick}
+    >
+      {children}
+      <Icon
+        className={cn(
+          "h-3.5 w-3.5 shrink-0",
+          isActive ? "opacity-70" : "opacity-30",
+        )}
+      />
+    </button>
+  );
+}

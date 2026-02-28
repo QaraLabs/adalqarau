@@ -1,0 +1,9 @@
+version: v2
+inputs:
+  - directory: ../backend/api
+  - module: buf.build/googleapis/googleapis
+plugins:
+  - local: protoc-gen-es
+    out: src/gen
+    include_imports: true
+    opt: target=ts

@@ -1,0 +1,56 @@
+import { createClient } from "@connectrpc/connect";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { SuperDumpingService } from "@/gen/super_dumping/v1/super_dumping_pb";
+import { transport } from "../transport";
+
+const client = createClient(SuperDumpingService, transport);
+const QK = "super-dumping";
+
+export function useSuperDumpingContracts(req: {
+  pagination: { page: number; limit: number };
+  searchText?: any;
+  year: number;
+  status?: number;
+  sortCriteria?: any[];
+  faktTradeMethod?: string;
+}) {
+  return useQuery({
+    queryKey: [QK, req],
+    queryFn: () => client.getSuperDumpingContracts(req),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useSuperDumpingFaktTradeMethods() {
+  return useQuery({
+    queryKey: [QK, "fakt-trade-methods"],
+    queryFn: () => client.getSuperDumpingFaktTradeMethods({}),
+    staleTime: Infinity,
+  });
+}
+
+export function useSuperDumpingYears() {
+  return useQuery({
+    queryKey: [QK, "years"],
+    queryFn: () => client.getSuperDumpingYears({}),
+    staleTime: Infinity,
+  });
+}
+
+export function useUpdateSuperDumping() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: bigint; status: number; reason?: string }) =>
+      client.updateSuperDumping({
+        id: vars.id,
+        status: vars.status,
+        reason: vars.reason,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [QK] });
+      toast.success("Статус обновлён");
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}

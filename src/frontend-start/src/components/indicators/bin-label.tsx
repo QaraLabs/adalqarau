@@ -1,0 +1,59 @@
+import { Link } from "@tanstack/react-router";
+import { Building2 } from "lucide-react";
+import { useState } from "react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { useSearchCompanies } from "@/shared/api/company-indicators";
+
+interface BinLabelProps {
+  bin: string;
+  name?: string; // if already known, skip fetch
+  linkable?: boolean; // if true, clicking navigates to company search
+}
+
+export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
+  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const { data } = useSearchCompanies({ query: hovered && !name ? bin : "" });
+  const companyName = name || data?.companies?.[0]?.company?.name;
+
+  const trigger = (
+    <button
+      className="font-mono text-xs text-foreground/80 transition-colors hover:text-foreground hover:underline"
+      onMouseEnter={() => setHovered(true)}
+      onClick={() => setOpen(true)}
+    >
+      {bin}
+    </button>
+  );
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent className="w-64 p-3" side="top">
+        <div className="flex items-start gap-2">
+          <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <p className="text-sm leading-tight font-medium">
+              {companyName || bin}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">БИН: {bin}</p>
+            {linkable && (
+              <Link
+                to="/indicators/company-search"
+                search={{ bin, tab: "indicators" }}
+                className="mt-1 inline-block text-xs text-primary hover:underline"
+                onClick={() => setOpen(false)}
+              >
+                Открыть профиль →
+              </Link>
+            )}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

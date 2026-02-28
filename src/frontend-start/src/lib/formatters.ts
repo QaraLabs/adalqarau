@@ -1,0 +1,66 @@
+import dayjs from "dayjs";
+import relativeTime from "dayjs/plugin/relativeTime";
+import "dayjs/locale/ru";
+
+dayjs.extend(relativeTime);
+dayjs.locale("ru");
+
+export function formatDate(
+  value: string | Date | number | undefined | null,
+  format = "DD.MM.YYYY",
+): string {
+  if (!value) return "—";
+  return dayjs(value).format(format);
+}
+
+export function formatDateTime(
+  value: string | Date | number | undefined | null,
+): string {
+  if (!value) return "—";
+  return dayjs(value).format("DD.MM.YYYY HH:mm");
+}
+
+export function formatRelativeTime(
+  value: string | Date | number | undefined | null,
+): string {
+  if (!value) return "—";
+  return dayjs(value).fromNow();
+}
+
+export function formatCurrency(
+  amount: number | bigint | undefined | null,
+): string {
+  if (amount == null) return "—";
+  return new Intl.NumberFormat("kk-KZ", {
+    style: "currency",
+    currency: "KZT",
+    maximumFractionDigits: 0,
+  }).format(Number(amount));
+}
+
+export function formatNumber(value: number | undefined | null): string {
+  if (value == null) return "—";
+  return new Intl.NumberFormat("ru-RU").format(value);
+}
+
+export function formatPercent(
+  value: number | undefined | null,
+  decimals = 1,
+): string {
+  if (value == null) return "—";
+  return `${value >= 0 ? "+" : ""}${value.toFixed(decimals)}%`;
+}
+
+export function formatTimestamp(
+  ts: { seconds?: bigint; nanos?: number } | null | undefined,
+): string {
+  if (!ts?.seconds) return "—";
+  return dayjs(Number(ts.seconds) * 1000).format("DD.MM.YYYY HH:mm");
+}
+
+export function timestampToDate(
+  ts: { seconds?: bigint; nanos?: number } | null | undefined,
+): Date | null {
+  if (!ts?.seconds) return null;
+  return new Date(Number(ts.seconds) * 1000);
+}

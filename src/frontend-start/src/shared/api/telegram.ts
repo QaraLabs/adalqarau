@@ -1,0 +1,18 @@
+import { createClient } from "@connectrpc/connect";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { TelegramService } from "@/gen/telegram/v1/telegram_pb";
+import { transport } from "./transport";
+
+const client = createClient(TelegramService, transport);
+
+export function useConnectTelegram(opts?: { onSuccess?: () => void }) {
+  return useMutation({
+    mutationFn: (code: string) => client.connect({ code }),
+    onSuccess: () => {
+      toast.success("Telegram подключён");
+      opts?.onSuccess?.();
+    },
+    onError: (e: any) => toast.error(e?.message ?? "Ошибка"),
+  });
+}

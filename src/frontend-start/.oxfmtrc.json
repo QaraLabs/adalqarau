@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": true,
+  "sortImports": {
+    "newlinesBetween": false,
+    "internalPatterns": ["@/**"],
+    "groups": [
+      "type-import",
+      ["value-builtin", "value-external"],
+      ["type-internal", "value-internal"],
+      ["type-parent", "type-sibling", "type-index"],
+      ["value-parent", "value-sibling", "value-index"],
+      "unknown"
+    ]
+  },
+  "sortTailwindcss": {
+    "stylesheet": "./src/styles.css"
+  },
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "src/shared/i18n/**",
+    "src/gen/*",
+    "project.inlang/**",
+    "*.gen.ts",
+    "CHANGELOG.md"
+  ]
+}

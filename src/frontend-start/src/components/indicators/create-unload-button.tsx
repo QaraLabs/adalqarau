@@ -1,0 +1,161 @@
+import { useNavigate } from "@tanstack/react-router";
+import { Download } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Priority } from "@/gen/unload_excel/v1/unload_excel_pb";
+import { useAuth } from "@/lib/auth-context";
+import { useCreateUnload } from "@/shared/api/unloads";
+
+const PAGE_SIZE = 20;
+const MAX_PAGES = 200;
+
+interface CreateUnloadButtonProps {
+  indicator: number;
+  disabled?: boolean;
+  page: number;
+  searchText?: any;
+  searchVariant?: string;
+}
+
+export function CreateUnloadButton({
+  indicator,
+  disabled,
+  page,
+  searchText,
+  searchVariant,
+}: CreateUnloadButtonProps) {
+  const { user, isViewer } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"current" | "extended">("current");
+  const [selectedPages, setSelectedPages] = useState(10);
+  const mutation = useCreateUnload({
+    onSuccess: () => navigate({ to: "/unloads" }),
+  });
+
+  if (isViewer) return null;
+
+  const handleSubmit = () => {
+    if (!user) return;
+    const isCurrentPage = tab === "current";
+    mutation.mutate(
+      {
+        priority: Priority.HIGH,
+        indicator,
+        author: user.username,
+        request: {
+          page: isCurrentPage ? page : 1,
+          limit: isCurrentPage
+            ? PAGE_SIZE
+            : Math.min(selectedPages, MAX_PAGES) * PAGE_SIZE,
+          isFetchAll: false,
+          searchText: searchText
+            ? { [searchVariant ?? "customer"]: searchText }
+            : undefined,
+        },
+      },
+      {
+        onSuccess: () => setOpen(false),
+      },
+    );
+  };
+
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-8 gap-1.5 text-xs"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <Download className="h-3.5 w-3.5" />
+        Выгрузка
+      </Button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Запросить выгрузку</DialogTitle>
+            <DialogDescription>
+              Подтвердите параметры выгрузки
+            </DialogDescription>
+          </DialogHeader>
+
+          {searchText && (
+            <p className="text-sm text-muted-foreground">
+              Запрос:{" "}
+              <code className="rounded bg-muted px-1 py-0.5 text-xs">
+                {searchVariant}:{searchText}
+              </code>
+            </p>
+          )}
+
+          <div className="space-y-3">
+            <p className="text-sm font-medium">Страницы:</p>
+            <div className="flex flex-col gap-2">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  checked={tab === "current"}
+                  onChange={() => setTab("current")}
+                />
+                <span className="text-sm">Текущая страница ({page})</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  checked={tab === "extended"}
+                  onChange={() => setTab("extended")}
+                />
+                <span className="text-sm">Расширенная</span>
+              </label>
+            </div>
+            {tab === "extended" && (
+              <div className="flex items-center gap-2">
+                <Label htmlFor="pages-count" className="shrink-0 text-sm">
+                  Кол-во страниц (макс. {MAX_PAGES}):
+                </Label>
+                <Input
+                  id="pages-count"
+                  type="number"
+                  min={1}
+                  max={MAX_PAGES}
+                  value={selectedPages}
+                  onChange={(e) =>
+                    setSelectedPages(
+                      Math.min(Math.max(1, Number(e.target.value)), MAX_PAGES),
+                    )
+                  }
+                  className="h-7 w-20 text-sm"
+                />
+                <span className="text-xs text-muted-foreground">
+                  ({selectedPages * PAGE_SIZE} записей)
+                </span>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Отмена
+            </Button>
+            <Button onClick={handleSubmit} disabled={mutation.isPending}>
+              {mutation.isPending ? "Создание..." : "Подтвердить"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
