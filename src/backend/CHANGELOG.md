@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.18.1](https://github.com/DACA-Project/daca/compare/backend-v1.18.0...backend-v1.18.1) (2026-03-01)
+
+
+### Bug Fixes
+
+* **backend:** correct suspicious history cleanup interval query ([6774229](https://github.com/DACA-Project/daca/commit/67742295435349195a459dcf1ec8f881d5e5c38f))
+* **backend:** handle missing customer supplier pairs in scoring ([2c47ca8](https://github.com/DACA-Project/daca/commit/2c47ca8fe8454625281c7961a88d390c7695df1d))
+* **backend:** make suspicious refresh fail fast and fallback on empty ([f7df1af](https://github.com/DACA-Project/daca/commit/f7df1af61ecdc9494e84eda0c2013c5c1e1a165e))
+* **backend:** return auth token errors as unauthenticated ([479cd10](https://github.com/DACA-Project/daca/commit/479cd10ea8099cda792eabbcecde056a3c17a1e1))
+
+
+### Performance Improvements
+
+* **backend:** cap suspicious recalculation batch size ([eeb34c1](https://github.com/DACA-Project/daca/commit/eeb34c1f703f323cffcc917b480b95d38dd51907))
+* **backend:** limit suspicious recalculation to recent contracts ([db41852](https://github.com/DACA-Project/daca/commit/db4185241661609e5164d21bcc03cd5138e09c6c))
+* **backend:** optimize suspicious recalculation with candidate CTE ([5510054](https://github.com/DACA-Project/daca/commit/5510054a6d7f1626eb3218f6681bc8ad1754c4ec))
+
 ## [1.18.0](https://github.com/DACA-Project/daca/compare/backend-v1.17.0...backend-v1.18.0) (2026-02-24)
 
 
