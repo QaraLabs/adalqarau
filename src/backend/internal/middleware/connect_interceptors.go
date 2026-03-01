@@ -172,7 +172,10 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 			// Check if it's already a human_error
 			var humanErr *human_error.HumanError
 			if errors.As(err, &humanErr) {
-				return resp, err
+				return resp, connect.NewError(
+					humanErr.ConnectCode(),
+					errors.New(humanErr.Description()),
+				)
 			}
 
 			// Check if it's a context canceled error (client disconnected)
