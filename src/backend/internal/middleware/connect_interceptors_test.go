@@ -17,12 +17,14 @@ func TestHumanErrorConnectInterceptor_ConvertsHumanErrorCode(t *testing.T) {
 	t.Parallel()
 
 	interceptor := middleware.HumanErrorConnectInterceptor()
-	handler := interceptor(func(_ context.Context, _ connect.AnyRequest) (connect.AnyResponse, error) {
-		return nil, human_error.Unauthorized(
-			errors.New("token has invalid claims: token is expired"),
-			"Токен авторизации истёк",
-		)
-	})
+	handler := interceptor(
+		func(_ context.Context, _ connect.AnyRequest) (connect.AnyResponse, error) {
+			return nil, human_error.Unauthorized(
+				errors.New("token has invalid claims: token is expired"),
+				"Токен авторизации истёк",
+			)
+		},
+	)
 
 	_, err := handler(t.Context(), connect.NewRequest(&emptypb.Empty{}))
 	require.Error(t, err)
