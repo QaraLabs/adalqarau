@@ -434,6 +434,11 @@ func (r *Repository) ListContracts(
 		args = append(args, filter.SupplierBIN)
 		argPos++
 	}
+	if filter.FaktTradeMethod != "" {
+		base += fmt.Sprintf(" AND COALESCE(c.fakt_trade_name, '') = $%d", argPos)
+		args = append(args, filter.FaktTradeMethod)
+		argPos++
+	}
 
 	countQuery := "SELECT COUNT(*) " + base
 	var total int64

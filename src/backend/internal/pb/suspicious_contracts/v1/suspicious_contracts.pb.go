@@ -7,14 +7,13 @@
 package suspicious_contractsv1
 
 import (
-	reflect "reflect"
-	sync "sync"
-	unsafe "unsafe"
-
 	_ "google.golang.org/genproto/googleapis/api"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	reflect "reflect"
+	sync "sync"
+	unsafe "unsafe"
 )
 
 const (
@@ -25,20 +24,21 @@ const (
 )
 
 type GetSuspiciousContractsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	RegionId      *int32                 `protobuf:"varint,3,opt,name=region_id,json=regionId,proto3,oneof" json:"region_id,omitempty"`
-	FromDate      string                 `protobuf:"bytes,4,opt,name=from_date,json=fromDate,proto3" json:"from_date,omitempty"`
-	ToDate        string                 `protobuf:"bytes,5,opt,name=to_date,json=toDate,proto3" json:"to_date,omitempty"`
-	MinScore      *int32                 `protobuf:"varint,6,opt,name=min_score,json=minScore,proto3,oneof" json:"min_score,omitempty"`
-	RiskLevel     string                 `protobuf:"bytes,7,opt,name=risk_level,json=riskLevel,proto3" json:"risk_level,omitempty"`
-	CustomerBin   string                 `protobuf:"bytes,8,opt,name=customer_bin,json=customerBin,proto3" json:"customer_bin,omitempty"`
-	SupplierBin   string                 `protobuf:"bytes,9,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
-	SortBy        string                 `protobuf:"bytes,10,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`
-	SortOrder     string                 `protobuf:"bytes,11,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Page            int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize        int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	RegionId        *int32                 `protobuf:"varint,3,opt,name=region_id,json=regionId,proto3,oneof" json:"region_id,omitempty"`
+	FromDate        string                 `protobuf:"bytes,4,opt,name=from_date,json=fromDate,proto3" json:"from_date,omitempty"`
+	ToDate          string                 `protobuf:"bytes,5,opt,name=to_date,json=toDate,proto3" json:"to_date,omitempty"`
+	MinScore        *int32                 `protobuf:"varint,6,opt,name=min_score,json=minScore,proto3,oneof" json:"min_score,omitempty"`
+	RiskLevel       string                 `protobuf:"bytes,7,opt,name=risk_level,json=riskLevel,proto3" json:"risk_level,omitempty"`
+	CustomerBin     string                 `protobuf:"bytes,8,opt,name=customer_bin,json=customerBin,proto3" json:"customer_bin,omitempty"`
+	SupplierBin     string                 `protobuf:"bytes,9,opt,name=supplier_bin,json=supplierBin,proto3" json:"supplier_bin,omitempty"`
+	SortBy          string                 `protobuf:"bytes,10,opt,name=sort_by,json=sortBy,proto3" json:"sort_by,omitempty"`
+	SortOrder       string                 `protobuf:"bytes,11,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	FaktTradeMethod string                 `protobuf:"bytes,12,opt,name=fakt_trade_method,json=faktTradeMethod,proto3" json:"fakt_trade_method,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetSuspiciousContractsRequest) Reset() {
@@ -144,6 +144,13 @@ func (x *GetSuspiciousContractsRequest) GetSortBy() string {
 func (x *GetSuspiciousContractsRequest) GetSortOrder() string {
 	if x != nil {
 		return x.SortOrder
+	}
+	return ""
+}
+
+func (x *GetSuspiciousContractsRequest) GetFaktTradeMethod() string {
+	if x != nil {
+		return x.FaktTradeMethod
 	}
 	return ""
 }
@@ -752,7 +759,7 @@ var File_suspicious_contracts_v1_suspicious_contracts_proto protoreflect.FileDes
 
 const file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc = "" +
 	"\n" +
-	"2suspicious_contracts/v1/suspicious_contracts.proto\x12\x17suspicious_contracts.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xba\x03\n" +
+	"2suspicious_contracts/v1/suspicious_contracts.proto\x12\x17suspicious_contracts.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xeb\x03\n" +
 	"\x1dGetSuspiciousContractsRequest\x12\x17\n" +
 	"\x04page\x18\x01 \x01(\x05B\x03\xe0A\x01R\x04page\x12 \n" +
 	"\tpage_size\x18\x02 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12%\n" +
@@ -767,7 +774,8 @@ const file_suspicious_contracts_v1_suspicious_contracts_proto_rawDesc = "" +
 	"\asort_by\x18\n" +
 	" \x01(\tB\x03\xe0A\x01R\x06sortBy\x12\"\n" +
 	"\n" +
-	"sort_order\x18\v \x01(\tB\x03\xe0A\x01R\tsortOrderB\f\n" +
+	"sort_order\x18\v \x01(\tB\x03\xe0A\x01R\tsortOrder\x12/\n" +
+	"\x11fakt_trade_method\x18\f \x01(\tB\x03\xe0A\x01R\x0ffaktTradeMethodB\f\n" +
 	"\n" +
 	"_region_idB\f\n" +
 	"\n" +

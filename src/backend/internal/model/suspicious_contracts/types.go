@@ -52,6 +52,7 @@ type ListFilter struct {
 	RiskLevel        string
 	CustomerBIN      string
 	SupplierBIN      string
+	FaktTradeMethod  string
 	SortBy           string
 	SortOrder        string
 }

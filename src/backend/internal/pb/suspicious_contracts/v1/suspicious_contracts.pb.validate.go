@@ -75,6 +75,8 @@ func (m *GetSuspiciousContractsRequest) validate(all bool) error {
 
 	// no validation rules for SortOrder
 
+	// no validation rules for FaktTradeMethod
+
 	if m.RegionId != nil {
 		// no validation rules for RegionId
 	}
