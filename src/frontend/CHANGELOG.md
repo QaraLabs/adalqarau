@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.32.0](https://github.com/DACA-Project/daca/compare/frontend-v4.31.0...frontend-v4.32.0) (2026-03-10)
+
+
+### Features
+
+* **frontend:** add suspicious contracts status filter ([a2f6ed1](https://github.com/DACA-Project/daca/commit/a2f6ed166254cd6ef427bf87752a45f499be8857))
+
 ## [4.31.0](https://github.com/DACA-Project/daca/compare/frontend-v4.30.0...frontend-v4.31.0) (2026-03-10)
 
 
